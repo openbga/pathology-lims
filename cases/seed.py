@@ -1,5 +1,6 @@
 """Synthetic accession examples for organizations created by this demonstration run."""
 
+from dataclasses import dataclass
 from datetime import timedelta
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -13,6 +14,268 @@ from .days import laboratory_date
 from .services import accession_case
 
 
+@dataclass(frozen=True)
+class DemoPart:
+    site: str
+    procedure: str
+    fixative: str = "NBF"
+    laterality: str = ""
+    containers: int = 1
+
+
+@dataclass(frozen=True)
+class DemoCase:
+    patient_index: int
+    account: str
+    case_type: str
+    priority: str
+    hours_ago: int
+    parts: tuple[DemoPart, ...]
+    received_via: str = "courier"
+    clinical_history: str = "Demonstration requisition."
+    clinical_diagnosis: str = ""
+    clinician_slot: int = 0
+
+
+# Twenty synthetic cases covering the five active client organizations, five active case types,
+# four priorities, eight procedures, five fixatives and four arrival methods. The first three keep
+# the exact shapes expected by the grossing, microtomy and browser journeys; the remaining cases
+# exercise every filter and workflow queue.
+DEMO_CASES = (
+    DemoCase(
+        patient_index=0,
+        account="EXDERM",
+        case_type="SURG",
+        priority="ROUTINE",
+        hours_ago=1,
+        parts=(
+            DemoPart("Skin, left forearm", "PUNCH", "NBF", "left"),
+            DemoPart("Skin, right shoulder", "PUNCH", "NBF", "right"),
+        ),
+    ),
+    DemoCase(
+        patient_index=1,
+        account="EXGI",
+        case_type="SURG",
+        priority="RUSH",
+        hours_ago=2,
+        parts=(DemoPart("Gastric antrum", "EXC", "NBF", "not_applicable"),),
+    ),
+    DemoCase(
+        patient_index=2,
+        account="EXDERM",
+        case_type="SURG",
+        priority="ROUTINE",
+        hours_ago=3,
+        parts=(DemoPart("Skin, upper back", "PUNCH", "NBF", "midline"),),
+        clinician_slot=1,
+    ),
+    DemoCase(
+        patient_index=3,
+        account="EXDERM",
+        case_type="DERM",
+        priority="STAT",
+        hours_ago=4,
+        parts=(DemoPart("Skin, left cheek", "SHAVE", "NBF", "left"),),
+        received_via="hand",
+        clinical_history="Demonstration requisition. Rapidly enlarging pigmented lesion.",
+        clinical_diagnosis="Pigmented lesion, rule out atypia",
+    ),
+    DemoCase(
+        patient_index=4,
+        account="EXCH",
+        case_type="SURG",
+        priority="ASAP",
+        hours_ago=6,
+        parts=(
+            DemoPart("Colon, ascending polyp", "ENDO", "NBF", "right"),
+            DemoPart("Colon, sigmoid polyp", "ENDO", "NBF", "left"),
+        ),
+        received_via="internal",
+        clinical_history="Demonstration requisition. Screening colonoscopy polyps.",
+        clinical_diagnosis="Colonic polyps",
+    ),
+    DemoCase(
+        patient_index=5,
+        account="EXWHC",
+        case_type="GYN",
+        priority="ROUTINE",
+        hours_ago=8,
+        parts=(DemoPart("Cervix, liquid-based cytology", "CURET", "LBC", "not_applicable"),),
+        clinical_history="Demonstration requisition. Routine cervical cytology screen.",
+    ),
+    DemoCase(
+        patient_index=6,
+        account="EXREF",
+        case_type="CONSULT",
+        priority="RUSH",
+        hours_ago=10,
+        parts=(DemoPart("Soft tissue, right thigh", "EXC", "NBF", "right"),),
+        received_via="mail",
+        clinical_history="Demonstration requisition. Outside consultation on soft-tissue excision.",
+        clinical_diagnosis="Subcutaneous nodule",
+    ),
+    DemoCase(
+        patient_index=7,
+        account="EXCH",
+        case_type="NONGYN",
+        priority="STAT",
+        hours_ago=12,
+        parts=(DemoPart("Thyroid, right lobe", "FNA", "ETOH", "right"),),
+        received_via="internal",
+        clinical_history=(
+            "Demonstration requisition. Ultrasound-guided aspiration of solitary nodule."
+        ),
+        clinical_diagnosis="Thyroid nodule",
+        clinician_slot=1,
+    ),
+    DemoCase(
+        patient_index=8,
+        account="EXCH",
+        case_type="SURG",
+        priority="RUSH",
+        hours_ago=16,
+        parts=(
+            DemoPart("Gallbladder", "RESECT", "NBF", "not_applicable"),
+            DemoPart("Cystic duct margin", "EXC", "NBF", "not_applicable"),
+        ),
+        received_via="internal",
+        clinical_history="Demonstration requisition. Symptomatic cholelithiasis.",
+        clinical_diagnosis="Chronic cholecystitis",
+    ),
+    DemoCase(
+        patient_index=9,
+        account="EXGI",
+        case_type="SURG",
+        priority="ASAP",
+        hours_ago=20,
+        parts=(
+            DemoPart("Duodenum, second portion", "ENDO", "NBF", "not_applicable"),
+            DemoPart("Gastric body", "ENDO", "NBF", "not_applicable"),
+            DemoPart("Distal esophagus", "ENDO", "NBF", "not_applicable"),
+        ),
+        clinical_history="Demonstration requisition. Upper endoscopy for chronic dyspepsia.",
+        clinical_diagnosis="Gastritis and reflux esophagitis",
+    ),
+    DemoCase(
+        patient_index=10,
+        account="EXDERM",
+        case_type="DERM",
+        priority="ROUTINE",
+        hours_ago=24,
+        parts=(
+            DemoPart("Skin, left ear helix", "EXC", "NBF", "left"),
+            DemoPart("Skin, right dorsal hand", "PUNCH", "MICHEL", "right"),
+        ),
+        clinical_history="Demonstration requisition. Crusting papule and perilesional biopsy.",
+        clinician_slot=1,
+    ),
+    DemoCase(
+        patient_index=11,
+        account="EXDERM",
+        case_type="DERM",
+        priority="ROUTINE",
+        hours_ago=28,
+        parts=(DemoPart("Skin, right nasal ala", "SHAVE", "NBF", "right"),),
+        clinical_history="Demonstration requisition. Pearly papule on sun-exposed skin.",
+        clinical_diagnosis="Rule out basal cell carcinoma",
+    ),
+    DemoCase(
+        patient_index=12,
+        account="EXGI",
+        case_type="SURG",
+        priority="ROUTINE",
+        hours_ago=34,
+        parts=(
+            DemoPart("Cecum, mucosal biopsy", "ENDO", "NBF", "right"),
+            DemoPart("Rectum, polyp", "ENDO", "NBF", "midline"),
+        ),
+        clinical_history="Demonstration requisition. Surveillance colonoscopy.",
+    ),
+    DemoCase(
+        patient_index=13,
+        account="EXWHC",
+        case_type="SURG",
+        priority="RUSH",
+        hours_ago=40,
+        parts=(DemoPart("Endometrium", "CURET", "NBF", "not_applicable"),),
+        clinical_history="Demonstration requisition. Abnormal uterine bleeding.",
+        clinical_diagnosis="Endometrial thickening",
+    ),
+    DemoCase(
+        patient_index=14,
+        account="EXCH",
+        case_type="SURG",
+        priority="STAT",
+        hours_ago=46,
+        parts=(DemoPart("Lymph node, left axillary", "CORE", "FRESH", "left"),),
+        received_via="internal",
+        clinical_history="Demonstration requisition. Enlarged axillary lymph node.",
+        clinical_diagnosis="Lymphadenopathy",
+        clinician_slot=1,
+    ),
+    DemoCase(
+        patient_index=0,
+        account="EXCH",
+        case_type="SURG",
+        priority="ASAP",
+        hours_ago=52,
+        parts=(DemoPart("Liver, right lobe", "CORE", "NBF", "right"),),
+        received_via="internal",
+        clinical_history="Demonstration requisition. Elevated transaminases, medical liver biopsy.",
+        clinical_diagnosis="Chronic hepatitis, stage and grade",
+    ),
+    DemoCase(
+        patient_index=3,
+        account="EXCH",
+        case_type="SURG",
+        priority="ROUTINE",
+        hours_ago=58,
+        parts=(DemoPart("Lung, left upper lobe", "CORE", "NBF", "left"),),
+        received_via="internal",
+        clinical_history="Demonstration requisition. Solitary pulmonary nodule on imaging.",
+        clinical_diagnosis="Pulmonary mass",
+        clinician_slot=1,
+    ),
+    DemoCase(
+        patient_index=7,
+        account="EXCH",
+        case_type="NONGYN",
+        priority="RUSH",
+        hours_ago=64,
+        parts=(DemoPart("Pleural fluid, left", "FNA", "LBC", "left"),),
+        received_via="internal",
+        clinical_history="Demonstration requisition. Recurrent unilateral pleural effusion.",
+        clinical_diagnosis="Pleural effusion",
+    ),
+    DemoCase(
+        patient_index=8,
+        account="EXCH",
+        case_type="SURG",
+        priority="ROUTINE",
+        hours_ago=70,
+        parts=(DemoPart("Iliac crest, bone biopsy", "CORE", "NBF", "right"),),
+        received_via="hand",
+        clinical_history="Demonstration requisition. Marrow and trabecular bone evaluation.",
+    ),
+    DemoCase(
+        patient_index=10,
+        account="EXREF",
+        case_type="CONSULT",
+        priority="ROUTINE",
+        hours_ago=76,
+        parts=(
+            DemoPart("Skin, mid-back", "EXC", "NBF", "midline"),
+            DemoPart("Sentinel lymph node, left", "EXC", "NBF", "left"),
+        ),
+        received_via="mail",
+        clinical_history=(
+            "Demonstration requisition. Secondary review of excision and nodal status."
+        ),
+    ),
+)
+
+
 def seed_setup(ctx):
     pass
 
@@ -23,53 +286,54 @@ def seed_records(ctx):
         return
     organizations = ctx.created.get("clients", {})
     patients = ctx.created.get("patients", ())
-    examples = (
-        ("EXDERM", "ROUTINE", ("Skin, left forearm", "Skin, right shoulder")),
-        ("EXGI", "RUSH", ("Gastric antrum",)),
-    )
-    for index, (patient, (account, priority, sites)) in enumerate(
-        zip(patients, examples, strict=False), start=1
-    ):
-        client = organizations.get(account)
+    if not organizations or not patients:
+        return
+    affiliations = {}
+    for index, spec in enumerate(DEMO_CASES, start=1):
+        if spec.patient_index >= len(patients):
+            continue
+        client = organizations.get(spec.account)
         if client is None:
             continue
-        link = (
-            ClinicianAffiliation.objects.filter(
-                client=client, is_active=True, clinician__is_active=True
+        if client.pk not in affiliations:
+            affiliations[client.pk] = list(
+                ClinicianAffiliation.objects.filter(
+                    client=client, is_active=True, clinician__is_active=True
+                ).order_by("pk")
             )
-            .order_by("pk")
-            .first()
-        )
+        links = affiliations[client.pk]
+        link = links[spec.clinician_slot % len(links)] if links else None
         try:
-            procedure = Procedure.objects.get(
-                code="PUNCH" if account == "EXDERM" else "EXC", is_active=True
-            )
-            fixative = Fixative.objects.get(code="NBF", is_active=True)
-            received = timezone.now() - timedelta(hours=index)
+            case_type = CaseType.objects.get(code=spec.case_type, is_active=True)
+            priority = Priority.objects.get(code=spec.priority, is_active=True)
+            parts = [
+                {
+                    "site_text": part.site,
+                    "laterality": part.laterality,
+                    "procedure": Procedure.objects.get(code=part.procedure, is_active=True),
+                    "fixative": Fixative.objects.get(code=part.fixative, is_active=True),
+                    "container_label": f"Demo container {number}",
+                    "containers": part.containers,
+                }
+                for number, part in enumerate(spec.parts, start=1)
+            ]
+            received = timezone.now() - timedelta(hours=spec.hours_ago)
             accession_case(
                 actor=actor,
-                patient=patient,
+                patient=patients[spec.patient_index],
                 client=client,
                 site=link.site_id if link else None,
                 ordering_clinician=link.clinician_id if link else None,
-                case_type=CaseType.objects.get(code="SURG", is_active=True),
-                priority=Priority.objects.get(code=priority, is_active=True),
+                case_type=case_type,
+                priority=priority,
                 submitter_reference=f"DEMO-REQ-{index:03d}",
-                clinical_history="Demonstration requisition.",
+                clinical_history=spec.clinical_history,
+                clinical_diagnosis=spec.clinical_diagnosis,
                 collected_on=laboratory_date(received),
                 received_at=received,
-                received_via="courier",
+                received_via=spec.received_via,
                 demonstration=True,
-                parts=[
-                    {
-                        "site_text": site,
-                        "procedure": procedure,
-                        "fixative": fixative,
-                        "container_label": f"Demo container {number}",
-                        "containers": 1,
-                    }
-                    for number, site in enumerate(sites, start=1)
-                ],
+                parts=parts,
             )
         except (
             CaseType.DoesNotExist,

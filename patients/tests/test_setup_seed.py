@@ -195,15 +195,18 @@ def patient_events():
     return AuditEvent.objects.filter(object_type__in=PATIENT_TYPES)
 
 
-def test_the_demo_seed_records_the_eight_demonstration_patients_through_the_services(demo):
+def test_the_demo_seed_records_the_demonstration_patients_through_the_services(demo):
     message = demo()
     assert "Left out" not in message
     patients = list(Patient.objects.all())
-    assert len(patients) == len(DEMO_PATIENTS) == 8
+    total = len(DEMO_PATIENTS)
+    assert len(patients) == total == 16
     assert all(patient.created_by.username == "demo_client_services" for patient in patients)
     assert all(patient.created_at <= timezone.now() for patient in patients)
-    assert sorted(patient.number for patient in patients) == [f"PT-{n:06d}" for n in range(1, 9)]
-    assert PatientNumberCounter.objects.get().last == 8
+    assert sorted(patient.number for patient in patients) == [
+        f"PT-{n:06d}" for n in range(1, total + 1)
+    ]
+    assert PatientNumberCounter.objects.get().last == total
     # Every family name is marked, except the patient recorded by an identifier alone.
     unnamed = [patient for patient in patients if not patient.family_name]
     assert len(unnamed) == 1 and unnamed[0].identifiers.filter(is_active=True).count() == 1
@@ -352,7 +355,7 @@ def test_the_seed_works_at_any_hour_with_nothing_in_the_future(demo, monkeypatch
     moment = datetime(2026, 12, 8, hour, 30, tzinfo=UTC)
     monkeypatch.setattr(timezone, "now", lambda: moment)
     demo()
-    assert Patient.objects.count() == 8
+    assert Patient.objects.count() == len(DEMO_PATIENTS)
     today = lab_today()
     assert all(p.birth_date is None or p.birth_date <= today for p in Patient.objects.all())
     assert not any(p.birth_date and p.birth_date > moment.date() for p in Patient.objects.all())
@@ -367,7 +370,7 @@ def test_without_sex_values_the_seed_records_no_patient_and_says_how_many_it_lef
     monkeypatch.setattr("catalog.seed.seed_setup", lambda ctx: None)
     out = StringIO()
     call_command("seed_demo", verbosity=0, stdout=out)
-    assert "Left out 8 demonstration patients" in out.getvalue()
+    assert f"Left out {len(DEMO_PATIENTS)} demonstration patients" in out.getvalue()
     assert not Patient.objects.exists() and not PatientIdentifier.objects.exists()
     assert not patient_events().exists() and not PatientNumberCounter.objects.exists()
     # The starter schemes are configuration the seed does add.
@@ -378,9 +381,9 @@ def test_a_retired_sex_value_leaves_out_only_the_patients_that_use_it(demo, male
     SexValue.objects.filter(pk=male.pk).update(is_active=False)
     message = demo()
     using_male = sum(1 for _details, sex, _ids in DEMO_PATIENTS if sex == "M")
-    assert using_male == 3
+    assert using_male == 7
     assert f"Left out {using_male} demonstration patients" in message
-    assert Patient.objects.count() == 8 - using_male
+    assert Patient.objects.count() == len(DEMO_PATIENTS) - using_male
     assert not Patient.objects.filter(sex=male).exists()
     male.refresh_from_db()
     assert (male.is_active, male.revision) == (False, 1)  # the seed never changes configuration
@@ -388,7 +391,7 @@ def test_a_retired_sex_value_leaves_out_only_the_patients_that_use_it(demo, male
     created = {int(e.object_id) for e in patient_events().filter(action="patient.created")}
     assert created == set(Patient.objects.values_list("pk", flat=True))
     assert sorted(Patient.objects.values_list("number", flat=True)) == [
-        f"PT-{n:06d}" for n in range(1, 9 - using_male)
+        f"PT-{n:06d}" for n in range(1, len(DEMO_PATIENTS) + 1 - using_male)
     ]
 
 
@@ -400,7 +403,7 @@ def test_a_retired_scheme_leaves_out_the_patients_that_use_it(demo):
     assert {s.code for s in patient_schemes()} == STARTER_CODES  # nothing renamed or reactivated
     assert not PatientIdentifier.objects.filter(scheme__code="HEALTH").exists()
     assert "Left out 1 demonstration patients" in message
-    assert Patient.objects.count() == 7
+    assert Patient.objects.count() == len(DEMO_PATIENTS) - 1
     assert patient_schemes().get(code="HEALTH").revision == 1
 
 

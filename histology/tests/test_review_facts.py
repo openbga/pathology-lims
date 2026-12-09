@@ -286,19 +286,68 @@ def test_malformed_input_is_never_a_server_error(assistant, case, parts, grossed
 def test_a_second_seed_run_reports_no_refusal_of_grossing_it_already_made(monkeypatch):
     """Sibling-review rule 23: the seed reports how many records the laboratory's configuration or
     edits refused. A rerun finds the demonstration grossing already made and reports it as
-    refused by the setup (histology/seed.py:64-69); the cases seed says nothing on a rerun."""
+    refused by the setup (histology/seed.py); the cases seed says nothing on a rerun."""
     from io import StringIO
 
     from django.core.management import call_command
 
+    from cases.models import Case
+    from cases.status import with_status
+    from histology.models import Slide, SlideKind
+    from histology.seed import DEMO_GROSSING
     from tests.test_demo_seed import SHARED
 
     monkeypatch.setenv("DEMO_PASSWORD", SHARED)
     monkeypatch.delenv("DEMO_ADMIN_PASSWORD", raising=False)
+    expected_grossing = sum(len(parts) for parts in DEMO_GROSSING.values())
     first = StringIO()
     call_command("seed_demo", stdout=first)
-    assert Grossing.objects.count() == 2 and "Skipped" not in first.getvalue()
+    assert Grossing.objects.count() == expected_grossing and "Skipped" not in first.getvalue()
+    cases = Case.objects.filter(is_demonstration=True)
+    assert cases.count() == 20
+    assert set(cases.values_list("client__account_number", flat=True)) == {
+        "EXDERM",
+        "EXGI",
+        "EXWHC",
+        "EXCH",
+        "EXREF",
+    }
+    assert set(cases.values_list("case_type__code", flat=True)) == {
+        "SURG",
+        "DERM",
+        "GYN",
+        "NONGYN",
+        "CONSULT",
+    }
+    assert set(cases.values_list("priority__code", flat=True)) == {
+        "STAT",
+        "RUSH",
+        "ASAP",
+        "ROUTINE",
+    }
+    annotated = with_status(cases)
+    assert set(annotated.values_list("status", flat=True)) == {
+        "accessioned",
+        "at_grossing",
+        "in_histology",
+    }
+    # Both queues stay under a single page (25 rows) so journeys find rows on page 1.
+    assert annotated.filter(status__in=["accessioned", "at_grossing"]).count() < 25
+    assert Block.objects.filter(withdrawn_at__isnull=True, slides__isnull=True).count() < 25
+    assert set(Slide.objects.values_list("kind", flat=True)) == {
+        SlideKind.INITIAL,
+        SlideKind.LEVEL,
+        SlideKind.DEEPER,
+        SlideKind.RECUT,
+        SlideKind.UNSTAINED,
+        SlideKind.TOUCH,
+        SlideKind.SMEAR,
+    }
+    first_slides = Slide.objects.count()
+    assert first_slides >= 30
     second = StringIO()
     call_command("seed_demo", stdout=second)
-    assert Grossing.objects.count() == 2
+    assert Grossing.objects.count() == expected_grossing
+    assert Slide.objects.count() == first_slides
     assert "refused" not in second.getvalue(), second.getvalue()
+    assert "Skipped" not in second.getvalue(), second.getvalue()
