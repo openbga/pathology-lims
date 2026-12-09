@@ -82,13 +82,9 @@ def _rows():
         yield SexValue, {"code": code, "name": name, "position": position, "means_unknown": marked}
 
 
-@transaction.atomic
-def load_starter(*, actor, reason):
-    """Add each starter record whose code is not taken yet, attributed to `actor` (an existing
-    account) with `reason`. Returns a StarterResult."""
-    result = StarterResult()
-    for model in LIST_LOCKS:
-        hold_list(model)  # no mark moves while the starter decides whether to mark
+def _candidates():
+    """The starter records whose code is free, as the load would add them: the mark is dropped
+    from a record whose list has a marked record already."""
     for model, values in _rows():
         if model.objects.filter(code=values["code"]).exists():
             continue
@@ -96,23 +92,45 @@ def load_starter(*, actor, reason):
             mark = MARKS[model][0]
             if values[mark] and model.objects.filter(**{mark: True}).exists():
                 values = {**values, mark: False}
-        obj = model(**values)
-        try:
-            with transaction.atomic():
-                obj.full_clean()
-                obj.save()
-                record_event(
-                    actor=actor,
-                    action=f"{model._meta.model_name}.created",
-                    obj=obj,
-                    after=snapshot(obj),
-                    reason=reason,
-                )
-        except (ValidationError, IntegrityError) as exc:
-            why = "; ".join(getattr(exc, "messages", None) or [str(exc).splitlines()[0]])
-            result.left_out.append((model, values["code"], why))
+        yield model, model(**values)
+
+
+def _refusal(obj):
+    """Why the laboratory's lists refuse `obj` (an active record of the same name, a prefix in
+    use), as messages; None when they accept it."""
+    try:
+        obj.full_clean()
+    except ValidationError as exc:
+        return "; ".join(exc.messages)
+    return None
+
+
+@transaction.atomic
+def load_starter(*, actor, reason):
+    """Add each starter record whose code is not taken yet, attributed to `actor` (an existing
+    account) with `reason`. Returns a StarterResult."""
+    result = StarterResult()
+    for model in LIST_LOCKS:
+        hold_list(model)  # no mark moves while the starter decides whether to mark
+    for model, obj in _candidates():
+        why = _refusal(obj)
+        if why is None:
+            try:
+                with transaction.atomic():
+                    obj.save()
+                    record_event(
+                        actor=actor,
+                        action=f"{model._meta.model_name}.created",
+                        obj=obj,
+                        after=snapshot(obj),
+                        reason=reason,
+                    )
+            except IntegrityError as exc:  # taken meanwhile by a change that did not wait
+                why = str(exc).splitlines()[0]
+        if why is None:
+            result.added.append((model, obj.code))
         else:
-            result.added.append((model, values["code"]))
+            result.left_out.append((model, obj.code, why))
     return result
 
 
@@ -123,5 +141,7 @@ def load_for_setup(*, actor, reason):
 
 
 def missing_starter():
-    """Whether a starter record's code is missing, so a load would add something."""
-    return any(not model.objects.filter(code=values["code"]).exists() for model, values in _rows())
+    """Whether a load would add something: a starter record whose code is free and that the
+    laboratory's lists accept. A record they refuse is not pending, so setup_lab does not ask for
+    an administrator to load what would be left out again."""
+    return any(_refusal(obj) is None for _model, obj in _candidates())

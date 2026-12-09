@@ -1,14 +1,15 @@
 """Demonstration seed for the reference lists (core.seeding): the starter `setup_lab` loads
-(catalog.starter), then a few records of the laboratory's own and one retired record per list,
-written through the audited services as the demonstration's laboratory supervisor, so the lists
-and their histories look like a laboratory's that has used them for a while.
+(catalog.starter), then a few records of the laboratory's own and a retired case type, procedure
+and fixative, written through the audited services as the demonstration's laboratory supervisor,
+so the lists and their histories look like a laboratory's that has used them for a while.
 
 Each record stands or falls alone (each service call is its own savepoint): one the laboratory's
-own edits refuse is left out and counted. Nothing is changed once it exists: the extra records are
+own edits refuse, or that the seed's account may no longer add (its role taken away, the account
+deactivated), is left out and counted. Nothing is changed once it exists: the extra records are
 added only when their code is free, and a record is retired only by the seed that added it.
 """
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 
 from accounts.models import User
 
@@ -89,7 +90,7 @@ def seed_setup(ctx):
             continue
         try:
             added[model, values["code"]] = create(actor=actor, reason=REASON, **values)
-        except ValidationError:
+        except ValidationError, PermissionDenied:
             left_out += 1
     for update, id_name, model, code, reason in RETIRED:
         obj = added.get((model, code))
@@ -103,7 +104,7 @@ def seed_setup(ctx):
                 reason=reason,
                 is_active=False,
             )
-        except ValidationError:
+        except ValidationError, PermissionDenied:
             left_out += 1
     if left_out:
         _say(ctx, f"Reference lists: left out {left_out} records the laboratory's lists refuse.")

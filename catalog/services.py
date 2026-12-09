@@ -213,10 +213,32 @@ def _mark_fields(model):
     return [MARKS[model][0]] if model in MARKS else None
 
 
+def _whole(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _record_id(model, value):
+    """A record given at the boundary: an instance of `model` (saved) or its id as a positive
+    whole number; anything else is an ordinary refusal, never a server error."""
+    if isinstance(value, model) and value.pk is not None:
+        return value.pk
+    if _whole(value) and value > 0:
+        return value
+    raise ValidationError(f"Choose a {NOUNS[model]} from the list.")
+
+
+def _expected_revision(value):
+    if _whole(value) and value > 0:
+        return value
+    raise ValidationError("The form's revision is not readable. Reload the record and save again.")
+
+
 def _update(model, actor, pk, expected_revision, data, reason, check=None):
     """Lock the record, recheck its revision, apply `data` to the model's FIELDS, refuse a code
     change and a save that changes nothing, then save and audit. `check(obj, before)` decides
     anything that depends on the record as locked."""
+    pk = _record_id(model, pk)
+    expected_revision = _expected_revision(expected_revision)
     hold_list(model)
     obj = model.objects.select_for_update().filter(pk=pk).first()
     if obj is None or obj.revision != expected_revision:

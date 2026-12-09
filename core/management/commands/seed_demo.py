@@ -71,7 +71,7 @@ ACCOUNTS_ANNOUNCEMENT = "Demo accounts"
 ANNOUNCED_ACCOUNTS = (
     (
         "demo_supervisor",
-        "laboratory supervisor: client organizations, sites, contacts, portal access",
+        "laboratory supervisor: client organizations, portal access, reference data",
     ),
     (
         "demo_client_services",
