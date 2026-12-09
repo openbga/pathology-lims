@@ -74,6 +74,7 @@ LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 BOLD = re.compile(r"\*\*(.+?)\*\*")
 KEPT = re.compile("\x00(\\d+)\x00")
 SENTENCE_END = re.compile(r"(?<=[.!?])\s")
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")  # a table cell holding only a date stays on one line
 
 
 @dataclass
@@ -241,7 +242,12 @@ def render_blocks(blocks, caption):
             head = "".join(f'<th scope="col">{inline(cell)}</th>' for cell in content[0])
             rows = "\n".join(
                 f'<tr><th scope="row">{inline(row[0])}</th>'
-                + "".join(f"<td>{inline(cell)}</td>" for cell in row[1:])
+                + "".join(
+                    f'<td class="date">{cell}</td>'
+                    if DATE.match(cell)
+                    else f"<td>{inline(cell)}</td>"
+                    for cell in row[1:]
+                )
                 + "</tr>"
                 for row in content[1]
             )

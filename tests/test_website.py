@@ -98,6 +98,7 @@ Planned work, without dates. See the [product scope](product.md).
 | Area | What is in place |
 | --- | --- |
 | Clients | Organizations & sites |
+| Audit | 2026-12-08 |
 
 ## Next
 
@@ -131,6 +132,7 @@ def test_roadmap_items_render_as_cards_with_their_fields():
     assert "<dd>patients and identifiers. Continued on a second line.</dd>" in page
     assert "<li>Autopsy and bone marrow cases.</li>" in page
     assert "Organizations &amp; sites" in page
+    assert '<td class="date">2026-12-08</td>' in page
     # Links to other documents lead to the file on the main branch.
     assert 'href="https://github.com/openbga/pathology-lims/blob/main/docs/product.md"' in page
 

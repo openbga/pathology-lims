@@ -257,6 +257,7 @@ tbody th { width: 26%; color: var(--strong); font-weight: 700; border-radius: va
 tbody td { color: var(--muted); }
 tbody td:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
 tbody td:not(:last-child) { min-width: 6.5em; }
+td.date { white-space: nowrap; }
 .band tbody th, .band tbody td { background: var(--surface); }
 
 /* Planned items: one card each, what it delivers first, the rest in smaller print */
