@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load ui %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% if case.is_demonstration %}{% page_meta %}<li>Demonstration record</li>{% endpage_meta %}{% endif %}{% endblock %}
 {% block content %}
 {% panel title="Block "|add:target.label class="mb-3" %}
   <dl class="vr-facts">

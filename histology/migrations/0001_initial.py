@@ -57,7 +57,7 @@ class Migration(migrations.Migration):
                 (
                     "content_note",
                     models.CharField(
-                        help_text="A short note of the tissue in the block, for example tip of ellipse or margin at 12 o'clock.",
+                        help_text="A short note of the tissue in the block, for example tip of ellipse or margin at 12 o'clock. Do not repeat the patient's name or identifiers here.",
                         max_length=200,
                         verbose_name="What it holds",
                     ),
@@ -188,7 +188,7 @@ class Migration(migrations.Migration):
                     "inking",
                     models.CharField(
                         blank=True,
-                        help_text="Which surfaces or margins were inked, and in which colours.",
+                        help_text="Which surfaces or margins were inked, and in which colours. Do not repeat the patient's name or identifiers here.",
                         max_length=400,
                         verbose_name="Inking",
                     ),
@@ -197,7 +197,7 @@ class Migration(migrations.Migration):
                     "decalcification",
                     models.CharField(
                         blank=True,
-                        help_text="Where tissue was decalcified: the solution and for how long.",
+                        help_text="Where tissue was decalcified: the solution and for how long. Do not repeat the patient's name or identifiers here.",
                         max_length=400,
                         verbose_name="Decalcification",
                     ),

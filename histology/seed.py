@@ -9,6 +9,7 @@ from django.db import transaction
 from accounts.models import User
 from cases.models import Case
 
+from .models import Grossing
 from .services import gross_part
 
 # What the demonstration's grossing says of each part, in letter order: invented text.
@@ -49,6 +50,8 @@ def seed_records(ctx):
         return
     skipped = 0
     for part, example in zip(case.parts.order_by("sequence"), EXAMPLES, strict=False):
+        if Grossing.objects.filter(part=part).exists():
+            continue  # grossed by an earlier run, or by someone since: nothing to add
         try:
             with transaction.atomic():
                 gross_part(

@@ -22,10 +22,8 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
-NARRATIVE_HELP = (
-    "Kept as written and shown in the change history. Do not repeat the patient's name or "
-    "identifiers here."
-)
+NOT_THE_PATIENT = "Do not repeat the patient's name or identifiers here."
+NARRATIVE_HELP = f"Kept as written and shown in the change history. {NOT_THE_PATIENT}"
 
 
 class Submission(models.TextChoices):
@@ -51,13 +49,13 @@ class Grossing(models.Model):
         "Inking",
         max_length=400,
         blank=True,
-        help_text="Which surfaces or margins were inked, and in which colours.",
+        help_text=f"Which surfaces or margins were inked, and in which colours. {NOT_THE_PATIENT}",
     )
     decalcification = models.CharField(
         "Decalcification",
         max_length=400,
         blank=True,
-        help_text="Where tissue was decalcified: the solution and for how long.",
+        help_text=f"Where tissue was decalcified: the solution and for how long. {NOT_THE_PATIENT}",
     )
     grossed_at = models.DateTimeField("Grossed", default=timezone.now, editable=False)
     grossed_by = models.ForeignKey(
@@ -98,7 +96,7 @@ class Block(models.Model):
         "What it holds",
         max_length=200,
         help_text="A short note of the tissue in the block, for example tip of ellipse or "
-        "margin at 12 o'clock.",
+        f"margin at 12 o'clock. {NOT_THE_PATIENT}",
     )
     created_at = models.DateTimeField("Created", default=timezone.now, editable=False)
     created_by = models.ForeignKey(

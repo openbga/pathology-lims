@@ -58,7 +58,8 @@ from .selectors import (
 from .services import add_blocks, add_photographs, correct_grossing, gross_part, withdraw_block
 
 QUEUE_COLUMNS = {
-    "number": "number",
+    # In issue order, as the case list sorts them: a sequence past six digits sorts after 999999.
+    "number": ("case_type__prefix", "year", "sequence"),
     "received": "received_at",
     "type": "case_type__name",
     "client": "client__name",
@@ -345,6 +346,9 @@ def blocks(request, pk, part_pk):
                     )
                 except ValidationError as exc:
                     refused = exc
+                    # Read again after the refusal: someone may have added blocks since the page
+                    # read them above, and the rows are drawn under the numbers they would take.
+                    first = next_block_number(request.user, pk, part_pk)
                 else:
                     codes = ", ".join(f"{part.designator}{block.number}" for block in made)
                     messages.success(request, f"Blocks added to part {part.designator}: {codes}.")

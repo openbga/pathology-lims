@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load ui %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% if case.is_demonstration %}{% page_meta %}<li>Demonstration record</li>{% endpage_meta %}{% endif %}{% endblock %}
 {% block content %}
 {% include "histology/_part_summary.html" with case=case part=part only %}
 {% form_page form=form formset=formset formset_label="Block" cancel_url=cancel_url submit_label=submit_label id="grossing-form" %}

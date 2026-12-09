@@ -202,8 +202,11 @@ def _lock_part(current, case_id, part_id):
     except Case.DoesNotExist as exc:
         raise ValidationError(NO_CASE) from exc
     except ValidationError as exc:
-        if getattr(exc, "error_dict", None) and "parts" in exc.error_dict:
+        errors = getattr(exc, "error_dict", None) or {}
+        if "parts" in errors:
             raise ValidationError(PART_NOT_IN_CASE) from exc
+        if "case" in errors:  # a case that does not exist or the actor may not read
+            raise ValidationError(NO_CASE) from exc
         raise
     return case, parts[0]
 

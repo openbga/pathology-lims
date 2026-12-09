@@ -53,3 +53,26 @@ def grossed(assistant, case, parts):
         blocks=["Bisected", "Remaining tissue"],
     )
     return grossing
+
+
+@pytest.fixture
+def demonstration_patient(supervisor, female):
+    """An invented patient marked as a demonstration record, the way the demonstration seed
+    records one (patients.services._record_patient is its only path)."""
+    from django.db import transaction
+
+    from patients.models import Patient
+    from patients.services import _record_patient
+
+    with transaction.atomic():
+        patient_id = _record_patient(
+            actor=supervisor,
+            sex=female.pk,
+            family_name="Zzdemofamily",
+            identifiers=[],
+            reason="Demonstration record for a test.",
+            demonstration=True,
+            confirm_duplicates=False,
+            confirmation="",
+        )
+    return Patient.objects.get(pk=patient_id)
