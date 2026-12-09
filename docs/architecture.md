@@ -25,6 +25,7 @@ safeguards ([safeguards](safeguards.md)).
 | `jobs` | The notification outbox, the scheduled jobs command and its registry, and the account the jobs act as |
 | `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, format `pl.stain-revision/1`), the starter for `setup_lab`, and the selectors the records that use them read |
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
+| `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, the grossing queue and the case stages At grossing and In histology |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, and the starter patient identifier schemes |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
@@ -301,6 +302,15 @@ parts in designator order and refuses a part of another case. It returns a Locke
 revision, status) and LockedPart values (pk, case_id, sequence, designator, revision). Use
 `part_id=part.pk` when writing a related record. Later records lock blocks, slides,
 work orders and report rows in that order. Number counters come last.
+
+`histology.services` grosses a part, adds blocks, corrects a gross description and withdraws a
+block in that order of locks: the actor, the case and its parts (`lock_case_parts`), the parts'
+grossing records, then blocks by id. A part's next block number is one more than its highest, read
+under the case lock every block addition takes; the database refuses a block whose number is not
+its part's next, and blocks are never deleted, so a number is never given twice. A later app that
+makes something from a block registers a check with `histology.usage.register_block_use`, which
+keeps that block from being withdrawn. Read blocks through `histology.selectors` (`readable_blocks`,
+`case_blocks`).
 
 ## Patient information
 

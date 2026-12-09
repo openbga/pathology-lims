@@ -1,0 +1,117 @@
+{
+  "id": "histology-gross",
+  "routes": [
+    "histology:gross"
+  ],
+  "title": "Gross a part",
+  "purpose": "Record the grossing of one specimen part and the blocks submitted from it.",
+  "summary": "Record how a specimen part was grossed, and the blocks submitted from it, in one save. Pathologists, pathologists' assistants and supervisors can use it.",
+  "tasks": [
+    {
+      "title": "Gross a part with blocks",
+      "steps": [
+        "Write the [[Gross description]], choose [[Submitted]] and [[Tissue kept]].",
+        "Under Blocks submitted, say what each block holds in [[Block A1]], [[Block A2]] and so on. Select [[Add block]] for another row.",
+        "Select [[Save grossing]]."
+      ]
+    },
+    {
+      "title": "Record a part as not submitted",
+      "steps": [
+        "Choose [[Not submitted (gross examination only)]] under [[Submitted]].",
+        "Leave every block row empty, then select [[Save grossing]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Blocks take their numbers in order within the part: A1, A2 and so on. A number is never renumbered or reused.",
+    "A part that was not submitted has no blocks, and any other choice needs at least one. The form says so when you save.",
+    "If someone grossed the part while you typed, nothing is saved and your typing is kept; the message names who and when.",
+    "Do not repeat the patient's name or identifiers in the description or notes. They are kept as written in the history."
+  ],
+  "sections": [
+    {
+      "title": "Page",
+      "items": [
+        {
+          "label": "Part summary above the form",
+          "description": "Shows the case's patient number, sex and age, site, laterality, procedure, fixative, containers, pieces and the clinical history, so you can check the right specimen. It shows no patient name. Opening it is noted as an access to the case."
+        },
+        {
+          "label": "Who can open it",
+          "description": "Pathologists, pathologists' assistants and supervisors. Others are refused."
+        },
+        {
+          "label": "A part already grossed",
+          "description": "Opening the form for a grossed part returns to the case's grossing page with a note. A part of another case is not found."
+        }
+      ]
+    },
+    {
+      "title": "Gross description",
+      "items": [
+        {
+          "label": "Gross description",
+          "description": "Required, up to 10000 characters. Do not repeat the patient's name or identifiers in this text; it is kept as written and shown in the history."
+        },
+        {
+          "label": "Submitted",
+          "description": "Required choice: Submitted entirely, Representative sections, or Not submitted (gross examination only)."
+        },
+        {
+          "label": "Tissue kept",
+          "description": "Required: whether tissue that was not submitted is kept."
+        },
+        {
+          "label": "Inking",
+          "description": "Optional, up to 400 characters: which surfaces or margins were inked and in which colors."
+        },
+        {
+          "label": "Decalcification",
+          "description": "Optional, up to 400 characters: the solution and how long."
+        }
+      ]
+    },
+    {
+      "title": "Blocks submitted",
+      "items": [
+        {
+          "label": "Block A1, A2 ...",
+          "description": "Each row is one block, labeled with the number it will take. What it holds, up to 200 characters, for example tip of ellipse. A row left empty is no block. A submitted part needs at least one block; rows are numbered from 1."
+        },
+        {
+          "label": "Add block",
+          "description": "Redraws the form with one more row, without saving. Up to 200 blocks at once; a part can take more later with Add blocks."
+        },
+        {
+          "label": "Rules at save",
+          "description": "Not submitted with a block row is refused: A part that was not submitted has no blocks. Any other choice with no block is refused: Record the blocks submitted, at least one. Each block row needs a note."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Save grossing",
+          "description": "Saves the grossing record and its blocks together, all or none, and returns to the case. Who grossed and when are taken from you and the time of saving."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the case without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "histology/urls.py",
+    "histology/views.py",
+    "histology/permissions.py",
+    "histology/services.py",
+    "histology/models.py",
+    "histology/forms.py",
+    "histology/templates/histology/gross_form.html",
+    "histology/templates/histology/_block_rows.html",
+    "histology/templates/histology/_part_summary.html"
+  ]
+}

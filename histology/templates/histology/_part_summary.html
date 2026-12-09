@@ -1,0 +1,12 @@
+{% comment %}
+The case and part a grossing form is about, above the form: the case number, the patient number,
+sex and age, the clinical history and the part. Parameters: case (cases.selectors.CaseFacts),
+part (cases.selectors.PartRow).
+{% endcomment %}{% load ui %}{% panel title="Part "|add:part.label class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="Patient" %}{{ case.patient_number }}{% if case.patient_is_demonstration %} (demonstration){% endif %}{% endfact %}{% fact label="Sex at collection" value=case.sex %}{% fact label="Age at collection" value=case.age empty="Unknown" %}
+    {% fact label="Site" value=part.site_text %}{% fact label="Laterality" value=part.laterality %}{% fact label="Procedure" value=part.procedure %}{% fact label="Fixative" value=part.fixative %}
+    {% fact label="Containers" value=part.containers %}{% fact label="Pieces" value=part.pieces %}
+    {% fact label="Clinical history" value=case.clinical_history wide=True %}
+  </dl>
+{% endpanel %}

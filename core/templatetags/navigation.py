@@ -97,6 +97,20 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "grossing",
+        "Grossing",
+        "histology:queue",
+        "scissors",
+        (
+            "histology:case",
+            "histology:gross",
+            "histology:blocks",
+            "histology:correct",
+            "histology:photographs",
+            "histology:withdraw",
+        ),
+    ),
+    NavItem(
         "patients",
         "Patients",
         "patients:list",
@@ -175,7 +189,7 @@ PORTAL_NAV = (NavItem("portal-home", "Home", "portal:home"),)
 STAFF_SECTIONS = (
     ("home", "", ("dashboard",)),
     ("clients", "Clients", ("clients", "clinicians")),
-    ("records", "Records", ("cases", "patients")),
+    ("records", "Records", ("cases", "grossing", "patients")),
     (
         "setup",
         "Setup",
@@ -196,6 +210,8 @@ STAFF_MENU_ROLES = {
     "clients": ROLES,  # every staff role reads client organizations; CLIENT_ROLES change them
     "clinicians": ROLES,  # every staff role reads clinicians; CLINICIAN_ROLES change them
     "cases": ROLES,
+    # histology.permissions.GROSS_ROLES gross; every staff role reads a case's grossing page.
+    "grossing": ("supervisor", "pathologist", "pathologists_assistant"),
     "patients": ROLES,  # every staff role reads patients; KEEPER_ROLES (patients.permissions) keep
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES

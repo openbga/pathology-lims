@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% if case.is_demonstration %}{% page_meta %}<li>Demonstration record</li>{% endpage_meta %}{% endif %}{% endblock %}
+{% block content %}
+{% include "histology/_part_summary.html" with case=case part=part only %}
+{% form_page form=form formset=formset formset_label="Block" cancel_url=cancel_url submit_label=submit_label id="grossing-form" %}
+  <fieldset class="vr-form-section">
+    <legend>Gross description</legend>
+    {% field field=form.description %}
+    {% field field=form.submission %}
+    {% field field=form.tissue_kept %}
+    <div class="row g-3"><div class="col-md-6">{% field field=form.inking %}</div><div class="col-md-6">{% field field=form.decalcification %}</div></div>
+  </fieldset>
+  {% include "histology/_block_rows.html" with formset=formset only %}
+{% endform_page %}
+{% endblock %}

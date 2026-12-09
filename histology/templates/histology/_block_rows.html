@@ -1,0 +1,14 @@
+{% comment %}
+The rows of blocks a grossing form submits, numbered as they will be (A1, A2 ...) from `first`,
+and the Add block button (a submit that draws the form again with one more row). Parameters:
+formset (histology.forms.Blocks, each row given its `code` by the view).
+{% endcomment %}{% load ui %}<fieldset class="vr-form-section" id="blocks">
+  <legend>Blocks submitted</legend>
+  {{ formset.management_form }}
+  {% for block in formset %}
+    <div class="row g-3 align-items-start">
+      <div class="col-md-12">{% field field=block.content_note label="Block "|add:block.code %}</div>
+    </div>
+  {% endfor %}
+  <button type="submit" name="add_block" value="1" class="btn btn-outline-secondary" formnovalidate>{% icon name="plus-lg" %}Add block</button>
+</fieldset>
