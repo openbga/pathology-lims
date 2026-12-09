@@ -26,6 +26,7 @@ def seed_records(ctx):
     examples = (
         ("EXDERM", "ROUTINE", ("Skin, left forearm", "Skin, right shoulder")),
         ("EXGI", "RUSH", ("Gastric antrum",)),
+        ("EXDERM", "ROUTINE", ("Skin, upper back",)),
     )
     for index, (patient, (account, priority, sites)) in enumerate(
         zip(patients, examples, strict=False), start=1

@@ -15,6 +15,12 @@ its label) name the block itself.
 The database refuses deleting either record, changing what identifies it (its part, a block's
 number), who recorded it when, undoing a withdrawal, and a block whose number is not the next of
 its part (migration 0002). Every change goes through histology.services, which audits it.
+
+Slides (Slide) are cut from blocks or made from a part (histology.microtomy), then stained and
+checked against their block, or rejected with a reason and, where asked, cut again: each step is
+recorded once with who and when and never undone (histology.checking; migration 0006). A case
+ready for review can be sent back to histology with a reason (SendBack) and is marked ready again
+by histology.
 """
 
 from django.conf import settings
@@ -225,6 +231,63 @@ class Slide(models.Model):
         editable=False,
         verbose_name="cut by",
     )
+    # The slide cut again in place of a rejected one (histology.microtomy.cut_again): from the
+    # same block, or the same part for a preparation. Given when the slide is cut, never changed.
+    replaces = models.OneToOneField(
+        "self",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="replacement",
+        editable=False,
+        verbose_name="cut again in place of",
+    )
+    # Staining and checking (histology.checking): each step once, with who and when, never undone.
+    # An unstained slide is neither stained nor checked: it is not one of the slides the
+    # pathologist reviews.
+    stained_at = models.DateTimeField("Stained", null=True, blank=True, editable=False)
+    stained_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        editable=False,
+        verbose_name="stained by",
+    )
+    checked_at = models.DateTimeField("Checked", null=True, blank=True, editable=False)
+    checked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        editable=False,
+        verbose_name="checked by",
+    )
+    rejected_at = models.DateTimeField("Rejected", null=True, blank=True, editable=False)
+    rejected_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        editable=False,
+        verbose_name="rejected by",
+    )
+    # Database defaults too, so a slide saved by code that predates these fields (while an
+    # upgrade's old and new code overlap) is saved as one with no step recorded.
+    rejected_reason = models.TextField(
+        "Reason for rejecting",
+        max_length=1000,
+        blank=True,
+        default="",
+        db_default="",
+        editable=False,
+    )
+    to_cut_again = models.BooleanField(
+        "To be cut again", default=False, db_default=False, editable=False
+    )
     revision = models.PositiveIntegerField(default=1)
 
     class Meta:
@@ -254,10 +317,106 @@ class Slide(models.Model):
                 name="slide_stained_unless_unstained",
                 violation_error_message="A slide has its stain, unless it is an unstained slide.",
             ),
+            models.CheckConstraint(
+                condition=Q(stained_at__isnull=True, stained_by__isnull=True)
+                | Q(stained_at__isnull=False, stained_by__isnull=False),
+                name="slide_stained_whole",
+                violation_error_message="A slide is recorded stained with who and when.",
+            ),
+            models.CheckConstraint(
+                condition=Q(checked_at__isnull=True, checked_by__isnull=True)
+                | Q(checked_at__isnull=False, checked_by__isnull=False),
+                name="slide_checked_whole",
+                violation_error_message="A slide is recorded checked with who and when.",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    rejected_at__isnull=True,
+                    rejected_by__isnull=True,
+                    rejected_reason="",
+                    to_cut_again=False,
+                )
+                | (
+                    Q(rejected_at__isnull=False, rejected_by__isnull=False) & ~Q(rejected_reason="")
+                ),
+                name="slide_rejected_whole",
+                violation_error_message="A slide is rejected with who, when and why.",
+            ),
+            models.CheckConstraint(
+                condition=Q(stained_at__isnull=True) | ~Q(kind=SlideKind.UNSTAINED),
+                name="slide_unstained_not_stained",
+                violation_error_message="An unstained slide is not stained.",
+            ),
+            models.CheckConstraint(
+                condition=Q(checked_at__isnull=True) | Q(stained_at__isnull=False),
+                name="slide_checked_once_stained",
+                violation_error_message="A slide is checked once it is stained.",
+            ),
         ]
 
     def __str__(self):
         return f"Slide {self.number}" if self.number else "New slide"
+
+    @property
+    def is_rejected(self):
+        return self.rejected_at is not None
+
+
+class SendBack(models.Model):
+    """A case ready for review sent back to histology with a reason. While it is open the case is
+    not ready for review, whatever its slides; histology marks it ready again (who and when) once
+    its slides are complete. Never deleted, never reopened: a case sent back again has a new
+    one."""
+
+    case = models.ForeignKey(
+        "cases.Case", on_delete=models.PROTECT, related_name="send_backs", editable=False
+    )
+    sent_at = models.DateTimeField("Sent back", default=timezone.now, editable=False)
+    sent_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="+",
+        editable=False,
+        verbose_name="sent back by",
+    )
+    reason = models.TextField("Reason", max_length=1000, editable=False)
+    resolved_at = models.DateTimeField("Ready again", null=True, blank=True, editable=False)
+    resolved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        editable=False,
+        verbose_name="marked ready again by",
+    )
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["case", "sent_at", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["case"],
+                condition=Q(resolved_at__isnull=True),
+                name="send_back_one_open_per_case",
+                violation_error_message="This case is already sent back to histology.",
+            ),
+            models.CheckConstraint(
+                condition=~Q(reason=""),
+                name="send_back_reason_given",
+                violation_error_message="Say why the case is sent back.",
+            ),
+            models.CheckConstraint(
+                condition=Q(resolved_at__isnull=True, resolved_by__isnull=True)
+                | Q(resolved_at__isnull=False, resolved_by__isnull=False),
+                name="send_back_resolved_whole",
+                violation_error_message="A case is marked ready again with who and when.",
+            ),
+        ]
+
+    def __str__(self):
+        # Names the case by id only: whatever prints it names no patient.
+        return f"Sent back {self.pk}" if self.pk else "New send-back"
 
 
 def slide_code(designator, block_number, number):

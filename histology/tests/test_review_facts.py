@@ -297,8 +297,8 @@ def test_a_second_seed_run_reports_no_refusal_of_grossing_it_already_made(monkey
     monkeypatch.delenv("DEMO_ADMIN_PASSWORD", raising=False)
     first = StringIO()
     call_command("seed_demo", stdout=first)
-    assert Grossing.objects.count() == 2 and "Skipped" not in first.getvalue()
+    assert Grossing.objects.count() == 3 and "Skipped" not in first.getvalue()
     second = StringIO()
     call_command("seed_demo", stdout=second)
-    assert Grossing.objects.count() == 2
+    assert Grossing.objects.count() == 3
     assert "refused" not in second.getvalue(), second.getvalue()

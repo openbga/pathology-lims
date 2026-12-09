@@ -115,7 +115,28 @@ STAFF_NAV = (
         "Microtomy",
         "histology:microtomy",
         "layers",
-        ("histology:slides", "histology:cut", "histology:cut-case", "histology:prepare"),
+        (
+            "histology:slides",
+            "histology:cut",
+            "histology:cut-case",
+            "histology:prepare",
+            "histology:cut-again",
+        ),
+    ),
+    NavItem(
+        "staining",
+        "Staining and checking",
+        "histology:staining",
+        "eyedropper",
+        (
+            "histology:staining-case",
+            "histology:stained",
+            "histology:checked",
+            "histology:scan",
+            "histology:reject",
+            "histology:send-back",
+            "histology:ready-again",
+        ),
     ),
     NavItem(
         "patients",
@@ -196,7 +217,7 @@ PORTAL_NAV = (NavItem("portal-home", "Home", "portal:home"),)
 STAFF_SECTIONS = (
     ("home", "", ("dashboard",)),
     ("clients", "Clients", ("clients", "clinicians")),
-    ("records", "Records", ("cases", "grossing", "microtomy", "patients")),
+    ("records", "Records", ("cases", "grossing", "microtomy", "staining", "patients")),
     (
         "setup",
         "Setup",
@@ -221,6 +242,9 @@ STAFF_MENU_ROLES = {
     "grossing": ("supervisor", "pathologist", "pathologists_assistant"),
     # histology.permissions.CUT_ROLES cut; every staff role reads a case's slides page.
     "microtomy": ("supervisor", "histotechnologist"),
+    # histology.permissions.CUT_ROLES stain and check; every staff role reads a case's page, and
+    # SEND_BACK_ROLES send a ready case back from it.
+    "staining": ("supervisor", "histotechnologist"),
     "patients": ROLES,  # every staff role reads patients; KEEPER_ROLES (patients.permissions) keep
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES

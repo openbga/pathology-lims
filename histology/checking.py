@@ -1,0 +1,415 @@
+"""Staining and checking slides, rejecting a slide, and sending a case back to histology.
+
+Histotechnologists and supervisors record that slides were stained and checked against their
+block (who and when, each step once), and reject a slide with a reason, saying whether it is to be
+cut again (histology.microtomy.cut_again makes the replacement). Pathologists, pathologists'
+assistants and supervisors send a case that is ready for review back to histology with a reason;
+histotechnologists and supervisors mark it ready again once its slides are complete
+(histology.status). An administrator holds every one of these roles.
+
+Each change holds the acting account, checks its role on that reading, locks what it decides from,
+and records an attributed audit event in the same transaction, at READ COMMITTED. Lock order
+(cases.services): the acting account; the case row FOR UPDATE and its parts in letter order
+(cases.services.lock_case_parts); the slides named, by id, FOR UPDATE; then the case's open
+send-back. Every change of a case's slides, from cutting to checking, takes the case row first, so
+whether a case is ready for review is read under the case lock from what is committed.
+
+The right record. Every change names the case and the slides within it; a slide of another case
+is refused before anything is changed, and so is a step a slide has already had, or one it cannot
+have (an unstained slide is not stained; a slide is checked once stained; a rejected slide has no
+further step). Several slides are recorded together or not at all.
+
+Patient information. Nothing here reads or copies a patient's details. Reasons are narrative,
+audited as written; their help says not to repeat a patient's name or identifiers.
+"""
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.utils import timezone
+
+from accounts.acting import hold_actors, scope
+from accounts.roles import require_role
+from cases.models import Case
+from cases.status import label_of
+from core.audit import record_event, snapshot
+
+from .microtomy import _hold, _lock_case, _pk, _read_committed
+from .models import SendBack, Slide, SlideKind, slide_code
+from .permissions import CUT_ROLES, SEND_BACK_ROLES
+from .status import READY_FOR_REVIEW, slides_complete
+
+MAX_SLIDES_AT_ONCE = 200
+MAX_REASON = 1000
+
+NOT_A_RECORD = "Choose a record from the list."
+NOT_TEXT = "Give this as text."
+NOT_A_FLAG = "Give yes or no."
+NOT_A_NUMBER = "Give a whole number."
+NOT_ALLOWED = "Your role does not permit this action."
+NOTHING_CHOSEN = "Choose at least one slide."
+TOO_MANY = f"Record at most {MAX_SLIDES_AT_ONCE} slides at a time."
+SLIDE_TWICE = "Name each slide once."
+SLIDE_NOT_IN_CASE = "A slide you chose is not in this case."
+REASON_REQUIRED = "Give the reason."
+REASON_TOO_LONG = f"Keep the reason to {MAX_REASON} characters."
+UNSTAINED = "Slide {slide} is an unstained slide: it is not stained or checked."
+REJECTED = "Slide {slide} was rejected: it has no further step."
+ALREADY_STAINED = "Slide {slide} was recorded stained already, by {person} at {time}."
+NOT_STAINED = "Slide {slide} is not recorded stained yet. Record it stained first."
+ALREADY_CHECKED = "Slide {slide} was recorded checked already, by {person} at {time}."
+ALREADY_REJECTED = "Slide {slide} was rejected already, by {person} at {time}."
+STALE = (
+    "Slide {slide} was changed by someone else meanwhile: it is now {state}. Nothing was saved; "
+    "check the slide and try again."
+)
+NOT_READY = "This case is not ready for review, so it is not sent back. It is {status}."
+ALREADY_SENT_BACK = "This case was sent back to histology already, by {person} at {time}."
+NOT_SENT_BACK = "This case is not sent back to histology."
+ALREADY_READY = "This case was marked ready again already, by {person} at {time}."
+NOT_COMPLETE = (
+    "The slides of this case are not complete: stain, check or cut again every slide listed, "
+    "and cut slides from every block, before marking it ready again."
+)
+
+
+def _text(name, value, *, required=False):
+    if value is None:
+        value = ""
+    if not isinstance(value, str):
+        raise ValidationError({name: NOT_TEXT})
+    value = value.strip()
+    if required and not value:
+        raise ValidationError({name: REASON_REQUIRED})
+    if len(value) > MAX_REASON:
+        raise ValidationError({name: REASON_TOO_LONG})
+    return value
+
+
+def _flag(name, value):
+    if type(value) is not bool:
+        raise ValidationError({name: NOT_A_FLAG})
+    return value
+
+
+def _number(name, value):
+    if type(value) is not int or not 1 <= value <= 2**31 - 1:
+        raise ValidationError({name: NOT_A_NUMBER})
+    return value
+
+
+def _slide_ids(slides):
+    """The slide ids given (Slides or ids), read once: at least one, each once."""
+    if isinstance(slides, (str, bytes)):
+        raise ValidationError({"slides": NOT_A_RECORD})
+    try:
+        given = list(slides)
+    except TypeError as exc:
+        raise ValidationError({"slides": NOT_A_RECORD}) from exc
+    ids = [_pk(item, Slide, "slides") for item in given]
+    if not ids:
+        raise ValidationError({"slides": NOTHING_CHOSEN})
+    if len(ids) > MAX_SLIDES_AT_ONCE:
+        raise ValidationError({"slides": TOO_MANY})
+    if len(set(ids)) != len(ids):
+        raise ValidationError({"slides": SLIDE_TWICE})
+    return sorted(ids)
+
+
+def _person(user):
+    if user is None:
+        return ""
+    return " ".join(part for part in (user.first_name, user.last_name) if part) or user.username
+
+
+def _when(moment):
+    return timezone.localtime(moment).strftime("%Y-%m-%d %H:%M")
+
+
+def _lock_slides(current, case_id, slide_ids):
+    """Lock the case and its parts, then the slides by id; each must be a slide of the case.
+    Returns {slide id: (Slide, code)} read under the locks."""
+    case, _parts = _lock_case(current, case_id, None)
+    locked = list(
+        Slide.objects.filter(pk__in=slide_ids, part__case_id=case.pk)
+        .select_related("stained_by", "checked_by", "rejected_by")
+        .order_by("pk")
+        .select_for_update(of=("self",))
+    )
+    if len(locked) != len(slide_ids):
+        raise ValidationError({"slides": SLIDE_NOT_IN_CASE})
+    sources = dict(Slide.objects.filter(pk__in=slide_ids).values_list("pk", "part__designator"))
+    numbers = dict(Slide.objects.filter(pk__in=slide_ids).values_list("pk", "block__number"))
+    return case, {
+        slide.pk: (slide, slide_code(sources[slide.pk], numbers[slide.pk], slide.number))
+        for slide in locked
+    }
+
+
+def _audited(slide, code):
+    state = snapshot(slide)
+    state.update(
+        slide=code,
+        stained_at=slide.stained_at.isoformat() if slide.stained_at else None,
+        stained_by=slide.stained_by_id,
+        checked_at=slide.checked_at.isoformat() if slide.checked_at else None,
+        checked_by=slide.checked_by_id,
+        rejected_at=slide.rejected_at.isoformat() if slide.rejected_at else None,
+        rejected_by=slide.rejected_by_id,
+        rejected_reason=slide.rejected_reason,
+        to_cut_again=slide.to_cut_again,
+    )
+    return state
+
+
+def _refuse_rejected(slide, code):
+    if slide.rejected_at is not None:
+        raise ValidationError({"slides": REJECTED.format(slide=code)})
+
+
+@transaction.atomic
+def record_stained(*, actor, case_id, slides):
+    """Record the slides named (of one case) stained now by the acting account. All or none."""
+    case_id = _pk(case_id, Case, "case")
+    slide_ids = _slide_ids(slides)
+    current, readings = _hold(actor)
+    with scope(readings):
+        _case, locked = _lock_slides(current, case_id, slide_ids)
+        for slide, code in locked.values():
+            _refuse_rejected(slide, code)
+            if slide.kind == SlideKind.UNSTAINED:
+                raise ValidationError({"slides": UNSTAINED.format(slide=code)})
+            if slide.stained_at is not None:
+                raise ValidationError(
+                    {
+                        "slides": ALREADY_STAINED.format(
+                            slide=code,
+                            person=_person(slide.stained_by),
+                            time=_when(slide.stained_at),
+                        )
+                    }
+                )
+        now = timezone.now()
+        done = []
+        for slide, code in locked.values():
+            before = _audited(slide, code)
+            slide.stained_at = now
+            slide.stained_by = current
+            slide.revision += 1
+            slide.save(update_fields=["stained_at", "stained_by", "revision"])
+            record_event(
+                actor=current,
+                action="slide.stained",
+                obj=slide,
+                before=before,
+                after=_audited(slide, code),
+            )
+            done.append(slide)
+        return done
+
+
+@transaction.atomic
+def record_checked(*, actor, case_id, slides):
+    """Record the slides named (of one case) checked against their block now by the acting
+    account. Each must be stained. All or none."""
+    case_id = _pk(case_id, Case, "case")
+    slide_ids = _slide_ids(slides)
+    current, readings = _hold(actor)
+    with scope(readings):
+        _case, locked = _lock_slides(current, case_id, slide_ids)
+        for slide, code in locked.values():
+            _refuse_rejected(slide, code)
+            if slide.kind == SlideKind.UNSTAINED:
+                raise ValidationError({"slides": UNSTAINED.format(slide=code)})
+            if slide.stained_at is None:
+                raise ValidationError({"slides": NOT_STAINED.format(slide=code)})
+            if slide.checked_at is not None:
+                raise ValidationError(
+                    {
+                        "slides": ALREADY_CHECKED.format(
+                            slide=code,
+                            person=_person(slide.checked_by),
+                            time=_when(slide.checked_at),
+                        )
+                    }
+                )
+        now = timezone.now()
+        done = []
+        for slide, code in locked.values():
+            before = _audited(slide, code)
+            slide.checked_at = now
+            slide.checked_by = current
+            slide.revision += 1
+            slide.save(update_fields=["checked_at", "checked_by", "revision"])
+            record_event(
+                actor=current,
+                action="slide.checked",
+                obj=slide,
+                before=before,
+                after=_audited(slide, code),
+            )
+            done.append(slide)
+        return done
+
+
+def _state(slide):
+    if slide.rejected_at is not None:
+        return "rejected"
+    if slide.checked_at is not None:
+        return "checked"
+    if slide.stained_at is not None:
+        return "stained"
+    return "cut"
+
+
+@transaction.atomic
+def reject_slide(*, actor, case_id, slide_id, expected_revision, reason, to_cut_again):
+    """Reject a slide with a reason, at any step before it is rejected, and say whether it is to be
+    cut again: a slide to cut again holds the case in histology until it is (microtomy.cut_again).
+    `expected_revision` is the slide's revision the form showed."""
+    case_id = _pk(case_id, Case, "case")
+    slide_id = _pk(slide_id, Slide, "slide")
+    expected_revision = _number("expected_revision", expected_revision)
+    reason = _text("reason", reason, required=True)
+    to_cut_again = _flag("to_cut_again", to_cut_again)
+    current, readings = _hold(actor)
+    with scope(readings):
+        _case, locked = _lock_slides(current, case_id, [slide_id])
+        slide, code = locked[slide_id]
+        if slide.rejected_at is not None:
+            raise ValidationError(
+                ALREADY_REJECTED.format(
+                    slide=code, person=_person(slide.rejected_by), time=_when(slide.rejected_at)
+                )
+            )
+        if slide.revision != expected_revision:
+            raise ValidationError(STALE.format(slide=code, state=_state(slide)))
+        before = _audited(slide, code)
+        slide.rejected_at = timezone.now()
+        slide.rejected_by = current
+        slide.rejected_reason = reason
+        slide.to_cut_again = to_cut_again
+        slide.revision += 1
+        slide.save(
+            update_fields=[
+                "rejected_at",
+                "rejected_by",
+                "rejected_reason",
+                "to_cut_again",
+                "revision",
+            ]
+        )
+        record_event(
+            actor=current,
+            action="slide.rejected",
+            obj=slide,
+            before=before,
+            after=_audited(slide, code),
+            reason=reason,
+        )
+        return slide
+
+
+def _audited_send_back(send_back):
+    state = snapshot(send_back)
+    state.update(
+        case=send_back.case_id,
+        sent_at=send_back.sent_at.isoformat(),
+        sent_by=send_back.sent_by_id,
+        resolved_at=send_back.resolved_at.isoformat() if send_back.resolved_at else None,
+        resolved_by=send_back.resolved_by_id,
+    )
+    return state
+
+
+def _hold_with_role(actor, roles):
+    current, readings = _hold_any(actor)
+    require_role(current, *roles)
+    return current, readings
+
+
+def _hold_any(actor):
+    """The acting account held (accounts.acting); its role is checked by the caller."""
+    _read_committed()
+    readings = hold_actors([actor]) if getattr(actor, "pk", None) else []
+    current = readings[0] if readings else None
+    if current is None:
+        raise PermissionDenied(NOT_ALLOWED)
+    return current, readings
+
+
+@transaction.atomic
+def send_back(*, actor, case_id, reason):
+    """Send a case that is ready for review back to histology, with a reason. It stays in
+    histology, whatever its slides, until histology marks it ready again."""
+    case_id = _pk(case_id, Case, "case")
+    reason = _text("reason", reason, required=True)
+    current, readings = _hold_with_role(actor, SEND_BACK_ROLES)
+    with scope(readings):
+        case, _parts = _lock_case(current, case_id, None)
+        open_now = (
+            SendBack.objects.filter(case_id=case.pk, resolved_at__isnull=True)
+            .select_related("sent_by")
+            .select_for_update(of=("self",))
+            .first()
+        )
+        if open_now is not None:
+            raise ValidationError(
+                ALREADY_SENT_BACK.format(
+                    person=_person(open_now.sent_by), time=_when(open_now.sent_at)
+                )
+            )
+        if case.status != READY_FOR_REVIEW:
+            raise ValidationError(NOT_READY.format(status=label_of(case.status).lower()))
+        made = SendBack.objects.create(
+            case_id=case.pk, sent_at=timezone.now(), sent_by=current, reason=reason
+        )
+        record_event(
+            actor=current,
+            action="case.sent_back",
+            obj=made,
+            after=_audited_send_back(made),
+            reason=reason,
+        )
+        return made
+
+
+@transaction.atomic
+def mark_ready_again(*, actor, case_id, send_back_id):
+    """Mark a case sent back to histology ready for review again, once its slides are complete.
+    `send_back_id` is the send-back the page showed: one marked ready meanwhile is refused."""
+    case_id = _pk(case_id, Case, "case")
+    send_back_id = _pk(send_back_id, SendBack, "send_back")
+    current, readings = _hold_with_role(actor, CUT_ROLES)
+    with scope(readings):
+        case, _parts = _lock_case(current, case_id, None)
+        found = (
+            SendBack.objects.filter(pk=send_back_id, case_id=case.pk)
+            .select_related("resolved_by")
+            .select_for_update(of=("self",))
+            .first()
+        )
+        if found is None:
+            raise ValidationError(NOT_SENT_BACK)
+        if found.resolved_at is not None:
+            raise ValidationError(
+                ALREADY_READY.format(
+                    person=_person(found.resolved_by), time=_when(found.resolved_at)
+                )
+            )
+        # Read in a fresh statement after the case lock: every change of the case's slides takes
+        # that lock first, so this sees what is committed.
+        if not Case.objects.filter(pk=case.pk).filter(slides_complete()).exists():
+            raise ValidationError(NOT_COMPLETE)
+        before = _audited_send_back(found)
+        found.resolved_at = timezone.now()
+        found.resolved_by = current
+        found.revision += 1
+        found.save(update_fields=["resolved_at", "resolved_by", "revision"])
+        record_event(
+            actor=current,
+            action="case.ready_again",
+            obj=found,
+            before=before,
+            after=_audited_send_back(found),
+        )
+        return found

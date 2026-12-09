@@ -1,5 +1,6 @@
-"""Cutting slides from blocks and making slides from a part directly (touch and smear
-preparations). Each change holds the acting account, checks its role on that reading, locks what
+"""Cutting slides from blocks, making slides from a part directly (touch and smear
+preparations), and cutting a rejected slide again in its place (cut_again; histology.checking
+rejects it). Each change holds the acting account, checks its role on that reading, locks what
 it decides from, and records an attributed audit event in the same transaction, at READ COMMITTED.
 
 Lock order (cases.services, for every app working on a case):
@@ -63,6 +64,7 @@ BLOCK_NOT_IN_CASE = "This block is not in this case."
 PART_NOT_IN_CASE = "This part is not in this case."
 BLOCK_WITHDRAWN = "Block {block} was withdrawn. No slide is cut from it."
 BLOCK_TWICE = "Name each block once."
+SLIDE_NOT_IN_CASE = "This slide is not in this case."
 KIND_NOT_OFFERED = "Choose the kind of slide from the list."
 NUMBERS_MOVED = (
     "Slides were added to {source} meanwhile: its next slide is now {next}, not {shown}. Check "
@@ -223,8 +225,9 @@ def _audited(slide, code):
     return state
 
 
-def _make(current, part, block, kind, revision, first, count, now):
-    """`count` slides numbered from `first` (checked as the next by the caller)."""
+def _make(current, part, block, kind, revision, first, count, now, *, replaces=None):
+    """`count` slides numbered from `first` (checked as the next by the caller); `replaces`, the
+    rejected slide a single slide is cut again in place of."""
     if first + count - 1 > MAX_SLIDE_NUMBER:
         raise ValidationError({"count": NUMBERS_FULL})
     made = []
@@ -237,9 +240,15 @@ def _make(current, part, block, kind, revision, first, count, now):
             kind=kind,
             cut_at=now,
             cut_by=current,
+            replaces=replaces,
         )
         code = slide_code(part.designator, block.number if block else None, number)
-        record_event(actor=current, action="slide.cut", obj=slide, after=_audited(slide, code))
+        after = _audited(slide, code)
+        action = "slide.cut"
+        if replaces is not None:
+            action = "slide.cut_again"
+            after["replaces"] = replaces.pk
+        record_event(actor=current, action=action, obj=slide, after=after)
         made.append(slide)
     return made
 
@@ -352,3 +361,87 @@ def prepare_from_part(*, actor, case_id, part_id, first, count, kind, stain=None
             )
         revision = _revision(stain_id, stain_seen)
         return _make(current, part, None, kind, revision, first, count, timezone.now())
+
+
+NOT_TO_CUT_AGAIN = "Slide {slide} is not a rejected slide to be cut again."
+ALREADY_CUT_AGAIN = "Slide {slide} was cut again already, as {replacement}."
+
+
+def replacement_kind(kind, from_block):
+    """The kind of a slide cut again in place of a rejected slide of `kind`: a recut from a block
+    (an unstained slide stays unstained), the same preparation from a part."""
+    if not from_block:
+        return kind
+    return SlideKind.UNSTAINED if kind == SlideKind.UNSTAINED else SlideKind.RECUT
+
+
+@transaction.atomic
+def cut_again(*, actor, case_id, slide_id, first, stain=None, stain_seen=None):
+    """Cut one slide again in place of a rejected slide to be cut again (histology.checking): from
+    the same block, or the same part for a preparation, numbered next (`first`, the number the
+    form showed), as a recut (or the same preparation), with the stain given (the form offers the
+    rejected slide's). Returns the slide made."""
+    case_id = _pk(case_id, Case, "case")
+    slide_id = _pk(slide_id, Slide, "slide")
+    first = _number("first", first)
+    stain_seen = None if stain_seen is None else _number("stain_seen", stain_seen, high=2**31 - 1)
+    current, readings = _hold(actor)
+    with scope(readings):
+        # The rejected slide's part, block and kind never change (migration 0004): read before
+        # the locks to know what to lock, and read again under them.
+        source = (
+            Slide.objects.filter(pk=slide_id, part__case_id=case_id)
+            .values("part_id", "block_id", "kind")
+            .first()
+        )
+        if source is None:
+            if not readable_cases(current).filter(pk=case_id).exists():
+                raise ValidationError(NO_CASE)
+            raise ValidationError(SLIDE_NOT_IN_CASE)
+        kind = replacement_kind(source["kind"], source["block_id"] is not None)
+        stain_id = _stain(kind, stain)
+        _hold_stains([stain_id])
+        _case, parts = _lock_case(current, case_id, [source["part_id"]])
+        part = parts[0]
+        block = None
+        if source["block_id"] is not None:
+            share_lock(Block, [source["block_id"]])
+            block = Block.objects.get(pk=source["block_id"])
+            if block.withdrawn_at is not None:
+                raise ValidationError(
+                    BLOCK_WITHDRAWN.format(block=block_code(part.designator, block.number))
+                )
+        rejected = Slide.objects.select_for_update().get(pk=slide_id)
+        code = slide_code(part.designator, block.number if block else None, rejected.number)
+        if rejected.rejected_at is None or not rejected.to_cut_again:
+            raise ValidationError(NOT_TO_CUT_AGAIN.format(slide=code))
+        made = Slide.objects.filter(replaces_id=rejected.pk).values_list("number", flat=True)
+        made = made.first()
+        if made is not None:
+            raise ValidationError(
+                ALREADY_CUT_AGAIN.format(
+                    slide=code,
+                    replacement=slide_code(part.designator, block.number if block else None, made),
+                )
+            )
+        if block is not None:
+            highest = Slide.objects.filter(block_id=block.pk).aggregate(highest=Max("number"))
+            where = block_code(part.designator, block.number)
+            label = f"block {where}"
+        else:
+            highest = Slide.objects.filter(part_id=part.pk, block__isnull=True).aggregate(
+                highest=Max("number")
+            )
+            where = part.designator
+            label = f"part {where}"
+        following = (highest["highest"] or 0) + 1
+        if following != first:
+            raise ValidationError(
+                NUMBERS_MOVED.format(
+                    source=label, next=f"{where}-{following}", shown=f"{where}-{first}"
+                )
+            )
+        revision = _revision(stain_id, stain_seen)
+        return _make(
+            current, part, block, kind, revision, first, 1, timezone.now(), replaces=rejected
+        )[0]

@@ -87,6 +87,7 @@ an item ships, move it to Built in the same change, and update [product scope](p
 | Cases and specimen parts | Accession a requisition for a recorded or new patient and a client organization, number the case and its lettered parts, attach the scan, and find the case by number, submitter’s reference or receipt details. The case keeps the patient’s sex and age at collection. [Accessioning workflow](workflows.md#accession-a-case-with-its-specimen-parts) |
 | Grossing and blocks | A grossing queue by priority and receipt; for each part the gross description, how it was submitted, whether tissue is kept, inking and decalcification notes, gross photographs, and who grossed it when; blocks numbered in order within their part (`A1`, `A2`) with a note of what each holds and who created it when, added later without renumbering, withdrawn with a reason and never renumbered or reused. [Grossing workflow](workflows.md#gross-description-and-blocks-submitted) |
 | Slides and their stains | A microtomy queue of blocks without slides by priority and receipt; slides cut from a block numbered in order (`A1-1`, `A1-2`), or made from a part directly for touch and smear preparations (`A-1`), each with its kind and its stain from the catalog (the default stain filled in), the stain's catalog revision kept on the slide, and who cut it when; one block or the first slides of a whole case at a time; a block with slides can no longer be withdrawn. [Microtomy workflow](workflows.md#cut-slides-and-order-stains-on-them) |
+| Staining and checking | A staining and checking queue by priority and receipt; slides recorded stained and checked against their block, each step once with who and when, several at a time or one by its identifier typed or scanned; a slide rejected with a reason and, where asked, cut again in its place from the same block; the case Ready for review, worked out, once every part is grossed, every block has a slide and every stained slide is checked, leaving the histology queues; a ready case sent back to histology with a reason and marked ready again. [Staining and checking workflow](workflows.md#record-stained-slides-and-mark-the-case-ready) |
 | Client portal | Portal accounts that belong to one organization, with access to the whole organization or to listed sites and an optional last day |
 | Reference data | The laboratory's case types with the prefix of their case numbers, procedures, fixatives, priorities in order with one default, and patient sex values with one that means unknown, kept by a supervisor under Reference data with codes that never change, retired instead of deleted, every change audited with its reason; `setup_lab` loads a small starter of each |
 | Stain and procedure catalog | The stains and procedures the laboratory performs (routine, special stains, immunohistochemistry, in situ hybridization, other procedures) with whether each run needs a control slide, a note for staff and one stain marked as the default for new blocks; every change of what a stain is (name, kind, control slide, note) kept as a numbered revision that never changes, with its checksum, so slides and orders keep what they were made against; retired, not deleted |
@@ -117,18 +118,6 @@ clinical pathology sections.
 
 ## Next
 
-### Record stained slides and mark the case ready
-
-- **Delivers:** a staining and checking page where histotechnologists record that slides were
-  stained (who and when) and checked against their block (who and when), or reject a slide with a
-  reason so it is cut again. Each case shows the slides expected and those checked; when every
-  slide is checked the case becomes ready for review and leaves the histology queues. A case can be
-  sent back from ready with a reason.
-- **Depends on:** Cut slides and order stains on them (built).
-- **Patient information:** as in the previous item.
-- **Leaves out:** case assembly by scanning (Scanning at the stations); runs and controls; where
-  the slides are (Locations and custody of parts, blocks and slides).
-
 ### Pathologist assignment and worklist
 
 - **Delivers:** assignment of a case to a pathologist by a supervisor or a pathologists' assistant,
@@ -136,7 +125,7 @@ clinical pathology sections.
   pathologist's worklist lists their cases ready for review, then those still in histology, by
   priority and received time, with the case type, client, parts and days since receipt; an
   unassigned list for supervisors. On a phone the worklist reads as stacked rows.
-- **Depends on:** Record stained slides and mark the case ready.
+- **Depends on:** Record stained slides and mark the case ready (built).
 - **Patient information:** worklist rows show the case number, patient number, sex and age; the
   patient's name for holders of the capability (rule 5).
 - **Leaves out:** assignment rules by specialty or client; workload counts; second review
@@ -332,7 +321,7 @@ clinical pathology sections.
   expected and scanned. Each scan records the station, the person and the time.
 - **Basis:** 42 CFR §493.1232 and §493.1283(a)(1) (positive identification; United States).
 - **Depends on:** Labels for containers, cassettes and slides; Record stained slides and mark the
-  case ready.
+  case ready (built).
 - **Port from:** OpenBGA QM LIMS `labels/views.py` (the scan page).
 - **Patient information:** scanning shows identifiers only; the opened item follows rule 1.
 - **Leaves out:** where items are between stations (next item); RFID; offline scanning.

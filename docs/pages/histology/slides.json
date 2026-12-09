@@ -3,7 +3,7 @@
   "routes": ["histology:slides"],
   "title": "Slides",
   "purpose": "See a case's parts with their blocks and the slides cut from them, and start cutting or making preparations.",
-  "summary": "One case's slides: each part with its blocks, the slides cut from them and the preparations made from the part. Histotechnologists and supervisors cut from here; every staff role can read.",
+  "summary": "One case's slides: each part with its blocks, the slides cut from them, their step once stained or rejected, and the preparations made from the part. Histotechnologists and supervisors cut from here; every staff role can read.",
   "tasks": [
     {
       "title": "Cut slides from a block",
@@ -37,6 +37,7 @@
     "Slide numbers follow their block (A1-1, A1-2) and are never renumbered. Preparations made from a part are numbered apart, among the part's own (A-1).",
     "A slide keeps the stain as the catalog held it when the slide was cut. Changing the stain later does not change the slide.",
     "A block with slides cut from it can no longer be withdrawn.",
+    "A rejected slide waiting to be cut again shows a Cut again button, to cutters only. Cutting it on the block's Cut slides form does not replace it.",
     "Only histotechnologists and laboratory supervisors see the cutting buttons. Other staff roles can read this page, and the server refuses their requests too."
   ],
   "sections": [
@@ -47,7 +48,8 @@
         {"label": "Blocks without slides", "description": "N blocks without slides, or Every block has slides. A withdrawn block is not counted."},
         {"label": "Demonstration record", "description": "Shown for demonstration cases."},
         {"label": "Grossing page", "description": "Opens the case's grossing page. The breadcrumb Microtomy returns to the queue."},
-        {"label": "Cut first slides", "description": "Shown to histotechnologists and supervisors only while at least one block has no slide. Opens the form for the whole case."}
+        {"label": "Cut first slides", "description": "Shown to histotechnologists and supervisors only while at least one block has no slide. Opens the form for the whole case."},
+        {"label": "Staining and checking", "description": "Opens the case's Staining and checking page, where slides are recorded stained and checked, rejected or sent back. Shown to every staff role."}
       ]
     },
     {
@@ -57,8 +59,9 @@
         {"label": "Make preparations", "description": "Opens the form for touch preparations and smears made from the part directly. Cutters only."},
         {"label": "From the part", "description": "The part's own preparations, numbered A-1, A-2. Shown only once there are some."},
         {"label": "Block", "description": "The block's number (A1) and what it holds. With no blocks and no preparations the part says No blocks."},
-        {"label": "Slides", "description": "Each slide with its number (A1-1), kind, stain (none for an unstained slide), who cut it and when. A block with none says No slides yet; a withdrawn block says Withdrawn."},
-        {"label": "Cut slides", "description": "On each block that is not withdrawn, for cutters. Opens the form for that block, also when it already has slides."}
+        {"label": "Slides", "description": "Each slide with its number (A1-1), kind, stain (none for an unstained slide), who cut it and when. A block with none says No slides yet; a withdrawn block says Withdrawn. Once a slide is stained, checked or rejected, its step is shown after the time, such as Checked or Rejected, to cut again."},
+        {"label": "Cut slides", "description": "On each block that is not withdrawn, for cutters. Opens the form for that block, also when it already has slides."},
+        {"label": "Cut again", "description": "Shown beside a rejected slide waiting to be cut again, for cutters. Opens the form that records the new slide in place of it."}
       ]
     },
     {
@@ -77,6 +80,7 @@
     "histology/models.py",
     "histology/permissions.py",
     "histology/templates/histology/case_slides.html",
-    "docs/workflows.md"
+    "docs/workflows.md",
+    "histology/staining_views.py"
   ]
 }

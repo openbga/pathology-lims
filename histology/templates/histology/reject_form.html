@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% if case.is_demonstration %}{% page_meta %}<li>Demonstration record</li>{% endpage_meta %}{% endif %}{% endblock %}
+{% block content %}
+{% panel title="Slide "|add:target.label class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="Step" %}{% status label=target.step tone=target.step_tone plain=True %}{% endfact %}
+    {% fact label="Stain" %}{% if target.stain %}{{ target.stain }}{% else %}None{% endif %} · {{ target.kind_label }}{% endfact %}
+    {% fact label="Cut" %}{{ target.cut_by }} · <time datetime="{{ target.cut_at|date:'c' }}">{{ target.cut_at|date:"Y-m-d H:i" }}</time>{% endfact %}
+    {% if target.stained_at %}{% fact label="Stained" %}{{ target.stained_by }} · <time datetime="{{ target.stained_at|date:'c' }}">{{ target.stained_at|date:"Y-m-d H:i" }}</time>{% endfact %}{% endif %}
+    {% if target.checked_at %}{% fact label="Checked" %}{{ target.checked_by }} · <time datetime="{{ target.checked_at|date:'c' }}">{{ target.checked_at|date:"Y-m-d H:i" }}</time>{% endfact %}{% endif %}
+  </dl>
+{% endpanel %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=True note="A rejected slide keeps its number and its steps; it has no further step." %}
+  <fieldset class="vr-form-section">{{ form.expected_revision }}{% field field=form.reason %}{% field field=form.to_cut_again %}</fieldset>
+{% endform_page %}
+{% endblock %}

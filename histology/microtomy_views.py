@@ -257,6 +257,11 @@ def cut_block(request, pk, block_pk):
             "page_title": title,
             "case": facts,
             "target": block,
+            # Rejected slides of this block waiting to be cut again: Cut again records the new
+            # slide in place of each (histology.microtomy.cut_again), which this form does not.
+            "awaiting": [
+                slide for slide in slides if slide.block_pk == block.pk and slide.awaiting_cut_again
+            ],
             "note": _numbers_note(f"{block.code}-{first}"),
             "form": form,
             "crumbs": _crumbs(facts, title),

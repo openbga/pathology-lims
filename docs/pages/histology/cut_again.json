@@ -1,0 +1,71 @@
+{
+  "id": "histology-cut-again",
+  "routes": ["histology:cut-again"],
+  "title": "Cut a rejected slide again",
+  "purpose": "Record the new slide cut in place of a rejected slide that is to be cut again.",
+  "summary": "Record the slide you cut in place of a rejected one, with its stain. Only histotechnologists and supervisors can use it.",
+  "tasks": [
+    {
+      "title": "Record the replacement slide",
+      "steps": [
+        "Check the number under New slide against the number written on your slide.",
+        "Check [[Stain]]: the rejected slide's stain is offered.",
+        "Select [[Record the slide]]."
+      ]
+    },
+    {
+      "title": "Start again after a refused save",
+      "steps": [
+        "Read the message: the page now shows the new number or the stain as it is now.",
+        "Check your slide, then select [[Record the slide]] again, or [[Cancel]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The new slide is recorded in place of the rejected one and is a recut when cut from a block. A rejected slide is cut again once.",
+    "An unstained slide is cut again unstained: there is no stain to choose.",
+    "If someone records slides on the block before you save, nothing is saved and the page shows the new number.",
+    "A stain changed in the catalog while the page is open is refused: the page shows the stain as it is now. Check it, then save again."
+  ],
+  "sections": [
+    {
+      "title": "Slide panel",
+      "items": [
+        {"label": "Rejected", "description": "Why the slide was rejected, who rejected it and when."},
+        {"label": "Stain", "description": "The rejected slide's stain (None for unstained) and kind."},
+        {"label": "New slide", "description": "The number the new slide gets, such as A1-3, and its kind: a recut from a block, unstained for an unstained slide, the same preparation from a part."}
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {"label": "Stain", "description": "Required for a stained slide. From the laboratory's stain catalog, with the rejected slide's stain offered. Not shown for an unstained slide."},
+        {"label": "First number", "description": "Not shown as a field. The page remembers the number it showed, and the save is refused if it has moved."}
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {"label": "Record the slide", "description": "Records the new slide with who cut it and when, in place of the rejected slide, then returns to the case's Staining and checking page."},
+        {"label": "Cancel", "description": "Returns to the case and records nothing."}
+      ]
+    },
+    {
+      "title": "Refusals",
+      "items": [
+        {"label": "Not waiting", "description": "A slide that is not rejected to be cut again returns to the case with a note. One already cut again is refused, naming the new slide."},
+        {"label": "Numbers moved", "description": "Slides were cut from the block or part meanwhile. Nothing was saved and the page shows the new number."},
+        {"label": "Stain", "description": "Choose the stain, or choose an active stain from the list. A stain changed after the page was drawn is shown as it is now."},
+        {"label": "Role", "description": "Other staff roles are refused and see no buttons. A slide of another case is not found."}
+      ]
+    }
+  ],
+  "sources": [
+    "histology/urls.py",
+    "histology/staining_views.py",
+    "histology/microtomy.py",
+    "histology/forms.py",
+    "histology/permissions.py",
+    "histology/templates/histology/cut_again_form.html"
+  ]
+}

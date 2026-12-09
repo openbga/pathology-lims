@@ -64,6 +64,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Record stained slides and mark the case ready (2026-12-09, Staining and checking)
+
+  Histotechnologists and supervisors record slides stained and checked against their block on a case's Staining and checking page, several at a time or one slide by its label typed or scanned. A slide can be rejected with a reason and cut again from the same block in its place. A case becomes Ready for review by itself once every block has a slide and every stained slide is checked, and it leaves the histology queues. Pathologists, pathologists' assistants and supervisors can send a ready case back to histology with a reason; histology marks it ready again.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before serving requests. Slides gain who stained, checked and rejected them, and when; each step is kept once recorded, a rejected slide has no further step, and a slide cut again names the rejected slide it replaces. A new table records cases sent back to histology; it refuses deletion and keeps who sent a case back, when and why. Unapplying the two migrations is refused while any of these records exist.
+
+  </details>
+
 - **Added:** Stain and procedure catalog with revisions (2026-12-09)
 
   A **Stains** tab under **Reference data** holds the stains and procedures the laboratory performs: routine stains, special stains, immunohistochemistry, in situ hybridization and other procedures, each with whether every run needs a control slide and a note for staff. One stain is the default for new blocks, normally the routine stain. The list filters by kind and status and searches by code or name. Every saved change of what a stain is becomes a numbered revision that never changes, shown on the stain's page with who saved it, when, why and its checksum, so slides and orders made later keep what they were made against. Stains are retired, not deleted, and every staff role can read the catalog; a Laboratory supervisor or an Administrator keeps it.

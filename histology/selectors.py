@@ -10,13 +10,16 @@ For a caller in another app (the microtomy queue of "Cut slides and order stains
 - part_grossings(user, case_id) -> {part id: GrossingRow} for the case's grossed parts;
 - case_blocks(user, case_id) -> BlockRow list in part letter and number order, withdrawn ones too;
 - readable_blocks(user) -> the Block queryset `user` may read (withdrawn ones too; filter
-  `withdrawn_at__isnull=True` for blocks that can still be cut).
+  `withdrawn_at__isnull=True` for blocks that can still be cut);
+- case_slides(user, case_id) -> SlideRow list with each slide's steps (stained, checked, rejected,
+  cut again), and case_send_backs(user, case_id) -> the times the case was sent back;
+- microtomy_queue(user) and staining_queue(user) -> the histology queues' rows.
 """
 
 from dataclasses import dataclass
 
-from django.db.models import Count, Exists, F, OuterRef, Q, Window
-from django.db.models.functions import RowNumber
+from django.db.models import Count, Exists, F, OuterRef, Q, Subquery, Window
+from django.db.models.functions import Coalesce, RowNumber
 
 from attachments.models import Attachment
 from cases.models import Part
@@ -259,17 +262,21 @@ def part_of_case(user, case_id, part_id):
 
 
 def microtomy_queue(user):
-    """Blocks that are not withdrawn and have no slide yet, as queue rows: the case's number,
-    priority and receipt, the block's identifier and what it holds. `queue_rank` orders them by
+    """Blocks that are not withdrawn and have no slide yet, or have a rejected slide to cut again
+    (`cut_again` true), as queue rows: the case's number, priority and receipt, the block's
+    identifier and what it holds. `queue_rank` orders them by
     the case's priority, then its receipt (oldest first), then the part's letter and block number.
     No patient."""
     from .models import Slide
+    from .status import waiting_to_be_cut_again
 
+    to_cut_again = Slide.objects.filter(block_id=OuterRef("pk")).filter(waiting_to_be_cut_again())
     return (
         readable_blocks(user)
         .filter(withdrawn_at__isnull=True)
-        .exclude(Exists(Slide.objects.filter(block_id=OuterRef("pk"))))
+        .filter(~Exists(Slide.objects.filter(block_id=OuterRef("pk"))) | Exists(to_cut_again))
         .annotate(
+            cut_again=Exists(to_cut_again),
             queue_rank=Window(
                 RowNumber(),
                 order_by=[
@@ -279,12 +286,13 @@ def microtomy_queue(user):
                     F("part__sequence").asc(),
                     F("number").asc(),
                 ],
-            )
+            ),
         )
         .values(
             "queue_rank",
             "number",
             "content_note",
+            "cut_again",
             block_pk=F("pk"),
             case_pk=F("part__case_id"),
             case_number=F("part__case__number"),
@@ -306,11 +314,67 @@ class SlideRow:
     number: int
     kind: str
     kind_label: str
-    stain: (
-        str  # as the catalog revision the slide was cut with holds it: "Hematoxylin and eosin (HE)"
-    )
+    # As the catalog revision the slide was cut with holds it: "Hematoxylin and eosin (HE)".
+    stain: str
+    stain_id: int | None  # the stain (not the revision), offered when the slide is cut again
     cut_at: object
     cut_by: str
+    stained_at: object = None
+    stained_by: str = ""
+    checked_at: object = None
+    checked_by: str = ""
+    rejected_at: object = None
+    rejected_by: str = ""
+    rejected_reason: str = ""
+    to_cut_again: bool = False
+    replaces: str = ""  # the code of the rejected slide this one was cut again in place of
+    replaced_by: str = ""  # the code of the slide cut again in place of this one
+    revision: int = 1
+
+    @property
+    def unstained(self):
+        return self.kind == "unstained"
+
+    @property
+    def rejected(self):
+        return self.rejected_at is not None
+
+    @property
+    def to_stain(self):
+        return not self.unstained and self.stained_at is None and not self.rejected
+
+    @property
+    def to_check(self):
+        return self.stained_at is not None and self.checked_at is None and not self.rejected
+
+    @property
+    def awaiting_cut_again(self):
+        return self.rejected and self.to_cut_again and not self.replaced_by
+
+    @property
+    def step(self):
+        """Where the slide stands, in words."""
+        if self.rejected:
+            if self.awaiting_cut_again:
+                return "Rejected, to cut again"
+            if self.replaced_by:
+                return f"Rejected, cut again as {self.replaced_by}"
+            return "Rejected, not cut again"
+        if self.unstained:
+            return "Unstained, kept in histology"
+        if self.checked_at is not None:
+            return "Checked"
+        if self.stained_at is not None:
+            return "Stained, to check"
+        return "Cut, to stain"
+
+    @property
+    def step_tone(self):
+        if self.rejected:
+            return "warning" if self.awaiting_cut_again else "neutral"
+        if self.unstained:
+            return "neutral"
+        return "success" if self.checked_at is not None else "info"
 
 
 def _stain_text(data):
@@ -321,13 +385,24 @@ def _stain_text(data):
     return f"{stain.get('name', '')} ({stain.get('code', '')})"
 
 
+def _who(row, prefix):
+    if row[f"{prefix}_at"] is None:
+        return ""
+    names = (row[f"{prefix}_by__{name}"] for name in ("first_name", "last_name", "username"))
+    return _person(*names)
+
+
+def _people(prefix):
+    names = ("first_name", "last_name", "username")
+    return (f"{prefix}_at", *(f"{prefix}_by__{name}" for name in names))
+
+
 def case_slides(user, case_id):
-    """The slides of the case: by part letter, the part's own preparations first, then by block
-    number and slide number."""
+    """The slides of the case, with their steps: by part letter, the part's own preparations
+    first, then by block number and slide number."""
     from .models import Slide, SlideKind, slide_code, slide_label
 
-    rows = []
-    for row in (
+    found = list(
         Slide.objects.filter(part__case__in=readable_cases(user).filter(pk=case_id))
         .order_by("part__sequence", F("block__number").asc(nulls_first=True), "number")
         .values(
@@ -339,19 +414,43 @@ def case_slides(user, case_id):
             "part__case__number",
             "number",
             "kind",
+            "stain_revision__stain_id",
             "stain_revision__data",
-            "cut_at",
             "cut_by__first_name",
             "cut_by__last_name",
             "cut_by__username",
+            "stained_by__first_name",
+            "stained_by__last_name",
+            "stained_by__username",
+            "checked_by__first_name",
+            "checked_by__last_name",
+            "checked_by__username",
+            "rejected_by__first_name",
+            "rejected_by__last_name",
+            "rejected_by__username",
+            "cut_at",
+            "stained_at",
+            "checked_at",
+            "rejected_at",
+            "rejected_reason",
+            "to_cut_again",
+            "replaces_id",
+            "revision",
         )
-    ):
+    )
+    codes = {
+        row["pk"]: slide_code(row["part__designator"], row["block__number"], row["number"])
+        for row in found
+    }
+    replaced_by = {row["replaces_id"]: codes[row["pk"]] for row in found if row["replaces_id"]}
+    rows = []
+    for row in found:
         rows.append(
             SlideRow(
                 pk=row["pk"],
                 part_pk=row["part_id"],
                 block_pk=row["block_id"],
-                code=slide_code(row["part__designator"], row["block__number"], row["number"]),
+                code=codes[row["pk"]],
                 label=slide_label(
                     row["part__case__number"],
                     row["part__designator"],
@@ -362,10 +461,134 @@ def case_slides(user, case_id):
                 kind=row["kind"],
                 kind_label=SlideKind(row["kind"]).label,
                 stain=_stain_text(row["stain_revision__data"]),
+                stain_id=row["stain_revision__stain_id"],
                 cut_at=row["cut_at"],
-                cut_by=_person(
-                    row["cut_by__first_name"], row["cut_by__last_name"], row["cut_by__username"]
-                ),
+                cut_by=_who(row, "cut"),
+                stained_at=row["stained_at"],
+                stained_by=_who(row, "stained"),
+                checked_at=row["checked_at"],
+                checked_by=_who(row, "checked"),
+                rejected_at=row["rejected_at"],
+                rejected_by=_who(row, "rejected"),
+                rejected_reason=row["rejected_reason"],
+                to_cut_again=row["to_cut_again"],
+                replaces=codes.get(row["replaces_id"], ""),
+                replaced_by=replaced_by.get(row["pk"], ""),
+                revision=row["revision"],
             )
         )
     return rows
+
+
+def slide_by_identifier(slides, case_number, text):
+    """The slide among `slides` (case_slides rows of one case) that `text` names: its identifier
+    as printed (S26-000123-A1-1) or within the case (A1-1), as typed or scanned, any case of
+    letters. Returns (row, None), or (None, a message) when it names no slide of this case."""
+    typed = " ".join((text or "").split()).upper()
+    if not typed:
+        return None, "Type or scan a slide's identifier."
+    prefix = f"{case_number.upper()}-"
+    code = typed[len(prefix) :] if typed.startswith(prefix) else typed
+    for row in slides:
+        if row.code.upper() == code:
+            return row, None
+    if typed.startswith(prefix) or "-" not in typed or typed.count("-") < 2:
+        return None, f"No slide {typed} in this case."
+    return None, f"Slide {typed} is not a slide of this case. Check its label."
+
+
+# --- Staining and checking ----------------------------------------------------------------------
+
+
+def staining_queue(user):
+    """Cases with slides to stain, to check or to cut again, or sent back to histology, as queue
+    rows with how many of each. `queue_rank` orders them by priority and then by when they were
+    received, oldest first. No patient."""
+    from cases.models import Case
+
+    from .models import SendBack, Slide
+    from .status import waiting_for_check, waiting_for_staining, waiting_to_be_cut_again
+
+    def counted(condition):
+        return Coalesce(
+            Subquery(
+                Slide.objects.filter(part__case_id=OuterRef("pk"))
+                .filter(condition)
+                .values("part__case_id")
+                .annotate(count=Count("pk"))
+                .values("count")[:1]
+            ),
+            0,
+        )
+
+    open_send_back = SendBack.objects.filter(case_id=OuterRef("pk"), resolved_at__isnull=True)
+    return (
+        Case.objects.filter(pk__in=readable_cases(user))
+        .annotate(
+            to_stain=counted(waiting_for_staining()),
+            to_check=counted(waiting_for_check()),
+            to_cut_again=counted(waiting_to_be_cut_again()),
+            sent_back=Exists(open_send_back),
+        )
+        .filter(Q(to_stain__gt=0) | Q(to_check__gt=0) | Q(to_cut_again__gt=0) | Q(sent_back=True))
+        .annotate(
+            queue_rank=Window(
+                RowNumber(), order_by=[F("priority__position").asc(), F("received_at").asc(), "pk"]
+            )
+        )
+        .values(
+            "to_stain",
+            "to_check",
+            "to_cut_again",
+            "sent_back",
+            "queue_rank",
+            case_pk=F("pk"),
+            case_number=F("number"),
+            case_is_demonstration=F("is_demonstration"),
+            priority_name=F("priority__name"),
+            received=F("received_at"),
+        )
+    )
+
+
+@dataclass(frozen=True)
+class SendBackRow:
+    pk: int
+    sent_at: object
+    sent_by: str
+    reason: str
+    resolved_at: object
+    resolved_by: str
+
+    @property
+    def is_open(self):
+        return self.resolved_at is None
+
+
+def case_send_backs(user, case_id):
+    """The times the case was sent back to histology, oldest first."""
+    from .models import SendBack
+
+    return [
+        SendBackRow(
+            pk=row["pk"],
+            sent_at=row["sent_at"],
+            sent_by=_person(
+                row["sent_by__first_name"], row["sent_by__last_name"], row["sent_by__username"]
+            ),
+            reason=row["reason"],
+            resolved_at=row["resolved_at"],
+            resolved_by=_who(row, "resolved"),
+        )
+        for row in SendBack.objects.filter(case__in=readable_cases(user).filter(pk=case_id))
+        .order_by("sent_at", "pk")
+        .values(
+            "pk",
+            "sent_at",
+            "sent_by__first_name",
+            "sent_by__last_name",
+            "sent_by__username",
+            "reason",
+            *_people("resolved"),
+        )
+    ]

@@ -33,7 +33,7 @@
     "A retired stain is refused, and so is one changed in the catalog while the form is open: the form then shows the stain as it is now. Check it, then save again.",
     "The slide keeps the stain's catalog revision as the form showed it. A later change of the stain does not change the slide.",
     "Each slide is recorded as cut by you: record only the slides you cut.",
-    "A withdrawn block has no slides cut from it: opening this page for one returns to the Slides page with a note."
+    "A warning lists rejected slides of this block waiting to be cut again, with links. Slides cut on this form are not recorded in place of them."
   ],
   "sections": [
     {
@@ -48,6 +48,7 @@
     {
       "title": "Actions",
       "items": [
+        {"label": "To cut again", "description": "Warning shown above the form when slides of this block were rejected to be cut again and not yet cut again. Each is a link to cut that slide again. Slides recorded on this form are new slides: they do not replace a rejected one, which keeps waiting and holds the case."},
         {"label": "Record slides", "description": "Records the slides with who cut them and when, then returns to the Slides page."},
         {"label": "Cancel", "description": "Returns to the Slides page and records nothing."}
       ]
@@ -71,6 +72,7 @@
     "histology/models.py",
     "histology/permissions.py",
     "histology/templates/histology/cut_form.html",
-    "docs/workflows.md"
+    "docs/workflows.md",
+    "histology/staining_views.py"
   ]
 }

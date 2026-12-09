@@ -25,7 +25,7 @@ safeguards ([safeguards](safeguards.md)).
 | `jobs` | The notification outbox, the scheduled jobs command and its registry, and the account the jobs act as |
 | `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, format `pl.stain-revision/1`), the starter for `setup_lab`, and the selectors the records that use them read |
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
-| `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, the grossing and microtomy queues and the case stages At grossing and In histology |
+| `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, and the starter patient identifier schemes |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
@@ -311,8 +311,12 @@ its part's next, and blocks are never deleted, so a number is never given twice.
 makes something from a block registers a check with `histology.usage.register_block_use`, which
 keeps that block from being withdrawn; slides register one. `histology.microtomy` cuts slides under
 the same order, then takes every stain the change names in one `jobs.locks.share_lock` call and
-reads each stain's current revision under that lock. Read blocks and slides through
-`histology.selectors` (`readable_blocks`, `case_blocks`, `case_slides`).
+reads each stain's current revision under that lock. `histology.checking` records slides stained
+and checked, rejects a slide, sends a ready case back to histology and marks it ready again, each
+under the case lock then the slides by id; `histology.microtomy.cut_again` cuts a rejected slide
+again in its place. Every change of a case's slides takes the case row first, so the Ready for
+review stage (`histology.status`) is decided under that lock from what is committed. Read blocks
+and slides through `histology.selectors` (`readable_blocks`, `case_blocks`, `case_slides`).
 
 ## Patient information
 

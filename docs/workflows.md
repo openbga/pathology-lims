@@ -19,16 +19,16 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Role | Group name | What it does today |
 | --- | --- | --- |
 | Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and does the work of every other role |
-| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, and cuts slides |
+| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, and sends a case ready for review back to histology |
 | Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, and accessions cases with their parts |
-| Pathologist | `pathologist` | Grosses parts with their blocks; reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks; reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts; reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Pathologist | `pathologist` | Grosses parts with their blocks and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records them stained and checked, rejects a slide and cuts it again; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Billing | `billing` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 
 Pathologists, pathologists' assistants and supervisors gross; histotechnologists and supervisors
-cut slides. The other clinical work (staining, screening and sign-out) is planned.
+cut, stain and check slides. The other clinical work (screening and sign-out) is planned.
 
 Capabilities are explicit permissions for steps that need a named person rather than a role. They
 can be given to a person (with a last day) or to a role group in the admin console, and no role
@@ -297,6 +297,40 @@ change to the stain does not change what the slide was made with. If someone rec
 same block or part before you save, nothing is saved and the form shows the new numbers.
 
 A block with a slide can no longer be withdrawn, and a withdrawn block has no slide cut from it.
+
+## Record stained slides and mark the case ready
+
+**Staining and checking** lists the cases with slides to stain, to check or to cut again, and
+those sent back to histology, the highest priority first and then the oldest receipt, with how
+many slides wait at each step; it shows no patient. Open a case to see its **Staining and
+checking** page: the slides to stain, the slides to check, and every slide of the case with its
+step and who took each step when.
+
+A histotechnologist or a supervisor ticks the slides that came off the stainer and selects
+**Record stained**, then ticks the slides checked against their block and selects **Record
+checked**. A slide can also be checked by its identifier: type or scan its label
+(`S26-000123-A1-2`, or `A1-2` within the case) into **Slide identifier** and press Enter; the page
+comes back ready for the next slide. Each step is recorded once, with who and when, and never
+undone. Several slides are recorded together or not at all: a slide that was recorded meanwhile,
+was rejected or belongs to another case refuses the whole set with a message, and the ticks are
+kept. An unstained slide is kept in histology: it is neither stained nor checked and does not hold
+the case.
+
+**Reject** records what is wrong with a slide (a folded or torn section, the wrong label, a broken
+slide) and whether it is to be cut again. A slide to cut again holds the case, and its block
+returns to **Microtomy** marked **Slide to cut again**. **Cut again** records one new slide from the
+same block (or part) in its place, numbered next (`A1-3` in place of `A1-1`), as a recut with the
+rejected slide's stain offered. Choose not to cut it again when the block is exhausted, and say so
+in the reason.
+
+The case becomes **Ready for review** when every part is grossed, every block has a slide, every
+slide but an unstained one is checked or rejected, and every slide rejected to be cut again has
+been cut again. Nobody sets the status: it leaves the histology queues by itself. A pathologist, a
+pathologists' assistant or a supervisor can **Send back to histology** a case that is ready, with a
+reason; it stays in histology, whatever its slides, until a histotechnologist or a supervisor
+selects **Mark ready again**, which is refused while its slides are incomplete.
+
+Write no patient name or identifier in a reason: it is kept as written in the history.
 
 ## What a portal account sees
 

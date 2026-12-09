@@ -172,8 +172,8 @@ def test_demonstration_cases_use_only_the_patient_ids_the_seed_supplies(monkeypa
     def case_patients():
         return list(Case.objects.order_by("pk").values_list("patient_id", flat=True))
 
-    assert len(eligible) >= 3
-    assert case_patients() == eligible[:2]
+    assert len(eligible) >= 4
+    assert case_patients() == eligible[:3]
     ctx = SeedContext(
         password="",
         created={
@@ -182,10 +182,10 @@ def test_demonstration_cases_use_only_the_patient_ids_the_seed_supplies(monkeypa
         },
     )
     seed_records(ctx)
-    assert case_patients() == eligible[:2]
-    ctx.created["patients"] = (eligible[2],)
+    assert case_patients() == eligible[:3]
+    ctx.created["patients"] = (eligible[3],)
     seed_records(ctx)
-    assert case_patients() == [*eligible[:2], eligible[2]]
+    assert case_patients() == [*eligible[:3], eligible[3]]
 
 
 def test_case_patient_model_bindings_only_name_an_identity():
