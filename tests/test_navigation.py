@@ -208,7 +208,15 @@ def test_every_staff_destination_has_an_explicit_menu_rule_and_one_section():
 
 
 # Every staff role reads these.
-COMMON_MENU = {"dashboard", "clients", "clinicians", "patients", "lab-profile", "reference-data"}
+COMMON_MENU = {
+    "dashboard",
+    "clients",
+    "clinicians",
+    "patients",
+    "cases",
+    "lab-profile",
+    "reference-data",
+}
 # The roles that keep clinicians also see the identifier schemes they choose from.
 CLINICIAN_KEEPER_MENU = COMMON_MENU | {"identifier-schemes"}
 ROLE_MENUS = {

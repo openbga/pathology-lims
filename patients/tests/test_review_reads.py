@@ -151,10 +151,10 @@ def test_a_case_keeps_exactly_the_documented_patient_facts(keeper, female):
         "revision",
         "sex_id",
         "sex",
-        "age",
+        "age_estimated",
         "age_range_upper_years",
     }
-    assert (str(result.age), result.age_range_upper_years) == ("65 years", 65)
+    assert (result.age_estimated, result.age_range_upper_years) == (False, 65)
 
 
 # --- R03: a recognized laboratory role -----------------------------------------------------------

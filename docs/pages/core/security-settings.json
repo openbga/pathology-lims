@@ -47,7 +47,7 @@
     "Only the session limits, the second sign-in factor rule, the confirmation before revealing and the two contacts are changed here. Every other value is changed where Set by says.",
     "Saving a session limit or either rule asks you to confirm it is you, unless you confirmed recently in this browser. Every change needs a reason.",
     "A new second sign-in factor rule applies at each account's next sign-in. Sessions the rule did not cover are not interrupted.",
-    "The Patient information panel describes safeguards for patient records. This release holds no patient record yet, so it shows what is in place for the first one."
+    "The Patient information panel describes safeguards for patient records. It includes the marked specimen container label."
   ],
   "sections": [
     {
@@ -105,7 +105,7 @@
       "paragraphs": [
         "Whether staff confirm it is them before the first reveal of patient information in each session, as the setting stands when the page opens. Nothing is asked until it is first saved. Edit opens its form; after saving or cancelling you return to this page. Saving it asks you to confirm it is you, as for the session limits.",
         "When it is asked, the first reveal of a patient's details after signing in sends the person to Confirm it is you (their password and, where they have an authenticator app, a code from it or a recovery code; an account without a password gives the code alone) before anything is shown. Later reveals in that sign-in are not asked; a new sign-in asks again. A confirmation given in that session in the last 5 minutes for another change counts; signing in does not. Client portal accounts are never asked. Each reveal is recorded either way.",
-        "This release has no patient record, so no page reveals patient information yet. The setting and the confirmation page are in place for the first one."
+        "When the rule is on, staff confirm before revealing patient details or a container label, or downloading a requisition scan."
       ],
       "items": [
         {
@@ -138,7 +138,7 @@
         },
         {
           "label": "Patient information",
-          "description": "Can view patient information (how many active staff accounts with a role hold it), Fields that hold patient information (how many fields, counted once for each kind of record: a patient's details, its identifiers and the details its corrections replaced), Confirmation before a reveal (Asked once in each session, or Not asked), Kept out of (email, logs, audit details and kept typing) and Browser copies (Not stored)."
+          "description": "Can view patient information (how many active staff accounts with a role hold it), Fields that hold patient information (how many fields, counted once for each kind of record: patient details, identifier values and matching keys, details replaced by corrections, clinical age and unit at collection, and specimen container labels), Confirmation before a reveal (Asked once in each session, or Not asked), Kept out of (email, logs, audit details and kept typing) and Browser copies (Not stored)."
         },
         {
           "label": "Connection",
@@ -155,7 +155,7 @@
       "paragraphs": [
         "Can view patient information is an explicit grant, never implied by a role, the Administrator role included. A superuser gives it to a person or to a role group in the admin console, with an optional last day for a grant given directly. The count is of active staff accounts with a role that hold it now. The second sign-in factor rule can require a second factor of every holder.",
         "Access records: each sensitive read leaves a record with the account, the time and the request ID, never what was shown, and a page is not sent if its record cannot be written. Kept out of: a notice names a record's number only, the request log and the sign-in log hold no form value or record content, a change history says that a patient field changed and never what it held, and typing kept at a sign-out never keeps one. Browser copies: every answer to a signed-in session is marked not to be stored, so the browser keeps no copy of a page after sign-out.",
-        "The page does not say that any of this meets a rule. The safeguards reference in the repository lists what exists now and what arrives with the first patient record."
+        "The page does not say that any of this meets a rule. The safeguards reference in the repository describes the controls that apply to patient information."
       ]
     },
     {

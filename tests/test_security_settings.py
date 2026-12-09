@@ -471,7 +471,9 @@ def test_patient_fields_count_the_marked_fields(db):
         for model in apps.get_models()
         for field in patient_information.fields_of(model)
     }
-    marked = 2 * len(PATIENT_FIELDS) + 2
+    assert patient_information.fields_of("cases.case") == {"age_value", "age_unit"}
+    assert patient_information.fields_of("cases.part") == {"container_label"}
+    marked = 2 * len(PATIENT_FIELDS) + 5
     assert len(pairs) == len(patient_information.marked_pairs()) == marked
     assert fact("patient-fields").value == f"{marked} fields"
     # A field of the same name on another record kind is another field.

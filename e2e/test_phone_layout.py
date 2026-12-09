@@ -15,6 +15,8 @@ PHONES = [{"width": 360, "height": 780}, {"width": 430, "height": 900}]
 ANONYMOUS = ["/accounts/login/", "/accounts/password/reset/"]
 STAFF = [
     "/",
+    "/cases/",
+    "/cases/new/",
     "/clients/",
     "/clients/?active=yes&contacts=none",
     "/clients/{organization}/",

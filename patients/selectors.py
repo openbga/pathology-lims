@@ -50,7 +50,7 @@ from django.views.decorators.debug import sensitive_variables
 from accounts.roles import require_staff
 from clients.models import IdentifierScheme, identifier_key
 
-from .ages import Age, age_text, lab_today
+from .ages import age_text, lab_today
 from .models import NUMBER_DIGITS, NUMBER_PREFIX, Patient, PatientIdentifier
 from .permissions import require_viewer
 
@@ -411,17 +411,12 @@ def _identifier_rows(user, pk):
 
 @dataclass(frozen=True)
 class CasePatient:
-    """What a case keeps of its patient when it is accessioned
-    (patients.services.hold_case_patient): the patient's id, number and revision, the sex value
-    (its id and its name as it reads now), the clinical age on the day of collection (an Age, None
-    when no date of birth is recorded) and the upper bound of the age range shown for it
-    (patients.ages.range_upper_years). No name or date of birth: the case shows the clinical age to
-    staff who may see patient information and the range to everyone else."""
+    """A held patient's identity, revision, sex and displayable age facts for accession."""
 
     pk: int
     number: str
     revision: int
     sex_id: int
     sex: str
-    age: Age | None
     age_range_upper_years: int | None
+    age_estimated: bool

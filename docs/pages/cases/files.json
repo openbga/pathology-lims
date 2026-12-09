@@ -1,0 +1,53 @@
+{
+  "id": "cases-files",
+  "routes": [
+    "cases:files"
+  ],
+  "title": "Add files",
+  "purpose": "Attach requisition documents received after the case was accessioned.",
+  "summary": "Attach a later scan to the case shown in the heading. Staff with permission to view patient information can download it from the case.",
+  "tasks": [
+    {
+      "title": "Add a scan",
+      "steps": [
+        "Check the case number and any demonstration mark beside it. Choose the scan under [[Files]] and select [[Add files]]."
+      ]
+    },
+    {
+      "title": "Return to the requisition",
+      "steps": [
+        "Select [[Cancel]] to leave without attaching files. Find saved scans under [[Requisition files]] on the case."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The picker numbers scans in selection order. After an error, choose the same files again or use the checkbox to leave files out. Downloads use a generated name.",
+    "The file control shows the accepted types and size limits. If a file is refused, check its type and size, then choose the files again.",
+    "Accessioning and client services, supervisors and administrators can attach files."
+  ],
+  "sections": [
+    {
+      "title": "File selection",
+      "items": [
+        {
+          "label": "Files",
+          "description": "Choose one or more supported files within the displayed limits. Every file in the selection is checked before any is saved."
+        },
+        {
+          "label": "Add files",
+          "description": "Saves the files with their attributed history and returns to the case. The case number and existing parts stay fixed."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cases/urls.py",
+    "cases/views.py",
+    "cases/forms.py",
+    "cases/uploads.py",
+    "cases/services.py",
+    "cases/templates/cases/case_files.html",
+    "attachments/forms.py",
+    "attachments/services.py"
+  ]
+}

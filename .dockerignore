@@ -12,6 +12,7 @@
 !accounts/**/*.py
 !attachments/**/*.py
 !catalog/**/*.py
+!cases/**/*.py
 !clients/**/*.py
 !config/**/*.py
 !core/**/*.py

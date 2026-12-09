@@ -1,0 +1,86 @@
+{
+  "id": "cases-detail",
+  "routes": [
+    "cases:detail"
+  ],
+  "title": "Case",
+  "purpose": "Read the requisition, receipt, specimen parts and history of an accessioned case.",
+  "summary": "Check the case number and specimen part letter before working with a part. This page brings together the requisition, receipt and recorded history.",
+  "tasks": [
+    {
+      "title": "Identify a specimen",
+      "steps": [
+        "Check the number in the heading. Under [[Specimen parts]], match the part letter, site and procedure to the container."
+      ]
+    },
+    {
+      "title": "Read protected information",
+      "steps": [
+        "Select [[Reveal]] beside [[Age at collection]] or [[Patient name]]. Open the patient number for other patient details, or select [[Reveal container label]] for a specimen label.",
+        "When prompted, confirm your identity and repeat the action."
+      ]
+    },
+    {
+      "title": "Read or attach a requisition",
+      "steps": [
+        "Under [[Requisition files]], select the download link. To add a scan, select [[Add files]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every visit to a case and every successful scan download is an access record.",
+    "Everyone sees an age range. With Can view patient information, reveal the clinical age as recorded at collection. The reveal leaves an access record for the patient.",
+    "Available case actions depend on your role and the work recorded for this case.",
+    "Part letters and the case number stay fixed. History names the person who recorded each change."
+  ],
+  "sections": [
+    {
+      "title": "Record",
+      "items": [
+        {
+          "label": "Requisition",
+          "description": "Case type, patient number, sex and age at collection, submitting organization, site, ordering clinician, reference and collection date and time."
+        },
+        {
+          "label": "Age at collection",
+          "description": "The range applies to the collection year. Unknown means the birth year was missing or later than the collection year. Beside a range, staff with Can view patient information can reveal the stored age in days, months or years. If the reveal says the age is unavailable, check the requisition and patient record."
+        },
+        {
+          "label": "Receipt",
+          "description": "When the laboratory received the specimens, how they arrived, who took receipt and who accessioned them."
+        },
+        {
+          "label": "Clinical information",
+          "description": "Clinical history, clinical diagnosis and diagnosis codes transcribed from the requisition."
+        },
+        {
+          "label": "Specimen parts",
+          "description": "Each part shows its full identifier, specimen site, laterality, procedure, fixative, counts and recorded removal and fixation times."
+        },
+        {
+          "label": "Container label",
+          "description": "Staff with Can view patient information can reveal one label at a time. Each reveal is recorded. Check the full part identifier and any demonstration mark in the heading."
+        },
+        {
+          "label": "Requisition files",
+          "description": "Files are numbered. A permitted reader can download an active file. A withdrawn file needs supervisor access as well. Download names do not contain patient details."
+        },
+        {
+          "label": "History",
+          "description": "Case, part and file events in time order, with their date and actor."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cases/urls.py",
+    "cases/views.py",
+    "cases/forms.py",
+    "cases/selectors.py",
+    "cases/models.py",
+    "cases/templates/cases/case_detail.html",
+    "cases/templates/cases/container_label.html",
+    "cases/templates/cases/collection_age.html",
+    "attachments/views.py"
+  ]
+}

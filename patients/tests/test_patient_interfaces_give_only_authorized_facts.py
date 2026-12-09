@@ -5,6 +5,7 @@ Stage beside tests.support. All records, including the marker strings, are synth
 
 import ast
 import inspect
+import re
 import sys
 from collections import Counter
 from contextlib import contextmanager
@@ -79,9 +80,9 @@ def test_new_patient_reexports_require_an_adapter():
         services: (
             "lab_today years_before key_digest Patient PatientCorrection PatientIdentifier "
             "PatientNumberCounter format_number require_patient_corrector "
-            "require_patient_keeper IdentifierFacts facts_rows age_on range_upper_years CasePatient"
+            "require_patient_keeper IdentifierFacts facts_rows range_upper_years CasePatient"
         ),
-        selectors: "Age age_of age_on age_text lab_today Patient PatientIdentifier require_viewer",
+        selectors: "age_text lab_today Patient PatientIdentifier require_viewer",
         history: "Patient PatientCorrection PatientIdentifier require_viewer",
         ages: "",
         seed: (
@@ -155,6 +156,38 @@ def test_new_public_helpers_and_methods_are_classified():
         assert not extra, f"Classify new {path.name} data consumers/producers: {sorted(extra)}"
 
 
+# Related lookups need no import of Patient. Only the documented case display and sort
+# fields may traverse that relation. Any other consumer needs its own receiving-side test.
+PATIENT_LOOKUPS = {
+    "cases/selectors.py": {"patient__number", "patient__is_demonstration"},
+    "cases/views.py": {"patient__number"},
+}
+
+
+def related_patient_paths(node):
+    if isinstance(node, ast.keyword) and node.arg:
+        value = node.arg
+    elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+        value = node.value
+    else:
+        return set()
+    return set(re.findall(r"\b(?:\w+__)*patient__\w+", value))
+
+
+@pytest.mark.parametrize(
+    ("expression", "expected"),
+    [
+        ('F("patient__number")', {"patient__number"}),
+        ('order_by("-patient__birth_date")', {"patient__birth_date"}),
+        ("filter(case__patient__family_name__exact=value)", {"case__patient__family_name__exact"}),
+        ('select("patient_id")', set()),
+    ],
+)
+def test_patient_relation_inventory_reads_literals_and_keywords(expression, expected):
+    paths = set().union(*(related_patient_paths(n) for n in ast.walk(ast.parse(expression))))
+    assert paths == expected
+
+
 def test_new_patient_consumers_and_modules_require_review():
     """Static complement to dynamic response tests. Discover project-side imports and SQL too."""
     root = Path(__file__).resolve().parents[2]
@@ -168,38 +201,119 @@ def test_new_patient_consumers_and_modules_require_review():
         if not {"tests", "migrations"}.intersection(p.relative_to(root).parts)
     } - reviewed
     assert not additions, f"Classify new production modules: {sorted(additions)}"
-    consumers = set()
+    # Each entry is a binding at one consumer. The receiving-side adapters live in cases/tests.
+    approved = {
+        # test_accession_offers_only_patient_identifier_schemes: reference choices, no patients.
+        ("cases/forms.py", "patients.selectors"): {"offered_schemes"},
+        # test_age_precision_by_capability: pure rendering of the authorized collection facts.
+        ("cases/selectors.py", "patients.ages"): {"age_range"},
+        # test_collection_age_reveal: formatting the confirmed, recorded collection-age reveal.
+        ("cases/views.py", "patients.ages"): {"Age"},
+        # test_age_precision_by_capability: the audit event always takes the range.
+        ("cases/services.py", "patients.ages"): {"age_range"},
+        # test_wrong_site_clinician_and_stale_patient: type of the supplied patient id only.
+        ("cases/services.py", "patients.models"): {"Patient"},
+        # test_receipt_rechecks_the_revision_in_patient_facts, and
+        # test_requisition_lookup_distinguishes_number_and_number_shaped_identifier:
+        # a posted selection's immutable id/revision and current number or identifier match.
+        ("cases/services.py", "patients.selectors"): {
+            "PatientFacts",
+            "number_from",
+            "patient_by_number",
+            "find_patients",
+        },
+        # test_existing_or_new_patient_atomic_and_retry, test_age_precision_by_capability,
+        # test_duplicate_holder_is_locked_before_the_case_counter: a keeper records a patient,
+        # holds the matching rows, and receives only the collection-year display facts.
+        ("cases/services.py", "patients.services"): {
+            "create_patient",
+            "hold_case_patient",
+            "hold_identifier_holders",
+            "hold_identifiers",
+        },
+        # test_accession_find_add_and_save, test_collection_age_reveal: access record targets.
+        ("cases/views.py", "patients.models"): {"Patient"},
+        # test_private_labels_files_and_direct_access: menu visibility and the reveal decision.
+        ("cases/views.py", "patients.permissions"): {"reading_may_see", "require_viewer"},
+        # test_finder_has_the_same_age_boundary: the picker's facts for this reader.
+        ("cases/views.py", "patients.selectors"): {"find_patients"},
+        # test_duplicate_patient_confirmation_is_bound_to_the_received_identifier:
+        # holder numbers and the confirmation of this exact duplicate.
+        ("cases/views.py", "patients.services"): {"DuplicateIdentifier", "read_confirmation"},
+    }
+    # The inventory also flags literal references to patient SQL or Python modules.
+    # These references name a contract in a docstring; executable strings have no exception.
+    documented = {
+        "cases/services.py": {
+            "patients.services",
+            "patients.services.create_patient",
+            "patients.services.hold_identifiers",
+            "patients.services.DuplicateIdentifier",
+        },
+        "cases/views.py": {"patients.selectors.find_patients"},
+    }
+    patient_reference = re.compile(
+        r"patients_patient\w*|patients\.(?:models|selectors|services|history|ages)\w*(?:\.\w+)*",
+        re.IGNORECASE,
+    )
+    consumers = {}
     for pkg in root.iterdir():
         if not (pkg / "__init__.py").exists() or pkg.name in {"patients", "tests", "e2e"}:
             continue
         for path in pkg.rglob("*.py"):
-            if {"tests", "migrations"}.intersection(path.relative_to(root).parts):
+            relative = path.relative_to(root)
+            if {"tests", "migrations"}.intersection(relative.parts):
                 continue
             source = path.read_text()
-            if "patients" not in source:
+            if "patient" not in source.lower():
                 continue
-            for n in ast.walk(ast.parse(source)):
-                names = []
-                if isinstance(n, ast.ImportFrom):
-                    names = [n.module or ""]
-                elif isinstance(n, ast.Import):
-                    names = [i.name for i in n.names]
-                elif isinstance(n, ast.Constant) and isinstance(n.value, str):
-                    if any(
-                        k in n.value.lower()
-                        for k in (
-                            "patients_patient",
-                            "patients.models",
-                            "patients.selectors",
-                            "patients.services",
-                            "patients.history",
-                            "patients.ages",
+            tree = ast.parse(source)
+            # Documentation can name the function whose contract it describes. All executable
+            # string references still need an adapter, including SQL and dynamic imports.
+            docstrings = {
+                node.body[0].value
+                for node in ast.walk(tree)
+                if isinstance(
+                    node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+                )
+                and ast.get_docstring(node) is not None
+            }
+            for node in ast.walk(tree):
+                if node not in docstrings:
+                    paths = related_patient_paths(node)
+                    unexpected = paths - PATIENT_LOOKUPS.get(relative.as_posix(), set())
+                    assert not unexpected, f"Classify patient lookup in {relative}: {unexpected}"
+                    if relative.parts[0] == "cases" and isinstance(node, ast.Attribute):
+                        assert node.attr != "patient", (
+                            f"Classify patient object access in {relative}:{node.lineno}"
                         )
-                    ):
-                        names = ["patients"]
-                if any(k.split(".")[0] == "patients" for k in names):
-                    consumers.add(str(path.relative_to(root)))
-    assert not consumers, f"Add an authorization/delivery adapter for {sorted(consumers)}"
+                    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                        if node.func.attr in {"select_related", "prefetch_related"}:
+                            assert not any(
+                                isinstance(arg, ast.Constant)
+                                and isinstance(arg.value, str)
+                                and arg.value.split("__")[-1] == "patient"
+                                for arg in node.args
+                            ), f"Classify whole patient join in {relative}:{node.lineno}"
+                if (
+                    isinstance(node, ast.ImportFrom)
+                    and (node.module or "").split(".")[0] == "patients"
+                ):
+                    bindings = consumers.setdefault((relative.as_posix(), node.module), set())
+                    bindings.update(name.name for name in node.names)
+                elif isinstance(node, ast.Import):
+                    assert not any(name.name.split(".")[0] == "patients" for name in node.names), (
+                        f"Classify the module import in {relative}"
+                    )
+                elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+                    names = set(patient_reference.findall(node.value))
+                    allowed = documented.get(relative.as_posix(), ()) if node in docstrings else ()
+                    assert not names.difference(allowed), (
+                        f"Classify the patient reference in {relative}:{node.lineno}"
+                    )
+    assert consumers == approved, (
+        "Classify each new patient import and exercise its receiving surface."
+    )
 
 
 def safe(value, path):

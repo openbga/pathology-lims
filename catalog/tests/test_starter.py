@@ -138,7 +138,7 @@ def test_missing_starter_is_true_while_one_code_is_absent(keeper):
     from django.db import connection
 
     with connection.cursor() as cursor:
-        cursor.execute("TRUNCATE catalog_fixative")
+        cursor.execute("TRUNCATE catalog_fixative CASCADE")
     assert missing_starter()
 
 
@@ -188,7 +188,7 @@ def test_setup_without_a_username_warns_when_the_starter_is_missing():
     from django.db import connection
 
     with connection.cursor() as cursor:
-        cursor.execute("TRUNCATE catalog_procedure")
+        cursor.execute("TRUNCATE catalog_procedure CASCADE")
     result = setup_lab()
     assert any("starter reference lists were not loaded" in w for w in result.warnings)
     assert not Procedure.objects.exists()
@@ -200,7 +200,7 @@ def test_setup_with_a_username_adds_what_is_missing_and_keeps_the_rest():
 
     CaseType.objects.filter(code="SURG").update(name="Renamed by the laboratory")
     with connection.cursor() as cursor:
-        cursor.execute("TRUNCATE catalog_procedure")
+        cursor.execute("TRUNCATE catalog_procedure CASCADE")
     result = setup_lab(username="owner")
     assert Procedure.objects.count() == 5
     assert CaseType.objects.get(code="SURG").name == "Renamed by the laboratory"
@@ -213,7 +213,7 @@ def test_setup_reports_a_starter_record_it_left_out():
     from django.db import connection
 
     with connection.cursor() as cursor:
-        cursor.execute("TRUNCATE catalog_priority")
+        cursor.execute("TRUNCATE catalog_priority CASCADE")
     Priority.objects.create(code="NORMAL", name="Routine")
     result = setup_lab(username="owner")
     assert any("ROUTINE" in w for w in result.warnings)

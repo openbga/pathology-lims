@@ -9,10 +9,10 @@ A feature app registers each model whose records carry files, once, from its App
         page_url=submission_page,               # (record, user) -> the record's page
     )
 
-`readable` is the one decision of who may download a file: the same selector the record's own
-pages use, for staff and client portal accounts alike, so a file is out of reach exactly when its
-record is. A withdrawn file never reaches a portal account, and among staff only a supervisor
-(attachments.services.may_withdraw) downloads it.
+`readable` supplies the record scope for a download. A kind returning
+a projected row can supply display_name(row) for its file breadcrumb. A kind registered with
+patient_information=True also requires patient-information access and the session's reveal
+confirmation. Only a supervisor can download a withdrawn file.
 """
 
 from collections.abc import Callable
@@ -25,15 +25,19 @@ class OwnerKind:
     readable: Callable
     attachable: Callable
     page_url: Callable
+    patient_information: bool = False
+    display_name: Callable = str
 
 
 OWNERS = {}
 
 
-def register(label, *, readable, attachable, page_url):
+def register(label, *, readable, attachable, page_url, patient_information=False, display_name=str):
     """Register `label` (a model label in lower case, "app.model") as a kind of record that carries
     files. Registering the same label again replaces it (tests do)."""
-    OWNERS[label] = OwnerKind(label, readable, attachable, page_url)
+    OWNERS[label] = OwnerKind(
+        label, readable, attachable, page_url, patient_information, display_name
+    )
 
 
 def unregister(label):

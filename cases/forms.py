@@ -1,0 +1,578 @@
+"""Forms of the case pages: choosing the client organization, the accessioning form (the case's
+details, its patient and its parts), attaching files, and the list's filters.
+
+The patient is chosen by patient number or an identifier's exact value, or recorded on the same
+form. What a person types to find or record a patient is patient information: those fields are
+`patient_information_fields`, never kept as typing (accounts.kept), and the views that take them
+hide them from error reports (sensitive_post_parameters).
+"""
+
+import datetime
+import uuid
+
+from django import forms
+from django.forms.utils import ErrorDict, ErrorList
+from django.utils import timezone
+
+from catalog.selectors import (
+    default_priority,
+    offered_case_types,
+    offered_fixatives,
+    offered_priorities,
+    offered_procedures,
+    offered_sex_values,
+    unknown_sex_value,
+)
+from clients.models import Client, ClientSite, Clinician
+from core.forms import GroupedForm, SearchFilter, StaffChoiceField, StyledForm
+from core.lookups import RemoteSelect, role_holders
+from patients.selectors import offered_schemes
+
+from . import status
+from .days import laboratory_zone, wall_time
+from .lookups import clinicians_for, sites_for
+from .models import MAX_PARTS, Case, Laterality, Part, ReceivedVia
+from .uploads import RequisitionFiles
+
+DATE = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+DATETIME = forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M")
+DATETIME_FORMATS = ["%Y-%m-%dT%H:%M", "%Y-%m-%dT%H:%M:%S"]
+MAX_FORM_PARTS = MAX_PARTS
+
+
+def quiet(form):
+    """A bound form drawn again without its checks (a patient found, a row added): what was typed,
+    no messages yet."""
+    form._errors = ErrorDict()
+    form.cleaned_data = {}
+    return form
+
+
+def quiet_formset(formset):
+    formset._errors = [ErrorDict() for _form in formset.forms]
+    formset._non_form_errors = ErrorList()
+    for form in formset.forms:
+        quiet(form)
+    return formset
+
+
+# --- Times in the laboratory's zone -------------------------------------------------------------
+
+
+def _instant(text):
+    """An aware instant written in ISO 8601, or None."""
+    try:
+        moment = datetime.datetime.fromisoformat(str(text or ""))
+        return timezone.localtime(moment, laboratory_zone()) if timezone.is_aware(moment) else None
+    except OverflowError, ValueError:
+        return None
+
+
+class LabTimeField(forms.DateTimeField):
+    """A date and time typed to the minute in the laboratory's time zone. A time left as the form
+    drew it (`stored`: the default the form showed) gives back that instant exactly, its seconds
+    and which of two repeated clock hours it is. A typed time that names a repeated hour (when
+    clocks turn back) takes the earlier occurrence, the one that came first; a time that does not
+    exist (the hour skipped when clocks go forward) is refused."""
+
+    widget = DATETIME
+    stored = None
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("input_formats", DATETIME_FORMATS)
+        super().__init__(**kwargs)
+
+    def to_python(self, value):
+        if self.stored is not None and isinstance(value, str):
+            local = timezone.localtime(self.stored, laboratory_zone())
+            shown = local.strftime("%Y-%m-%dT%H:%M")
+            if value.strip() in (shown, f"{shown}:{local:%S}"):
+                return self.stored
+        if value in self.empty_values:
+            return None
+        if isinstance(value, datetime.datetime):
+            return value
+        naive = None
+        for format in self.input_formats:
+            try:
+                naive = datetime.datetime.strptime(str(value).strip(), format)
+                break
+            except ValueError, TypeError:
+                continue
+        if naive is None:
+            raise forms.ValidationError(self.error_messages["invalid"], code="invalid")
+        try:
+            return wall_time(naive)
+        except OverflowError as exc:
+            raise forms.ValidationError(self.error_messages["invalid"], code="invalid") from exc
+        except ValueError as exc:
+            raise forms.ValidationError(str(exc), code="invalid") from exc
+
+
+def _now_shown():
+    """Now in the laboratory's zone, to the minute: the default a receipt time shows."""
+    return timezone.localtime(timezone.now(), laboratory_zone()).replace(second=0, microsecond=0)
+
+
+# --- Step 1: the organization -------------------------------------------------------------------
+
+
+class StartForm(StyledForm, forms.Form):
+    """The first step of accessioning: whose case it is. The next step offers that organization's
+    sites and clinicians.
+
+    `any_status`: read the organization whatever its status, for the second step's post, so that
+    one deactivated meanwhile is refused there with everything typed kept."""
+
+    client = forms.ModelChoiceField(
+        queryset=Client.objects.filter(is_active=True),
+        widget=RemoteSelect("active-clients"),
+        label="Client organization",
+        help_text="The organization that sent the specimens. Its sites and clinicians are "
+        "offered next.",
+    )
+
+    def __init__(self, *args, any_status=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if any_status:
+            self.fields["client"].queryset = Client.objects.all()
+
+
+# --- Step 2: the case ---------------------------------------------------------------------------
+
+
+class ClinicianChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, clinician):
+        return clinician.sort_name
+
+
+class CaseForm(GroupedForm, StyledForm, forms.Form):
+    """The case's details as the requisition and the receipt give them, and its patient: one
+    found by patient number or an identifier's exact value (`found`: the choices the page offers,
+    (id, label) pairs), or a new one recorded with the case."""
+
+    # What a person types to find or record a patient: never kept as typing (accounts.kept).
+    patient_information_fields = (
+        "patient_lookup",
+        "family_name",
+        "given_names",
+        "birth_date",
+        "identifier_issuer",
+        "identifier_value",
+    )
+    PATIENT_FIELDS = (
+        "patient_mode",
+        "patient_lookup",
+        "patient",
+        "family_name",
+        "given_names",
+        "birth_date",
+        "sex",
+        "identifier_scheme",
+        "identifier_issuer",
+        "identifier_value",
+        "confirm_duplicates",
+        "confirm_duplicates_offered",
+    )
+
+    groups = (
+        (
+            "Case",
+            (
+                ("case_type", "col-md-6"),
+                ("priority", "col-md-6"),
+            ),
+        ),
+        (
+            "Requisition",
+            (
+                ("site", "col-md-6"),
+                ("ordering_clinician", "col-md-6"),
+                ("submitter_reference", "col-md-6"),
+                ("requisition_codes", "col-md-6"),
+                ("collected_on", "col-md-6"),
+                ("collected_time", "col-md-6"),
+                ("clinical_history", "col-12"),
+                ("clinical_diagnosis", "col-12"),
+            ),
+        ),
+        (
+            "Receipt",
+            (
+                ("received_at", "col-md-6"),
+                ("received_via", "col-md-6"),
+                ("received_by", "col-md-6"),
+            ),
+        ),
+    )
+
+    submission_id = forms.UUIDField(widget=forms.HiddenInput)
+    case_type = forms.ModelChoiceField(
+        queryset=offered_case_types(),
+        label="Case type",
+        help_text="Its prefix starts the case number, which is given when the case is saved.",
+    )
+    priority = forms.ModelChoiceField(queryset=offered_priorities())
+    site = forms.ModelChoiceField(
+        queryset=ClientSite.objects.none(), required=False, widget=RemoteSelect("case-sites")
+    )
+    ordering_clinician = ClinicianChoiceField(
+        queryset=Clinician.objects.none(),
+        widget=RemoteSelect("case-clinicians"),
+        required=False,
+        label="Ordering clinician",
+        help_text="One of the organization's clinicians. Leave blank when the requisition names "
+        "none.",
+    )
+    submitter_reference = forms.CharField(
+        label="Submitter's reference",
+        required=False,
+        max_length=60,
+        help_text="The client's own number for this request, as written on the requisition.",
+    )
+    requisition_codes = forms.CharField(
+        label="Diagnosis codes on the requisition",
+        required=False,
+        max_length=400,
+        help_text="As written on the requisition. They are not checked against any code set.",
+    )
+    collected_on = forms.DateField(label="Collection date", widget=DATE)
+    collected_time = forms.TimeField(
+        label="Collection time",
+        required=False,
+        input_formats=["%H:%M", "%H:%M:%S"],
+        widget=forms.TextInput(
+            attrs={"inputmode": "numeric", "placeholder": "HH:MM", "autocomplete": "off"}
+        ),
+        help_text="Where the requisition gives it, in the laboratory's time (24-hour HH:MM).",
+    )
+    clinical_history = forms.CharField(
+        label="Clinical history",
+        required=False,
+        max_length=4000,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text=Case._meta.get_field("clinical_history").help_text,
+    )
+    clinical_diagnosis = forms.CharField(
+        label="Clinical diagnosis",
+        required=False,
+        max_length=1000,
+        widget=forms.Textarea(attrs={"rows": 2}),
+        help_text=Case._meta.get_field("clinical_diagnosis").help_text,
+    )
+    received_at = LabTimeField(
+        label="Received",
+        help_text="When the specimens reached the laboratory, in the laboratory's time.",
+    )
+    received_shown = forms.CharField(widget=forms.HiddenInput, required=False)
+    received_by = StaffChoiceField(
+        queryset=role_holders(),
+        widget=RemoteSelect("role-holders"),
+        label="Received by",
+        empty_label=None,
+        help_text="The person who took the specimens in.",
+    )
+    received_via = forms.ChoiceField(
+        label="Arrived by", choices=[("", "Choose how the specimens arrived"), *ReceivedVia.choices]
+    )
+    files = RequisitionFiles(
+        label="Requisition scan",
+        help_text="The scanned requisition and any other papers that came with the specimens. "
+        "Name the file without the patient's name: the case number is enough.",
+    )
+
+    # The patient: found by number or exact identifier, or recorded with the case.
+    patient_mode = forms.ChoiceField(
+        label="Patient",
+        choices=(("existing", "Find a recorded patient"), ("new", "Record a new patient")),
+        initial="existing",
+        widget=forms.RadioSelect,
+    )
+    patient_lookup = forms.CharField(
+        label="Patient number or identifier",
+        required=False,
+        max_length=60,
+        widget=forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
+        help_text="A patient number (PT-000123) or the exact value of an identifier, such as a "
+        "medical record number. Then choose Find.",
+    )
+    patient = forms.ChoiceField(
+        label="Found patients",
+        required=False,
+        widget=forms.RadioSelect,
+    )
+    family_name = forms.CharField(label="Family name", required=False, max_length=80)
+    given_names = forms.CharField(label="Given names", required=False, max_length=120)
+    birth_date = forms.DateField(label="Date of birth", required=False, widget=DATE)
+    sex = forms.ModelChoiceField(
+        queryset=offered_sex_values(),
+        required=False,
+        label="Sex",
+        help_text="Use the value that means unknown when it is not known or not stated.",
+    )
+    identifier_scheme = forms.ModelChoiceField(
+        queryset=offered_schemes(),
+        required=False,
+        label="Identifier scheme",
+        empty_label="No identifier",
+    )
+    identifier_issuer = forms.CharField(
+        label="Issuer",
+        required=False,
+        max_length=120,
+        help_text="Who gave the identifier, such as the hospital whose record number it is.",
+    )
+    identifier_value = forms.CharField(
+        label="Identifier",
+        required=False,
+        max_length=60,
+        widget=forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
+    )
+    confirm_duplicates = forms.BooleanField(
+        required=False, label="This is a different patient: record it anyway"
+    )
+    confirm_duplicates_offered = forms.CharField(widget=forms.HiddenInput, required=False)
+
+    def __init__(self, *args, client, found=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.client = client
+        self.fields["patient"].choices = list(found)
+        self.fields["sex"].queryset = offered_sex_values()
+        self.fields["identifier_scheme"].queryset = offered_schemes()
+        if not self.is_bound:
+            unknown = unknown_sex_value()
+            self.fields["sex"].initial = unknown.pk if unknown else None
+        self.fields["case_type"].queryset = offered_case_types()
+        self.fields["priority"].queryset = offered_priorities()
+        site = self.fields["site"]
+        site.queryset = sites_for(client.pk)
+        site.widget.lookup_query = {"client": client.pk}
+        site.empty_label = "No site named"
+        clinician = self.fields["ordering_clinician"]
+        clinician.queryset = clinicians_for(client.pk)
+        clinician.widget.lookup_query = {"client": client.pk}
+        clinician.empty_label = "Not named on the requisition"
+        # The default receipt time, as the form drew it: posted back unchanged it keeps its
+        # seconds (LabTimeField.stored).
+        shown = self.data.get(self.add_prefix("received_shown")) if self.is_bound else None
+        self.fields["received_at"].stored = _instant(shown) if shown else None
+
+    def clean(self):
+        data = super().clean()
+        mode = data.get("patient_mode")
+        if mode == "existing":
+            if not data.get("patient"):
+                self.add_error(
+                    "patient_lookup",
+                    "Find the patient and choose them, or record a new patient.",
+                )
+        elif mode == "new":
+            if data.get("sex") is None:
+                self.add_error("sex", "Choose the patient's sex; use the unknown value if needed.")
+            value = (data.get("identifier_value") or "").strip()
+            if value and data.get("identifier_scheme") is None:
+                self.add_error("identifier_scheme", "Choose the identifier's scheme.")
+            if data.get("identifier_scheme") is not None and not value:
+                self.add_error("identifier_value", "Write the identifier, or choose no scheme.")
+            if not (data.get("family_name") or "").strip() and not value:
+                self.add_error(
+                    "family_name",
+                    "Give the patient's family name, or an identifier for a patient recorded "
+                    "without a name.",
+                )
+        return data
+
+    def patient_choice(self):
+        """The patient arguments of cases.services.accession_case: `patient` (an id) or
+        `new_patient` (its details)."""
+        data = self.cleaned_data
+        if data["patient_mode"] == "existing":
+            pk, revision = data["patient"].split(".")
+            return {
+                "patient": int(pk),
+                "expected_patient_revision": int(revision),
+                "patient_lookup": data["patient_lookup"],
+            }
+        identifiers = []
+        if data.get("identifier_scheme") is not None:
+            identifiers.append(
+                (
+                    data["identifier_scheme"].pk,
+                    data.get("identifier_issuer") or "",
+                    data.get("identifier_value") or "",
+                )
+            )
+        return {
+            "new_patient": {
+                "family_name": data.get("family_name") or "",
+                "given_names": data.get("given_names") or "",
+                "birth_date": data.get("birth_date"),
+                "sex": data["sex"].pk,
+                "identifiers": identifiers,
+            }
+        }
+
+    def details(self):
+        """The case details for cases.services.accession_case."""
+        data = self.cleaned_data
+        return {
+            "priority": data["priority"].pk,
+            "site": data["site"].pk if data.get("site") else None,
+            "ordering_clinician": (
+                data["ordering_clinician"].pk if data.get("ordering_clinician") else None
+            ),
+            "submitter_reference": data["submitter_reference"],
+            "requisition_codes": data["requisition_codes"],
+            "collected_on": data["collected_on"],
+            "collected_time": data.get("collected_time"),
+            "clinical_history": data["clinical_history"],
+            "clinical_diagnosis": data["clinical_diagnosis"],
+            "received_at": data["received_at"],
+            "received_by": data["received_by"].pk,
+            "received_via": data["received_via"],
+        }
+
+
+def initial_case(user):
+    """The initial values of a new case: the default priority, now, the person accessioning."""
+    now = _now_shown()
+    priority = default_priority()
+    return {
+        "priority": priority.pk if priority else None,
+        "received_at": now,
+        "received_shown": now.isoformat(),
+        "submission_id": uuid.uuid4(),
+        "received_by": user.pk,
+    }
+
+
+# --- Parts --------------------------------------------------------------------------------------
+
+
+class PartForm(StyledForm, forms.Form):
+    patient_information_fields = ("container_label",)
+
+    container_label = forms.CharField(
+        label="Container label",
+        required=False,
+        max_length=120,
+        help_text=Part._meta.get_field("container_label").help_text,
+    )
+    site_text = forms.CharField(
+        label="Site",
+        max_length=200,
+        help_text=Part._meta.get_field("site_text").help_text,
+    )
+    laterality = forms.ChoiceField(
+        label="Laterality",
+        required=False,
+        choices=[("", "Not given"), *Laterality.choices],
+    )
+    procedure = forms.ModelChoiceField(queryset=offered_procedures())
+    fixative = forms.ModelChoiceField(queryset=offered_fixatives())
+    containers = forms.IntegerField(label="Containers", min_value=1, max_value=32767, initial=1)
+    pieces = forms.IntegerField(label="Pieces", required=False, min_value=1, max_value=32767)
+    removed_at = LabTimeField(
+        label="Removed from the patient",
+        required=False,
+        help_text=Part._meta.get_field("removed_at").help_text,
+    )
+    fixed_at = LabTimeField(
+        label="Placed in fixative",
+        required=False,
+        help_text=Part._meta.get_field("fixed_at").help_text,
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["procedure"].queryset = offered_procedures()
+        self.fields["fixative"].queryset = offered_fixatives()
+
+    def row(self):
+        data = self.cleaned_data
+        return {
+            "container_label": data["container_label"],
+            "site_text": data["site_text"],
+            "laterality": data["laterality"],
+            "procedure": data["procedure"].pk,
+            "fixative": data["fixative"].pk,
+            "containers": data["containers"],
+            "pieces": data.get("pieces"),
+            "removed_at": data.get("removed_at"),
+            "fixed_at": data.get("fixed_at"),
+        }
+
+
+class BaseParts(forms.BaseFormSet):
+    def clean(self):
+        super().clean()
+        later_part = False
+        for form in reversed(self.forms):
+            if form.has_changed():
+                later_part = True
+            elif later_part:
+                form.add_error("site_text", "Complete this part before recording the next letter.")
+        if not later_part:
+            raise forms.ValidationError("Record at least one part.")
+
+
+Parts = forms.formset_factory(
+    PartForm,
+    formset=BaseParts,
+    extra=0,
+    min_num=1,
+    max_num=MAX_FORM_PARTS,
+    validate_max=True,
+    absolute_max=MAX_FORM_PARTS,
+)
+PARTS_PREFIX = "part"
+
+
+# --- Files after accessioning -------------------------------------------------------------------
+
+
+class FilesForm(StyledForm, forms.Form):
+    files = RequisitionFiles(
+        label="Files",
+        required=True,
+        help_text="A requisition scan made later, or other papers that came with the specimens. "
+        "Name the file without the patient's name.",
+    )
+
+
+# --- The list -----------------------------------------------------------------------------------
+
+
+class CaseFilter(SearchFilter):
+    date_ranges = ("received",)
+
+    status = forms.ChoiceField(required=False, label="Status")
+    case_type = forms.ModelChoiceField(
+        queryset=offered_case_types(),
+        required=False,
+        empty_label="Any case type",
+        label="Case type",
+    )
+    client = forms.ModelChoiceField(
+        queryset=Client.objects.all(),
+        widget=RemoteSelect("clients"),
+        required=False,
+        empty_label="Any organization",
+        label="Client organization",
+    )
+    priority = forms.ModelChoiceField(
+        queryset=offered_priorities(), required=False, empty_label="Any priority"
+    )
+    received_from = forms.DateField(required=False, label="Received from", widget=DATE)
+    received_to = forms.DateField(required=False, label="Received to", widget=DATE)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["status"].choices = [("", "Any status"), *status.choices()]
+        # Every type and priority, retired ones too: older cases name them.
+        from catalog.models import CaseType, Priority
+
+        self.fields["case_type"].queryset = CaseType.objects.order_by("-is_active", "name", "pk")
+        self.fields["priority"].queryset = Priority.objects.order_by(
+            "-is_active", "position", "name", "pk"
+        )

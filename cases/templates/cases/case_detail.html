@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs section="Cases" section_url=list_url current=case.number %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% status label=case.status_label tone="info" plain=True %}</li><li>{{ case.priority }}</li><li>{{ parts|length }} part{{ parts|length|pluralize }}</li>
+  {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}{% if can_accession %}<a class="btn btn-outline-secondary" href="{% url 'cases:files' case.pk %}">Add files</a>{% endif %}
+  {% for label, url in case_actions %}<a class="btn btn-outline-secondary" href="{{ url }}">{{ label }}</a>{% endfor %}
+{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}{% panel title="Requisition" %}
+    <dl class="vr-facts">
+      {% fact label="Case type" value=case.case_type %}{% fact label="Patient" %}<a href="{% url 'patients:detail' case.patient_pk %}">{{ case.patient_number }}</a>{% if case.patient_is_demonstration %} (demonstration){% endif %}{% endfact %}
+      {% if viewer %}{% fact label="Patient name" %}{% url 'patients:reveal' case.patient_pk 'name' as name_url %}{% include "patients/_reveal_button.html" with url=name_url cell="case-patient-name" what="the patient name" masked="" csrf_token=csrf_token only %}{% endfact %}{% endif %}
+      {% fact label="Sex at collection" value=case.sex %}{% fact label="Age at collection" %}
+        {% if viewer and case.age %}{% url 'cases:collection-age' case.pk as age_url %}{% include "patients/_reveal_button.html" with url=age_url cell="case-collection-age" what="the clinical age at collection" masked=case.age csrf_token=csrf_token only %}{% else %}{{ case.age|default:"Unknown" }}{% endif %}
+      {% endfact %}
+      {% fact label="Client organization" value=case.client %}{% fact label="Site" value=case.site %}
+      {% fact label="Ordering clinician" value=case.clinician %}{% fact label="Submitter's reference" value=case.submitter_reference %}
+      {% fact label="Collection date" %}{{ case.collected_on|date:"Y-m-d" }}{% if case.collected_time %} {{ case.collected_time|time:"H:i" }}{% endif %}{% endfact %}
+    </dl>
+  {% endpanel %}{% endfill %}
+  {% fill aside %}{% panel title="Receipt" %}
+    <dl class="vr-facts">
+      {% fact label="Received" %}<time datetime="{{ case.received_at|date:'c' }}">{{ case.received_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+      {% fact label="Received by" value=case.received_by %}{% fact label="Arrived by" value=case.received_via %}
+      {% fact label="Accessioned by" value=case.created_by %}{% fact label="Accessioned" value=case.created_at %}
+    </dl>
+  {% endpanel %}{% endfill %}
+  {% panel title="Clinical information" %}
+    <dl class="vr-facts">{% fact label="Clinical history" value=case.clinical_history %}{% fact label="Clinical diagnosis" value=case.clinical_diagnosis %}{% fact label="Diagnosis codes on the requisition" value=case.requisition_codes %}</dl>
+  {% endpanel %}
+  {% panel title="Specimen parts" %}
+    {% for part in parts %}
+    {% panel_section rule=forloop.counter0 %}
+      <h3>{{ part.label }}</h3>
+      <dl class="vr-facts">
+        {% fact label="Site" value=part.site_text %}{% fact label="Laterality" value=part.laterality %}{% fact label="Procedure" value=part.procedure %}{% fact label="Fixative" value=part.fixative %}
+        {% fact label="Container label" %}{% if part.has_container_label %}{% if viewer %}{% url 'cases:container-label' case.pk part.pk as reveal_url %}{% post_button action=reveal_url label="Reveal container label" variant="outline-secondary" %}{% else %}Recorded{% endif %}{% else %}Not recorded{% endif %}{% endfact %}
+        {% fact label="Containers" value=part.containers %}{% fact label="Pieces" value=part.pieces %}
+        {% fact label="Removed from the patient" value=part.removed_at %}{% fact label="Placed in fixative" value=part.fixed_at %}
+      </dl>
+    {% endpanel_section %}
+    {% endfor %}
+  {% endpanel %}
+  {% panel title="Requisition files" %}
+    {% if files %}<ul class="list-unstyled">{% for file in files %}<li>{% if viewer and not file.withdrawn or viewer and can_withdraw %}<a href="{% url 'attachments:download' file.pk %}">Download {{ file.label|lower }}</a>{% else %}{{ file.label }}{% endif %} · {{ file.content_type }} · {{ file.size|filesizeformat }}{% if file.withdrawn %} · Withdrawn{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p>No requisition files attached.</p>{% endif %}
+  {% endpanel %}
+  {% history_panel events=history %}{% for event in history %}{% history_item title=event.title actor=event.actor at=event.occurred_at reason=event.reason %}{% endfor %}{% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}

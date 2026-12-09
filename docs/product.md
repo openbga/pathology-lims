@@ -11,8 +11,8 @@ slide has its own identifier and label, and the system records where each is and
 handled it. Clinical pathology sections follow later.
 
 Today the application is the frame the laboratory work is built into: accounts with roles and
-capabilities, client organizations with their sites, contacts and portal accounts, the
-patient-information safeguards that can be exercised without a patient record, audit and access
+capabilities, client organizations with their sites, contacts and portal accounts, patients with
+their identifiers, cases with their specimen parts, patient-information safeguards, audit and access
 records, page help, announcements, What's new, scheduled jobs, attachments and a synthetic
 demonstration. Sections and paragraphs marked **Planned** describe work in the
 [roadmap](roadmap.md), with the item that builds it. Everything else on this page exists. See the
@@ -68,8 +68,8 @@ role. Superuser status alone grants no role.
 | Role | Group name | Work |
 | --- | --- | --- |
 | Administrator | `admin` | Laboratory settings, accounts and roles, security settings, scheduled jobs, announcements; also does the work of every other role |
-| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Planned: keeps label layouts, retention rules and turnaround targets; assigns cases; corrects and cancels cases |
-| Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Planned: accessions cases and their parts, raises and resolves deficiencies, records report delivery |
+| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Accessions cases and their parts. Planned: keeps label layouts, retention rules and turnaround targets; assigns cases; corrects and cancels cases |
+| Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts. Planned: raises and resolves deficiencies, records report delivery |
 | Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: grosses, reviews slides, orders further work, records diagnoses and structured findings, signs out with the capability Can sign out cases, issues addenda and amendments |
 | Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: grosses, submits blocks, assigns cases |
 | Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: processing, embedding, cutting and staining, runs and controls, case assembly, filing, loans |
@@ -192,8 +192,8 @@ Case --< Charge line
 
 ## Life cycle of a case
 
-**Planned.** The first complete journey is built by the items of Next in the
-[roadmap](roadmap.md#next); the rest by the items named.
+Accessioned is the first available status. The [roadmap](roadmap.md#next) describes when each
+later status becomes available.
 
 | Status | Meaning |
 | --- | --- |
@@ -215,8 +215,8 @@ record the patient (chosen or created), the case type, the client organization a
 ordering clinician, the submitter's reference, the priority, the collected date and time, when and
 how the specimens were received and by whom, the clinical history and clinical diagnosis as
 written, and each part with its container label, site, procedure and fixative. The case keeps the
-patient's sex and age at collection. The requisition scan is attached to the case. For gynecologic
-cytology the requisition adds the last menstrual period and any previous abnormal report, treatment
+patient's sex and age at collection. The requisition scan is attached to the case. The planned gynecologic
+cytology requisition adds the last menstrual period and any previous abnormal report, treatment
 or biopsy.
 
 ### Acceptance and deficiencies
@@ -298,9 +298,7 @@ application.
 
 ## Identifiers and labels
 
-**Planned** ([Accession a case with its specimen parts](roadmap.md#accession-a-case-with-its-specimen-parts)
-and the items after it). The format is an [open decision](roadmap.md#open-decisions) with this
-default.
+Cases and parts receive their identifiers at accession. Identifiers for blocks and slides, and printing labels, are planned.
 
 | Identifier | Form | Rule |
 | --- | --- | --- |
@@ -418,7 +416,7 @@ requirement below is built by exactly one roadmap item.
 | 2 | Patients with identifiers as scheme and value, identifying details revealed only with the capability | Patients and their identifiers (built) |
 | 3 | Case types with number prefixes, procedures and fixatives as the laboratory's lists | Built: [Reference data](workflows.md#reference-data) |
 | 4 | A revisioned catalog of stains and procedures | Built: [Reference data](workflows.md#reference-data) |
-| 5 | A case with patient, client, clinician, requisition details and parts, numbered at once | [Accession a case with its specimen parts](roadmap.md#accession-a-case-with-its-specimen-parts) |
+| 5 | A case with patient, client, clinician, requisition details and parts, numbered at once | [Built — accession a case with its specimen parts](workflows.md#accession-a-case-with-its-specimen-parts) |
 | 6 | Gross descriptions and blocks per part | [Gross description and blocks submitted](roadmap.md#gross-description-and-blocks-submitted) |
 | 7 | Slides cut from blocks and the stains ordered on them | [Cut slides and order stains on them](roadmap.md#cut-slides-and-order-stains-on-them) |
 | 8 | Stained and checked slides, and the case marked ready | [Record stained slides and mark the case ready](roadmap.md#record-stained-slides-and-mark-the-case-ready) |
