@@ -55,8 +55,9 @@ the Security settings page in the same change.
 | What a client portal account sees of a patient | Nothing in this release | No portal page shows a patient. [Reports in the client portal](roadmap.md#reports-in-the-client-portal) decides what a portal account sees of the patients of its own organization's cases, each read an access record in the client capacity (roadmap rule 2). | The roadmap item |
 
 Container labels can contain a patient's name or identifier, so they are marked fields. The case
-shows the patient's number, sex and clinical age at collection. Names and container labels have
-individual reveals. Requisition scans also require the explicit permission and the laboratory's
+shows the patient's number and sex. Staff with Can view patient information see the clinical
+age at collection. Other staff see an age range based on the collection year. Names and
+container labels have individual reveals. Requisition scans also require the explicit permission and the laboratory's
 reveal confirmation. Opening a case, revealing a label and downloading a scan each leave an access
 record. Uploaded requisition filenames are replaced with a neutral name.
 

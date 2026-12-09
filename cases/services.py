@@ -541,7 +541,7 @@ def accession_receipt(
     **details,
 ):
     """Accession a case of `case_type` from organization `client` (records or ids) for `patient`
-    (an active patient or its id), or for `new_patient`, a dict of the patient's details
+    (PatientFacts from a picker, an active patient or its id), or for `new_patient`, its details
     (NEW_PATIENT_FIELDS, the sex as a SexValue or its id) with `identifiers` ((scheme, issuer,
     value) triples), recorded here by patients.services.create_patient. `parts` is a list of
     dicts of PART_FIELDS, lettered A, B, C in that order; `files` (attachments.inspection) are the

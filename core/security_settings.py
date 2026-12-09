@@ -1009,12 +1009,10 @@ def _patient(facts):
             "Fields that hold patient information",
             _count(marked, "field") if marked else "None in this release",
             "release",
-            "Counted once for each kind of record that holds them: a patient's names, date of "
-            "birth, address and phone; each identifier's value and its matching key; the same "
-            "details of a patient as they stood before each correction; and specimen container labels. Staff see "
-            "these values only with the permission above, one reveal at a time, and each reveal is "
-            "recorded as an access record. A record that holds patient information marks its "
-            "fields when it arrives.",
+            "Each field counts once for each kind of record that holds it. The count includes "
+            "patient names, date of birth, address and phone, their values before a correction, "
+            "identifier values and matching keys, and specimen container labels. Staff use the "
+            "permission above to reveal one value at a time. Each reveal leaves an access record.",
         ),
         _reveal_confirmation(),
         Fact(

@@ -15,7 +15,8 @@ from cases.services import accession_case
 from clients.models import Clinician, ClinicianAffiliation
 from core.models import AuditEvent
 from patients.ages import lab_today
-from patients.services import create_patient
+from patients.selectors import offered_patient
+from patients.services import create_patient, update_patient
 
 
 @pytest.mark.parametrize(
@@ -77,10 +78,32 @@ def test_age_precision_by_capability(
         event = AuditEvent.objects.get(action="case.accessioned", object_id=str(row.pk))
         assert {k: v for k, v in event.after.items() if k.startswith("age")} == {"age_range": band}
     listing = client.get(reverse("cases:list"))
-    rows = listing.context["page_obj"].object_list
+    page = listing.context["page_obj"]
+    assert page.paginator.object_list == []
+    rows = page.object_list
     assert isinstance(rows, list)
     assert {r["age"] for r in rows} == set(ranges)
     assert all(not any(key.startswith("age_") for key in r) for r in rows)
+
+
+def test_receipt_rechecks_the_revision_in_patient_facts(
+    accessioner, viewer_accessioner, patient, accession_args
+):
+    chosen = offered_patient(accessioner, patient.pk)
+    corrected = update_patient(
+        actor=viewer_accessioner,
+        patient_id=chosen.pk,
+        expected_revision=chosen.revision,
+        reason="Corrected the synthetic requisition",
+        family_name="Synthetic corrected",
+    )
+    with pytest.raises(ValidationError, match="patient changed"):
+        accession_case(actor=accessioner, **accession_args(patient=chosen))
+    assert not CaseNumberCounter.objects.exists()
+    assert (
+        accession_case(actor=accessioner, **accession_args(patient=corrected)).patient_id
+        == chosen.pk
+    )
 
 
 def test_finder_has_the_same_age_boundary(client, accessioner, viewer_accessioner, clinic, female):
