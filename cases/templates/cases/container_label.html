@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load ui %}
 {% block breadcrumbs %}{% breadcrumbs section=number section_url=back current="Container label" %}{% endblock %}
+{% block page_heading %}Container label · <span class="d-inline-block mw-100">{{ part_label }}</span>{{ demonstration_mark }}{% endblock %}
 {% block content %}
 {% panel title="Container label as received" %}
   <p data-vr-forget-cell data-vr-forget-text="Open the case to reveal the label again."><span data-vr-forget>{{ value }}</span></p>

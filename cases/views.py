@@ -500,12 +500,15 @@ def container_label(request, pk, part_pk):
         part = get_object_or_404(parts.only("container_label", "designator"), pk=part_pk)
         access.note(request, AccessKind.REVEALED, target=part)
         back = reverse("cases:detail", args=[pk])
+        part_label = f"{case.number}-{part.designator}"
         mark = " (demonstration)" if case.is_demonstration else ""
         return render(
             request,
             "cases/container_label.html",
             {
-                "page_title": f"Container label · {case.number}-{part.designator}{mark}",
+                "page_title": f"Container label · {part_label}{mark}",
+                "part_label": part_label,
+                "demonstration_mark": mark,
                 "value": part.container_label,
                 "back": back,
                 "number": case.number + mark,

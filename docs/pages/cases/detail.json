@@ -55,7 +55,7 @@
         },
         {
           "label": "Container label",
-          "description": "Staff with Can view patient information can reveal one label at a time. Each reveal is recorded."
+          "description": "Staff with Can view patient information can reveal one label at a time. Each reveal is recorded. Check the full part identifier and any demonstration mark in the heading."
         },
         {
           "label": "Requisition files",
@@ -75,6 +75,7 @@
     "cases/selectors.py",
     "cases/models.py",
     "cases/templates/cases/case_detail.html",
+    "cases/templates/cases/container_label.html",
     "attachments/views.py"
   ]
 }
