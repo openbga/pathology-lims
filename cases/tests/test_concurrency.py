@@ -85,3 +85,51 @@ def test_reference_rules_require_fresh_reads(level, nongyn, clinic_site, other_c
                 cursor.execute("SET TRANSACTION ISOLATION LEVEL " + level)
             change()
     assert type(nongyn).objects.filter(pk=nongyn.pk).update(prefix="Q") == 1
+
+
+def test_duplicate_holder_is_locked_before_the_case_counter(
+    accessioner, accession_args, patient, female, mrn, monkeypatch
+):
+    from django.db import OperationalError, connection
+
+    from cases import services
+    from patients.models import Patient
+    from patients.services import DuplicateIdentifier, add_identifier, create_patient
+
+    add_identifier(actor=accessioner, patient_id=patient.pk, scheme=mrn, issuer="", value="Case23")
+    unrelated = create_patient(actor=accessioner, family_name="Synthetic unrelated", sex=female)
+    args = accession_args(
+        patient=None,
+        new_patient={
+            "family_name": "Synthetic other",
+            "sex": female,
+            "identifiers": [(mrn, "", "CASE-23")],
+        },
+    )
+    with pytest.raises(DuplicateIdentifier) as notice:
+        accession_case(actor=accessioner, **args)
+
+    def holder_lock_state():
+        try:
+            with transaction.atomic():
+                Patient.objects.select_for_update(nowait=True).only("pk").get(pk=unrelated.pk)
+            try:
+                with transaction.atomic():
+                    Patient.objects.select_for_update(nowait=True).only("pk").get(pk=patient.pk)
+            except OperationalError as exc:
+                return exc.__cause__.sqlstate
+        finally:
+            connection.close()
+
+    take_number = services.take_number
+
+    def check_before_number(prefix, when):
+        with ThreadPoolExecutor(max_workers=1) as worker:
+            assert worker.submit(holder_lock_state).result(timeout=10) == "55P03"
+        return take_number(prefix, when)
+
+    monkeypatch.setattr(services, "take_number", check_before_number)
+    recorded = accession_case(
+        actor=accessioner, **args, confirm_duplicates=True, confirmation=notice.value.confirmation
+    )
+    assert recorded.patient_id != patient.pk
