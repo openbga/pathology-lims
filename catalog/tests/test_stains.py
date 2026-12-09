@@ -481,7 +481,9 @@ def test_the_stain_reverse_guards_refuse_while_only_the_history_of_a_stain_exist
     record_event(actor=keeper, action="stain.created", obj=stains["pas"], after={}, reason="")
     with connection.cursor() as cursor:  # TRUNCATE fires no trigger: the rows go, the event stays
         cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")  # TRUNCATE refuses pending FK checks
-        cursor.execute("TRUNCATE catalog_stainrevision, catalog_stain")
+        # CASCADE: also the tables that reference these (slides name a stain revision), as the
+        # database's foreign keys name them, so a later app's table never breaks this test.
+        cursor.execute("TRUNCATE catalog_stainrevision, catalog_stain CASCADE")
     assert not Stain.objects.exists() and not StainRevision.objects.exists()
     with pytest.raises(DatabaseError, match="stays applied"):
         run(reverse_sql(module))

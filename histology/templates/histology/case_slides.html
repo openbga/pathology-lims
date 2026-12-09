@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs section="Microtomy" section_url=list_url current=case.number %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% status label=case.status_label tone="info" plain=True %}</li><li>{{ case.priority }}</li><li>{% if uncut %}{{ uncut|length }} block{{ uncut|length|pluralize }} without slides{% else %}Every block has slides{% endif %}</li>
+  {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}{% if can_cut and uncut %}<a class="btn btn-primary" href="{% url 'histology:cut-case' case.pk %}">Cut first slides</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'histology:case' case.pk %}">Grossing page</a>{% endblock %}
+{% block content %}
+{% for row in rows %}{% with part=row.part %}
+{% panel title=part.label heading_id="slides-part-"|add:part.designator|add:"-heading" class="mb-3" %}
+  {% fill title %}Part <span class="vr-id">{{ part.label }}</span>{% endfill %}
+  {% fill actions %}{% if can_cut %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:prepare' case.pk part.pk %}">Make preparations<span class="visually-hidden"> from part {{ part.designator }}</span></a>{% endif %}{% endfill %}
+  <p class="vr-muted">{{ part.site_text }} · {{ part.procedure }}</p>
+  {% if row.blocks or row.preparations %}
+  <div class="vr-table-wrap"><table class="table vr-table" aria-label="Blocks and slides of part {{ part.designator }}">
+    <thead><tr><th scope="col">Block</th><th scope="col">Slides</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+    <tbody>
+    {% if row.preparations %}<tr><th scope="row">From the part</th><td><ul class="list-unstyled mb-0">{% for slide in row.preparations %}<li><span class="vr-id">{{ slide.code }}</span> · {{ slide.kind_label }}{% if slide.stain %} · {{ slide.stain }}{% endif %} · {{ slide.cut_by }} · <time datetime="{{ slide.cut_at|date:'c' }}">{{ slide.cut_at|date:"Y-m-d H:i" }}</time></li>{% endfor %}</ul></td><td></td></tr>{% endif %}
+    {% for item in row.blocks %}{% with target=item.block %}<tr>
+      <th scope="row" class="vr-id">{{ target.code }}<span class="d-block vr-muted">{{ target.content_note }}</span></th>
+      <td>{% if target.withdrawn %}{% status label="Withdrawn" tone="neutral" plain=True %}{% elif item.slides %}<ul class="list-unstyled mb-0">{% for slide in item.slides %}<li><span class="vr-id">{{ slide.code }}</span> · {{ slide.kind_label }}{% if slide.stain %} · {{ slide.stain }}{% endif %} · {{ slide.cut_by }} · <time datetime="{{ slide.cut_at|date:'c' }}">{{ slide.cut_at|date:"Y-m-d H:i" }}</time></li>{% endfor %}</ul>{% else %}No slides yet{% endif %}</td>
+      <td>{% if can_cut and not target.withdrawn %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:cut' case.pk target.pk %}">Cut slides<span class="visually-hidden"> from block {{ target.code }}</span></a>{% endif %}</td>
+    </tr>{% endwith %}{% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p>No blocks.</p>{% endif %}
+{% endpanel %}
+{% endwith %}{% endfor %}
+{% endblock %}

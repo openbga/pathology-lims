@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+{% panel title="Microtomy queue" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter the microtomy queue" grid="histology.microtomy" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="blocks" filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_title="No matching blocks" empty_title="No blocks to cut" empty_body="Blocks appear here when they are submitted at grossing, until a slide is cut from them." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="histology.microtomy" data-vr-grid-version="1" aria-label="Microtomy queue">
+      <thead><tr>
+        <th scope="col" data-vr-col="block" data-vr-col-label="Block" data-vr-col-locked>Block</th>
+        {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
+        {% sort_header label="Received" asc="received" desc="-received" col="received" %}
+        <th scope="col" data-vr-col="note" data-vr-col-label="What it holds" data-vr-col-priority="low">What it holds</th>
+      </tr></thead>
+      <tbody>{% for row in page_obj %}<tr>
+        <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'histology:slides' row.case_pk %}">{{ row.case_number }}-{{ row.designator }}{{ row.number }}</a>{% if row.case_is_demonstration %} (demonstration){% endif %}</th>
+        <td>{{ row.priority_name }}</td>
+        <td class="vr-nowrap"><time datetime="{{ row.received|date:'c' }}">{{ row.received|date:"Y-m-d H:i" }}</time> · {{ row.received|timesince }}</td>
+        <td>{{ row.content_note }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

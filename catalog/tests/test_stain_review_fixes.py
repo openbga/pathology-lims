@@ -479,7 +479,9 @@ def test_the_seed_adds_he_unmarked_when_the_laboratory_has_its_own_default(seede
 
     with connection.cursor() as cursor:  # as before the catalog: TRUNCATE fires no trigger
         cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
-        cursor.execute("TRUNCATE catalog_stainrevision, catalog_stain")
+        # CASCADE: also the tables that reference these (the demonstration's slides), as the
+        # database's foreign keys name them, so a later app's table never breaks this test.
+        cursor.execute("TRUNCATE catalog_stainrevision, catalog_stain CASCADE")
         cursor.execute("SET CONSTRAINTS ALL DEFERRED")  # back to how a transaction starts
     own = services.create_stain(
         actor=seeded_demo,

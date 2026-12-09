@@ -1,0 +1,66 @@
+{
+  "id": "histology-cut-case",
+  "routes": ["histology:cut-case"],
+  "title": "Cut the first slides of every block of a case",
+  "purpose": "Record the first slides of every block of a case that has none, with one kind and stain.",
+  "summary": "Cut the first slides of all the case's blocks that have none, with one kind and stain for all. Only histotechnologists and laboratory supervisors can use it.",
+  "tasks": [
+    {
+      "title": "Cut the first slides of the whole case",
+      "steps": [
+        "Choose the [[Kind]] and [[Stain]] for all the blocks.",
+        "Leave each block's [[Slides]] count at 1, or change it.",
+        "Select [[Record slides]]."
+      ]
+    },
+    {
+      "title": "Leave a block for later",
+      "steps": [
+        "Set that block's count to 0.",
+        "Select [[Record slides]]. The block stays in the Microtomy queue."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Each block's slides are numbered from 1.",
+    "If anyone cuts one of these blocks before you save, the whole save is refused and nothing is recorded.",
+    "A count of 0 leaves a block out. If every count is 0, nothing is saved.",
+    "Each slide is recorded as cut by you, with the stain's catalog revision: record only the slides you cut.",
+    "Only blocks that are not withdrawn and have no slide are listed. When there are none, you return to the Slides page with a note."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {"label": "Kind", "description": "One kind for every block: Initial (the default), Level, Deeper, Recut or Unstained."},
+        {"label": "Stain", "description": "From the laboratory's stain catalog, with the default stain filled in. Required unless the kind is Unstained, where it is ignored. A retired stain is refused."},
+        {"label": "Block (one row per block)", "description": "Each row is named by its block, such as Block A1, and holds Slides, 0 to 50, set to 1 at first. 0 leaves this block for later."}
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {"label": "Record slides", "description": "Records every counted slide with who cut it and when, then returns to the Slides page with the number of slides cut."},
+        {"label": "Cancel", "description": "Returns to the Slides page and records nothing."}
+      ]
+    },
+    {
+      "title": "Refusals",
+      "items": [
+        {"label": "Numbers moved", "description": "Slides were cut from a block, or it was withdrawn, meanwhile: nothing was saved for any block. The form is shown again without that block, named in the message, and with your counts, kind and stain kept for the others; save again."},
+        {"label": "Nothing to cut", "description": "Give how many slides to cut, at least one: every count was 0."},
+        {"label": "Withdrawn block", "description": "A block withdrawn while you fill in the form is refused on save."},
+        {"label": "Role", "description": "Your role does not permit this action. Other staff roles see no button."}
+      ]
+    }
+  ],
+  "sources": [
+    "histology/urls.py",
+    "histology/microtomy_views.py",
+    "histology/microtomy.py",
+    "histology/forms.py",
+    "histology/permissions.py",
+    "histology/templates/histology/cut_case_form.html",
+    "docs/workflows.md"
+  ]
+}

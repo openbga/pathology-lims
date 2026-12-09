@@ -15,7 +15,7 @@ For a caller in another app (the microtomy queue of "Cut slides and order stains
 
 from dataclasses import dataclass
 
-from django.db.models import Count, Exists, F, Q, Window
+from django.db.models import Count, Exists, F, OuterRef, Q, Window
 from django.db.models.functions import RowNumber
 
 from attachments.models import Attachment
@@ -253,3 +253,119 @@ def part_of_case(user, case_id, part_id):
     if row is None:
         return None
     return row["pk"], row["designator"], f"{row['case__number']}-{row['designator']}"
+
+
+# --- Microtomy ----------------------------------------------------------------------------------
+
+
+def microtomy_queue(user):
+    """Blocks that are not withdrawn and have no slide yet, as queue rows: the case's number,
+    priority and receipt, the block's identifier and what it holds. `queue_rank` orders them by
+    the case's priority, then its receipt (oldest first), then the part's letter and block number.
+    No patient."""
+    from .models import Slide
+
+    return (
+        readable_blocks(user)
+        .filter(withdrawn_at__isnull=True)
+        .exclude(Exists(Slide.objects.filter(block_id=OuterRef("pk"))))
+        .annotate(
+            queue_rank=Window(
+                RowNumber(),
+                order_by=[
+                    F("part__case__priority__position").asc(),
+                    F("part__case__received_at").asc(),
+                    F("part__case_id").asc(),
+                    F("part__sequence").asc(),
+                    F("number").asc(),
+                ],
+            )
+        )
+        .values(
+            "queue_rank",
+            "number",
+            "content_note",
+            block_pk=F("pk"),
+            case_pk=F("part__case_id"),
+            case_number=F("part__case__number"),
+            case_is_demonstration=F("part__case__is_demonstration"),
+            designator=F("part__designator"),
+            priority_name=F("part__case__priority__name"),
+            received=F("part__case__received_at"),
+        )
+    )
+
+
+@dataclass(frozen=True)
+class SlideRow:
+    pk: int
+    part_pk: int
+    block_pk: int | None
+    code: str  # A1-1, or A-1 for a part's preparation
+    label: str  # S26-000123-A1-1
+    number: int
+    kind: str
+    kind_label: str
+    stain: (
+        str  # as the catalog revision the slide was cut with holds it: "Hematoxylin and eosin (HE)"
+    )
+    cut_at: object
+    cut_by: str
+
+
+def _stain_text(data):
+    """The stain a revision froze, as "Name (CODE)"; "" for an unstained slide."""
+    if not data:
+        return ""
+    stain = data.get("stain") or {}
+    return f"{stain.get('name', '')} ({stain.get('code', '')})"
+
+
+def case_slides(user, case_id):
+    """The slides of the case: by part letter, the part's own preparations first, then by block
+    number and slide number."""
+    from .models import Slide, SlideKind, slide_code, slide_label
+
+    rows = []
+    for row in (
+        Slide.objects.filter(part__case__in=readable_cases(user).filter(pk=case_id))
+        .order_by("part__sequence", F("block__number").asc(nulls_first=True), "number")
+        .values(
+            "pk",
+            "part_id",
+            "block_id",
+            "block__number",
+            "part__designator",
+            "part__case__number",
+            "number",
+            "kind",
+            "stain_revision__data",
+            "cut_at",
+            "cut_by__first_name",
+            "cut_by__last_name",
+            "cut_by__username",
+        )
+    ):
+        rows.append(
+            SlideRow(
+                pk=row["pk"],
+                part_pk=row["part_id"],
+                block_pk=row["block_id"],
+                code=slide_code(row["part__designator"], row["block__number"], row["number"]),
+                label=slide_label(
+                    row["part__case__number"],
+                    row["part__designator"],
+                    row["block__number"],
+                    row["number"],
+                ),
+                number=row["number"],
+                kind=row["kind"],
+                kind_label=SlideKind(row["kind"]).label,
+                stain=_stain_text(row["stain_revision__data"]),
+                cut_at=row["cut_at"],
+                cut_by=_person(
+                    row["cut_by__first_name"], row["cut_by__last_name"], row["cut_by__username"]
+                ),
+            )
+        )
+    return rows

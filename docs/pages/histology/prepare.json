@@ -1,0 +1,95 @@
+{
+  "id": "histology-prepare",
+  "routes": [
+    "histology:prepare"
+  ],
+  "title": "Make preparations from a part",
+  "purpose": "Record touch preparations or smears made from a specimen part directly, not from a block.",
+  "summary": "Record touch preparations or smears made from a part directly. They are numbered among the part's own preparations. Only histotechnologists and laboratory supervisors can use it.",
+  "tasks": [
+    {
+      "title": "Record touch preparations or smears",
+      "steps": [
+        "Check the first number in the note under the heading against the numbers written on your slides.",
+        "Set [[Slides]], [[Kind]] and [[Stain]].",
+        "Select [[Record preparations]]."
+      ]
+    },
+    {
+      "title": "Check the numbers after a refused save",
+      "steps": [
+        "Read the message: the form now shows the new first number.",
+        "Check the numbers on your slides, then select [[Record preparations]] again, or [[Cancel]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Preparations follow the part (A-1, A-2) and are numbered apart from the slides of the part's blocks (A1-1).",
+    "If someone records preparations on this part before you save, nothing is saved and the form shows the new numbers.",
+    "A retired stain is refused, and so is a stain changed in the catalog while the form was open: the form then shows it as it is now.",
+    "Each preparation keeps the stain's catalog revision, who made it and when: record only the preparations you made."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Slides",
+          "description": "How many to make, 1 to 50, numbered one after another from the first number in the note, such as A-1, A-2."
+        },
+        {
+          "label": "Kind",
+          "description": "Touch preparation (the default) or Smear. The kinds of a block's slides are not offered here."
+        },
+        {
+          "label": "Stain",
+          "description": "From the laboratory's stain catalog, shown as name and code, with the default stain filled in. Required."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Record preparations",
+          "description": "Records the preparations with who made them and when, then returns to the Slides page."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the Slides page and records nothing."
+        }
+      ]
+    },
+    {
+      "title": "Refusals",
+      "items": [
+        {
+          "label": "Numbers moved",
+          "description": "Slides were added to part A meanwhile: its next slide is now A-3, not A-2. Check the numbers written on your slides; nothing was saved."
+        },
+        {
+          "label": "Stain",
+          "description": "Choose the stain, or choose an active stain from the list for a retired or unknown stain."
+        },
+        {
+          "label": "Limits",
+          "description": "At most 50 at a time, and at most 32767 slides on a part."
+        },
+        {
+          "label": "Role",
+          "description": "Your role does not permit this action. Other staff roles see no button."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "histology/urls.py",
+    "histology/microtomy_views.py",
+    "histology/microtomy.py",
+    "histology/forms.py",
+    "histology/models.py",
+    "histology/permissions.py",
+    "histology/templates/histology/cut_form.html",
+    "docs/workflows.md"
+  ]
+}

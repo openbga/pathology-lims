@@ -11,6 +11,10 @@ class HistologyConfig(AppConfig):
 
         from . import status
         from .permissions import can_gross
+        from .usage import register_block_use
+
+        # A block with a slide cut from it is in use: it cannot be withdrawn.
+        register_block_use(_blocks_with_slides)
 
         # At grossing, then In histology once every part has its grossing record.
         status.register()
@@ -24,6 +28,14 @@ class HistologyConfig(AppConfig):
             attachable=lambda user, grossing: can_gross(user),
             page_url=_page,
         )
+
+
+def _blocks_with_slides(block_ids):
+    from .models import Slide
+
+    return set(
+        Slide.objects.filter(block_id__in=list(block_ids)).values_list("block_id", flat=True)
+    )
 
 
 def _readable(user):

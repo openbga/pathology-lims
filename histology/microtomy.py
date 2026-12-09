@@ -1,0 +1,354 @@
+"""Cutting slides from blocks and making slides from a part directly (touch and smear
+preparations). Each change holds the acting account, checks its role on that reading, locks what
+it decides from, and records an attributed audit event in the same transaction, at READ COMMITTED.
+
+Lock order (cases.services, for every app working on a case):
+
+1. the acting account (accounts.acting.hold_actors);
+2. the stains the change names, FOR SHARE, all in one jobs.locks.share_lock call (ascending id),
+   before the case (catalog.services, the caller's contract; cases.services step 5); the stain's
+   current revision is read under that lock, so a change of the stain under way is waited for and
+   a retired stain is refused;
+3. the case row FOR UPDATE, then its parts in letter order (cases.services.lock_case_parts): every
+   slide of a case is added under the case row, so two people cutting on one block queue there and
+   the second reads the numbers the first committed;
+4. the blocks named, by id, FOR SHARE: a block being withdrawn waits for the cut (and a withdrawal
+   committed first is seen, and refused here).
+
+Slide numbers. A block's next slide number is one more than its highest; a part's own preparations
+are numbered apart from its blocks' slides (A-1, A-2). Both are read under the case lock that every
+slide addition takes; the database refuses a slide whose number is not the next of its block or
+part, and slides are never deleted, so a number is never given twice. The form that cuts slides
+sends back the first number it showed for each block or part (`first`): when someone cut on it
+meanwhile the numbers are no longer those written on the slides, and the change is refused.
+
+The right record. Every change names the case and the blocks or part within it; a block or part of
+another case, and a withdrawn block, are refused before anything is changed.
+
+Patient information. Nothing here reads or copies a patient's details.
+"""
+
+from dataclasses import dataclass
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.db.models import Max
+from django.utils import timezone
+
+from accounts.acting import hold_actors, scope
+from cases.models import Case, Part
+from cases.selectors import readable_cases
+from cases.services import lock_case_parts
+from catalog.models import Stain
+from catalog.selectors import current_revision, stain_as_frozen
+from core.audit import record_event, snapshot
+from core.concurrency import at_read_committed
+from jobs.locks import share_lock
+
+from .models import BLOCK_KINDS, PART_KINDS, Block, Slide, SlideKind, block_code, slide_code
+from .permissions import require_cutter
+
+MAX_SLIDES_AT_ONCE = 50
+MAX_SLIDE_NUMBER = 32767
+
+ISOLATION = "Slides are recorded only at READ COMMITTED isolation."
+NOT_A_RECORD = "Choose a record from the list."
+NOT_A_NUMBER = "Give a whole number."
+NOT_ALLOWED = "Your role does not permit this action."
+NO_CASE = "This case is not available."
+NOTHING_TO_CUT = "Give how many slides to cut, at least one."
+TOO_MANY = f"Cut at most {MAX_SLIDES_AT_ONCE} slides of one block or part at a time."
+NUMBERS_FULL = f"A block or part has at most {MAX_SLIDE_NUMBER} slides."
+BLOCK_NOT_IN_CASE = "This block is not in this case."
+PART_NOT_IN_CASE = "This part is not in this case."
+BLOCK_WITHDRAWN = "Block {block} was withdrawn. No slide is cut from it."
+BLOCK_TWICE = "Name each block once."
+KIND_NOT_OFFERED = "Choose the kind of slide from the list."
+NUMBERS_MOVED = (
+    "Slides were added to {source} meanwhile: its next slide is now {next}, not {shown}. Check "
+    "the numbers written on your slides; nothing was saved."
+)
+STAIN_REQUIRED = "Choose the stain."
+STAIN_NOT_OFFERED = "Choose an active stain from the list."
+STAIN_CHANGED = (
+    "The stain was changed in the catalog after this page was drawn. It is now {name} ({code}), "
+    "{control}{note}. Check it, then save again."
+)
+NO_STAIN_WHEN_UNSTAINED = "An unstained slide has no stain."
+
+
+@dataclass(frozen=True)
+class Cut:
+    """Slides to cut from one block: how many, and the number the form showed for the first."""
+
+    block: int
+    first: int
+    count: int
+
+
+def _read_committed():
+    if not at_read_committed():
+        raise ValidationError(ISOLATION)
+
+
+def _pk(value, model, name):
+    if hasattr(value, "_meta"):
+        if not isinstance(value, model) or type(value.pk) is not int:
+            raise ValidationError({name: NOT_A_RECORD})
+        return value.pk
+    if type(value) is not int or not 1 <= value <= 2**63 - 1:
+        raise ValidationError({name: NOT_A_RECORD})
+    return value
+
+
+def _number(name, value, *, low=1, high=MAX_SLIDE_NUMBER):
+    if type(value) is not int or not low <= value <= high:
+        raise ValidationError({name: NOT_A_NUMBER})
+    return value
+
+
+def _kind(value, allowed):
+    if not isinstance(value, str) or value not in [kind.value for kind in allowed]:
+        raise ValidationError({"kind": KIND_NOT_OFFERED})
+    return value
+
+
+def _cuts(cuts):
+    if isinstance(cuts, (str, bytes)):
+        raise ValidationError({"cuts": NOT_A_RECORD})
+    try:
+        given = list(cuts)
+    except TypeError as exc:
+        raise ValidationError({"cuts": NOT_A_RECORD}) from exc
+    typed = []
+    for cut in given:
+        if not isinstance(cut, Cut):
+            raise ValidationError({"cuts": NOT_A_RECORD})
+        typed.append(
+            Cut(
+                block=_pk(cut.block, Block, "block"),
+                first=_number("first", cut.first),
+                count=_number("count", cut.count, low=0, high=MAX_SLIDES_AT_ONCE),
+            )
+        )
+    typed = [cut for cut in typed if cut.count]
+    if not typed:
+        raise ValidationError({"count": NOTHING_TO_CUT})
+    if len({cut.block for cut in typed}) != len(typed):
+        raise ValidationError({"cuts": BLOCK_TWICE})
+    return typed
+
+
+def _hold(actor):
+    _read_committed()
+    readings = hold_actors([actor]) if getattr(actor, "pk", None) else []
+    current = readings[0] if readings else None
+    if current is None:
+        raise PermissionDenied(NOT_ALLOWED)
+    require_cutter(current)
+    return current, readings
+
+
+def _lock_case(current, case_id, part_ids):
+    try:
+        return lock_case_parts(actor=current, case_id=case_id, part_ids=part_ids)
+    except Case.DoesNotExist as exc:
+        raise ValidationError(NO_CASE) from exc
+    except ValidationError as exc:
+        errors = getattr(exc, "error_dict", None) or {}
+        if "parts" in errors:
+            raise ValidationError(PART_NOT_IN_CASE) from exc
+        if "case" in errors:  # a case that does not exist or the actor may not read
+            raise ValidationError(NO_CASE) from exc
+        raise
+
+
+def _stain(kind, stain):
+    """The id of the stain given (a Stain or its id), checked against the kind: an unstained slide
+    has none, every other slide one."""
+    if kind == SlideKind.UNSTAINED:
+        if stain not in (None, ""):
+            raise ValidationError({"stain": NO_STAIN_WHEN_UNSTAINED})
+        return None
+    if stain in (None, ""):
+        raise ValidationError({"stain": STAIN_REQUIRED})
+    return _pk(stain, Stain, "stain")
+
+
+def _hold_stains(stain_ids):
+    """Hold the stains FOR SHARE in one call (before the case: the lock order above)."""
+    wanted = [pk for pk in stain_ids if pk is not None]
+    if wanted and len(share_lock(Stain, wanted)) != len(set(wanted)):
+        raise ValidationError({"stain": STAIN_NOT_OFFERED})
+
+
+def _revision(stain_id, seen=None):
+    """The stain's current revision, read under its share lock; a retired stain is refused, and so
+    is one that changed after the form showed it (`seen`, the revision's sequence the form showed:
+    the slide would otherwise be recorded with a stain the person did not see)."""
+    if stain_id is None:
+        return None
+    if not Stain.objects.filter(pk=stain_id, is_active=True).exists():
+        raise ValidationError({"stain": STAIN_NOT_OFFERED})
+    revision = current_revision(stain_id)
+    if seen is not None and revision.sequence != seen:
+        raise ValidationError({"stain": stain_changed(revision)})
+    return revision
+
+
+def stain_changed(revision):
+    """What a person is told when the stain they chose was changed after the form showed it: the
+    stain as `revision` holds it now, the control slide and the note included, since a change of
+    either leaves the stain's name as it was."""
+    frozen = stain_as_frozen(revision)
+    return STAIN_CHANGED.format(
+        name=frozen.name,
+        code=frozen.code,
+        control="with a control slide" if frozen.needs_control else "without a control slide",
+        note=f", note: {frozen.note}" if frozen.note else ", no note",
+    )
+
+
+def _audited(slide, code):
+    state = snapshot(slide)
+    state.update(
+        part=slide.part_id,
+        block=slide.block_id,
+        number=slide.number,
+        slide=code,
+        cut_at=slide.cut_at.isoformat(),
+        cut_by=slide.cut_by_id,
+        stain_revision=slide.stain_revision_id,
+    )
+    return state
+
+
+def _make(current, part, block, kind, revision, first, count, now):
+    """`count` slides numbered from `first` (checked as the next by the caller)."""
+    if first + count - 1 > MAX_SLIDE_NUMBER:
+        raise ValidationError({"count": NUMBERS_FULL})
+    made = []
+    for number in range(first, first + count):
+        slide = Slide.objects.create(
+            part_id=part.pk,
+            block=block,
+            stain_revision=revision,
+            number=number,
+            kind=kind,
+            cut_at=now,
+            cut_by=current,
+        )
+        code = slide_code(part.designator, block.number if block else None, number)
+        record_event(actor=current, action="slide.cut", obj=slide, after=_audited(slide, code))
+        made.append(slide)
+    return made
+
+
+@transaction.atomic
+def cut_slides(*, actor, case_id, cuts, kind, stain=None, stain_seen=None):
+    """Cut slides from blocks of one case: `cuts` names each block, the first number the form
+    showed for it and how many slides (0 leaves the block out), all of one kind and stain. One
+    block, or the first slides of every block of a case at once. `stain_seen`, the revision
+    sequence the form showed for the stain, is checked under the stain's lock (a form always sends
+    it). Returns the slides made."""
+    case_id = _pk(case_id, Case, "case")
+    cuts = _cuts(cuts)
+    kind = _kind(kind, BLOCK_KINDS)
+    stain_id = _stain(kind, stain)
+    stain_seen = None if stain_seen is None else _number("stain_seen", stain_seen, high=2**31 - 1)
+    current, readings = _hold(actor)
+    with scope(readings):
+        _hold_stains([stain_id])
+        block_ids = sorted(cut.block for cut in cuts)
+        # The blocks' parts, to lock them with the case. A block never moves to another part
+        # (migration 0002), so the parts read here are still theirs under the lock.
+        parts_of = dict(
+            Block.objects.filter(pk__in=block_ids, part__case_id=case_id).values_list(
+                "pk", "part_id"
+            )
+        )
+        if len(parts_of) != len(block_ids):
+            if not readable_cases(current).filter(pk=case_id).exists():
+                raise ValidationError(NO_CASE)
+            raise ValidationError(BLOCK_NOT_IN_CASE)
+        _case, parts = _lock_case(current, case_id, sorted(set(parts_of.values())))
+        parts = {part.pk: part for part in parts}
+        share_lock(Block, block_ids)
+        blocks = {
+            block.pk: block
+            for block in Block.objects.filter(pk__in=block_ids, part__case_id=case_id)
+        }
+        if len(blocks) != len(block_ids):
+            raise ValidationError(BLOCK_NOT_IN_CASE)
+        for block in blocks.values():
+            if block.withdrawn_at is not None:
+                part = parts[block.part_id]
+                raise ValidationError(
+                    BLOCK_WITHDRAWN.format(block=block_code(part.designator, block.number))
+                )
+        highest = dict(
+            Slide.objects.filter(block_id__in=block_ids)
+            .values("block_id")
+            .annotate(highest=Max("number"))
+            .values_list("block_id", "highest")
+        )
+        for cut in cuts:
+            block = blocks[cut.block]
+            following = highest.get(block.pk, 0) + 1
+            if following != cut.first:
+                part = parts[block.part_id]
+                source = block_code(part.designator, block.number)
+                raise ValidationError(
+                    NUMBERS_MOVED.format(
+                        source=f"block {source}",
+                        next=f"{source}-{following}",
+                        shown=f"{source}-{cut.first}",
+                    )
+                )
+        revision = _revision(stain_id, stain_seen)
+        now = timezone.now()
+        made = []
+        for cut in sorted(
+            cuts,
+            key=lambda item: (
+                parts[blocks[item.block].part_id].sequence,
+                blocks[item.block].number,
+            ),
+        ):
+            block = blocks[cut.block]
+            made += _make(
+                current, parts[block.part_id], block, kind, revision, cut.first, cut.count, now
+            )
+        return made
+
+
+@transaction.atomic
+def prepare_from_part(*, actor, case_id, part_id, first, count, kind, stain=None, stain_seen=None):
+    """Make touch or smear preparations from a part directly, numbered among the part's own
+    preparations (A-1, A-2) from `first`, the number the form showed."""
+    case_id = _pk(case_id, Case, "case")
+    part_id = _pk(part_id, Part, "part")
+    first = _number("first", first)
+    count = _number("count", count, high=MAX_SLIDES_AT_ONCE)
+    kind = _kind(kind, PART_KINDS)
+    stain_id = _stain(kind, stain)
+    stain_seen = None if stain_seen is None else _number("stain_seen", stain_seen, high=2**31 - 1)
+    current, readings = _hold(actor)
+    with scope(readings):
+        _hold_stains([stain_id])
+        _case, parts = _lock_case(current, case_id, [part_id])
+        part = parts[0]
+        highest = Slide.objects.filter(part_id=part.pk, block__isnull=True).aggregate(
+            highest=Max("number")
+        )["highest"]
+        following = (highest or 0) + 1
+        if following != first:
+            raise ValidationError(
+                NUMBERS_MOVED.format(
+                    source=f"part {part.designator}",
+                    next=f"{part.designator}-{following}",
+                    shown=f"{part.designator}-{first}",
+                )
+            )
+        revision = _revision(stain_id, stain_seen)
+        return _make(current, part, None, kind, revision, first, count, timezone.now())

@@ -5,7 +5,7 @@
   <li>{% status label=case.status_label tone="info" plain=True %}</li><li>{{ case.priority }}</li><li>{% if to_gross %}{{ to_gross }} of {{ rows|length }} part{{ rows|length|pluralize }} to gross{% else %}Every part grossed{% endif %}</li>
   {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
 {% endpage_meta %}{% endblock %}
-{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'cases:detail' case.pk %}">Case page</a>{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'histology:slides' case.pk %}">Slides</a><a class="btn btn-outline-secondary" href="{% url 'cases:detail' case.pk %}">Case page</a>{% endblock %}
 {% block content %}
 {% record_layout %}
   {% fill lead %}{% panel title="Case" %}

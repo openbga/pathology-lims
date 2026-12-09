@@ -30,6 +30,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Cut slides and order stains on them (2026-12-09, Microtomy)
+
+  Histotechnologists and supervisors cut slides from the microtomy queue, one block or a whole case at a time, each slide numbered from its block (A1-1, A1-2) with its kind and its stain from the catalog, the default stain filled in. Touch preparations and smears made from a part are numbered from the part (A-1). Each slide keeps who cut it, when, and the catalog revision of its stain.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before serving requests. The new slide table refuses deleting a slide, changing its block, part, number, kind or stain, and a slide whose number is not the next of its block or part. A block with a slide can no longer be withdrawn.
+
+  </details>
+
 - **Added:** Gross description and blocks submitted (2026-12-09, Grossing)
 
   Pathologists, pathologists' assistants and supervisors gross each specimen part from a grossing queue: the gross description, how the part was submitted, whether tissue is kept, inking and decalcification notes and gross photographs. Blocks are numbered in order within their part (A1, A2), keep their number for good and can be added later or withdrawn with a reason.

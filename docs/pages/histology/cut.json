@@ -1,0 +1,76 @@
+{
+  "id": "histology-cut",
+  "routes": ["histology:cut"],
+  "title": "Cut slides from one block",
+  "purpose": "Record the slides cut from one block, with their kind and stain.",
+  "summary": "Record how many slides you cut from one block, of which kind and with which stain. Only histotechnologists and laboratory supervisors can use it.",
+  "tasks": [
+    {
+      "title": "Record slides cut from a block",
+      "steps": [
+        "Check the first number in the note under the heading against the numbers written on your slides.",
+        "Set [[Slides]], [[Kind]] and [[Stain]].",
+        "Select [[Record slides]]."
+      ]
+    },
+    {
+      "title": "Record unstained slides",
+      "steps": [
+        "Set [[Kind]] to Unstained and leave [[Stain]] as it is: it is ignored.",
+        "Select [[Record slides]]."
+      ]
+    },
+    {
+      "title": "Start again after a refused save",
+      "steps": [
+        "Read the message: the form now shows the new first number.",
+        "Check the numbers on your slides, then select [[Record slides]] again, or [[Cancel]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "If someone records slides on this block before you save, nothing is saved and the form shows the new numbers.",
+    "A retired stain is refused, and so is one changed in the catalog while the form is open: the form then shows the stain as it is now. Check it, then save again.",
+    "The slide keeps the stain's catalog revision as the form showed it. A later change of the stain does not change the slide.",
+    "Each slide is recorded as cut by you: record only the slides you cut.",
+    "A withdrawn block has no slides cut from it: opening this page for one returns to the Slides page with a note."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {"label": "Slides", "description": "How many slides to cut, 1 to 50. They are numbered one after another from the first number in the note, such as A1-3, A1-4."},
+        {"label": "Kind", "description": "Initial (the default), Level, Deeper, Recut or Unstained."},
+        {"label": "Stain", "description": "From the laboratory's stain catalog, shown as name and code, with the default stain filled in. Required for every kind except Unstained. For an unstained slide the stain is ignored."},
+        {"label": "First number", "description": "Not shown as a field. The form remembers the first number it showed, and the save is refused if it has moved."}
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {"label": "Record slides", "description": "Records the slides with who cut them and when, then returns to the Slides page."},
+        {"label": "Cancel", "description": "Returns to the Slides page and records nothing."}
+      ]
+    },
+    {
+      "title": "Refusals",
+      "items": [
+        {"label": "Numbers moved", "description": "Slides were added to the block meanwhile: its next slide is now A1-3, not A1-2. Check the numbers written on your slides; nothing was saved. The form shows the new numbers."},
+        {"label": "Stain", "description": "Choose the stain (not chosen for a stained kind). Choose an active stain from the list (retired or unknown stain)."},
+        {"label": "Withdrawn block", "description": "Block A1 was withdrawn. No slide is cut from it. A block withdrawn while you fill in the form is refused on save."},
+        {"label": "Limits", "description": "At most 50 slides of one block at a time, and at most 32767 slides on a block."},
+        {"label": "Role", "description": "Your role does not permit this action. Other staff roles are refused and see no buttons."}
+      ]
+    }
+  ],
+  "sources": [
+    "histology/urls.py",
+    "histology/microtomy_views.py",
+    "histology/microtomy.py",
+    "histology/forms.py",
+    "histology/models.py",
+    "histology/permissions.py",
+    "histology/templates/histology/cut_form.html",
+    "docs/workflows.md"
+  ]
+}

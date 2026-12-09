@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% if case.is_demonstration %}{% page_meta %}<li>Demonstration record</li>{% endpage_meta %}{% endif %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label id="cut-form" note=note %}
+  <fieldset class="vr-form-section">
+    {{ form.first }}
+    <div class="row g-3"><div class="col-md-4">{% field field=form.count %}</div><div class="col-md-8">{% field field=form.kind %}</div><div class="col-12">{% field field=form.stain %}</div></div>
+  </fieldset>
+{% endform_page %}
+{% endblock %}
