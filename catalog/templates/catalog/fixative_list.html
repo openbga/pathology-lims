@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load ui navigation %}
+{% comment %}
+Reference data, Fixatives tab. Context (core.lists.list_response): page_obj (Fixative), filter_form
+(catalog.forms.StatusFilter), q, sort, per_page, active_filters and the toolbar context (inline, more,
+more_open, active, placeholder); kind (catalog.views.Kind), can_keep_catalog, and create_url (for
+those who may add one, else None).
+{% endcomment %}
+{% block title %}Fixatives · Reference data · OpenBGA Pathology LIMS{% endblock %}
+{% block page_actions %}{% if can_keep_catalog %}<a class="btn btn-primary" href="{{ create_url }}">{% icon name="plus-lg" %}New fixative</a>{% endif %}{% endblock %}
+{% block content %}
+{% section_tabs "reference-data" %}
+{% panel title="Fixatives" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter fixatives" grid="catalog.fixatives" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="fixatives" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. No fixatives are hidden by an invalid filter." no_results_title="No fixatives match these filters" empty_title="No fixatives yet" empty_body=kind.empty_body action_url=create_url action_label="New fixative" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="catalog.fixatives" data-vr-grid-version="1" aria-labelledby="fixatives-heading">
+      <thead>
+        <tr>
+          {% sort_header label="Fixative" asc="name" desc="-name" col="name" locked=True %}
+          {% sort_header label="Code" asc="code" desc="-code" col="code" %}
+          {% sort_header label="Status" asc="is_active" desc="-is_active" col="is_active" %}
+        </tr>
+      </thead>
+      {% chosen_query_string as list_query %}<tbody>
+        {% for row in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link" href="{% url 'catalog:fixative-detail' row.pk %}{% if list_query %}?list={{ list_query|urlencode:"" }}{% endif %}">{{ row.name }}</a></th>
+          <td class="vr-id">{{ row.code }}</td>
+          <td>{% if row.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

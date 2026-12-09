@@ -24,6 +24,17 @@ from .roles import ROLES
 
 REASON = "setup_lab command"
 
+# Starter configuration a feature app loads with the lab (its reference lists, say), registered
+# from its AppConfig.ready() with register_starter: (label, pending(), load(actor=, reason=)).
+# load returns (messages of what it added, warnings of what it left out); it adds only what is
+# missing and never changes a record that exists.
+STARTERS = []
+
+
+def register_starter(label, pending, load):
+    if all(entry[0] != label for entry in STARTERS):
+        STARTERS.append((label, pending, load))
+
 
 @dataclass
 class SetupResult:
@@ -274,4 +285,17 @@ def setup_lab(
             after=after_state,
             reason=REASON,
         )
+    for label, pending, load in STARTERS:
+        if not pending():
+            continue
+        if actor is None:
+            result.warnings.append(
+                f"The starter {label} were not loaded. Run setup_lab again with "
+                "--admin-username so they are attributed."
+            )
+            continue
+        added, left_out = load(actor=actor, reason=REASON)
+        for message in added:
+            result.did(message)
+        result.warnings.extend(left_out)
     return result

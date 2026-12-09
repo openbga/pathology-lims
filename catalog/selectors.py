@@ -1,0 +1,59 @@
+"""What the reference lists offer to the records that use them: accessioning (a case's type and
+priority, a part's procedure and fixative) and patients (their sex).
+
+A retired record is not offered for a new record, but stays chosen on a record that already
+names it, so saving that record's other details keeps it: pass it as `current`. Whether a record
+chosen anew is active is decided again by the caller's service, which holds the chosen row FOR
+SHARE under its own locks (catalog.services gives the lock order).
+"""
+
+from django.db.models import Q
+
+from .models import CaseType, Fixative, Priority, Procedure, SexValue
+
+
+def _offered(model, current):
+    condition = Q(is_active=True)
+    if current is not None:
+        condition |= Q(pk=getattr(current, "pk", current))
+    return model.objects.filter(condition)
+
+
+def offered_case_types(current=None):
+    """Active case types by name, plus `current` (a CaseType or its id) when it is retired. A case
+    number starts with the type's `prefix`."""
+    return _offered(CaseType, current).order_by("name", "pk")
+
+
+def offered_procedures(current=None):
+    """Active procedures by name, plus `current` (a Procedure or its id) when it is retired."""
+    return _offered(Procedure, current).order_by("name", "pk")
+
+
+def offered_fixatives(current=None):
+    """Active fixatives by name, plus `current` (a Fixative or its id) when it is retired."""
+    return _offered(Fixative, current).order_by("name", "pk")
+
+
+def offered_priorities(current=None):
+    """Active priorities in the laboratory's order, plus `current` (a Priority or its id) when it
+    is retired."""
+    return _offered(Priority, current).order_by("position", "name", "pk")
+
+
+def offered_sex_values(current=None):
+    """Active sex values in the laboratory's order, plus `current` (a SexValue or its id) when it
+    is retired."""
+    return _offered(SexValue, current).order_by("position", "name", "pk")
+
+
+def default_priority():
+    """The priority a new case starts with, or None when the laboratory has marked none. The
+    marked priority is always active (a database check)."""
+    return Priority.objects.filter(is_default=True).first()
+
+
+def unknown_sex_value():
+    """The sex value that means "not known or not stated", or None when the laboratory has marked
+    none. The marked value is always active (a database check)."""
+    return SexValue.objects.filter(means_unknown=True).first()

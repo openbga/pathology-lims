@@ -1,0 +1,112 @@
+{
+  "id": "catalog-fixative-form",
+  "routes": [
+    "catalog:fixative-create",
+    "catalog:fixative-edit"
+  ],
+  "title": "Fixative form",
+  "purpose": "Add a fixative or change its name, or retire it. Editing needs a reason.",
+  "summary": "Add a fixative to the laboratory's list or change one. Editing needs a reason, and a fixative is retired rather than deleted.",
+  "tasks": [
+    {
+      "title": "Add a fixative",
+      "steps": [
+        "Enter the [[Name]] and the [[Code]].",
+        "Select [[Create fixative]]. The new fixative's page opens."
+      ]
+    },
+    {
+      "title": "Change a fixative",
+      "steps": [
+        "Change the details, then write the [[Reason for change]].",
+        "Select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Retire a fixative",
+      "steps": [
+        "Clear [[Active]], write the [[Reason for change]] and select [[Save changes]].",
+        "The fixative stays on the records that use it and is not offered for new ones."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Laboratory supervisors and Administrators can open this form. Other staff can read the lists.",
+    "The code never changes once saved, so choose it with care. A retired record keeps its code taken.",
+    "A fixative is retired, not deleted: it stays on the records that use it. Reactivate it by ticking [[Active]].",
+    "A change needs a reason, and at least one detail must differ; both go in the record's history.",
+    "If someone else changed the record after you opened the form, saving is refused and your typing stays. Reload and review first."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "paragraphs": [
+        "The form is grouped as Fixative, Status and, when editing, Change record. The new form has no Status or reason, so a new record starts active. The edit form shows the code above the form as text."
+      ],
+      "items": [
+        {
+          "label": "Name",
+          "description": "Required, up to 80 characters; spaces around it are removed. The name staff see. Two active fixatives cannot share a name, ignoring case: saving is refused with Another active fixative already has this name. A retired record does not count, so its name can be reused; reactivating a record whose name an active one now holds is refused the same way."
+        },
+        {
+          "label": "Code",
+          "description": "New form only; required, up to 20 characters. Letters, digits, hyphens and underscores, starting with a letter or digit. Spaces around it are removed and letters are saved as capitals, so surg is saved as SURG. It must be unused by every other fixative, retired ones included (Another fixative already uses this code). It never changes once saved: the edit form shows it as text and has no field for it."
+        },
+        {
+          "label": "Active",
+          "description": "Edit only; a new fixative is always active. Clear it to retire the fixative: it stays on the records that use it and is no longer offered for new ones. It can be ticked again later."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Edit only, required. Kept with the change in the record's history. A save without it is refused with A reason is required."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Create fixative / Save changes",
+          "description": "Create fixative is on the new form and opens the new fixative's page with the message that it was added; Save changes is on the edit form and opens the fixative's page with Changes recorded with their reason. Each addition and change is recorded with the person, the time and, for a change, the values before and after."
+        },
+        {
+          "label": "No change",
+          "description": "A save that changes nothing is refused with Change at least one detail before saving."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the fixatives list when adding, or to the fixative's page when editing, without saving."
+        },
+        {
+          "label": "Changed by someone else",
+          "description": "If the fixative changed after you opened the form, saving is refused with This fixative changed. Reload and review the current record. What you typed stays in the form. A save that collides with another change at the same instant is refused with Another change was saved meanwhile. Review the record and save again."
+        },
+        {
+          "label": "Role",
+          "description": "Opening the form or saving needs the Laboratory supervisor or Administrator role, checked again when the change is saved; if the role is taken away meanwhile the save is refused."
+        },
+        {
+          "label": "Retired notice",
+          "description": "While the stored fixative is retired, the edit form shows a notice that it stays on the records that use it and is not offered for new ones."
+        },
+        {
+          "label": "Typing kept at a sign-out",
+          "description": "The new fixative form keeps what you typed when a session limit signs you out, and gives it back when you sign in again. The edit form does not keep typing."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/views.py",
+    "catalog/models.py",
+    "catalog/forms.py",
+    "catalog/services.py",
+    "catalog/permissions.py",
+    "catalog/templates/catalog/record_form.html",
+    "templates/core/record_form.html",
+    "templates/includes/grouped_fields.html",
+    "core/forms.py",
+    "catalog/usage.py"
+  ]
+}

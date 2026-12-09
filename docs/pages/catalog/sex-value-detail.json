@@ -1,0 +1,120 @@
+{
+  "id": "catalog-sex-value-detail",
+  "routes": [
+    "catalog:sex-value-detail"
+  ],
+  "title": "Sex value",
+  "purpose": "See one sex value: its code, settings, status and the history of its changes.",
+  "summary": "One sex value the laboratory keeps: its code, settings, whether it is still offered, and every change made to it with the reason. Supervisors and administrators edit it from here.",
+  "tasks": [
+    {
+      "title": "See what a sex value is set to",
+      "steps": [
+        "Read the Sex value panel: its code, name and the other settings."
+      ]
+    },
+    {
+      "title": "Change a sex value",
+      "steps": [
+        "Select [[Edit sex value]].",
+        "Change the details, write the [[Reason for change]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Retire a sex value",
+      "steps": [
+        "Select [[Edit sex value]], clear [[Active]] and write the [[Reason for change]].",
+        "Select [[Save changes]]. The page then shows a Retired notice."
+      ]
+    },
+    {
+      "title": "See who changed it and why",
+      "steps": [
+        "Read the [[History]] panel at the bottom: each entry shows who, when, the reason and the values before and after."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read the reference lists. Only Laboratory supervisors and Administrators add and change records.",
+    "A sex value's code never changes. A retired sex value stays on the records that use it and is not offered for new ones.",
+    "The value that means unknown cannot be retired or unmarked. To move the mark, mark another value.",
+    "The History panel lists every recorded change, oldest first, each with its reason."
+  ],
+  "sections": [
+    {
+      "title": "Header",
+      "items": [
+        {
+          "label": "Active / Retired",
+          "description": "Whether the sex value is offered for new records. A retired sex value also shows a notice that it stays on the records that use it and is not offered for new ones."
+        },
+        {
+          "label": "Code",
+          "description": "The code, beside the status."
+        },
+        {
+          "label": "Edit sex value",
+          "description": "Opens the edit form. Shown only to Laboratory supervisors and Administrators; the server refuses other roles."
+        },
+        {
+          "label": "Sex values",
+          "description": "The breadcrumb returns to the sex values list. When you opened the record from the list, it restores the search, filters, sort and page."
+        }
+      ]
+    },
+    {
+      "title": "Sex value",
+      "paragraphs": [
+        "The facts below are the stored values; the status is in the header."
+      ],
+      "items": [
+        {
+          "label": "Code",
+          "description": "The laboratory's short code, in capitals. It never changes once saved."
+        },
+        {
+          "label": "Name",
+          "description": "The sex value's name, as staff see it."
+        },
+        {
+          "label": "Order",
+          "description": "Where the value appears in lists; lower comes first."
+        },
+        {
+          "label": "Means unknown",
+          "description": "Yes when this is the value used when a patient's sex is not known or not stated; otherwise No."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "paragraphs": [
+        "Every recorded change to this sex value, oldest first. Each entry says whether the sex value was added or changed, when, who did it and the reason given, and for a change lists each detail with its value before and after. An addition may carry no reason. When another record takes this one's mark, that is recorded here as a change too."
+      ],
+      "items": [
+        {
+          "label": "No recorded changes",
+          "description": "The empty state when no change is recorded for the record."
+        },
+        {
+          "label": "Page footer",
+          "description": "The record's name, when the page was produced and who viewed it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/views.py",
+    "catalog/models.py",
+    "catalog/forms.py",
+    "catalog/services.py",
+    "catalog/permissions.py",
+    "catalog/selectors.py",
+    "catalog/templates/catalog/record_detail.html",
+    "templates/includes/history_panel.html",
+    "templates/includes/history_item.html",
+    "templates/includes/record_foot.html",
+    "core/concurrency.py"
+  ]
+}

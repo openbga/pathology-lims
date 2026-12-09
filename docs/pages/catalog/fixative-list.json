@@ -1,0 +1,140 @@
+{
+  "id": "catalog-fixative-list",
+  "routes": [
+    "catalog:fixative-list"
+  ],
+  "title": "Reference data: Fixatives",
+  "purpose": "Keep the laboratory's list of fixatives: find a record, add one, and open a record to change or retire it.",
+  "summary": "The laboratory's fixatives: what a specimen arrives in, such as 10% neutral buffered formalin. Only supervisors and administrators change the list.",
+  "tasks": [
+    {
+      "title": "Find a fixative",
+      "steps": [
+        "Type part of the name or code in [[Search]] and select [[Apply]].",
+        "Select the fixative's name to open its page."
+      ]
+    },
+    {
+      "title": "Add a fixative",
+      "steps": [
+        "Select [[New fixative]], fill in the form and select [[Create fixative]].",
+        "The new fixative's page opens."
+      ]
+    },
+    {
+      "title": "Retire or change a fixative",
+      "steps": [
+        "Open the fixative, select [[Edit fixative]] and make the change. To retire it, clear [[Active]].",
+        "Write the [[Reason for change]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Look at retired fixatives",
+      "steps": [
+        "Set [[Status]] to Retired and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read the reference lists. Only Laboratory supervisors and Administrators add and change records.",
+    "A retired fixative stays in this list and on the records that use it. It is no longer offered for new records. Nothing is deleted.",
+    "Two active fixatives cannot share a name, ignoring case. A retired one does not count, but its code stays taken.",
+    "Setting up the laboratory loads a starter set of each list. The laboratory edits it, adds to it and retires what it does not use."
+  ],
+  "sections": [
+    {
+      "title": "Reference data tabs",
+      "paragraphs": [
+        "Reference data is in the Setup group of the side menu, shown to every staff role. Its five tabs are Case types, Procedures, Fixatives, Priorities and Sex values; each is its own list, and this page is the Fixatives tab. The tabs are lists the laboratory keeps; each record has a code, a name and a status, and some have more."
+      ]
+    },
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches the name or code, anywhere in the text and ignoring case. Retired records match too unless Status says otherwise."
+        },
+        {
+          "label": "Status",
+          "description": "All statuses and All show active and retired records; Active keeps only records still offered for new work; Retired keeps only the retired ones."
+        },
+        {
+          "label": "Apply",
+          "description": "Applies the search and filters to every record and returns to page 1."
+        },
+        {
+          "label": "Clear all",
+          "description": "Appears while a search or filter is active and restores the unfiltered list. Removing one chip clears that criterion only."
+        },
+        {
+          "label": "New fixative",
+          "description": "Opens the form to add a fixative. Shown only to Laboratory supervisors and Administrators; the server refuses other roles. The empty state offers the same action to those roles."
+        },
+        {
+          "label": "Name link",
+          "description": "Opens the fixative's page. The Fixatives link in that page's breadcrumb returns to the same search, filters, sort and page."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Fixative",
+          "description": "The fixative's name, as staff see it; it opens the fixative's page. Sortable. This column is always shown. The default sort is name, A to Z."
+        },
+        {
+          "label": "Code",
+          "description": "The laboratory's short code, always capitals. It never changes once saved. Sortable."
+        },
+        {
+          "label": "Status",
+          "description": "Active, or Retired for a record that is no longer offered for new records. Sortable."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "paragraphs": [
+        "An invalid filter shows no rows and the message These filters cannot be applied, never the full list. With no records the page offers to add one; with a search that matches nothing it says so and offers Clear all."
+      ],
+      "items": [
+        {
+          "label": "Column headings",
+          "description": "Linked headings sort all matching records, not only this page."
+        },
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns. The first column stays visible. The layout is saved for your account and does not change data, search or sort. Reset columns restores the defaults."
+        },
+        {
+          "label": "Rows per page",
+          "description": "25 by default; choose 25, 50 or 100. Changing the size returns to page 1."
+        },
+        {
+          "label": "Pagination",
+          "description": "First, Previous, Next and Last keep the search, filters and sort. The footer gives the visible range and the total."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/views.py",
+    "catalog/models.py",
+    "catalog/forms.py",
+    "catalog/services.py",
+    "catalog/permissions.py",
+    "catalog/selectors.py",
+    "catalog/starter.py",
+    "core/templatetags/navigation.py",
+    "catalog/templates/catalog/fixative_list.html",
+    "core/lists.py",
+    "core/grids.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html",
+    "templates/includes/sort_header.html"
+  ]
+}

@@ -23,6 +23,7 @@ no patient record yet.
 | `clients` | Client organizations with parent organizations, sites, contacts, portal accounts and portal access, the staff timeline of an organization's changes, and the portal home page |
 | `attachments` | Upload inspection, file metadata and bytes, withdrawal, authorized downloads and the download answer every file download uses, for the record kinds that feature work registers |
 | `jobs` | The notification outbox, the scheduled jobs command and its registry, and the account the jobs act as |
+| `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), their starter for `setup_lab`, and the selectors the records that use them read |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
 database constraints and explicit transactions. An action that affects multiple records checks
@@ -38,8 +39,17 @@ no request activates another zone. The laboratory profile records the zone selec
 
 Feature apps extend the frame through registries rather than by editing it: attachment owners
 (`attachments/owners.py`), scheduled jobs and notice topics (`jobs/registry.py`), navigation items
-and sections (`core/templatetags/navigation.py`), capabilities (`accounts/roles.py`), and page
-help (`docs/pages`).
+and sections (`core/templatetags/navigation.py`), capabilities (`accounts/roles.py`), starter
+configuration that `setup_lab` loads (`accounts.setup.register_starter`), and page help
+(`docs/pages`).
+
+The reference lists in `catalog` keep a code per record that never changes once saved, and retire
+records instead of deleting them; the database refuses both a code change and a deletion. Apps
+that use them read `catalog.selectors` (`offered_case_types`, `offered_procedures`,
+`offered_fixatives`, `offered_priorities`, `offered_sex_values`, `default_priority`,
+`unknown_sex_value`), hold a chosen record FOR SHARE while they save it, and decide again that it
+is active. An app that numbers cases from a case type's prefix registers its check with
+`catalog.usage.register_prefix_use`, so the prefix cannot change once a case uses it.
 
 ## Authorization
 

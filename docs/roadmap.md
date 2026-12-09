@@ -81,6 +81,7 @@ an item ships, move it to Built in the same change, and update [product scope](p
 | Patient-information safeguards | The capability Can view patient information, which no role implies; a second-factor rule that can cover its holders; an optional confirmation before the first reveal in a session; patient facts on Security settings; access records the database refuses to change or delete; answers to signed-in sessions never stored by browsers; fields marked as patient information kept out of kept typing, email, logs and audit payloads ([safeguards](safeguards.md)) |
 | Client organizations | Organizations of a pathology laboratory's kinds (physician and specialty practices, clinics, surgery centers, hospitals and health systems, referring laboratories, research institutions, public health agencies, internal departments) with a specialty, parents, account numbers, sites, contacts with responsibilities, and a timeline |
 | Client portal | Portal accounts that belong to one organization, with access to the whole organization or to listed sites and an optional last day |
+| Reference data | The laboratory's case types with the prefix of their case numbers, procedures, fixatives, priorities in order with one default, and patient sex values with one that means unknown, kept by a supervisor under Reference data with codes that never change, retired instead of deleted, every change audited with its reason; `setup_lab` loads a small starter of each |
 | Audit and access records | An attributed, append-only change history with request identifiers; access records of what a person opened; sign-offs that keep exactly what was signed with a checksum |
 | Platform | Page help on every page, announcements, What's new and the changelog, attachments inspected and given a checksum, scheduled jobs run by one command with an email outbox that retries, and a synthetic demonstration with a reset |
 | Release checks | Linting, formatting, unit and browser tests, migration and deployment checks, page-help coverage, static analysis, a dependency audit and a secrets scan on every pull request |
@@ -155,23 +156,6 @@ clinical pathology sections.
 - **Leaves out:** merging duplicates (Duplicate patients and merging); emergency access; deceased
   dates; guarantors and coverage (Bill-to and coverage details on a case); identifiers from other
   systems with links (Identifiers and links from other systems).
-
-### Case types, procedures and fixatives
-
-- **Delivers:** lists a supervisor keeps under Reference data, each with a code that never changes
-  once saved and retired instead of deleted: case types (name, kind: surgical, gynecologic
-  cytology, non-gynecologic cytology or consultation, and the prefix of their case numbers, one to
-  three capital letters that never change once a case uses them); procedures (punch biopsy,
-  excision, resection, core biopsy, fine-needle aspiration and the laboratory's own); fixatives;
-  priorities in order (routine, rush, STAT and the laboratory's own, one marked as the default);
-  and the patient sex values. `setup_lab` loads a small starter of each by name, never changes one
-  that exists, and the laboratory edits them. Every staff role reads them.
-- **Depends on:** nothing unbuilt.
-- **Port from:** OpenBGA Veterinary LIMS `catalog/models.py` (`Section`, `SpecimenType`) and
-  `catalog/services.py` for stable codes, retirement and audited changes.
-- **Patient information:** none.
-- **Leaves out:** deficiency reasons (Requisition deficiencies and acceptance); anatomic site lists
-  and codes (Code systems the laboratory loads); turnaround targets per case type.
 
 ### Stain and procedure catalog
 

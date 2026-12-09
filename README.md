@@ -112,7 +112,9 @@ characters and must not be a common or predictable password. For unattended setu
 can enrol an authenticator app, and **Security settings** chooses which accounts must have one.
 The eight roles are listed in **Workflows**, with what each does.
 
-Under **Setup**, enter your laboratory profile and set the security settings. The capability **Can
+`setup_lab` also loads a small starter of the reference lists (case types with their case number
+prefixes, procedures, fixatives, priorities and patient sex values). Under **Setup**, review them in
+**Reference data**, enter your laboratory profile and set the security settings. The capability **Can
 view patient information** is granted to a person or a role group in the admin console, and no
 role has it. Add client organizations, sites and contacts, then grant portal access to the
 appropriate organization or sites. The help icon on each page explains its fields and permissions.

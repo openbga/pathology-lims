@@ -88,6 +88,18 @@ STAFF_NAV = (
         "shield-lock",
         ("session-limits-edit", "second-factor-edit", "reveal-confirmation-edit"),
     ),
+    NavItem(
+        "reference-data",
+        "Reference data",
+        "catalog:case-type-list",
+        "list-check",
+        tuple(
+            f"catalog:{kind}-{page}"
+            for kind in ("case-type", "procedure", "fixative", "priority", "sex-value")
+            for page in ("list", "create", "detail", "edit")
+            if (kind, page) != ("case-type", "list")
+        ),
+    ),
     NavItem("record-retention", "Record retention", "record-retention", "archive"),
     NavItem("scheduled-jobs", "Scheduled jobs", "jobs:overview", "arrow-counterclockwise"),
     NavItem(
@@ -116,6 +128,7 @@ STAFF_SECTIONS = (
         (
             "lab-profile",
             "security-settings",
+            "reference-data",
             "record-retention",
             "scheduled-jobs",
             "announcements",
@@ -128,6 +141,7 @@ STAFF_MENU_ROLES = {
     "clients": ROLES,  # every staff role reads client organizations; CLIENT_ROLES change them
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
+    "reference-data": ROLES,  # every staff role reads the lists; catalog.permissions keeps them
     "record-retention": ("admin",),
     "scheduled-jobs": ("admin",),
     "announcements": ("admin",),
@@ -198,7 +212,18 @@ ACCOUNT_ROUTES = frozenset(
 
 # Section tabs: one sidebar item whose content is two to six sibling lists (standard section 3,
 # rule 2). Every list in a set marks the same sidebar item.
-SECTION_TABS = {}
+SECTION_TABS = {
+    "reference-data": TabSet(
+        "Reference data lists",
+        (
+            Tab("Case types", "catalog:case-type-list"),
+            Tab("Procedures", "catalog:procedure-list"),
+            Tab("Fixatives", "catalog:fixative-list"),
+            Tab("Priorities", "catalog:priority-list"),
+            Tab("Sex values", "catalog:sex-value-list"),
+        ),
+    ),
+}
 
 # Routes whose page belongs to another item depending on the record it shows. The route is
 # declared under its usual item above; its view may name one of the alternatives listed here as
