@@ -61,12 +61,14 @@ def test_age_precision_by_capability(
             actor=accessioner, **accession_args(patient=patient, collected_on=collected)
         )
         assert row.age_text == exact
+        if band == "Under 2 years":
+            assert row.age_range_upper_years == 1
         assert case_facts(accessioner, row.pk).age == band
         assert case_facts(viewer_accessioner, row.pk).age == exact
         detail = client.get(reverse("cases:detail", args=[row.pk]))
         assert detail.context["case"].age == band
         for user, expected_columns in (
-            (accessioner, {"age_at_year_end", "age_estimated"}),
+            (accessioner, {"age_range_upper_years", "age_estimated"}),
             (viewer_accessioner, {"age_value", "age_unit", "age_estimated"}),
         ):
             values = list_rows(user).get(case_pk=row.pk)
@@ -74,7 +76,10 @@ def test_age_precision_by_capability(
         event = AuditEvent.objects.get(action="case.accessioned", object_id=str(row.pk))
         assert {k: v for k, v in event.after.items() if k.startswith("age")} == {"age_range": band}
     listing = client.get(reverse("cases:list"))
-    assert {r["age"] for r in listing.context["page_obj"]} == set(ranges)
+    rows = listing.context["page_obj"].object_list
+    assert isinstance(rows, list)
+    assert {r["age"] for r in rows} == set(ranges)
+    assert all(not any(key.startswith("age_") for key in r) for r in rows)
 
 
 def test_finder_has_the_same_age_boundary(client, accessioner, viewer_accessioner, clinic, female):
@@ -112,7 +117,7 @@ def test_snapshot_and_affiliation_survive_updates(
         {"patient_id": other.pk},
         {"sex_at_collection_id": unknown_sex.pk},
         {"sex_label": "Changed"},
-        {"age_at_year_end": 3},
+        {"age_range_upper_years": 3},
         {"age_value": 3},
         {"age_unit": "days"},
         {"age_estimated": True},
@@ -153,7 +158,7 @@ def test_database_requires_issued_sequence_and_accurate_facts(accessioner, acces
     CaseNumberCounter.objects.update(last=3)
     for fields in (
         {"age_value": 4},
-        {"age_at_year_end": None},
+        {"age_range_upper_years": None},
         {"age_unit": "days"},
         {"sex_label": "Different"},
     ):

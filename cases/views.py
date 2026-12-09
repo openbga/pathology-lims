@@ -45,7 +45,7 @@ from patients.selectors import find_patients
 from patients.services import DuplicateIdentifier
 
 from .actions import case_actions
-from .ages import age_range
+from .ages import age_range, range_upper_years
 from .days import laboratory_zone
 from .forms import (
     MAX_FORM_PARTS,
@@ -168,7 +168,7 @@ def _found_choices(request, text):
         else:
             year = lab_today().year
             ages = {
-                pk: age_range(year - born if born is not None else None, estimated)
+                pk: age_range(range_upper_years(year, born), estimated)
                 for pk, born, estimated in Patient.objects.filter(
                     pk__in=[r.pk for r in active]
                 ).values_list("pk", "birth_date__year", "birth_date_estimated")

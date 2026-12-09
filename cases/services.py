@@ -69,7 +69,7 @@ from patients.selectors import PatientFacts, find_patients, number_from
 from patients.selectors import case_facts as patient_case_facts
 from patients.services import create_patient, hold_identifiers
 
-from .ages import age_range
+from .ages import age_range, range_upper_years
 from .days import laboratory_date, wall_time
 from .models import MAX_PARTS, Case, Part, ReceivedVia, designator_for
 from .numbering import take_number
@@ -473,7 +473,9 @@ def _copy_patient_facts(case, patient):
     case.sex_at_collection_id = facts.sex_id
     case.sex_label = facts.sex
     if facts.age is not None:
-        case.age_at_year_end = case.collected_on.year - patient.birth_date.year
+        case.age_range_upper_years = range_upper_years(
+            case.collected_on.year, patient.birth_date.year
+        )
         case.age_value = facts.age.value
         case.age_unit = facts.age.unit
         case.age_estimated = facts.age.estimated
@@ -497,7 +499,7 @@ def _audited(case):
     state.update(
         sex_at_collection=case.sex_at_collection_id,
         sex_label=case.sex_label,
-        age_range=age_range(case.age_at_year_end, case.age_estimated),
+        age_range=age_range(case.age_range_upper_years, case.age_estimated),
     )
     return state
 
@@ -735,7 +737,8 @@ def lock_case_parts(*, actor, case_id, part_ids=None):
 
     The caller holds the actor and any earlier locks described above and checks its own mutation
     role. This helper checks case read scope. If supplied, every requested part must belong to
-    this case. An empty selection locks only the case. Locks last through the caller's commit.
+    this case. Render case_facts to show the reader's permitted age precision.
+    An empty selection locks only the case. Locks last through the caller's commit.
     """
     from .selectors import readable_cases
 

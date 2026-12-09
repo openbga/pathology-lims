@@ -83,7 +83,10 @@ class Migration(migrations.Migration):
                 ("sequence", models.PositiveIntegerField(editable=False)),
                 ("submission_id", models.UUIDField(editable=False, unique=True)),
                 ("sex_label", models.CharField(editable=False, max_length=120)),
-                ("age_at_year_end", models.PositiveSmallIntegerField(editable=False, null=True)),
+                (
+                    "age_range_upper_years",
+                    models.PositiveSmallIntegerField(editable=False, null=True),
+                ),
                 ("age_value", models.PositiveSmallIntegerField(editable=False, null=True)),
                 (
                     "age_unit",

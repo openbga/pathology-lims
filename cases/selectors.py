@@ -58,10 +58,13 @@ ROW_COLUMNS = {
 }
 
 
+AGE_COLUMNS = {"age_value", "age_unit", "age_range_upper_years", "age_estimated"}
+
+
 def _age_columns(user):
     if may_view(user):
         return ("age_value", "age_unit", "age_estimated")
-    return ("age_at_year_end", "age_estimated")
+    return ("age_range_upper_years", "age_estimated")
 
 
 def list_rows(user):
@@ -80,10 +83,13 @@ def list_rows(user):
 
 
 def present_rows(rows):
+    presented = []
     for row in rows:
-        row["age"] = displayed_age(row)
-        row["status_label"] = label_of(row["status"])
-    return rows
+        shown = {key: value for key, value in row.items() if key not in AGE_COLUMNS}
+        shown["age"] = displayed_age(row)
+        shown["status_label"] = label_of(row["status"])
+        presented.append(shown)
+    return presented
 
 
 @dataclass(frozen=True)

@@ -72,7 +72,7 @@ BEGIN
         OR NEW.collected_on IS DISTINCT FROM OLD.collected_on
         OR NEW.sex_at_collection_id IS DISTINCT FROM OLD.sex_at_collection_id
         OR NEW.sex_label IS DISTINCT FROM OLD.sex_label
-        OR NEW.age_at_year_end IS DISTINCT FROM OLD.age_at_year_end
+        OR NEW.age_range_upper_years IS DISTINCT FROM OLD.age_range_upper_years
         OR NEW.age_value IS DISTINCT FROM OLD.age_value
         OR NEW.age_unit IS DISTINCT FROM OLD.age_unit
         OR NEW.age_estimated IS DISTINCT FROM OLD.age_estimated
@@ -87,7 +87,7 @@ END;
 $$ LANGUAGE plpgsql;
 CREATE TRIGGER cases_case_is_fixed
     BEFORE UPDATE OF id, submission_id, number, case_type_id, year, sequence, is_demonstration, created_at,
-        created_by_id, patient_id, collected_on, sex_at_collection_id, sex_label, age_at_year_end,
+        created_by_id, patient_id, collected_on, sex_at_collection_id, sex_label, age_range_upper_years,
         age_value, age_unit, age_estimated ON cases_case
     FOR EACH ROW EXECUTE FUNCTION cases_case_is_fixed();
 
@@ -218,7 +218,8 @@ BEGIN
     IF NEW.collected_on < patient.birth_date
         OR NEW.sex_at_collection_id IS DISTINCT FROM patient.sex_id
         OR NEW.sex_label IS DISTINCT FROM sex_name
-        OR NEW.age_at_year_end IS DISTINCT FROM year_end_age
+        OR NEW.age_range_upper_years IS DISTINCT FROM
+            (CASE WHEN year_end_age IS NOT NULL THEN greatest(1, year_end_age) END)
         OR NEW.age_value IS DISTINCT FROM age_value OR NEW.age_unit IS DISTINCT FROM age_unit
         OR NEW.age_estimated IS DISTINCT FROM (patient.birth_date IS NOT NULL AND patient.birth_date_estimated) THEN
         RAISE EXCEPTION 'A case copies its patient''s sex and age on the collection day.'

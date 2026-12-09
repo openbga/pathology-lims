@@ -93,7 +93,7 @@ class Case(models.Model):
     )
     sex_label = models.CharField(max_length=120, editable=False)
     # Year-based range for readers without access to clinical age. Frozen with the receipt.
-    age_at_year_end = models.PositiveSmallIntegerField(null=True, editable=False)
+    age_range_upper_years = models.PositiveSmallIntegerField(null=True, editable=False)
     age_value = models.PositiveSmallIntegerField(null=True, editable=False)
     age_unit = models.CharField(max_length=6, choices=AgeUnit, blank=True, editable=False)
     age_estimated = models.BooleanField(default=False, editable=False)
