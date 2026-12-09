@@ -1,7 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Example Pathology Laboratory (invented demonstration logo)">
-  <rect x="10" y="10" width="220" height="220" rx="48" fill="#ffffff" stroke="#2f5d3a" stroke-width="12"/>
-  <rect x="98" y="46" width="44" height="130" rx="22" fill="none" stroke="#2f5d3a" stroke-width="12"/>
-  <rect x="86" y="40" width="68" height="14" rx="7" fill="#2f5d3a"/>
-  <path d="M104 120h32v34a16 16 0 0 1-32 0z" fill="#7fb069"/>
-  <circle cx="120" cy="196" r="10" fill="#d9a441"/>
+  <rect x="10" y="10" width="220" height="220" rx="48" fill="#ffffff" stroke="#34406f" stroke-width="12"/>
+  <path d="M106 128h28l22 34H84z" fill="#a9bbe0" opacity="0.45"/>
+  <rect x="94" y="38" width="52" height="42" rx="7" fill="#34406f"/>
+  <rect x="88" y="76" width="64" height="11" rx="5" fill="#c79a3e"/>
+  <path d="M98 87h44l-9 30h-26z" fill="#34406f"/>
+  <rect x="106" y="117" width="28" height="9" rx="4" fill="#34406f"/>
+  <ellipse cx="120" cy="127" rx="9" ry="3" fill="#a9bbe0"/>
+  <rect x="42" y="160" width="156" height="38" rx="6" fill="#eef2f8" stroke="#34406f" stroke-width="6"/>
+  <rect x="158" y="163" width="37" height="32" rx="3" fill="#34406f"/>
+  <path d="M76 171c10-7 30-6 42-2 12 4 15 12 9 18-7 7-25 8-38 6-14-2-24-14-13-22z" fill="#e79ab4"/>
+  <g fill="#5a4f8f">
+    <circle cx="86" cy="177" r="3"/>
+    <circle cx="97" cy="172" r="2.6"/>
+    <circle cx="108" cy="181" r="3"/>
+    <circle cx="117" cy="174" r="2.4"/>
+    <circle cx="96" cy="186" r="2.6"/>
+    <circle cx="122" cy="184" r="2.4"/>
+  </g>
 </svg>
