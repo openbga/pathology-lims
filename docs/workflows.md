@@ -19,16 +19,16 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Role | Group name | What it does today |
 | --- | --- | --- |
 | Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and does the work of every other role |
-| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, and grosses parts with their blocks |
+| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, and cuts slides |
 | Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, and accessions cases with their parts |
 | Pathologist | `pathologist` | Grosses parts with their blocks; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks; reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Histotechnologist | `histotechnologist` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Billing | `billing` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 
-Pathologists, pathologists' assistants and supervisors gross. The other clinical work (microtomy,
-staining, screening and sign-out) is planned.
+Pathologists, pathologists' assistants and supervisors gross; histotechnologists and supervisors
+cut slides. The other clinical work (staining, screening and sign-out) is planned.
 
 Capabilities are explicit permissions for steps that need a named person rather than a role. They
 can be given to a person (with a last day) or to a role group in the admin console, and no role
@@ -280,6 +280,24 @@ stay as recorded. Gross photographs are added to a grossed part as files, and on
 Write no patient name or identifier in the description, a block's note or a reason: they are kept
 as written in the history.
 
+## Cut slides and order stains on them
+
+**Microtomy** lists the blocks that have no slide yet, the highest priority first and then the
+oldest receipt, with the case and block identifiers and how long ago the case arrived; it shows no
+patient. Open a block's case to see its **Slides** page: each part with its blocks and the slides
+cut from them.
+
+A histotechnologist or a supervisor selects **Cut slides** on a block, or **Cut first slides** for
+every block of the case without slides, and gives how many slides, their kind (initial, level,
+deeper, recut or unstained) and the stain from the catalog, the default stain filled in. Slides are
+numbered in order from their block (`A1-1`, `A1-2`) and never renumbered. **Make preparations**
+records touch preparations or smears made from a part directly, numbered among the part's own
+(`A-1`). Each slide keeps who cut it and when, and the catalog revision of its stain, so a later
+change to the stain does not change what the slide was made with. If someone records slides on the
+same block or part before you save, nothing is saved and the form shows the new numbers.
+
+A block with a slide can no longer be withdrawn, and a withdrawn block has no slide cut from it.
+
 ## What a portal account sees
 
 A portal account signs in at the same page and lands on the portal home. It shows the
@@ -346,7 +364,7 @@ synthetic data only.
 ## Planned work
 
 Planned journeys include setting up the laboratory's stains, embedding,
-cutting and staining slides, screening, the pathologist's sign-out, and versioned reports with
+staining slides, screening, the pathologist's sign-out, and versioned reports with
 addenda and amendments that the client reads in the portal. The [product scope](product.md)
 describes them and the [roadmap](roadmap.md) lists them in order; this guide will describe each
 one when it is built.

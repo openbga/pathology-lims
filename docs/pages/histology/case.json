@@ -67,7 +67,7 @@
         },
         {
           "label": "Case page",
-          "description": "Opens the case itself: requisition, receipt and files. The breadcrumb Grossing returns to the queue."
+          "description": "Opens the case itself: requisition, receipt and files. The Slides button opens the case's slides page. The breadcrumb Grossing returns to the queue."
         }
       ]
     },

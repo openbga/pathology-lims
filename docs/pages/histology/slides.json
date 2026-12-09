@@ -1,0 +1,82 @@
+{
+  "id": "histology-slides",
+  "routes": ["histology:slides"],
+  "title": "Slides",
+  "purpose": "See a case's parts with their blocks and the slides cut from them, and start cutting or making preparations.",
+  "summary": "One case's slides: each part with its blocks, the slides cut from them and the preparations made from the part. Histotechnologists and supervisors cut from here; every staff role can read.",
+  "tasks": [
+    {
+      "title": "Cut slides from a block",
+      "steps": [
+        "On the block's row, select [[Cut slides]].",
+        "Give how many slides, their kind and the stain, then select [[Record slides]]."
+      ]
+    },
+    {
+      "title": "Cut the first slides of every block",
+      "steps": [
+        "Select [[Cut first slides]] at the top of the page.",
+        "Choose one kind and stain for all, set each block's count and select [[Record slides]]."
+      ]
+    },
+    {
+      "title": "Make a touch preparation or smear",
+      "steps": [
+        "In the part's heading, select [[Make preparations]].",
+        "Choose the kind and the stain, then select [[Record preparations]]."
+      ]
+    },
+    {
+      "title": "Check what was cut and by whom",
+      "steps": [
+        "Read the Slides column of the block: each slide shows its number, kind, stain, who cut it and when."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Slide numbers follow their block (A1-1, A1-2) and are never renumbered. Preparations made from a part are numbered apart, among the part's own (A-1).",
+    "A slide keeps the stain as the catalog held it when the slide was cut. Changing the stain later does not change the slide.",
+    "A block with slides cut from it can no longer be withdrawn.",
+    "Only histotechnologists and laboratory supervisors see the cutting buttons. Other staff roles can read this page, and the server refuses their requests too."
+  ],
+  "sections": [
+    {
+      "title": "Header and navigation",
+      "items": [
+        {"label": "Status and priority", "description": "The case's current status label and its priority."},
+        {"label": "Blocks without slides", "description": "N blocks without slides, or Every block has slides. A withdrawn block is not counted."},
+        {"label": "Demonstration record", "description": "Shown for demonstration cases."},
+        {"label": "Grossing page", "description": "Opens the case's grossing page. The breadcrumb Microtomy returns to the queue."},
+        {"label": "Cut first slides", "description": "Shown to histotechnologists and supervisors only while at least one block has no slide. Opens the form for the whole case."}
+      ]
+    },
+    {
+      "title": "Each part",
+      "items": [
+        {"label": "Heading", "description": "The part's letter and label, with its site and procedure as recorded at accessioning."},
+        {"label": "Make preparations", "description": "Opens the form for touch preparations and smears made from the part directly. Cutters only."},
+        {"label": "From the part", "description": "The part's own preparations, numbered A-1, A-2. Shown only once there are some."},
+        {"label": "Block", "description": "The block's number (A1) and what it holds. With no blocks and no preparations the part says No blocks."},
+        {"label": "Slides", "description": "Each slide with its number (A1-1), kind, stain (none for an unstained slide), who cut it and when. A block with none says No slides yet; a withdrawn block says Withdrawn."},
+        {"label": "Cut slides", "description": "On each block that is not withdrawn, for cutters. Opens the form for that block, also when it already has slides."}
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {"label": "Kinds", "description": "On a block: Initial, Level, Deeper, Recut, Unstained. On a part: Touch preparation, Smear."},
+        {"label": "Who and when", "description": "Every slide records who cut it and when; neither is changed later. Slides are never deleted."},
+        {"label": "Access note", "description": "Each visit to the page is noted as an access to the case. The page shows no patient information."}
+      ]
+    }
+  ],
+  "sources": [
+    "histology/urls.py",
+    "histology/microtomy_views.py",
+    "histology/selectors.py",
+    "histology/models.py",
+    "histology/permissions.py",
+    "histology/templates/histology/case_slides.html",
+    "docs/workflows.md"
+  ]
+}

@@ -76,3 +76,20 @@ def demonstration_patient(supervisor, female):
             confirmation="",
         )
     return Patient.objects.get(pk=patient_id)
+
+
+@pytest.fixture
+def he(supervisor):
+    """The routine stain, the catalog's default, with its first revision."""
+    from catalog.services import create_stain
+
+    return create_stain(
+        actor=supervisor, code="HE", name="Hematoxylin and eosin", kind="routine", is_default=True
+    )
+
+
+@pytest.fixture
+def pas(supervisor):
+    from catalog.services import create_stain
+
+    return create_stain(actor=supervisor, code="PAS", name="Periodic acid-Schiff", kind="special")

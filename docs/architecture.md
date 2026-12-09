@@ -25,7 +25,7 @@ safeguards ([safeguards](safeguards.md)).
 | `jobs` | The notification outbox, the scheduled jobs command and its registry, and the account the jobs act as |
 | `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, format `pl.stain-revision/1`), the starter for `setup_lab`, and the selectors the records that use them read |
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
-| `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, the grossing queue and the case stages At grossing and In histology |
+| `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, the grossing and microtomy queues and the case stages At grossing and In histology |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, and the starter patient identifier schemes |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
@@ -309,8 +309,10 @@ grossing records, then blocks by id. A part's next block number is one more than
 under the case lock every block addition takes; the database refuses a block whose number is not
 its part's next, and blocks are never deleted, so a number is never given twice. A later app that
 makes something from a block registers a check with `histology.usage.register_block_use`, which
-keeps that block from being withdrawn. Read blocks through `histology.selectors` (`readable_blocks`,
-`case_blocks`).
+keeps that block from being withdrawn; slides register one. `histology.microtomy` cuts slides under
+the same order, then takes every stain the change names in one `jobs.locks.share_lock` call and
+reads each stain's current revision under that lock. Read blocks and slides through
+`histology.selectors` (`readable_blocks`, `case_blocks`, `case_slides`).
 
 ## Patient information
 

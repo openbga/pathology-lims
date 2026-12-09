@@ -26,7 +26,7 @@
   "good_to_know": [
     "A reason is required. It is shown on the case's grossing page beside the withdrawn block.",
     "A withdrawn block keeps its number, and that number is never given to another block. Withdrawing cannot be undone.",
-    "Once a slide has been made from the block it cannot be withdrawn.",
+    "Once a slide has been cut from the block it cannot be withdrawn, and a withdrawn block has no slides cut from it.",
     "Do not put the patient's name or identifiers in the reason."
   ],
   "sections": [

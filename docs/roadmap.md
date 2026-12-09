@@ -86,6 +86,7 @@ an item ships, move it to Built in the same change, and update [product scope](p
 | Patients | Patients recorded by accessioning and client services or a supervisor and numbered `PT-000123` from a counter that never reuses a number, with names, date of birth (or an age, recorded as an estimated date), sex from the laboratory's list, address and phone, and any number of identifiers under the laboratory's patient schemes with an optional issuer, a duplicate within a scheme confirmed by the person who saves it; found by patient number or exact identifier, or by name and date of birth by holders of Can view patient information; every staff role sees the number, sex and age (as a range), and holders reveal each identifying detail one at a time, each an access record; corrections with a reason; deactivated, never deleted ([safeguards](safeguards.md)) |
 | Cases and specimen parts | Accession a requisition for a recorded or new patient and a client organization, number the case and its lettered parts, attach the scan, and find the case by number, submitter’s reference or receipt details. The case keeps the patient’s sex and age at collection. [Accessioning workflow](workflows.md#accession-a-case-with-its-specimen-parts) |
 | Grossing and blocks | A grossing queue by priority and receipt; for each part the gross description, how it was submitted, whether tissue is kept, inking and decalcification notes, gross photographs, and who grossed it when; blocks numbered in order within their part (`A1`, `A2`) with a note of what each holds and who created it when, added later without renumbering, withdrawn with a reason and never renumbered or reused. [Grossing workflow](workflows.md#gross-description-and-blocks-submitted) |
+| Slides and their stains | A microtomy queue of blocks without slides by priority and receipt; slides cut from a block numbered in order (`A1-1`, `A1-2`), or made from a part directly for touch and smear preparations (`A-1`), each with its kind and its stain from the catalog (the default stain filled in), the stain's catalog revision kept on the slide, and who cut it when; one block or the first slides of a whole case at a time; a block with slides can no longer be withdrawn. [Microtomy workflow](workflows.md#cut-slides-and-order-stains-on-them) |
 | Client portal | Portal accounts that belong to one organization, with access to the whole organization or to listed sites and an optional last day |
 | Reference data | The laboratory's case types with the prefix of their case numbers, procedures, fixatives, priorities in order with one default, and patient sex values with one that means unknown, kept by a supervisor under Reference data with codes that never change, retired instead of deleted, every change audited with its reason; `setup_lab` loads a small starter of each |
 | Stain and procedure catalog | The stains and procedures the laboratory performs (routine, special stains, immunohistochemistry, in situ hybridization, other procedures) with whether each run needs a control slide, a note for staff and one stain marked as the default for new blocks; every change of what a stain is (name, kind, control slide, note) kept as a numbered revision that never changes, with its checksum, so slides and orders keep what they were made against; retired, not deleted |
@@ -116,23 +117,6 @@ clinical pathology sections.
 
 ## Next
 
-
-### Cut slides and order stains on them
-
-- **Delivers:** a microtomy queue of blocks without slides, and on a block the slides cut from it,
-  numbered in order (`A1-1`, `A1-2`) with their kind (initial, level, deeper, recut, unstained) and
-  the stain from the catalog, the default stain filled in; slides made from a part directly (`A-1`)
-  for touch and smear preparations; who cut each slide and when. Histotechnologists and supervisors
-  record them, one block or a whole case at a time. A slide records the catalog revision of its
-  stain.
-- **Basis:** 42 CFR §493.1283(a)(4) (the identity of the personnel who performed each step;
-  United States).
-- **Depends on:** Gross description and blocks submitted (built); Stain and procedure catalog.
-- **Patient information:** the queue shows case and block identifiers, priority and age of the
-  case; no patient name (rule 1).
-- **Leaves out:** slide labels and scanning; stain runs and controls (Stain runs with control
-  slides); work ordered from the microscope (Further work ordered from the microscope).
-
 ### Record stained slides and mark the case ready
 
 - **Delivers:** a staining and checking page where histotechnologists record that slides were
@@ -140,7 +124,7 @@ clinical pathology sections.
   reason so it is cut again. Each case shows the slides expected and those checked; when every
   slide is checked the case becomes ready for review and leaves the histology queues. A case can be
   sent back from ready with a reason.
-- **Depends on:** Cut slides and order stains on them.
+- **Depends on:** Cut slides and order stains on them (built).
 - **Patient information:** as in the previous item.
 - **Leaves out:** case assembly by scanning (Scanning at the stations); runs and controls; where
   the slides are (Locations and custody of parts, blocks and slides).
@@ -329,7 +313,7 @@ clinical pathology sections.
   reason recorded.
 - **Basis:** 42 CFR §493.1232 (positive identification from receipt through reporting; United
   States).
-- **Depends on:** Cut slides and order stains on them.
+- **Depends on:** Cut slides and order stains on them (built).
 - **Port from:** OpenBGA QM LIMS `labels/kinds.py`, `labels/layout.py` and `labels/render.py` (one
   PDF page at the stock size, a QR code holding only the identifier, text refused rather than cut);
   OpenBGA Environmental LIMS `receipt/labels.py` (Code 128).
@@ -781,7 +765,7 @@ clinical pathology sections.
   encounter number) on cases and patients, each with its system and scheme and stored exactly as
   written; external systems an administrator keeps with an https address; a link from a slide to
   its image in the laboratory's image system, opened in a new tab.
-- **Depends on:** Patients and their identifiers (built); Cut slides and order stains on them.
+- **Depends on:** Patients and their identifiers (built); Cut slides and order stains on them (built).
 - **Port from:** OpenBGA Lab Ops `links/models.py`, `links/identifiers.py` and `links/services.py`.
 - **Patient information:** person-level identifiers are masked until revealed (rule 1).
 - **Leaves out:** fetching anything from the other system; image viewing inside the application.

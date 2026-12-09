@@ -162,3 +162,109 @@ def block_code(designator, number):
 def block_label(case_number, designator, number):
     """A block's identifier: the case number, the part's letter and the number (S26-000123-A1)."""
     return f"{case_number}-{block_code(designator, number)}"
+
+
+class SlideKind(models.TextChoices):
+    """What a slide is: cut from a block, or made from a part directly."""
+
+    INITIAL = "initial", "Initial"
+    LEVEL = "level", "Level"
+    DEEPER = "deeper", "Deeper"
+    RECUT = "recut", "Recut"
+    UNSTAINED = "unstained", "Unstained"
+    TOUCH = "touch", "Touch preparation"
+    SMEAR = "smear", "Smear"
+
+
+# Kinds of a slide cut from a block, and of one made from a part directly.
+BLOCK_KINDS = (
+    SlideKind.INITIAL,
+    SlideKind.LEVEL,
+    SlideKind.DEEPER,
+    SlideKind.RECUT,
+    SlideKind.UNSTAINED,
+)
+PART_KINDS = (SlideKind.TOUCH, SlideKind.SMEAR)
+
+
+class Slide(models.Model):
+    """One slide, cut from a block (S26-000123-A1-1) or made from a part directly for a touch or
+    smear preparation (S26-000123-A-1), numbered in order within its block, or within its part
+    among the part's own preparations. Its number is given once and never changes or repeats."""
+
+    part = models.ForeignKey(
+        "cases.Part", on_delete=models.PROTECT, related_name="slides", editable=False
+    )
+    block = models.ForeignKey(
+        Block,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="slides",
+        editable=False,
+    )
+    number = models.PositiveSmallIntegerField(editable=False)
+    kind = models.CharField(max_length=20, choices=SlideKind, editable=False)
+    # The stain as the catalog held it when the slide was cut (catalog.selectors.current_revision):
+    # a later change of the stain never changes what this slide was made with. None only for an
+    # unstained slide.
+    stain_revision = models.ForeignKey(
+        "catalog.StainRevision",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="slides",
+        editable=False,
+        verbose_name="stain",
+    )
+    cut_at = models.DateTimeField("Cut", default=timezone.now, editable=False)
+    cut_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="+",
+        editable=False,
+        verbose_name="cut by",
+    )
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["part", "block", "number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["block", "number"],
+                condition=Q(block__isnull=False),
+                name="slide_number_once_in_block",
+            ),
+            models.UniqueConstraint(
+                fields=["part", "number"],
+                condition=Q(block__isnull=True),
+                name="slide_number_once_in_part",
+            ),
+            models.CheckConstraint(condition=Q(number__gte=1), name="slide_number_positive"),
+            models.CheckConstraint(
+                condition=(Q(block__isnull=False) & Q(kind__in=[k.value for k in BLOCK_KINDS]))
+                | (Q(block__isnull=True) & Q(kind__in=[k.value for k in PART_KINDS])),
+                name="slide_kind_of_its_source",
+                violation_error_message="A slide from a block is an initial, level, deeper, recut "
+                "or unstained slide; one made from a part is a touch preparation or a smear.",
+            ),
+            models.CheckConstraint(
+                condition=(Q(kind=SlideKind.UNSTAINED) & Q(stain_revision__isnull=True))
+                | (~Q(kind=SlideKind.UNSTAINED) & Q(stain_revision__isnull=False)),
+                name="slide_stained_unless_unstained",
+                violation_error_message="A slide has its stain, unless it is an unstained slide.",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Slide {self.number}" if self.number else "New slide"
+
+
+def slide_code(designator, block_number, number):
+    """A slide's short identifier within its case: A1-1, or A-1 for a part's own preparation."""
+    source = designator if block_number is None else f"{designator}{block_number}"
+    return f"{source}-{number}"
+
+
+def slide_label(case_number, designator, block_number, number):
+    return f"{case_number}-{slide_code(designator, block_number, number)}"

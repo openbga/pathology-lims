@@ -14,3 +14,15 @@ def can_gross(user):
 
 def require_grosser(user):
     require_role(user, *GROSS_ROLES)
+
+
+# Who cuts slides at microtomy and makes a part's touch and smear preparations.
+CUT_ROLES = ("histotechnologist", "supervisor")
+
+
+def can_cut(user):
+    return has_role(user, *CUT_ROLES)
+
+
+def require_cutter(user):
+    require_role(user, *CUT_ROLES)

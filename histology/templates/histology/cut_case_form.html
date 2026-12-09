@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form formset=counts formset_label="Block" cancel_url=cancel_url submit_label=submit_label id="cut-case-form" note="Each block's slides are numbered from 1. A block that someone cuts before you save makes the whole save refused." %}
+  <fieldset class="vr-form-section"><div class="row g-3"><div class="col-md-6">{% field field=form.kind %}</div><div class="col-md-6">{% field field=form.stain %}</div></div></fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Blocks without slides</legend>
+    {{ counts.management_form }}
+    {% for row in counts %}{{ row.block }}{{ row.first }}{% field field=row.count label="Block "|add:row.code %}{% endfor %}
+  </fieldset>
+{% endform_page %}
+{% endblock %}

@@ -174,3 +174,121 @@ class QueueFilter(SearchFilter):
         self.fields["priority"].queryset = Priority.objects.order_by(
             "-is_active", "position", "name", "pk"
         )
+
+
+# --- Microtomy ----------------------------------------------------------------------------------
+
+SLIDES_PREFIX = "cut"
+
+
+def _kinds(kinds):
+    from .models import SlideKind
+
+    return [(kind.value, SlideKind(kind).label) for kind in kinds]
+
+
+class StainChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        return f"{obj.name} ({obj.code})"
+
+
+class StainedForm(StyledForm, forms.Form):
+    """A kind and a stain from the catalog, the default stain filled in. An unstained slide takes
+    no stain: the stain chosen is left out."""
+
+    stain = StainChoiceField(
+        queryset=None,
+        required=False,
+        label="Stain",
+        help_text="From the laboratory's stain catalog. Leave it for an unstained slide.",
+    )
+
+    def __init__(self, *args, **kwargs):
+        from catalog.selectors import default_stain, offered_stains
+
+        super().__init__(*args, **kwargs)
+        self.fields["stain"].queryset = offered_stains()
+        default = default_stain()
+        if default is not None:
+            self.fields["stain"].initial = default.pk
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("kind") == "unstained":
+            cleaned["stain"] = None
+        elif "stain" in cleaned and cleaned.get("kind") and cleaned["stain"] is None:
+            self.add_error("stain", "Choose the stain.")
+        return cleaned
+
+
+class CutForm(StainedForm):
+    """Slides cut from one block: how many, of which kind. `first` is the number the form showed
+    for the first of them (histology.microtomy refuses when it has moved)."""
+
+    first = forms.IntegerField(widget=forms.HiddenInput, min_value=1, max_value=32767)
+    count = forms.IntegerField(
+        label="Slides", min_value=1, max_value=50, initial=1, help_text="How many slides to cut."
+    )
+    kind = forms.ChoiceField(label="Kind")
+
+    def __init__(self, *args, **kwargs):
+        from .models import BLOCK_KINDS
+
+        super().__init__(*args, **kwargs)
+        self.fields["kind"].choices = _kinds(BLOCK_KINDS)
+        self.fields["kind"].initial = "initial"
+
+
+class PreparationForm(CutForm):
+    count = forms.IntegerField(
+        label="Slides", min_value=1, max_value=50, initial=1, help_text="How many to make."
+    )
+
+    def __init__(self, *args, **kwargs):
+        from .models import PART_KINDS
+
+        super().__init__(*args, **kwargs)
+        self.fields["kind"].choices = _kinds(PART_KINDS)
+        self.fields["kind"].initial = "touch"
+
+
+class CaseCutForm(StainedForm):
+    """The first slides of every block of a case without slides: one kind for all of them."""
+
+    kind = forms.ChoiceField(label="Kind")
+
+    def __init__(self, *args, **kwargs):
+        from .models import BLOCK_KINDS
+
+        super().__init__(*args, **kwargs)
+        self.fields["kind"].choices = _kinds(BLOCK_KINDS)
+        self.fields["kind"].initial = "initial"
+
+
+class BlockCountForm(StyledForm, forms.Form):
+    block = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+    first = forms.IntegerField(widget=forms.HiddenInput, min_value=1, max_value=32767)
+    count = forms.IntegerField(
+        label="Slides",
+        min_value=0,
+        max_value=50,
+        initial=1,
+        help_text="0 leaves this block for later.",
+    )
+
+
+BlockCounts = forms.formset_factory(
+    BlockCountForm, extra=0, max_num=500, validate_max=True, absolute_max=500
+)
+
+
+class MicrotomyFilter(SearchFilter):
+    priority = forms.ModelChoiceField(
+        queryset=Priority.objects.none(), required=False, empty_label="Any priority"
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["priority"].queryset = Priority.objects.order_by(
+            "-is_active", "position", "name", "pk"
+        )
