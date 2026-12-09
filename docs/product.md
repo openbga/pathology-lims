@@ -1,52 +1,454 @@
 # OpenBGA Pathology LIMS product scope
 
-**This page is a stub.** The full product scope is being written and will replace it. What follows
-states the intent the scope will be built from. Until the full scope exists, treat anything not
-listed here as undecided.
+OpenBGA Pathology LIMS is a laboratory information management system for pathology laboratories.
+Each installation serves one laboratory and its clients: physician and specialty practices,
+clinics, surgery centers, hospitals and other laboratories that send it specimens. Anatomic
+pathology comes first. Staff accession a case for one patient with its specimen parts, describe
+the gross specimen and submit blocks, cut and stain slides, and hand the case to a pathologist, who
+records the diagnosis by part and signs the case out. The signed report is kept in numbered
+versions, with addenda and amendments, and the client reads it in a portal. Every part, block and
+slide has its own identifier and label, and the system records where each is and who last
+handled it. Clinical pathology sections follow later.
+
+Today the application is the frame the laboratory work is built into: accounts with roles and
+capabilities, client organizations with their sites, contacts and portal accounts, the
+patient-information safeguards that can be exercised without a patient record, audit and access
+records, page help, announcements, What's new, scheduled jobs, attachments and a synthetic
+demonstration. Sections and paragraphs marked **Planned** describe work in the
+[roadmap](roadmap.md), with the item that builds it. Everything else on this page exists. See the
+[workflow guide](workflows.md) for how staff and clients use it.
 
 ## Who it is for
 
-Small and medium pathology laboratories: independent pathology groups, reference and specialty
-laboratories (dermatopathology, gastrointestinal, urological, gynecological cytology), the
-pathology department of a small hospital and in-office histology laboratories. The United States
-comes first. The software is built so that a laboratory elsewhere can run it: nothing should
-hard-code a US-only identifier, payer, code set, date or name format. One laboratory is served by
-each deployment.
+Pathology laboratories of small and medium size:
 
-## What it is for
+- independent pathology groups and reference laboratories that take work from client practices;
+- specialty laboratories, such as dermatopathology, gastrointestinal, urological and
+  gynecologic cytology services;
+- the pathology department of a small hospital, where wards and clinics are the clients;
+- histology laboratories inside a physician practice, with one client and few roles.
 
-Anatomic pathology comes first: surgical pathology and biopsies, histology and cytology. The core
-record is a case for one patient, requested by an ordering clinician at a client organization (a
-practice, clinic, hospital or another laboratory), with:
+The United States comes first. The product is built so that a laboratory elsewhere can run it:
+nothing hard-codes an identifier, payer, code set, date format, name format or retention period of
+one country, and patient and clinician identifiers are stored as a scheme and a value. The first
+version serves a surgical pathology and cytology laboratory in the United States from requisition
+to signed report, and leaves electronic exchange with health record systems and registries to
+later items, each waiting for a partner who will test it.
 
-- its specimen parts, the blocks cut from each part, the slides cut from each block and the stains
-  ordered on them, each with its own identifier, and where each one is and who last handled it;
-- the gross description, the microscopic findings and the diagnosis, and structured data where a
-  tumor is reported;
-- the pathologist's sign-out;
-- a versioned report, with addenda and amendments, that the client reads in a portal.
+## Scope and non-goals
 
-Clinical pathology (chemistry, hematology, coagulation, urinalysis, microbiology, serology) comes
-later.
+In scope: ordering clinicians and patients; the case with its requisition and specimen parts;
+acceptance and deficiencies; grossing, blocks, slides and stains, with labels, scanning and custody
+at each station; further work ordered from the microscope; the pathologist's worklist, diagnosis and
+sign-out; versioned reports with addenda and amendments; the client portal; cytology screening with
+its workload and rescreen records; consultation and intraoperative cases; structured reporting with
+templates the laboratory builds; storage, retention, loans and disposal of blocks and slides;
+charge capture; and the records a laboratory needs to show what was done, by whom and when.
 
-## What it does not do
+Not in scope:
 
-- It stores and presents what people record. It does not interpret images or suggest diagnoses.
-- It records what people did and refuses steps taken out of order. It does not make a laboratory
-  accredited, certified, compliant or validated, and it is not presented as a medical device.
-- It does not ship licensed content: procedure codes, clinical terminologies, staging manuals,
-  cancer reporting protocols or report templates that need a licence. A laboratory enters or loads
-  them under its own licence.
+| Left out | Why |
+| --- | --- |
+| Interpreting slides, images or results, suggesting a diagnosis, or releasing a diagnosis without a pathologist | The software stores and presents what people record. A pathologist makes and signs every diagnosis |
+| Whole-slide image viewing, storage and image analysis | Image systems do this; the product links to them later |
+| Instrument control and stainer or processor interfaces | Bench instruments keep their own software; the product records runs and controls |
+| Claims, payments, denials and collections | They stay in the laboratory's billing system; the product exports charge lines |
+| Blood bank and transfusion | Out of scope for this product |
+| Dictation and speech recognition | The product offers large text areas and the laboratory's text snippets; dictation tools stay outside |
+| Document control, training, competency, proficiency testing and corrective action | OpenBGA Lab Ops keeps a laboratory's quality records |
+| A patient portal | Reports go to authorized clients; a patient's request for a report is handled by the laboratory's own process |
+| Several laboratories in one installation | One laboratory per installation |
+| Any statement that a laboratory is accredited, certified, compliant or validated, or that the software is a medical device | The product records what people did and refuses steps taken out of order; the laboratory answers for its own status |
+
+## People and roles
+
+Staff accounts hold one or more roles, checked on the server. A client portal account holds no
+role. Superuser status alone grants no role.
+
+| Role | Group name | Work |
+| --- | --- | --- |
+| Administrator | `admin` | Laboratory settings, accounts and roles, security settings, scheduled jobs, announcements; also does the work of every other role |
+| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts and portal access. Planned: keeps case types, procedures, fixatives, the stain and procedure catalog, label layouts, retention rules and turnaround targets; assigns cases; corrects and cancels cases |
+| Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts and portal access. Planned: records clinicians and patients, accessions cases and their parts, raises and resolves deficiencies, records report delivery |
+| Pathologist | `pathologist` | Reads client organizations. Planned: grosses, reviews slides, orders further work, records diagnoses and structured findings, signs out with the capability Can sign out cases, issues addenda and amendments |
+| Pathologists' assistant | `pathologists_assistant` | Reads client organizations. Planned: grosses, submits blocks, assigns cases |
+| Histotechnologist | `histotechnologist` | Reads client organizations. Planned: processing, embedding, cutting and staining, runs and controls, case assembly, filing, loans |
+| Cytotechnologist | `cytotechnologist` | Reads client organizations. Planned: cytology preparations, screening, workload records, release of the categories the laboratory allows |
+| Billing | `billing` | Reads client organizations. Planned: records bill-to and coverage details, reviews and exports charge lines |
+| Client portal account | none | Reads its organization's work within its portal access. Planned: reads cases and signed report versions |
+
+Which person may gross which specimen, screen which slides or sign which case is the laboratory's
+decision. Roles open the work; capabilities name the people for the steps a rule ties to a named,
+qualified person. The product does not verify anyone's qualifications.
+
+## Capabilities
+
+A capability is an explicit grant to a person or a group, effective only with a staff role. No role
+implies one, the Administrator role included, and nobody holds one until it is given. A grant to a
+person can have a last day.
+
+| Capability | Code name | Status | What it permits |
+| --- | --- | --- | --- |
+| Can view patient information | `view_patient_information` | Built | See a patient's identifying details (names, date of birth, identifiers, contact details), each view recorded. Its holders can be required to have a second factor |
+| Can use emergency access | `use_emergency_access` | Planned ([Emergency access to a case's patient information](roadmap.md#emergency-access-to-a-cases-patient-information)) | Reveal one case's patient information for a limited time with a reason, each use reviewed by another person |
+| Can review access records | `review_access_records` | Planned ([Access review](roadmap.md#access-review)) | Examine access records, emergency access uses and change events across records, and record a signed review |
+| Can sign out cases | `sign_out_cases` | Planned ([Sign out a case and issue the report](roadmap.md#sign-out-a-case-and-issue-the-report)) | Sign out cases, addenda and amendments with the password entered again. Held with the Pathologist role |
+| Can supervise cytology | `supervise_cytology` | Planned ([Gynecologic screening and release](roadmap.md#gynecologic-screening-and-release)) | Confirm and sign gynecologic cases a cytotechnologist may not release, and set each screener's workload limit |
+| Can rescreen gynecologic cytology | `rescreen_gynecologic_cytology` | Planned ([Rescreening of negative gynecologic cases](roadmap.md#rescreening-of-negative-gynecologic-cases)) | Record the rescreen of a selected negative gynecologic case |
+| Can authorize disposal | `authorize_disposal` | Planned ([Disposal with authorization](roadmap.md#disposal-with-authorization)) | Authorize the disposal of blocks, slides and tissue whose retention has ended |
+
+A pathologist without Can sign out cases, such as a trainee, prepares diagnoses that a holder
+signs.
+
+## Client records
+
+Staff keep each organization's name, type, specialty, account number, parent, address, contacts
+and sites. Types cover a pathology laboratory's clients: physician or specialty practices, clinics
+or health centers, ambulatory surgery centers, hospitals or health systems, referring
+laboratories, research or academic institutions, public health agencies and internal departments.
+A site is a practice office or clinic, a hospital or one of its departments, a surgery center, a
+laboratory, a specimen collection site or an administrative office. A contact has
+responsibilities (ordering, results and reports, billing, logistics, quality, technical, general)
+and can be linked to sites. A contact and a sign-in account are separate records. Organizations,
+sites and contacts are deactivated, never deleted, and each organization has a timeline of its
+changes.
+
+**Planned.** An ordering clinician is a person the laboratory keeps once, with identifiers stored
+as a scheme and a value (a national provider number, a professional registration number, the
+client's own number), and works at one or more client organizations
+([Ordering clinicians and their identifiers](roadmap.md#ordering-clinicians-and-their-identifiers)).
+The ordering clinician, the client organization, the copy-to clinicians and the report
+destination are four separate things on a case
+([Copy-to clinicians and report delivery records](roadmap.md#copy-to-clinicians-and-report-delivery-records)).
+
+## Client portal rules
+
+A portal account belongs to one organization. It is given access to the whole organization or to
+listed sites, with an optional last day after which the access grants nothing. Client accounts have
+no staff roles and never hold a capability.
+
+**Planned.** A portal account sees the cases its organization ordered, narrowed to its sites when
+its access is narrowed; a case with no site needs access to the whole organization. It sees the
+case's patient, the status (received, in progress, signed out), and only signed report versions:
+never a draft diagnosis, a preliminary finding or internal notes. Each case page opened and each
+report downloaded is an access record in the client capacity. Another organization's case answers
+as not found ([Reports in the client portal](roadmap.md#reports-in-the-client-portal)). An
+organization named on a case for a copy-to clinician with portal delivery sees that case too
+([Copy-to clinicians and report delivery records](roadmap.md#copy-to-clinicians-and-report-delivery-records)).
+A report is visible in the portal as soon as it is signed: the product holds no report back by
+default.
+
+## Entities and relationships
+
+**Planned**, apart from the client records above.
+
+```
+Client organization --< Site, --< Contact, --< Portal account
+Clinician --< Clinician identifier (scheme, value); Clinician >--< Client organization
+Patient --< Patient identifier (scheme, issuer, value)
+Case >-- Patient, Case type, Client organization (and site), Ordering clinician
+Case --< Copy-to clinician, --< Deficiency, --< Case link
+Case --< Part --< Block --< Slide --< Stain (from the catalog)
+Part --< Slide (preparations made from the part, such as smears and touch preparations)
+Case --< Work order (levels, recuts, special stains, IHC) on a block or slide
+Case --< Diagnosis (per part, or covering several parts), --< Structured findings
+Case --< Report --< Report version (original, addendum, amendment) >-- Sign-off
+Part, Block, Slide --< Custody event >-- Location
+Run (processor, stainer, IHC) --< Run member (block or slide), --< Control slide
+Retained item (block, slide, tissue) --< Loan, --> Disposal
+Case --< Charge line
+```
+
+| Entity | Fields that matter | Rules |
+| --- | --- | --- |
+| Clinician | Family and given names, credentials, identifiers (scheme, value), client organizations, phone, fax, email, preferred contact for urgent findings | Names and contact details stay out of audit payloads, logs and notices; deactivated, never deleted |
+| Patient | Number `PT-000123`, family name, given names, other names, date of birth, sex from the laboratory's list, identifiers (scheme, issuer, value), optional address and phone | Identifying fields are marked as patient information; no identifier scheme is required, so no national identifier is ever compulsory; deactivated or merged, never deleted |
+| Case type | Code, name, prefix for case numbers, kind (surgical, gynecologic cytology, non-gynecologic cytology, consultation) | Prefix and code never change once a case uses them; retired, not deleted |
+| Case | Number, case type, patient, sex and age at collection (kept), client organization and site, ordering clinician, submitter's reference, priority, collected date and time, received at, by and how, clinical history, clinical diagnosis as written, diagnosis codes as written on the requisition, status, assigned pathologist | Number never reused; cancelled with a reason, never deleted; moved to another patient only through an audited correction |
+| Part | Designator (A, B, C), container label as received, site as written, laterality (optional), procedure, fixative, number of pieces or containers, times removed from the patient and placed in fixative (optional), gross description, submitted entirely or representative, residual tissue kept | Designators never change and are never reused within the case |
+| Block | Identifier (part and number, `A1`), content as written, frozen-section flag, decalcified flag, created by and when | Never renumbered; added after grossing as needed |
+| Slide | Identifier (block and number, `A1-2`, or part and number, `A-1`), level or recut kind, stain, cut by and when, stained by and when, checked by and when, run, control slide used | Never renumbered |
+| Stain and procedure | Code, name, kind (routine, special stain, immunohistochemistry, in situ hybridization, other procedure), whether a control slide is needed with each run, note | Each change kept as a numbered revision; orders keep the revision they were made against |
+| Work order | Case, block or slide, what is asked (level, recut, deeper sections, unstained slides, a stain), ordered by and when, reason, status | Cancelled with a reason; never deleted |
+| Diagnosis | Case, parts it covers, diagnosis text, microscopic description, comment, coded values the laboratory adds | Drafts change freely until sign-out; signed text changes only through an amendment |
+| Report version | Number, kind (original, addendum, amendment), what it replaces or supplements, reason, frozen content, PDF, checksum, signed by and when | Never changed once signed |
+| Custody event | Item, event (received, scanned at a station, moved, loaned, returned, disposed of), from and to location, person, time | Append-only |
+| Retained item | Item, retention rule, retain-until date, location, state (kept, on loan, due for review, disposed of) | Disposal needs an authorization and is recorded; nothing is deleted automatically |
+
+## Life cycle of a case
+
+**Planned.** The first complete journey is built by the items of Next in the
+[roadmap](roadmap.md#next); the rest by the items named.
+
+| Status | Meaning |
+| --- | --- |
+| Accessioned | The case is open; parts are recorded |
+| At grossing | Some parts have no gross description yet |
+| In histology | Blocks exist and slides are being cut, stained or checked |
+| Ready for review | Every expected slide is checked and the case is with its pathologist |
+| Further work | Work ordered from the microscope is not finished |
+| Signed out | A report version is signed |
+| Cancelled | Cancelled with a reason before sign-out |
+
+The status is worked out from the parts, blocks, slides and work orders; nobody sets it by hand.
+A case that has an addendum or an amendment stays signed out and shows its newest version.
+
+### Requisition and accessioning
+
+Accessioning staff open the case when the specimens arrive, and it takes its number at once. They
+record the patient (chosen or created), the case type, the client organization and site, the
+ordering clinician, the submitter's reference, the priority, the collected date and time, when and
+how the specimens were received and by whom, the clinical history and clinical diagnosis as
+written, and each part with its container label, site, procedure and fixative. The case keeps the
+patient's sex and age at collection. The requisition scan is attached to the case. For gynecologic
+cytology the requisition adds the last menstrual period and any previous abnormal report, treatment
+or biopsy.
+
+### Acceptance and deficiencies
+
+**Planned** ([Requisition deficiencies and acceptance](roadmap.md#requisition-deficiencies-and-acceptance)).
+A deficiency (unlabelled or mislabelled container, a mismatch between container and requisition, a
+missing requisition or clinical history, a fixative problem, a leaked container) is raised on the
+case or a part with a reason from the laboratory's list. It holds the case or the part until it is
+resolved: accepted with a note, relabelled after the client confirmed, or rejected. Each contact
+with the client is recorded. An oral request is flagged until the written authorization arrives.
+The report states the condition and disposition of any part that did not meet the laboratory's
+criteria.
+
+### Grossing and blocks
+
+The person grossing writes the gross description of each part, records whether it was submitted
+entirely or in representative sections and whether tissue is kept, and submits blocks: each block
+is numbered within its part (`A1`, `A2`) with a short note of what it holds. Blocks can be added
+later and are never renumbered. Labels are printed at the point of use, one case at a time
+([Labels for containers, cassettes and slides](roadmap.md#labels-for-containers-cassettes-and-slides)).
+
+### Slides and stains
+
+Slides are cut from a block (`A1-1`, `A1-2`) or made from a part directly (`A-1`), each with its
+kind (initial, level, deeper, recut, unstained) and its stain from the catalog. Who cut, who
+stained and who checked each slide is recorded with the time. A case is ready for its pathologist
+when every expected slide is checked. Special stains, immunohistochemistry and in situ
+hybridization are run with control slides recorded per run, and patient slides of a run whose
+control failed cannot be marked checked
+([Stain runs with control slides](roadmap.md#stain-runs-with-control-slides)).
+
+### Further work
+
+A pathologist orders further work from the microscope: levels, recuts, deeper sections, unstained
+slides, special stains and immunohistochemistry on a block. The work goes to the histology queue,
+and the case returns to the pathologist when it is done. Work ordered after sign-out is reported in
+an addendum.
+
+### Diagnosis and sign-out
+
+The assigned pathologist records a diagnosis for each part, or one diagnosis covering several
+parts, with an optional microscopic description and a comment. Sign-out is refused while a part has
+no diagnosis, work ordered on the case is unfinished or the case is held by a deficiency. Only a
+holder of Can sign out cases signs, only for a case assigned to them, with their own password
+entered again; nobody signs for another person. The sign-off keeps exactly what was signed with a
+checksum. The report is released to the client at sign-out.
+
+### Reports and their versions
+
+Each signed act issues a report version numbered after the case (`S26-000123-R1`): the original
+report, then addenda and amendments. A version is a frozen copy of what it reports and a PDF made
+from that copy with its SHA-256 checksum, and it never changes. The PDF carries the laboratory's
+name and address where the work was done, the case number and page numbers on every page, the
+patient's name and an identifier, the client and ordering clinician, collected and received dates,
+the clinical history, each part with its source, gross description, microscopic description,
+diagnosis and comment, the condition of any part that did not meet acceptance criteria, who signed
+and when, and a clear end of report.
+
+### Addenda and amendments
+
+**Planned** ([Addenda](roadmap.md#addenda) and [Amended reports](roadmap.md#amended-reports)). An
+addendum adds information without changing what was reported, such as results of
+immunohistochemistry ordered after sign-out; it is signed and issued as the next version, headed as
+an addendum to the version it supplements. An amendment changes what was reported (a diagnosis,
+a part's site, the patient's identification); it needs a reason, is signed and issued as the next
+version headed as an amendment with the reason, and records who at the client was told and when.
+Every earlier version stays readable by staff and in the portal, marked as supplemented or
+replaced.
+
+### Retention
+
+**Planned** ([Retention rules and retain-until dates](roadmap.md#retention-rules-and-retain-until-dates)
+and the items after it). Retention periods are the laboratory's settings by item type (reports,
+requisitions, histopathology slides, cytology slides, blocks, residual tissue), never shipped as
+defaults. Each retained item shows its retain-until date. Items due for disposal are listed; a
+holder of Can authorize disposal authorizes each disposal, which is recorded with who, when and how.
+Residual tissue is kept at least until the case is signed out. Nothing is deleted by the
+application.
+
+## Identifiers and labels
+
+**Planned** ([Accession a case with its specimen parts](roadmap.md#accession-a-case-with-its-specimen-parts)
+and the items after it). The format is an [open decision](roadmap.md#open-decisions) with this
+default.
+
+| Identifier | Form | Rule |
+| --- | --- | --- |
+| Case number | `S26-000123`: the case type's prefix (one to three capital letters, such as `S` for surgical pathology), a two-digit year, a hyphen and a six-digit sequence that starts again each year for each prefix | Given when the case is opened; never reused, a cancelled case keeps it |
+| Part | `S26-000123-A`: letters in order, `Z` followed by `AA` | Never reused within the case |
+| Block | `S26-000123-A1`: the part and a number in order | Never renumbered |
+| Slide | `S26-000123-A1-2` from a block, `S26-000123-A-1` from a part | Never renumbered |
+| Report version | `S26-000123-R1`, `S26-000123-R2` | One sequence per case across originals, addenda and amendments |
+| Patient number | `PT-000123` | The laboratory's own; the patient's other identifiers sit beside it |
+
+**Planned** ([Labels for containers, cassettes and slides](roadmap.md#labels-for-containers-cassettes-and-slides)).
+Labels are PDFs at the laboratory's stock sizes, printed through the computer's print dialog. Each
+carries the identifier as text, and as a two-dimensional code or a Code 128 barcode holding exactly
+that identifier and nothing else. Slide labels add the stain. Whether a label carries the patient's
+name is the laboratory's choice per label kind, off until it is turned on; printing a label that
+names a patient needs Can view patient information and is an access record. A scanner that types
+into a field, or a phone's camera, opens the item. A scan at a station that does not match the item
+expected there is refused.
+
+## Patient information
+
+The product holds the protected health information of human patients. Everything in the
+repository, the demonstration, tests and screenshots is synthetic: invented laboratories,
+practices, clinicians, patients and diagnoses.
+
+**Built.** The capability Can view patient information, granted to named people only; a rule that
+can require a second factor of its holders; an optional confirmation before the first reveal in a
+session; access records of sensitive reads that the database refuses to change or delete; answers
+to signed-in sessions never stored by browsers; and the rule that keeps fields marked as patient
+information out of kept typing, email notices, logs and audit payloads
+([safeguards](safeguards.md)).
+
+**Planned** ([Patients and their identifiers](roadmap.md#patients-and-their-identifiers) and every
+item that shows a patient):
+
+- A patient's names, date of birth, identifiers, address and phone are marked fields. Staff without
+  the capability see the patient number, sex and age, and the case's clinical details; with it,
+  they reveal the identifying details, each reveal an access record.
+- Identifiers are found only by their exact value by holders of the capability.
+- Notices, logs and audit payloads never carry a patient's details: a change history says that a
+  marked field changed, never what it held; a notice names a case number only.
+- Clinical history, gross descriptions and diagnoses are narrative and are audited as written;
+  their help says not to repeat a patient's name or identifiers there.
+- Emergency access opens one case's patient information for a limited time with a reason, and each
+  use waits for another person's review
+  ([Emergency access to a case's patient information](roadmap.md#emergency-access-to-a-cases-patient-information)).
+- Holders of Can review access records examine access records and record reviews
+  ([Access review](roadmap.md#access-review)).
 - Reports and patient details never travel by email.
-- Blood bank and transfusion are outside the current scope, and whole-slide images are a later
-  integration.
 
-These positions are provisional until the full scope is written.
+## Regulatory points that constrain design
 
-## What exists today
+These texts explain design decisions. They say nothing about what a particular laboratory must do,
+and the product does not make a laboratory meet them. Each laboratory identifies the rules,
+accreditation and contracts that apply to it. Read on the date given; the
+[roadmap's sources](roadmap.md#sources) list addresses and editions.
 
-The frame: client organizations with sites, contacts and a portal, the laboratory profile, staff
-roles with explicit capabilities, sign-in and session safeguards, the safeguards for patient
-information, scheduled jobs, attachments, per-page help and a synthetic demonstration. See the
-[workflows](workflows.md) for the journeys that work today and the
-[safeguards reference](safeguards.md). The [roadmap](roadmap.md) is a stub too.
+| Point | Design consequence | Source (jurisdiction), read |
+| --- | --- | --- |
+| The requisition solicits the requester, the patient's name or unique identifier, sex and age or date of birth, the tests, the specimen source, the collection date and, where appropriate, time; for Pap smears the last menstrual period and previous abnormal reports, treatment or biopsy; oral requests need written authorization solicited within 30 days | Requisition fields on the case; gynecologic history on gynecologic cytology cases; oral requests flagged until authorized | 42 CFR §493.1241 (United States), 2026-12-08 |
+| The date and time a specimen is received is documented | Received at, by and how on each case | 42 CFR §493.1242(b) (United States), 2026-12-08 |
+| The record system holds positive identification of the specimen, receipt time, the condition and disposition of unacceptable specimens, and who performed each step and when | Unique identifiers for case, part, block and slide; a person and a time on every step; deficiencies with their disposition | 42 CFR §493.1283(a) (United States), 2026-12-08 |
+| Immunohistochemical and fluorescent stains checked for positive and negative reactivity each time of use; a control slide of known reactivity with each special-stain slide or group, its reaction documented | Control slides recorded per run; failed controls stop the run's slides | 42 CFR §493.1273(a) and (f) (United States), 2026-12-08 |
+| Tissue remnants preserved until a diagnosis is made; tissue pathology reports signed by a qualified individual; an electronic signature authorized by the individual who examined the case and made the diagnosis; a recognized system of disease nomenclature | Residual tissue kept at least until sign-out; Can sign out cases granted by the laboratory; each signer signs with their own password; diagnosis wording and code lists are the laboratory's | 42 CFR §493.1273(b), (d) and (e) (United States), 2026-12-08 |
+| Rescreen of at least 10 percent of negative gynecologic cases, randomly selected, before reporting; comparison with histology; review of the previous 5 years of negative specimens for a current HSIL, adenocarcinoma or other malignant neoplasm; annual statistics; a workload limit per screener with an absolute maximum of 100 slides in 24 hours, and records of slides and hours per person | Rescreen selection that holds release; correlation and look-back lists; annual counts; workload records checked against each screener's limit | 42 CFR §493.1274(c) and (d) (United States), 2026-12-08 |
+| The report shows patient identification, the name and address of the laboratory location, the report date, the test, the specimen source, the result, and the condition and disposition of unacceptable specimens; results released only to authorized persons; immediate alert for imminently life-threatening findings; referred results not revised; corrected reports issued promptly with the original kept | Report content; portal scoped to the ordering client; call log; referral reports kept unchanged; amendments as new versions | 42 CFR §493.1291(c), (f), (g), (i) and (k) (United States), 2026-12-08 |
+| Pathology reports kept at least 10 years, histopathology slides 10 years, cytology slides 5 years, blocks 2 years, remnants until diagnosis | Retention as the laboratory's settings by item type; no automatic deletion | 42 CFR §493.1105(a) (United States), 2026-12-08 |
+| Tissue pathology reports, tissue blocks and histopathology slides kept 20 years; cytology slides 7 years with an abnormality and 3 without | Retention periods are per laboratory, because states set longer ones | 10 NYCRR §58-1.11 (New York State), Cornell LII copy, 2026-12-08 |
+| Tissue blocks and slides kept for 30 years where they form part of the primary record (a recommendation, not law) | Retention periods are per laboratory, because recommendations abroad are longer | RCPath and IBMS G031, version 6, October 2025 (United Kingdom), 2026-12-08 |
+| Unique user identification and an emergency access procedure (Required); automatic logoff; audit controls; integrity; person or entity authentication; transmission security | One account per person, emergency access with a reason, session limits, access records and change history, frozen report versions, a second factor for holders of the patient capability, HTTPS | 45 CFR §164.312 (United States), 2026-12-08 |
+| A provider's policy that delays the release of laboratory results so the ordering clinician can review them first is likely an interference with access to electronic health information | Reports are released at sign-out; nothing holds them back by default | ONC information blocking FAQ, updated 2025-09-12 (United States), 2026-12-08 |
+| Software for transferring, storing, converting formats or displaying laboratory data and results and a professional's findings is excluded from the device definition unless it is intended to interpret or analyze them | No interpretation, no suggested diagnosis, no automatic release of a diagnosis | 21 U.S.C. §360j(o)(1)(D) (United States), Cornell LII copy, 2026-12-08 |
+| Use of the cancer protocols in pathology information systems or as discrete data fields needs a written licence from their publisher | The product ships no protocol content; laboratories build their own structured templates | College of American Pathologists, cancer protocol templates page, terms read 2026-12-08 |
+
+## What differs outside the United States
+
+| Topic | What the product does |
+| --- | --- |
+| Patient and clinician identifiers | Stored as a scheme and a value from the laboratory's list (medical record number, national health number, provincial health number, national identity number); none is required |
+| Retention periods | Settings by item type; the laboratory enters the periods that apply to it, which range from 2 years to 30 or more |
+| Audit trails | One append-only change history serves rules that name an audit trail explicitly outside the United States |
+| Where data is stored | Self-hosted: the laboratory chooses where its installation and backups live |
+| Terms | Case types, priorities, procedures, fixatives, deficiency reasons and interpretation categories are the laboratory's lists, so "histopathology" and "surgical pathology" are both available |
+| Structured reporting | Laboratories build templates after their own national datasets; no dataset content ships |
+| Dates, times and names | Stored as dates and instants; shown in the laboratory's format; names as family and given parts with other names as text. Planned: languages and regional formats ([Languages and regional formats](roadmap.md#languages-and-regional-formats)) |
+| Payers | Coverage details are optional, entered as written, and never required |
+
+## Assumptions
+
+Where research found no source, the product chooses the option that is cheapest to change later.
+
+| Assumption | Default | What would change it |
+| --- | --- | --- |
+| Case numbers by case type, year and sequence suit most laboratories | `S26-000123` with a prefix per case type | A laboratory with an existing format to keep |
+| The pathologist who signs is the one assigned | Sign-out only by the assigned pathologist, who can take the case first | Laboratories asking for group sign-out |
+| One report per case | All parts report together; addenda and amendments follow | Laboratories that issue a report per part |
+| No preliminary reports in the first version | Reports are issued at sign-out | Laboratories asking to issue findings before sign-out |
+| Patient names off labels until turned on | Labels carry identifiers and the stain | A laboratory that prints names on slides |
+| Bench scanning uses scanners that type into a field | No drivers or printer languages | Laboratories with printers that accept no PDF |
+| Small laboratories exchange reports as PDFs first | PDF in the portal; HL7 later with a partner | A partner ready to test HL7 |
+| A cytotechnologist may release some negative gynecologic categories | The laboratory lists the categories a cytotechnologist may release; none until it does | Laboratories that route every case to a pathologist |
+
+## First version
+
+The first version is complete when the roadmap item "Charge lines and their export" ships. Each
+requirement below is built by exactly one roadmap item.
+
+| # | Requirement | Roadmap item |
+| --- | --- | --- |
+| 1 | Ordering clinicians with identifiers as scheme and value, at one or more client organizations | [Ordering clinicians and their identifiers](roadmap.md#ordering-clinicians-and-their-identifiers) |
+| 2 | Patients with identifiers as scheme and value, identifying details revealed only with the capability | [Patients and their identifiers](roadmap.md#patients-and-their-identifiers) |
+| 3 | Case types with number prefixes, procedures and fixatives as the laboratory's lists | [Case types, procedures and fixatives](roadmap.md#case-types-procedures-and-fixatives) |
+| 4 | A revisioned catalog of stains and procedures | [Stain and procedure catalog](roadmap.md#stain-and-procedure-catalog) |
+| 5 | A case with patient, client, clinician, requisition details and parts, numbered at once | [Accession a case with its specimen parts](roadmap.md#accession-a-case-with-its-specimen-parts) |
+| 6 | Gross descriptions and blocks per part | [Gross description and blocks submitted](roadmap.md#gross-description-and-blocks-submitted) |
+| 7 | Slides cut from blocks and the stains ordered on them | [Cut slides and order stains on them](roadmap.md#cut-slides-and-order-stains-on-them) |
+| 8 | Stained and checked slides, and the case marked ready | [Record stained slides and mark the case ready](roadmap.md#record-stained-slides-and-mark-the-case-ready) |
+| 9 | Case assignment and the pathologist's worklist | [Pathologist assignment and worklist](roadmap.md#pathologist-assignment-and-worklist) |
+| 10 | Diagnosis by part with microscopic description and comment | [Diagnosis by part](roadmap.md#diagnosis-by-part) |
+| 11 | Sign-out by a designated pathologist, a frozen report version with a PDF and checksum | [Sign out a case and issue the report](roadmap.md#sign-out-a-case-and-issue-the-report) |
+| 12 | Signed reports in the client portal, scoped to the ordering organization | [Reports in the client portal](roadmap.md#reports-in-the-client-portal) |
+| 13 | Report-ready notices naming a case number only | [Report-ready notices](roadmap.md#report-ready-notices) |
+| 14 | Emergency access with a reason and a review | [Emergency access to a case's patient information](roadmap.md#emergency-access-to-a-cases-patient-information) |
+| 15 | Deficiencies, holds, client contacts and oral requests awaiting authorization | [Requisition deficiencies and acceptance](roadmap.md#requisition-deficiencies-and-acceptance) |
+| 16 | Corrections, moving a case to another patient and cancellation | [Correct, move or cancel a case](roadmap.md#correct-move-or-cancel-a-case) |
+| 17 | Duplicate patients found and merged | [Duplicate patients and merging](roadmap.md#duplicate-patients-and-merging) |
+| 18 | Access review with signed reviews | [Access review](roadmap.md#access-review) |
+| 19 | Labels for containers, cassettes and slides | [Labels for containers, cassettes and slides](roadmap.md#labels-for-containers-cassettes-and-slides) |
+| 20 | Scanning at each station with mismatches refused | [Scanning at the stations](roadmap.md#scanning-at-the-stations) |
+| 21 | Locations and custody of parts, blocks and slides | [Locations and custody of parts, blocks and slides](roadmap.md#locations-and-custody-of-parts-blocks-and-slides) |
+| 22 | Processing runs | [Processing runs](roadmap.md#processing-runs) |
+| 23 | Stain runs with control slides | [Stain runs with control slides](roadmap.md#stain-runs-with-control-slides) |
+| 24 | Copy-to clinicians, report destinations and delivery records | [Copy-to clinicians and report delivery records](roadmap.md#copy-to-clinicians-and-report-delivery-records) |
+| 25 | Addenda | [Addenda](roadmap.md#addenda) |
+| 26 | Amendments with reason and notification record | [Amended reports](roadmap.md#amended-reports) |
+| 27 | A call log for significant findings | [Significant findings and the call log](roadmap.md#significant-findings-and-the-call-log) |
+| 28 | The patient's previous cases at review | [Previous cases of the patient](roadmap.md#previous-cases-of-the-patient) |
+| 29 | Text snippets for gross descriptions and diagnoses | [Text snippets for gross and diagnosis](roadmap.md#text-snippets-for-gross-and-diagnosis) |
+| 30 | Levels, recuts, deeper sections and special stains ordered from the microscope | [Further work ordered from the microscope](roadmap.md#further-work-ordered-from-the-microscope) |
+| 31 | Immunohistochemistry and in situ hybridization with results by marker | [Immunohistochemistry and in situ hybridization](roadmap.md#immunohistochemistry-and-in-situ-hybridization) |
+| 32 | Tests sent to another laboratory and their reports kept unchanged | [Send-out tests to another laboratory](roadmap.md#send-out-tests-to-another-laboratory) |
+| 33 | Non-gynecologic cytology cases and preparations | [Non-gynecologic cytology cases and preparations](roadmap.md#non-gynecologic-cytology-cases-and-preparations) |
+| 34 | Gynecologic cytology cases with their history | [Gynecologic cytology cases with their history](roadmap.md#gynecologic-cytology-cases-with-their-history) |
+| 35 | Gynecologic screening, interpretation and release | [Gynecologic screening and release](roadmap.md#gynecologic-screening-and-release) |
+| 36 | Workload limits and records per screener | [Screening workload limits and records](roadmap.md#screening-workload-limits-and-records) |
+| 37 | Random rescreen of negative gynecologic cases before release | [Rescreening of negative gynecologic cases](roadmap.md#rescreening-of-negative-gynecologic-cases) |
+| 38 | Cytology-histology correlation and the five-year look-back | [Correlation with histology and the five-year look-back](roadmap.md#correlation-with-histology-and-the-five-year-look-back) |
+| 39 | Annual cytology statistics | [Annual cytology statistics](roadmap.md#annual-cytology-statistics) |
+| 40 | Consultation cases on outside material | [Consultation cases on outside material](roadmap.md#consultation-cases-on-outside-material) |
+| 41 | Intraoperative consultations with the call record and correlation | [Intraoperative consultations](roadmap.md#intraoperative-consultations) |
+| 42 | Structured report templates the laboratory builds | [Structured report templates](roadmap.md#structured-report-templates) |
+| 43 | Structured findings on cases and in reports, with required items checked | [Structured findings on cases and reports](roadmap.md#structured-findings-on-cases-and-reports) |
+| 44 | Template files exported and imported | [Template files: export and import](roadmap.md#template-files-export-and-import) |
+| 45 | Code systems the laboratory loads and coded diagnoses and sites | [Code systems the laboratory loads](roadmap.md#code-systems-the-laboratory-loads) |
+| 46 | Retention rules by item type and retain-until dates | [Retention rules and retain-until dates](roadmap.md#retention-rules-and-retain-until-dates) |
+| 47 | Storage locations and filing of blocks and slides | [Storage locations and filing](roadmap.md#storage-locations-and-filing) |
+| 48 | Loans and retrievals | [Loans and retrievals](roadmap.md#loans-and-retrievals) |
+| 49 | Authorized disposal | [Disposal with authorization](roadmap.md#disposal-with-authorization) |
+| 50 | Turnaround targets and overdue cases | [Turnaround targets and overdue cases](roadmap.md#turnaround-targets-and-overdue-cases) |
+| 51 | Bill-to and coverage details as entered | [Bill-to and coverage details on a case](roadmap.md#bill-to-and-coverage-details-on-a-case) |
+| 52 | Charge lines captured from the work, and their export | [Charge lines and their export](roadmap.md#charge-lines-and-their-export) |
+
+Already in place for the first version: accounts with roles, capabilities and second factors,
+client organizations, sites, contacts and portal access, the patient-information safeguards of the
+frame, audit and access records, page help, release notes in What's new and the changelog,
+scheduled jobs, attachments and the demonstration.

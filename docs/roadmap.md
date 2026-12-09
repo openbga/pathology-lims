@@ -1,31 +1,1128 @@
 # OpenBGA Pathology LIMS roadmap
 
-**This page is a stub.** The full roadmap is in progress and will replace it. The domain features
-are being scoped, and no item below has a date or an order yet.
+This roadmap is the one list of planned work. It lists what is built, what comes Next and Later in
+the order the project intends to take it, and what is only being explored. It carries no dates, and
+the order can change as laboratories use the software. Reviewed 2026-12-08.
+
+[Product scope](product.md) describes what the application does and plans to do, and
+[workflows](workflows.md) how staff and clients use it. This page holds only what is planned.
+
+## What the planned work claims
+
+OpenBGA Pathology LIMS records what people did and refuses steps taken out of order. It does not
+make a laboratory accredited, compliant, certified or validated, it is not presented as a medical
+device, and no planned item should be read, built or described that way. It stores and shows what
+people record: it does not interpret slides, images or results, suggest a diagnosis, or release a
+diagnosis no pathologist signed. Say what the software records or checks. Where an item cites a
+standard or a rule, it says which clause the record supports, never that the laboratory meets it.
+
+Retention periods, turnaround targets, workload limits, interpretation categories, reportable
+lists, charge codes and prices are the laboratory's settings. The product ships none of them as a
+default, and the demonstration's values are marked as demonstration values. Code sets and report
+templates that need a licence (procedure codes, clinical terminologies, staging manuals, cancer
+reporting protocols) are not shipped: the laboratory enters or loads its own under its own licence.
+A proposal, or a rule that is not yet in force, is named as such.
+
+## Patient information in every item
+
+The product holds the protected health information of human patients. Everything in the
+repository, the demonstration, tests and screenshots is synthetic. Every item that shows or stores
+patient information follows these rules, and its **Patient information** line says what applies:
+
+1. A patient's names, date of birth, identifiers, address and phone are fields marked with
+   `core.patient_information.mark`. Staff see them only with **Can view patient information**
+   (`view_patient_information`), one reveal at a time, through `core.reveal_confirmation.may_reveal`,
+   and each reveal is an access record (`core.access.note`). Without the capability a page shows the
+   case number, the patient number, sex and age.
+2. A client portal account sees the patient of its own organization's cases; each case page and
+   report it opens is an access record in the client capacity.
+3. Marked values never appear in audit payloads, logs, kept typing or email notices. A notice names
+   a case number only. A clinician's name and contact details are kept out of audit payloads, logs
+   and notices in the same way.
+4. Narrative fields (clinical history, gross description, diagnosis, comments, reasons) are audited
+   as written; their help says not to repeat a patient's name or identifiers there.
+5. Lists and search results that would show a patient's name show it only to holders of the
+   capability; search by an identifier matches its exact value only.
+6. Demonstration patients are invented and marked as demonstration records wherever they appear.
+
+## How work is taken from this list
+
+Each item is one journey a person can complete. It says what it delivers, what it depends on, what
+it deliberately leaves out, and which code in a sibling OpenBGA project it can port from. Where a
+rule, a standard or a published recommendation is the reason for an item, a Basis line names it with
+its jurisdiction, and [Sources](#sources) gives the texts and the dates they were read. Read the
+cited text again before building, because rules change. An item marked "read the cited text again
+before building" rests on a text the project read only second-hand or in part.
+
+An item is ready when everything under "Depends on" is built and it carries no "Skip until" line.
+Take the first ready item in Next, then in Later, and never an Exploring item. A "Skip until" line
+means the whole item waits for something only the maintainers or a real laboratory can supply: a
+policy decision, real-world input, a licence, new spending or new access. Skip it and go on to the
+next ready one. Where an [open decision](#open-decisions) has a default, build to the default.
+
+An item is done when what it delivers works on the public demonstration with synthetic data, at
+desktop and phone widths and in both themes, with the server checking who may do each step, an
+audit event for each change, tests, a browser journey, page help, a changelog entry and
+demonstration records that show it. Bench and sign-out pages are desktop work, and they still hold
+on a phone: no sideways scroll, 44 px targets, the main action in the thumb bar. Things under
+"Leaves out" are not part of it. Where a port is named, read the sibling's code from its Git ref,
+take the mechanism and rewrite the domain: do not copy another product's vocabulary or rules. When
+an item ships, move it to Built in the same change, and update [product scope](product.md) and
+[workflows](workflows.md) where they mark it planned.
 
 ## Built
 
-The frame ([workflows](workflows.md), [architecture](architecture.md)):
+| Area | What is in place |
+| --- | --- |
+| Application shell | Sidebar navigation, a dashboard with work queues by role, lists with filters, saved layouts and page sizes, dialogs and forms that work on a phone with a thumb bar and 44 px targets, and light and dark themes |
+| Laboratory profile | The laboratory's name, address, contacts, logo, certificates, director, security and privacy contacts and a retention statement, kept by an administrator |
+| Accounts and sign-in | Staff and client portal accounts, closed sign-up, authenticator sign-in with recovery codes and a rule that can require it, password rules, limits on failed sign-ins, session limits with a warning, a list of each person's sessions, sign-in history, compromised-password marking, deactivation with a record of what the account held |
+| Roles and capabilities | Staff roles Administrator, Laboratory supervisor, Accessioning and client services, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist and Billing, checked on the server; capabilities as explicit grants to a person or a group, with an optional last day; one capability defined, Can view patient information |
+| Patient-information safeguards | The capability Can view patient information, which no role implies; a second-factor rule that can cover its holders; an optional confirmation before the first reveal in a session; patient facts on Security settings; access records the database refuses to change or delete; answers to signed-in sessions never stored by browsers; fields marked as patient information kept out of kept typing, email, logs and audit payloads ([safeguards](safeguards.md)) |
+| Client organizations | Organizations of a pathology laboratory's kinds (physician and specialty practices, clinics, surgery centers, hospitals and health systems, referring laboratories, research institutions, public health agencies, internal departments) with a specialty, parents, account numbers, sites, contacts with responsibilities, and a timeline |
+| Client portal | Portal accounts that belong to one organization, with access to the whole organization or to listed sites and an optional last day |
+| Audit and access records | An attributed, append-only change history with request identifiers; access records of what a person opened; sign-offs that keep exactly what was signed with a checksum |
+| Platform | Page help on every page, announcements, What's new and the changelog, attachments inspected and given a checksum, scheduled jobs run by one command with an email outbox that retries, and a synthetic demonstration with a reset |
+| Release checks | Linting, formatting, unit and browser tests, migration and deployment checks, page-help coverage, static analysis, a dependency audit and a secrets scan on every pull request |
 
-- the application shell, sign-in, accounts with eight staff roles, explicit capabilities, a
-  second-factor rule, session limits, sign-in history and the account administration console;
-- client organizations with a specialty, parents, sites, contacts and a change timeline, and a
-  client portal whose accounts see the whole organization or listed sites, until an optional
-  last day;
-- the laboratory profile, announcements, record retention, What's new, per-page help, scheduled
-  jobs with an email outbox, and attachments;
-- the patient-information safeguards that can be exercised without a patient record
-  ([safeguards](safeguards.md));
-- a resettable public demonstration with synthetic data.
+## Why this order
 
-## Planned
+Next builds one complete journey before anything is widened: a client organization and its
+ordering clinician, a patient, a case accessioned with its specimen parts, the gross description
+and the blocks submitted, slides and the stains ordered on them, the case handed to its
+pathologist, the diagnosis, sign-out, a versioned report, the client reading it in the portal and
+a notice that it is there. Each item adds one step of that journey, so the demonstration shows a
+working surgical pathology laboratory after the last of them.
 
-Anatomic pathology first: cases for surgical pathology, histology and cytology, with specimen
-parts, blocks, slides and stains, each with an identifier and a known location, pathologist
-sign-out, and versioned reports with addenda and amendments that clients read in the portal.
-With the first patient record come the safeguards that cannot be tested without one: the reveal
-views, emergency access, person-level keys and masking, and access review.
+Later widens the journey in the order the research found laboratories need it. First the
+safeguards and corrections that real patient records need (emergency access, deficiencies,
+corrections, merging, access review), then labels and barcode tracking at each station with runs
+and controls, then what follows a report (copy-to recipients, addenda, amendments, the call log),
+then further work ordered from the microscope, cytology with its screening, workload and rescreen
+records, consultation and intraoperative cases, structured reporting with templates the laboratory
+builds, storage and retention of blocks and slides, and charge capture. The item "Charge lines and
+their export" completes the first version. Exchange with other systems follows (identifiers from
+other systems and slide image links, remote review records, a machine-readable report, an outbox,
+registry lists and messages that wait for a partner), then what other markets need, and last the
+clinical pathology sections.
 
-Later: clinical pathology sections, and integrations such as whole-slide images.
+## Next
 
-The full scope is in [product](product.md), also a stub.
+### Ordering clinicians and their identifiers
+
+- **Delivers:** clinicians kept by accessioning and client services or a supervisor: family and
+  given names, credentials, identifiers stored exactly as written with a scheme from the
+  laboratory's list (a national provider number, a professional registration number, the client's
+  own number), phone, fax, email and the preferred contact for urgent findings; the client
+  organizations and sites each works at; search by name or exact identifier; a duplicate
+  identifier within a scheme asks for confirmation; a client's page lists its clinicians;
+  deactivated, never deleted. Every staff role reads them.
+- **Depends on:** Client organizations (built).
+- **Port from:** OpenBGA Veterinary LIMS `animals/models.py` (`IdentifierScheme`,
+  `AnimalIdentifier` with a normalized `value_key`) for identifiers as scheme and value; the built
+  `clients/services.py` for revisions, reasons and timeline events.
+- **Patient information:** none. A clinician's name and contact details stay out of audit payloads,
+  logs and notices (rule 3): the history records that they were given or changed.
+- **Leaves out:** copy-to clinicians on a case (Copy-to clinicians and report delivery records);
+  clinician portal accounts, which are client portal accounts; checking an identifier against a
+  national registry; a shipped scheme list beyond a starter the laboratory edits.
+
+### Patients and their identifiers
+
+- **Delivers:** patients recorded by accessioning and client services or a supervisor, numbered
+  `PT-000123` from a counter that never reuses a number, with family name, given names, other names,
+  date of birth, sex from the laboratory's list (with unknown), optional address and phone, and any
+  number of identifiers, each a scheme from the laboratory's list, an optional issuer and the value
+  exactly as written. No scheme is required. Search by patient number, by exact identifier or, for
+  holders of Can view patient information, by name and date of birth; an exact identifier already
+  held by another active patient asks for confirmation. The patient's page reveals identifying
+  details one at a time to holders of the capability, each an access record, with the confirmation
+  before the first reveal in a session when the laboratory turns it on; identifiers are masked
+  (`····4821`) until revealed. Corrections need a reason; deactivated, never deleted. The
+  demonstration grants the capability to every staff account except `demo_billing`, so both views
+  can be seen.
+- **Basis:** 42 CFR §493.1241(c)(2) and (3) (the requisition solicits the patient's name or unique
+  identifier, and sex and age or date of birth; United States); 45 CFR §164.312(a)(1), (b) and (d)
+  (access control, audit controls, person or entity authentication; United States).
+- **Depends on:** Patient-information safeguards (built).
+- **Port from:** OpenBGA Lab Ops `links/masking.py`, `links/access.py` and `links/services.py`
+  (masked keys, audited reveal, exact-key search) and the reveal views the frame's
+  [safeguards](safeguards.md) table names; OpenBGA Veterinary LIMS `animals/models.py` and
+  `animals/services.py` for numbered subjects with identifiers.
+- **Patient information:** marks the patient's names, date of birth, identifiers, address and phone
+  (rule 1); the first item to write `core.access.note` for patient reads and to call
+  `may_reveal`; the Security settings count of marked fields becomes non-zero; rules 3 to 6 apply.
+- **Leaves out:** merging duplicates (Duplicate patients and merging); emergency access; deceased
+  dates; guarantors and coverage (Bill-to and coverage details on a case); identifiers from other
+  systems with links (Identifiers and links from other systems).
+
+### Case types, procedures and fixatives
+
+- **Delivers:** lists a supervisor keeps under Reference data, each with a code that never changes
+  once saved and retired instead of deleted: case types (name, kind: surgical, gynecologic
+  cytology, non-gynecologic cytology or consultation, and the prefix of their case numbers, one to
+  three capital letters that never change once a case uses them); procedures (punch biopsy,
+  excision, resection, core biopsy, fine-needle aspiration and the laboratory's own); fixatives;
+  priorities in order (routine, rush, STAT and the laboratory's own, one marked as the default);
+  and the patient sex values. `setup_lab` loads a small starter of each by name, never changes one
+  that exists, and the laboratory edits them. Every staff role reads them.
+- **Depends on:** nothing unbuilt.
+- **Port from:** OpenBGA Veterinary LIMS `catalog/models.py` (`Section`, `SpecimenType`) and
+  `catalog/services.py` for stable codes, retirement and audited changes.
+- **Patient information:** none.
+- **Leaves out:** deficiency reasons (Requisition deficiencies and acceptance); anatomic site lists
+  and codes (Code systems the laboratory loads); turnaround targets per case type.
+
+### Stain and procedure catalog
+
+- **Delivers:** the stains and procedures the laboratory performs, kept by a supervisor: code,
+  name, kind (routine, special stain, immunohistochemistry, in situ hybridization, other
+  procedure), whether each run needs a control slide, and a note for staff; one stain marked as the
+  default for new blocks (normally the routine stain). Every saved change is kept as a numbered
+  revision that never changes, so slides and orders keep what they were made against; retired, not
+  deleted; filtered by kind and searched by code or name.
+- **Depends on:** nothing unbuilt.
+- **Port from:** OpenBGA Veterinary LIMS `catalog/models.py` (`Test`, `TestRevision`) and
+  `catalog/revisions.py` (a frozen JSON revision on each change).
+- **Patient information:** none.
+- **Leaves out:** antibody clones, lots and dilutions (Immunohistochemistry and in situ
+  hybridization); panels of several stains; charge codes (Charge lines and their export); codes
+  from external terminologies.
+
+### Accession a case with its specimen parts
+
+- **Delivers:** the case, opened by accessioning and client services or a supervisor when the
+  specimens arrive. It takes its number at once from its case type (`S26-000123`; [open
+  decision](#open-decisions) 1) and records: the patient, chosen or created on the same page; the
+  client organization and site; the ordering clinician, one of that organization's clinicians; the
+  submitter's reference; the priority; the collected date and, where given, time; the date and time
+  received, by whom and how (courier, mail, hand delivery, internal transport); the clinical history
+  and clinical diagnosis as written; diagnosis codes as written on the requisition; and the
+  requisition scan as an attachment. The case keeps the patient's sex and age at collection. Parts
+  are added on the same page, each lettered in order (`A`, `B`, `C`) with the container label as
+  received, the site as written, laterality where given (left, right, both, midline, not
+  applicable), the procedure, the fixative, the number of pieces or containers, and, where given,
+  the times removed from the patient and placed in fixative. A case list with filters (status, case
+  type, client, received dates, priority) and search by case number or submitter's reference; a case
+  page that shows everything in one place; and the case status worked out from its parts. A number
+  is never reused.
+- **Basis:** 42 CFR §493.1241(c) (requisition content), §493.1242(b) (date and time of receipt) and
+  §493.1283(a) (positive identification and receipt time in the record system) (United States).
+- **Depends on:** Patients and their identifiers; Ordering clinicians and their identifiers; Case
+  types, procedures and fixatives.
+- **Port from:** OpenBGA Environmental LIMS `receipt/models.py` and `receipt/services.py` (an order
+  received with its samples, numbered at receipt).
+- **Patient information:** the case page and list follow rules 1 and 5; the patient picker searches
+  by patient number or exact identifier for staff without the capability; age and sex are copied to
+  the case unmarked; the requisition scan is an attachment read only by those who may read the case,
+  and its download is an access record; rule 4 for the clinical history.
+- **Leaves out:** deficiencies and holds (Requisition deficiencies and acceptance); copy-to
+  clinicians; labels; gynecologic history (Gynecologic cytology cases with their history);
+  corrections after accessioning and cancellation (Correct, move or cancel a case); coverage
+  details; requests from a portal or a health record system.
+
+### Gross description and blocks submitted
+
+- **Delivers:** a grossing page per case for pathologists, pathologists' assistants and
+  supervisors: for each part, the gross description as typed, whether it was submitted entirely or
+  in representative sections, whether tissue is kept, inking and decalcification notes, and the
+  blocks submitted, each numbered in order within its part (`A1`, `A2`) with a short note of what it
+  holds and who created it when. Blocks can be added after grossing and are never renumbered; a
+  block with no slide yet can be withdrawn with a reason. Who grossed each part and when is recorded.
+  A grossing queue lists cases with parts not yet grossed, by priority and received time.
+- **Depends on:** Accession a case with its specimen parts.
+- **Patient information:** the grossing page shows the case number, patient number, sex and age,
+  the clinical history and the parts; the patient's name only by reveal (rule 1). Rule 4 for the
+  gross description.
+- **Leaves out:** labels and scanning (Labels for containers, cassettes and slides); gross
+  photographs beyond attachments; dictation; gross templates (Text snippets for gross and
+  diagnosis); processing runs.
+
+### Cut slides and order stains on them
+
+- **Delivers:** a microtomy queue of blocks without slides, and on a block the slides cut from it,
+  numbered in order (`A1-1`, `A1-2`) with their kind (initial, level, deeper, recut, unstained) and
+  the stain from the catalog, the default stain filled in; slides made from a part directly (`A-1`)
+  for touch and smear preparations; who cut each slide and when. Histotechnologists and supervisors
+  record them, one block or a whole case at a time. A slide records the catalog revision of its
+  stain.
+- **Basis:** 42 CFR §493.1283(a)(4) (the identity of the personnel who performed each step;
+  United States).
+- **Depends on:** Gross description and blocks submitted; Stain and procedure catalog.
+- **Patient information:** the queue shows case and block identifiers, priority and age of the
+  case; no patient name (rule 1).
+- **Leaves out:** slide labels and scanning; stain runs and controls (Stain runs with control
+  slides); work ordered from the microscope (Further work ordered from the microscope).
+
+### Record stained slides and mark the case ready
+
+- **Delivers:** a staining and checking page where histotechnologists record that slides were
+  stained (who and when) and checked against their block (who and when), or reject a slide with a
+  reason so it is cut again. Each case shows the slides expected and those checked; when every
+  slide is checked the case becomes ready for review and leaves the histology queues. A case can be
+  sent back from ready with a reason.
+- **Depends on:** Cut slides and order stains on them.
+- **Patient information:** as in the previous item.
+- **Leaves out:** case assembly by scanning (Scanning at the stations); runs and controls; where
+  the slides are (Locations and custody of parts, blocks and slides).
+
+### Pathologist assignment and worklist
+
+- **Delivers:** assignment of a case to a pathologist by a supervisor or a pathologists' assistant,
+  or by a pathologist taking it, each recorded with who and when; reassignment with a reason. Each
+  pathologist's worklist lists their cases ready for review, then those still in histology, by
+  priority and received time, with the case type, client, parts and days since receipt; an
+  unassigned list for supervisors. On a phone the worklist reads as stacked rows.
+- **Depends on:** Record stained slides and mark the case ready.
+- **Patient information:** worklist rows show the case number, patient number, sex and age; the
+  patient's name for holders of the capability (rule 5).
+- **Leaves out:** assignment rules by specialty or client; workload counts; second review
+  (Exploring).
+
+### Diagnosis by part
+
+- **Delivers:** the diagnosis page for the assigned pathologist: the clinical history, the parts
+  with their gross descriptions, blocks and slides on one side; on the other, a diagnosis for each
+  part, or one diagnosis covering several parts, an optional microscopic description and a
+  comment, saved as a draft that the pathologist can return to. A preview shows the report as it
+  will read. Drafts keep their history. Pathologists without Can sign out cases can prepare drafts
+  for a holder.
+- **Basis:** 42 CFR §493.1273(e) (acceptable terminology of a recognized system of disease
+  nomenclature; the wording is the laboratory's; United States).
+- **Depends on:** Pathologist assignment and worklist.
+- **Patient information:** the page reveals the patient's identity to holders of the capability
+  for identification at review (rule 1); rule 4 for diagnoses and comments.
+- **Leaves out:** coded diagnoses (Code systems the laboratory loads); structured findings
+  (Structured findings on cases and reports); snippets; previous cases (Previous cases of the
+  patient).
+
+### Sign out a case and issue the report
+
+- **Delivers:** the capability **Can sign out cases** (`sign_out_cases`), with its migration. A
+  holder with the Pathologist role signs out a case assigned to them by entering their password
+  again (a sign-off with the meaning Signed out). Sign-out is refused while a part has no diagnosis
+  or a slide is not checked, and to anyone else. Signing issues the first report version
+  (`S26-000123-R1`): a frozen copy of what it reports, a PDF made from that copy and its SHA-256
+  checksum, never changed. The PDF carries the laboratory's name and address where the work was
+  done, the case number and page numbers on every page, the patient's name and an identifier, sex and
+  age, the client and ordering clinician, collected and received dates, the clinical history, each
+  part with its source, gross description, microscopic description, diagnosis and comment, who signed
+  and when, and a clear end of report. The case becomes signed out. Staff read and download the
+  version from the case. The report is released at sign-out; nothing holds it back
+  ([open decision](#open-decisions) 7).
+- **Basis:** 42 CFR §493.1273(d) (tissue pathology reports signed; an electronic signature
+  authorized by the individual who examined and diagnosed) and §493.1291(c) (report content)
+  (United States); ONC information blocking FAQ, updated 2025-09-12 (delays for clinician review are
+  likely an interference; United States).
+- **Depends on:** Diagnosis by part.
+- **Port from:** OpenBGA QM LIMS `core/services.py` (`sign_transition`: signer and record locked,
+  revision compared, change, signature and audit in one transaction) and `reporting/models.py`
+  (immutable versions with a checksum); OpenBGA Environmental LIMS `reporting/models.py`
+  (`ReportFile` kept out of list queries) and `reporting/pdf.py` (a PDF from a frozen copy that
+  fetches nothing from outside); the built sign-offs (`core/signoffs.py`).
+- **Patient information:** the frozen copy and the PDF hold the patient's identity; the version's
+  download is an access record; the sign-off's signed facts name the case, not the patient; the
+  audit event carries the version number and checksum, never content (rule 3).
+- **Leaves out:** addenda and amendments; structured findings in the report; the condition of
+  rejected parts (Requisition deficiencies and acceptance); copy-to recipients; preliminary reports
+  (Exploring); signing by anyone but the assigned pathologist.
+
+### Reports in the client portal
+
+- **Delivers:** in the client portal, a list of the cases the portal account may see (its
+  organization's cases as the ordering client, narrowed to its sites when its access is narrowed),
+  with the case number, the patient's name, the submitter's reference, collected date and status
+  (received, in progress, signed out), searchable by case number, reference or patient name; each
+  case's signed report versions to read and download, the current one marked. Nothing unsigned is
+  shown. Another organization's case answers as not found. Phone first: the list reads as stacked
+  rows and the report opens in one tap.
+- **Basis:** 42 CFR §493.1291(f) (results released only to authorized persons; United States).
+- **Depends on:** Sign out a case and issue the report.
+- **Port from:** OpenBGA Environmental LIMS `reporting/portal_views.py` (every query starts from the
+  signed-in client); the built `clients/portal.py`.
+- **Patient information:** rule 2: each case page and download is an access record in the client
+  capacity; the portal never shows drafts, notes or staff names beyond the signer.
+- **Leaves out:** copy-to organizations; results shown as data on the page; ordering from the
+  portal; patient accounts ([open decision](#open-decisions) 8).
+
+### Report-ready notices
+
+- **Delivers:** when a version is signed, an email notice through the outbox to each portal account
+  of the ordering organization that may see the case and has not turned the notice off, and to
+  contacts with the Results and reports responsibility who have an email address. The notice names
+  the laboratory and the case number and links to the portal. The demonstration keeps email off and
+  shows the notices as not sent.
+- **Depends on:** Reports in the client portal.
+- **Port from:** the built outbox (`jobs/outbox.py`, `jobs/registry.py` `NOTICE_TOPICS`).
+- **Patient information:** rule 3: the notice carries no patient name, identifier, diagnosis or
+  clinician name; the outbox refuses data naming a marked field.
+- **Leaves out:** the report attached to the email ([open decision](#open-decisions) 3); text
+  messages; fax.
+
+## Later
+
+### Emergency access to a case's patient information
+
+- **Delivers:** the capability **Can use emergency access** (`use_emergency_access`). On a case
+  whose patient information is hidden from them, its holder starts emergency access with a reason
+  from a list and in their own words, confirms it is them, and for a limited time the laboratory
+  sets can reveal that case's patient information. Each use is recorded, sends a notice to the
+  people the laboratory names, and waits for another person's review on a list of uses.
+- **Basis:** 45 CFR §164.312(a)(2)(ii) (emergency access procedure, Required; the laboratory writes
+  the procedure, the application supplies the means; United States).
+- **Depends on:** Accession a case with its specimen parts.
+- **Port from:** OpenBGA Lab Ops `desk/emergency.py`, `desk/emergency_views.py`,
+  `audit_review/emergency.py` and `audit_review/emergency_views.py`, and its `use_emergency_access`
+  capability and migration.
+- **Patient information:** each reveal during a use is an access record marked as emergency access;
+  the reason in the person's own words is narrative and its help says not to name the patient; the
+  notice names the case number only.
+- **Leaves out:** emergency access to change records; access review across records (Access review).
+
+### Requisition deficiencies and acceptance
+
+- **Delivers:** deficiency reasons as a supervisor's list; a deficiency raised on a case or a part
+  (unlabelled or mislabelled container, container and requisition do not match, missing requisition
+  or clinical history, fixative problem, leaked container, and the laboratory's own) with a note; a
+  held case or part cannot be grossed or signed out until the deficiency is resolved: accepted with
+  a note, relabelled after the client confirmed, or rejected. Each contact with the client is
+  recorded (whom, by whom, when, how). An oral request is flagged until the written authorization is
+  attached, and a list shows oral requests older than the laboratory's limit. A rejected part takes
+  no blocks. The report states the condition and disposition of each part that did not meet the
+  laboratory's criteria. A deficiency queue on the dashboard.
+- **Basis:** 42 CFR §493.1241(b) (oral requests and written authorization within 30 days),
+  §493.1283(a)(3) and §493.1291(c)(7) (condition and disposition of unacceptable specimens)
+  (United States).
+- **Depends on:** Sign out a case and issue the report.
+- **Port from:** OpenBGA Environmental LIMS `receipt/services.py` (receipt inspection and decisions).
+- **Patient information:** deficiency notes are narrative (rule 4); a client contact record names
+  the contact, kept out of audit payloads (rule 3).
+- **Leaves out:** notices to clients about a deficiency; the client's confirmation through the
+  portal.
+
+### Correct, move or cancel a case
+
+- **Delivers:** corrections of accessioning details after the case is opened, each with a reason
+  and the earlier value kept; a case moved to another patient by a supervisor, with a reason, both
+  patients' histories showing the move; a part's site or procedure corrected before sign-out;
+  cancellation with a reason before sign-out, the number kept. After sign-out the same corrections
+  are made through an amendment.
+- **Depends on:** Accession a case with its specimen parts.
+- **Port from:** OpenBGA Environmental LIMS `receipt/corrections.py` (corrections as records with a
+  reason).
+- **Patient information:** the move records both patient numbers, never names (rule 3); the move
+  form shows both patients' identity to holders of the capability only.
+- **Leaves out:** splitting or merging cases; changes after sign-out (Amended reports).
+
+### Duplicate patients and merging
+
+- **Delivers:** a list of possible duplicate patients (the same exact identifier, or the same name
+  and date of birth) for holders of Can view patient information, and a merge by a supervisor that
+  keeps one patient number, moves the cases and identifiers to it with a reason, and leaves the
+  other as merged, pointing to the one kept. Merges are listed and shown on both patients.
+- **Depends on:** Correct, move or cancel a case.
+- **Patient information:** the duplicate list and the merge form reveal identity only to holders of
+  the capability, each an access record; the audit records patient numbers only.
+- **Leaves out:** undoing a merge, which is a further move of cases with a reason; a master patient
+  index shared with other systems.
+
+### Access review
+
+- **Delivers:** the capability **Can review access records** (`review_access_records`). Its holders
+  open a workspace of access records, emergency access uses and change events across records,
+  filtered by person, record, kind of read and dates; an access report per patient or per person;
+  and a signed review with findings as text.
+- **Basis:** 45 CFR §164.312(b) (audit controls: record and examine activity; United States).
+- **Depends on:** Emergency access to a case's patient information.
+- **Port from:** OpenBGA Lab Ops `audit_review/access_views.py`, `audit_review/access_report.py`,
+  `audit_review/access_reviews.py` and `audit_review/reviews.py`.
+- **Patient information:** the workspace shows patient numbers; the per-patient report reveals the
+  patient only to holders of both capabilities, each reveal an access record.
+- **Leaves out:** automated alerts on unusual access; export to a security information system.
+
+### Labels for containers, cassettes and slides
+
+- **Delivers:** label layouts a supervisor sets per kind (container, cassette, slide): the stock
+  size, the code (two-dimensional or Code 128) holding exactly the item's identifier, the readable
+  identifier, for slides the stain, and whether the patient's name prints ([open
+  decision](#open-decisions) 2: off by default). Labels are PDFs printed through the computer's print
+  dialog, one case at a time from the grossing and microtomy pages, with reprints counted and their
+  reason recorded.
+- **Basis:** 42 CFR §493.1232 (positive identification from receipt through reporting; United
+  States).
+- **Depends on:** Cut slides and order stains on them.
+- **Port from:** OpenBGA QM LIMS `labels/kinds.py`, `labels/layout.py` and `labels/render.py` (one
+  PDF page at the stock size, a QR code holding only the identifier, text refused rather than cut);
+  OpenBGA Environmental LIMS `receipt/labels.py` (Code 128).
+- **Patient information:** printing a label that names a patient needs Can view patient information
+  and is an access record; layouts without the name print for any bench role.
+- **Leaves out:** printer languages and direct printing to cassette or slide printers (Exploring);
+  requisition labels for clients.
+
+### Scanning at the stations
+
+- **Delivers:** a scan field on the grossing, embedding, microtomy, staining and case assembly pages
+  that a scanner typing into it, or a phone's camera, fills; a Scan page that opens any part, block,
+  slide or case by its identifier. At each station the scan checks the item against what the page
+  expects (the part being grossed and then its cassette; the block and then each slide cut from it)
+  and refuses a mismatch with a message naming both identifiers. Case assembly lists slides
+  expected and scanned. Each scan records the station, the person and the time.
+- **Basis:** 42 CFR §493.1232 and §493.1283(a)(1) (positive identification; United States).
+- **Depends on:** Labels for containers, cassettes and slides; Record stained slides and mark the
+  case ready.
+- **Port from:** OpenBGA QM LIMS `labels/views.py` (the scan page).
+- **Patient information:** scanning shows identifiers only; the opened item follows rule 1.
+- **Leaves out:** where items are between stations (next item); RFID; offline scanning.
+
+### Locations and custody of parts, blocks and slides
+
+- **Delivers:** locations a supervisor keeps (grossing benches, processors, embedding, microtomy,
+  staining, the pathologist's office, the file room, outside the laboratory); a custody event for
+  each scan and each handover of a part, block or slide, with from and to, the person and the time;
+  each item's page shows where it is now and who last handled it; a case shows where all its items
+  are. Events are append-only.
+- **Depends on:** Scanning at the stations.
+- **Port from:** OpenBGA Environmental LIMS `receipt/models.py` (`CustodyEvent` with from and to
+  locations, relinquished and received by, occurred and recorded times).
+- **Patient information:** none beyond the case number.
+- **Leaves out:** archive storage and loans (Storage locations and filing; Loans and retrievals);
+  legal chain of custody with seals.
+
+### Processing runs
+
+- **Delivers:** a processing run started by a histotechnologist: the processor and program as the
+  laboratory names them, the cassettes scanned into it, start and end, the operator; cassettes
+  missing from a run or run twice are flagged; embedding recorded per block with who and when.
+- **Depends on:** Scanning at the stations.
+- **Port from:** OpenBGA Environmental LIMS `analytical/run_lists.py` (a run gathering items).
+- **Patient information:** none.
+- **Leaves out:** reagent lots and changes; processor interfaces.
+
+### Stain runs with control slides
+
+- **Delivers:** a stain run for special stains, immunohistochemistry or in situ hybridization:
+  the stain and its revision, the slides scanned into it, the stainer as named, the operator, and
+  for stains whose catalog entry needs one, the control slide used with its reaction recorded as
+  acceptable or not, positive and negative for immunohistochemical and fluorescent stains. A run
+  whose control is not acceptable, or that has no control where one is needed, cannot have its
+  patient slides marked checked; its slides are stained again on a new run. The control and its
+  result are shown on each patient slide.
+- **Basis:** 42 CFR §493.1273(a) and (f) (controls each time of use and with each special stain
+  slide or group, reactions documented; United States).
+- **Depends on:** Scanning at the stations; Stain and procedure catalog.
+- **Port from:** OpenBGA Environmental LIMS `analytical/qc.py` (the evaluation pattern only).
+- **Patient information:** none.
+- **Leaves out:** reagent and antibody lots; stainer interfaces; control material inventory.
+
+### Copy-to clinicians and report delivery records
+
+- **Delivers:** copy-to clinicians on a case, each with the organization the report goes to and a
+  delivery method (portal, print, fax, interface later); organizations named for portal delivery
+  see the case in their portal and get the notice; a delivery record per version and recipient,
+  where staff record a printed or faxed report sent by hand with who and when; a list of versions
+  not yet delivered by hand.
+- **Depends on:** Report-ready notices.
+- **Patient information:** rule 2 for each copy-to organization's portal; rule 3 for clinician
+  names in the delivery record's audit.
+- **Leaves out:** sending fax from the application; reports by email ([open
+  decision](#open-decisions) 3).
+
+### Addenda
+
+- **Delivers:** an addendum on a signed-out case by a holder of Can sign out cases: text and,
+  where further work was done, the results it reports; signed with the password and issued as the
+  next version, headed as an addendum to the version it supplements, which stays current for what
+  it reported. The portal and staff show both, marked. The report-ready notice says an addendum was
+  issued.
+- **Depends on:** Copy-to clinicians and report delivery records.
+- **Port from:** OpenBGA Environmental LIMS `reporting/models.py` (versions with a reason and a
+  change list, a check that only later versions carry one).
+- **Patient information:** as for report versions (Sign out a case and issue the report).
+- **Leaves out:** changing what was reported (next item).
+
+### Amended reports
+
+- **Delivers:** an amendment of a signed-out case, opened by a holder of Can sign out cases with a
+  reason: diagnoses, comments, part sites and the case's accessioning details can be corrected, each
+  keeping the original; signed and issued as the next version headed "Amended report" with the
+  reason and the version it replaces, which stays readable and is marked as replaced. Who at the
+  client was told, by whom, when and how is recorded. The notice says a report was amended.
+- **Basis:** 42 CFR §493.1291(k) (notify promptly, issue corrected reports promptly, keep duplicates
+  of the original and the corrected report; United States).
+- **Depends on:** Addenda.
+- **Patient information:** a correction of the patient's identification keeps the earlier values
+  as marked fields (rule 3).
+- **Leaves out:** lists of reports affected by a problem; the label "corrected" instead of
+  "amended", which is a setting a later item can add.
+
+### Significant findings and the call log
+
+- **Delivers:** a call log on a case for findings given by telephone or in person: to whom, by
+  whom, when, what was given, and whether it was read back; a significant finding flagged by the
+  pathologist lists the case until a call is recorded; the log prints in the report where the
+  laboratory chooses.
+- **Basis:** 42 CFR §493.1291(g) (immediate alert for imminently life-threatening findings) and
+  (h) (notifying delays; United States).
+- **Depends on:** Amended reports.
+- **Patient information:** the call record's person is a clinician or contact (rule 3); what was
+  given is narrative (rule 4).
+- **Leaves out:** which findings are significant, which is the laboratory's policy; paging or text
+  alerts; deadlines for calls.
+
+### Previous cases of the patient
+
+- **Delivers:** the patient's earlier cases at this laboratory listed on the diagnosis page with
+  their signed diagnoses, each opened in one step; links between cases (previous case, related
+  cytology or histology case) recorded with a reason.
+- **Depends on:** Diagnosis by part.
+- **Patient information:** the list follows rule 1; opening an earlier case is an access record.
+- **Leaves out:** cases from other laboratories; correlation records (Correlation with histology
+  and the five-year look-back).
+
+### Text snippets for gross and diagnosis
+
+- **Delivers:** snippets a pathologist keeps for themself and a supervisor keeps for the laboratory:
+  a short code and text, inserted into a gross description, diagnosis, microscopic description or
+  comment by typing the code; shared snippets by procedure for gross descriptions.
+- **Depends on:** Diagnosis by part.
+- **Patient information:** none; help says snippets must not hold patient details.
+- **Leaves out:** fields inside snippets that fill from the case; structured templates (Structured
+  report templates).
+
+### Further work ordered from the microscope
+
+- **Delivers:** work orders by the pathologist on a block or slide: levels, recuts, deeper
+  sections, unstained slides and special stains from the catalog, with a reason; the orders go to a
+  histology queue, are cut and stained like the first slides, and the case returns to the
+  pathologist's ready list when they are done; while any is open the case shows further work and
+  cannot be signed out. Work ordered after sign-out is reported in an addendum. Cancelled with a
+  reason.
+- **Depends on:** Addenda; Stain runs with control slides.
+- **Patient information:** queue rows show identifiers only (rule 1).
+- **Leaves out:** immunohistochemistry results by marker (next item); send-outs.
+
+### Immunohistochemistry and in situ hybridization
+
+- **Delivers:** marker details on immunohistochemistry and in situ hybridization stains in the
+  catalog (clone, supplier as text, the laboratory's protocol note); panels of markers ordered
+  together; the pathologist's result per marker (the laboratory's result list, intensity and
+  proportion where the laboratory uses them, and text) entered on the diagnosis page and printed in
+  the report or an addendum.
+- **Depends on:** Further work ordered from the microscope.
+- **Patient information:** as for diagnoses (rule 4).
+- **Leaves out:** image analysis or automated scoring, which is not planned; reagent lots;
+  predictive marker reporting templates (Structured report templates).
+
+### Send-out tests to another laboratory
+
+- **Delivers:** a register of referral laboratories with their address; a send-out on a case
+  naming the laboratory, the test as written, the blocks or slides sent with the date, carrier and
+  tracking number, each item's custody showing it out; the returned items scanned back in; the
+  referral laboratory's report attached unchanged with its own number, and its result summarized in
+  an addendum that names the laboratory that performed the test.
+- **Basis:** 42 CFR §493.1242(c) and §493.1291(i) (refer only to certified laboratories; do not
+  revise the testing laboratory's results; keep an exact duplicate; tell the orderer where testing
+  was done; United States).
+- **Depends on:** Immunohistochemistry and in situ hybridization; Locations and custody of parts,
+  blocks and slides.
+- **Port from:** OpenBGA Environmental LIMS `receipt/subcontracts.py` and
+  `receipt/subcontract_models.py`.
+- **Patient information:** the attached report holds patient details and is read only by those who
+  may read the case, each download an access record.
+- **Leaves out:** electronic exchange with the referral laboratory; send-out fees.
+
+### Non-gynecologic cytology cases and preparations
+
+- **Delivers:** cases of a non-gynecologic cytology type: the source and volume per part, the
+  preparations made (smear, cytospin, liquid-based preparation, cell block), slides numbered from
+  the part (`A-1`), cell blocks as blocks of the part; adequacy recorded; screening by a
+  cytotechnologist with notes; diagnosis and sign-out by a holder of Can sign out cases through the
+  same report.
+- **Depends on:** Sign out a case and issue the report.
+- **Patient information:** as for surgical cases.
+- **Leaves out:** rapid on-site evaluation (Exploring); workload records (Screening workload limits
+  and records).
+
+### Gynecologic cytology cases with their history
+
+- **Delivers:** cases of a gynecologic cytology type: the requisition adds the last menstrual
+  period and previous abnormal reports, treatment or biopsy, and the laboratory's other history
+  fields; the preparation (conventional or liquid-based) and the specimen source; slides from the
+  part; adjunct tests asked for, as text.
+- **Basis:** 42 CFR §493.1241(c)(7) (for Pap smears, the last menstrual period and previous abnormal
+  report, treatment or biopsy; United States).
+- **Depends on:** Non-gynecologic cytology cases and preparations.
+- **Patient information:** the gynecologic history is clinical detail shown with the case, not a
+  marked identifier; rule 4 for its text.
+- **Leaves out:** screening and release (next item).
+
+### Gynecologic screening and release
+
+- **Delivers:** the laboratory's interpretation categories and adequacy values as lists it keeps
+  (none shipped), each category marked negative or not and whether a cytotechnologist may release
+  it ([open decision](#open-decisions) 10: none until set); primary screening by a cytotechnologist
+  with adequacy and category; cases a cytotechnologist may release are signed by them with their
+  password; other cases go to holders of **Can supervise cytology** (`supervise_cytology`, with
+  its migration), who confirm and sign. The
+  report prints the screener and the confirming pathologist.
+- **Basis:** 42 CFR §493.1274(e) (a technical supervisor confirms gynecologic preparations with
+  reactive or reparative changes or the listed epithelial cell abnormalities, and the report is
+  signed to reflect that review; all non-gynecologic preparations reviewed by a technical
+  supervisor; unsatisfactory specimens reported as such; United States).
+- **Depends on:** Gynecologic cytology cases with their history.
+- **Patient information:** as for surgical cases.
+- **Leaves out:** shipped category lists; automated screening devices; rescreening (below).
+
+### Screening workload limits and records
+
+- **Delivers:** holders of Can supervise cytology set each
+  screener's workload limit with the date, reassessment reminded after the laboratory's period; the
+  laboratory's absolute maximum per 24 hours as a setting (the demonstration uses 100, marked as a
+  demonstration value); each screener's slides counted per 24 hours from their screening records,
+  with hours worked entered per day and the limit prorated for shorter days by the formula in the
+  rule; a screening record beyond the screener's limit is refused; a workload page per screener and
+  day.
+- **Basis:** 42 CFR §493.1274(d) (workload limit per individual reassessed at least every 6 months;
+  100 slides in 24 hours as an absolute maximum in no less than an 8-hour workday, prorated; records
+  of slides and hours per individual; United States).
+- **Depends on:** Gynecologic screening and release.
+- **Patient information:** none: workload records hold counts and case numbers.
+- **Leaves out:** half-slide counting of some liquid-based non-gynecologic preparations, which the
+  laboratory records as a note; scheduling.
+
+### Rescreening of negative gynecologic cases
+
+- **Delivers:** the capability **Can rescreen gynecologic cytology**
+  (`rescreen_gynecologic_cytology`); at least the laboratory's percentage (10 or more) of
+  gynecologic cases screened negative selected at random, plus those the screener marks as higher
+  risk, held from release until a holder records the rescreen; a rescreen that changes the category
+  sends the case to a holder of Can supervise cytology; selection and results recorded per screener.
+- **Basis:** 42 CFR §493.1274(c)(1) and (4) (review of at least 10 percent of negative gynecologic
+  cases, randomly selected, completed before reporting; records of rescreening; United States).
+- **Depends on:** Screening workload limits and records.
+- **Patient information:** as for surgical cases.
+- **Leaves out:** statistics (Annual cytology statistics).
+
+### Correlation with histology and the five-year look-back
+
+- **Delivers:** for a gynecologic case signed with a category the laboratory marks as high-grade or
+  malignant, a correlation record against the patient's histology cases at the laboratory, with the
+  outcome (agree, minor, major discrepancy) and cause; and a look-back list of that patient's
+  negative gynecologic cases from the previous five years, each reviewed and recorded, with an
+  amendment opened where a significant discrepancy affects care.
+- **Basis:** 42 CFR §493.1274(c)(2) and (3) (comparison with histology; review of the previous 5
+  years of negative specimens; notify and amend; United States).
+- **Depends on:** Rescreening of negative gynecologic cases; Previous cases of the patient.
+- **Patient information:** the lists show case numbers; identity by reveal (rule 1).
+- **Leaves out:** cases from other laboratories.
+
+### Annual cytology statistics
+
+- **Delivers:** counts for a chosen year: cytology cases examined, specimens by type, cases by
+  category including unsatisfactory, high-grade or malignant gynecologic cases with histology
+  available, discrepant cases, and rescreens that reclassified a negative case; each screener's
+  counts against the laboratory's; as a page and a CSV.
+- **Basis:** 42 CFR §493.1274(c)(5) and (6) (annual statistical evaluation; evaluation of each
+  individual; United States).
+- **Depends on:** Correlation with histology and the five-year look-back.
+- **Patient information:** none: counts only.
+- **Leaves out:** charts; corrective action records, which OpenBGA Lab Ops keeps.
+
+### Consultation cases on outside material
+
+- **Delivers:** cases of a consultation type for slides, blocks or tissue from another laboratory:
+  the referring laboratory and pathologist, their case number and diagnosis as written, the items
+  received, each given an identifier of this laboratory and labelled; recuts and stains as for any
+  case; the consultation report signed and delivered to the referring laboratory; the return of the
+  material with the date, carrier and custody.
+- **Depends on:** Labels for containers, cassettes and slides; Locations and custody of parts,
+  blocks and slides.
+- **Patient information:** as for surgical cases; the referring laboratory's case number is an
+  identifier of the case, not a patient identifier.
+- **Leaves out:** consultations sent out by this laboratory, which are send-outs; second opinions
+  within the laboratory (Exploring).
+
+### Intraoperative consultations
+
+- **Delivers:** an intraoperative consultation on a part: its kind (frozen section, touch
+  preparation, gross only), received at, the frozen-section blocks and slides (blocks flagged frozen
+  in the part's sequence), the preliminary diagnosis, who reported it to whom and when, with read
+  back; printed in the final report; and correlation with the final diagnosis (agree, deferred,
+  minor or major discrepancy) recorded by the signing pathologist before sign-out.
+- **Basis:** read the cited text again before building: accreditation checklist requirements on
+  intraoperative consultation were read only in secondary copies. 42 CFR §493.1291(g) for urgent
+  communication (United States).
+- **Depends on:** Significant findings and the call log.
+- **Patient information:** as for surgical cases; the surgeon called is a clinician (rule 3).
+- **Leaves out:** operating-room screens; turnaround targets (Turnaround targets and overdue cases).
+
+### Structured report templates
+
+- **Delivers:** templates a supervisor builds: a name, the case types and procedures it applies to,
+  sections, and items, each with a question as the laboratory writes it, an answer kind (choice from
+  a list, several choices, number with a unit, text, date), whether it is required, and the
+  protocol name and edition the laboratory says it follows, as text. Each saved change is a new
+  template version; cases keep the version they used. The product ships only invented examples,
+  marked as demonstration content.
+- **Basis:** College of American Pathologists, cancer protocol templates page (terms read
+  2026-12-08): use of the protocols as discrete data fields in an information system needs a written
+  licence, so no protocol content ships (United States).
+- **Depends on:** Diagnosis by part.
+- **Port from:** OpenBGA Veterinary LIMS `catalog/revisions.py` (frozen versions).
+- **Patient information:** none.
+- **Leaves out:** importing licensed protocol files (Exploring, [open decision](#open-decisions) 4);
+  scripted logic between items beyond "shown when answer is".
+
+### Structured findings on cases and reports
+
+- **Delivers:** a template chosen for a part on the diagnosis page and its answers recorded as
+  question and answer pairs; sign-out refused while a required item is unanswered; the findings
+  printed in the report as one block, one item per line; changes after sign-out through an addendum
+  or amendment; a completeness count per template and month.
+- **Basis:** Commission on Cancer, Optimal Resources for Cancer Care, 2020 Standards, Standard 5.1
+  (synoptic format as diagnostic parameter pairs; binds accredited cancer programs, not the
+  software; United States). Read the cited text again before building.
+- **Depends on:** Structured report templates; Amended reports.
+- **Patient information:** answers are clinical findings (rule 4).
+- **Leaves out:** staging calculations; registry messages.
+
+### Template files: export and import
+
+- **Delivers:** a template version exported as a documented JSON file and imported into another
+  installation with a preview, all items or none; an imported template records where it came from.
+- **Depends on:** Structured report templates.
+- **Patient information:** none.
+- **Leaves out:** files in a protocol publisher's format.
+
+### Code systems the laboratory loads
+
+- **Delivers:** code systems kept by a supervisor (name, canonical address, version, licence note,
+  who loaded it), concepts loaded from a CSV the laboratory prepares, retired rows kept; coded values
+  stored as system, code, version and the text shown; diagnoses and part sites coded by the
+  pathologist or accessioning staff alongside the text, which stays the record; lists of uncoded
+  diagnoses.
+- **Depends on:** Diagnosis by part.
+- **Patient information:** none.
+- **Leaves out:** shipped content ([open decision](#open-decisions) 5); maps between systems;
+  procedure code lists for charges (Charge lines and their export).
+
+### Retention rules and retain-until dates
+
+- **Delivers:** retention rules a supervisor keeps by item type (reports, requisitions,
+  histopathology slides, cytology slides, blocks, residual tissue), each a period from a stated
+  event (examination, report, collection) and the source the laboratory cites, with no default;
+  every retained item shows its retain-until date from the longest rule that applies; residual
+  tissue is held at least until sign-out; a hold for a case keeps its items regardless.
+- **Basis:** 42 CFR §493.1105(a)(6) and (7) (United States); 10 NYCRR §58-1.11 (New York State);
+  RCPath and IBMS G031 v6, a recommendation (United Kingdom): examples of periods a laboratory
+  enters.
+- **Depends on:** Locations and custody of parts, blocks and slides.
+- **Port from:** OpenBGA Environmental LIMS `receipt/storage_models.py` (retention date and disposal
+  hold).
+- **Patient information:** none.
+- **Leaves out:** shipped periods ([open decision](#open-decisions) 6); deletion of electronic
+  records, which the application never does.
+
+### Storage locations and filing
+
+- **Delivers:** archive locations (room, cabinet, drawer, box) with their own labels; blocks and
+  slides filed by scanning them into a box after sign-out; each item's archive location shown and
+  found by scanning or by case; boxes moved as a whole.
+- **Depends on:** Retention rules and retain-until dates.
+- **Port from:** OpenBGA Environmental LIMS `receipt/storage.py`.
+- **Patient information:** none.
+- **Leaves out:** off-site storage providers' systems.
+
+### Loans and retrievals
+
+- **Delivers:** a retrieval request for blocks or slides (who asks, for what purpose, by when); a
+  loan recorded with the borrower (a pathologist, clinician or laboratory), the authorization as
+  text, the due date and the items scanned out; overdue loans listed; the return scanned in with
+  the condition.
+- **Depends on:** Storage locations and filing.
+- **Patient information:** the borrower is a person or organization (rule 3).
+- **Leaves out:** patient requests for material, recorded as a loan with the purpose.
+
+### Disposal with authorization
+
+- **Delivers:** the capability **Can authorize disposal** (`authorize_disposal`); a list of items
+  past their retain-until date and not held or on loan; a disposal batch authorized by a holder,
+  with the method, then recorded as done with who and when; the items marked disposed of and their
+  records kept.
+- **Basis:** 42 CFR §493.1105 (minimum periods; United States).
+- **Depends on:** Loans and retrievals.
+- **Port from:** OpenBGA Environmental LIMS `receipt/storage_models.py` (disposal reason and method).
+- **Patient information:** none.
+- **Leaves out:** disposal of electronic records.
+
+### Turnaround targets and overdue cases
+
+- **Delivers:** the laboratory's working days and holidays; targets in working days by case type
+  and priority, measured from receipt or collection as the laboratory chooses; due dates on cases;
+  overdue and due-today lists on the dashboard and worklists; turnaround counts by case type,
+  pathologist and month, with time at each stage (accessioning, grossing, histology, review).
+- **Basis:** 42 CFR §493.1291(h) (deciding whether to notify when results are delayed; United
+  States).
+- **Depends on:** Pathologist assignment and worklist.
+- **Port from:** OpenBGA Environmental LIMS `receipt/scheduling.py`.
+- **Patient information:** none: counts and case numbers.
+- **Leaves out:** notices to clients about delays; shipped targets.
+
+### Bill-to and coverage details on a case
+
+- **Delivers:** the bill-to party on a case (the client, the patient, a payer, or the laboratory's
+  own options), and coverage details as entered from the requisition: payer name, member and group
+  numbers, subscriber and relationship, effective dates, secondary coverage and an authorization
+  reference; none required. Billing records them; every staff role sees that they exist.
+- **Depends on:** Accession a case with its specimen parts.
+- **Patient information:** member numbers and subscriber details are marked fields (rule 1);
+  billing staff need Can view patient information to see them.
+- **Leaves out:** eligibility checks; claims; payer lists.
+
+### Charge lines and their export
+
+- **Delivers:** charge rules a supervisor keeps that write a charge line when a part is grossed, a
+  block or slide is made, a stain or procedure is done or a case is signed, each with the
+  laboratory's charge code and description as entered, units, a component where the laboratory uses
+  one, and the date of service; charge lines on the case for billing to review, add to with a
+  reason or void with a reason; and an export of ready lines for a period as CSV for the billing
+  system, each export recorded.
+- **Depends on:** Bill-to and coverage details on a case; Sign out a case and issue the report.
+- **Port from:** OpenBGA Environmental LIMS `commercial/pricing.py` (charge lines from a rule at the
+  price then in effect, as a pattern); OpenBGA Lab Ops `dataimport/importing.py` for loading the
+  laboratory's code list.
+- **Patient information:** the export holds patient and coverage details for the billing system:
+  only billing may run it, with Can view patient information, and each export is an access record.
+- **Leaves out:** shipped procedure codes or descriptions ([open decision](#open-decisions) 9);
+  prices, claims and payments. This item completes the first version.
+
+### Identifiers and links from other systems
+
+- **Delivers:** identifiers from other systems (a health record's order number, a hospital's
+  encounter number) on cases and patients, each with its system and scheme and stored exactly as
+  written; external systems an administrator keeps with an https address; a link from a slide to
+  its image in the laboratory's image system, opened in a new tab.
+- **Depends on:** Patients and their identifiers; Cut slides and order stains on them.
+- **Port from:** OpenBGA Lab Ops `links/models.py`, `links/identifiers.py` and `links/services.py`.
+- **Patient information:** person-level identifiers are masked until revealed (rule 1).
+- **Leaves out:** fetching anything from the other system; image viewing inside the application.
+
+### Remote review records
+
+- **Delivers:** the laboratory's remote site codes as a list; a pathologist signing out from a
+  remote site chooses its code, which prints on the report; a list of remote sites and who used
+  them.
+- **Basis:** CMS memorandum QSO-23-15-CLIA, revised 2026-10-14 (remote review of digital data and
+  images; the report indicates the remote site location, a coding system allowed; glass slides and
+  cytology images outside it; United States). Guidance with enforcement discretion, not a rule; the
+  proposed rule CMS-3478-P (published 2026-10-08) is a proposal. Read the cited text again before
+  building.
+- **Depends on:** Sign out a case and issue the report.
+- **Patient information:** none beyond the report.
+- **Leaves out:** device and software version records, which only a proposal asks for.
+
+### Machine-readable copy of each report version
+
+- **Delivers:** a JSON copy of each signed version, made from the same frozen copy as its PDF, in a
+  documented and versioned format, with each report section carrying a section code the laboratory
+  sets; downloadable by staff and in the portal.
+- **Depends on:** Sign out a case and issue the report.
+- **Port from:** OpenBGA QM LIMS `reporting/certificate_data.py`.
+- **Patient information:** the copy holds what the PDF holds; each download is an access record.
+- **Leaves out:** shipped section codes ([open decision](#open-decisions) 5).
+
+### Outbound message outbox and resend
+
+- **Delivers:** an outbox written in the same transaction as a signed version, for each export
+  target an administrator sets up: message kind, target, the version it is built from, the payload's
+  checksum, state, attempts, next attempt, last error class; resend with a reason; and a page of what
+  was sent and what failed.
+- **Depends on:** Machine-readable copy of each report version.
+- **Port from:** the built outbox (`jobs/outbox.py`, `jobs/models.py`) for its states.
+- **Patient information:** outbox rows hold identifiers and checksums, never content (rule 3).
+- **Leaves out:** any message format, which comes with its own item.
+
+### Reportable tumors list and registry queue
+
+- **Delivers:** the laboratory's reportable list (code system and codes, or diagnosis text rules),
+  the registry it reports to and the source it cites; signed cases that match placed on a queue with
+  the time since sign-out; each case marked reported with how and when, or not reportable with a
+  reason; amended cases placed again.
+- **Basis:** NAACCR, Laboratory Electronic Pathology Reporting Guidelines, version 5.1 (January
+  2024, revised March 2024; HL7 v2.5.1; requirements vary by state and province; United States and
+  Canada). Registry duties are state law; the product ships no list or deadline.
+- **Depends on:** Outbound message outbox and resend; Code systems the laboratory loads.
+- **Patient information:** the queue shows case numbers (rule 1).
+- **Leaves out:** a shipped list; sending messages (next items).
+
+### HL7 v2 reports to a clinician system
+
+- **Delivers:** HL7 v2 results messages for signed versions, with the PDF embedded, to one health
+  record system through the outbox and OpenBGA Interface Engine, by file or MLLP.
+- **Depends on:** Outbound message outbox and resend.
+- **Patient information:** messages carry the report to an authorized destination; outbox rows hold
+  identifiers only.
+- **Leaves out:** orders from health record systems (Exploring).
+- **Skip until:** a laboratory and its clinician system agree to test it with the project ([open
+  decision](#open-decisions) 11).
+
+### Registry pathology messages
+
+- **Delivers:** NAACCR version 5.1 pathology messages for cases on the registry queue, through the
+  outbox, to one state registry.
+- **Depends on:** Reportable tumors list and registry queue.
+- **Patient information:** as for the previous item.
+- **Leaves out:** other registries; synoptic data in messages.
+- **Skip until:** a state registry and a laboratory agree to test it with the project ([open
+  decision](#open-decisions) 11).
+
+### Single sign-on for staff
+
+- **Delivers:** optional sign-in through the laboratory's OpenID Connect provider for staff accounts
+  their owner has linked; no account is created or given roles by the provider; the second-factor
+  rule and password confirmations still apply.
+- **Depends on:** nothing unbuilt.
+- **Port from:** OpenBGA QM LIMS `accounts/single_sign_on.py`.
+- **Patient information:** none.
+- **Leaves out:** portal accounts; SAML.
+
+### Import of clients, clinicians and the catalog
+
+- **Delivers:** client organizations, clinicians, case types, procedures, fixatives and the stain
+  catalog loaded from one CSV per kind, all rows or none, with a preview; the same files exported.
+- **Depends on:** Ordering clinicians and their identifiers; Case types, procedures and fixatives;
+  Stain and procedure catalog.
+- **Port from:** OpenBGA Lab Ops `dataimport/importing.py`.
+- **Patient information:** none: patients and cases are not imported here.
+- **Leaves out:** importing patients or past cases (Exploring).
+
+### Accessibility conformance review
+
+- **Delivers:** automated accessibility checks in the browser journeys of every page, a manual check
+  of keyboard use and screen reader labels on the main journeys, and a public statement of what was
+  checked and what is known not to work.
+- **Basis:** 28 CFR §35.200 (WCAG 2.1 Level AA for web content of state and local governments, from
+  2027-04-26 or 2028-04-26 by population; United States): a buyer's obligation that sets the design
+  target.
+- **Depends on:** nothing unbuilt.
+- **Patient information:** none.
+- **Leaves out:** a conformance claim without an outside audit.
+
+### Languages and regional formats
+
+- **Delivers:** the interface prepared for translation, with one further language as a worked
+  example from a contributor; the report language and label language as laboratory settings; date,
+  time and name order shown in the laboratory's format.
+- **Depends on:** nothing unbuilt.
+- **Patient information:** none.
+- **Leaves out:** translated page help beyond the worked example; right-to-left layouts.
+- **Skip until:** the maintainers choose the first further language and a reviewer for it ([open
+  decision](#open-decisions) 12).
+
+### Clinical sections and tests with result components
+
+- **Delivers:** sections for clinical pathology (chemistry, hematology, coagulation, urinalysis,
+  microbiology, serology as the laboratory names them), specimen types with containers, units, and
+  tests with result components (numeric, choice, text) kept as numbered revisions, beside the stain
+  catalog.
+- **Depends on:** nothing unbuilt.
+- **Port from:** OpenBGA Veterinary LIMS `catalog/models.py`, `catalog/revisions.py` and
+  `catalog/services.py`.
+- **Patient information:** none.
+- **Leaves out:** orders and results (next item); reference intervals.
+
+### Clinical specimens, orders and results
+
+- **Delivers:** a clinical case type whose case holds specimens and tests ordered from the catalog;
+  section worklists; numeric, choice and text results with the laboratory's reference intervals by
+  sex and age, kept with the result; results reviewed by someone other than the entrant and printed
+  in the case report.
+- **Depends on:** Clinical sections and tests with result components.
+- **Port from:** OpenBGA Environmental LIMS `analytical/` (results with revisions kept); OpenBGA
+  Veterinary LIMS reference intervals once built there.
+- **Patient information:** as for surgical cases; results are clinical data (rule 4).
+- **Leaves out:** instrument interfaces, runs and quality control statistics, microbiology,
+  critical values beyond the call log.
+
+## Exploring
+
+Not ready to build. Each waits for evidence that laboratories want it, or for a decision.
+
+- Preliminary reports before sign-out.
+- Second review and intradepartmental consultation records.
+- Importing a laboratory's licensed electronic cancer protocol files ([open
+  decision](#open-decisions) 4).
+- Orders from health record systems (HL7 v2) and a documented API for client systems.
+- Ordering from the client portal with a printable requisition.
+- Direct printing to cassette and slide printers in their own printer languages.
+- Rapid on-site evaluation of fine-needle aspirations.
+- Autopsy and bone marrow cases.
+- Working offline or on a poor connection.
+- Importing patients and past cases from an earlier system.
+- Equipment register, reagent and antibody lots, and quality events beside cases ([open
+  decision](#open-decisions) 13).
+- Device and software version records for remote review, if the proposed rule is adopted.
+
+## Not planned
+
+| Left out | Why |
+| --- | --- |
+| Interpreting slides, images or results, suggested diagnoses, automated scoring, automatic release of diagnoses | The product stores and presents what people record; a pathologist makes and signs every diagnosis |
+| Whole-slide image viewing, storage and analysis | Image systems do this; the product links to them |
+| Claims, payments, denials and collections | They belong in the laboratory's billing system; the product exports charge lines |
+| Blood bank and transfusion | Out of scope for this product |
+| Dictation and speech recognition | Other tools do this |
+| Document control, training, competency, proficiency testing, internal audits and corrective action | OpenBGA Lab Ops keeps quality records for a laboratory |
+| A patient portal | Reports go to authorized clients; patients' requests follow the laboratory's own process |
+| AI features | Not asked for by evidence, and they would add a data processor |
+| Several laboratories in one installation | One laboratory per installation |
+| Hosting, backups, network controls and physical safeguards | They belong to whoever deploys. See [operations](operations.md) |
+
+## Open decisions
+
+Each changes the order or a design. Until the maintainers decide, the default applies.
+
+| # | Decision | Default applied |
+| --- | --- | --- |
+| 1 | Case number format | The case type's prefix, a two-digit year, a hyphen and a six-digit sequence per prefix that starts again each year (`S26-000123`). Parts, blocks and slides extend it (`S26-000123-A1-2`), report versions too (`S26-000123-R2`) |
+| 2 | Whether labels print the patient's name | No, until the laboratory turns it on per label kind; printing a named label needs Can view patient information |
+| 3 | Whether reports travel by email | No: email carries a notice naming the case number and a portal link |
+| 4 | Whether to ask the publisher of the cancer protocols for a licence or a written answer on importing a laboratory's own protocol files | No import; laboratories build their own templates; the item stays in Exploring |
+| 5 | Whether the product ships any terminology content, such as report section codes | No, until a maintainer reads each licence in full; the laboratory loads its own |
+| 6 | Whether the product ships retention periods, turnaround targets or workload limits | No. The laboratory enters its own; the demonstration's are marked |
+| 7 | Whether a signed report can be held back before the client sees it | No hold by default; a later item may add a hold with a recorded reason |
+| 8 | Whether patients get portal accounts | No; patients' requests for reports follow the laboratory's process |
+| 9 | Whether charge codes from licensed code sets may appear in the demonstration and tests | No: only invented charge codes, marked as demonstration values |
+| 10 | Whether a cytotechnologist may release negative gynecologic cases | The laboratory lists the categories a cytotechnologist may release; none until it does |
+| 11 | Whether to pursue HL7 reports to clinician systems and registry messages | Later, each waiting for a partner willing to test it |
+| 12 | Which further language comes first | None until chosen |
+| 13 | Which OpenBGA product keeps nonconformance, equipment, competency and proficiency records for a pathology laboratory | OpenBGA Lab Ops; this product keeps holds, controls and the cytology program records |
+
+## Sources
+
+Regulatory texts are United States federal sources unless a row names another. They explain why an
+item exists and say nothing about what a particular laboratory must do. Each laboratory identifies
+the rules, accreditation and contracts that apply to it.
+
+| Source | Read | Note |
+| --- | --- | --- |
+| [42 CFR §493.1105](https://www.ecfr.gov/current/title-42/part-493/section-493.1105), retention requirements | 2026-12-08 | eCFR text as of 2026-12-01. Pathology reports 10 years, histopathology slides 10, cytology slides 5, blocks 2 years; tissue remnants until a diagnosis is made |
+| [42 CFR §493.1232](https://www.ecfr.gov/current/title-42/part-493/section-493.1232), specimen identification and integrity | 2026-12-08 | eCFR text as of 2026-12-01 |
+| [42 CFR §493.1241](https://www.ecfr.gov/current/title-42/part-493/section-493.1241), test request | 2026-12-08 | eCFR text as of 2026-12-01. Requisition content; oral requests with written authorization solicited within 30 days; (c)(7) Pap smear history |
+| [42 CFR §493.1242](https://www.ecfr.gov/current/title-42/part-493/section-493.1242), specimen submission, handling and referral | 2026-12-08 | eCFR text as of 2026-12-01. (b) date and time of receipt; (c) referral to certified laboratories |
+| [42 CFR §493.1273](https://www.ecfr.gov/current/title-42/part-493/section-493.1273), histopathology | 2026-12-08 | eCFR text as of 2026-12-01, as amended 2023-12-28. Controls, remnants, signatures, nomenclature |
+| [42 CFR §493.1274](https://www.ecfr.gov/current/title-42/part-493/section-493.1274), cytology | 2026-12-08 | eCFR text as of 2026-12-01. Rescreening, correlation, five-year review, statistics, workload limits |
+| [42 CFR §493.1283](https://www.ecfr.gov/current/title-42/part-493/section-493.1283), test records | 2026-12-08 | eCFR text as of 2026-12-01 |
+| [42 CFR §493.1291](https://www.ecfr.gov/current/title-42/part-493/section-493.1291), test report | 2026-12-08 | eCFR text as of 2026-12-01. Report content, release, alerts, referral, corrected reports, patient access |
+| [45 CFR §164.312](https://www.ecfr.gov/current/title-45/part-164/section-164.312), technical safeguards (HIPAA Security Rule) | 2026-12-08 | eCFR text as of 2026-12-01, last amended 2013-01-25 |
+| [ONC, information blocking FAQ on delays](https://healthit.gov/faq/when-would-delay-fulfilling-request-access-exchange-or-use-ehi-be-considered-interference-under/) | 2026-12-08 | Updated 2025-09-12. A policy delaying the release of laboratory results for clinician review is likely an interference |
+| [21 U.S.C. §360j](https://www.law.cornell.edu/uscode/text/21/360j), subsection (o)(1)(D) | 2026-12-08 | Cornell LII copy. Software that transfers, stores, converts or displays laboratory data and findings is excluded from the device definition unless it interprets or analyzes them |
+| [10 NYCRR §58-1.11](https://www.law.cornell.edu/regulations/new-york/10-NYCRR-58-1.11), reports and records (New York State) | 2026-12-08 | Cornell LII copy. Tissue pathology reports, tissue blocks and histopathology slides 20 years; cytology slides 7 years with an abnormality, 3 without |
+| [RCPath and IBMS, G031 The retention and storage of pathological records and specimens](https://www.rcpath.org/static/049ea966-df5c-4a9f-9353ba24a69bb808/bd7ed2ba-8e77-4a2d-8c3ae7e74f3aaaa0/g031-The-retention-and-storage-of-pathological-records-and-specimens.pdf), version 6 (United Kingdom) | 2026-12-08 | October 2025, review October 2029. A recommendation, not law: 30 years for items forming part of the primary record, such as tissue blocks |
+| [CMS, QSO-23-15-CLIA revised](https://www.cms.gov/files/document/qso-23-15-clia-revised-2026-10-14.pdf) | 2026-12-08 | Revised 2026-10-14. Guidance with enforcement discretion: remote review of digital data and images, the remote site on the report by address or code. Its cytology end date shows tracked changes; confirm with CMS |
+| [Federal Register, CMS-3478-P](https://www.federalregister.gov/documents/2026/10/08/2026-20613/clinical-laboratory-improvement-amendments-of-1988-clia-virtual-access-gynecologic-cytology) | 2026-12-08 | Proposed rule published 2026-10-08, comments closed 2026-12-07. A proposal, not in force; read by the project's research, not relied on for any item |
+| [College of American Pathologists, cancer protocol templates](https://www.cap.org/protocols-and-guidelines/cancer-reporting-tools/cancer-protocol-templates) | 2026-12-08 | Terms of use: computerized use only as a single text document, not as discrete data fields; any use in pathology information systems needs a written licence |
+| [Commission on Cancer, Optimal Resources for Cancer Care, 2020 Standards](https://accreditation.facs.org/accreditationdocuments/CoC/Standards/Optimal_Resources_for_Cancer_Care.pdf) | 2026-12-08 | Effective January 2020, updated March 2026. Standard 5.1: each diagnostic parameter pair listed on its own line; binds accredited cancer programs |
+| [NAACCR, Laboratory Electronic Pathology Reporting Guidelines, version 5.1](https://www.naaccr.org/wp-content/uploads/2024/04/NAACCR-EPath-Reporting-guide_v51_Revised_20240328.pdf) (United States and Canada) | 2026-12-08 | January 2024, revised March 2024. HL7 v2.5.1 |
+| [28 CFR §35.200](https://www.law.cornell.edu/cfr/text/28/35.200), web and mobile accessibility of state and local governments | 2026-12-08 | Cornell LII copy. WCAG 2.1 Level AA from 2027-04-26 for public entities of 50,000 people or more, from 2028-04-26 for smaller ones and special districts |
+| Published requisition forms, specimen handling guides and user guides of pathology laboratories in the United States, Canada and the United Kingdom | 2026-12-08 | Read for the fields a requisition carries, labelling practice and bench steps. Not named here, since this page describes no particular laboratory; the maintainers' research notes list them |
