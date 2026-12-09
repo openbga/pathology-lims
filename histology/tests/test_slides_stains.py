@@ -122,12 +122,14 @@ def test_the_forms_fill_in_the_default_stain_and_show_it(
     client.force_login(histotechnologist)
     url = reverse("histology:cut", args=[case.pk, blocks[0].pk])
     page = client.get(url)
-    assert page.context["form"]["stain"].value() == he.pk
-    answer = client.post(url, {"first": "1", "count": "1", "kind": "deeper", "stain": str(pas.pk)})
+    assert page.context["form"]["stain"].value() == f"{he.pk}.1"  # the stain and its revision
+    answer = client.post(
+        url, {"first": "1", "count": "1", "kind": "deeper", "stain": f"{pas.pk}.1"}
+    )
     assert answer.status_code == 302
     # An unstained slide drops the stain left filled in.
     answer = client.post(
-        url, {"first": "2", "count": "1", "kind": "unstained", "stain": str(he.pk)}
+        url, {"first": "2", "count": "1", "kind": "unstained", "stain": f"{he.pk}.1"}
     )
     assert answer.status_code == 302
     assert list(

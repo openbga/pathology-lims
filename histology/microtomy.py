@@ -40,7 +40,7 @@ from cases.models import Case, Part
 from cases.selectors import readable_cases
 from cases.services import lock_case_parts
 from catalog.models import Stain
-from catalog.selectors import current_revision
+from catalog.selectors import current_revision, stain_as_frozen
 from core.audit import record_event, snapshot
 from core.concurrency import at_read_committed
 from jobs.locks import share_lock
@@ -70,6 +70,10 @@ NUMBERS_MOVED = (
 )
 STAIN_REQUIRED = "Choose the stain."
 STAIN_NOT_OFFERED = "Choose an active stain from the list."
+STAIN_CHANGED = (
+    "The stain was changed in the catalog after this page was drawn; it is now {name} ({code}). "
+    "Check it, then save again."
+)
 NO_STAIN_WHEN_UNSTAINED = "An unstained slide has no stain."
 
 
@@ -178,13 +182,19 @@ def _hold_stains(stain_ids):
         raise ValidationError({"stain": STAIN_NOT_OFFERED})
 
 
-def _revision(stain_id):
-    """The stain's current revision, read under its share lock; a retired stain is refused."""
+def _revision(stain_id, seen=None):
+    """The stain's current revision, read under its share lock; a retired stain is refused, and so
+    is one that changed after the form showed it (`seen`, the revision's sequence the form showed:
+    the slide would otherwise be recorded with a stain the person did not see)."""
     if stain_id is None:
         return None
     if not Stain.objects.filter(pk=stain_id, is_active=True).exists():
         raise ValidationError({"stain": STAIN_NOT_OFFERED})
-    return current_revision(stain_id)
+    revision = current_revision(stain_id)
+    if seen is not None and revision.sequence != seen:
+        frozen = stain_as_frozen(revision)
+        raise ValidationError({"stain": STAIN_CHANGED.format(name=frozen.name, code=frozen.code)})
+    return revision
 
 
 def _audited(slide, code):
@@ -223,14 +233,17 @@ def _make(current, part, block, kind, revision, first, count, now):
 
 
 @transaction.atomic
-def cut_slides(*, actor, case_id, cuts, kind, stain=None):
+def cut_slides(*, actor, case_id, cuts, kind, stain=None, stain_seen=None):
     """Cut slides from blocks of one case: `cuts` names each block, the first number the form
     showed for it and how many slides (0 leaves the block out), all of one kind and stain. One
-    block, or the first slides of every block of a case at once. Returns the slides made."""
+    block, or the first slides of every block of a case at once. `stain_seen`, the revision
+    sequence the form showed for the stain, is checked under the stain's lock (a form always sends
+    it). Returns the slides made."""
     case_id = _pk(case_id, Case, "case")
     cuts = _cuts(cuts)
     kind = _kind(kind, BLOCK_KINDS)
     stain_id = _stain(kind, stain)
+    stain_seen = None if stain_seen is None else _number("stain_seen", stain_seen, high=2**31 - 1)
     current, readings = _hold(actor)
     with scope(readings):
         _hold_stains([stain_id])
@@ -280,7 +293,7 @@ def cut_slides(*, actor, case_id, cuts, kind, stain=None):
                         shown=f"{source}-{cut.first}",
                     )
                 )
-        revision = _revision(stain_id)
+        revision = _revision(stain_id, stain_seen)
         now = timezone.now()
         made = []
         for cut in sorted(
@@ -298,7 +311,7 @@ def cut_slides(*, actor, case_id, cuts, kind, stain=None):
 
 
 @transaction.atomic
-def prepare_from_part(*, actor, case_id, part_id, first, count, kind, stain=None):
+def prepare_from_part(*, actor, case_id, part_id, first, count, kind, stain=None, stain_seen=None):
     """Make touch or smear preparations from a part directly, numbered among the part's own
     preparations (A-1, A-2) from `first`, the number the form showed."""
     case_id = _pk(case_id, Case, "case")
@@ -307,6 +320,7 @@ def prepare_from_part(*, actor, case_id, part_id, first, count, kind, stain=None
     count = _number("count", count, high=MAX_SLIDES_AT_ONCE)
     kind = _kind(kind, PART_KINDS)
     stain_id = _stain(kind, stain)
+    stain_seen = None if stain_seen is None else _number("stain_seen", stain_seen, high=2**31 - 1)
     current, readings = _hold(actor)
     with scope(readings):
         _hold_stains([stain_id])
@@ -324,5 +338,5 @@ def prepare_from_part(*, actor, case_id, part_id, first, count, kind, stain=None
                     shown=f"{part.designator}-{first}",
                 )
             )
-        revision = _revision(stain_id)
+        revision = _revision(stain_id, stain_seen)
         return _make(current, part, None, kind, revision, first, count, timezone.now())

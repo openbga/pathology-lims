@@ -30,8 +30,9 @@
   ],
   "good_to_know": [
     "If someone records slides on this block before you save, nothing is saved and the form shows the new numbers.",
-    "A retired stain is refused. Choose an active stain from the list.",
-    "The slide keeps the stain's catalog revision as it was when you saved. A later change of the stain does not change the slide.",
+    "A retired stain is refused, and so is one changed in the catalog while the form is open: the form then shows the stain as it is now. Check it, then save again.",
+    "The slide keeps the stain's catalog revision as the form showed it. A later change of the stain does not change the slide.",
+    "Each slide is recorded as cut by you: record only the slides you cut.",
     "A withdrawn block has no slides cut from it: opening this page for one returns to the Slides page with a note."
   ],
   "sections": [

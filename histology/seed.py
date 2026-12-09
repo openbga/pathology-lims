@@ -89,8 +89,13 @@ def _seed_slides(ctx, case):
         .order_by("part__sequence", "number")
         .first()
     )
-    if cutter is None or stain is None or block is None or block.slides.exists():
-        return  # nothing to cut with, or cut by an earlier run or by someone since
+    if block is None or block.slides.exists():
+        return  # nothing grossed to cut, or cut by an earlier run or by someone since
+    if cutter is None or stain is None:
+        if ctx.stdout:
+            missing = "no active demo_histotechnologist" if cutter is None else "no default stain"
+            ctx.stdout.write(f"Skipped the demonstration slides: {missing}.")
+        return
     try:
         with transaction.atomic():
             cut_slides(

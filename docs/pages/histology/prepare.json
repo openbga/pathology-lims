@@ -26,7 +26,8 @@
   "good_to_know": [
     "Preparations follow the part (A-1, A-2) and are numbered apart from the slides of the part's blocks (A1-1).",
     "If someone records preparations on this part before you save, nothing is saved and the form shows the new numbers.",
-    "A retired stain is refused. Each preparation keeps the stain's catalog revision, who made it and when."
+    "A retired stain is refused, and so is a stain changed in the catalog while the form was open: the form then shows it as it is now.",
+    "Each preparation keeps the stain's catalog revision, who made it and when: record only the preparations you made."
   ],
   "sections": [
     {

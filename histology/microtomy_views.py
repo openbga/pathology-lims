@@ -23,7 +23,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
-from cases.models import Case
+from cases.models import Case, case_label
 from cases.selectors import case_facts, part_rows, readable_cases
 from core import access
 from core.concurrency import one_reading, reading_account
@@ -31,7 +31,14 @@ from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind
 
-from .forms import BlockCounts, CaseCutForm, CutForm, MicrotomyFilter, PreparationForm
+from .forms import (
+    BlockCounts,
+    CaseCutForm,
+    CutForm,
+    MicrotomyFilter,
+    PreparationForm,
+    refresh_stain,
+)
 from .microtomy import Cut, cut_slides, prepare_from_part
 from .permissions import CUT_ROLES, require_cutter
 from .selectors import case_blocks, case_slides, microtomy_queue
@@ -164,14 +171,23 @@ def _crumbs(facts, current):
     ]
 
 
+def _fresh(request, pk):
+    """The case's blocks and slides read again, after a save was refused: the refusal may come
+    from a change committed after the page's first reading, and the form is drawn from what is
+    there now."""
+    with one_reading():
+        _reader, _facts, parts, blocks, slides = _reading(request, pk)
+    return parts, blocks, slides
+
+
 def _redraw(form_class, data, first):
-    """The form drawn again with the numbers the slides would take now (`first`), and whether they
-    moved since the form was drawn."""
+    """The form drawn again with the numbers the slides would take now (`first`) and its stain at
+    the stain's current revision, and whether the numbers moved since the form was drawn."""
     moved = data.get("first") != str(first)
     if moved:
         data = data.copy()
         data["first"] = str(first)
-    form = form_class(data)
+    form = form_class(refresh_stain(data))
     form.is_valid()
     return form, moved
 
@@ -199,10 +215,12 @@ def cut_block(request, pk, block_pk):
                     case_id=pk,
                     cuts=[Cut(block.pk, form.cleaned_data["first"], form.cleaned_data["count"])],
                     kind=form.cleaned_data["kind"],
-                    stain=form.cleaned_data["stain"],
+                    **form.stain_arguments(),
                 )
             except ValidationError as exc:
                 refused = exc
+                _parts, _blocks, slides = _fresh(request, pk)
+                first = _next(slides, block=block.pk)
             else:
                 codes = ", ".join(f"{block.code}-{slide.number}" for slide in made)
                 messages.success(request, f"Slides cut from block {block.code}: {codes}.")
@@ -254,10 +272,12 @@ def prepare_part(request, pk, part_pk):
                     first=form.cleaned_data["first"],
                     count=form.cleaned_data["count"],
                     kind=form.cleaned_data["kind"],
-                    stain=form.cleaned_data["stain"],
+                    **form.stain_arguments(),
                 )
             except ValidationError as exc:
                 refused = exc
+                _parts, _blocks, slides = _fresh(request, pk)
+                first = _next(slides, part=part.pk)
             else:
                 codes = ", ".join(f"{part.designator}-{slide.number}" for slide in made)
                 messages.success(request, f"Preparations of part {part.designator}: {codes}.")
@@ -287,6 +307,42 @@ def prepare_part(request, pk, part_pk):
     )
 
 
+def _case_redraw(request, pk, codes, counts):
+    """The whole-case form after a refusal, drawn from the blocks as they are now: the rows of the
+    blocks still without slides keep their counts as typed, a block cut or withdrawn meanwhile is
+    left out and named, and the kind and stain stay as chosen."""
+    _parts, blocks, slides = _fresh(request, pk)
+    cut = {slide.block_pk for slide in slides}
+    open_now = {block.pk for block in blocks if not block.withdrawn and block.pk not in cut}
+    kept, gone = [], []
+    for row in counts.forms:
+        data = row.cleaned_data if hasattr(row, "cleaned_data") else {}
+        block = data.get("block")
+        if block in open_now:
+            kept.append({"block": block, "first": 1, "count": data.get("count", 1)})
+        elif block in codes:
+            gone.append(codes[block])
+    data = request.POST.copy()
+    for key in [key for key in data if key.startswith("cut-")]:
+        del data[key]
+    data["cut-TOTAL_FORMS"] = str(len(kept))
+    data["cut-INITIAL_FORMS"] = str(len(kept))
+    for index, row in enumerate(kept):
+        for name, value in row.items():
+            data[f"cut-{index}-{name}"] = str(value)
+    form = CaseCutForm(refresh_stain(data))
+    form.is_valid()
+    counts = BlockCounts(data, prefix="cut")
+    counts.is_valid()
+    if gone:
+        form.add_error(
+            None,
+            f"Left out, as slides were cut from them or they were withdrawn meanwhile: "
+            f"{', '.join(sorted(gone))}. The other rows are kept as you typed them.",
+        )
+    return form, counts
+
+
 @require_http_methods(["GET", "POST"])
 @login_required
 def cut_case(request, pk):
@@ -298,8 +354,8 @@ def cut_case(request, pk):
     if not uncut and request.method == "GET":
         messages.info(request, "Every block of this case has slides.")
         return redirect(_slides_url(pk))
-    shown = {block.pk: block for block in uncut}
     initial = [{"block": block.pk, "first": 1, "count": 1} for block in uncut]
+    codes = {block.pk: block.code for block in blocks}
     if request.method == "POST":
         form = CaseCutForm(request.POST)
         counts = BlockCounts(request.POST, prefix="cut")
@@ -311,25 +367,26 @@ def cut_case(request, pk):
                     case_id=pk,
                     cuts=[Cut(row["block"], row["first"], row["count"]) for row in rows],
                     kind=form.cleaned_data["kind"],
-                    stain=form.cleaned_data["stain"],
+                    **form.stain_arguments(),
                 )
             except ValidationError as exc:
+                form, counts = _case_redraw(request, pk, codes, counts)
                 _errors(form, exc)
             else:
-                messages.success(
-                    request, f"{len(made)} slide{'s' * (len(made) != 1)} cut for {facts.number}."
-                )
+                count = len(made)
+                label = case_label(facts.number, facts.is_demonstration)
+                messages.success(request, f"{count} slide{'s' * (count != 1)} cut for {label}.")
                 return redirect(_slides_url(pk))
         for error in counts.non_form_errors():
             form.add_error(None, error)
     else:
         form = CaseCutForm()
         counts = BlockCounts(initial=initial, prefix="cut")
-    # Each row named by its block, as the page drew it; a row naming another block names none.
+    # Each row named by its block (a row naming a block of another case names none).
     for row in counts.forms:
         value = row["block"].value()
         try:
-            row.code = shown[int(value)].code
+            row.code = codes[int(value)]
         except KeyError, TypeError, ValueError:
             row.code = ""
     title = f"Cut the first slides of {facts.number}"

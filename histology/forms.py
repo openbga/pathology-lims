@@ -1,7 +1,10 @@
 """Forms of the grossing bench: grossing a part with its blocks, adding blocks later, correcting a
 gross description, withdrawing a block, adding gross photographs and filtering the queue."""
 
+import re
+
 from django import forms
+from django.db.models import Max
 
 from cases.uploads import RequisitionFiles
 from catalog.models import CaseType, Priority
@@ -187,30 +190,75 @@ def _kinds(kinds):
     return [(kind.value, SlideKind(kind).label) for kind in kinds]
 
 
-class StainChoiceField(forms.ModelChoiceField):
-    def label_from_instance(self, obj):
-        return f"{obj.name} ({obj.code})"
+STAIN_CHOICE = re.compile(r"([1-9][0-9]{0,18})\.([1-9][0-9]{0,9})")
+
+
+def stain_choice(stain_id, sequence):
+    """The value a stain option carries: the stain and the revision the page showed ("12.3")."""
+    return f"{stain_id}.{sequence}"
+
+
+def stain_choices():
+    """The active stains as (value, label) options, each value naming the stain's current
+    revision: the save is refused when the stain changed after the page was drawn."""
+    from catalog.selectors import offered_stains
+
+    rows = offered_stains().annotate(current=Max("revisions__sequence"))
+    return [
+        (stain_choice(stain.pk, stain.current), f"{stain.name} ({stain.code})")
+        for stain in rows
+        if stain.current
+    ]
+
+
+class StainField(forms.ChoiceField):
+    """A stain and the revision the form showed for it, cleaned to (stain id, sequence). Any
+    well-formed value is accepted here: whether the stain is still active and still at that
+    revision is decided under its lock (histology.microtomy), with a message that says which."""
+
+    def validate(self, value):
+        forms.Field.validate(self, value)
+
+    def to_python(self, value):
+        value = super().to_python(value)
+        if value in self.empty_values:
+            return None
+        found = STAIN_CHOICE.fullmatch(value)
+        if found is None:
+            raise forms.ValidationError("Choose a stain from the list.", code="invalid_choice")
+        return int(found[1]), int(found[2])
 
 
 class StainedForm(StyledForm, forms.Form):
     """A kind and a stain from the catalog, the default stain filled in. An unstained slide takes
-    no stain: the stain chosen is left out."""
+    no stain: the stain posted with it is left out before it is read, so a stain retired or
+    changed meanwhile does not hold up an unstained cut."""
 
-    stain = StainChoiceField(
-        queryset=None,
+    stain = StainField(
         required=False,
         label="Stain",
         help_text="From the laboratory's stain catalog. Leave it for an unstained slide.",
     )
 
-    def __init__(self, *args, **kwargs):
-        from catalog.selectors import default_stain, offered_stains
+    def __init__(self, data=None, *args, **kwargs):
+        from catalog.selectors import default_stain
 
-        super().__init__(*args, **kwargs)
-        self.fields["stain"].queryset = offered_stains()
+        if data is not None and data.get(self.add_prefix_of("kind", kwargs)) == "unstained":
+            data = data.copy()
+            data.pop(self.add_prefix_of("stain", kwargs), None)
+        super().__init__(data, *args, **kwargs)
+        choices = stain_choices()
+        self.fields["stain"].choices = [("", "Choose a stain"), *choices]
         default = default_stain()
         if default is not None:
-            self.fields["stain"].initial = default.pk
+            self.fields["stain"].initial = next(
+                (value for value, _label in choices if value.startswith(f"{default.pk}.")), None
+            )
+
+    @staticmethod
+    def add_prefix_of(name, kwargs):
+        prefix = kwargs.get("prefix")
+        return f"{prefix}-{name}" if prefix else name
 
     def clean(self):
         cleaned = super().clean()
@@ -219,6 +267,30 @@ class StainedForm(StyledForm, forms.Form):
         elif "stain" in cleaned and cleaned.get("kind") and cleaned["stain"] is None:
             self.add_error("stain", "Choose the stain.")
         return cleaned
+
+    def stain_arguments(self):
+        """The service's stain arguments: the stain and the revision the form showed."""
+        chosen = self.cleaned_data.get("stain")
+        if chosen is None:
+            return {"stain": None, "stain_seen": None}
+        return {"stain": chosen[0], "stain_seen": chosen[1]}
+
+
+def refresh_stain(data, prefix=""):
+    """`data` with its stain option brought to the stain's current revision (the value the page
+    offers now), after a save was refused: the select then shows the stain as it is now."""
+    from catalog.selectors import current_revision
+
+    name = f"{prefix}-stain" if prefix else "stain"
+    found = STAIN_CHOICE.fullmatch(data.get(name) or "")
+    if found is None:
+        return data
+    revision = current_revision(int(found[1]))
+    if revision is None or str(revision.sequence) == found[2]:
+        return data
+    data = data.copy()
+    data[name] = stain_choice(int(found[1]), revision.sequence)
+    return data
 
 
 class CutForm(StainedForm):

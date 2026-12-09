@@ -46,7 +46,7 @@
     {
       "title": "Refusals",
       "items": [
-        {"label": "Numbers moved", "description": "Slides were added to a block meanwhile: nothing was saved for any block. Reopen the form to see the blocks that still have no slide."},
+        {"label": "Numbers moved", "description": "Slides were cut from a block, or it was withdrawn, meanwhile: nothing was saved for any block. The form is shown again without that block, named in the message, and with your counts, kind and stain kept for the others; save again."},
         {"label": "Nothing to cut", "description": "Give how many slides to cut, at least one: every count was 0."},
         {"label": "Withdrawn block", "description": "A block withdrawn while you fill in the form is refused on save."},
         {"label": "Role", "description": "Your role does not permit this action. Other staff roles see no button."}
