@@ -33,7 +33,7 @@ A reference row's own change (catalog.services, clients.services, clients.clinic
 patients.services) locks that row FOR UPDATE and waits for no case, so the orders never cross.
 
 Patient information. A case names its patient by id; it copies the patient's sex value and the age
-on the collection day. Staff without the capability see a calendar-year age range. Events for
+on the collection day. Every ordinary read shows the calendar-year age range. Events for
 a new patient go through patients.services.create_patient, whose events
 withhold its marked fields. The clinician is named by id. Narrative fields (clinical history and
 diagnosis) are audited as written; their help says not to repeat a patient's details there.

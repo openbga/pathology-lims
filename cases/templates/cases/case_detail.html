@@ -14,7 +14,9 @@
     <dl class="vr-facts">
       {% fact label="Case type" value=case.case_type %}{% fact label="Patient" %}<a href="{% url 'patients:detail' case.patient_pk %}">{{ case.patient_number }}</a>{% if case.patient_is_demonstration %} (demonstration){% endif %}{% endfact %}
       {% if viewer %}{% fact label="Patient name" %}{% url 'patients:reveal' case.patient_pk 'name' as name_url %}{% include "patients/_reveal_button.html" with url=name_url cell="case-patient-name" what="the patient name" masked="" csrf_token=csrf_token only %}{% endfact %}{% endif %}
-      {% fact label="Sex at collection" value=case.sex %}{% fact label="Age at collection" value=case.age empty="Unknown" %}
+      {% fact label="Sex at collection" value=case.sex %}{% fact label="Age at collection" %}
+        {% if viewer and case.age %}{% url 'cases:collection-age' case.pk as age_url %}{% include "patients/_reveal_button.html" with url=age_url cell="case-collection-age" what="the clinical age at collection" masked=case.age csrf_token=csrf_token only %}{% else %}{{ case.age|default:"Unknown" }}{% endif %}
+      {% endfact %}
       {% fact label="Client organization" value=case.client %}{% fact label="Site" value=case.site %}
       {% fact label="Ordering clinician" value=case.clinician %}{% fact label="Submitter's reference" value=case.submitter_reference %}
       {% fact label="Collection date" %}{{ case.collected_on|date:"Y-m-d" }}{% if case.collected_time %} {{ case.collected_time|time:"H:i" }}{% endif %}{% endfact %}

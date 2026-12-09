@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs section=number section_url=back current="Age at collection" %}{% endblock %}
+{% block content %}
+{% panel title="Requisition" %}
+  <dl class="vr-facts">
+    {% fact label="Case number" value=number %}
+    {% fact label="Clinical age at collection" %}<span data-vr-forget-cell data-vr-forget-text="Open the case to reveal the age again.">{% include "patients/_revealed.html" %}</span>{% endfact %}
+  </dl>
+  <a href="{{ back }}">Back to case {{ number }}</a>
+{% endpanel %}
+{% endblock %}

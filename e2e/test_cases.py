@@ -12,6 +12,7 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 def test_accession_two_parts(page, demo, view):
     from cases.models import Case
+    from patients.ages import Age, age_range
 
     example = (
         Case.objects.filter(is_demonstration=True)
@@ -56,7 +57,16 @@ def test_accession_two_parts(page, demo, view):
     if view.phone:
         check(page, "Case with two parts", problems)
     assert not problems, problems
+    cell = page.locator("#case-collection-age")
+    band = age_range(record.age_range_upper_years, record.age_estimated)
+    exact = str(Age(record.age_value, record.age_unit, record.age_estimated))
+    expect(cell).to_contain_text(band)
+    cell.get_by_role("button", name="Reveal the clinical age at collection").click()
+    expect(cell.locator("[data-vr-revealed]")).to_contain_text(exact)
     page.get_by_role("button", name="Reveal the patient name").click()
     expect(page.locator("#case-patient-name")).to_contain_text(example.patient.family_name)
+    expect(cell.get_by_role("button")).to_be_visible()
+    expect(cell).to_contain_text(band)
+    expect(cell.locator("[data-vr-revealed]")).to_have_count(0)
     page.goto("/cases/?q=DEMO-E2E-ORDER")
     expect(page.get_by_role("link", name=record.number, exact=True)).to_be_visible()

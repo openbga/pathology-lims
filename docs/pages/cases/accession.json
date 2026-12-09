@@ -11,7 +11,7 @@
       "title": "Use a recorded patient",
       "steps": [
         "Select the [[Client organization]] and [[Continue]]. Enter the patient number or complete identifier and choose [[Find patient]].",
-        "Check the number, sex and current age. Without Can view patient information, the choices show the age range for this calendar year. Choose the intended patient if several match."
+        "Check the number, sex and age range for this calendar year. Choose the intended patient if several match."
       ]
     },
     {
@@ -82,7 +82,7 @@
         },
         {
           "label": "Age and sex at collection",
-          "description": "The case copies sex and clinical age at collection. Staff with Can view patient information see years, months or days as recorded. Other readers see the possible ages during the collection year, or Under 2 years for young children. Without a recorded birth date the age is unknown."
+          "description": "The case keeps sex and clinical age at collection. Everyone sees the collection-year age range, or Unknown when there is no recorded birth date. Staff with Can view patient information can reveal the stored clinical age on the case."
         }
       ]
     },

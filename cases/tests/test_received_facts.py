@@ -57,23 +57,28 @@ def test_age_precision_by_capability(
     patient = create_patient(
         actor=accessioner, sex=female, family_name="Synthetic", birth_date=born
     )
-    client.force_login(accessioner)
     for collected, exact, band in zip(days, clinical, ranges, strict=True):
         row = accession_case(
             actor=accessioner, **accession_args(patient=patient, collected_on=collected)
         )
         if band == "Under 2 years":
             assert Case.objects.get(pk=row.pk).age_range_upper_years == 1
-        assert case_facts(accessioner, row.pk).age == band
-        assert case_facts(viewer_accessioner, row.pk).age == exact
-        detail = client.get(reverse("cases:detail", args=[row.pk]))
-        assert detail.context["case"].age == band
-        for user, expected_columns in (
-            (accessioner, {"age_range_upper_years", "age_estimated"}),
-            (viewer_accessioner, {"age_value", "age_unit", "age_estimated"}),
-        ):
-            values = list_rows(user).get(case_pk=row.pk)
-            assert {k for k in values if k.startswith("age_")} == expected_columns
+        for reader in (accessioner, viewer_accessioner):
+            client.force_login(reader)
+            assert case_facts(reader, row.pk).age == band
+            detail = client.get(reverse("cases:detail", args=[row.pk]))
+            assert detail.context["case"].age == band
+            values = list_rows(reader).get(case_pk=row.pk)
+            assert {k for k in values if k.startswith("age_")} == {
+                "age_range_upper_years",
+                "age_estimated",
+            }
+        revealed = client.post(
+            reverse("cases:collection-age", args=[row.pk]), HTTP_HX_REQUEST="true"
+        )
+        assert revealed.status_code == (200 if exact else 404)
+        if exact:
+            assert revealed.context["lines"] == [exact]
         event = AuditEvent.objects.get(action="case.accessioned", object_id=str(row.pk))
         assert {k: v for k, v in event.after.items() if k.startswith("age")} == {"age_range": band}
     listing = client.get(reverse("cases:list"))
@@ -113,18 +118,14 @@ def test_finder_has_the_same_age_boundary(client, accessioner, viewer_accessione
         birth_date_estimated=True,
     )
     path = reverse("cases:new", query={"client": clinic.pk})
-    for user, age in (
-        (accessioner, "Under 2 years (estimated)"),
-        (viewer_accessioner, "0 days (estimated)"),
-    ):
+    for user in (accessioner, viewer_accessioner):
         client.force_login(user)
         page = client.post(
             path, {"patient_mode": "existing", "patient_lookup": facts.number, "find_patient": "1"}
         )
         choices = list(page.context["form"].fields["patient"].choices)
-        assert any(age in label for _, label in choices)
-        if user == accessioner:
-            assert b"0 days" not in page.content
+        assert any("Under 2 years (estimated)" in label for _, label in choices)
+        assert b"0 days" not in page.content
 
 
 def test_snapshot_and_affiliation_survive_updates(
@@ -236,17 +237,111 @@ def test_age_on_case_and_linked_patient_pages(
         receipt = accession_case(
             actor=accessioner, **accession_args(patient=selected, collected_on=day)
         )
-        for reader, shown in ((billing, band), (viewer_accessioner, exact)):
+        for reader in (billing, viewer_accessioner):
             client.force_login(reader)
             detail = client.get(reverse("cases:detail", args=[receipt.pk]))
-            assert detail.context["case"].age == shown
+            assert detail.context["case"].age == band
             assert f'href="{patient_url}"' in detail.content.decode()
             patient_page = client.get(patient_url)
-            assert patient_page.context["patient"].age_text == shown
+            assert patient_page.context["patient"].age_text == band
             directory = client.get(reverse("patients:list"))
             listed = next(row for row in directory.context["page_obj"] if row.pk == selected.pk)
-            assert listed.age == listed.age_text == shown
-            if reader == billing and "days" in exact:
+            assert listed.age == listed.age_text == band
+            if "days" in exact:
                 assert all(
                     exact.encode() not in page.content for page in (detail, patient_page, directory)
                 )
+
+
+@pytest.mark.confirmation
+@pytest.mark.django_db(transaction=True)
+def test_collection_age_reveal(client, accessioner, viewer_accessioner, accession_args, female):
+    from django.db import connection
+
+    from core.models import AccessKind, AccessRecord, RevealConfirmationRule
+
+    from .conftest import PASSWORD
+
+    patient = create_patient(
+        actor=accessioner, sex=female, family_name="Synthetic", birth_date=date(2025, 2, 1)
+    )
+    case = accession_case(
+        actor=accessioner,
+        demonstration=True,
+        **accession_args(patient=patient, collected_on=date(2025, 2, 11)),
+    )
+    # A later correction affects the patient page. The case must reveal its original snapshot.
+    update_patient(
+        actor=viewer_accessioner,
+        patient_id=patient.pk,
+        expected_revision=patient.revision,
+        birth_date=date(2025, 1, 1),
+        reason="Corrected synthetic birth date",
+    )
+    back = reverse("cases:detail", args=[case.pk])
+    address = reverse("cases:collection-age", args=[case.pk])
+    gate = reverse("account-confirm-reveal")
+    RevealConfirmationRule.objects.update_or_create(pk=1, defaults={"first_reveal": True})
+    assert (
+        client.post(
+            reverse("account_login"), {"login": viewer_accessioner.username, "password": PASSWORD}
+        ).status_code
+        == 302
+    )
+    assert client.get(address).status_code == client.head(address).status_code == 405
+    reads = AccessRecord.objects.filter(kind=AccessKind.REVEALED)
+    age_reads = []
+
+    def observe(execute, statement, params, many, context):
+        if 'FROM "cases_case"' in statement and '"cases_case"."age_value"' in statement:
+            age_reads.append(connection.in_atomic_block)
+        return execute(statement, params, many, context)
+
+    with connection.execute_wrapper(observe):
+        detail = client.get(back)
+        assert b"Under 2 years" in detail.content and b"10 days" not in detail.content
+        assert address.encode() in detail.content
+        for hx in (False, True):
+            headers = {"HX-Request": "true"} if hx else {}
+            asked = client.post(address, headers=headers)
+            assert asked.status_code == (204 if hx else 302)
+            assert asked["HX-Redirect" if hx else "Location"].startswith(gate)
+            assert b"10 days" not in asked.content
+        assert age_reads == [] and not reads.exists()
+        assert client.post(gate, {"next": back, "confirm_password": PASSWORD}).status_code == 302
+        assert not reads.exists()
+        for hx in (True, False):
+            headers = {"HX-Request": "true"} if hx else {}
+            shown = client.post(address, headers=headers)
+            assert shown.status_code == 200 and shown.context["lines"] == ["10 days"]
+            assert b"data-vr-forget" in shown.content and "no-store" in shown["Cache-Control"]
+            if not hx:
+                assert str(case).encode() in shown.content and b"Back to case" in shown.content
+            receipt = reads.get(request_ref=shown["X-Request-ID"])
+            assert (receipt.account_id, receipt.object_type, receipt.object_id) == (
+                viewer_accessioner.pk,
+                "patients.patient",
+                str(patient.pk),
+            )
+        assert age_reads == [True, True] and reads.count() == 2
+        viewer_accessioner.user_permissions.clear()
+        assert client.post(address).status_code == 403
+        assert age_reads == [True, True] and reads.count() == 2
+
+
+def test_empty_missing_and_denied_collection_age(
+    client, accessioner, viewer_accessioner, billing, clinic, make_user, accession_args, female
+):
+    from core.models import AccessKind, AccessRecord
+
+    patient = create_patient(actor=accessioner, sex=female, family_name="Synthetic")
+    row = accession_case(actor=accessioner, **accession_args(patient=patient))
+    url = reverse("cases:collection-age", args=[row.pk])
+    missing = reverse("cases:collection-age", args=[row.pk + 1000])
+    client.force_login(viewer_accessioner)
+    assert url.encode() not in client.get(reverse("cases:detail", args=[row.pk])).content
+    assert client.post(url).status_code == client.post(missing).status_code == 404
+    for user in (billing, make_user("unassigned", grant=True), make_user("portal", client=clinic)):
+        client.force_login(user)
+        assert client.post(url).status_code == client.post(missing).status_code == 403
+    assert not AccessRecord.objects.filter(kind=AccessKind.REVEALED).exists()

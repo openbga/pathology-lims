@@ -12,9 +12,10 @@ class CasesConfig(AppConfig):
         from core.patient_information import mark
 
         from . import lookups  # noqa: F401 - register the accession lookups once
-        from .models import Part, case_label
+        from .models import Case, Part, case_label
         from .permissions import can_accession
 
+        mark(Case, "age_value", "age_unit")
         mark(Part, "container_label")
 
         # A case type's prefix is on its case numbers: it never changes once a case uses it.

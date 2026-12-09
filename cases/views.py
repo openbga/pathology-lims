@@ -19,13 +19,14 @@ patient goes in a POST body only, is never kept as typing, and is hidden from er
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.acting import holding
@@ -37,6 +38,7 @@ from core.lab_profile_views import menu_reading
 from core.lists import list_response, return_list_params
 from core.models import AccessKind, AuditEvent
 from core.patient_information import handles_patient_information
+from patients.ages import Age
 from patients.models import Patient
 from patients.permissions import reading_may_see, require_viewer
 from patients.selectors import find_patients
@@ -58,7 +60,14 @@ from .forms import (
 )
 from .models import Case, Part, case_label, designator_for
 from .permissions import KEEPER_ROLES, can_accession, require_accessioner
-from .selectors import case_facts, case_references, list_rows, part_rows, present_rows
+from .selectors import (
+    case_facts,
+    case_references,
+    list_rows,
+    part_rows,
+    present_rows,
+    readable_cases,
+)
 from .services import PartError, accession_receipt, attach_files
 from .status import status_expression
 
@@ -465,6 +474,43 @@ def case_files(request, pk):
             "cancel_url": record_url,
         },
     )
+
+
+@handles_patient_information
+@never_cache
+@login_required
+@require_POST
+def collection_age(request, pk):
+    """Reveal only the frozen clinical age on this case, with a read noted against its patient."""
+    with transaction.atomic(), holding(request.user) as reader:
+        if reader is None:
+            raise PermissionDenied
+        require_viewer(reader)
+        cases = readable_cases(reader)
+        if not reveal_confirmation.may_reveal(request):
+            return reveal_confirmation_views.ask(request)
+        row = get_object_or_404(
+            cases.filter(age_value__isnull=False).values(
+                "patient_id", "number", "is_demonstration", "age_value", "age_unit", "age_estimated"
+            ),
+            pk=pk,
+        )
+        age = Age(row["age_value"], row["age_unit"], row["age_estimated"])
+        access.note(request, AccessKind.REVEALED, target=Patient(pk=row["patient_id"]))
+        context = {"lines": [str(age)]}
+        if request.headers.get("HX-Request"):
+            return render(request, "patients/_revealed.html", context)
+        number = case_label(row["number"], row["is_demonstration"])
+        return render(
+            request,
+            "cases/collection_age.html",
+            {
+                **context,
+                "number": number,
+                "back": reverse("cases:detail", args=[pk]),
+                "page_title": f"Age at collection · {number}",
+            },
+        )
 
 
 @handles_patient_information

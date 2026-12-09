@@ -284,7 +284,8 @@ patient identifier lock.
 Use `cases.services.accession_case` to record a requisition with its parts. Each number is issued
 in the same transaction as the case and its audit events. The case type stays locked for the
 numbering decision. The service returns an AccessionedCase with the issued identifier. A case’s sex and clinical age are snapshots taken under the patient lock.
-Readers without Can view patient information see an age range based on the collection year.
+Case facts, lists and history expose only the collection-year range, including to capability holders.
+The case page reveals the stored clinical age through a confirmed POST and records the read against the patient.
 A later app can call `cases.actions.register_case_action(route, label, visible_to=predicate)`
 in its app configuration. The route takes the case id. The predicate receives the reader and
 case facts. The destination enforces its own permissions.

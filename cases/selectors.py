@@ -7,8 +7,7 @@ a case (attachments.owners, registered in cases.apps) all start from it.
 What pages get is a projection, never a Case: a case names its patient, and a template given the
 case could reach the patient's marked fields through it. CaseFacts and PartRow hold what every
 staff role sees: the case's details, the patient's number and whether it is a demonstration
-record, and the sex and age the case copied. None of these reads records anything: the page that
-shows a case notes it (core.access).
+record, sex and the collection-year age range. The page notes the read (core.access).
 
 For a caller in another app:
 
@@ -25,8 +24,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Count, F, Q
 
 from accounts.roles import require_staff
-from core.patient_information import may_view
-from patients.ages import Age, age_range
+from patients.ages import age_range
 
 from .models import Case, Part
 from .status import label_of, with_status
@@ -62,17 +60,11 @@ ROW_COLUMNS = {
 }
 
 
-AGE_COLUMNS = {"age_value", "age_unit", "age_range_upper_years", "age_estimated"}
-
-
-def _age_columns(user):
-    if may_view(user):
-        return ("age_value", "age_unit", "age_estimated")
-    return ("age_range_upper_years", "age_estimated")
+AGE_COLUMNS = ("age_range_upper_years", "age_estimated")
 
 
 def list_rows(user):
-    """Projected list rows with the permitted age precision, status and part count."""
+    """List rows with the collection-year range, status and part count."""
     return (
         with_status(readable_cases(user))
         .annotate(part_count=Count("parts"))
@@ -80,25 +72,17 @@ def list_rows(user):
             "status",
             "part_count",
             "sex_label",
-            *_age_columns(user),
+            *AGE_COLUMNS,
             **ROW_COLUMNS,
         )
     )
-
-
-def _displayed_age(row):
-    if "age_range_upper_years" in row:
-        return age_range(row["age_range_upper_years"], row["age_estimated"])
-    if row["age_value"] is None:
-        return ""
-    return str(Age(row["age_value"], row["age_unit"], row["age_estimated"]))
 
 
 def present_rows(rows):
     presented = []
     for row in rows:
         shown = {key: value for key, value in row.items() if key not in AGE_COLUMNS}
-        shown["age"] = _displayed_age(row)
+        shown["age"] = age_range(row["age_range_upper_years"], row["age_estimated"])
         shown["status_label"] = label_of(row["status"])
         presented.append(shown)
     return presented
@@ -161,7 +145,7 @@ def case_facts(user, case_id):
             "patient__number",
             "patient__is_demonstration",
             "sex_label",
-            *_age_columns(user),
+            *AGE_COLUMNS,
             "client_id",
             "client__name",
             "site__name",
@@ -210,7 +194,7 @@ def case_facts(user, case_id):
         patient_number=row["patient__number"],
         patient_is_demonstration=row["patient__is_demonstration"],
         sex=row["sex_label"] or "",
-        age=_displayed_age(row),
+        age=age_range(row["age_range_upper_years"], row["age_estimated"]),
         client_pk=row["client_id"],
         client=row["client__name"],
         site=row["site__name"] or "",

@@ -16,7 +16,7 @@
     {
       "title": "Read protected information",
       "steps": [
-        "Use [[Reveal]] by [[Patient name]], or open the patient number to reveal other details. Select [[Reveal container label]] to read the original part label.",
+        "Select [[Reveal]] beside [[Age at collection]] or [[Patient name]]. Open the patient number for other patient details, or select [[Reveal container label]] for a specimen label.",
         "When prompted, confirm your identity and repeat the action."
       ]
     },
@@ -29,7 +29,7 @@
   ],
   "good_to_know": [
     "Every visit to a case and every successful scan download is an access record.",
-    "The case shows age at collection. The linked patient page shows age today. Both show an age range unless you have Can view patient information, which gives the clinical age in days, months or years.",
+    "Everyone sees an age range. With Can view patient information, reveal the clinical age as recorded at collection. The reveal leaves an access record for the patient.",
     "Available case actions depend on your role and the work recorded for this case.",
     "Part letters and the case number stay fixed. History names the person who recorded each change."
   ],
@@ -76,6 +76,7 @@
     "cases/models.py",
     "cases/templates/cases/case_detail.html",
     "cases/templates/cases/container_label.html",
+    "cases/templates/cases/collection_age.html",
     "attachments/views.py"
   ]
 }

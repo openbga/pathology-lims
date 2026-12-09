@@ -133,3 +133,39 @@ def test_duplicate_holder_is_locked_before_the_case_counter(
         actor=accessioner, **args, confirm_duplicates=True, confirmation=notice.value.confirmation
     )
     assert Case.objects.get(pk=recorded.pk).patient_id != patient.pk
+
+
+def test_collection_age_rechecks_the_grant_after_the_account_gate(
+    client, monkeypatch, accessioner, viewer_accessioner, accession_args
+):
+    from django.urls import reverse
+
+    from accounts.acting import close_access
+    from cases import views
+    from core.models import AccessKind, AccessRecord
+
+    case = accession_case(actor=accessioner, **accession_args())
+    client.force_login(viewer_accessioner)
+    url = reverse("cases:collection-age", args=[case.pk])
+    entering = Event()
+    holding = views.holding
+
+    def observe(actor):
+        entering.set()
+        return holding(actor)
+
+    def request_age():
+        try:
+            return client.post(url).status_code
+        finally:
+            connections.close_all()
+
+    monkeypatch.setattr(views, "holding", observe)
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        with transaction.atomic():
+            close_access([viewer_accessioner.pk])
+            viewer_accessioner.user_permissions.clear()
+            result = worker.submit(request_age)
+            assert entering.wait(timeout=10)
+        assert result.result(timeout=10) == 403
+    assert not AccessRecord.objects.filter(kind=AccessKind.REVEALED).exists()

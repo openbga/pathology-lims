@@ -174,7 +174,9 @@ def test_new_patient_consumers_and_modules_require_review():
         # test_accession_offers_only_patient_identifier_schemes: reference choices, no patients.
         ("cases/forms.py", "patients.selectors"): {"offered_schemes"},
         # test_age_precision_by_capability: pure rendering of the authorized collection facts.
-        ("cases/selectors.py", "patients.ages"): {"Age", "age_range"},
+        ("cases/selectors.py", "patients.ages"): {"age_range"},
+        # test_collection_age_reveal: formatting the confirmed, recorded collection-age reveal.
+        ("cases/views.py", "patients.ages"): {"Age"},
         # test_age_precision_by_capability: the audit event always takes the range.
         ("cases/services.py", "patients.ages"): {"age_range"},
         # test_wrong_site_clinician_and_stale_patient: type of the supplied patient id only.
@@ -197,7 +199,7 @@ def test_new_patient_consumers_and_modules_require_review():
             "hold_identifier_holders",
             "hold_identifiers",
         },
-        # test_accession_find_add_and_save: identity-only target of the found access record.
+        # test_accession_find_add_and_save, test_collection_age_reveal: access record targets.
         ("cases/views.py", "patients.models"): {"Patient"},
         # test_private_labels_files_and_direct_access: menu visibility and the reveal decision.
         ("cases/views.py", "patients.permissions"): {"reading_may_see", "require_viewer"},
