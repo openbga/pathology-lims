@@ -9,7 +9,6 @@ from accounts.models import User
 from attachments.inspection import inspect_bytes
 from attachments.models import Attachment
 from attachments.tests.conftest import SAMPLES
-from cases.services import accession_case
 from cases.status import status_of
 from core.models import AuditEvent
 from histology import usage
@@ -21,6 +20,7 @@ from histology.services import (
     gross_part,
     withdraw_block,
 )
+from histology.tests.helpers import accession_case
 
 pytestmark = pytest.mark.django_db
 

@@ -5,10 +5,10 @@ not to repeat the patient's details (G04)."""
 import pytest
 from django.urls import reverse
 
-from cases.services import accession_case
 from histology.forms import BlockForm, CorrectionForm, GrossingForm, WithdrawForm
 from histology.models import Block
 from histology.services import gross_part
+from histology.tests.helpers import accession_case
 
 pytestmark = pytest.mark.django_db
 

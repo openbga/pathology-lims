@@ -13,7 +13,6 @@ from django.test import Client as Browser
 from django.urls import reverse
 from django.utils import timezone
 
-from cases.services import accession_case
 from cases.status import status_of
 from catalog import services as catalog
 from core.models import AuditEvent
@@ -21,6 +20,7 @@ from histology import views
 from histology.forms import BlockForm, GrossingForm
 from histology.models import Block, Grossing
 from histology.services import add_blocks, correct_grossing, gross_part
+from histology.tests.helpers import accession_case
 
 pytestmark = pytest.mark.django_db
 

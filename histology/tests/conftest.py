@@ -3,9 +3,9 @@ case accessioned with two parts, plus the grossing roles."""
 
 import pytest
 
-from cases.services import accession_case
 from cases.tests.conftest import *  # noqa: F403 - the accession fixtures
 from histology.services import gross_part
+from histology.tests.helpers import accession_case
 
 
 @pytest.fixture

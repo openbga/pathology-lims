@@ -253,7 +253,7 @@ def _create_blocks(current, part, notes, first, now):
     blocks = []
     for offset, note in enumerate(notes):
         block = Block.objects.create(
-            part=part,
+            part_id=part.pk,
             number=first + offset,
             content_note=note,
             created_at=now,
@@ -318,7 +318,9 @@ def gross_part(
                 )
             )
         now = timezone.now()
-        grossing = Grossing.objects.create(part=part, grossed_at=now, grossed_by=current, **details)
+        grossing = Grossing.objects.create(
+            part_id=part.pk, grossed_at=now, grossed_by=current, **details
+        )
         record_event(
             actor=current,
             action="grossing.recorded",

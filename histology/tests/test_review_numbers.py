@@ -13,9 +13,9 @@ from django.utils import timezone
 
 from cases.days import laboratory_date
 from cases.models import CaseNumberCounter
-from cases.services import accession_case
 from histology.models import Block, Grossing
 from histology.services import add_blocks, gross_part
+from histology.tests.helpers import accession_case
 from patients.tests.test_database import Worker, waiting
 
 

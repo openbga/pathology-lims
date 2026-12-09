@@ -10,11 +10,11 @@ from django.urls import reverse
 from django.utils import timezone
 
 from attachments.tests.conftest import SAMPLES
-from cases.services import accession_case
 from catalog.models import Priority
 from core.models import AccessKind, AccessRecord, AuditEvent
 from histology.models import Block, Grossing
 from histology.services import gross_part
+from histology.tests.helpers import accession_case
 
 pytestmark = pytest.mark.django_db
 

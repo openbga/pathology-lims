@@ -38,8 +38,10 @@ def grossing_queue(user):
     type, organization, priority, receipt and its parts to gross. `queue_rank` orders them by
     priority (the laboratory's order of its priorities) and then by when they were received,
     oldest first."""
+    from cases.models import Case
+
     return (
-        readable_cases(user)
+        Case.objects.filter(pk__in=readable_cases(user))
         .filter(Exists(not_grossed_parts()))
         .annotate(
             part_count=Count("parts", distinct=True),
