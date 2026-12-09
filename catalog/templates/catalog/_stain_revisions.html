@@ -1,0 +1,27 @@
+{% load ui %}{% comment %}
+A stain's revisions on its record page (catalog/record_detail.html related_template), newest first.
+Context: object (Stain), revisions (StainRevision, with created_by).
+{% endcomment %}
+{% panel title="Revisions" heading_id="revisions-heading" count=revisions|length table=True %}
+  {% if revisions %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="revisions-heading">
+      <thead>
+        <tr><th scope="col">Revision</th><th scope="col">Saved</th><th scope="col">By</th><th scope="col">Reason</th></tr>
+      </thead>
+      <tbody>
+        {% for revision in revisions %}
+        <tr>
+          <th scope="row"><a class="vr-row-link" href="{% url 'catalog:stain-revision' object.pk revision.sequence %}">Revision {{ revision.sequence }}</a>{% if forloop.first %} {% status label="Current" tone="info" plain=True %}{% endif %}</th>
+          <td><time datetime="{{ revision.created_at|date:'c' }}">{{ revision.created_at|date:"Y-m-d H:i:s T" }}</time></td>
+          <td>{{ revision.created_by.get_full_name|default:revision.created_by.username }}</td>
+          <td>{{ revision.reason|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {% empty_state kind="empty" title="No revisions" body="A revision is kept each time what the stain is changes." %}
+  {% endif %}
+{% endpanel %}

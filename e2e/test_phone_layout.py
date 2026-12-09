@@ -130,7 +130,21 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
 
 # Every list page of the frame (one with a filter toolbar). Add a list here when you add one.
-LISTS = ["/clients/", "/lab/announcements/"]
+LISTS = [
+    "/clients/",
+    "/lab/announcements/",
+    *(
+        f"/reference-data/{prefix}/"
+        for prefix in (
+            "case-types",
+            "procedures",
+            "fixatives",
+            "priorities",
+            "sex-values",
+            "stains",
+        )
+    ),
+]
 THUMBBAR = 64  # the phone bottom bar, --vr-thumbbar-height
 SHEET = "Filter and sort"
 

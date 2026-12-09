@@ -1,0 +1,159 @@
+{
+  "id": "catalog-stain-detail",
+  "routes": [
+    "catalog:stain-detail"
+  ],
+  "title": "Stain",
+  "purpose": "See one stain: its code, settings, status, numbered revisions and the history of its changes.",
+  "summary": "One stain or procedure the laboratory performs: its code, kind, control slide need and note, whether it is still offered, its numbered revisions and every change with the reason.",
+  "tasks": [
+    {
+      "title": "See what a stain is set to",
+      "steps": [
+        "Read the Stain panel: its code, name, kind, whether it needs a control slide, the note and whether it is the default."
+      ]
+    },
+    {
+      "title": "Open an earlier revision",
+      "steps": [
+        "In the [[Revisions]] panel, select the revision's link, such as [[Revision 1]].",
+        "The page shows what the stain was when that revision was saved."
+      ]
+    },
+    {
+      "title": "Change or retire a stain",
+      "steps": [
+        "Select [[Edit stain]] and make the change. To retire it, clear [[Active]].",
+        "Write the [[Reason for change]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "See who changed it and why",
+      "steps": [
+        "Read the [[History]] panel at the bottom: each entry shows who, when, the reason and the values before and after."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read this page. Only Laboratory supervisors and Administrators add and change stains.",
+    "A stain's code never changes. A retired stain stays on the slides and orders that use it and is not offered for new work.",
+    "The default stain cannot be retired or unmarked. To move the mark, mark another stain.",
+    "Revisions never change. Retiring a stain or moving the default mark does not add one; History records those changes.",
+    "The Revisions panel lists the newest first, and the History panel lists oldest first."
+  ],
+  "sections": [
+    {
+      "title": "Header",
+      "items": [
+        {
+          "label": "Active / Retired",
+          "description": "Whether the stain is offered for new work. A retired stain also shows a notice that it stays on the records that use it and is not offered for new ones."
+        },
+        {
+          "label": "Code",
+          "description": "The code, beside the status."
+        },
+        {
+          "label": "Edit stain",
+          "description": "Opens the edit form. Shown only to Laboratory supervisors and Administrators; the server refuses other roles."
+        },
+        {
+          "label": "Stains",
+          "description": "The breadcrumb returns to the stains list. When you opened the stain from the list, it restores the search, filters, sort and page."
+        }
+      ]
+    },
+    {
+      "title": "Stain",
+      "paragraphs": [
+        "The facts below are the stored values; the status is in the header."
+      ],
+      "items": [
+        {
+          "label": "Code",
+          "description": "The laboratory's short code, in capitals. It never changes once saved."
+        },
+        {
+          "label": "Name",
+          "description": "The stain's name, as staff see it."
+        },
+        {
+          "label": "Kind",
+          "description": "Routine, Special stain, Immunohistochemistry, In situ hybridization or Other procedure."
+        },
+        {
+          "label": "Needs a control slide",
+          "description": "Yes when each run of this stain needs a control slide; otherwise No."
+        },
+        {
+          "label": "Note for staff",
+          "description": "What staff should know when they order or perform the stain. It may be empty."
+        },
+        {
+          "label": "Default for new blocks",
+          "description": "Yes when this stain is ordered on a new block unless someone picks another; otherwise No."
+        }
+      ]
+    },
+    {
+      "title": "Revisions",
+      "paragraphs": [
+        "A revision is a numbered, frozen copy of what the stain was after one saved change of its code, name, kind, control slide need or note. The first is written when the stain is added. A save that changes none of those writes no revision, and neither does retiring or reactivating the stain or moving the default mark. Revisions are never changed or deleted. Slides and orders (later roadmap items) keep the revision they were made against."
+      ],
+      "items": [
+        {
+          "label": "Revision",
+          "description": "The revision number, starting at 1 for each stain, as a link to the revision page. The newest is marked Current."
+        },
+        {
+          "label": "Saved",
+          "description": "When the revision was saved."
+        },
+        {
+          "label": "By",
+          "description": "The person who saved it: their full name, or their username when no name is set."
+        },
+        {
+          "label": "Reason",
+          "description": "The reason given with the change, or a dash. The first revision, written when the stain is added, may have none."
+        },
+        {
+          "label": "No revisions",
+          "description": "The empty state when the stain has no revision."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "paragraphs": [
+        "Every recorded change to this stain, oldest first. Each entry says whether the stain was added or changed, when, who did it and the reason given, and for a change lists each detail with its value before and after. An addition may carry no reason. When another stain takes this one's default mark, that is recorded here as a change too, without a new revision."
+      ],
+      "items": [
+        {
+          "label": "No recorded changes",
+          "description": "The empty state when no change is recorded for the record."
+        },
+        {
+          "label": "Page footer",
+          "description": "The stain's name, when the page was produced and who viewed it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/views.py",
+    "catalog/models.py",
+    "catalog/forms.py",
+    "catalog/services.py",
+    "catalog/permissions.py",
+    "catalog/revisions.py",
+    "catalog/selectors.py",
+    "catalog/templates/catalog/record_detail.html",
+    "catalog/templates/catalog/_stain_revisions.html",
+    "templates/includes/history_panel.html",
+    "templates/includes/history_item.html",
+    "templates/includes/record_foot.html",
+    "core/concurrency.py"
+  ]
+}

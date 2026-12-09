@@ -152,8 +152,13 @@ def test_unapplying_0002_is_refused_with_a_record_and_leaves_0003_applied(surgic
         )
 
     assert ("catalog", "0003_database_rules") in applied()
-    with pytest.raises(DatabaseError):
-        call_command("migrate", "catalog", "0002", verbosity=0)
+    try:
+        with pytest.raises(DatabaseError):
+            call_command("migrate", "catalog", "0002", verbosity=0)
+    finally:
+        # Later migrations of the app (the stain catalog) have nothing to keep them and go first:
+        # put them back for the tests after this one.
+        call_command("migrate", "catalog", verbosity=0)
     assert ("catalog", "0003_database_rules") in applied()
     assert ("catalog", "0002_reference_lists") in applied()
     assert CaseType.objects.filter(pk=surgical.pk).exists()

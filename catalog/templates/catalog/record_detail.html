@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% load ui %}
 {% comment %}
-One reference list record (a case type, procedure, fixative, priority or sex value): its code, its
+One reference list record (a case type, procedure, fixative, priority, sex value or stain): its code, its
 facts and its history. Context (catalog.views._detail, drawn from one reading): object, kind
 (catalog.views.Kind), section ("Reference data"), facts ((label, value) pairs), can_keep_catalog,
-retired_notice, history (entries oldest first: title, at, actor, reason, changes), list_url.
+retired_notice, history (entries oldest first: title, at, actor, reason, changes), list_url;
+related_template (optional): a partial drawn between the facts and the history (a stain's
+revisions).
 {% endcomment %}
 {% block title %}{{ object.name }} · {{ kind.title }} · {{ section }} · OpenBGA Pathology LIMS{% endblock %}
 {% block breadcrumbs %}{% breadcrumbs section=section tab=kind.title tab_url=list_url current=object.name %}{% endblock %}
@@ -27,6 +29,7 @@ retired_notice, history (entries oldest first: title, at, actor, reason, changes
   {% endpanel %}
   {% endfill %}
 
+{% if related_template %}{% include related_template %}{% endif %}
 {% history_panel events=history empty_title="No recorded changes" empty_body="Changes to this record are listed here with their reasons." %}
   {% for entry in history %}{% history_item title=entry.title at=entry.at actor=entry.actor reason=entry.reason changes=entry.changes by=None detail=None extra=None %}{% endfor %}
 {% endhistory_panel %}

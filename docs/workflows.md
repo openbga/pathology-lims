@@ -97,8 +97,8 @@ portal home instead. Queues for cases, slides and sign-out arrive with those rec
 
 ## Reference data
 
-**Reference data** (under Setup, read by every staff role) holds the lists that cases, their parts
-and patients choose from, one tab each:
+**Reference data** (under Setup, read by every staff role) holds the lists that cases, their parts,
+patients, blocks and slides choose from, one tab each:
 
 | List | What each record holds |
 | --- | --- |
@@ -107,6 +107,7 @@ and patients choose from, one tab each:
 | Fixatives | What a specimen arrives in, such as 10% neutral buffered formalin |
 | Priorities | How urgently a case is worked, in the laboratory's order; one is the default for a new case |
 | Sex values | The values a patient's sex is recorded with, in the laboratory's order; one means unknown |
+| Stains | The stains and procedures the laboratory performs: kind (routine, special stain, immunohistochemistry, in situ hybridization or other procedure), whether each run needs a control slide and a note for staff; one is the default for new blocks |
 
 A Laboratory supervisor or an Administrator adds a record with **New ...** on its tab and changes
 it with **Edit** on its page, giving a reason that the record's history keeps with the change.
@@ -118,17 +119,22 @@ it with **Edit** on its page, giving a reason that the record's history keeps wi
 - Names are unique, ignoring capitals, among the active records of a list.
 - A case type's prefix is unique among all case types, retired ones included, and never changes
   once a case uses it.
-- Marking a priority as **Default for new cases**, or a sex value as **Means unknown**, moves the
-  mark from the record that had it, which records the change in its own history. The marked record
+- Marking a priority as **Default for new cases**, a sex value as **Means unknown** or a stain as
+  **Default for new blocks** moves the mark from the record that had it, which records the change in its own history. The marked record
   cannot lose the mark any other way and cannot be retired, so a patient whose sex was not stated
   always has a value to name.
 - A form opened before someone else saved the same record is refused with what was typed kept;
   reload the record and save again.
+- Each saved change of what a stain is (its name, kind, control slide or note) is kept as a
+  numbered revision that never changes, listed on the stain's page with who saved it, when and
+  why, and its SHA-256 checksum. Slides and orders keep the revision they were made against, so a
+  later change does not rewrite what earlier work was done with. Retiring a stain or moving the
+  default mark writes no revision; the stain's history shows those changes.
 
 `setup_lab` loads a small starter of each list (for example Surgical pathology with prefix `S`,
 Routine as the default priority, and Female, Male, Other and Unknown with the codes F, M, O and U).
 It adds only codes that are missing and never changes a record that exists, so running it again
-keeps the laboratory's edits.
+keeps the laboratory's edits. It loads no stains: the laboratory enters the stains it performs.
 
 ## Client organizations and portal access
 

@@ -8,7 +8,7 @@ from catalog.services import CHANGED
 from core.models import AuditEvent
 
 from .conftest import KEEPERS, READ_ONLY
-from .kinds import ALL, CASE_TYPE, IDS, PRIORITY, PROCEDURE, SEX_VALUE
+from .kinds import ALL, CASE_TYPE, IDS, PRIORITY, PROCEDURE, SEX_VALUE, STAIN
 
 LISTS = (
     "catalog:case-type-list",
@@ -16,6 +16,7 @@ LISTS = (
     "catalog:fixative-list",
     "catalog:priority-list",
     "catalog:sex-value-list",
+    "catalog:stain-list",
 )
 
 
@@ -89,6 +90,8 @@ def valid_edit(kind, record, **extra):
         data |= {"kind": "surgical", "prefix": record.prefix}
     if kind in (PRIORITY, SEX_VALUE):
         data["position"] = str(record.position)
+    if kind is STAIN:
+        data["kind"] = record.kind
     return {**data, **extra}
 
 
@@ -98,6 +101,8 @@ def valid_create(kind, **extra):
         data |= {"kind": "surgical", "prefix": "bn"}
     if kind in (PRIORITY, SEX_VALUE):
         data["position"] = "40"
+    if kind is STAIN:
+        data["kind"] = "ihc"
     return {**data, **extra}
 
 
@@ -368,6 +373,8 @@ def bulk(kind, count, start=0):
                 "kind": "surgical",
                 "prefix": "".join(chr(65 + (number // 26**i) % 26) for i in range(3)),
             }
+        if kind is STAIN:
+            values["kind"] = "special"
         rows.append(kind.model(**values))
     kind.model.objects.bulk_create(rows)
 

@@ -20,8 +20,9 @@ from core.lists import list_response, return_list_params
 from core.models import AuditEvent
 
 from . import forms, services
-from .models import CaseKind, CaseType, Fixative, Priority, Procedure, SexValue
+from .models import CaseKind, CaseType, Fixative, Priority, Procedure, SexValue, Stain, StainKind
 from .permissions import KEEPER_ROLES, can_keep_catalog, require_catalog_keeper
+from .revisions import frozen
 
 SECTION = "Reference data"
 CONTENTION = {"40P01", "40001"}  # deadlock_detected, serialization_failure
@@ -48,6 +49,7 @@ class Kind:
     filter_fields: dict = field(default_factory=dict)
     inline: tuple = ("active",)
     empty_body: str = ""
+    choices: type | None = None  # the TextChoices of the record's `kind`, if it has one
 
     @property
     def object_type(self):
@@ -95,6 +97,7 @@ CASE_TYPES = Kind(
     },
     filter_fields={"kind": "kind"},
     inline=("active", "kind"),
+    choices=CaseKind,
     empty_body="Add the kinds of case the laboratory accessions, such as surgical pathology or "
     "non-gynecologic cytology. Each gives its case numbers their prefix.",
 )
@@ -199,7 +202,45 @@ SEX_VALUES = Kind(
     empty_body="Add the values a patient's sex is recorded with, and mark the one that means "
     "unknown.",
 )
-KINDS = (CASE_TYPES, PROCEDURES, FIXATIVES, PRIORITIES, SEX_VALUES)
+STAINS = Kind(
+    model=Stain,
+    noun="stain",
+    title="Stains",
+    route="catalog:stain",
+    template="catalog/stain_list.html",
+    form=forms.StainForm,
+    edit_form=forms.StainEditForm,
+    filter=forms.StainFilter,
+    create=services.create_stain,
+    update=services.update_stain,
+    id_name="stain_id",
+    columns={
+        "name": "name",
+        "code": "code",
+        "kind": "kind",
+        "needs_control": "needs_control",
+        "is_default": "is_default",
+        "is_active": "is_active",
+    },
+    default_sort="name",
+    search_fields=("name", "code"),
+    placeholder="Name or code",
+    labels={
+        "name": "Name",
+        "kind": "Kind",
+        "needs_control": "Needs a control slide",
+        "note": "Note for staff",
+        "is_default": "Default for new blocks",
+        "is_active": "Active",
+    },
+    filter_fields={"kind": "kind"},
+    inline=("active", "kind"),
+    choices=StainKind,
+    empty_body="Add the stains and procedures the laboratory performs, such as hematoxylin and "
+    "eosin, special stains and immunohistochemistry, and mark the routine stain as the default "
+    "for new blocks.",
+)
+KINDS = (CASE_TYPES, PROCEDURES, FIXATIVES, PRIORITIES, SEX_VALUES, STAINS)
 
 
 def _errors(form, exc):
@@ -218,12 +259,12 @@ def _contention(form, exc):
     form.add_error(None, services.CHANGED_MEANWHILE)
 
 
-def shown(name, value):
-    """A stored value as the pages and the history show it."""
+def shown(kind, name, value):
+    """A stored value of a `kind` record as the pages and the history show it."""
     if isinstance(value, bool):
         return "Yes" if value else "No"
-    if name == "kind":
-        return CaseKind(value).label if value in CaseKind.values else value
+    if name == "kind" and kind.choices is not None:
+        return kind.choices(value).label if value in kind.choices.values else value
     return value
 
 
@@ -241,7 +282,7 @@ def _history(kind, obj):
         changes = []
         if event.action.endswith(".updated"):
             changes = [
-                (label, shown(name, before.get(name)), shown(name, after.get(name)))
+                (label, shown(kind, name, before.get(name)), shown(kind, name, after.get(name)))
                 for name, label in kind.labels.items()
                 if name in after and before.get(name) != after.get(name)
             ]
@@ -304,10 +345,18 @@ def _list(request, kind):
 
 def _facts(kind, obj):
     return [
-        (label, shown(name, getattr(obj, name)))
+        (label, shown(kind, name, getattr(obj, name)))
         for name, label in kind.labels.items()
         if name != "is_active"
     ]
+
+
+def _related(kind, obj, list_url):
+    """What a record page shows beside its facts: a stain's revisions, newest first."""
+    if kind is not STAINS:
+        return {}
+    revisions = list(obj.revisions.select_related("created_by").order_by("-sequence"))
+    return {"related_template": "catalog/_stain_revisions.html", "revisions": revisions}
 
 
 def _detail(request, kind, pk):
@@ -328,6 +377,7 @@ def _detail(request, kind, pk):
             "can_keep_catalog": bool(roles["user_roles"].intersection(KEEPER_ROLES)),
             "retired_notice": kind.retired,
             "history": _history(kind, obj),
+            **_related(kind, obj, list_url),
             **roles,
         }
     return render(request, "catalog/record_detail.html", context)
@@ -437,3 +487,35 @@ procedure_list, procedure_detail, procedure_create, procedure_edit = _views(PROC
 fixative_list, fixative_detail, fixative_create, fixative_edit = _views(FIXATIVES)
 priority_list, priority_detail, priority_create, priority_edit = _views(PRIORITIES)
 sex_value_list, sex_value_detail, sex_value_create, sex_value_edit = _views(SEX_VALUES)
+
+
+stain_list, stain_detail, stain_create, stain_edit = _views(STAINS)
+
+
+@transaction.non_atomic_requests  # one_reading opens its own transaction
+@login_required
+def stain_revision(request, pk, sequence):
+    """One revision of a stain: what it was after one saved change, as frozen, with its
+    checksum. Every staff role reads it."""
+    with one_reading():
+        reader = reading_account(request)
+        require_staff(reader)
+        roles = menu_reading(request, reader)
+        stain = get_object_or_404(Stain, pk=pk)
+        revision = get_object_or_404(
+            stain.revisions.select_related("created_by"), sequence=sequence
+        )
+        newest = stain.revisions.order_by("-sequence").values_list("sequence", flat=True).first()
+        context = {
+            "page_title": f"{stain.name}, revision {revision.sequence}",
+            "crumb": f"Revision {revision.sequence}",
+            "section": SECTION,
+            "kind": STAINS,
+            "stain": stain,
+            "revision": revision,
+            "frozen": frozen(revision),
+            "is_newest": revision.sequence == newest,
+            "list_url": reverse("catalog:stain-list"),
+            **roles,
+        }
+    return render(request, "catalog/stain_revision.html", context)

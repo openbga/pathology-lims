@@ -110,10 +110,11 @@ STAFF_NAV = (
         "list-check",
         tuple(
             f"catalog:{kind}-{page}"
-            for kind in ("case-type", "procedure", "fixative", "priority", "sex-value")
+            for kind in ("case-type", "procedure", "fixative", "priority", "sex-value", "stain")
             for page in ("list", "create", "detail", "edit")
             if (kind, page) != ("case-type", "list")
-        ),
+        )
+        + ("catalog:stain-revision",),
     ),
     NavItem(
         "identifier-schemes",
@@ -247,6 +248,7 @@ SECTION_TABS = {
             Tab("Fixatives", "catalog:fixative-list"),
             Tab("Priorities", "catalog:priority-list"),
             Tab("Sex values", "catalog:sex-value-list"),
+            Tab("Stains", "catalog:stain-list"),
         ),
     ),
 }

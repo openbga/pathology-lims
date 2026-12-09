@@ -1,0 +1,148 @@
+{
+  "id": "catalog-stain-form",
+  "routes": [
+    "catalog:stain-create",
+    "catalog:stain-edit"
+  ],
+  "title": "Stain form",
+  "purpose": "Add a stain or change its name, kind, control slide need, note and mark, or retire it. Editing needs a reason.",
+  "summary": "Add a stain or procedure to the laboratory's list or change one. Editing needs a reason, and a stain is retired rather than deleted.",
+  "tasks": [
+    {
+      "title": "Add a stain",
+      "steps": [
+        "Enter the [[Name]], the [[Code]] and the [[Kind]]; tick [[Needs a control slide]] if it does, and add a [[Note for staff]] if useful.",
+        "Select [[Create stain]]. The new stain's page opens with its first revision."
+      ]
+    },
+    {
+      "title": "Change a stain",
+      "steps": [
+        "Change the details, then write the [[Reason for change]].",
+        "Select [[Save changes]]. A change to the name, kind, control slide need or note adds a revision."
+      ]
+    },
+    {
+      "title": "Retire a stain",
+      "steps": [
+        "Clear [[Active]], write the [[Reason for change]] and select [[Save changes]].",
+        "The stain stays on the records that use it and is not offered for new ones."
+      ]
+    },
+    {
+      "title": "Change the default stain",
+      "steps": [
+        "Edit the stain that should become the default and tick [[Default for new blocks]].",
+        "Write the [[Reason for change]] and select [[Save changes]]. The old default loses the mark."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Laboratory supervisors and Administrators can open this form. Other staff can read the lists.",
+    "The code never changes once saved, so choose it with care. A retired stain keeps its code taken.",
+    "One stain is the default for new blocks. Marking another moves the mark; the default cannot be unmarked or retired.",
+    "Each saved change of the code, name, kind, control slide need or note adds a numbered revision that never changes.",
+    "Do not put a patient's name in the note. If someone else changed the stain after you opened the form, saving is refused and your typing stays."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "paragraphs": [
+        "The form is grouped as Stain or procedure, Default, Status and, when editing, Change record. The new form has no Status or reason, so a new stain starts active. The edit form shows the code above the form as text."
+      ],
+      "items": [
+        {
+          "label": "Name",
+          "description": "Required, up to 80 characters; spaces around it are removed. The name staff see, for example Hematoxylin and eosin. Two active stains cannot share a name, ignoring case: saving is refused with Another active stain already has this name. A retired stain does not count, so its name can be reused; reactivating a stain whose name an active one now holds is refused the same way."
+        },
+        {
+          "label": "Code",
+          "description": "New form only; required, up to 20 characters. Letters, digits, hyphens and underscores, starting with a letter or digit, for example HE or PAS. Spaces around it are removed and letters are saved as capitals. It must be unused by every other stain, retired ones included (Another stain already uses this code). It never changes once saved: the edit form shows it as text and has no field for it."
+        },
+        {
+          "label": "Kind",
+          "description": "Required. What kind of stain or procedure it is: Routine, Special stain, Immunohistochemistry, In situ hybridization or Other procedure. Used to filter the list."
+        },
+        {
+          "label": "Needs a control slide",
+          "description": "Tick when each run of this stain needs a control slide. Off by default. It is part of what a revision records."
+        },
+        {
+          "label": "Note for staff",
+          "description": "Optional, up to 2000 characters. What staff should know when they order or perform the stain. Do not name a patient here. The note is part of what a revision records."
+        },
+        {
+          "label": "Default for new blocks",
+          "description": "Tick to make this stain the one ordered on a new block unless someone picks another, normally the routine stain. Ticking it moves the mark from the stain that had it, in the same save, and that stain's page records the change. The default cannot be unticked: refused with One stain stays the default for new blocks. Mark another stain as the default instead."
+        },
+        {
+          "label": "Active",
+          "description": "Edit only; a new stain is always active. Clear it to retire the stain: it stays on the records that use it and is no longer offered for new work. It can be ticked again later. The default stain cannot be retired: refused with The default stain stays active. Mark another stain as the default first."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Edit only, required. Kept with the change in the stain's history, and with the new revision when the change writes one. A save without it is refused with A reason is required."
+        }
+      ]
+    },
+    {
+      "title": "Revisions",
+      "paragraphs": [
+        "Saving writes the stain's next numbered revision when its code, name, kind, control slide need or note differs from the latest revision. Adding a stain writes revision 1. A save that changes only the default mark or the status writes no revision. A revision is never changed or deleted, so slides and orders (later roadmap items) keep the revision they were made against even after the stain changes."
+      ]
+    },
+    {
+      "title": "Moving the mark",
+      "paragraphs": [
+        "The list has one default stain, and it is always active. Marking a different stain on this form moves the mark there when you save: the stain that had it loses the mark in the same save, and its own history records that with the reason you gave (a new stain has no reason field, so the entry reads Marked the new stain's name instead). A change that would leave no stain marked, or retire the marked stain, is refused with the message shown beside the field."
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Create stain / Save changes",
+          "description": "Create stain is on the new form and opens the new stain's page with the message that it was added; Save changes is on the edit form and opens the stain's page with Changes recorded with their reason. Each addition and change is recorded with the person, the time and, for a change, the values before and after."
+        },
+        {
+          "label": "No change",
+          "description": "A save that changes nothing is refused with Change at least one detail before saving."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the stains list when adding, or to the stain's page when editing, without saving."
+        },
+        {
+          "label": "Changed by someone else",
+          "description": "If the stain changed after you opened the form, saving is refused with This stain changed. Reload and review the current record. What you typed stays in the form. A save that collides with another change at the same instant is refused with Another change was saved meanwhile. Review the record and save again."
+        },
+        {
+          "label": "Role",
+          "description": "Opening the form or saving needs the Laboratory supervisor or Administrator role, checked again when the change is saved; if the role is taken away meanwhile the save is refused."
+        },
+        {
+          "label": "Retired notice",
+          "description": "While the stored stain is retired, the edit form shows a notice that it stays on the records that use it and is not offered for new ones."
+        },
+        {
+          "label": "Typing kept at a sign-out",
+          "description": "The new stain form keeps what you typed when a session limit signs you out, and gives it back when you sign in again. The edit form does not keep typing."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/views.py",
+    "catalog/models.py",
+    "catalog/forms.py",
+    "catalog/services.py",
+    "catalog/permissions.py",
+    "catalog/revisions.py",
+    "catalog/templates/catalog/record_form.html",
+    "templates/core/record_form.html",
+    "templates/includes/grouped_fields.html",
+    "core/forms.py",
+    "catalog/usage.py"
+  ]
+}

@@ -83,6 +83,7 @@ an item ships, move it to Built in the same change, and update [product scope](p
 | Ordering clinicians | Clinicians kept by accessioning and client services or a supervisor, with credentials, phone, fax, email and the preferred contact for urgent findings; the client organizations and sites each works at, ended and restored rather than deleted; identifiers stored exactly as written under a scheme from the laboratory's list, a duplicate within a scheme confirmed by the person who saves it; search by name or exact identifier; a Clinicians panel on each organization's page; names and contact details recorded in the history only as given or changed. Identifier schemes are kept by a supervisor, with a starter that setup loads |
 | Client portal | Portal accounts that belong to one organization, with access to the whole organization or to listed sites and an optional last day |
 | Reference data | The laboratory's case types with the prefix of their case numbers, procedures, fixatives, priorities in order with one default, and patient sex values with one that means unknown, kept by a supervisor under Reference data with codes that never change, retired instead of deleted, every change audited with its reason; `setup_lab` loads a small starter of each |
+| Stain and procedure catalog | The stains and procedures the laboratory performs (routine, special stains, immunohistochemistry, in situ hybridization, other procedures) with whether each run needs a control slide, a note for staff and one stain marked as the default for new blocks; every change of what a stain is (name, kind, control slide, note) kept as a numbered revision that never changes, with its checksum, so slides and orders keep what they were made against; retired, not deleted |
 | Audit and access records | An attributed, append-only change history with request identifiers; access records of what a person opened; sign-offs that keep exactly what was signed with a checksum |
 | Platform | Page help on every page, announcements, What's new and the changelog, attachments inspected and given a checksum, scheduled jobs run by one command with an email outbox that retries, and a synthetic demonstration with a reset |
 | Release checks | Linting, formatting, unit and browser tests, migration and deployment checks, page-help coverage, static analysis, a dependency audit and a secrets scan on every pull request |
@@ -138,22 +139,6 @@ clinical pathology sections.
 - **Leaves out:** merging duplicates (Duplicate patients and merging); emergency access; deceased
   dates; guarantors and coverage (Bill-to and coverage details on a case); identifiers from other
   systems with links (Identifiers and links from other systems).
-
-### Stain and procedure catalog
-
-- **Delivers:** the stains and procedures the laboratory performs, kept by a supervisor: code,
-  name, kind (routine, special stain, immunohistochemistry, in situ hybridization, other
-  procedure), whether each run needs a control slide, and a note for staff; one stain marked as the
-  default for new blocks (normally the routine stain). Every saved change is kept as a numbered
-  revision that never changes, so slides and orders keep what they were made against; retired, not
-  deleted; filtered by kind and searched by code or name.
-- **Depends on:** nothing unbuilt.
-- **Port from:** OpenBGA Veterinary LIMS `catalog/models.py` (`Test`, `TestRevision`) and
-  `catalog/revisions.py` (a frozen JSON revision on each change).
-- **Patient information:** none.
-- **Leaves out:** antibody clones, lots and dilutions (Immunohistochemistry and in situ
-  hybridization); panels of several stains; charge codes (Charge lines and their export); codes
-  from external terminologies.
 
 ### Accession a case with its specimen parts
 

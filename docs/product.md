@@ -68,7 +68,7 @@ role. Superuser status alone grants no role.
 | Role | Group name | Work |
 | --- | --- | --- |
 | Administrator | `admin` | Laboratory settings, accounts and roles, security settings, scheduled jobs, announcements; also does the work of every other role |
-| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, identifier schemes and reference lists (case types, procedures, fixatives, priorities and patient sex values). Planned: keeps the stain and procedure catalog, label layouts, retention rules and turnaround targets; assigns cases; corrects and cancels cases |
+| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Planned: keeps label layouts, retention rules and turnaround targets; assigns cases; corrects and cancels cases |
 | Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access and ordering clinicians. Planned: records patients, accessions cases and their parts, raises and resolves deficiencies, records report delivery |
 | Pathologist | `pathologist` | Reads client organizations and clinicians. Planned: grosses, reviews slides, orders further work, records diagnoses and structured findings, signs out with the capability Can sign out cases, issues addenda and amendments |
 | Pathologists' assistant | `pathologists_assistant` | Reads client organizations and clinicians. Planned: grosses, submits blocks, assigns cases |
@@ -150,8 +150,8 @@ default.
 
 ## Entities and relationships
 
-**Planned**, apart from the client records and clinicians above and the reference lists (case types, procedures,
-fixatives, priorities and patient sex values).
+**Planned**, apart from the client records and clinicians above, the reference lists (case types,
+procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog.
 
 ```
 Client organization --< Site, --< Contact, --< Portal account
@@ -182,7 +182,7 @@ Case --< Charge line
 | Part | Designator (A, B, C), container label as received, site as written, laterality (optional), procedure, fixative, number of pieces or containers, times removed from the patient and placed in fixative (optional), gross description, submitted entirely or representative, residual tissue kept | Designators never change and are never reused within the case |
 | Block | Identifier (part and number, `A1`), content as written, frozen-section flag, decalcified flag, created by and when | Never renumbered; added after grossing as needed |
 | Slide | Identifier (block and number, `A1-2`, or part and number, `A-1`), level or recut kind, stain, cut by and when, stained by and when, checked by and when, run, control slide used | Never renumbered |
-| Stain and procedure | Code, name, kind (routine, special stain, immunohistochemistry, in situ hybridization, other procedure), whether a control slide is needed with each run, note | Each change kept as a numbered revision; orders keep the revision they were made against |
+| Stain and procedure (built) | Code, name, kind (routine, special stain, immunohistochemistry, in situ hybridization, other procedure), whether a control slide is needed with each run, note, default for new blocks | Each change of what it is kept as a numbered revision with a checksum that never changes; slides and orders keep the revision they were made against; one active stain is the default; retired, not deleted |
 | Work order | Case, block or slide, what is asked (level, recut, deeper sections, unstained slides, a stain), ordered by and when, reason, status | Cancelled with a reason; never deleted |
 | Diagnosis | Case, parts it covers, diagnosis text, microscopic description, comment, coded values the laboratory adds | Drafts change freely until sign-out; signed text changes only through an amendment |
 | Report version | Number, kind (original, addendum, amendment), what it replaces or supplements, reason, frozen content, PDF, checksum, signed by and when | Never changed once signed |
@@ -412,7 +412,7 @@ requirement below is built by exactly one roadmap item.
 | 1 | Ordering clinicians with identifiers as scheme and value, at one or more client organizations | Ordering clinicians and their identifiers (built) |
 | 2 | Patients with identifiers as scheme and value, identifying details revealed only with the capability | [Patients and their identifiers](roadmap.md#patients-and-their-identifiers) |
 | 3 | Case types with number prefixes, procedures and fixatives as the laboratory's lists | Built: [Reference data](workflows.md#reference-data) |
-| 4 | A revisioned catalog of stains and procedures | [Stain and procedure catalog](roadmap.md#stain-and-procedure-catalog) |
+| 4 | A revisioned catalog of stains and procedures | Built: [Reference data](workflows.md#reference-data) |
 | 5 | A case with patient, client, clinician, requisition details and parts, numbered at once | [Accession a case with its specimen parts](roadmap.md#accession-a-case-with-its-specimen-parts) |
 | 6 | Gross descriptions and blocks per part | [Gross description and blocks submitted](roadmap.md#gross-description-and-blocks-submitted) |
 | 7 | Slides cut from blocks and the stains ordered on them | [Cut slides and order stains on them](roadmap.md#cut-slides-and-order-stains-on-them) |

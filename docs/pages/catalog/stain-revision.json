@@ -1,0 +1,133 @@
+{
+  "id": "catalog-stain-revision",
+  "routes": [
+    "catalog:stain-revision"
+  ],
+  "title": "Stain revision",
+  "purpose": "See what a stain was after one saved change, with who saved it, when, why and its checksum.",
+  "summary": "One numbered revision of a stain: what its code, name, kind, control slide need and note were when it was saved, and who saved it, when and why. A revision never changes.",
+  "tasks": [
+    {
+      "title": "See what the stain was at that revision",
+      "steps": [
+        "Read the [[As saved in this revision]] panel: code, name, kind, whether it needs a control slide and the note."
+      ]
+    },
+    {
+      "title": "See who saved it and why",
+      "steps": [
+        "Read the [[Revision]] panel: the number, when it was saved, who saved it and the reason."
+      ]
+    },
+    {
+      "title": "Tell whether it is the current revision",
+      "steps": [
+        "Look at the status beside the title: Current revision or Earlier revision.",
+        "An earlier revision also shows a notice that the stain has changed since."
+      ]
+    },
+    {
+      "title": "Go back to the stain",
+      "steps": [
+        "Select the stain's name in the breadcrumb to open its page and the other revisions."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read this page. Nobody can change or delete a revision.",
+    "An Earlier revision shows what the stain was then, not what it is now. Open the stain's page for the current settings.",
+    "Slides and orders (later roadmap items) keep the revision they were made against, even after the stain changes.",
+    "The checksum identifies the exact content of the revision. Staff can compare it to see whether two copies are the same."
+  ],
+  "sections": [
+    {
+      "title": "Header",
+      "items": [
+        {
+          "label": "Current revision / Earlier revision",
+          "description": "Current revision when this is the stain's newest revision; Earlier revision when a later one exists. An earlier revision also shows a notice: The stain has changed since this revision. Slides and orders made against it keep what it says here."
+        },
+        {
+          "label": "Code",
+          "description": "The stain's code, beside the status."
+        },
+        {
+          "label": "Breadcrumb",
+          "description": "Reference data, then Stains (the list), then the stain's name (its page), then this revision."
+        }
+      ]
+    },
+    {
+      "title": "As saved in this revision",
+      "paragraphs": [
+        "The values the stain had after the change, as frozen. They do not follow later edits."
+      ],
+      "items": [
+        {
+          "label": "Code",
+          "description": "The stain's code. It is the same in every revision."
+        },
+        {
+          "label": "Name",
+          "description": "The stain's name in this revision."
+        },
+        {
+          "label": "Kind",
+          "description": "Routine, Special stain, Immunohistochemistry, In situ hybridization or Other procedure."
+        },
+        {
+          "label": "Needs a control slide",
+          "description": "Yes or No."
+        },
+        {
+          "label": "Note for staff",
+          "description": "The note, or No note when it was empty."
+        }
+      ]
+    },
+    {
+      "title": "Revision",
+      "items": [
+        {
+          "label": "Revision",
+          "description": "The revision's number, from 1 for each stain."
+        },
+        {
+          "label": "Saved",
+          "description": "When the revision was saved."
+        },
+        {
+          "label": "Saved by",
+          "description": "The person who saved it: their full name, or their username when no name is set."
+        },
+        {
+          "label": "Reason",
+          "description": "The reason given with the change, or No reason given. The first revision, written when the stain is added, may have none."
+        },
+        {
+          "label": "Checksum (SHA-256)",
+          "description": "A SHA-256 checksum of the saved content, 64 hexadecimal characters. It identifies the content; it is not a signature."
+        },
+        {
+          "label": "Page footer",
+          "description": "The stain and revision, when the page was produced and who viewed it."
+        }
+      ]
+    },
+    {
+      "title": "What writes a revision",
+      "paragraphs": [
+        "Adding a stain writes revision 1. Each later save that changes the code, name, kind, control slide need or note writes the next revision. Retiring or reactivating the stain and moving the default mark write none; they appear in the stain's History instead."
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/views.py",
+    "catalog/models.py",
+    "catalog/revisions.py",
+    "catalog/services.py",
+    "catalog/templates/catalog/stain_revision.html",
+    "templates/includes/record_foot.html"
+  ]
+}

@@ -12,10 +12,12 @@ Two lists mark one value: the default priority (is_default) and the sex value th
 catalog.services moves the mark and refuses to clear or retire it.
 """
 
-from django.core.validators import MaxValueValidator, RegexValidator
+from django.conf import settings
+from django.core.validators import MaxLengthValidator, MaxValueValidator, RegexValidator
 from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
+from django.utils import timezone
 
 CODE_PATTERN = r"^[A-Z0-9][A-Z0-9_-]*$"
 CODE_MAX = 20
@@ -265,3 +267,107 @@ class Priority(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class StainKind(models.TextChoices):
+    """What a stain or procedure of the catalog is."""
+
+    ROUTINE = "routine", "Routine"
+    SPECIAL = "special", "Special stain"
+    IHC = "ihc", "Immunohistochemistry"
+    ISH = "ish", "In situ hybridization"
+    OTHER = "other", "Other procedure"
+
+
+class Stain(models.Model):
+    """A stain or procedure the laboratory performs on blocks and slides. Every saved change of
+    what it is (code, name, kind, control slide, note) is kept as a numbered StainRevision that
+    never changes, so a slide or an order keeps the revision it was made against
+    (catalog.revisions). One active stain is the default for new blocks."""
+
+    code = _code_field("stain", "HE or PAS")
+    name = models.CharField(
+        max_length=80, help_text="The name staff see, for example Hematoxylin and eosin."
+    )
+    kind = models.CharField(
+        max_length=20, choices=StainKind.choices, help_text="What kind of stain or procedure it is."
+    )
+    needs_control = models.BooleanField(
+        "Needs a control slide",
+        default=False,
+        help_text="Each run of this stain needs a control slide.",
+    )
+    note = models.TextField(
+        "Note for staff",
+        blank=True,
+        max_length=2000,
+        validators=[MaxLengthValidator(2000)],
+        help_text="Optional. What staff should know when they order or perform it. Do not name "
+        "a patient here.",
+    )
+    is_default = models.BooleanField(
+        "Default for new blocks",
+        default=False,
+        help_text="Ordered on a new block unless someone picks another, normally the routine "
+        "stain. One stain is the default; marking this one moves the mark here.",
+    )
+    is_active = models.BooleanField("Active", default=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["name", "pk"]
+        constraints = [
+            _active_name("stain", "stain"),
+            _code_format("stain", "stain"),
+            models.CheckConstraint(
+                condition=Q(kind__in=StainKind.values),
+                name="stain_kind",
+                violation_error_message="Choose a kind from the list.",
+            ),
+            models.UniqueConstraint(
+                fields=["is_default"],
+                condition=Q(is_default=True),
+                name="stain_one_default",
+                violation_error_message="Another stain is already the default.",
+            ),
+            models.CheckConstraint(
+                condition=Q(is_default=False) | Q(is_active=True),
+                name="stain_default_active",
+                violation_error_message="The default stain stays active. Mark another stain as "
+                "the default first.",
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class StainRevision(models.Model):
+    """What a stain was after one saved change, frozen as JSON (catalog.revisions: format
+    `pl.stain-revision/1`) with its SHA-256. Numbered from 1 for each stain. Append-only: the
+    database refuses any change or deletion (migration 0005)."""
+
+    stain = models.ForeignKey(Stain, on_delete=models.PROTECT, related_name="revisions")
+    sequence = models.PositiveIntegerField()
+    data = models.JSONField()
+    data_sha256 = models.CharField(max_length=64)
+    reason = models.TextField(blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["stain", "-sequence"]
+        constraints = [
+            models.UniqueConstraint(fields=["stain", "sequence"], name="stainrevision_sequence"),
+            models.CheckConstraint(
+                condition=Q(sequence__gte=1), name="stainrevision_sequence_positive"
+            ),
+            models.CheckConstraint(
+                condition=Q(data_sha256__regex=r"^[0-9a-f]{64}$"), name="stainrevision_sha256"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.data.get('stain', {}).get('code', '')} revision {self.sequence}"
