@@ -27,6 +27,13 @@ from histology.models import Block, SendBack, Slide
 pytestmark = pytest.mark.django_db(transaction=True)
 
 
+def seen(case_id):
+    """How many times the case was sent back: the claim a send-back form carries."""
+    from histology.models import SendBack
+
+    return SendBack.objects.filter(case_id=case_id).count()
+
+
 def race(jobs):
     """Run each job together; return ('ok', value) or ('refused', error) for each, failing on any
     database error (a deadlock or lock timeout)."""
@@ -208,7 +215,10 @@ def test_sending_back_and_rejecting_a_slide_of_the_same_ready_case_are_serialize
     send_result, reject_result = race(
         [
             lambda: send_back(
-                actor=fresh(pathologist), case_id=case.pk, reason="A slide is broken."
+                actor=fresh(pathologist),
+                case_id=case.pk,
+                reason="A slide is broken.",
+                seen_send_backs=seen(case.pk),
             ),
             rejecter(histotechnologist, case, target, revision=target.revision),
         ]
@@ -231,7 +241,9 @@ def test_two_people_send_the_same_ready_case_back_at_once(
     attempt, pathologist, supervisor, case, ready
 ):
     def sender(user, reason):
-        return lambda: send_back(actor=fresh(user), case_id=case.pk, reason=reason)
+        return lambda: send_back(
+            actor=fresh(user), case_id=case.pk, reason=reason, seen_send_backs=seen(case.pk)
+        )
 
     results = race([sender(pathologist, "First."), sender(supervisor, "Second.")])
     assert sorted(kinds(results)) == ["ok", "refused"]
@@ -272,7 +284,9 @@ def test_cutting_the_same_rejected_slide_again_twice_makes_one_slide(
 def test_two_people_mark_the_same_send_back_ready_again_at_once(
     attempt, histotechnologist, supervisor, pathologist, case, ready
 ):
-    found = send_back(actor=pathologist, case_id=case.pk, reason="Mislabelled.")
+    found = send_back(
+        actor=pathologist, case_id=case.pk, reason="Mislabelled.", seen_send_backs=seen(case.pk)
+    )
 
     def resolver(user):
         return lambda: mark_ready_again(actor=fresh(user), case_id=case.pk, send_back_id=found.pk)
@@ -287,7 +301,9 @@ def test_two_people_mark_the_same_send_back_ready_again_at_once(
 def test_marking_ready_again_while_a_slide_is_rejected_is_serialized(
     attempt, histotechnologist, supervisor, pathologist, case, ready
 ):
-    found = send_back(actor=pathologist, case_id=case.pk, reason="Mislabelled.")
+    found = send_back(
+        actor=pathologist, case_id=case.pk, reason="Mislabelled.", seen_send_backs=seen(case.pk)
+    )
     target = Slide.objects.get(pk=ready[0])
     resolve_result, reject_result = race(
         [

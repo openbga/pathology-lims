@@ -44,6 +44,7 @@
       "items": [
         {"label": "Not ready for review", "description": "Opening the page for a case that is not Ready for review returns to the case with a note. A send-back refused because the case has changed meanwhile says what the case is."},
         {"label": "Already sent back", "description": "Refused, naming who sent it and when."},
+        {"label": "Sent back meanwhile", "description": "The case was sent back and marked ready again after this form was opened. Nothing is saved; the page shows the case as it is now and keeps your reason, so you can check the case and send it back again."},
         {"label": "Reason", "description": "A missing reason is refused (Give the reason)."},
         {"label": "Role", "description": "Other staff roles are refused, and the button is not shown to them."}
       ]

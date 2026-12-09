@@ -70,7 +70,7 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   <details><summary>Technical notes</summary>
 
-  Run migrations before serving requests. Slides gain who stained, checked and rejected them, and when; each step is kept once recorded, a rejected slide has no further step, and a slide cut again names the rejected slide it replaces. A new table records cases sent back to histology; it refuses deletion and keeps who sent a case back, when and why. Unapplying the two migrations is refused while any of these records exist.
+  Run migrations before serving requests. Slides gain who stained, checked and rejected them, and when; each step is kept once recorded, a rejected slide has no further step, and a slide cut again names the rejected slide it replaces. A new table records cases sent back to histology; it refuses deletion and keeps who sent a case back, when and why. Unapplying the two migrations is refused while any of these records exist. The demonstration shows the case ready for review once it is seeded from empty (the hosted demonstration's daily reset); seeding an existing demonstration again adds the staining of its first case only.
 
   </details>
 

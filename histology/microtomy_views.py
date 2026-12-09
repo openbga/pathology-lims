@@ -217,37 +217,40 @@ def cut_block(request, pk, block_pk):
         block = next((row for row in blocks if row.pk == block_pk), None)
         if block is None:
             raise Http404("No such block in this case.")
+        # The numbers and the stain options the form shows come from this one reading.
+        first = _next(slides, block=block.pk)
+        form = CutForm(initial={"first": first})
     if block.withdrawn:
         messages.info(request, f"Block {block.code} was withdrawn. No slide is cut from it.")
         return redirect(_slides_url(pk))
-    first = _next(slides, block=block.pk)
     if request.method == "POST":
-        form = CutForm(request.POST)
+        posted = CutForm(request.POST)
         refused = None
-        if form.is_valid():
+        if posted.is_valid():
             try:
                 made = cut_slides(
                     actor=request.user,
                     case_id=pk,
-                    cuts=[Cut(block.pk, form.cleaned_data["first"], form.cleaned_data["count"])],
-                    kind=form.cleaned_data["kind"],
-                    **form.stain_arguments(),
+                    cuts=[
+                        Cut(block.pk, posted.cleaned_data["first"], posted.cleaned_data["count"])
+                    ],
+                    kind=posted.cleaned_data["kind"],
+                    **posted.stain_arguments(),
                 )
             except ValidationError as exc:
                 refused = exc
-                _parts, _blocks, slides = _fresh(request, pk)
-                first = _next(slides, block=block.pk)
             else:
                 codes = ", ".join(f"{block.code}-{slide.number}" for slide in made)
                 messages.success(request, f"Slides cut from block {block.code}: {codes}.")
                 return redirect(_slides_url(pk))
-        form, moved = _redraw(CutForm, request.POST, first)
+        with one_reading():
+            _reader, _facts, _parts, _blocks, slides = _reading(request, pk)
+            first = _next(slides, block=block.pk)
+            form, moved = _redraw(CutForm, request.POST, first)
         if refused is not None:
             _errors(form, refused)
         elif moved:
             form.add_error(None, f"Slides were cut from block {block.code} meanwhile.")
-    else:
-        form = CutForm(initial={"first": first})
     title = f"Cut slides from block {block.code}"
     access.note(request, AccessKind.RECORD, target=Case(pk=pk))
     return render(
@@ -280,36 +283,37 @@ def prepare_part(request, pk, part_pk):
         part = next((row for row in parts if row.pk == part_pk), None)
         if part is None:
             raise Http404("No such part in this case.")
-    first = _next(slides, part=part.pk)
+        # The numbers and the stain options the form shows come from this one reading.
+        first = _next(slides, part=part.pk)
+        form = PreparationForm(initial={"first": first})
     if request.method == "POST":
-        form = PreparationForm(request.POST)
+        posted = PreparationForm(request.POST)
         refused = None
-        if form.is_valid():
+        if posted.is_valid():
             try:
                 made = prepare_from_part(
                     actor=request.user,
                     case_id=pk,
                     part_id=part.pk,
-                    first=form.cleaned_data["first"],
-                    count=form.cleaned_data["count"],
-                    kind=form.cleaned_data["kind"],
-                    **form.stain_arguments(),
+                    first=posted.cleaned_data["first"],
+                    count=posted.cleaned_data["count"],
+                    kind=posted.cleaned_data["kind"],
+                    **posted.stain_arguments(),
                 )
             except ValidationError as exc:
                 refused = exc
-                _parts, _blocks, slides = _fresh(request, pk)
-                first = _next(slides, part=part.pk)
             else:
                 codes = ", ".join(f"{part.designator}-{slide.number}" for slide in made)
                 messages.success(request, f"Preparations of part {part.designator}: {codes}.")
                 return redirect(_slides_url(pk))
-        form, moved = _redraw(PreparationForm, request.POST, first)
+        with one_reading():
+            _reader, _facts, _parts, _blocks, slides = _reading(request, pk)
+            first = _next(slides, part=part.pk)
+            form, moved = _redraw(PreparationForm, request.POST, first)
         if refused is not None:
             _errors(form, refused)
         elif moved:
             form.add_error(None, f"Preparations of part {part.designator} were made meanwhile.")
-    else:
-        form = PreparationForm(initial={"first": first})
     title = f"Make preparations from part {part.designator}"
     access.note(request, AccessKind.RECORD, target=Case(pk=pk))
     return render(
@@ -372,12 +376,15 @@ def cut_case(request, pk):
     with one_reading():
         reader, facts, _parts, blocks, slides = _reading(request, pk)
         require_cutter(reader)
-    cut = {slide.block_pk for slide in slides}
-    uncut = [block for block in blocks if not block.withdrawn and block.pk not in cut]
+        cut = {slide.block_pk for slide in slides}
+        uncut = [block for block in blocks if not block.withdrawn and block.pk not in cut]
+        initial = [{"block": block.pk, "first": 1, "count": 1} for block in uncut]
+        # The blocks the form lists and its stain options come from this one reading.
+        form = CaseCutForm()
+        counts = BlockCounts(initial=initial, prefix="cut")
     if not uncut and request.method == "GET":
         messages.info(request, "Every block of this case has slides.")
         return redirect(_slides_url(pk))
-    initial = [{"block": block.pk, "first": 1, "count": 1} for block in uncut]
     codes = {block.pk: block.code for block in blocks}
     if request.method == "POST":
         form = CaseCutForm(request.POST)
@@ -393,7 +400,8 @@ def cut_case(request, pk):
                     **form.stain_arguments(),
                 )
             except ValidationError as exc:
-                form, counts = _case_redraw(request, pk, codes, counts)
+                with one_reading():  # the blocks as they are now and the stain options together
+                    form, counts = _case_redraw(request, pk, codes, counts)
                 _errors(form, exc)
             else:
                 count = len(made)
@@ -403,16 +411,14 @@ def cut_case(request, pk):
         else:
             # A plain form error: drawn from what was posted, with a stain changed meanwhile shown
             # as it is now and said so, like every other redraw.
-            data, changed = refresh_stain(request.POST)
-            if changed is not None:
+            with one_reading():
+                data, changed = refresh_stain(request.POST)
                 form = CaseCutForm(data)
                 form.is_valid()
+            if changed is not None:
                 _say_stain_changed(form, changed)
         for error in counts.non_form_errors():
             form.add_error(None, error)
-    else:
-        form = CaseCutForm()
-        counts = BlockCounts(initial=initial, prefix="cut")
     # Each row named by its block (a row naming a block of another case names none).
     for row in counts.forms:
         value = row["block"].value()

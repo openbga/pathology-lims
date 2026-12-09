@@ -21,7 +21,11 @@ BEGIN
                     OR rejected_at IS NOT NULL OR replaces_id IS NOT NULL)
              + (SELECT count(*) FROM histology_sendback);
     events := (SELECT count(*) FROM core_auditevent WHERE object_type = 'histology.sendback')
-            + (SELECT count(*) FROM core_accessrecord WHERE object_type = 'histology.sendback');
+            + (SELECT count(*) FROM core_accessrecord WHERE object_type = 'histology.sendback')
+            + (SELECT count(*) FROM core_auditevent
+                WHERE object_type = 'histology.slide'
+                  AND action IN ('slide.stained', 'slide.checked', 'slide.rejected',
+                                 'slide.cut_again'));
     IF records + events > 0 THEN
         RAISE EXCEPTION
             'Refusing to unapply histology.0005: % slides stained, checked, rejected or cut again '

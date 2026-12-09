@@ -33,7 +33,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.roles import require_role
-from cases.models import Case
+from cases.models import Case, case_label
 from cases.selectors import case_facts, readable_cases
 from core import access
 from core.concurrency import one_reading, reading_account
@@ -333,6 +333,18 @@ def reject(request, pk, slide_pk):
                 )
                 messages.success(request, f"Slide {slide.code} rejected, {what}.")
                 return redirect(_page_url(pk))
+        elif request.POST.get("expected_revision") != str(slide.revision):
+            # A field to correct, and the slide changed since the form was drawn: the page shows
+            # the slide as this request read it, so the form carries that revision, said so.
+            data = request.POST.copy()
+            data["expected_revision"] = str(slide.revision)
+            form = RejectForm(data)
+            form.is_valid()
+            form.add_error(
+                None,
+                f"Slide {slide.code} was changed by someone else meanwhile: it is now "
+                f"{slide.step.lower()}. Check it before you reject it.",
+            )
     else:
         form = RejectForm(initial={"expected_revision": slide.revision})
     title = f"Reject slide {slide.code}"
@@ -370,27 +382,30 @@ def _source(slide):
 @require_http_methods(["GET", "POST"])
 @login_required
 def cut_again_slide(request, pk, slide_pk):
+    # The next number and the stain options the form shows come from one reading, before and
+    # after a refusal alike, so the page never shows a number and a stain that never coexisted.
     with one_reading():
         reader, facts, slide, slides = _slide(request, pk, slide_pk)
         require_cutter(reader)
+        kind = replacement_kind(slide.kind, slide.block_pk is not None)
+        unstained = kind == SlideKind.UNSTAINED
+        options = {"unstained": unstained, "stain_id": slide.stain_id}
+        first = _next_number(slides, slide)
+        form = RecutForm(initial={"first": first}, **options)
     if not slide.awaiting_cut_again:
         messages.info(request, f"Slide {slide.code} is not waiting to be cut again.")
         return redirect(_page_url(pk))
-    first = _next_number(slides, slide)
-    kind = replacement_kind(slide.kind, slide.block_pk is not None)
-    unstained = kind == SlideKind.UNSTAINED
-    options = {"unstained": unstained, "stain_id": slide.stain_id}
     if request.method == "POST":
-        form = RecutForm(request.POST, **options)
+        posted = RecutForm(request.POST, **options)
         refused = None
-        if form.is_valid():
+        if posted.is_valid():
             try:
                 made = cut_again(
                     actor=request.user,
                     case_id=pk,
                     slide_id=slide.pk,
-                    first=form.cleaned_data["first"],
-                    **form.stain_arguments(),
+                    first=posted.cleaned_data["first"],
+                    **posted.stain_arguments(),
                 )
             except ValidationError as exc:
                 refused = exc
@@ -402,27 +417,24 @@ def cut_again_slide(request, pk, slide_pk):
         # and a stain changed since the page was drawn shown as it is now, said so.
         with one_reading():
             _reader, facts, slide, slides = _slide(request, pk, slide_pk)
+            first = _next_number(slides, slide)
+            data = request.POST.copy()
+            moved = data.get("first") != str(first)
+            data["first"] = str(first)
+            changed = None
+            if not unstained:
+                data, changed = refresh_stain(data)
+            form = RecutForm(data, **options)
+            form.is_valid()
         if not slide.awaiting_cut_again and refused is None:
             messages.info(request, f"Slide {slide.code} is not waiting to be cut again.")
             return redirect(_page_url(pk))
-        first_now = _next_number(slides, slide)
-        data = request.POST.copy()
-        moved = data.get("first") != str(first_now)
-        data["first"] = str(first_now)
-        changed = None
-        if not unstained:
-            data, changed = refresh_stain(data)
-        form = RecutForm(data, **options)
-        form.is_valid()
         if changed is not None and "stain" not in form.errors:
             form.add_error("stain", stain_changed(changed))
         if refused is not None:
             _errors(form, refused)
         elif moved:
             form.add_error(None, f"Slides were cut from {_source(slide)} meanwhile.")
-        first = first_now
-    else:
-        form = RecutForm(initial={"first": first}, **options)
     title = f"Cut slide {slide.code} again"
     access.note(request, AccessKind.RECORD, target=Case(pk=pk))
     return render(
@@ -442,12 +454,32 @@ def cut_again_slide(request, pk, slide_pk):
     )
 
 
+def _send_back_reading(request, pk):
+    """The case's facts and how many times it was sent back, read together."""
+    with one_reading():
+        reader, facts, _blocks, _slides, send_backs = _reading(request, pk)
+        require_role(reader, *SEND_BACK_ROLES)
+    return facts, len(send_backs)
+
+
+def _claimed(form, data, seen, message):
+    """The form drawn again with the send-back count of the reading the page now shows; when the
+    count it carried differs, `message` says what changed (the next save is made against what is
+    shown)."""
+    if data.get("seen_send_backs") != str(seen):
+        data = data.copy()
+        data["seen_send_backs"] = str(seen)
+        form = SendBackForm(data)
+        form.is_valid()
+        if message:
+            form.add_error(None, message)
+    return form
+
+
 @require_http_methods(["GET", "POST"])
 @login_required
 def send_back_case(request, pk):
-    with one_reading():
-        reader, facts, _blocks, _slides, _send_backs = _reading(request, pk)
-        require_role(reader, *SEND_BACK_ROLES)
+    facts, seen = _send_back_reading(request, pk)
     if facts.status != READY_FOR_REVIEW and request.method == "GET":
         messages.info(request, "This case is not ready for review, so it is not sent back.")
         return redirect(_page_url(pk))
@@ -455,14 +487,32 @@ def send_back_case(request, pk):
         form = SendBackForm(request.POST)
         if form.is_valid():
             try:
-                send_back(actor=request.user, case_id=pk, reason=form.cleaned_data["reason"])
+                send_back(
+                    actor=request.user,
+                    case_id=pk,
+                    reason=form.cleaned_data["reason"],
+                    seen_send_backs=form.cleaned_data["seen_send_backs"],
+                )
             except ValidationError as exc:
+                # Drawn again from what is there now, the reason kept: the case's status as it is
+                # now in the header, and the count of send-backs it now has on the form.
+                facts, seen = _send_back_reading(request, pk)
+                form = _claimed(form, request.POST, seen, None)
                 _errors(form, exc)
             else:
-                messages.success(request, f"{facts.number} sent back to histology.")
+                label = case_label(facts.number, facts.is_demonstration)
+                messages.success(request, f"{label} sent back to histology.")
                 return redirect(_page_url(pk))
+        else:
+            form = _claimed(
+                form,
+                request.POST,
+                seen,
+                "This case was sent back to histology and marked ready again since the form was "
+                "drawn. Check the case before you send it back.",
+            )
     else:
-        form = SendBackForm()
+        form = SendBackForm(initial={"seen_send_backs": seen})
     title = f"Send {facts.number} back to histology"
     access.note(request, AccessKind.RECORD, target=Case(pk=pk))
     return render(
@@ -471,6 +521,7 @@ def send_back_case(request, pk):
         {
             "page_title": title,
             "case": facts,
+            "ready": facts.status == READY_FOR_REVIEW,
             "form": form,
             "crumbs": _crumbs(facts, title),
             "cancel_url": _page_url(pk),

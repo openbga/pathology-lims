@@ -4,7 +4,12 @@ checked, so the grossing, slides and staining pages have something to show while
 wait at microtomy; the second case stays in the grossing queue; the third (one skin part) is
 grossed, its slide rejected for a folded section and cut again, and every slide checked, so it is
 ready for review. Each step is taken in its own savepoint through the audited services, skipped
-when the laboratory's setup refuses it or an earlier run took it."""
+when the laboratory's setup refuses it or an earlier run took it.
+
+The third case is accessioned only by a run that creates the demonstration's organizations
+(cases.seed), so it appears when a demonstration is seeded from empty, as the hosted
+demonstration's daily reset does; running seed_demo again on an older demonstration adds the
+first case's staining but no case."""
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction

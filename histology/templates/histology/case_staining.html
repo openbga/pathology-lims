@@ -21,9 +21,9 @@
 {% endif %}
 
 {% panel title="To stain" heading_id="to-stain-heading" count=to_stain|length table=True class="mb-3" %}
+  {% if stained_form.errors %}{% panel_section %}{% notice tone="danger" blocking=True %}<ul class="mb-0 ps-3">{% for error in stained_form.slides.errors %}<li>{{ error }}</li>{% endfor %}{% for error in stained_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endnotice %}{% endpanel_section %}{% endif %}
   {% if to_stain %}
-  {% if can_check %}{% panel_section %}
-    {% if stained_form.errors %}{% notice tone="danger" blocking=True %}<ul class="mb-0 ps-3">{% for error in stained_form.slides.errors %}<li>{{ error }}</li>{% endfor %}{% for error in stained_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endnotice %}{% endif %}
+  {% if can_check %}{% panel_section rule=stained_form.errors %}
     <form id="stained-form" method="post" action="{% url 'histology:stained' case.pk %}" class="d-flex flex-wrap align-items-center gap-2">{% csrf_token %}<p class="mb-0 me-auto">Tick the slides that came off the stainer, then record them stained. <span data-vr-select-count="stained-slides"></span></p><button class="btn btn-primary" type="submit">Record stained</button></form>
   {% endpanel_section %}{% endif %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="to-stain-heading">
@@ -35,7 +35,7 @@
       <td><div>{{ slide.cut_by }}<span class="vr-sub vr-nowrap"><time datetime="{{ slide.cut_at|date:'c' }}">{{ slide.cut_at|date:"Y-m-d H:i" }}</time></span></div></td>
     </tr>{% endfor %}</tbody>
   </table></div>
-  {% else %}{% panel_section %}<p class="mb-0">No slides to stain.</p>{% endpanel_section %}{% endif %}
+  {% else %}{% panel_section rule=stained_form.errors %}<p class="mb-0">No slides to stain.</p>{% endpanel_section %}{% endif %}
 {% endpanel %}
 
 {% panel title="To check" heading_id="to-check-heading" count=to_check|length table=True class="mb-3" %}
@@ -47,9 +47,9 @@
       </div>
     </form>
   {% endpanel_section %}{% endif %}
+  {% if checked_form.errors %}{% panel_section rule=can_check %}{% notice tone="danger" blocking=True %}<ul class="mb-0 ps-3">{% for error in checked_form.slides.errors %}<li>{{ error }}</li>{% endfor %}{% for error in checked_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endnotice %}{% endpanel_section %}{% endif %}
   {% if to_check %}
   {% if can_check %}{% panel_section rule=True %}
-    {% if checked_form.errors %}{% notice tone="danger" blocking=True %}<ul class="mb-0 ps-3">{% for error in checked_form.slides.errors %}<li>{{ error }}</li>{% endfor %}{% for error in checked_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endnotice %}{% endif %}
     <form id="checked-form" method="post" action="{% url 'histology:checked' case.pk %}" class="d-flex flex-wrap align-items-center gap-2">{% csrf_token %}<p class="mb-0 me-auto">Tick the slides you checked against their block, then record them checked. <span data-vr-select-count="checked-slides"></span></p><button class="btn btn-primary" type="submit">Record checked</button></form>
   {% endpanel_section %}{% endif %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="to-check-heading">

@@ -486,6 +486,8 @@ class RejectForm(StyledForm, forms.Form):
 
 
 class SendBackForm(StyledForm, forms.Form):
+    # How many times the case had been sent back when the form was drawn (histology.checking).
+    seen_send_backs = forms.IntegerField(widget=forms.HiddenInput, min_value=0, max_value=2**31 - 1)
     reason = forms.CharField(
         label="Reason for sending it back",
         max_length=1000,

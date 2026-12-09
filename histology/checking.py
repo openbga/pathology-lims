@@ -63,6 +63,11 @@ STALE = (
     "check the slide and try again."
 )
 NOT_READY = "This case is not ready for review, so it is not sent back. It is {status}."
+HANDOFF_MOVED = (
+    "This case was sent back to histology by {person} at {time} and marked ready again by "
+    "{ready_by} at {ready_at} after this page was drawn. Nothing was saved: check the case, then "
+    "send it back again if it still needs it."
+)
 ALREADY_SENT_BACK = "This case was sent back to histology already, by {person} at {time}."
 NOT_SENT_BACK = "This case is not sent back to histology."
 ALREADY_READY = "This case was marked ready again already, by {person} at {time}."
@@ -337,12 +342,21 @@ def _hold_any(actor):
     return current, readings
 
 
+def _count(name, value):
+    if type(value) is not int or not 0 <= value <= 2**31 - 1:
+        raise ValidationError({name: NOT_A_NUMBER})
+    return value
+
+
 @transaction.atomic
-def send_back(*, actor, case_id, reason):
+def send_back(*, actor, case_id, reason, seen_send_backs):
     """Send a case that is ready for review back to histology, with a reason. It stays in
-    histology, whatever its slides, until histology marks it ready again."""
+    histology, whatever its slides, until histology marks it ready again. `seen_send_backs` is how
+    many times the case had been sent back when the form was drawn: a send-back made and marked
+    ready again meanwhile is a handoff the person did not see, and the change is refused."""
     case_id = _pk(case_id, Case, "case")
     reason = _text("reason", reason, required=True)
+    seen_send_backs = _count("seen_send_backs", seen_send_backs)
     current, readings = _hold_with_role(actor, SEND_BACK_ROLES)
     with scope(readings):
         case, _parts = _lock_case(current, case_id, None)
@@ -356,6 +370,17 @@ def send_back(*, actor, case_id, reason):
             raise ValidationError(
                 ALREADY_SENT_BACK.format(
                     person=_person(open_now.sent_by), time=_when(open_now.sent_at)
+                )
+            )
+        recorded = SendBack.objects.filter(case_id=case.pk)
+        if recorded.count() != seen_send_backs:
+            latest = recorded.select_related("sent_by", "resolved_by").order_by("-pk").first()
+            raise ValidationError(
+                HANDOFF_MOVED.format(
+                    person=_person(latest.sent_by),
+                    time=_when(latest.sent_at),
+                    ready_by=_person(latest.resolved_by),
+                    ready_at=_when(latest.resolved_at),
                 )
             )
         if case.status != READY_FOR_REVIEW:

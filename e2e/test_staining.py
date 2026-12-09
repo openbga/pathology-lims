@@ -84,14 +84,18 @@ def test_send_a_ready_case_back_and_mark_it_ready_again(page, demo, view):
     case = Case.objects.get(is_demonstration=True, submitter_reference="DEMO-REQ-003")
     problems = []
     sign_in(page, "demo_pathologist", demo.password)
-    page.goto(f"/histology/cases/{case.pk}/staining/")
+    # A pathologist finds the ready case from Cases, and its histology pages from its page.
+    page.goto("/cases/")
+    page.get_by_role("link", name=case.number, exact=True).click()
+    page.get_by_role("link", name="Staining and checking", exact=True).click()
     expect(page.get_by_text("Every expected slide of this case is checked.")).to_be_visible()
     page.get_by_role("link", name="Send back to histology").click()
     field(page, "Reason for sending it back").fill("Demonstration reason: slide label smudged.")
     if view.phone:
         check(page, "Send back to histology", problems)
     page.get_by_role("button", name="Send back to histology", exact=True).click()
-    expect(page.get_by_text(f"{case.number} sent back to histology.")).to_be_visible()
+    sent = f"{case.number} (demonstration) sent back to histology."
+    expect(page.get_by_text(sent)).to_be_visible()
     reason = page.get_by_text(re.compile(r"Demonstration reason: slide label smudged"))
     expect(reason).to_have_count(2)  # the notice and the list of times it was sent back
     page.context.clear_cookies()  # the next person at the bench
