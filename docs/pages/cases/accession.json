@@ -11,7 +11,7 @@
       "title": "Use a recorded patient",
       "steps": [
         "Select the [[Client organization]] and [[Continue]]. Enter the patient number or complete identifier and choose [[Find patient]].",
-        "Check the number, sex and age, and choose the intended patient if several match."
+        "Check the number, sex and current age. Without Can view patient information, the choices show the age range for this calendar year. Choose the intended patient if several match."
       ]
     },
     {

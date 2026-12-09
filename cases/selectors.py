@@ -26,8 +26,8 @@ from django.db.models import Count, F, Q
 
 from accounts.roles import require_staff
 from core.patient_information import may_view
+from patients.ages import Age, age_range
 
-from .ages import displayed_age
 from .models import Case, Part
 from .status import label_of, with_status
 
@@ -86,11 +86,19 @@ def list_rows(user):
     )
 
 
+def _displayed_age(row):
+    if "age_range_upper_years" in row:
+        return age_range(row["age_range_upper_years"], row["age_estimated"])
+    if row["age_value"] is None:
+        return ""
+    return str(Age(row["age_value"], row["age_unit"], row["age_estimated"]))
+
+
 def present_rows(rows):
     presented = []
     for row in rows:
         shown = {key: value for key, value in row.items() if key not in AGE_COLUMNS}
-        shown["age"] = displayed_age(row)
+        shown["age"] = _displayed_age(row)
         shown["status_label"] = label_of(row["status"])
         presented.append(shown)
     return presented
@@ -202,7 +210,7 @@ def case_facts(user, case_id):
         patient_number=row["patient__number"],
         patient_is_demonstration=row["patient__is_demonstration"],
         sex=row["sex_label"] or "",
-        age=displayed_age(row),
+        age=_displayed_age(row),
         client_pk=row["client_id"],
         client=row["client__name"],
         site=row["site__name"] or "",

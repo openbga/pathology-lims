@@ -406,3 +406,27 @@ def test_attachment_breadcrumb_uses_the_projected_case_identifier(
         str(receipt),
         reverse("cases:detail", args=[receipt.pk]),
     )
+
+
+def test_accession_offers_only_patient_identifier_schemes(client, accessioner, clinic, mrn):
+    from clients.models import IdentifierScheme
+
+    retired = IdentifierScheme.objects.create(
+        kind="patient", code="OLD", name="Retired", is_active=False
+    )
+    provider = IdentifierScheme.objects.create(kind="clinician", code="STAFF", name="Provider")
+    client.force_login(accessioner)
+    response = client.get(reverse("cases:new"), {"client": clinic.pk})
+    field = response.context["form"].fields["identifier_scheme"]
+    assert field.queryset.model is IdentifierScheme
+    offered = set(field.queryset.values_list("pk", flat=True))
+    assert mrn.pk in offered and offered.isdisjoint({retired.pk, provider.pk})
+
+
+def test_case_request_uses_protected_diagnostics_before_dispatch(rf):
+    from django.views.debug import get_exception_reporter_filter
+
+    for path in (reverse("cases:new"), reverse("cases:list"), "/cases/missing/"):
+        request = rf.post(path, {"patient_lookup": "Synthetic-private-identifier"})
+        report = get_exception_reporter_filter(request).get_post_parameters(request)
+        assert report == {"(posted fields)": "1 withheld"}

@@ -29,7 +29,7 @@
   ],
   "good_to_know": [
     "Every visit to a case and every successful scan download is an access record.",
-    "Staff see the patient number, sex and an age range for the collection year. Young children may appear as Under 2 years. Can view patient information gives the clinical age in years, months or days.",
+    "The case shows age at collection. The linked patient page shows age today. Both show an age range unless you have Can view patient information, which gives the clinical age in days, months or years.",
     "Available case actions depend on your role and the work recorded for this case.",
     "Part letters and the case number stay fixed. History names the person who recorded each change."
   ],

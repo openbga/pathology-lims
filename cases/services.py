@@ -59,17 +59,20 @@ from clients.models import (
     Clinician,
     ClinicianAffiliation,
     IdentifierScheme,
-    identifier_key,
 )
 from core.audit import record_event, snapshot
 from core.concurrency import at_read_committed
 from jobs.locks import share_lock
-from patients.models import Patient, PatientIdentifier
+from patients.ages import age_range
+from patients.models import Patient
 from patients.selectors import PatientFacts, find_patients, number_from, patient_by_number
-from patients.selectors import case_facts as patient_case_facts
-from patients.services import create_patient, hold_identifiers
+from patients.services import (
+    create_patient,
+    hold_case_patient,
+    hold_identifier_holders,
+    hold_identifiers,
+)
 
-from .ages import age_range, range_upper_years
 from .days import laboratory_date, wall_time
 from .models import MAX_PARTS, Case, Part, ReceivedVia, case_label, designator_for
 from .numbering import take_number
@@ -128,7 +131,6 @@ NOT_AN_INSTANT = "Give a date and time."
 NOT_A_NUMBER = "Give a whole number."
 ONE_PATIENT = "Choose a patient, or record a new one: not both."
 NO_PATIENT = "Choose the patient, or record a new one."
-PATIENT_NOT_OFFERED = "Choose an active patient."
 CLIENT_INACTIVE = "This organization is inactive. Reactivate it before accessioning its cases."
 SITE_NOT_OFFERED = "Choose an active site of this organization."
 CLINICIAN_NOT_OFFERED = "Choose an active clinician who works at this organization."
@@ -315,46 +317,6 @@ def _new_patient(new_patient):
 # --- Reading under lock -------------------------------------------------------------------------
 
 
-def _hold_identifier_holders(identifiers):
-    """With identifier ownership stable, hold every duplicate candidate before later case locks."""
-    holders = set()
-    for scheme, _issuer, value in identifiers:
-        if isinstance(value, str):
-            holders.update(
-                PatientIdentifier.objects.filter(
-                    scheme_id=scheme,
-                    value_key=identifier_key(value),
-                    is_active=True,
-                    patient__is_active=True,
-                ).values_list("patient_id", flat=True)
-            )
-    share_lock(Patient, holders)
-
-
-def _held_patient(patient_id, revision):
-    """The chosen patient held FOR SHARE (deactivating or correcting it waits for the case) and
-    read under that lock: an active one. Only the columns a case copies are read."""
-    # Patient corrections lock the sex value before the patient. If a new sex was
-    # committed between our first read and our lock, the picker must be refreshed.
-    sex_id = Patient.objects.filter(pk=patient_id).values_list("sex_id", flat=True).first()
-    if sex_id is None:
-        raise ValidationError({"patient": PATIENT_NOT_OFFERED})
-    share_lock(SexValue, [sex_id])
-    share_lock(Patient, [patient_id])
-    found = (
-        Patient.objects.filter(pk=patient_id, is_active=True)
-        .only("pk", "revision", "sex_id", "birth_date", "birth_date_estimated")
-        .first()
-    )
-    if found is None:
-        raise ValidationError({"patient": PATIENT_NOT_OFFERED})
-    if found.sex_id != sex_id or (revision is not None and found.revision != revision):
-        raise ValidationError(
-            {"patient": "The patient changed. Find and choose the patient again."}
-        )
-    return found
-
-
 def _held_directory(client_id, typed, errors):
     """The organization, its site and the clinician (with the clinician's links to it), FOR SHARE
     and read under that lock (step 4). Each must be active, the site the organization's, and the
@@ -465,17 +427,13 @@ def _check_part(index, part, case):
         raise PartError(index, ValidationError(errors))
 
 
-def _copy_patient_facts(case, patient):
-    """Copy the clinical age in its appropriate unit, along with the sex as recorded."""
-    facts = patient_case_facts(patient, case.collected_on)
-    if facts.age is None and patient.birth_date is not None:
-        raise ValidationError({"collected_on": BORN_AFTER_COLLECTION})
+def _copy_patient_facts(case, facts):
+    """Keep the collection facts from the patient held by the accession writer."""
+    case.patient_id = facts.pk
     case.sex_at_collection_id = facts.sex_id
     case.sex_label = facts.sex
+    case.age_range_upper_years = facts.age_range_upper_years
     if facts.age is not None:
-        case.age_range_upper_years = range_upper_years(
-            case.collected_on.year, patient.birth_date.year
-        )
         case.age_value = facts.age.value
         case.age_unit = facts.age.unit
         case.age_estimated = facts.age.estimated
@@ -656,10 +614,17 @@ def accession_receipt(
             hold_identifiers()
             share_lock(IdentifierScheme, [scheme for scheme, _issuer, _value in identifiers])
             share_lock(SexValue, [sex_id])
-            _hold_identifier_holders(identifiers)
+            hold_identifier_holders(actor=current, identifiers=identifiers)
         # 3. A chosen patient, FOR SHARE.
         chosen = (
-            _held_patient(patient_id, expected_patient_revision) if patient_id is not None else None
+            hold_case_patient(
+                actor=current,
+                patient_id=patient_id,
+                collected_on=typed["collected_on"],
+                expected_revision=expected_patient_revision,
+            )
+            if patient_id is not None
+            else None
         )
         # 4. The organization, site and clinician.
         _held_directory(client_id, typed, errors)
@@ -684,12 +649,7 @@ def accession_receipt(
             **typed,
         )
         _check_case(case, errors)
-        if chosen is not None and "collected_on" not in errors:
-            try:
-                _copy_patient_facts(case, chosen)
-            except ValidationError as exc:
-                errors.update(exc.message_dict)
-        elif new_patient is not None and "collected_on" not in errors:
+        if new_patient is not None and "collected_on" not in errors:
             born = patient_details.get("birth_date")
             if born is not None and born > case.collected_on:
                 errors["collected_on"] = BORN_AFTER_COLLECTION
@@ -719,11 +679,11 @@ def accession_receipt(
                 reason=f"Recorded when case {case.number} was accessioned",
                 **patient_details,
             )
-            case.patient_id = recorded.pk
-            # This transaction owns the new row. The keeper's return value contains display facts.
-            _copy_patient_facts(case, _held_patient(recorded.pk, None))
-        else:
-            case.patient_id = chosen.pk
+            # This transaction owns the new row. Its ordinary display facts use today's age.
+            chosen = hold_case_patient(
+                actor=current, patient_id=recorded.pk, collected_on=case.collected_on
+            )
+        _copy_patient_facts(case, chosen)
         case.save()
         record_event(actor=current, action="case.accessioned", obj=case, after=_audited(case))
         for part in new_parts:

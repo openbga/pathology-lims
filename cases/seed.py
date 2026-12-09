@@ -8,7 +8,6 @@ from django.utils import timezone
 from accounts.models import User
 from catalog.models import CaseType, Fixative, Priority, Procedure
 from clients.models import ClinicianAffiliation
-from patients.models import Patient
 
 from .days import laboratory_date
 from .services import accession_case
@@ -23,11 +22,7 @@ def seed_records(ctx):
     if actor is None:
         return
     organizations = ctx.created.get("clients", {})
-    patients = list(
-        Patient.objects.filter(is_demonstration=True, is_active=True, created_by=actor)
-        .order_by("pk")
-        .values_list("pk", flat=True)[:2]
-    )
+    patients = ctx.created.get("patients", ())
     examples = (
         ("EXDERM", "ROUTINE", ("Skin, left forearm", "Skin, right shoulder")),
         ("EXGI", "RUSH", ("Gastric antrum",)),

@@ -150,3 +150,67 @@ def test_lock_status_and_revisions_include_changes_committed_while_waiting(
         locked, parts = future.result(timeout=10)
     assert (locked.revision, locked.status) == (2, "revised")
     assert [part.revision for part in parts] == [2]
+
+
+@pytest.mark.django_db
+def test_demonstration_cases_use_only_the_patient_ids_the_seed_supplies(monkeypatch):
+    from django.core.management import call_command
+
+    from cases.seed import seed_records
+    from clients.models import Client
+    from core.seeding import SeedContext
+    from patients.models import Patient
+
+    monkeypatch.setenv("DEMO_PASSWORD", "synthetic-test-password-only")
+    call_command("seed_demo", verbosity=0)
+    eligible = list(
+        Patient.objects.filter(is_demonstration=True, is_active=True)
+        .order_by("pk")
+        .values_list("pk", flat=True)
+    )
+
+    def case_patients():
+        return list(Case.objects.order_by("pk").values_list("patient_id", flat=True))
+
+    assert len(eligible) >= 3
+    assert case_patients() == eligible[:2]
+    ctx = SeedContext(
+        password="",
+        created={
+            "clients": {"EXDERM": Client.objects.get(account_number="EXDERM")},
+            "patients": (),
+        },
+    )
+    seed_records(ctx)
+    assert case_patients() == eligible[:2]
+    ctx.created["patients"] = (eligible[2],)
+    seed_records(ctx)
+    assert case_patients() == [*eligible[:2], eligible[2]]
+
+
+def test_case_patient_model_bindings_only_name_an_identity():
+    """A permitted model import for a type check or an access record cannot grow a table read."""
+    import ast
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    for path in root.glob("*.py"):
+        tree = ast.parse(path.read_text())
+        patient_names = {
+            alias.asname or alias.name
+            for node in ast.walk(tree)
+            if isinstance(node, ast.ImportFrom) and node.module == "patients.models"
+            for alias in node.names
+            if alias.name == "Patient"
+        }
+        for parent in ast.walk(tree):
+            for child in ast.iter_child_nodes(parent):
+                if not isinstance(child, ast.Name) or child.id not in patient_names:
+                    continue
+                assert isinstance(parent, ast.Call), (path.name, child.lineno)
+                if parent.func is child:
+                    assert path.name == "views.py" and not parent.args
+                    assert [kw.arg for kw in parent.keywords] == ["pk"]
+                else:
+                    assert path.name == "services.py" and ast.unparse(parent.func) == "_pk"
+                    assert parent.args[1] is child

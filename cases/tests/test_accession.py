@@ -86,8 +86,20 @@ def test_wrong_site_clinician_and_stale_patient(
     for detail in ({"site": clinic_site}, {"ordering_clinician": clinician}):
         with pytest.raises(ValidationError):
             accession_case(actor=accessioner, **accession_args(client=other_clinic), **detail)
+    args = accession_args()
+    # A different model can carry a valid patient id; only a Patient or its projection is accepted.
+    with pytest.raises(ValidationError) as wrong_type:
+        accession_case(
+            actor=accessioner, **accession_args(patient=type(other_clinic)(pk=args["patient"].pk))
+        )
+    assert set(wrong_type.value.message_dict) == {"patient"}
+    with pytest.raises(ValidationError) as malformed:
+        accession_case(actor=accessioner, expected_patient_revision=0, **args)
+    assert "expected_revision" in malformed.value.message_dict
     with pytest.raises(ValidationError, match="patient changed"):
-        accession_case(actor=accessioner, expected_patient_revision=0, **accession_args())
+        accession_case(
+            actor=accessioner, expected_patient_revision=args["patient"].revision + 1, **args
+        )
     for field in ("case_type", "priority", "procedure", "fixative"):
         args = accession_args(priority=stat)
         row = args.get(field) or args["parts"][0][field]

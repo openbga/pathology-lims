@@ -195,3 +195,58 @@ def test_database_requires_issued_sequence_and_accurate_facts(accessioner, acces
             draft(args["case_type"], 3, **fields).save(force_insert=True)
     draft(args["case_type"], 3).save(force_insert=True)
     assert accession_case(actor=accessioner, **args).sequence == 4
+
+
+@pytest.mark.parametrize(
+    ("born", "days", "clinical", "band"),
+    [
+        (
+            date(2025, 3, 5),
+            (date(2025, 3, 14), date(2025, 3, 15)),
+            ("9 days", "10 days"),
+            "Under 2 years",
+        ),
+        (
+            date(1970, 3, 15),
+            (date(2025, 3, 14), date(2025, 3, 15)),
+            ("54 years", "55 years"),
+            "54–55 years",
+        ),
+    ],
+)
+def test_age_on_case_and_linked_patient_pages(
+    client,
+    monkeypatch,
+    accessioner,
+    billing,
+    viewer_accessioner,
+    accession_args,
+    female,
+    born,
+    days,
+    clinical,
+    band,
+):
+    selected = create_patient(
+        actor=accessioner, sex=female, family_name="Synthetic", birth_date=born
+    )
+    patient_url = reverse("patients:detail", args=[selected.pk])
+    for day, exact in zip(days, clinical, strict=True):
+        monkeypatch.setattr("patients.selectors.lab_today", lambda day=day: day)
+        receipt = accession_case(
+            actor=accessioner, **accession_args(patient=selected, collected_on=day)
+        )
+        for reader, shown in ((billing, band), (viewer_accessioner, exact)):
+            client.force_login(reader)
+            detail = client.get(reverse("cases:detail", args=[receipt.pk]))
+            assert detail.context["case"].age == shown
+            assert f'href="{patient_url}"' in detail.content.decode()
+            patient_page = client.get(patient_url)
+            assert patient_page.context["patient"].age_text == shown
+            directory = client.get(reverse("patients:list"))
+            listed = next(row for row in directory.context["page_obj"] if row.pk == selected.pk)
+            assert listed.age == listed.age_text == shown
+            if reader == billing and "days" in exact:
+                assert all(
+                    exact.encode() not in page.content for page in (detail, patient_page, directory)
+                )

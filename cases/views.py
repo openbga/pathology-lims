@@ -14,7 +14,7 @@ The patient is found by patient number or the exact value of an identifier
 (patients.selectors.find_patients); each patient found by an identifier is noted (core.access, kind
 "found"), as is each patient a duplicate-identifier notice shows. What is typed to find or record a
 patient goes in a POST body only, is never kept as typing, and is hidden from error reports
-(sensitive_post_parameters). Opening a case's page is noted (kind "record").
+(handles_patient_information). Opening a case's page is noted (kind "record").
 """
 
 from django.contrib import messages
@@ -26,7 +26,6 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
-from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.acting import holding
@@ -37,15 +36,13 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.lists import list_response, return_list_params
 from core.models import AccessKind, AuditEvent
-from core.patient_information import may_view
-from patients.ages import lab_today
+from core.patient_information import handles_patient_information
 from patients.models import Patient
 from patients.permissions import reading_may_see, require_viewer
 from patients.selectors import find_patients
 from patients.services import DuplicateIdentifier
 
 from .actions import case_actions
-from .ages import age_range, range_upper_years
 from .days import laboratory_zone
 from .forms import (
     MAX_FORM_PARTS,
@@ -163,22 +160,12 @@ def _found_choices(request, text):
         require_accessioner(reader)
         found = find_patients(reader, text)
         active = [row for row in found.patients if row.is_active]
-        if may_view(reader):
-            ages = {row.pk: row.age_text for row in active}
-        else:
-            year = lab_today().year
-            ages = {
-                pk: age_range(range_upper_years(year, born), estimated)
-                for pk, born, estimated in Patient.objects.filter(
-                    pk__in=[r.pk for r in active]
-                ).values_list("pk", "birth_date__year", "birth_date_estimated")
-            }
-        choices = [(f"{row.pk}.{row.revision}", _label(row, ages[row.pk])) for row in active]
+        choices = [(f"{row.pk}.{row.revision}", _label(row)) for row in active]
     return choices, found
 
 
-def _label(facts, age):
-    parts = [facts.number, facts.sex or "Sex not recorded", age]
+def _label(facts):
+    parts = [facts.number, facts.sex or "Sex not recorded", facts.age_text]
     if facts.is_demonstration:
         parts.append("demonstration record")
     return " · ".join(parts)
@@ -228,7 +215,7 @@ def _start(request, form):
     )
 
 
-@sensitive_post_parameters()
+@handles_patient_information
 @require_http_methods(["GET", "POST"])
 @login_required
 def case_new(request):
@@ -445,7 +432,7 @@ def case_detail(request, pk):
     return render(request, "cases/case_detail.html", context)
 
 
-@sensitive_post_parameters()
+@handles_patient_information
 @require_http_methods(["GET", "POST"])
 @login_required
 def case_files(request, pk):
@@ -480,6 +467,7 @@ def case_files(request, pk):
     )
 
 
+@handles_patient_information
 @login_required
 @require_POST
 def container_label(request, pk, part_pk):
