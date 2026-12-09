@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "clients",
     "attachments",
     "jobs",
+    "catalog",
 ]
 MIDDLEWARE = [
     # Outermost: marks every answer to a signed-in session not to be stored, whichever layer drew
