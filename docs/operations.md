@@ -6,14 +6,14 @@ cover recovery, access controls and the optional public demonstration.
 ## What is protected
 
 PostgreSQL holds the application state, including accounts and MFA credentials, client
-records, attachment bytes, laboratory logos, audit events and access records. Once patient
-records exist it holds the patients' identifying details too, and so do its dumps and backups.
+records, attachment bytes, laboratory logos, audit events and access records, and the patients'
+identifying details and identifiers, and so do its dumps and backups.
 The application encrypts none of it. Back up the entire database. The container filesystem is
 disposable.
 
 Keep the database backup encrypted and restrict access. It contains the authentication
-secrets and recovery codes stored by django-allauth, and, once patient records exist, their
-protected health information. Test restores in an isolated, access-controlled environment, never
+secrets and recovery codes stored by django-allauth, and the patients' protected health
+information. Test restores in an isolated, access-controlled environment, never
 with a copy of real patient records on a workstation. Back up the deployment configuration
 and secret keys separately in a secret manager. Reusing the deployment's secret key on
 recovery preserves signed sessions, tokens and the seal used by a demonstration database.
@@ -147,9 +147,10 @@ last 90 days, at most 100, on Sign-in history.
 
 The table `core_accessrecord` holds one row for each sensitive read that feature pages note
 (`core.access`): the account, the capacity (laboratory staff or client portal), what kind of read
-(a record opened, its change history, who opened it, or a file downloaded), the record's model
-label and id, the request ID and the time, never what was shown. Reads of patient information are
-noted the same way by the pages that reveal it, once the first patient record exists. A trigger refuses to change or
+(a record opened, its change history, who opened it, a file downloaded, patient information
+revealed, or a patient found by an identifier), the record's model label and id, the request ID and
+the time, never what was shown. Each reveal of a patient's detail or identifier, each patient shown
+by a search by name and each patient found by an identifier writes one. A trigger refuses to change or
 delete a row. Records are kept with no retention period and no setting to remove them. Every file
 download (`attachments:download`) writes one; this release has no page that lists the rows. If a
 record cannot be written (the database refuses the insert), the page is not sent and the request
@@ -160,7 +161,7 @@ This release sends no Django error report: `config/logging.py` replaces Django's
 including the one that mails `ADMINS`, and with `DEBUG` off the error page shows nothing of the
 request. A deployment that adds a mail handler or another reporter of Django's error report gets
 the request's posted values, the names of uploaded files and the variables of the code that
-failed, which can include personal data of staff and clients and, once patient records exist, of patients. A password asked for again and a
+failed, which can include personal data of staff, clients and patients. A password asked for again and a
 sign-in's credentials are hidden from such a report in this application's own code, but Django's
 sign-in passes the password to its authentication backend as an argument its report filter does
 not hide.
@@ -285,7 +286,9 @@ The project's checks cover its source and image, not your host, configuration or
 ## Public demonstration
 
 Use a dedicated deployment with synthetic data: the seed creates "Example Pathology Laboratory",
-client organizations, staff accounts and two portal accounts, and no patients. Never put a real
+client organizations, staff accounts, two portal accounts, the reference lists, clinicians and
+invented patients marked as demonstration records; every staff account but `demo_billing` holds
+Can view patient information. Never put a real
 patient record or a real pathology report on a demonstration. To display shared sign-in credentials,
 run `seed_demo --announce-accounts` with a public `DEMO_PASSWORD` and a different,
 private `DEMO_ADMIN_PASSWORD`. The seed checks that announced accounts have the expected

@@ -1,0 +1,60 @@
+{
+  "id": "patients-patient-detail",
+  "routes": ["patients:detail"],
+  "title": "Patient",
+  "purpose": "See a patient's number, sex, age and status, reveal identifying details one at a time with permission, and read the history.",
+  "summary": "One patient: number, sex, age, status and history for every staff role. Staff with Can view patient information can also reveal the name, other details and identifiers, one at a time.",
+  "tasks": [
+    {"title": "Reveal a detail", "steps": [
+      "Under Identifying details, select [[Reveal]] beside the name, date of birth, address or phone. The value appears with the note Reveal recorded.",
+      "Leave the page when you are done. The value is hidden again."]},
+    {"title": "Reveal an identifier", "steps": [
+      "In the Identifiers table, select [[Reveal]] in the Identifier column. The masked value is replaced by the whole value."]},
+    {"title": "Add an identifier", "steps": [
+      "Select [[Add identifier]], choose the scheme, enter the value and select [[Add identifier]] again to save."]},
+    {"title": "Correct, deactivate or reactivate", "steps": [
+      "Select [[Correct details]] to fix a wrong detail, or [[Deactivate patient]] or [[Reactivate patient]] to change the status. Each needs a reason.",
+      "To deactivate or reactivate one identifier, select its status in the [[Status]] column."]}
+  ],
+  "good_to_know": [
+    "Each reveal shows one detail and is recorded with your name. Revealing another hides the one shown, and leaving the page hides it too.",
+    "Without Can view patient information you see a [[Permission needed]] notice and no values. No role includes that permission: an administrator grants it.",
+    "The laboratory may ask you to Confirm it is you before the first reveal in a session.",
+    "The history says that a detail was given or changed, never what it is. Reasons must not repeat a patient's name or identifiers.",
+    "A correction in the history offers one Reveal per detail it replaced, each recorded. Demonstration record marks an invented patient."
+  ],
+  "sections": [
+    {"title": "Header and Patient panel", "items": [
+      {"label": "Status and identifier count", "description": "Active or Inactive, and the number of active identifiers."},
+      {"label": "Patient number", "description": "PT- and six digits, never reused. Shown to every staff role."},
+      {"label": "Sex", "description": "From the laboratory's list."},
+      {"label": "Age", "description": "Worked out today from the date of birth. The age range the patient is in this calendar year, such as 54–55 years, or Under 2 years for the two youngest, for every reader: it stays the same across a birthday, so it does not give the date of birth away. Holders of Can view patient information see the clinical age with the date of birth, when they reveal it. Marked estimated when the date came from an age; Not recorded when there is no date."},
+      {"label": "Recorded", "description": "The date the patient was recorded and by whom."},
+      {"label": "Visit record", "description": "Opening this page is recorded with your name."}
+    ]},
+    {"title": "Identifying details", "items": [
+      {"label": "Permission needed", "description": "Shown instead of the panel when you do not hold Can view patient information. Names, date of birth, address, phone and identifiers are then not on the page at all."},
+      {"label": "Name, Other names, Date of birth, Address, Phone", "description": "A detail shows Not recorded, or None recorded for other names, when empty. Otherwise it has a Reveal button. Each Reveal is a separate request that shows that one detail and is an access record with your name; it never stores the value in the record of access. Revealing the date of birth also shows the clinical age today (years, months or days), which is shown nowhere else."},
+      {"label": "Reveal", "description": "Updates the cell in place with the value and Reveal recorded. When the laboratory turned on Confirm it is you before the first reveal in a session, you are asked before the first one. Without JavaScript the reveal opens a small page with a link back. The page is never stored by the browser, and the value is hidden again when you leave or come back with Back."}
+    ]},
+    {"title": "Identifiers", "items": [
+      {"label": "Add identifier", "description": "Accessioning and client services staff and Laboratory supervisors, for an active patient. For a holder of the permission it is in the table header; without it you see only the count of active identifiers and the button."},
+      {"label": "Scheme", "description": "The scheme the identifier was given under, marked (retired) when the scheme was retired."},
+      {"label": "Identifier", "description": "The value masked, showing only its last characters, with a Reveal button. Revealing shows the whole value and is an access record."},
+      {"label": "Issuer", "description": "Who gave the identifier, or a dash."},
+      {"label": "Added", "description": "The date the identifier was added."},
+      {"label": "Status", "description": "Active or Inactive. For holders of both the keeping role and the permission it is a link to deactivate or reactivate that identifier, with Correct beneath an active one; for others it is plain text."}
+    ]},
+    {"title": "Actions in the header", "items": [
+      {"label": "Correct details", "description": "Only for a Laboratory supervisor or Accessioning and client services account that also holds Can view patient information, because the form shows every detail."},
+      {"label": "Deactivate patient / Reactivate patient", "description": "Accessioning and client services staff and Laboratory supervisors. Opens the form that asks for a reason."},
+      {"label": "Inactive notice", "description": "An inactive patient is marked. Its record and history stay readable; it is not offered for new records."}
+    ]},
+    {"title": "History", "items": [
+      {"label": "History", "description": "Oldest first: patient recorded, details corrected, deactivated or reactivated, identifiers added, deactivated or reactivated (by scheme only), with who, when and the reason. A correction lists each field as Given, Changed or Removed, never its value; sex shows the before and after names."},
+      {"label": "Reveal (a detail before this correction)", "description": "On a Details corrected entry, for staff with Can view patient information: one button for each identifying detail the correction changed (name, other names, date of birth, address, phone), each showing that one detail as it stood. Recorded with your name like any reveal, and hidden again when you reveal another or leave the page."},
+        {"label": "Confirmed as a different patient from PT-000123", "description": "Recorded when a duplicate identifier was confirmed. Names only patient numbers."}
+    ]}
+  ],
+  "sources": ["patients/urls.py", "patients/views.py", "patients/permissions.py", "patients/selectors.py", "patients/templates/patients/patient_detail.html", "patients/templates/patients/_reveal_button.html", "patients/templates/patients/_revealed.html", "patients/templates/patients/revealed.html", "docs/roadmap.md"]
+}

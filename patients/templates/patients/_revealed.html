@@ -1,0 +1,6 @@
+{% comment %}
+HTMX answer to Reveal on a patient's page: one identifying detail, its lines only. Sent with
+Cache-Control: no-store; the reveal is an access record, never with the value. Marked
+data-vr-forget: static/js/app.js puts the masked cell back when the page is left or restored from
+history. Context: label, lines, back.
+{% endcomment %}<span data-vr-revealed data-vr-forget>{% for line in lines %}<span class="d-block">{{ line }}</span>{% empty %}<span class="vr-muted">Not recorded</span>{% endfor %}</span> <span class="vr-muted small">Reveal recorded.</span>

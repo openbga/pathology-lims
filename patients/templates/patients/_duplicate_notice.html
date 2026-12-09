@@ -1,0 +1,12 @@
+{% load ui %}{% comment %}
+The patients who hold an identifier being saved under the same scheme
+(patients.services.DuplicateIdentifier), above a form that now offers "save anyway". Parameter:
+holders (PatientFacts, by number; each is noted as found with the answer: patients.views._holders).
+Names no value and no name: only patient numbers. Links open in the same tab; the form keeps what
+was typed.
+{% endcomment %}{% if holders %}
+{% notice tone="warning" label="Check identifier" blocking=True %}
+  <p class="mb-1">Another active patient holds this identifier under the same scheme: {% for holder in holders %}<a href="{% url 'patients:detail' holder.pk %}">{% include "patients/_number.html" with patient=holder %}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+  <p class="mb-0">Two issuers can give the same number to different patients. Check that this is a different patient; if it is, tick the box at the end of the form and save again. If it is the same patient, use the existing record.</p>
+{% endnotice %}
+{% endif %}

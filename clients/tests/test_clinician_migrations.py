@@ -40,7 +40,9 @@ def test_reverse_guard_protects_rows_and_history_independently(migration, make_u
             action="identifier_scheme.created",
             obj=scheme,
         )
-        cursor.execute("TRUNCATE clients_identifierscheme, clients_clinicianidentifier")
+        # Patient identifiers name schemes too (patients.0001): CASCADE empties them with the
+        # schemes on this disposable test database.
+        cursor.execute("TRUNCATE clients_identifierscheme, clients_clinicianidentifier CASCADE")
         with (
             pytest.raises(DatabaseError, match="0 clinicians.*1 audit events"),
             transaction.atomic(),

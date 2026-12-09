@@ -3,10 +3,10 @@
 {% comment %}
 Edit an identifier scheme: core/record_form.html with its code, which never changes, and its
 history. Context: as core/record_form.html (form is clients.clinician_forms.SchemeEditForm), code,
-history (AuditEvent, newest first; shown oldest first).
+kind (whom it is for, as shown), history (AuditEvent, newest first; shown oldest first).
 {% endcomment %}
 {% block content %}
-<p class="vr-muted">Code <span class="vr-id">{{ code }}</span>. A scheme's code never changes once saved.</p>
+<p class="vr-muted">Code <span class="vr-id">{{ code }}</span>, used for {{ kind|lower }}. A scheme's code and whom it is for never change once saved.</p>
 {{ block.super }}
 {% if history %}
 {% history_panel events=history|dictsort:"occurred_at" heading_id="scheme-history-heading" class="mt-3" %}{% endhistory_panel %}

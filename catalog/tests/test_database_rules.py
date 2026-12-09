@@ -138,7 +138,9 @@ def test_the_reverse_guards_refuse_while_only_the_history_of_a_record_exists(
     row = record(model)
     record_event(actor=keeper, action="x.created", obj=row, after={}, reason="")
     with connection.cursor() as cursor:  # TRUNCATE fires no trigger: the rows go, the event stays
-        cursor.execute(f"TRUNCATE {TABLES[model]}")
+        # CASCADE: records of later apps that name the list's rows (patients name sex values) go
+        # with them on this disposable test database.
+        cursor.execute(f"TRUNCATE {TABLES[model]} CASCADE")
     assert not model.objects.exists()
     with pytest.raises(DatabaseError, match="stays applied"):
         run(reverse_sql(module))
@@ -152,13 +154,11 @@ def test_unapplying_0002_is_refused_with_a_record_and_leaves_0003_applied(surgic
         )
 
     assert ("catalog", "0003_database_rules") in applied()
-    try:
-        with pytest.raises(DatabaseError):
+    # One transaction: the later migrations that depend on catalog.0003 (the stain catalog's and
+    # patients'), unapplied first, are put back with the refusal.
+    with pytest.raises(DatabaseError):
+        with transaction.atomic():
             call_command("migrate", "catalog", "0002", verbosity=0)
-    finally:
-        # Later migrations of the app (the stain catalog) have nothing to keep them and go first:
-        # put them back for the tests after this one.
-        call_command("migrate", "catalog", verbosity=0)
     assert ("catalog", "0003_database_rules") in applied()
     assert ("catalog", "0002_reference_lists") in applied()
     assert CaseType.objects.filter(pk=surgical.pk).exists()

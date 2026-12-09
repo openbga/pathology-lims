@@ -17,6 +17,7 @@ from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Lower, Trim, Upper
 from django.utils import timezone
+from django.views.decorators.debug import sensitive_variables
 
 
 class OrganizationType(models.TextChoices):
@@ -304,6 +305,7 @@ NO_LETTER_OR_DIGIT = "An identifier needs at least one letter or digit."
 KEY_TOO_LONG = "This identifier is too long to compare. Shorten it."
 
 
+@sensitive_variables()
 def identifier_key(value):
     """An identifier as it is compared, the one rule every path uses (the stored
     ClinicianIdentifier.value_key, search, the duplicate check, the forms): Unicode NFKC
@@ -320,10 +322,12 @@ class IdentifierScheme(models.Model):
     national provider number, a professional registration number, a client's own number. Its code
     never changes once saved; it is retired, not deleted, and a retired scheme stays on the
     identifiers recorded under it. `setup_lab` loads a starter by name (clients.setup); a
-    supervisor keeps the list. The patients item adds the patient kind."""
+    supervisor keeps the list. Each scheme is for one kind of person, clinicians or patients, and
+    never changes kind: a patient's identifier is patient information (patients)."""
 
     class Kind(models.TextChoices):
         CLINICIAN = "clinician", "Clinicians"
+        PATIENT = "patient", "Patients"
 
     kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.CLINICIAN)
     code = models.CharField(
@@ -360,7 +364,7 @@ class IdentifierScheme(models.Model):
                 violation_error_message=code_format.message,
             ),
             models.CheckConstraint(
-                condition=Q(kind__in=["clinician"]),
+                condition=Q(kind__in=["clinician", "patient"]),
                 name="identifier_scheme_kind",
                 violation_error_message="Choose a kind from the list.",
             ),

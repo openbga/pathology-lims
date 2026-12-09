@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Find a patient. Two posted searches, so nothing typed goes into the address: by patient number or an
+identifier's whole value (every staff role; find_form), and by name and date of birth (name_form,
+only for staff who may see patient information; None for others). Context: find_form, name_form,
+search ("identifier" or "name" once posted), results (None before a search; else rows of facts
+(PatientFacts) and, for a search by name, name, other_names, birth_date, birth_date_estimated),
+named (the results show names), more (more matched than are shown), can_keep_patients.
+A search by identifier shows numbers, sex and age only; each patient it finds by an identifier is
+an access record. A search by name shows the names and dates of birth it matched and records each
+as revealed; leaving the page clears them (data-vr-forget-content, static/js/app.js). What was
+typed is not written back into the page, also when a search is refused by its own checks.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Exact matches only. Each patient found by an identifier or by name is recorded with your name.</p>{% endblock %}
+{% block page_actions %}{% if can_keep_patients %}<a class="btn btn-primary" href="{% url 'patients:create' %}">{% icon name="plus-lg" %}New patient</a>{% endif %}{% endblock %}
+{% block content %}
+{% panel title="By patient number or identifier" heading_id="find-heading" class="mb-3" %}
+  {# form: filter #}
+  <form method="post" action="{% url 'patients:find' %}" novalidate aria-labelledby="find-heading">{% csrf_token %}
+    <input type="hidden" name="search" value="identifier">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-6">{% field field=find_form.text %}</div>
+      <div class="col-md-4">{% field field=find_form.scheme %}</div>
+      <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">{% icon name="search" %}Find</button></div>
+    </div>
+  </form>
+{% endpanel %}
+{% if name_form %}
+{% panel title="By name and date of birth" heading_id="name-heading" class="mb-3" %}
+  {# form: filter #}
+  <form method="post" action="{% url 'patients:find' %}" novalidate aria-labelledby="name-heading">{% csrf_token %}
+    <input type="hidden" name="search" value="name">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-4">{% field field=name_form.family_name %}</div>
+      <div class="col-md-4">{% field field=name_form.given_names %}</div>
+      <div class="col-md-2">{% field field=name_form.birth_date %}</div>
+      <div class="col-md-2"><button class="btn btn-outline-secondary w-100" type="submit">{% icon name="search" %}Find</button></div>
+    </div>
+  </form>
+{% endpanel %}
+{% endif %}
+{% if results is not None %}
+<div data-vr-forget-content data-vr-forget-text="{{ forget_text }}">
+{% panel title="Patients found" heading_id="results-heading" count=results|length table=True %}
+  {% if more %}<p class="vr-muted small">More patients match than are shown. {% if named %}Add given names or the date of birth to narrow the search.{% else %}Choose the identifier's scheme to narrow the search.{% endif %}</p>{% endif %}
+  {% list_results items=results empty_title="No patient found" empty_body="Only whole values match: check the number or identifier, or try another scheme. A deactivated identifier finds nothing." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table">
+      <thead><tr><th scope="col">Patient number</th>{% if named %}<th scope="col">Name</th><th scope="col">Date of birth</th>{% endif %}<th scope="col">Sex</th><th scope="col">Age</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {% for row in results %}
+        <tr>
+          <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'patients:detail' row.facts.pk %}">{{ row.facts.number }}</a>{% if row.facts.is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}</th>
+          {% if named %}<td>{{ row.name|default:"—" }}{% if row.other_names %}<span class="d-block vr-muted small">{{ row.other_names }}</span>{% endif %}</td>
+          <td class="vr-nowrap">{% if row.birth_date %}{{ row.birth_date|date:"Y-m-d" }}{% if row.birth_date_estimated %} <span class="vr-muted small">(estimated)</span>{% endif %}{% else %}—{% endif %}</td>{% endif %}
+          <td>{{ row.facts.sex }}</td>
+          <td class="vr-nowrap">{{ row.facts.age_text }}</td>
+          <td>{% if row.facts.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+</div>
+{% endif %}
+{% endblock %}

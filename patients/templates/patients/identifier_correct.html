@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Correct how an active identifier is written, its value or its issuer, with a reason
+(patients.views.identifier_correct). Context: page_title, submit_label, form
+(patients.forms.IdentifierCorrectionForm: the value typed again, never filled in), patient
+(PatientFacts), identifier (scheme, issuer, masked value: shown only to staff who may see patient
+information; each page drawn is a recorded read), unavailable (why it cannot be corrected now: the
+identifier or the patient is inactive or the scheme retired; the page then offers no form, and a
+refused save still shows its errors, such as another editor's change), crumbs, cancel_url, holders
+(another active patient holding the corrected identifier).
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% include "patients/_duplicate_notice.html" %}
+{% panel title=page_title hidden_title=True class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="Patient number" %}{% include "patients/_number.html" %}{% endfact %}
+    {% fact label="Scheme" value=identifier.scheme %}
+    {% fact label="Identifier" value=identifier.masked class="vr-id" %}
+    {% fact label="Issuer" value=identifier.issuer empty="Not recorded" %}
+  </dl>
+  <p class="mb-0">The identifier as written now is kept, deactivated, with your reason, and the corrected one takes its place. Use this for a value or an issuer written wrongly, letter case and punctuation included; for another identifier, add it from the patient's page.</p>
+{% endpanel %}
+{% if unavailable %}
+{% include "patients/_refusal.html" %}
+{% notice tone="neutral" label="Cannot be corrected" %}{{ unavailable }}{% endnotice %}
+<p><a href="{{ cancel_url }}">Back to the patient's page</a></p>
+{% else %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}{% endform_page %}
+{% endif %}
+{% endblock %}

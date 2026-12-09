@@ -172,13 +172,17 @@ def test_announced_authority_is_derived_from_the_seed():
     )
     assert seed_demo.seeded_authority("demo_histotechnologist") == {
         "roles": {"histotechnologist"},
-        "capabilities": set(),
+        "capabilities": {"view_patient_information"},
         "portal": None,
     }
     assert seed_demo.seeded_authority("demo_supervisor")["roles"] == {"supervisor"}
-    # The seed grants no capability, so nobody is announced with one.
+    # The seed grants Can view patient information to every staff account but billing's, and
+    # nothing to a portal account.
+    holders = {f"demo_{role}" for role in seed_demo.PATIENT_INFORMATION_ROLES}
+    assert "demo_billing" not in holders and "demo_supervisor" in holders
     for name, _ in seed_demo.ANNOUNCED_ACCOUNTS:
-        assert seed_demo.seeded_authority(name)["capabilities"] == set()
+        expected = {"view_patient_information"} if name in holders else set()
+        assert seed_demo.seeded_authority(name)["capabilities"] == expected
 
 
 def test_announced_reach_is_derived_from_the_seed(demo_env):

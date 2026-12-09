@@ -1,0 +1,7 @@
+{% comment %}
+The end of a correction's history entry on a patient's page, for a reader who may see patient
+information: one Reveal for each identifying detail the correction replaced
+(patients.history.CORRECTION_DETAILS, patients.views.correction_reveal), each a reveal recorded on
+its own, and one shown at a time. Rendered by {% history_item %} in the page's context: entry
+(its reveals), viewer.
+{% endcomment %}{% if viewer %}{% for reveal in entry.reveals %}{% url 'patients:correction-reveal' reveal.correction reveal.detail as reveal_url %}<div>{% include "patients/_reveal_button.html" with url=reveal_url cell=reveal.cell what=reveal.label|add:" before this correction" masked=reveal.label|add:" before this correction:" %}</div>{% endfor %}{% endif %}

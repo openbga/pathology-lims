@@ -72,6 +72,11 @@ NON_PAGE_ROUTES = {
     "mfa_download_recovery_codes",
     # Attachments: a binary download
     "attachments:download",
+    # Patients: a reveal is a POST answered with one detail (an HTMX fragment, or a small page
+    # without JavaScript) on the patient's page
+    "patients:reveal",
+    "patients:identifier-reveal",
+    "patients:correction-reveal",
 }
 
 # Items whose label is not the title (h1) of the page they open, with the title expected. The
@@ -203,7 +208,7 @@ def test_every_staff_destination_has_an_explicit_menu_rule_and_one_section():
 
 
 # Every staff role reads these.
-COMMON_MENU = {"dashboard", "clients", "clinicians", "lab-profile", "reference-data"}
+COMMON_MENU = {"dashboard", "clients", "clinicians", "patients", "lab-profile", "reference-data"}
 # The roles that keep clinicians also see the identifier schemes they choose from.
 CLINICIAN_KEEPER_MENU = COMMON_MENU | {"identifier-schemes"}
 ROLE_MENUS = {

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One patient. Context (patients.views.patient_detail, drawn from one reading): patient (PatientFacts:
+number, sex, age, status, whether it is a demonstration record, who recorded it when), viewer (the reader may see patient information),
+details (RecordedDetails, for a viewer: which identifying details are recorded), identifiers
+(IdentifierRow, for a viewer: scheme, issuer and masked value), identifier_count (active ones),
+can_keep_patients, can_correct_patients, inactive_notice, inactive_identifier, history (oldest
+first: title, at, actor, reason, changes, detail, and for a viewer the correction whose replaced
+details it reveals one by one, patients/_history_reveal.html), list_url. No name, date of birth, address, phone
+or identifier is in this page: a viewer reveals each with its own POST (patients/_reveal_button.html),
+which is an access record. Every staff role reads the facts and the history.
+{% endcomment %}
+{% block title %}{{ patient.number }} · Patients · OpenBGA Pathology LIMS{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs section="Patients" section_url=list_url current=patient.number %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if patient.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</li>
+  <li>{{ identifier_count }} identifier{{ identifier_count|pluralize }}</li>
+  {% if patient.is_demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}{% if can_correct_patients %}<a class="btn btn-outline-secondary" href="{% url 'patients:edit' patient.pk %}">Correct details</a>{% endif %}{% if can_keep_patients %}<a class="btn btn-outline-secondary" href="{% url 'patients:status' patient.pk %}">{% if patient.is_active %}Deactivate{% else %}Reactivate{% endif %} patient</a>{% endif %}{% endblock %}
+{% block content %}
+{% if not patient.is_active %}
+{% notice tone="neutral" label="Inactive" %}{{ inactive_notice }}{% endnotice %}
+{% endif %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="Patient" heading_id="patient-heading" class="h-100" %}
+    <dl class="vr-facts">
+      {% fact label="Patient number" %}{% include "patients/_number.html" %}{% endfact %}
+      {% fact label="Sex" value=patient.sex %}
+      {% fact label="Age" value=patient.age_text %}
+      {% fact label="Recorded" %}<time datetime="{{ patient.created_at|date:'c' }}">{{ patient.created_at|date:"Y-m-d" }}</time>{% if patient.created_by %} by {{ patient.created_by }}{% endif %}{% endfact %}
+    </dl>
+  {% endpanel %}
+  {% endfill %}
+
+{% panel title="Identifying details" heading_id="details-heading" class="mb-3" %}
+  {% if viewer %}
+  <p class="vr-muted small">Each reveal shows one detail and is recorded with your name. It is hidden again when you leave the page.</p>
+  <dl class="vr-facts">
+    {% fact label="Name" empty="Not recorded" %}{% if details.name %}{% url 'patients:reveal' patient.pk 'name' as reveal_url %}{% include "patients/_reveal_button.html" with url=reveal_url cell="detail-name" what="the name" masked="" %}{% endif %}{% endfact %}
+    {% fact label="Other names" empty="None recorded" %}{% if details.other_names %}{% url 'patients:reveal' patient.pk 'other-names' as reveal_url %}{% include "patients/_reveal_button.html" with url=reveal_url cell="detail-other-names" what="the other names" masked="" %}{% endif %}{% endfact %}
+    {% fact label="Date of birth" empty="Not recorded" %}{% if details.birth_date %}{% url 'patients:reveal' patient.pk 'birth-date' as reveal_url %}{% include "patients/_reveal_button.html" with url=reveal_url cell="detail-birth-date" what="the date of birth" masked="" %}{% endif %}{% endfact %}
+    {% fact label="Address" empty="Not recorded" wide=True %}{% if details.address %}{% url 'patients:reveal' patient.pk 'address' as reveal_url %}{% include "patients/_reveal_button.html" with url=reveal_url cell="detail-address" what="the address" masked="" %}{% endif %}{% endfact %}
+    {% fact label="Phone" empty="Not recorded" %}{% if details.phone %}{% url 'patients:reveal' patient.pk 'phone' as reveal_url %}{% include "patients/_reveal_button.html" with url=reveal_url cell="detail-phone" what="the phone number" masked="" %}{% endif %}{% endfact %}
+  </dl>
+  {% else %}
+  {% notice tone="neutral" label="Permission needed" %}Names, date of birth, address, phone and identifiers are shown only to staff with the “Can view patient information” permission, which an administrator grants. No role includes it.{% endnotice %}
+  {% endif %}
+{% endpanel %}
+
+{% if viewer %}
+{% panel title="Identifiers" heading_id="identifiers-heading" count=identifiers|length table=True class="mb-3" %}
+  {% fill actions %}{% if can_keep_patients and patient.is_active %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'patients:identifier-add' patient.pk %}">Add identifier</a>{% endif %}{% endfill %}
+  {% if can_keep_patients and not patient.is_active %}<p class="vr-muted small">Reactivate the patient to add identifiers.</p>{% endif %}
+  {% list_results items=identifiers empty_title="No identifiers" empty_body="Add the patient's record numbers and other identifiers, each exactly as written, with who issued it." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table">
+      <thead><tr><th scope="col">Scheme</th><th scope="col">Identifier</th><th scope="col">Issuer</th><th scope="col">Added</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {% for identifier in identifiers %}
+        <tr>
+          <th scope="row">{{ identifier.scheme }}{% if not identifier.scheme_active %} <span class="vr-muted">(retired)</span>{% endif %}</th>
+          <td>{% url 'patients:identifier-reveal' identifier.pk as reveal_url %}{% include "patients/_reveal_button.html" with url=reveal_url cell=identifier.cell what=identifier.scheme masked=identifier.masked %}</td>
+          <td>{{ identifier.issuer|default:"—" }}</td>
+          <td class="vr-nowrap"><time datetime="{{ identifier.created_at|date:'c' }}">{{ identifier.created_at|date:"Y-m-d" }}</time></td>
+          <td>{% if can_correct_patients %}<a href="{% url 'patients:identifier-status' identifier.pk %}">{% if identifier.is_active %}Active{% else %}Inactive{% endif %}<span class="visually-hidden">: {% if identifier.is_active %}deactivate{% else %}reactivate{% endif %} this {{ identifier.scheme }}</span></a>{% elif identifier.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}{% if can_correct_patients and identifier.is_active and patient.is_active and identifier.scheme_active %}<span class="d-block small"><a href="{% url 'patients:identifier-correct' identifier.pk %}">Correct<span class="visually-hidden"> this {{ identifier.scheme }}</span></a></span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% elif can_keep_patients and patient.is_active %}
+{% panel title="Identifiers" heading_id="identifiers-heading" class="mb-3" %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'patients:identifier-add' patient.pk %}">Add identifier</a>{% endfill %}
+  <p class="mb-0">{{ identifier_count }} active identifier{{ identifier_count|pluralize }}. Showing them needs the “Can view patient information” permission.</p>
+{% endpanel %}
+{% endif %}
+
+{% history_panel events=history empty_title="No recorded changes" empty_body="Changes to this patient and their identifiers are listed here with their reasons. Identifying details are recorded as given or changed, never their values." %}
+  {% for entry in history %}{% history_item title=entry.title at=entry.at actor=entry.actor reason=entry.reason changes=entry.changes by=None detail=entry.detail extra="patients/_history_reveal.html" %}{% endfor %}
+{% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% if patient.is_demonstration %}{% record_foot identifier=patient.number|add:" (Demonstration record)" %}{% else %}{% record_foot identifier=patient.number %}{% endif %}{% endblock %}

@@ -138,7 +138,7 @@
         },
         {
           "label": "Patient information",
-          "description": "Can view patient information (how many active staff accounts with a role hold it), Fields that hold patient information (None in this release), Confirmation before a reveal (Asked once in each session, or Not asked), Kept out of (email, logs, audit details and kept typing) and Browser copies (Not stored)."
+          "description": "Can view patient information (how many active staff accounts with a role hold it), Fields that hold patient information (how many fields, counted once for each kind of record: a patient's details, its identifiers and the details its corrections replaced), Confirmation before a reveal (Asked once in each session, or Not asked), Kept out of (email, logs, audit details and kept typing) and Browser copies (Not stored)."
         },
         {
           "label": "Connection",

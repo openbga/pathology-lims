@@ -1,0 +1,50 @@
+{
+  "id": "patients-patient-list",
+  "routes": ["patients:list"],
+  "title": "Patients",
+  "purpose": "See the patients the laboratory has recorded by number, sex, age and status, and open one.",
+  "summary": "The patients the laboratory has recorded, by patient number, sex and age. Every staff role reads this list. It never shows a name, date of birth or identifier.",
+  "tasks": [
+    {"title": "Find a patient by number or identifier", "steps": [
+      "Type a number such as PT-000123, or a whole identifier, in [[Patient number or identifier]]. Choose a scheme if you know it.",
+      "Select [[Find]]. Select the patient number in the result to open the patient."]},
+    {"title": "Browse the list", "steps": [
+      "Use the [[Status]] and [[Sex]] filters, or select a column heading to sort.",
+      "Select a patient number to open the patient's page."]},
+    {"title": "Record a new patient", "steps": [
+      "Select [[New patient]], fill in the details and select [[Record patient]]."]}
+  ],
+  "good_to_know": [
+    "The list shows only the number, sex, age and status. Names and other details are on the patient's page, for staff with Can view patient information.",
+    "There is no search box here: a typed name would end up in the address. Find a patient is posted and matches exactly.",
+    "Only Accessioning and client services staff and Laboratory supervisors see [[New patient]].",
+    "A deactivated patient stays in the list as Inactive. Demonstration beside a number marks an invented patient; numbers sort in their order."
+  ],
+  "sections": [
+    {"title": "Actions", "items": [
+      {"label": "Find a patient", "description": "The button in the page header opens the Find a patient page, where you can also search by name if you hold Can view patient information."},
+      {"label": "New patient", "description": "Opens the form to record a patient. Shown to Accessioning and client services staff, Laboratory supervisors and Administrators. Hidden from other staff roles, and the server refuses their requests too."}
+    ]},
+    {"title": "Find a patient", "items": [
+      {"label": "Patient number or identifier", "description": "Required. A patient number such as PT-000123, or the whole value of an identifier. Spaces, hyphens and capitals do not matter. Part of a value finds nothing."},
+      {"label": "Identifier scheme", "description": "Optional, Any scheme by default. Narrows an identifier search to one scheme. Leave it on Any scheme to find by patient number."},
+      {"label": "Find", "description": "Posts the search to the Find a patient page, which shows the results. What you typed is never put in the address."}
+    ]},
+    {"title": "Columns", "items": [
+      {"label": "Patient number", "description": "PT- and six digits, given when the patient is recorded and never reused. Sortable. Links to the patient's page."},
+      {"label": "Sex", "description": "From the laboratory's list of sex values."},
+      {"label": "Age", "description": "Worked out from the recorded date of birth as of today. The age range the patient is in this calendar year, such as 54–55 years, or Under 2 years for the two youngest, for every reader: it stays the same across a birthday, so it does not give the date of birth away. Holders of Can view patient information see the clinical age with the date of birth, when they reveal it. Marked estimated when the date was worked out from an age; a dash when no date is recorded."},
+      {"label": "Recorded", "description": "The date the patient was recorded. Sortable; the list shows the newest first by default."},
+      {"label": "Status", "description": "Active or Inactive. Sortable."}
+    ]},
+    {"title": "Filters and table controls", "items": [
+      {"label": "Status", "description": "All statuses, All, Active or Inactive."},
+      {"label": "Sex", "description": "Any sex, or one value of the laboratory's list, including retired ones."},
+      {"label": "Empty and filtered states", "description": "No patients yet offers New patient to those who may record one. When filters hide everything the page says so and offers to clear them."}
+    ]},
+    {"title": "Privacy", "items": [
+      {"label": "Opening a patient", "description": "Each time you open a patient's page the visit is recorded with your name. The list itself records nothing."}
+    ]}
+  ],
+  "sources": ["patients/urls.py", "patients/views.py", "patients/forms.py", "patients/permissions.py", "patients/selectors.py", "patients/templates/patients/patient_list.html", "docs/roadmap.md"]
+}

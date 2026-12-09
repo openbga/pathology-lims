@@ -32,8 +32,10 @@ patient information follows these rules, and its **Patient information** line sa
 1. A patient's names, date of birth, identifiers, address and phone are fields marked with
    `core.patient_information.mark`. Staff see them only with **Can view patient information**
    (`view_patient_information`), one reveal at a time, through `core.reveal_confirmation.may_reveal`,
-   and each reveal is an access record (`core.access.note`). Without the capability a page shows the
-   case number, the patient number, sex and age.
+   and each reveal is an access record (`core.access.note`). A page shows the case number, the
+   patient number, sex and the age as a range that stays the same across a birthday, to every
+   reader; a clinical age is shown only through a reveal on these terms (`patients.ages`, the one
+   age rule).
 2. A client portal account sees the patient of its own organization's cases; each case page and
    report it opens is an access record in the client capacity.
 3. Marked values never appear in audit payloads, logs, kept typing or email notices. A notice names
@@ -81,6 +83,7 @@ an item ships, move it to Built in the same change, and update [product scope](p
 | Patient-information safeguards | The capability Can view patient information, which no role implies; a second-factor rule that can cover its holders; an optional confirmation before the first reveal in a session; patient facts on Security settings; access records the database refuses to change or delete; answers to signed-in sessions never stored by browsers; fields marked as patient information kept out of kept typing, email, logs and audit payloads ([safeguards](safeguards.md)) |
 | Client organizations | Organizations of a pathology laboratory's kinds (physician and specialty practices, clinics, surgery centers, hospitals and health systems, referring laboratories, research institutions, public health agencies, internal departments) with a specialty, parents, account numbers, sites, contacts with responsibilities, and a timeline |
 | Ordering clinicians | Clinicians kept by accessioning and client services or a supervisor, with credentials, phone, fax, email and the preferred contact for urgent findings; the client organizations and sites each works at, ended and restored rather than deleted; identifiers stored exactly as written under a scheme from the laboratory's list, a duplicate within a scheme confirmed by the person who saves it; search by name or exact identifier; a Clinicians panel on each organization's page; names and contact details recorded in the history only as given or changed. Identifier schemes are kept by a supervisor, with a starter that setup loads |
+| Patients | Patients recorded by accessioning and client services or a supervisor and numbered `PT-000123` from a counter that never reuses a number, with names, date of birth (or an age, recorded as an estimated date), sex from the laboratory's list, address and phone, and any number of identifiers under the laboratory's patient schemes with an optional issuer, a duplicate within a scheme confirmed by the person who saves it; found by patient number or exact identifier, or by name and date of birth by holders of Can view patient information; every staff role sees the number, sex and age (as a range), and holders reveal each identifying detail one at a time, each an access record; corrections with a reason; deactivated, never deleted ([safeguards](safeguards.md)) |
 | Client portal | Portal accounts that belong to one organization, with access to the whole organization or to listed sites and an optional last day |
 | Reference data | The laboratory's case types with the prefix of their case numbers, procedures, fixatives, priorities in order with one default, and patient sex values with one that means unknown, kept by a supervisor under Reference data with codes that never change, retired instead of deleted, every change audited with its reason; `setup_lab` loads a small starter of each |
 | Stain and procedure catalog | The stains and procedures the laboratory performs (routine, special stains, immunohistochemistry, in situ hybridization, other procedures) with whether each run needs a control slide, a note for staff and one stain marked as the default for new blocks; every change of what a stain is (name, kind, control slide, note) kept as a numbered revision that never changes, with its checksum, so slides and orders keep what they were made against; retired, not deleted |
@@ -111,35 +114,6 @@ clinical pathology sections.
 
 ## Next
 
-### Patients and their identifiers
-
-- **Delivers:** patients recorded by accessioning and client services or a supervisor, numbered
-  `PT-000123` from a counter that never reuses a number, with family name, given names, other names,
-  date of birth, sex from the laboratory's list (with unknown), optional address and phone, and any
-  number of identifiers, each a scheme from the laboratory's list, an optional issuer and the value
-  exactly as written. No scheme is required. Search by patient number, by exact identifier or, for
-  holders of Can view patient information, by name and date of birth; an exact identifier already
-  held by another active patient asks for confirmation. The patient's page reveals identifying
-  details one at a time to holders of the capability, each an access record, with the confirmation
-  before the first reveal in a session when the laboratory turns it on; identifiers are masked
-  (`····4821`) until revealed. Corrections need a reason; deactivated, never deleted. The
-  demonstration grants the capability to every staff account except `demo_billing`, so both views
-  can be seen.
-- **Basis:** 42 CFR §493.1241(c)(2) and (3) (the requisition solicits the patient's name or unique
-  identifier, and sex and age or date of birth; United States); 45 CFR §164.312(a)(1), (b) and (d)
-  (access control, audit controls, person or entity authentication; United States).
-- **Depends on:** Patient-information safeguards (built).
-- **Port from:** OpenBGA Lab Ops `links/masking.py`, `links/access.py` and `links/services.py`
-  (masked keys, audited reveal, exact-key search) and the reveal views the frame's
-  [safeguards](safeguards.md) table names; OpenBGA Veterinary LIMS `animals/models.py` and
-  `animals/services.py` for numbered subjects with identifiers.
-- **Patient information:** marks the patient's names, date of birth, identifiers, address and phone
-  (rule 1); the first item to write `core.access.note` for patient reads and to call
-  `may_reveal`; the Security settings count of marked fields becomes non-zero; rules 3 to 6 apply.
-- **Leaves out:** merging duplicates (Duplicate patients and merging); emergency access; deceased
-  dates; guarantors and coverage (Bill-to and coverage details on a case); identifiers from other
-  systems with links (Identifiers and links from other systems).
-
 ### Accession a case with its specimen parts
 
 - **Delivers:** the case, opened by accessioning and client services or a supervisor when the
@@ -159,8 +133,8 @@ clinical pathology sections.
   is never reused.
 - **Basis:** 42 CFR §493.1241(c) (requisition content), §493.1242(b) (date and time of receipt) and
   §493.1283(a) (positive identification and receipt time in the record system) (United States).
-- **Depends on:** Patients and their identifiers; Ordering clinicians and their identifiers (built);
-  Case types, procedures and fixatives (built).
+- **Depends on:** Patients and their identifiers (built); Ordering clinicians and their identifiers
+  (built); Case types, procedures and fixatives (built).
 - **Port from:** OpenBGA Environmental LIMS `receipt/models.py` and `receipt/services.py` (an order
   received with its samples, numbered at receipt).
 - **Patient information:** the case page and list follow rules 1 and 5; the patient picker searches
@@ -853,7 +827,7 @@ clinical pathology sections.
   encounter number) on cases and patients, each with its system and scheme and stored exactly as
   written; external systems an administrator keeps with an https address; a link from a slide to
   its image in the laboratory's image system, opened in a new tab.
-- **Depends on:** Patients and their identifiers; Cut slides and order stains on them.
+- **Depends on:** Patients and their identifiers (built); Cut slides and order stains on them.
 - **Port from:** OpenBGA Lab Ops `links/models.py`, `links/identifiers.py` and `links/services.py`.
 - **Patient information:** person-level identifiers are masked until revealed (rule 1).
 - **Leaves out:** fetching anything from the other system; image viewing inside the application.

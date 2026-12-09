@@ -17,6 +17,7 @@
 !core/**/*.py
 !core/demo_assets/*.png
 !jobs/**/*.py
+!patients/**/*.py
 !changelog.d/*.md
 !docs/pages/**/*.json
 !static/**

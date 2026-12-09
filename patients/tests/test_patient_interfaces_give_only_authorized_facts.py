@@ -1,0 +1,586 @@
+"""Contract tests for the Python surface, presentation inputs and ordinary validation.
+
+Stage beside tests.support. All records, including the marker strings, are synthetic.
+"""
+
+import ast
+import inspect
+import sys
+from collections import Counter
+from contextlib import contextmanager
+from dataclasses import fields
+from datetime import date, timedelta
+from html.parser import HTMLParser
+from pathlib import Path
+
+import pytest
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.test import Client, override_settings
+from django.urls import reverse
+from django.views.debug import get_exception_reporter_filter
+
+from core.models import AccessRecord, RevealConfirmationRule
+from patients import ages, history, seed, selectors, services
+from patients.models import IDENTIFIER_MAX, PatientCorrection
+
+from .support import FAMILY, IDENTIFIER, MARKED_TEXT, record_patient
+from .test_patient_data_carriers_are_detected import carrier_issues
+
+pytestmark = pytest.mark.django_db
+# Round 3 (the lead): the names added to the lists below are classified here, as the gate asks;
+# their success and refusal adapters are in test_new_patient_names_reach_their_documented_result.py.
+SURFACE = {
+    services: set(
+        "hold_identifiers read_confirmation create_patient update_patient "
+        "set_patient_status add_identifier set_identifier_status correct_identifier "
+        "hold_identifier_holders hold_case_patient".split()
+    ),
+    selectors: set(
+        "offered_schemes patient_schemes offered_patients offered_patient number_from "
+        "facts_rows patient_by_number find_patients find_by_name facts recorded_details "
+        "recorded identifier_rows case_facts".split()
+    ),
+    history: {"correction_details", "earlier_lines", "patient_history"},
+    ages: {
+        "lab_today",
+        "years_before",
+        "age_on",
+        "age_of",
+        "range_upper_years",
+        "age_range",
+        "age_text",
+    },
+    seed: {"seed_setup", "seed_records"},
+}
+WRITES = (
+    "create_patient",
+    "update_patient",
+    "set_patient_status",
+    "add_identifier",
+    "set_identifier_status",
+    "correct_identifier",
+)
+
+
+def test_public_names_require_a_behavioral_adapter():
+    for module, covered in SURFACE.items():
+        public = {
+            name
+            for name, member in inspect.getmembers(module, inspect.isfunction)
+            if member.__module__ == module.__name__ and not name.startswith("_")
+        }
+        # Removing/internalizing a formerly public data reader is an acceptable repair.
+        assert not public - covered, f"Add a success and refusal contract for {public - covered}"
+
+
+def test_new_patient_reexports_require_an_adapter():
+    """Track same-package imports separately from functions implemented in these modules."""
+    dependencies = {
+        services: (
+            "lab_today years_before key_digest Patient PatientCorrection PatientIdentifier "
+            "PatientNumberCounter format_number require_patient_corrector "
+            "require_patient_keeper IdentifierFacts facts_rows age_on range_upper_years CasePatient"
+        ),
+        selectors: "Age age_of age_on age_text lab_today Patient PatientIdentifier require_viewer",
+        history: "Patient PatientCorrection PatientIdentifier require_viewer",
+        ages: "",
+        seed: (
+            "lab_today years_before Patient PatientIdentifier DuplicateIdentifier "
+            "correct_identifier hold_identifiers set_patient_status load_starter_schemes"
+        ),
+    }
+    for module, names in dependencies.items():
+        current = {
+            key
+            for key, value in vars(module).items()
+            if not key.startswith("_")
+            and callable(value)
+            and getattr(value, "__module__", "").startswith("patients.")
+            and value.__module__ != module.__name__
+        }
+        assert not current - set(names.split()), (
+            f"Classify new patient bindings in {module.__name__}"
+        )
+        assert "__getattr__" not in vars(module), "Classify the new dynamic export API"
+        if "__all__" in vars(module):
+            unknown = set(module.__all__) - SURFACE[module] - set(names.split())
+            assert not unknown, f"Classify new explicit exports: {sorted(unknown)}"
+
+
+def test_new_public_helpers_and_methods_are_classified():
+    """Django hooks and internal implementations are distinct from the consumer API."""
+    known = {
+        "apps": "PatientsConfig.ready",
+        "forms": (
+            "private offer_confirmation sex_choices SchemeChoiceField.label_from_instance "
+            "SexChoiceField.label_from_instance PatientDetailsForm.clean "
+            "PatientDetailsForm.details PatientForm.clean PatientForm.identifiers "
+            "PatientFilter.clean_q messages_only MessagesOnly.full_clean MessagesOnly.add_error"
+        ),
+        "history": "Attribution.get_full_name Attribution.get_username",
+        "masking": "mask key_digest",
+        "models": (
+            "format_number Patient.address_lines PatientIdentifierQuerySet.bulk_create "
+            "PatientIdentifier.masked PatientIdentifier.save PatientCorrection.address_lines"
+        ),
+        "permissions": (
+            "can_keep_patients require_patient_keeper reading_may_see require_viewer "
+            "can_correct_patients require_patient_corrector"
+        ),
+        "selectors": "FoundPatients.patients PatientFacts.age_text IdentifierRow.cell",
+        "setup": "pending load_starter_schemes load_for_setup",
+        "views": (
+            "patient_view patient_list patient_find patient_detail patient_reveal "
+            "identifier_reveal correction_reveal patient_create patient_edit "
+            "patient_status identifier_add "
+            "identifier_status identifier_correct"
+        ),
+    }
+    consumer_modules = {mod.__name__.split(".")[-1] for mod in SURFACE}
+    for path in Path(__file__).resolve().parents[1].glob("*.py"):
+        names = set()
+        for node in ast.parse(path.read_text()).body:
+            if isinstance(node, ast.ClassDef):
+                names.update(
+                    f"{node.name}.{part.name}"
+                    for part in node.body
+                    if isinstance(part, (ast.FunctionDef, ast.AsyncFunctionDef))
+                    and not part.name.startswith("_")
+                )
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and (
+                not node.name.startswith("_") and path.stem not in consumer_modules
+            ):
+                names.add(node.name)
+        extra = names - set(known.get(path.stem, "").split())
+        assert not extra, f"Classify new {path.name} data consumers/producers: {sorted(extra)}"
+
+
+def test_new_patient_consumers_and_modules_require_review():
+    """Static complement to dynamic response tests. Discover project-side imports and SQL too."""
+    root = Path(__file__).resolve().parents[2]
+    reviewed = set(
+        "ages apps forms history masking models permissions seed selectors services "
+        "setup urls views __init__".split()
+    )
+    additions = {
+        p.relative_to(root / "patients").with_suffix("").as_posix()
+        for p in (root / "patients").rglob("*.py")
+        if not {"tests", "migrations"}.intersection(p.relative_to(root).parts)
+    } - reviewed
+    assert not additions, f"Classify new production modules: {sorted(additions)}"
+    consumers = set()
+    for pkg in root.iterdir():
+        if not (pkg / "__init__.py").exists() or pkg.name in {"patients", "tests", "e2e"}:
+            continue
+        for path in pkg.rglob("*.py"):
+            if {"tests", "migrations"}.intersection(path.relative_to(root).parts):
+                continue
+            source = path.read_text()
+            if "patients" not in source:
+                continue
+            for n in ast.walk(ast.parse(source)):
+                names = []
+                if isinstance(n, ast.ImportFrom):
+                    names = [n.module or ""]
+                elif isinstance(n, ast.Import):
+                    names = [i.name for i in n.names]
+                elif isinstance(n, ast.Constant) and isinstance(n.value, str):
+                    if any(
+                        k in n.value.lower()
+                        for k in (
+                            "patients_patient",
+                            "patients.models",
+                            "patients.selectors",
+                            "patients.services",
+                            "patients.history",
+                            "patients.ages",
+                        )
+                    ):
+                        names = ["patients"]
+                if any(k.split(".")[0] == "patients" for k in names):
+                    consumers.add(str(path.relative_to(root)))
+    assert not consumers, f"Add an authorization/delivery adapter for {sorted(consumers)}"
+
+
+def safe(value, path):
+    errors = carrier_issues(value, markers=MARKED_TEXT, path=path)
+    assert not errors, "; ".join(errors)
+
+
+@pytest.fixture
+def sample(keeper, female, mrn):
+    return record_patient(keeper, female, [(mrn, "Example source", IDENTIFIER)])
+
+
+@pytest.mark.parametrize("who", ["billing", "keeper_without_grant", "portal"])
+def test_selector_readers_receive_only_their_documented_result(request, who, sample):
+    actor = request.getfixturevalue(who)
+    ordinary = {
+        "offered_patients": lambda: selectors.offered_patients(actor),
+        "offered_patient": lambda: selectors.offered_patient(actor, sample.pk),
+        "patient_by_number": lambda: selectors.patient_by_number(actor, sample.number),
+        "find_patients": lambda: selectors.find_patients(actor, IDENTIFIER),
+        "patient_history": lambda: history.patient_history(actor, sample.pk),
+    }
+    for name, call in ordinary.items():
+        if who == "portal":
+            with pytest.raises(PermissionDenied) as refused:
+                call()
+            safe(refused.value, name)
+        else:
+            answer = call()
+            assert answer, name
+            if name == "find_patients":
+                assert [p.pk for p in answer.by_identifier] == [sample.pk]
+            safe(answer, name)
+    for name, args in (
+        ("identifier_rows", (sample.pk,)),
+        ("recorded_details", (sample.pk,)),
+        ("find_by_name", (FAMILY,)),
+    ):
+        function = getattr(selectors, name, None)
+        if function:
+            with pytest.raises(PermissionDenied) as refused:
+                function(actor, *args)
+            safe(refused.value, name)
+
+
+def test_duplicate_exception_contains_only_safe_facts(keeper_without_grant, sample, mrn, female):
+    with pytest.raises(services.DuplicateIdentifier) as refusal:
+        services.create_patient(
+            actor=keeper_without_grant,
+            sex=female,
+            identifiers=[(mrn, "Example second", IDENTIFIER)],
+        )
+    assert any(row.pk == sample.pk for rows in refusal.value.holders.values() for row in rows)
+    safe(refusal.value, "duplicate")
+
+
+def mutation(name, actor, patient, female, scheme):
+    target = {"actor": actor, "patient_id": patient.pk}
+    identifier = patient.identifiers.get()
+    row = {
+        "actor": actor,
+        "identifier_id": identifier.pk,
+        "expected_revision": 1,
+        "reason": "Example correction",
+    }
+    cases = {
+        "create_patient": {"actor": actor, "sex": female, "family_name": "Example-Second"},
+        "update_patient": {
+            **target,
+            "expected_revision": 1,
+            "reason": "Example spelling",
+            "family_name": "Example-Updated",
+        },
+        "set_patient_status": {
+            **target,
+            "expected_revision": 1,
+            "is_active": False,
+            "reason": "Example retirement",
+        },
+        "add_identifier": {**target, "scheme": scheme, "issuer": "", "value": "Example-Separate"},
+        "set_identifier_status": {**row, "is_active": False},
+        "correct_identifier": {**row, "issuer": "Example source", "value": "Example-Replaced"},
+    }
+    return getattr(services, name)(**cases[name])
+
+
+@pytest.mark.parametrize("name", WRITES)
+@pytest.mark.parametrize("who", ["billing", "keeper_without_grant", "keeper"])
+def test_every_mutation_has_the_expected_outcome_and_safe_payload(
+    request, who, name, sample, female, mrn
+):
+    reader = request.getfixturevalue(who)
+    restricted = {"correct_identifier", "update_patient", "set_identifier_status"}
+    if who == "billing" or (who == "keeper_without_grant" and name in restricted):
+        with pytest.raises(PermissionDenied) as refusal:
+            mutation(name, reader, sample, female, mrn)
+        safe(refusal.value, "refusal")
+    else:
+        value = mutation(name, reader, sample, female, mrn)
+        assert isinstance(value, (selectors.IdentifierFacts, selectors.PatientFacts))
+        safe(value, "result")
+
+
+@pytest.mark.parametrize("name", ["create_patient", "add_identifier", "correct_identifier"])
+def test_identifier_validation_has_no_submitted_value_in_the_exception(
+    name, keeper, keeper_without_grant, sample, mrn, female
+):
+    typed = "Example-Proof-" + "q" * IDENTIFIER_MAX
+    kwargs = {
+        "create_patient": dict(sex=female, identifiers=[(mrn, "", typed)]),
+        "add_identifier": dict(patient_id=sample.pk, scheme=mrn, value=typed),
+        "correct_identifier": dict(
+            identifier_id=sample.identifiers.get().pk,
+            expected_revision=1,
+            issuer="",
+            value=typed,
+            reason="Example spelling",
+        ),
+    }
+    with pytest.raises(ValidationError) as refusal:
+        actor = keeper if name == "correct_identifier" else keeper_without_grant
+        getattr(services, name)(actor=actor, **kwargs[name])
+    problems = carrier_issues(refusal.value, markers=[typed], path="validation")
+    assert not problems, "; ".join(problems)
+
+
+@contextmanager
+def project_receiver_inputs(markers=MARKED_TEXT):
+    """Observe arguments at entry, before a presenter can discard its source queryset."""
+    root = Path(__file__).resolve().parents[2]
+    packages = {path.name for path in root.iterdir() if (path / "__init__.py").is_file()}
+    # These consume data inside the patient write/read implementation. The audit and
+    # access output, rather than their internal input, has a separate documented contract.
+    trusted = {
+        "core.audit.record_event",
+        "core.audit.snapshot",
+        "core.access.note",
+        "clients.models.identifier_key",
+        "jobs.locks.share_lock",
+    }
+    violations = set()
+    calls = Counter()
+    old = sys.getprofile()
+
+    def observer(frame, event, arg):
+        if event != "call" or frame.f_back is None:
+            return
+        module = frame.f_globals.get("__name__", "")
+        parent = frame.f_back.f_globals.get("__name__", "")
+        if not parent.startswith("patients.") or parent.startswith("patients.tests"):
+            return
+        if module.split(".")[0] not in packages - {"patients"}:
+            return
+        location = module + "." + frame.f_code.co_name
+        if location in trusted:
+            return
+        calls[location] += 1
+        for key, value in frame.f_locals.items():
+            violations.update(carrier_issues(value, markers=markers, path=location + "." + key))
+
+    sys.setprofile(observer)
+    try:
+        yield violations, calls
+    finally:
+        sys.setprofile(old)
+
+
+@pytest.mark.parametrize("page", ["list", "detail", "find", "status", "identifier-add"])
+def test_general_helpers_only_receive_the_projection_the_reader_can_use(
+    client, keeper_without_grant, sample, page
+):
+    client.force_login(keeper_without_grant)
+    url = reverse("patients:" + page, args=[] if page in {"list", "find"} else [sample.pk])
+    with project_receiver_inputs() as (violations, calls):
+        response = client.get(url)
+    assert response.status_code == 200 and calls
+    assert not violations, "; ".join(sorted(violations))
+
+
+@pytest.mark.parametrize(
+    "name,confirmation_required",
+    [
+        ("find_by_name", False),
+        ("find_by_name", True),
+        ("identifier_rows", False),
+        ("earlier_lines", False),
+        ("earlier_lines", True),
+    ],
+)
+def test_public_sensitive_reader_requires_delivery_scope(
+    name, confirmation_required, keeper, sample
+):
+    """A legacy unscoped call may be removed, refuse, or return no protected answer.
+
+    A redesigned API taking a delivery context needs a corresponding successful
+    adapter that asserts authorization and an access record for its delivered answer.
+    """
+    function = getattr(history if name == "earlier_lines" else selectors, name, None)
+    if function is None:
+        return
+    services.update_patient(
+        actor=keeper,
+        patient_id=sample.pk,
+        expected_revision=1,
+        reason="Example spelling",
+        family_name="Example-Updated",
+    )
+    correction = PatientCorrection.objects.only("pk").get(patient_id=sample.pk)
+    args = {
+        "find_by_name": (keeper, "Example-Updated"),
+        "identifier_rows": (keeper, sample.pk),
+        "earlier_lines": (correction, "name"),
+    }[name]
+    try:
+        inspect.signature(function).bind(*args)
+    except TypeError:
+        # The old call cannot deliver an answer; classify the new interface before closure.
+        pytest.fail("Delivery API changed: adapt and verify its affirmative/refusal contracts")
+    before = AccessRecord.objects.filter(account=keeper).count()
+    RevealConfirmationRule.objects.update_or_create(
+        pk=1, defaults={"first_reveal": confirmation_required}
+    )
+    try:
+        value = function(*args)
+    except PermissionDenied:
+        return
+    if name == "identifier_rows":
+        sensitive = bool(value and getattr(value[0], "masked", ""))
+    else:
+        sensitive = bool(carrier_issues(value, markers=(FAMILY, "Example-Updated")))
+    if sensitive:
+        assert not confirmation_required, "A full detail left without confirmed delivery"
+        target = correction if name == "earlier_lines" else sample
+        kind = "record" if name == "identifier_rows" else "revealed"
+        receipts = AccessRecord.objects.filter(
+            account=keeper,
+            kind=kind,
+            object_type=target._meta.label_lower,
+            object_id=str(target.pk),
+        )
+        assert (
+            receipts.count() == 1
+            and AccessRecord.objects.filter(account=keeper).count() == before + 1
+        ), "Public call delivered protected content without its target-specific access record"
+
+
+def test_csrf_refusal_already_has_patient_diagnostic_protection(keeper):
+    browser = Client(enforce_csrf_checks=True)
+    browser.force_login(keeper)
+    marker = "Example-Refused-Input"
+    with override_settings(DEBUG=False):
+        response = browser.post(reverse("patients:create"), {"family_name": marker})
+        assert response.status_code == 403
+        req = response.wsgi_request
+        result = get_exception_reporter_filter(req).get_post_parameters(req)
+        hidden = marker not in str(result)
+        assert hidden, "Pre-view refusal retained submitted patient data in diagnostic POST"
+
+
+@pytest.mark.parametrize(
+    "who,search,field",
+    [
+        ("billing", "identifier", "find-text"),
+        ("keeper", "name", "name-family_name"),
+        ("keeper", "name", "name-given_names"),
+    ],
+)
+def test_find_errors_carry_no_copy_of_the_discarded_search(client, request, who, search, field):
+    client.force_login(request.getfixturevalue(who))
+    typed = "Example-Discarded-" + "q" * 130
+    payload = {"search": search, field: typed}
+    if field == "name-given_names":
+        payload["name-family_name"] = "Example"
+    response = client.post(reverse("patients:find"), payload)
+    assert response.status_code == 200 and typed not in response.content.decode()
+    form = response.context["find_form" if search == "identifier" else "name_form"]
+    assert form.errors and not form.is_bound
+    problems = carrier_issues(form, markers=[typed], path="quiet_form")
+    assert not problems, "; ".join(problems)
+
+
+@pytest.mark.parametrize("route", ["create", "edit", "identifier-add", "identifier-correct"])
+def test_write_form_errors_keep_the_rule_and_drop_the_submitted_value(
+    client, keeper, keeper_without_grant, sample, route
+):
+    """A form may redisplay a person's own input. Exceptions handed to the template must be safe."""
+    from core.patient_information import fields_of
+    from patients.models import Patient
+
+    client.force_login(keeper_without_grant if route in {"create", "identifier-add"} else keeper)
+    args = {
+        "create": [],
+        "edit": [sample.pk],
+        "identifier-add": [sample.pk],
+        "identifier-correct": [sample.identifiers.get().pk],
+    }[route]
+    url = reverse("patients:" + route, args=args)
+    opening = client.get(url)
+    assert opening.status_code == 200
+    fields = opening.context["form"].fields
+    marked = fields_of(Patient) | {"value", "identifier_value"}
+    values = {
+        k: "Example-" + k + "-" + "q" * f.max_length
+        for k, f in fields.items()
+        if k in marked and getattr(f, "max_length", None)
+    }
+    assert values
+    response = client.post(url, {**values, "expected_revision": "1", "reason": "Example reason"})
+    assert response.status_code == 200
+    errors = response.context["form"].errors.as_data()
+    assert set(values) <= set(errors), "Every submitted over-length field must be rejected"
+    retained = [
+        field
+        for field, typed in values.items()
+        if carrier_issues(errors[field], markers=[typed], path=field)
+    ]
+    assert not retained, f"Submitted values in validation exception arguments: {sorted(retained)}"
+
+
+@pytest.mark.parametrize("route,field", [("create", "family_name"), ("identifier-add", "value")])
+def test_an_operator_sees_own_typing_only_in_the_intended_editable_field(
+    client, keeper_without_grant, sample, route, field
+):
+    class Redisplay(HTMLParser):
+        def __init__(self, marker, permitted_name):
+            super().__init__()
+            self.marker = marker
+            self.permitted_name = permitted_name
+            self.wrong = []
+
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            for key, value in attrs.items():
+                if self.marker in key or (value and self.marker in value):
+                    if not (
+                        tag == "input"
+                        and attrs.get("name") == self.permitted_name
+                        and attrs.get("type", "text") in {"text", "tel"}
+                        and key == "value"
+                    ):
+                        self.wrong.append((tag, key))
+
+        def handle_data(self, data):
+            if self.marker in data:
+                self.wrong.append(("text", "outside editable field"))
+
+        handle_comment = handle_data
+
+    marker = "ExampleOnlySubmittedField"
+    client.force_login(keeper_without_grant)
+    url = reverse("patients:" + route, args=[] if route == "create" else [sample.pk])
+    response = client.post(url, {field: marker})
+    assert response.status_code == 200 and response.context["form"].errors
+    parser = Redisplay(marker, field)
+    parser.feed(response.content.decode())
+    parser.close()
+    assert not parser.wrong, parser.wrong
+    assert not carrier_issues(dict(response.headers), markers=[marker])
+
+
+@pytest.mark.parametrize("period", ["consecutive infant days", "annual birthday"])
+def test_ordinary_reader_gets_a_stable_range_and_no_clinical_age(
+    keeper, billing, female, monkeypatch, period
+):
+    # The next round adds this rule. No particular band names are prescribed.
+    if period == "consecutive infant days":
+        day = ages.lab_today()
+        born = day - timedelta(days=5)
+    else:
+        day, born = date(2025, 6, 14), date(2000, 6, 15)
+    patient = record_patient(keeper, female, birth_date=born)
+    answers = []
+    clinical = []
+    for observed in (day, day + timedelta(days=1)):
+        monkeypatch.setattr(selectors, "lab_today", lambda when=observed: when, raising=False)
+        monkeypatch.setattr(ages, "lab_today", lambda when=observed: when)
+        facts = selectors.patient_by_number(billing, patient.number)
+        assert facts and facts.age_text
+        answers.append(str(facts.age_text))
+        clinical.extend(
+            f.name for f in fields(facts) if isinstance(getattr(facts, f.name), ages.Age)
+        )
+    assert answers[0] == answers[1], f"Ordinary facts distinguish {period}"
+    assert not clinical, "Ordinary projection retains a clinical age"

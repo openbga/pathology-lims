@@ -1,0 +1,9 @@
+{% load ui %}{% comment %}
+Why a save was refused, on a page that no longer offers its form (the "Cannot be ..." notice below
+it says why): the form's own refusals only (another editor's change, say), never a pointer to
+fields the page no longer shows. Parameter: form.
+{% endcomment %}{% if form.non_field_errors %}
+{% notice tone="danger" blocking=True %}
+  <ul class="mb-0 ps-3">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+{% endnotice %}
+{% endif %}

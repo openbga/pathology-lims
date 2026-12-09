@@ -1,0 +1,34 @@
+{
+  "id": "patients-patient-status-form",
+  "routes": ["patients:status"],
+  "title": "Deactivate or reactivate a patient",
+  "purpose": "Deactivate a patient, or reactivate one, with a reason.",
+  "summary": "Deactivate a patient who should not be offered for new records, or reactivate one. The record and history stay. The page shows the patient number, sex and age only.",
+  "tasks": [
+    {"title": "Deactivate a patient", "steps": [
+      "Write the [[Reason]] and select [[Deactivate patient]]."]},
+    {"title": "Reactivate a patient", "steps": [
+      "Write the [[Reason]] and select [[Reactivate patient]].",
+      "If another active patient holds one of the same identifiers, confirm it is a different patient first."]}
+  ],
+  "good_to_know": [
+    "Only Accessioning and client services staff and Laboratory supervisors can do this. It does not need Can view patient information.",
+    "A deactivated patient is never deleted: the number, identifiers and history stay readable.",
+    "Reactivating can show a [[Check identifier]] notice naming patient numbers when another active patient holds the same identifier.",
+    "The reason is kept as written: do not repeat the patient's name, date of birth or identifiers."
+  ],
+  "sections": [
+    {"title": "The patient", "items": [
+      {"label": "Patient number, Sex, Age", "description": "The only details shown. No name or identifier is on this page. The age is the age range, such as 54–55 years or Under 2 years, for every reader."}
+    ]},
+    {"title": "Saving", "items": [
+      {"label": "Reason", "description": "Required. Kept with the change in the history. Do not repeat the patient's name, date of birth or identifiers."},
+      {"label": "Deactivate patient / Reactivate patient", "description": "The button matches the patient's current status. Deactivating leaves the patient readable with identifiers and history and not offered for new records. Reactivating offers the patient again. Returns to the patient's page with a message."},
+      {"label": "Check identifier", "description": "On reactivation only: another active patient now holds one of the identifiers under the same scheme. Patient numbers only, never a value."},
+      {"label": "This is a different patient: save anyway", "description": "Appears after the notice. Tick it and save again; the history records the numbers confirmed."},
+      {"label": "Errors", "description": "This patient changed. Reload and review the current record, when someone saved first. Change at least one detail before saving, when the patient already has the requested status."},
+      {"label": "Cancel", "description": "Returns to the patient's page."}
+    ]}
+  ],
+  "sources": ["patients/urls.py", "patients/views.py", "patients/forms.py", "patients/permissions.py", "patients/services.py", "patients/templates/patients/status_form.html", "patients/templates/patients/_duplicate_notice.html"]
+}

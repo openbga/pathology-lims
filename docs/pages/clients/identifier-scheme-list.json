@@ -4,13 +4,13 @@
     "clinicians:scheme-list"
   ],
   "title": "Identifier schemes",
-  "purpose": "See the kinds of identifier the laboratory records for clinicians, and add or retire them.",
-  "summary": "The kinds of identifier the laboratory records for clinicians, such as a national provider number. Only the laboratory supervisor changes the list.",
+  "purpose": "See the kinds of identifier the laboratory records for clinicians and for patients, and add or retire them.",
+  "summary": "The kinds of identifier the laboratory records for clinicians, such as a national provider number, and for patients, such as a medical record number. Only the laboratory supervisor changes the list.",
   "tasks": [
     {
       "title": "Add a scheme",
       "steps": [
-        "Select [[New scheme]], enter the name and a short code, and select [[Add scheme]]."
+        "Select [[New scheme]], enter the name and a short code, choose whether it is [[Used for]] clinicians or patients, and select [[Add scheme]]."
       ]
     },
     {
@@ -28,9 +28,9 @@
   ],
   "good_to_know": [
     "Every staff role can read this list. Only Laboratory supervisors see [[New scheme]] and can change a scheme.",
-    "Setup adds three starter schemes: National provider number, Professional registration number and Client's own number. Rename, retire or add your own.",
+    "Setup adds starter schemes for clinicians (National provider number, Professional registration number, Client's own number) and patients (Medical record number, National or regional health number).",
     "A scheme is retired, not deleted. Identifiers recorded under it keep it.",
-    "A scheme's code never changes."
+    "A scheme's code, and whom it is for, never change."
   ],
   "sections": [
     {
@@ -43,6 +43,10 @@
         {
           "label": "Status",
           "description": "Shown next to the search: All statuses, All, Active or Inactive; a retired scheme counts as inactive."
+        },
+        {
+          "label": "Used for",
+          "description": "Shown next to the search: Clinicians and patients, Clinicians or Patients."
         },
         {
           "label": "New scheme",
@@ -60,6 +64,10 @@
         {
           "label": "Code",
           "description": "The short code. Sortable."
+        },
+        {
+          "label": "Used for",
+          "description": "Clinicians or Patients. Sortable."
         },
         {
           "label": "Description",

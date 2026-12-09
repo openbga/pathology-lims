@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+A reveal without JavaScript: the same content as the HTMX fragment on a page of its own. The title
+is the detail's label, never the value. Context: label, lines, back, crumbs, forget_text, patient
+(PatientFacts: its number, marked for a demonstration record).
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% panel title="Patient information" %}
+  <dl class="vr-facts">
+    {% fact label="Patient number" %}{% include "patients/_number.html" %}{% endfact %}
+    {% fact label=label %}<span data-vr-forget-cell data-vr-forget-text="{{ forget_text }}">{% include "patients/_revealed.html" %}</span>{% endfact %}
+  </dl>
+  <p><a href="{{ back }}">Back to the patient</a></p>
+{% endpanel %}
+{% endblock %}

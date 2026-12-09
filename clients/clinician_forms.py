@@ -67,21 +67,40 @@ class SchemeChoiceField(forms.ModelChoiceField):
 
 class SchemeForm(GroupedForm, StyledForm, forms.ModelForm):
     groups = (
-        ("Scheme", (("name", "col-md-8"), ("code", "col-md-4"), ("description", "col-12"))),
+        (
+            "Scheme",
+            (
+                ("name", "col-md-8"),
+                ("code", "col-md-4"),
+                ("kind", "col-md-6"),
+                ("description", "col-12"),
+            ),
+        ),
         ("Status", (("is_active", "col-12"),)),
         ("Change record", (("reason", "col-12"),)),
     )
 
     class Meta:
         model = IdentifierScheme
-        fields = ["name", "code", "description"]
+        fields = ["name", "code", "kind", "description"]
         field_classes = {"code": CodeField}
         widgets = {"description": forms.Textarea(attrs={"rows": 3})}
-        labels = {"name": "Scheme name"}
+        labels = {"name": "Scheme name", "kind": "Used for"}
         help_texts = {
-            "name": "As staff call it, such as National provider number or Professional "
-            "registration number.",
+            "name": "As staff call it, such as National provider number, Professional "
+            "registration number or Medical record number.",
+            "kind": "Clinicians or patients. It never changes once saved: a patient's identifier "
+            "is patient information, shown only to staff with the permission.",
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "kind" in self.fields:
+            # A post without it (a form drawn before schemes had a kind) records a clinician scheme.
+            self.fields["kind"].required = False
+
+    def clean_kind(self):
+        return self.cleaned_data.get("kind") or IdentifierScheme.Kind.CLINICIAN
 
 
 class SchemeEditForm(SchemeForm):
@@ -365,4 +384,8 @@ class ClinicianFilter(ActiveFilter):
 
 
 class SchemeFilter(ActiveFilter):
-    pass
+    kind = forms.ChoiceField(
+        required=False,
+        choices=[("", "Clinicians and patients"), *IdentifierScheme.Kind.choices],
+        label="Used for",
+    )

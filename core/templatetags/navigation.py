@@ -82,6 +82,23 @@ STAFF_NAV = (
             "clinicians:affiliation-edit",
         ),
     ),
+    # Records
+    NavItem(
+        "patients",
+        "Patients",
+        "patients:list",
+        "person-badge",
+        (
+            "patients:find",
+            "patients:create",
+            "patients:detail",
+            "patients:edit",
+            "patients:status",
+            "patients:identifier-add",
+            "patients:identifier-status",
+            "patients:identifier-correct",
+        ),
+    ),
     # Setup: laboratory profile and the frame's own items
     NavItem(
         "lab-profile",
@@ -145,6 +162,7 @@ PORTAL_NAV = (NavItem("portal-home", "Home", "portal:home"),)
 STAFF_SECTIONS = (
     ("home", "", ("dashboard",)),
     ("clients", "Clients", ("clients", "clinicians")),
+    ("records", "Records", ("patients",)),
     (
         "setup",
         "Setup",
@@ -164,6 +182,7 @@ STAFF_MENU_ROLES = {
     "dashboard": ROLES,
     "clients": ROLES,  # every staff role reads client organizations; CLIENT_ROLES change them
     "clinicians": ROLES,  # every staff role reads clinicians; CLINICIAN_ROLES change them
+    "patients": ROLES,  # every staff role reads patients; KEEPER_ROLES (patients.permissions) keep
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
     "reference-data": ROLES,  # every staff role reads the lists; catalog.permissions keeps them

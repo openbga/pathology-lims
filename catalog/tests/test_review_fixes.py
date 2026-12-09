@@ -47,9 +47,13 @@ def seeded_without_lists(monkeypatch):
     monkeypatch.delenv("DEMO_ADMIN_PASSWORD", raising=False)
     call_command("seed_demo", verbosity=0)
     with connection.cursor() as cursor:
+        # The demonstration's records that name the lists (patients, and later cases) go with
+        # them (CASCADE, on this disposable test database), once their deferred checks have run
+        # (TRUNCATE refuses while any is pending).
+        cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
         cursor.execute(
             "TRUNCATE catalog_casetype, catalog_procedure, catalog_fixative, catalog_priority, "
-            "catalog_sexvalue"
+            "catalog_sexvalue CASCADE"
         )
     return User.objects.get(username="demo_supervisor")
 

@@ -1,0 +1,47 @@
+{
+  "id": "patients-patient-find",
+  "routes": ["patients:find"],
+  "title": "Find a patient",
+  "purpose": "Find a patient by number or exact identifier, or by name and date of birth with permission.",
+  "summary": "Search for a patient by patient number or an identifier's whole value. Staff with Can view patient information can also search by name and date of birth. Matches are exact.",
+  "tasks": [
+    {"title": "Find a patient by number or identifier", "steps": [
+      "Type the number or the whole identifier in [[Patient number or identifier]]. Pick the [[Identifier scheme]] if you know it.",
+      "Select [[Find]], then select the patient number in the results."]},
+    {"title": "Find a patient by name", "steps": [
+      "Under By name and date of birth, type at least two letters of the family name in [[Family name]]. Add [[Given names]] or [[Date of birth]] to narrow the search.",
+      "Select [[Find]]. If asked, confirm it is you first. Results show names and dates of birth."]},
+    {"title": "Narrow a long result", "steps": [
+      "When the page says more patients match than are shown, choose the scheme, or add given names or the date of birth, and search again."]}
+  ],
+  "good_to_know": [
+    "Searches are posted and exact. Part of an identifier finds nothing, and what you typed is never written back, not even when the search is refused.",
+    "Each patient found is recorded with your name: found by an identifier, or revealed when found by name.",
+    "Searching by name is only for staff with Can view patient information. Other staff do not see that search.",
+    "Names a search found are cleared from the page when you leave it. A deactivated identifier finds nothing; a deactivated patient is found by number."
+  ],
+  "sections": [
+    {"title": "By patient number or identifier", "items": [
+      {"label": "Patient number or identifier", "description": "Required, up to 60 characters. A patient number such as PT-000123 (PT is required; the hyphen and leading zeros are optional), or the whole value of an active identifier. Letter case, spaces and hyphens do not matter. Part of a value finds nothing."},
+      {"label": "Identifier scheme", "description": "Optional, Any scheme by default; offers the laboratory's patient identifier schemes. Choosing a scheme limits the search to identifiers of that scheme and skips the match by patient number."},
+      {"label": "Find", "description": "Every staff role. A number finds one patient. An identifier finds every active patient who holds it, newest first, up to 50. The results show number, sex, age and status, never a name; the age is the age range, for every reader."}
+    ]},
+    {"title": "By name and date of birth", "items": [
+      {"label": "Family name", "description": "Required, at least 2 and up to 80 characters. Matches the beginning of the family name, or part of another name. Letter case does not matter."},
+      {"label": "Given names", "description": "Optional. The beginning of the given names."},
+      {"label": "Date of birth", "description": "Optional. Only patients with exactly this recorded date match."},
+      {"label": "Find", "description": "Shown only to staff with Can view patient information. Shows at most 25 patients, ordered by name, with their names and dates of birth. Doing so is a reveal of each patient shown: it is recorded with your name, after Confirm it is you where the laboratory asks for it before the first reveal in a session. Without the permission the request is refused."}
+    ]},
+    {"title": "Results", "items": [
+      {"label": "Patient number", "description": "Links to the patient's page."},
+      {"label": "Name and Date of birth", "description": "Only in a search by name: the name, other names and date of birth, marked estimated when worked out from an age."},
+      {"label": "Sex, Age, Status", "description": "As on the Patients list."},
+      {"label": "No patient found", "description": "Only whole values match. Check the number or identifier, or try another scheme."},
+      {"label": "More patients match than are shown", "description": "Narrow the search with the scheme, or with given names or the date of birth."}
+    ]},
+    {"title": "Actions", "items": [
+      {"label": "New patient", "description": "Shown to Accessioning and client services staff and Laboratory supervisors."}
+    ]}
+  ],
+  "sources": ["patients/urls.py", "patients/views.py", "patients/forms.py", "patients/permissions.py", "patients/selectors.py", "patients/templates/patients/patient_find.html", "docs/roadmap.md"]
+}

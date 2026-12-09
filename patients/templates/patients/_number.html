@@ -1,0 +1,5 @@
+{% comment %}
+A patient's number as every patient page shows it: the number, and "Demonstration" beside it for an
+invented patient of the demonstration seed (Patient.is_demonstration). Parameter (include ... with):
+patient (PatientFacts). The one place a page draws a patient's number in its content.
+{% endcomment %}<span class="vr-id">{{ patient.number }}</span>{% if patient.is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}

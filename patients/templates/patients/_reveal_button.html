@@ -1,0 +1,10 @@
+{% comment %}
+A Reveal button in a cell that keeps its masked content (static/js/app.js, data-vr-forget-cell):
+an HTMX POST that puts the revealed value (patients/_revealed.html) in the cell, or without
+JavaScript a POST to the reveal page. Leaving the page puts the masked content back. Parameters
+(include ... with): url (the reveal's POST address), cell (the cell's id), masked (optional text
+shown before the button, an identifier's masked value), what (the hidden words naming what is
+revealed, for screen readers).
+{% endcomment %}<span id="{{ cell }}" class="d-block" data-vr-forget-cell>{% if masked %}<span class="vr-id">{{ masked }}</span> {% endif %}
+{# form: button-target #}
+<form method="post" action="{{ url }}" hx-post="{{ url }}" hx-target="#{{ cell }}" hx-swap="innerHTML" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Reveal<span class="visually-hidden"> {{ what }}</span></button></form></span>

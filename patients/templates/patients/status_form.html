@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Deactivate or reactivate a patient, or one of its identifiers, with a reason. Context: page_title,
+submit_label, form (patients.forms.StatusForm), patient (PatientFacts), identifier (for an
+identifier: scheme, issuer and masked value; shown only to staff who may see patient information),
+activating, crumbs, cancel_url, holders (on reactivation, the patients holding the same identifier),
+unavailable (for an identifier: why the change cannot be saved now, such as an inactive patient or a
+retired scheme; the page then offers no form, and a refused save still shows its errors).
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% include "patients/_duplicate_notice.html" %}
+{% panel title=page_title hidden_title=True class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="Patient number" %}{% include "patients/_number.html" %}{% endfact %}
+    {% if identifier %}
+    {% fact label="Scheme" value=identifier.scheme %}
+    {% fact label="Identifier" value=identifier.masked class="vr-id" %}
+    {% fact label="Issuer" value=identifier.issuer empty="Not recorded" %}
+    {% else %}
+    {% fact label="Sex" value=patient.sex %}
+    {% fact label="Age" value=patient.age_text %}
+    {% endif %}
+  </dl>
+  {% if activating %}<p class="mb-0">{% if identifier %}The identifier is found again by search and counts as held by this patient.{% else %}The patient is offered again for new records.{% endif %}</p>{% else %}<p class="mb-0">{% if identifier %}The identifier stays in the patient's history and is no longer found by search.{% else %}The patient stays readable with their identifiers and history, and is not offered for new records.{% endif %}</p>{% endif %}
+{% endpanel %}
+{% if unavailable %}
+{% include "patients/_refusal.html" %}
+{% notice tone="neutral" label="Cannot be changed now" %}{{ unavailable }}{% endnotice %}
+<p><a href="{{ cancel_url }}">Back to the patient's page</a></p>
+{% else %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}{% endform_page %}
+{% endif %}
+{% endblock %}
