@@ -9,12 +9,22 @@ default stain for new blocks. Marking another record moves the mark there (the r
 loses it in the same transaction, with its own audit event); the marked record cannot lose the
 mark or be retired, so once a list has a marked record it keeps one.
 
-Lock order: the acting account (accounts.acting.hold_actor), then, for priorities, sex values and
-stains, the list's advisory lock (LIST_LOCKS), then the record, then the record that holds the
-list's mark. A stain's revision is written last, under the stain's row lock. A caller that names a
-reference record on another record (a case naming its priority, a slide its stain) holds that
-reference row FOR SHARE after its own rows, so retiring it waits for the caller, and a retirement
-committed first is seen.
+Lock order inside this module: the acting account (accounts.acting.hold_actor), then, for
+priorities, sex values and stains, the list's advisory lock (LIST_LOCKS), then the list's rows the
+change writes, FOR UPDATE in ascending id: the record and, when the change moves the mark to it,
+the record that holds the mark (update_stain moving the default locks both stains this way). A
+stain's revision is written last, under the stain's row lock. A change here locks rows of one
+list only, and never a case, a part, a block or a slide.
+
+A caller in another app that names reference records (a case its case type and priority, a slide
+or an order its stains) takes no list lock: after its acting account, it holds the reference rows
+FOR SHARE BEFORE its case, parts, blocks and slides (step 5 of the case-work order that
+cases/services.py states once accessioning is built), the lists in that order's kind order and
+the records of one list in ascending id (several stains: jobs.locks.share_lock, which sorts the
+ids). It then reads catalog.selectors.current_revision(stain) under that lock; revisions never
+change, so they need no lock of their own. A change here then waits for the caller and a change
+committed first is seen, and since both sides take one list's rows in ascending id and a change
+here holds no row the caller takes later, the two never deadlock.
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -101,9 +111,14 @@ def _reason(reason):
     return reason
 
 
+NUL = "Remove the null character: text here cannot hold one."
+
+
 def _optional_reason(reason):
     if reason is not None and not isinstance(reason, str):
         raise ValidationError({"reason": "Give text."})
+    if reason and "\x00" in reason:
+        raise ValidationError({"reason": NUL})
     return (reason or "").strip()
 
 
@@ -244,6 +259,18 @@ def _expected_revision(value):
     raise ValidationError("The form's revision is not readable. Reload the record and save again.")
 
 
+def _lock_rows(model, pk, data):
+    """Lock the record and, when `data` marks it, the record that holds the list's mark, in
+    ascending id (the module's lock order). The list lock is held, so the holder read here is the
+    holder `_move_mark` takes the mark from. Returns the locked rows by id."""
+    ids = [pk]
+    if model in MARKS and data.get(MARKS[model][0]) is True:
+        field = MARKS[model][0]
+        ids += model.objects.filter(**{field: True}).exclude(pk=pk).values_list("pk", flat=True)
+    rows = model.objects.select_for_update().filter(pk__in=ids).order_by("pk")
+    return {row.pk: row for row in rows}
+
+
 def _update(model, actor, pk, expected_revision, data, reason, check=None):
     """Lock the record, recheck its revision, apply `data` to the model's FIELDS, refuse a code
     change and a save that changes nothing, then save and audit. `check(obj, before)` decides
@@ -251,7 +278,7 @@ def _update(model, actor, pk, expected_revision, data, reason, check=None):
     pk = _record_id(model, pk)
     expected_revision = _expected_revision(expected_revision)
     hold_list(model)
-    obj = model.objects.select_for_update().filter(pk=pk).first()
+    obj = _lock_rows(model, pk, data).get(pk)
     if obj is None or obj.revision != expected_revision:
         raise ValidationError(CHANGED[model])
     if "code" in data and normalise_code(data["code"]) != obj.code:
@@ -305,6 +332,8 @@ def _typed(model, data):
     for name in TEXT:
         if name in data and not isinstance(data[name], str):
             raise ValidationError({name: "Give text."})
+        if name in data and "\x00" in data[name]:
+            raise ValidationError({name: NUL})
     for name in ("is_active", "is_default", "means_unknown", "needs_control"):
         if name in data:
             _flag(data[name], name)

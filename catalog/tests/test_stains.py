@@ -364,9 +364,10 @@ def test_the_checksum_must_be_64_lowercase_hex_digits(seeded, sha):
     assert sequences(seeded) == [1]
 
 
-def test_an_uppercase_checksum_is_refused_by_the_format_check(seeded):
+def test_an_uppercase_checksum_is_refused(seeded):
+    # The insert rule compares it with the content's checksum before the format check runs.
     sha = revisions.checksum(revisions.content(seeded)).upper()
-    with pytest.raises(IntegrityError, match="stainrevision_sha256"), transaction.atomic():
+    with pytest.raises(IntegrityError, match="checksum"), transaction.atomic():
         insert(seeded, sequence=2, sha=sha)
 
 
@@ -390,7 +391,8 @@ def test_the_stain_code_and_id_cannot_change(seeded):
 
 
 def test_other_stain_columns_still_change_and_the_same_code_may_be_written_again(seeded):
-    assert Stain.objects.filter(pk=seeded.pk).update(name="Renamed", note="x", revision=7) == 1
+    # A change of name or note commits only with its revision (test_stain_review_fixes).
+    assert Stain.objects.filter(pk=seeded.pk).update(is_active=False, revision=7) == 1
     assert Stain.objects.filter(pk=seeded.pk).update(code=seeded.code) == 1
 
 

@@ -28,7 +28,7 @@ checksum. Context (catalog.views.stain_revision, drawn from one reading): stain,
 {% panel title="Revision" heading_id="revision-heading" class="mt-3" %}
   <dl class="vr-facts">
     {% fact label="Revision" value=revision.sequence %}
-    {% fact label="Saved" %}<time datetime="{{ revision.created_at|date:'c' }}">{{ revision.created_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+    {% fact label="Saved" %}<time datetime="{{ revision.created_at|date:'c' }}">{{ revision.created_at|date:"Y-m-d H:i:s T" }}</time>{% endfact %}
     {% fact label="Saved by" value=revision.created_by.get_full_name|default:revision.created_by.username %}
     {% fact label="Reason" value=revision.reason empty="No reason given" %}
     {% fact label="Checksum (SHA-256)" class="vr-id vr-id-wrap" wide=True value=revision.data_sha256 %}

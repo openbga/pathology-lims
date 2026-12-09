@@ -8,7 +8,8 @@ a laboratory's that has used them for a while.
 Each record stands or falls alone (each service call is its own savepoint): one the laboratory's
 own edits refuse, or that the seed's account may no longer add (its role taken away, the account
 deactivated), is left out and counted. Nothing is changed once it exists: the extra records are
-added only when their code is free, and a record is retired only by the seed that added it.
+added only when their code is free, a record is retired only by the seed that added it, and a
+seeded record takes a list's mark (H&E as the default stain) only while no record has it.
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -17,6 +18,7 @@ from accounts.models import User
 
 from .models import CaseKind, CaseType, Fixative, Priority, Procedure, Stain, StainKind
 from .services import (
+    MARKS,
     create_case_type,
     create_fixative,
     create_priority,
@@ -151,6 +153,9 @@ def seed_setup(ctx):
     for create, model, values in EXTRA:
         if model.objects.filter(code=values["code"]).exists():
             continue
+        mark = MARKS[model][0] if model in MARKS else None
+        if mark and values.get(mark) and model.objects.filter(**{mark: True}).exists():
+            values = {**values, mark: False}  # the laboratory's own mark stays where it is
         try:
             added[model, values["code"]] = create(actor=actor, reason=REASON, **values)
         except ValidationError, PermissionDenied:

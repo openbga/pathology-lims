@@ -48,12 +48,17 @@ records instead of deleting them; the database refuses both a code change and a 
 that use them read `catalog.selectors` (`offered_case_types`, `offered_procedures`,
 `offered_fixatives`, `offered_priorities`, `offered_sex_values`, `default_priority`,
 `unknown_sex_value`), hold a chosen record FOR SHARE while they save it, and decide again that it
-is active. An app that numbers cases from a case type's prefix registers its check with
+is active. They hold reference records before the case and its parts, blocks and slides (step 5 of
+the case-work lock order), and several records of one list (the stains of an order) in ascending
+id, the order in which the catalog's own changes lock that list's rows, so the two never deadlock
+(`catalog/services.py` states the catalog's side). An app that numbers cases from a case type's prefix registers its check with
 `catalog.usage.register_prefix_use`, so the prefix cannot change once a case uses it. A slide or an
 order names a stain by its revision (`catalog.selectors.current_revision`, read after holding the
 stain FOR SHARE), never by the stain alone: each change of what a stain is writes the next
 `StainRevision`, a JSON copy with its SHA-256 that the database refuses to change or delete, so the
-work keeps what it was made against. `catalog.selectors.default_stain` is the stain for a new
+work keeps what it was made against. The database also checks that a revision holds what its stain
+is when written, with the right checksum, and that a change of what a stain is commits with its
+revision. `catalog.selectors.default_stain` is the stain for a new
 block.
 
 ## Authorization

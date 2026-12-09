@@ -13,7 +13,7 @@ Context: object (Stain), revisions (StainRevision, with created_by).
         {% for revision in revisions %}
         <tr>
           <th scope="row"><a class="vr-row-link" href="{% url 'catalog:stain-revision' object.pk revision.sequence %}">Revision {{ revision.sequence }}</a>{% if forloop.first %} {% status label="Current" tone="info" plain=True %}{% endif %}</th>
-          <td><time datetime="{{ revision.created_at|date:'c' }}">{{ revision.created_at|date:"Y-m-d H:i T" }}</time></td>
+          <td><time datetime="{{ revision.created_at|date:'c' }}">{{ revision.created_at|date:"Y-m-d H:i:s T" }}</time></td>
           <td>{{ revision.created_by.get_full_name|default:revision.created_by.username }}</td>
           <td>{{ revision.reason|default:"—" }}</td>
         </tr>

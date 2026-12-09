@@ -24,7 +24,7 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   <details><summary>Technical notes</summary>
 
-  Two migrations add the stain and its revisions to the `catalog` app. The database refuses a change or deletion of a revision, a revision that does not belong to its stain or skips a number, a change of a stain's code and the deletion of a stain; unapplying the migrations is refused while any stain, revision or its history exists. Revisions are JSON in the format `pl.stain-revision/1` with a SHA-256 of their canonical text. `setup_lab` loads no stains. The demonstration seed adds a catalog with hematoxylin and eosin as the default.
+  Two migrations add the stain and its revisions to the `catalog` app. The database refuses a change or deletion of a revision, a revision that does not hold what its stain is when written, carries another checksum or skips a number, a change of what a stain is that commits without its revision, a change of a stain's code and the deletion of a stain; unapplying the migrations is refused while any stain, revision or its history exists. Revisions are JSON in the format `pl.stain-revision/1` with a SHA-256 of their canonical text. `setup_lab` loads no stains. The demonstration seed adds a catalog with hematoxylin and eosin as the default, unless the laboratory has marked a default stain of its own. A stain change waits for, and never deadlocks with, work that holds several stains in ascending id.
 
   </details>
 

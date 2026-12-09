@@ -10,7 +10,8 @@ that was current when it was made, and reads what it was made against from it.
 The content is JSON, format `pl.stain-revision/1`: the stain's id and code, which never change, and
 its name, kind, whether each run needs a control slide, and the note for staff, as they read when
 the revision was made. Its SHA-256 is taken over the canonical text (`canonical`): keys sorted, no
-spaces, UTF-8.
+spaces, UTF-8. The database checks both when a revision is written, and that a change of what a
+stain is commits with its revision (migration 0005, which writes the same canonical text).
 """
 
 import hashlib
@@ -60,7 +61,10 @@ def freeze(stain, *, actor, reason=""):
     """Write a new revision of `stain` when what it is differs from its latest revision. Call it
     with `stain` as saved under its row lock (SELECT ... FOR UPDATE), in the change's transaction;
     the latest revision is read here, after the lock. Returns the new revision, or None when
-    nothing a slide or an order depends on changed."""
+    nothing a slide or an order depends on changed.
+
+    Internal to catalog.services, which checks the account's role first: `freeze` checks none.
+    Other apps change a stain only through create_stain and update_stain."""
     now = content(stain)
     latest = latest_revision(stain)
     if latest is not None and latest.data == now:
