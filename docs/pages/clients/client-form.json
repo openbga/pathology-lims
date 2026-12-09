@@ -70,7 +70,7 @@
         },
         {
           "label": "Specialty",
-          "description": "Optional, up to 80 characters, free text. The clinical specialty the organization mainly sends work for, if one, for example dermatology, gastroenterology, urology or women's health. The client list search finds it. The laboratory writes its own wording; nothing is checked against a list."
+          "description": "Optional, up to 80 characters, free text. The clinical specialty the organization mainly sends work for, if one, for example dermatology, gastroenterology, urology or women's health. The organization's page and the client list show it, and the list search finds it. The laboratory writes its own wording; nothing is checked against a list."
         },
         {
           "label": "Parent organization",

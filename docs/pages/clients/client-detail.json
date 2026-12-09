@@ -67,6 +67,10 @@
           "description": "Shown in the header when a type is recorded, for example Hospital or health system."
         },
         {
+          "label": "Specialty",
+          "description": "Shown in the header when one is recorded, for example Dermatology."
+        },
+        {
           "label": "Contacts count",
           "description": "The number of contacts listed below, active or not."
         },
@@ -94,6 +98,10 @@
         {
           "label": "Organization type",
           "description": "The kind of organization, or Not recorded."
+        },
+        {
+          "label": "Specialty",
+          "description": "The clinical specialty the organization mainly sends work for, or Not recorded."
         },
         {
           "label": "Parent organization",

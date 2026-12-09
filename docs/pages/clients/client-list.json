@@ -91,7 +91,7 @@
         },
         {
           "label": "Type",
-          "description": "The organization type, or a dash, with the line Part of and the parent organization's name when it has one. Sortable. On screens narrower than 1366 pixels it is hidden until you show it in Columns."
+          "description": "The organization type, or a dash, with its specialty below it when one is recorded and the line Part of and the parent organization's name when it has one. Sortable. On screens narrower than 1366 pixels it is hidden until you show it in Columns."
         },
         {
           "label": "Status",
