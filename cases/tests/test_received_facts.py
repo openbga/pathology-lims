@@ -108,7 +108,9 @@ def test_receipt_rechecks_the_revision_in_patient_facts(
     assert Case.objects.get(pk=receipt.pk).patient_id == chosen.pk
 
 
-def test_finder_has_the_same_age_boundary(client, accessioner, viewer_accessioner, clinic, female):
+def test_finder_has_the_same_age_boundary(
+    client, accessioner, viewer_accessioner, clinic, female, accession_args
+):
     born = lab_today()
     facts = create_patient(
         actor=accessioner,
@@ -126,6 +128,21 @@ def test_finder_has_the_same_age_boundary(client, accessioner, viewer_accessione
         choices = list(page.context["form"].fields["patient"].choices)
         assert any("Under 2 years (estimated)" in label for _, label in choices)
         assert b"0 days" not in page.content
+
+    # A holder can record the same estimated patient; the receipt and event retain their
+    # ordinary precision. Only the explicit reveal shows the estimated clinical value.
+    receipt = accession_case(
+        actor=viewer_accessioner,
+        **accession_args(patient=facts, collected_on=born, received_at=None),
+    )
+    assert not hasattr(receipt, "age_value")
+    event = AuditEvent.objects.get(action="case.accessioned", object_id=str(receipt.pk))
+    assert {key: value for key, value in event.after.items() if key.startswith("age")} == {
+        "age_range": "Under 2 years (estimated)"
+    }
+    assert case_facts(viewer_accessioner, receipt.pk).age == "Under 2 years (estimated)"
+    shown = client.post(reverse("cases:collection-age", args=[receipt.pk]), HTTP_HX_REQUEST="true")
+    assert shown.context["lines"] == ["0 days (estimated)"]
 
 
 def test_snapshot_and_affiliation_survive_updates(
