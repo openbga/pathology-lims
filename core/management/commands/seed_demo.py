@@ -71,17 +71,22 @@ ACCOUNTS_ANNOUNCEMENT = "Demo accounts"
 ANNOUNCED_ACCOUNTS = (
     (
         "demo_supervisor",
-        "laboratory supervisor: client organizations, portal access, reference data",
+        "laboratory supervisor: client organizations, portal access, reference data, "
+        "clinicians, identifier schemes",
     ),
     (
         "demo_client_services",
-        "accessioning and client services: client organizations, sites, contacts, portal access",
+        "accessioning and client services: client organizations, sites, contacts, portal "
+        "access, clinicians",
     ),
-    ("demo_pathologist", "pathologist: reads client organizations"),
-    ("demo_pathologists_assistant", "pathologists' assistant: reads client organizations"),
-    ("demo_histotechnologist", "histotechnologist: reads client organizations"),
-    ("demo_cytotechnologist", "cytotechnologist: reads client organizations"),
-    ("demo_billing", "billing: reads client organizations"),
+    ("demo_pathologist", "pathologist: reads client organizations and clinicians"),
+    (
+        "demo_pathologists_assistant",
+        "pathologists' assistant: reads client organizations and clinicians",
+    ),
+    ("demo_histotechnologist", "histotechnologist: reads client organizations and clinicians"),
+    ("demo_cytotechnologist", "cytotechnologist: reads client organizations and clinicians"),
+    ("demo_billing", "billing: reads client organizations and clinicians"),
     ("demo_client", "client portal of a dermatology practice, whole organization"),
     ("demo_client_site", "client portal of a community hospital, its surgery center only"),
 )

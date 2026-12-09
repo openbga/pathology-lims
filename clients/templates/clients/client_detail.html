@@ -4,7 +4,10 @@
 One client organization: who it is and how it fits in its group, how to reach it, its sites, its
 contacts with tap-to-call and tap-to-email, its portal accounts with their access, and its history.
 Context: client (with parent and account_owner), children (organizations whose parent it is),
-sites, contacts (with sites), portal_users (each with current_access: its portal access for this
+sites, contacts (with sites), clinician_links (the first CLINICIANS_SHOWN links of clinicians to the
+organization or its sites, active first, with clinician and site: clients.clinician_selectors.
+client_clinicians), clinician_count (active clinicians with an active link), can_keep_clinicians (and the
+organization is active), portal_users (each with current_access: its portal access for this
 organization, or None), can_invite (a superuser, who opens accounts in the admin console),
 inactive_notice, history (AuditEvent, newest first; shown oldest first), toc (on-this-page
 anchors). can_manage_clients comes from the workspace context processor. Contacts have no page of
@@ -82,6 +85,26 @@ panels for the organization's records (submissions, reports) after the lead pane
       </tbody>
     </table></div>
   {% endlist_results %}
+{% endpanel %}
+
+{% panel title="Clinicians" heading_id="clinicians-heading" count=clinician_count table=True class="mb-3" %}
+  {% fill actions %}{% if can_keep_clinicians %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'clinicians:create' %}?client={{ client.pk }}">Add clinician</a>{% endif %}{% endfill %}
+  {% list_results items=clinician_links empty_title="No clinicians" empty_body="The clinicians who order work for this organization or its sites are listed here." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table">
+      <thead><tr><th scope="col">Clinician</th><th scope="col">Site</th><th scope="col">Phone</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {% for link in clinician_links %}{% with clinician=link.clinician %}
+        <tr>
+          <th scope="row"><a class="vr-row-link" href="{% url 'clinicians:detail' clinician.pk %}">{{ clinician.family_name }}{% if clinician.given_names %}, {{ clinician.given_names }}{% endif %}</a>{% if clinician.credentials %}<br><span class="vr-muted small">{{ clinician.credentials }}</span>{% endif %}</th>
+          <td>{% if link.site %}{{ link.site.name }}{% else %}<span class="vr-muted">Whole organization</span>{% endif %}</td>
+          <td class="vr-nowrap">{% if clinician.phone %}<a href="tel:{{ clinician.phone|cut:' ' }}">{{ clinician.phone }}</a>{% else %}—{% endif %}</td>
+          <td>{% if not clinician.is_active %}{% status label="Inactive clinician" tone="neutral" plain=True %}{% elif not link.is_active %}{% status label="Link ended" tone="neutral" plain=True %}{% else %}{% status label="Active" tone="success" plain=True %}{% endif %}</td>
+        </tr>
+        {% endwith %}{% endfor %}
+      </tbody>
+    </table></div>
+  {% endlist_results %}
+  {% if clinician_links %}<p class="vr-muted small mb-0"><a href="{% url 'clinicians:list' %}?client={{ client.pk }}">All clinicians of this organization</a></p>{% endif %}
 {% endpanel %}
 
 {% panel title="Portal accounts" heading_id="portal-heading" count=portal_users|length table=True class="mb-3" %}

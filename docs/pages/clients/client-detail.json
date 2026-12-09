@@ -4,8 +4,8 @@
     "clients:client-detail"
   ],
   "title": "Client organization",
-  "purpose": "See one client organization: its details, parent and member organizations, sites, contacts, portal accounts and recent history.",
-  "summary": "One client organization: how to reach it, its sites, contacts and portal accounts, and its recent changes. Supervisors and client services staff change them from here.",
+  "purpose": "See one client organization: its details, parent and member organizations, sites, contacts, clinicians, portal accounts and recent history.",
+  "summary": "One client organization: how to reach it, its sites, contacts, clinicians and portal accounts, and its recent changes. Supervisors and client services staff change them from here.",
   "tasks": [
     {
       "title": "Find a contact's phone or email",
@@ -22,10 +22,10 @@
       ]
     },
     {
-      "title": "Add a site",
+      "title": "Add a clinician who orders for this organization",
       "steps": [
-        "In the [[Sites]] panel, select [[Add site]].",
-        "Enter the site name, then select [[Add site]]."
+        "In the [[Clinicians]] panel, select [[Add clinician]].",
+        "Enter the details, choose the [[Site]] if the clinician works at one, and select [[Record clinician]]."
       ]
     },
     {
@@ -46,9 +46,9 @@
   "good_to_know": [
     "Every staff role can read this page. Only Laboratory supervisors, Accessioning and client services staff and Administrators see the edit, add and access links.",
     "A contact is a record the laboratory keeps, not a sign-in account. Portal accounts are listed separately.",
+    "The [[Clinicians]] panel shows the first ten clinicians. Select [[All clinicians of this organization]] to see them all in the Clinicians list.",
     "An inactive organization, site or contact stays listed with its records and history.",
-    "Internal notes and site instructions are for staff. The client never sees them.",
-    "The [[History]] panel shows the organization's eight most recent changes. Select [[Timeline]] for all changes, including sites, contacts and portal access."
+    "Internal notes and site instructions are for staff. The client never sees them."
   ],
   "sections": [
     {
@@ -182,6 +182,42 @@
       ]
     },
     {
+      "title": "Clinicians",
+      "paragraphs": [
+        "The clinicians who work at this organization or one of its sites: active links of active clinicians first, then by name, up to ten. A clinician is a record the laboratory keeps, not a sign-in account. The count in the panel heading is the number of active clinicians with an active link to the organization."
+      ],
+      "items": [
+        {
+          "label": "Clinician",
+          "description": "Family name, then given names, as a link to the clinician's page, with credentials under it when recorded."
+        },
+        {
+          "label": "Site",
+          "description": "The site the link is to, or Whole organization."
+        },
+        {
+          "label": "Phone",
+          "description": "The clinician's phone, or a dash. On a phone, tap it to call."
+        },
+        {
+          "label": "Status",
+          "description": "Active; Inactive clinician when the clinician is inactive; or Link ended when the link to this organization has ended."
+        },
+        {
+          "label": "Add clinician",
+          "description": "Laboratory supervisors, Accessioning and client services staff and Administrators, for an active organization only. Opens the new clinician form with this organization fixed, so its sites can be chosen."
+        },
+        {
+          "label": "All clinicians of this organization",
+          "description": "Shown when the organization has any clinician link. Opens the Clinicians list filtered to this organization."
+        },
+        {
+          "label": "No clinicians",
+          "description": "The empty state when no clinician is linked to the organization."
+        }
+      ]
+    },
+    {
       "title": "Portal accounts",
       "paragraphs": [
         "The client portal accounts of this organization, active accounts first, then by email address. A portal account is a sign-in account tied to the organization. It sees only its own organization's information, as far as its access allows, and always what it sent itself."
@@ -248,6 +284,9 @@
     "clients/templates/clients/_portal_scope.html",
     "templates/includes/history_panel.html",
     "templates/includes/record_foot.html",
-    "clients/portal.py"
+    "clients/portal.py",
+    "clients/clinician_selectors.py",
+    "clients/clinician_urls.py",
+    "clients/clinician_views.py"
   ]
 }

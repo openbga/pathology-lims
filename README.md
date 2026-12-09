@@ -10,8 +10,9 @@ that a laboratory elsewhere can run it. The aim is to take a case from the clien
 it through its specimen parts, blocks, slides and stains to the pathologist's sign-out and a
 versioned report that the client reads in a portal. Each deployment serves one laboratory.
 
-The project is at its first milestone: the frame that this work builds on. Cases, specimen parts,
-blocks, slides, stains, sign-out and reports are planned and not in the repository yet. The frame
+The project has its frame and the first records of a pathology laboratory: client organizations
+and the clinicians who order work for them. Patients, cases, specimen parts, blocks, slides,
+stains, sign-out and reports are planned and not in the repository yet. The frame
 already holds the safeguards for patient information that those records will need. See the
 [product scope](docs/product.md), the [roadmap](docs/roadmap.md) and the
 [safeguards](docs/safeguards.md).
@@ -23,6 +24,7 @@ already holds the safeguards for patient information that those records will nee
 | Area | Features |
 | --- | --- |
 | Client organizations | Keep the physician and specialty practices, clinics, surgery centers, hospitals, referring laboratories and other organizations the laboratory serves, with a specialty, parent organizations such as a health system or practice group, sites, contacts and an account owner. Addresses are international free text. Search and filter the list, and read a timeline of every change to an organization. |
+| Ordering clinicians | Keep the clinicians who order work, with credentials, phone, fax, email and how to reach them first about an urgent finding; the organizations and sites each works at; and identifiers stored exactly as written under the laboratory's own schemes (a starter list is added at setup). Find a clinician by name or by an identifier's exact value. A number another clinician already holds under the same scheme is saved only once the person confirms it is a different clinician. |
 | Client portal | Give a client's people portal accounts that see the whole organization or only listed sites, until an optional last day. The portal home shows the organization, the sites and contacts the account may see, and the laboratory. |
 | Laboratory setup | Keep the laboratory profile: address, logo, certificates as recorded, laboratory director, and security and privacy contacts. Publish announcements for staff, clients and the sign-in page. State the laboratory's record retention. |
 | Accounts and security | Staff roles (Administrator, Laboratory supervisor, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist, Accessioning and client services, Billing) and explicit capabilities with end dates. Authenticator apps and recovery codes, a laboratory rule for who must have a second factor, session limits, sign-in history, a list of where an account is signed in, deactivation records, and a password rule that refuses common passwords and any password a superuser marked as compromised. |
@@ -60,15 +62,16 @@ following accounts. Running it again preserves their passwords and records.
 | Account | Where to start |
 | --- | --- |
 | `demo_admin` | Laboratory profile, security settings, announcements, scheduled jobs and the admin console (its own password, never listed on the sign-in page) |
-| `demo_supervisor` | Client organizations, sites, contacts and portal access |
-| `demo_client_services` | Client organizations, sites, contacts and portal access |
-| `demo_pathologist`, `demo_pathologists_assistant`, `demo_histotechnologist`, `demo_cytotechnologist`, `demo_billing` | Read client organizations and the laboratory profile |
+| `demo_supervisor` | Client organizations, sites, contacts, portal access, clinicians and identifier schemes |
+| `demo_client_services` | Client organizations, sites, contacts, portal access and clinicians |
+| `demo_pathologist`, `demo_pathologists_assistant`, `demo_histotechnologist`, `demo_cytotechnologist`, `demo_billing` | Read client organizations, clinicians and the laboratory profile |
 | `demo_client` | Portal of Example Dermatology Associates, whole organization |
 | `demo_client_site` | Portal of Example Community Hospital, its surgery center only, until a last day about three months ahead |
 
 The example client organizations also include a digestive health practice with an endoscopy suite,
 a women's health clinic, a health system with a community hospital (sites Main campus and
-Outpatient surgery center), a reference laboratory and an inactive former client. The seed holds no
+Outpatient surgery center), a reference laboratory and an inactive former client, and invented
+clinicians at those organizations, whose family names begin "Example-". The seed holds no
 patients. Stop the trial with `docker compose --profile app down`. Its database stays in a named volume.
 
 ## Local development
@@ -117,7 +120,8 @@ prefixes, procedures, fixatives, priorities and patient sex values). Under **Set
 **Reference data**, enter your laboratory profile and set the security settings. The capability **Can
 view patient information** is granted to a person or a role group in the admin console, and no
 role has it. Add client organizations, sites and contacts, then grant portal access to the
-appropriate organization or sites. The help icon on each page explains its fields and permissions.
+appropriate organization or sites. Review the starter **Identifier schemes** and record the
+clinicians who order work. The help icon on each page explains its fields and permissions.
 
 ## Deploy to Render
 

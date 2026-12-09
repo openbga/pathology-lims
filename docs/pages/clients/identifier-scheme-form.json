@@ -1,0 +1,93 @@
+{
+  "id": "clients-identifier-scheme-form",
+  "routes": [
+    "clinicians:scheme-create",
+    "clinicians:scheme-edit"
+  ],
+  "title": "Identifier scheme form",
+  "purpose": "Add an identifier scheme, or rename, describe or retire one.",
+  "summary": "Add a kind of identifier for clinicians, or change one's name and description. A retired scheme is no longer offered for new identifiers.",
+  "tasks": [
+    {
+      "title": "Add a scheme",
+      "steps": [
+        "Enter the [[Scheme name]] and a [[Code]], then select [[Add scheme]]."
+      ]
+    },
+    {
+      "title": "Rename or describe a scheme",
+      "steps": [
+        "Change the name or [[Description]], write the [[Reason for change]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Retire a scheme",
+      "steps": [
+        "Clear [[Active]], write the reason and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Laboratory supervisors can add or change schemes.",
+    "The code never changes once saved, so choose it carefully. The edit form shows it but does not offer it for change.",
+    "Retiring keeps the scheme on identifiers already recorded. It is no longer offered for new ones.",
+    "The scheme name and code must each be unused by another scheme."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Scheme name",
+          "description": "Required, up to 120 characters, as staff call it. Another scheme cannot have the same name, ignoring capitals."
+        },
+        {
+          "label": "Code",
+          "description": "New scheme only. Required, up to 20 characters. Capital letters, digits, hyphens and underscores, starting with a letter or digit; spaces are removed and letters made capitals. Another scheme cannot have the same code."
+        },
+        {
+          "label": "Description",
+          "description": "Optional. Who issues it and how it is written, shown to staff who record one."
+        },
+        {
+          "label": "Active",
+          "description": "Edit only. Clear to retire the scheme; tick to bring it back."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Required. Kept with the change in the history. Leave out clinicians' names and contact details and all patient details."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Add scheme / Save changes",
+          "description": "Either returns to the list. A change with no difference is refused with Change at least one detail before saving."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the list."
+        },
+        {
+          "label": "Changed by someone else",
+          "description": "If the record changed after you opened the form, saving is refused and you are asked to reload and review the current record."
+        },
+        {
+          "label": "History",
+          "description": "When editing, a panel under the form lists the scheme's recorded changes, oldest first."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "clients/clinician_urls.py",
+    "clients/clinician_views.py",
+    "clients/clinician_forms.py",
+    "clients/clinicians.py",
+    "clients/models.py",
+    "clients/templates/clients/clinicians/scheme_form.html",
+    "templates/core/record_form.html"
+  ]
+}

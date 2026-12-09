@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Clinicians. Context (core.lists.list_response): page_obj (Clinician, with active_identifiers and
+active_affiliations prefetched: clients.clinician_selectors.with_details), filter_form
+(ClinicianFilter), q, sort, per_page, active_filters and the toolbar context (inline, more,
+more_open, active, placeholder), can_keep_clinicians. Search matches names, or an identifier by
+its exact value.
+{% endcomment %}
+{% block page_actions %}{% if can_keep_clinicians %}<a class="btn btn-primary" href="{% url 'clinicians:create' %}">{% icon name="plus-lg" %}New clinician</a>{% endif %}{% endblock %}
+{% block content %}
+{% if can_keep_clinicians %}{% url 'clinicians:create' as create_url %}{% endif %}
+{% panel title="Clinicians" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter clinicians" grid="clients.clinicians" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="clinicians" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. No clinicians are hidden by an invalid filter." no_results_title="No clinicians match these filters" empty_title="No clinicians yet" empty_body="Record the clinicians who order work for your client organizations, with their identifiers and how to reach them." action_url=create_url action_label="New clinician" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="clients.clinicians" data-vr-grid-version="1" aria-labelledby="clinicians-heading">
+      <thead>
+        <tr>
+          {% sort_header label="Name" asc="name" desc="-name" col="name" locked=True %}
+          {% sort_header label="Credentials" asc="credentials" desc="-credentials" col="credentials" priority="low" %}
+          <th scope="col" data-vr-col="organizations" data-vr-col-label="Works at">Works at</th>
+          <th scope="col" data-vr-col="identifiers" data-vr-col-label="Identifiers">Identifiers</th>
+          {% sort_header label="Phone" asc="phone" desc="-phone" col="phone" %}
+          {% sort_header label="Email" asc="email" desc="-email" col="email" priority="low" %}
+          {% sort_header label="Status" asc="is_active" desc="-is_active" col="is_active" %}
+        </tr>
+      </thead>
+      {% chosen_query_string as list_query %}<tbody>
+        {% for clinician in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link" href="{% url 'clinicians:detail' clinician.pk %}{% if list_query %}?list={{ list_query|urlencode:"" }}{% endif %}">{{ clinician.family_name }}{% if clinician.given_names %}, {{ clinician.given_names }}{% endif %}</a></th>
+          <td>{{ clinician.credentials|default:"—" }}</td>
+          <td><div>{% for link in clinician.active_affiliations %}{{ link.client.name }}{% if link.site %} <span class="vr-muted small">({{ link.site.name }})</span>{% endif %}{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="vr-muted">None</span>{% endfor %}</div></td>
+          <td><div>{% for identifier in clinician.active_identifiers %}<span class="vr-muted small">{{ identifier.scheme.name }}</span> <span class="vr-id">{{ identifier.value }}</span>{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</div></td>
+          <td class="vr-nowrap">{% if clinician.phone %}<a href="tel:{{ clinician.phone|cut:' ' }}">{{ clinician.phone }}</a>{% else %}—{% endif %}</td>
+          <td>{% if clinician.email %}<a href="mailto:{{ clinician.email }}">{{ clinician.email }}</a>{% else %}—{% endif %}</td>
+          <td>{% if clinician.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

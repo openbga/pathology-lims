@@ -1,0 +1,113 @@
+{
+  "id": "clients-identifier-scheme-list",
+  "routes": [
+    "clinicians:scheme-list"
+  ],
+  "title": "Identifier schemes",
+  "purpose": "See the kinds of identifier the laboratory records for clinicians, and add or retire them.",
+  "summary": "The kinds of identifier the laboratory records for clinicians, such as a national provider number. Only the laboratory supervisor changes the list.",
+  "tasks": [
+    {
+      "title": "Add a scheme",
+      "steps": [
+        "Select [[New scheme]], enter the name and a short code, and select [[Add scheme]]."
+      ]
+    },
+    {
+      "title": "Find a scheme",
+      "steps": [
+        "Type part of a name, code or description in [[Search]] and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Rename or retire a scheme",
+      "steps": [
+        "Select the scheme's name, change it, write the [[Reason for change]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read this list. Only Laboratory supervisors see [[New scheme]] and can change a scheme.",
+    "Setup adds three starter schemes: National provider number, Professional registration number and Client's own number. Rename, retire or add your own.",
+    "A scheme is retired, not deleted. Identifiers recorded under it keep it.",
+    "A scheme's code never changes."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches the scheme name, code or description, ignoring case."
+        },
+        {
+          "label": "Status",
+          "description": "Shown next to the search: All statuses, All, Active or Inactive; a retired scheme counts as inactive."
+        },
+        {
+          "label": "New scheme",
+          "description": "Laboratory supervisors only. Not shown to other staff roles, and the server refuses their requests. The empty state offers the same action."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Scheme",
+          "description": "The name. The default sort is by name. For a supervisor it opens the scheme's form. Always shown."
+        },
+        {
+          "label": "Code",
+          "description": "The short code. Sortable."
+        },
+        {
+          "label": "Description",
+          "description": "Who issues it and how it is written, or a dash."
+        },
+        {
+          "label": "Status",
+          "description": "Active or Retired. Sortable."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Filter and sort (phones)",
+          "description": "On a narrow screen the search, filters, Apply, Clear all, Columns and the sort links are behind one Filter and sort button, so the rows come first."
+        },
+        {
+          "label": "Apply",
+          "description": "Combines the search and the selected filters across all records and returns to page 1."
+        },
+        {
+          "label": "Clear all / filter chips",
+          "description": "Clear all appears when a search or filter is active and restores the unfiltered address. Removing one chip clears that criterion and keeps the others."
+        },
+        {
+          "label": "Column headings",
+          "description": "Linked headings sort all matching records, not just this page."
+        },
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns. The first column stays visible. The layout is saved for your account; it does not change data, search or sort."
+        },
+        {
+          "label": "Rows per page and paging",
+          "description": "Paging works across all matching records. An unsupported page size is refused, and an unsupported sort falls back to the default."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "clients/clinician_urls.py",
+    "clients/clinician_views.py",
+    "clients/clinician_forms.py",
+    "clients/permissions.py",
+    "clients/setup.py",
+    "core/lists.py",
+    "clients/templates/clients/clinicians/scheme_list.html"
+  ]
+}

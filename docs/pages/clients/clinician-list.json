@@ -1,0 +1,149 @@
+{
+  "id": "clients-clinician-list",
+  "routes": [
+    "clinicians:list"
+  ],
+  "title": "Clinicians",
+  "purpose": "Find the clinicians who order work for the laboratory's client organizations, by name or by an exact identifier, and open their pages.",
+  "summary": "The clinicians who order work for your client organizations, with where they work, their identifiers and how to reach them. Search by name, or by an identifier written exactly.",
+  "tasks": [
+    {
+      "title": "Find a clinician by name",
+      "steps": [
+        "Type one or more words of the family or given name in [[Search]] and select [[Apply]].",
+        "Select the clinician's name to open the page."
+      ]
+    },
+    {
+      "title": "Find a clinician by an identifier",
+      "steps": [
+        "Type the whole identifier in [[Search]], for example a national provider number, and select [[Apply]].",
+        "Spaces, hyphens and capitals do not matter, but part of an identifier finds nothing."
+      ]
+    },
+    {
+      "title": "See the clinicians of one organization",
+      "steps": [
+        "Choose the organization in [[Client organization]] and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Record a new clinician",
+      "steps": [
+        "Select [[New clinician]], fill in the details and select [[Record clinician]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read this list. Only Laboratory supervisors, Accessioning and client services staff and Administrators see [[New clinician]].",
+    "Search finds an identifier only when you type all of it. A part of a number finds nothing; a part of a name does.",
+    "A clinician who is inactive stays in the list, and a deactivated identifier is still found by search.",
+    "The Works at and Identifiers columns show only active links and identifiers. The clinician's page also shows ended ones."
+  ],
+  "sections": [
+    {
+      "title": "Search and filters",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Finds a clinician whose family or given names contain every word you type, ignoring capitals, or who holds an identifier, active or not, equal to what you type. An identifier is compared by its letters and digits only, so spacing, hyphens and capitals are ignored, but it must be given in full. Email, phone, notes and organization names are not searched."
+        },
+        {
+          "label": "Status",
+          "description": "Shown next to the search. All statuses and All include active and inactive clinicians; Active or Inactive keeps only clinicians with that setting."
+        },
+        {
+          "label": "Client organization",
+          "description": "Keeps the clinicians with an active link to the chosen organization, to the organization as a whole or to any of its sites. A clinician whose link has ended does not match. Any organization removes the filter."
+        },
+        {
+          "label": "Identifier scheme",
+          "description": "More filters: keeps the clinicians who hold an active identifier of the chosen scheme. Any or none removes the filter. Retired schemes are listed too."
+        },
+        {
+          "label": "New clinician",
+          "description": "Laboratory supervisors, Accessioning and client services staff and Administrators record a clinician here. Not shown to other staff roles, and the server refuses their requests too. The empty state offers the same action."
+        },
+        {
+          "label": "Clinician row link",
+          "description": "The clinician's name opens their page. The Clinicians link in that page's breadcrumb returns to the same search, filters, sort and page."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Name",
+          "description": "Family name, then given names. The default sort is by family name, ascending. This column is always shown."
+        },
+        {
+          "label": "Credentials",
+          "description": "As recorded, for example MD or NP, or a dash. Sortable. Hidden on narrow screens until you show it in Columns."
+        },
+        {
+          "label": "Works at",
+          "description": "The organizations with an active link, each with its site in brackets when the link is to one site. None when no link is active."
+        },
+        {
+          "label": "Identifiers",
+          "description": "Each active identifier appears on its own line with its scheme and value. A dash means there are no active identifiers."
+        },
+        {
+          "label": "Phone",
+          "description": "The clinician's phone, or a dash. Sortable. On a phone, tap it to call."
+        },
+        {
+          "label": "Email",
+          "description": "The clinician's email, or a dash. Sortable. It opens your email application; nothing is sent from here."
+        },
+        {
+          "label": "Status",
+          "description": "Active or Inactive. Sortable."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "paragraphs": [
+        "Every staff role can read this list; client portal accounts cannot. An invalid filter shows no rows and a message, never the full list. The no-match and no-record empty states give different next steps."
+      ],
+      "items": [
+        {
+          "label": "Filter and sort (phones)",
+          "description": "On a narrow screen the search, filters, Apply, Clear all, Columns and the sort links are behind one Filter and sort button, so the rows come first."
+        },
+        {
+          "label": "Apply",
+          "description": "Combines the search and the selected filters across all records and returns to page 1."
+        },
+        {
+          "label": "Clear all / filter chips",
+          "description": "Clear all appears when a search or filter is active and restores the unfiltered address. Removing one chip clears that criterion and keeps the others."
+        },
+        {
+          "label": "Column headings",
+          "description": "Linked headings sort all matching records, not just this page."
+        },
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns. The first column stays visible. The layout is saved for your account; it does not change data, search or sort."
+        },
+        {
+          "label": "Rows per page and paging",
+          "description": "Paging works across all matching records. An unsupported page size is refused, and an unsupported sort falls back to the default."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "clients/clinician_urls.py",
+    "clients/clinician_views.py",
+    "clients/clinician_forms.py",
+    "clients/clinician_selectors.py",
+    "clients/permissions.py",
+    "clients/models.py",
+    "core/lists.py",
+    "clients/templates/clients/clinicians/clinician_list.html"
+  ]
+}

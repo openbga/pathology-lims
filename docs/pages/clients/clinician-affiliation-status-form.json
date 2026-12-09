@@ -1,0 +1,62 @@
+{
+  "id": "clients-clinician-affiliation-status-form",
+  "routes": [
+    "clinicians:affiliation-edit"
+  ],
+  "title": "Clinician's organization",
+  "purpose": "End a clinician's link to an organization or site, or restore it, with a reason.",
+  "summary": "End a clinician's link to an organization or site when they no longer work there, or restore it. The link and its history are kept.",
+  "tasks": [
+    {
+      "title": "End a link",
+      "steps": [
+        "Clear [[Active]], write the [[Reason for change]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Restore a link",
+      "steps": [
+        "Tick [[Active]], write the reason and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A link is never deleted. Ending it keeps it in the clinician's history.",
+    "A link keeps its organization and site. To change them, end it and add another.",
+    "Restoring needs an active clinician, organization and site."
+  ],
+  "sections": [
+    {
+      "title": "Form",
+      "items": [
+        {
+          "label": "Active",
+          "description": "Clear when the clinician no longer works here. Tick to restore the link."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Required. Kept with the change in the history. Leave out clinicians' names and contact details and all patient details."
+        },
+        {
+          "label": "Save changes",
+          "description": "Records the change and returns to the clinician's page. A submission that changes nothing is refused."
+        },
+        {
+          "label": "Changed by someone else",
+          "description": "If the record changed after you opened the form, saving is refused and you are asked to reload and review the current record."
+        },
+        {
+          "label": "History",
+          "description": "A panel under the form lists the link's recorded changes, oldest first."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "clients/clinician_urls.py",
+    "clients/clinician_views.py",
+    "clients/clinician_forms.py",
+    "clients/clinicians.py",
+    "clients/templates/clients/clinicians/affiliation_status_form.html"
+  ]
+}

@@ -1,0 +1,13 @@
+{% extends "core/record_form.html" %}
+{% load ui %}
+{% comment %}
+New clinician, or edit one: core/record_form.html, with the clinicians who hold an identifier being
+saved under the same scheme (holders, from clients.clinicians.DuplicateIdentifier). Context: as
+core/record_form.html (form is clients.clinician_forms.ClinicianForm or ClinicianEditForm), holders,
+preset_client (new only: the organization the link came from, fixed on this form).
+{% endcomment %}
+{% block content %}
+{% include "clients/clinicians/_duplicate_notice.html" %}
+{% if preset_client %}<p class="vr-muted">Works at <a href="{% url 'clients:client-detail' preset_client.pk %}">{{ preset_client.name }}</a>. Add other organizations on the clinician's page.</p>{% endif %}
+{{ block.super }}
+{% endblock %}
