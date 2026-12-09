@@ -9,6 +9,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from accounts.setup import REASON, setup_lab
+from clients import setup as scheme_setup
 from clients.models import (
     Client,
     Clinician,
@@ -101,6 +102,53 @@ def test_setup_adds_only_the_starters_the_laboratory_does_not_have():
     assert IdentifierScheme.objects.get(code="NPN").name == "Our provider number"
     assert IdentifierScheme.objects.get(code="MINE").name == "PROFESSIONAL registration NUMBER"
     assert [event.after["code"] for event in scheme_events()] == ["CLIENT"]
+
+
+@pytest.mark.parametrize("is_active", [True, False], ids=["active", "retired"])
+def test_setup_preserves_local_names_and_renamed_codes_on_every_rerun(is_active):
+    local_name = "CLİENT'S OWN NUMBER"  # U+0130, Latin capital I with dot above
+    local = IdentifierScheme.objects.create(code="OWN", name=local_name, is_active=is_active)
+    renamed = IdentifierScheme.objects.create(code="REG", name="Local registration")
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT lower(%s) = lower(%s)", [local_name, "Client's own number"])
+        (same_name,) = cursor.fetchone()
+
+    assert not first_run().warnings  # NPN is free, so setup calls the loader.
+    expected = {"NPN"} if same_name else {"NPN", "CLIENT"}
+    assert {event.after["code"] for event in scheme_events()} == expected
+    assert not pending()
+    before = AuditEvent.objects.count()
+    for result in (setup_lab(), setup_lab(username="owner")):
+        assert not result.warnings and not result.changed
+    assert AuditEvent.objects.count() == before
+    local.refresh_from_db()
+    renamed.refresh_from_db()
+    assert (local.name, local.is_active) == (local_name, is_active)
+    assert renamed.name == "Local registration"
+
+
+@pytest.mark.parametrize(
+    ("local_name", "starter_name"),
+    [("ΟΣ", "Οσ"), ("Οσ", "ΟΣ"), ("ΟΣ", "Ος"), ("İ", "i\u0307")],
+    ids=["stored-capital-sigma", "starter-capital-sigma", "final-sigma", "combining-dot"],
+)
+def test_pending_and_loading_follow_postgresql_lower_on_both_names(
+    make_user, monkeypatch, local_name, starter_name
+):
+    actor = make_user("starter-admin", "admin")
+    IdentifierScheme.objects.create(code="OWN", name=local_name)
+    monkeypatch.setattr(scheme_setup, "STARTER_SCHEMES", ({"code": "NEW", "name": starter_name},))
+    # Read the database's answer so the test also holds on installations with another locale.
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT lower(%s) <> lower(%s)", [local_name, starter_name])
+        (name_is_free,) = cursor.fetchone()
+    assert pending() == name_is_free
+    created, skipped = load_starter_schemes(actor=actor, reason="Setup")
+    assert not skipped
+    assert [s.code for s in created] == (["NEW"] if name_is_free else [])
+    assert len(scheme_events()) == len(created)
+    assert not pending()
+    assert load_starter_schemes(actor=actor, reason="Setup") == ([], [])
 
 
 def test_an_existing_laboratory_gets_the_starters_only_when_an_administrator_is_named():

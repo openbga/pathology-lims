@@ -5,10 +5,12 @@ calls it. Every scheme it adds is attributed to the administrator setup names an
 """
 
 from django.core.exceptions import ValidationError
+from django.db.models import Q, Value
+from django.db.models.functions import Lower
 
 from core.audit import record_event, snapshot
 
-from .clinicians import new_scheme, require_directory_write_isolation
+from .clinicians import new_scheme, normalise_code, require_directory_write_isolation
 from .models import IdentifierScheme
 
 # The starter: names a laboratory in any country can use, and edit, rename or retire. No national
@@ -35,20 +37,21 @@ STARTER_SCHEMES = (
 )
 
 
-def _kept(kind=IdentifierScheme.Kind.CLINICIAN):
-    """(codes, names in lower case) of the schemes the laboratory keeps, active or retired: a
-    starter with one of these is not added, so a scheme the laboratory renamed or retired does
-    not come back."""
-    rows = IdentifierScheme.objects.filter(kind=kind).values_list("code", "name")
-    return {code for code, _ in rows}, {name.lower() for _, name in rows}
+def _missing(starters):
+    """Yield starters with a free code and name, including retired schemes in both checks."""
+    schemes = IdentifierScheme.objects.alias(name_key=Lower("name"))
+    for row in starters:
+        kind = row.get("kind", IdentifierScheme.Kind.CLINICIAN)
+        code = normalise_code(row["code"])
+        # identifier_scheme_name uses PostgreSQL's lower() under the database's collation.
+        name_key = Lower(Value((row["name"] or "").strip()))
+        if not schemes.filter(Q(code=code) | Q(name_key=name_key), kind=kind).exists():
+            yield row
 
 
 def pending():
     """Whether setup has starter schemes to add."""
-    codes, names = _kept()
-    return any(
-        row["code"] not in codes and row["name"].lower() not in names for row in STARTER_SCHEMES
-    )
+    return any(_missing(STARTER_SCHEMES))
 
 
 def load_starter_schemes(*, actor, reason, starters=None):
@@ -58,10 +61,7 @@ def load_starter_schemes(*, actor, reason, starters=None):
     require_directory_write_isolation()
     starters = STARTER_SCHEMES if starters is None else starters
     created, skipped = [], []
-    codes, names = _kept()
-    for row in starters:
-        if row["code"] in codes or row["name"].lower() in names:
-            continue
+    for row in _missing(starters):
         try:
             scheme = new_scheme(**row)
         except ValidationError as exc:
