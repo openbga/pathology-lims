@@ -1,19 +1,20 @@
-"""Changes to the laboratory's reference lists: case types, procedures, fixatives, priorities and
-patient sex values. Each change holds the acting account, checks its role on that reading, locks
-the record, rechecks its revision and records an attributed audit event in the same transaction. A
-code never changes once saved; a record is retired, never deleted (the database refuses both:
-migration 0003).
+"""Changes to the laboratory's reference lists: case types, procedures, fixatives, priorities,
+patient sex values, and the stain and procedure catalog with its revisions. Each change holds the
+acting account, checks its role on that reading, locks the record, rechecks its revision and
+records an attributed audit event in the same transaction. A code never changes once saved; a
+record is retired, never deleted (the database refuses both: migrations 0003 and 0005).
 
-Two lists mark one record: the default priority and the sex value that means unknown. Marking
-another record moves the mark there (the record that had it loses it in the same transaction,
-with its own audit event); the marked record cannot lose the mark or be retired, so once a list
-has a marked record it keeps one.
+Three lists mark one record: the default priority, the sex value that means unknown and the
+default stain for new blocks. Marking another record moves the mark there (the record that had it
+loses it in the same transaction, with its own audit event); the marked record cannot lose the
+mark or be retired, so once a list has a marked record it keeps one.
 
-Lock order: the acting account (accounts.acting.hold_actor), then, for priorities and sex values,
-the list's advisory lock (LIST_LOCKS), then the record, then the record that holds the list's
-mark. A caller that names a reference record on another record (a case naming its priority)
-holds that reference row FOR SHARE after its own rows, so retiring it waits for the caller, and a
-retirement committed first is seen.
+Lock order: the acting account (accounts.acting.hold_actor), then, for priorities, sex values and
+stains, the list's advisory lock (LIST_LOCKS), then the record, then the record that holds the
+list's mark. A stain's revision is written last, under the stain's row lock. A caller that names a
+reference record on another record (a case naming its priority, a slide its stain) holds that
+reference row FOR SHARE after its own rows, so retiring it waits for the caller, and a retirement
+committed first is seen.
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -23,8 +24,9 @@ from accounts.acting import hold_actor
 from core.audit import record_event, snapshot
 from core.preferences import WRITABLE_ISOLATION
 
-from .models import CaseType, Fixative, Priority, Procedure, SexValue
+from .models import CaseType, Fixative, Priority, Procedure, SexValue, Stain
 from .permissions import require_catalog_keeper
+from .revisions import freeze
 from .usage import prefix_in_use
 
 FIELDS = {
@@ -33,6 +35,7 @@ FIELDS = {
     Fixative: ("name", "is_active"),
     Priority: ("name", "position", "is_default", "is_active"),
     SexValue: ("name", "position", "means_unknown", "is_active"),
+    Stain: ("name", "kind", "needs_control", "note", "is_default", "is_active"),
 }
 # Text fields saved without the spaces around them.
 STRIPPED = {
@@ -41,6 +44,7 @@ STRIPPED = {
     Fixative: ("name",),
     Priority: ("name",),
     SexValue: ("name",),
+    Stain: ("name", "note"),
 }
 # The field that marks one record of the list, and what is said when it would be lost, when the
 # marked record would be retired, and when a retired record would be marked.
@@ -57,16 +61,23 @@ MARKS = {
         "The value that means unknown stays active. Mark another value as unknown first.",
         "A retired sex value cannot mean unknown. Make it active to mark it.",
     ),
+    Stain: (
+        "is_default",
+        "One stain stays the default for new blocks. Mark another stain as the default instead.",
+        "The default stain stays active. Mark another stain as the default first.",
+        "A retired stain cannot be the default. Make it active to mark it.",
+    ),
 }
 # The advisory lock of each marked list (PostgreSQL's two-key form; the first key is the
 # catalog's own, as clients.services.DIRECTORY_LOCK is the organization directory's).
-LIST_LOCKS = {Priority: (19571, 1), SexValue: (19571, 2)}
+LIST_LOCKS = {Priority: (19571, 1), SexValue: (19571, 2), Stain: (19571, 3)}
 NOUNS = {
     CaseType: "case type",
     Procedure: "procedure",
     Fixative: "fixative",
     Priority: "priority",
     SexValue: "sex value",
+    Stain: "stain",
 }
 CHANGED = {
     model: f"This {noun} changed. Reload and review the current record."
@@ -285,7 +296,7 @@ def _position(value):
     return value
 
 
-TEXT = ("code", "name", "kind", "prefix")
+TEXT = ("code", "name", "kind", "prefix", "note")
 
 
 def _typed(model, data):
@@ -294,7 +305,7 @@ def _typed(model, data):
     for name in TEXT:
         if name in data and not isinstance(data[name], str):
             raise ValidationError({name: "Give text."})
-    for name in ("is_active", "is_default", "means_unknown"):
+    for name in ("is_active", "is_default", "means_unknown", "needs_control"):
         if name in data:
             _flag(data[name], name)
     if "position" in data:
@@ -411,3 +422,44 @@ def update_sex_value(*, actor, sex_value_id, expected_revision, reason, **data):
     actor = _held_keeper(actor)
     data = _typed(SexValue, data)
     return _update(SexValue, actor, sex_value_id, expected_revision, data, reason)
+
+
+# The stain and procedure catalog: every change of what a stain is writes a numbered revision
+# (catalog.revisions), under the stain's row lock, in the change's transaction.
+
+
+@transaction.atomic
+def create_stain(
+    *, actor, code, name, kind, needs_control=False, note="", is_default=False, reason=""
+):
+    """Add a stain with its first revision. Marked as the default, it takes the mark from the
+    stain that had it."""
+    actor = _held_keeper(actor)
+    values = _typed(
+        Stain,
+        {
+            "code": code,
+            "name": name,
+            "kind": kind,
+            "needs_control": needs_control,
+            "note": note,
+            "is_default": is_default,
+        },
+    )
+    stain = _create(Stain, actor, values, reason)
+    freeze(stain, actor=actor, reason=_optional_reason(reason))
+    return stain
+
+
+@transaction.atomic
+def update_stain(*, actor, stain_id, expected_revision, reason, **data):
+    """Change a stain's name, kind, control slide, note, default mark or status. Its code never
+    changes. A change of what it is writes its next revision; retiring it or moving the default
+    mark writes none. The default stain cannot be unmarked or retired."""
+    require_catalog_keeper(actor)
+    reason = _reason(reason)
+    actor = _held_keeper(actor)
+    data = _typed(Stain, data)
+    stain = _update(Stain, actor, stain_id, expected_revision, data, reason)
+    freeze(stain, actor=actor, reason=reason)
+    return stain

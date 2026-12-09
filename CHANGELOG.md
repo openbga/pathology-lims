@@ -18,6 +18,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Stain and procedure catalog with revisions (2026-12-09)
+
+  A **Stains** tab under **Reference data** holds the stains and procedures the laboratory performs: routine stains, special stains, immunohistochemistry, in situ hybridization and other procedures, each with whether every run needs a control slide and a note for staff. One stain is the default for new blocks, normally the routine stain. The list filters by kind and status and searches by code or name. Every saved change of what a stain is becomes a numbered revision that never changes, shown on the stain's page with who saved it, when, why and its checksum, so slides and orders made later keep what they were made against. Stains are retired, not deleted, and every staff role can read the catalog; a Laboratory supervisor or an Administrator keeps it.
+
+  <details><summary>Technical notes</summary>
+
+  Two migrations add the stain and its revisions to the `catalog` app. The database refuses a change or deletion of a revision, a revision that does not belong to its stain or skips a number, a change of a stain's code and the deletion of a stain; unapplying the migrations is refused while any stain, revision or its history exists. Revisions are JSON in the format `pl.stain-revision/1` with a SHA-256 of their canonical text. `setup_lab` loads no stains. The demonstration seed adds a catalog with hematoxylin and eosin as the default.
+
+  </details>
+
 - **Added:** OpenBGA Pathology LIMS first frame (2026-12-08)
 
   Staff sign in to the laboratory's workspace, keep the laboratory profile, manage client organizations (practices, clinics, surgery centers, hospitals and referring laboratories) with their sites, contacts and portal accounts, and publish announcements. Client portal users sign in to their own organization's workspace. Administrators manage accounts, the eight staff roles, sign-in security and session limits.

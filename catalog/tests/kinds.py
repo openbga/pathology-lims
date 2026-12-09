@@ -1,9 +1,9 @@
-"""The five reference list kinds, described once so the same tests run over each."""
+"""The six reference list kinds, described once so the same tests run over each."""
 
 from dataclasses import dataclass, field
 
 from catalog import services
-from catalog.models import CaseType, Fixative, Priority, Procedure, SexValue
+from catalog.models import CaseType, Fixative, Priority, Procedure, SexValue, Stain
 
 
 @dataclass(frozen=True)
@@ -79,5 +79,14 @@ SEX_VALUE = K(
     "sex_value_id",
     "catalog:sex-value",
 )
-ALL = (CASE_TYPE, PROCEDURE, FIXATIVE, PRIORITY, SEX_VALUE)
+STAIN = K(
+    "stain",
+    Stain,
+    services.create_stain,
+    services.update_stain,
+    "stain_id",
+    "catalog:stain",
+    {"kind": "special"},
+)
+ALL = (CASE_TYPE, PROCEDURE, FIXATIVE, PRIORITY, SEX_VALUE, STAIN)
 IDS = [kind.key for kind in ALL]

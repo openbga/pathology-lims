@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One revision of a stain: what it was after one saved change, as frozen (catalog.revisions), with its
+checksum. Context (catalog.views.stain_revision, drawn from one reading): stain, revision
+(StainRevision, with created_by), frozen (catalog.revisions.FrozenStain), is_newest, section, kind
+(catalog.views.STAINS), list_url.
+{% endcomment %}
+{% block title %}Revision {{ revision.sequence }} · {{ stain.name }} · Stains · {{ section }} · OpenBGA Pathology LIMS{% endblock %}
+{% block breadcrumbs %}{% url 'catalog:stain-detail' stain.pk as stain_url %}{% breadcrumbs section=section tab=kind.title tab_url=list_url record=stain.name record_url=stain_url current=crumb %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if is_newest %}{% status label="Current revision" tone="info" plain=True %}{% else %}{% status label="Earlier revision" tone="neutral" plain=True %}{% endif %}</li>
+  <li>Code <span class="vr-id">{{ frozen.code }}</span></li>
+{% endpage_meta %}{% endblock %}
+{% block content %}
+{% if not is_newest %}
+{% notice tone="neutral" label="Earlier revision" %}The stain has changed since this revision. Slides and orders made against it keep what it says here.{% endnotice %}
+{% endif %}
+{% panel title="As saved in this revision" heading_id="frozen-heading" %}
+  <dl class="vr-facts">
+    {% fact label="Code" class="vr-id" value=frozen.code %}
+    {% fact label="Name" value=frozen.name %}
+    {% fact label="Kind" value=frozen.kind_label %}
+    {% fact label="Needs a control slide" value=frozen.needs_control|yesno:"Yes,No" %}
+    {% fact label="Note for staff" value=frozen.note empty="No note" wide=True %}
+  </dl>
+{% endpanel %}
+{% panel title="Revision" heading_id="revision-heading" class="mt-3" %}
+  <dl class="vr-facts">
+    {% fact label="Revision" value=revision.sequence %}
+    {% fact label="Saved" %}<time datetime="{{ revision.created_at|date:'c' }}">{{ revision.created_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+    {% fact label="Saved by" value=revision.created_by.get_full_name|default:revision.created_by.username %}
+    {% fact label="Reason" value=revision.reason empty="No reason given" %}
+    {% fact label="Checksum (SHA-256)" class="vr-id vr-id-wrap" wide=True value=revision.data_sha256 %}
+  </dl>
+{% endpanel %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=page_title %}{% endblock %}

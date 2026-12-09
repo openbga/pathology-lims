@@ -6,7 +6,7 @@ from django import forms
 
 from core.forms import REASON_HELP, ActiveFilter, GroupedForm, StyledForm
 
-from .models import CaseKind, CaseType, Fixative, Priority, Procedure, SexValue
+from .models import CaseKind, CaseType, Fixative, Priority, Procedure, SexValue, Stain, StainKind
 from .services import normalise_code
 
 
@@ -184,4 +184,48 @@ class SexValueEditForm(SexValueForm):
             "Marking this value moves the mark here; to move it away, mark another value.",
             "is_active": _retire_help("sex value") + " The value that means unknown cannot be "
             "retired.",
+        }
+
+
+class StainFilter(StatusFilter):
+    kind = forms.ChoiceField(
+        required=False, choices=[("", "Any kind"), *StainKind.choices], label="Kind"
+    )
+
+
+class StainForm(MarkedListForm):
+    mark = "is_default"
+    groups = (
+        (
+            "Stain or procedure",
+            (
+                ("name", "col-md-8"),
+                ("code", "col-md-4"),
+                ("kind", "col-md-8"),
+                ("needs_control", "col-12"),
+                ("note", "col-12"),
+            ),
+        ),
+        ("Default", (("is_default", "col-12"),)),
+        ("Status", (("is_active", "col-12"),)),
+        ("Change record", (("reason", "col-12"),)),
+    )
+
+    class Meta:
+        model = Stain
+        fields = ["name", "code", "kind", "needs_control", "note", "is_default"]
+        field_classes = {"code": CodeField}
+        widgets = {"note": forms.Textarea(attrs={"rows": 3})}
+
+
+class StainEditForm(StainForm):
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput)
+    reason = _reason_field()
+
+    class Meta(StainForm.Meta):
+        fields = ["name", "kind", "needs_control", "note", "is_default", "is_active"]
+        help_texts = {
+            "is_default": "Ordered on a new block unless someone picks another. Marking this "
+            "stain moves the mark here; to move it away, mark another stain.",
+            "is_active": _retire_help("stain") + " The default stain cannot be retired.",
         }

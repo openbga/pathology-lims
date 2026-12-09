@@ -45,7 +45,7 @@
     {
       "title": "Reference data tabs",
       "paragraphs": [
-        "Reference data is in the Setup group of the side menu, shown to every staff role. Its five tabs are Case types, Procedures, Fixatives, Priorities and Sex values; each is its own list, and this page is the Priorities tab. The tabs are lists the laboratory keeps; each record has a code, a name and a status, and some have more."
+        "Reference data is in the Setup group of the side menu, shown to every staff role. Its six tabs are Case types, Procedures, Fixatives, Priorities, Sex values and Stains; each is its own list, and this page is the Priorities tab. The tabs are lists the laboratory keeps; each record has a code, a name and a status, and some have more."
       ]
     },
     {

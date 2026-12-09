@@ -2,7 +2,8 @@ import pytest
 from django.contrib.auth.models import Group
 
 from accounts.models import User
-from catalog.models import CaseKind, CaseType, Fixative, Priority, Procedure, SexValue
+from catalog.models import CaseKind, CaseType, Fixative, Priority, Procedure, SexValue, Stain
+from catalog.revisions import freeze
 
 PASSWORD = "test-password-729!"
 KEEPERS = ("admin", "supervisor")
@@ -85,8 +86,25 @@ def sex_values(db):
     }
 
 
+def _stain(code, name, kind, creator, **extra):
+    """A stain with its first revision, made as a migration or the seed would: no audit event."""
+    stain = Stain.objects.create(code=code, name=name, kind=kind, **extra)
+    freeze(stain, actor=creator, reason="Seeded")
+    return stain
+
+
 @pytest.fixture
-def existing(surgical, punch, formalin, priorities, sex_values):
+def stains(db, make_user):
+    creator = make_user("seeder")
+    return {
+        "he": _stain("HE", "Hematoxylin and eosin", "routine", creator, is_default=True),
+        "pas": _stain("PAS", "Periodic acid-Schiff", "special", creator, needs_control=True),
+        "ck7": _stain("CK7", "Cytokeratin 7", "ihc", creator),
+    }
+
+
+@pytest.fixture
+def existing(surgical, punch, formalin, priorities, sex_values, stains):
     """One existing, active, unmarked record of each kind, by kind key."""
     return {
         "case_type": surgical,
@@ -94,6 +112,7 @@ def existing(surgical, punch, formalin, priorities, sex_values):
         "fixative": formalin,
         "priority": priorities["rush"],
         "sex_value": sex_values["male"],
+        "stain": stains["pas"],
     }
 
 

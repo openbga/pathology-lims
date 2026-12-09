@@ -7,10 +7,10 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connections, transaction
 
 from accounts.models import User
-from catalog.models import Priority, SexValue
+from catalog.models import Priority, SexValue, Stain
 from core.models import AuditEvent
 
-from .kinds import PRIORITY, SEX_VALUE
+from .kinds import PRIORITY, SEX_VALUE, STAIN
 
 pytestmark = pytest.mark.django_db
 
@@ -32,12 +32,18 @@ def message_dict(call):
 MARKED = [
     pytest.param(PRIORITY, "is_default", id="priority"),
     pytest.param(SEX_VALUE, "means_unknown", id="sex_value"),
+    pytest.param(STAIN, "is_default", id="stain"),
 ]
 
 
 @pytest.fixture
-def holder(request, priorities, sex_values):
-    return {"is_default": priorities["routine"], "means_unknown": sex_values["unknown"]}
+def holder(request, priorities, sex_values, stains):
+    """The record carrying the mark, by kind."""
+    return {
+        "priority": priorities["routine"],
+        "sex_value": sex_values["unknown"],
+        "stain": stains["he"],
+    }
 
 
 def marked(kind, mark):
@@ -46,7 +52,7 @@ def marked(kind, mark):
 
 @pytest.mark.parametrize("kind, mark", MARKED)
 def test_creating_a_marked_record_moves_the_mark(kind, mark, keeper, holder):
-    old = holder[mark]
+    old = holder[kind.key]
     new = kind.make(keeper, reason="Take over", **{mark: True})
     assert marked(kind, mark) == [new]
     old.refresh_from_db()
@@ -62,14 +68,14 @@ def test_creating_a_marked_record_moves_the_mark(kind, mark, keeper, holder):
 @pytest.mark.parametrize("kind, mark", MARKED)
 def test_the_moved_mark_has_a_reason_even_when_create_gave_none(kind, mark, keeper, holder):
     new = kind.make(keeper, reason="", **{mark: True})
-    event = events(kind, holder[mark]).get()
+    event = events(kind, holder[kind.key]).get()
     assert event.reason  # the holder's own event says why its mark went
     assert new.name in event.reason
 
 
 @pytest.mark.parametrize("kind, mark", MARKED)
 def test_updating_a_record_to_carry_the_mark_moves_it(kind, mark, keeper, holder, existing):
-    old, new = holder[mark], existing[kind.key]
+    old, new = holder[kind.key], existing[kind.key]
     changed = kind.change(keeper, new, reason="Now the one", **{mark: True})
     assert getattr(changed, mark) is True and changed.revision == 2
     assert marked(kind, mark) == [changed]
@@ -84,7 +90,7 @@ def test_updating_a_record_to_carry_the_mark_moves_it(kind, mark, keeper, holder
 
 @pytest.mark.parametrize("kind, mark", MARKED)
 def test_the_mark_can_move_back_and_forth(kind, mark, keeper, holder, existing):
-    old, new = holder[mark], existing[kind.key]
+    old, new = holder[kind.key], existing[kind.key]
     new = kind.change(keeper, new, **{mark: True})
     old.refresh_from_db()
     kind.change(keeper, old, **{mark: True})
@@ -93,7 +99,7 @@ def test_the_mark_can_move_back_and_forth(kind, mark, keeper, holder, existing):
 
 @pytest.mark.parametrize("kind, mark", MARKED)
 def test_clearing_the_mark_on_the_holder_is_refused(kind, mark, keeper, holder):
-    record = holder[mark]
+    record = holder[kind.key]
     errors = message_dict(lambda: kind.change(keeper, record, **{mark: False}))
     assert mark in errors
     record.refresh_from_db()
@@ -103,7 +109,7 @@ def test_clearing_the_mark_on_the_holder_is_refused(kind, mark, keeper, holder):
 
 @pytest.mark.parametrize("kind, mark", MARKED)
 def test_retiring_the_holder_is_refused(kind, mark, keeper, holder):
-    record = holder[mark]
+    record = holder[kind.key]
     errors = message_dict(lambda: kind.change(keeper, record, is_active=False))
     assert "is_active" in errors
     record.refresh_from_db()
@@ -116,7 +122,7 @@ def test_a_retired_record_cannot_be_given_the_mark(kind, mark, keeper, holder, e
     record = kind.change(keeper, existing[kind.key], is_active=False)
     errors = message_dict(lambda: kind.change(keeper, record, **{mark: True}))
     assert mark in errors and "retired" in errors[mark][0]
-    assert marked(kind, mark) == [holder[mark]]
+    assert marked(kind, mark) == [holder[kind.key]]
 
 
 @pytest.mark.parametrize("kind, mark", MARKED)
@@ -145,7 +151,7 @@ def test_the_mark_can_be_given_to_an_unmarked_list_by_update(kind, mark, keeper)
 
 @pytest.mark.parametrize("kind, mark", MARKED)
 def test_other_changes_to_the_holder_keep_the_mark(kind, mark, keeper, holder):
-    record = holder[mark]
+    record = holder[kind.key]
     changed = kind.change(keeper, record, name="Renamed holder")
     assert getattr(changed, mark) is True
     assert marked(kind, mark) == [changed]
@@ -154,7 +160,7 @@ def test_other_changes_to_the_holder_keep_the_mark(kind, mark, keeper, holder):
 @pytest.mark.parametrize("kind, mark", MARKED)
 def test_the_database_refuses_a_marked_inactive_row(kind, mark, holder, existing):
     with pytest.raises(IntegrityError), transaction.atomic():
-        kind.model.objects.filter(pk=holder[mark].pk).update(is_active=False)
+        kind.model.objects.filter(pk=holder[kind.key].pk).update(is_active=False)
     with pytest.raises(IntegrityError), transaction.atomic():
         kind.model.objects.filter(pk=existing[kind.key].pk).update(
             **{mark: True, "is_active": False}
@@ -165,13 +171,17 @@ def test_the_database_refuses_a_marked_inactive_row(kind, mark, holder, existing
 def test_the_database_refuses_a_second_marked_row(kind, mark, holder, existing):
     with pytest.raises(IntegrityError), transaction.atomic():
         kind.model.objects.filter(pk=existing[kind.key].pk).update(**{mark: True})
-    assert marked(kind, mark) == [holder[mark]]
+    assert marked(kind, mark) == [holder[kind.key]]
 
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize(
     "kind, mark, model",
-    [(PRIORITY, "is_default", Priority), (SEX_VALUE, "means_unknown", SexValue)],
+    [
+        (PRIORITY, "is_default", Priority),
+        (SEX_VALUE, "means_unknown", SexValue),
+        (STAIN, "is_default", Stain),
+    ],
 )
 def test_two_changes_marking_different_records_at_once_leave_one_mark(kind, mark, model, make_user):
     actor_a, actor_b = make_user("racer-a", "supervisor"), make_user("racer-b", "supervisor")

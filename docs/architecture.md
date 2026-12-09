@@ -23,7 +23,7 @@ no patient record yet.
 | `clients` | Client organizations with parent organizations, sites, contacts, portal accounts and portal access, the staff timeline of an organization's changes, the portal home page, ordering clinicians with their identifiers and organization links, and the laboratory's identifier schemes |
 | `attachments` | Upload inspection, file metadata and bytes, withdrawal, authorized downloads and the download answer every file download uses, for the record kinds that feature work registers |
 | `jobs` | The notification outbox, the scheduled jobs command and its registry, and the account the jobs act as |
-| `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), their starter for `setup_lab`, and the selectors the records that use them read |
+| `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, format `pl.stain-revision/1`), the starter for `setup_lab`, and the selectors the records that use them read |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
 database constraints and explicit transactions. An action that affects multiple records checks
@@ -49,7 +49,12 @@ that use them read `catalog.selectors` (`offered_case_types`, `offered_procedure
 `offered_fixatives`, `offered_priorities`, `offered_sex_values`, `default_priority`,
 `unknown_sex_value`), hold a chosen record FOR SHARE while they save it, and decide again that it
 is active. An app that numbers cases from a case type's prefix registers its check with
-`catalog.usage.register_prefix_use`, so the prefix cannot change once a case uses it.
+`catalog.usage.register_prefix_use`, so the prefix cannot change once a case uses it. A slide or an
+order names a stain by its revision (`catalog.selectors.current_revision`, read after holding the
+stain FOR SHARE), never by the stain alone: each change of what a stain is writes the next
+`StainRevision`, a JSON copy with its SHA-256 that the database refuses to change or delete, so the
+work keeps what it was made against. `catalog.selectors.default_stain` is the stain for a new
+block.
 
 ## Authorization
 

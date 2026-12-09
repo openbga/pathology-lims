@@ -1,7 +1,9 @@
 """Demonstration seed for the reference lists (core.seeding): the starter `setup_lab` loads
-(catalog.starter), then a few records of the laboratory's own and a retired case type, procedure
-and fixative, written through the audited services as the demonstration's laboratory supervisor,
-so the lists and their histories look like a laboratory's that has used them for a while.
+(catalog.starter), then a few records of the laboratory's own, a retired case type, procedure and
+fixative, and a stain and procedure catalog (H&E as the default for new blocks, special stains,
+immunohistochemistry, one stain with three revisions and one retired), written through the audited
+services as the demonstration's laboratory supervisor, so the lists and their histories look like
+a laboratory's that has used them for a while.
 
 Each record stands or falls alone (each service call is its own savepoint): one the laboratory's
 own edits refuse, or that the seed's account may no longer add (its role taken away, the account
@@ -13,15 +15,17 @@ from django.core.exceptions import PermissionDenied, ValidationError
 
 from accounts.models import User
 
-from .models import CaseKind, CaseType, Fixative, Priority, Procedure
+from .models import CaseKind, CaseType, Fixative, Priority, Procedure, Stain, StainKind
 from .services import (
     create_case_type,
     create_fixative,
     create_priority,
     create_procedure,
+    create_stain,
     update_case_type,
     update_fixative,
     update_procedure,
+    update_stain,
 )
 from .starter import load_starter
 
@@ -53,6 +57,55 @@ EXTRA = (
     (create_fixative, Fixative, {"code": "MICHEL", "name": "Michel's transport medium"}),
     (create_fixative, Fixative, {"code": "BOUIN", "name": "Bouin's solution"}),
     (create_priority, Priority, {"code": "ASAP", "name": "As soon as possible", "position": 15}),
+    *(
+        (
+            create_stain,
+            Stain,
+            {
+                "code": code,
+                "name": name,
+                "kind": kind,
+                "needs_control": control,
+                "note": note,
+                "is_default": code == "HE",
+            },
+        )
+        for code, name, kind, control, note in (
+            ("HE", "Hematoxylin and eosin", StainKind.ROUTINE, False, ""),
+            ("PAS", "Periodic acid-Schiff", StainKind.SPECIAL, True, ""),
+            ("PASD", "PAS with diastase", StainKind.SPECIAL, True, ""),
+            (
+                "GMS",
+                "Grocott methenamine silver",
+                StainKind.SPECIAL,
+                True,
+                "Demonstration note: allow an extra day; run in the afternoon batch.",
+            ),
+            ("TRI", "Masson trichrome", StainKind.SPECIAL, True, ""),
+            ("IRON", "Iron (Perls)", StainKind.SPECIAL, True, ""),
+            ("AFB", "Acid-fast bacilli (Ziehl-Neelsen)", StainKind.SPECIAL, True, ""),
+            ("RETIC", "Reticulin", StainKind.SPECIAL, True, ""),
+            ("CK7", "Cytokeratin 7", StainKind.IHC, True, ""),
+            ("CK20", "Cytokeratin 20", StainKind.IHC, True, ""),
+            (
+                "KI67",
+                "Ki-67",
+                StainKind.IHC,
+                True,
+                "Demonstration note: report the percentage of positive nuclei.",
+            ),
+            ("P16", "p16", StainKind.IHC, True, ""),
+            ("KAPPA-ISH", "Kappa light chain", StainKind.ISH, True, ""),
+            (
+                "DECAL",
+                "Decalcification",
+                StainKind.OTHER,
+                False,
+                "Demonstration note: record the decalcification time on the block.",
+            ),
+            ("ALCIAN", "Alcian blue (old method)", StainKind.SPECIAL, True, ""),
+        )
+    ),
 )
 # (update service, id keyword, model, code, reason): records the seed retires after adding them.
 RETIRED = (
@@ -71,6 +124,16 @@ RETIRED = (
         "Demonstration seed: replaced by Excision",
     ),
     (update_fixative, "fixative_id", Fixative, "BOUIN", "Demonstration seed: no longer stocked"),
+    (update_stain, "stain_id", Stain, "ALCIAN", "Demonstration seed: sent out instead"),
+)
+# (code, changes, reason): later changes of a stain, so its page shows several revisions.
+REVISED = (
+    (
+        "PAS",
+        {"note": "Demonstration note: the control is a kidney section."},
+        "Demonstration seed: control tissue named",
+    ),
+    ("PAS", {"name": "Periodic acid-Schiff (PAS)"}, "Demonstration seed: abbreviation added"),
 )
 
 
@@ -103,6 +166,20 @@ def seed_setup(ctx):
                 expected_revision=obj.revision,
                 reason=reason,
                 is_active=False,
+            )
+        except ValidationError, PermissionDenied:
+            left_out += 1
+    for code, changes, reason in REVISED:
+        obj = added.get((Stain, code))
+        if obj is None:
+            continue
+        try:
+            added[Stain, code] = update_stain(
+                actor=actor,
+                stain_id=obj.pk,
+                expected_revision=obj.revision,
+                reason=reason,
+                **changes,
             )
         except ValidationError, PermissionDenied:
             left_out += 1
