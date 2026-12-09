@@ -1,0 +1,178 @@
+{
+  "id": "histology-case",
+  "routes": [
+    "histology:case"
+  ],
+  "title": "Grossing",
+  "purpose": "Read a case's specimen parts, their gross descriptions, blocks and photographs, and start grossing a part.",
+  "summary": "One case's grossing: each specimen part with its gross description, blocks and photographs, and the history of changes. Pathologists, pathologists' assistants and supervisors gross from here.",
+  "tasks": [
+    {
+      "title": "Gross a part",
+      "steps": [
+        "Under the part, select its [[Gross part]] button (for part A, Gross part A).",
+        "Fill in the form and select [[Save grossing]]."
+      ]
+    },
+    {
+      "title": "Add blocks to a grossed part",
+      "steps": [
+        "Under the part, select [[Add blocks]].",
+        "Enter what each block holds and select [[Add blocks]]."
+      ]
+    },
+    {
+      "title": "Correct a gross description",
+      "steps": [
+        "Open the part's more-actions menu and select [[Correct gross description]].",
+        "Change the text, give the reason and select [[Save correction]]."
+      ]
+    },
+    {
+      "title": "Withdraw a block made by mistake",
+      "steps": [
+        "In the part's Blocks table, select [[Withdraw]] on that block's row.",
+        "Give the reason and select [[Withdraw block]]."
+      ]
+    },
+    {
+      "title": "Read the patient's name",
+      "steps": [
+        "Select [[Reveal]] by [[Patient name]]. For a container's label, select [[Reveal container label]].",
+        "Both need Can view patient information; confirm your identity if asked."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Blocks are numbered A1, A2 in order within their part. A number is never renumbered or reused, and a withdrawn block stays in the table with its number and reason.",
+    "A part recorded as Not submitted (gross examination only) has no blocks and no Add blocks button. Correct its description first to submit tissue.",
+    "The patient's name appears only through Reveal, for holders of Can view patient information. Everyone else sees the patient number, sex and age.",
+    "Other staff roles can read this page but see no buttons to gross, add, correct or withdraw. Each visit to the page is noted as an access to the case."
+  ],
+  "sections": [
+    {
+      "title": "Header and navigation",
+      "items": [
+        {
+          "label": "Status and priority",
+          "description": "The case's current status label and its priority."
+        },
+        {
+          "label": "Parts to gross",
+          "description": "N of M parts to gross, or Every part grossed."
+        },
+        {
+          "label": "Demonstration record",
+          "description": "Shown for demonstration cases."
+        },
+        {
+          "label": "Case page",
+          "description": "Opens the case itself: requisition, receipt and files. The breadcrumb Grossing returns to the queue."
+        }
+      ]
+    },
+    {
+      "title": "Case panel",
+      "items": [
+        {
+          "label": "Case type, Patient, Sex at collection, Age at collection",
+          "description": "The patient is shown by laboratory number. Sex and age are the values copied to the case at collection; age shows Unknown if not recorded."
+        },
+        {
+          "label": "Patient name",
+          "description": "Shown only to holders of Can view patient information, and only as a Reveal button: one reveal at a time, each noted. Others see no such line."
+        },
+        {
+          "label": "Client organization and Received",
+          "description": "The sending organization and when the laboratory received the case."
+        }
+      ]
+    },
+    {
+      "title": "Clinical information",
+      "items": [
+        {
+          "label": "Clinical history and Clinical diagnosis",
+          "description": "As recorded at accessioning. Every staff role sees them."
+        }
+      ]
+    },
+    {
+      "title": "Each part",
+      "items": [
+        {
+          "label": "Heading and Grossed / Not grossed",
+          "description": "The part's letter and label, with its state."
+        },
+        {
+          "label": "Site, Laterality, Procedure, Fixative, Containers, Pieces",
+          "description": "As recorded when the case was accessioned."
+        },
+        {
+          "label": "Container label",
+          "description": "Not recorded, or Recorded. Holders of Can view patient information get Reveal container label, which shows the original label; each reveal is noted."
+        },
+        {
+          "label": "Gross description, Submitted, Tissue kept, Inking, Decalcification",
+          "description": "The grossing record. Inking and Decalcification show None noted when empty."
+        },
+        {
+          "label": "Grossed by and Grossed",
+          "description": "Who recorded the grossing and when. A correction never changes them."
+        },
+        {
+          "label": "Gross photographs",
+          "description": "Each file with type and size. Only holders of Can view patient information get a Download link, because a photograph may show a container label; others see the name only. Withdrawn photographs are marked Withdrawn and stay downloadable only for people who may withdraw files."
+        },
+        {
+          "label": "Blocks table",
+          "description": "Block (A1), What it holds, Created (who and when) and a state column. A withdrawn block shows Withdrawn and its reason. With no blocks the part says No blocks, or Not submitted: a gross examination only."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Gross part",
+          "description": "Shown on a part not yet grossed, to pathologists, pathologists' assistants and supervisors. Opens the grossing form."
+        },
+        {
+          "label": "Add blocks",
+          "description": "Shown on a grossed part unless it was recorded as not submitted."
+        },
+        {
+          "label": "More actions menu",
+          "description": "Correct gross description and Add gross photographs, on a grossed part."
+        },
+        {
+          "label": "Withdraw",
+          "description": "On each block not yet withdrawn. Refused later if slides have been cut from the block."
+        },
+        {
+          "label": "Not rendered vs refused",
+          "description": "Other staff roles never see these buttons, and the server refuses their requests too."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "items": [
+        {
+          "label": "History",
+          "description": "Oldest first: part grossed, gross description corrected, block created, block withdrawn, photograph added or withdrawn. Each line names who and when, and a reason where one was given."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "histology/urls.py",
+    "histology/views.py",
+    "histology/permissions.py",
+    "histology/services.py",
+    "histology/models.py",
+    "histology/selectors.py",
+    "histology/templates/histology/case_grossing.html",
+    "cases/selectors.py"
+  ]
+}

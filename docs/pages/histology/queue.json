@@ -1,0 +1,114 @@
+{
+  "id": "histology-queue",
+  "routes": [
+    "histology:queue"
+  ],
+  "title": "Grossing",
+  "purpose": "See which accessioned cases still have specimen parts to gross, in the order to work them.",
+  "summary": "The cases with at least one specimen part not yet grossed, most urgent first. Open a case to gross its parts. Every staff role can read this list.",
+  "tasks": [
+    {
+      "title": "Pick the next case to gross",
+      "steps": [
+        "Open the first row: cases are ordered by priority, then by when they were received, oldest first.",
+        "Select the case number to open its grossing page."
+      ]
+    },
+    {
+      "title": "Find a case",
+      "steps": [
+        "Type part of the case number in [[Case number]] and select [[Apply]].",
+        "To narrow further, set [[Case type]] or [[Priority]]."
+      ]
+    },
+    {
+      "title": "See how much is left on a case",
+      "steps": [
+        "Read [[Parts to gross]]: 2 of 3 means two of the case's three parts still have no grossing record."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A case leaves this list when every part is grossed. A case with a part not yet grossed stays, even if its other parts are done.",
+    "The list shows no patient information. The case's grossing page shows the patient number, and the name only through Reveal.",
+    "Pathologists, pathologists' assistants and laboratory supervisors can gross. Other staff roles can read the queue but see no gross buttons on the case page.",
+    "Sorting by another column replaces the priority order until you sort by [[Priority]] again."
+  ],
+  "sections": [
+    {
+      "title": "Search and filters",
+      "items": [
+        {
+          "label": "Case number",
+          "description": "Matches part of a case number. It does not search names, identifiers or clinical text."
+        },
+        {
+          "label": "Case type",
+          "description": "Limits the list to one case type. Retired types stay in the list because older cases name them."
+        },
+        {
+          "label": "Priority",
+          "description": "Limits the list to one priority. Retired priorities stay in the list for the same reason."
+        }
+      ]
+    },
+    {
+      "title": "Rows and order",
+      "items": [
+        {
+          "label": "Which cases appear",
+          "description": "Every case you may read that has at least one part with no grossing record. A part recorded as not submitted counts as grossed."
+        },
+        {
+          "label": "Initial order",
+          "description": "By priority in the laboratory's order of its priorities, then by received time, oldest first. Ties fall back to the case's internal order."
+        },
+        {
+          "label": "Case number",
+          "description": "Opens the case's grossing page. Demonstration cases carry a (demonstration) mark."
+        },
+        {
+          "label": "Priority",
+          "description": "The priority assigned at accessioning. Sorting by this column uses the same priority-then-received order."
+        },
+        {
+          "label": "Received",
+          "description": "When the laboratory received the case, to the minute."
+        },
+        {
+          "label": "Case type and Client organization",
+          "description": "The laboratory's case type and the sending organization. Hidden first on narrow screens."
+        },
+        {
+          "label": "Parts to gross",
+          "description": "Parts without a grossing record, out of all the case's parts."
+        },
+        {
+          "label": "Nothing to gross",
+          "description": "Shown when no case has a part left to gross. A search or filter with no match says No matching cases and can be cleared."
+        }
+      ]
+    },
+    {
+      "title": "Who can do what",
+      "items": [
+        {
+          "label": "Reading",
+          "description": "Every staff role reads this queue. Portal accounts and accounts without a staff role are refused."
+        },
+        {
+          "label": "Grossing",
+          "description": "Done from a case's grossing page by pathologists, pathologists' assistants and laboratory supervisors; administrators hold these roles."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "histology/urls.py",
+    "histology/views.py",
+    "histology/selectors.py",
+    "histology/forms.py",
+    "histology/permissions.py",
+    "histology/templates/histology/queue.html"
+  ]
+}

@@ -30,6 +30,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Gross description and blocks submitted (2026-12-09, Grossing)
+
+  Pathologists, pathologists' assistants and supervisors gross each specimen part from a grossing queue: the gross description, how the part was submitted, whether tissue is kept, inking and decalcification notes and gross photographs. Blocks are numbered in order within their part (A1, A2), keep their number for good and can be added later or withdrawn with a reason.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before serving requests. The new histology tables refuse deleting a grossing record or a block, changing a block's part or number, and a block whose number is not the next of its part. Cases now show the stages At grossing and In histology.
+
+  </details>
+
 - **Added:** Patients and their identifiers (2026-12-09)
 
   Accessioning and client services staff and laboratory supervisors record patients under Records, Patients. Each patient gets a number of its own, such as PT-000123, and has a family name (or, for a patient a requisition names by an identifier alone, an identifier instead), given and other names, a date of birth or an age, a sex from the laboratory's list, an optional address and phone, and any number of identifiers: a scheme from the laboratory's list, who issued it and the value exactly as written. When another active patient already holds the same identifier under the same scheme, the page names that patient's number only and saves once the person confirms it is someone different.

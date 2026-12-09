@@ -1,0 +1,96 @@
+{
+  "id": "histology-blocks",
+  "routes": [
+    "histology:blocks"
+  ],
+  "title": "Add blocks",
+  "purpose": "Add blocks to a part that was grossed earlier.",
+  "summary": "Add more blocks to a part that has already been grossed. Each new block takes the next number in its part.",
+  "tasks": [
+    {
+      "title": "Add blocks to a part",
+      "steps": [
+        "Check the numbers shown, such as [[Block A3]], against your cassettes.",
+        "Say what each block holds. Select [[Add block]] for more rows.",
+        "Select [[Add blocks]]."
+      ]
+    },
+    {
+      "title": "Recover when the numbers moved",
+      "steps": [
+        "Read the message: it says blocks were added meanwhile and shows the new numbers.",
+        "Check the numbers on your cassettes, then select [[Add blocks]] again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "If someone added blocks to this part after you opened the form, nothing is saved and the page shows the new numbers. Check your cassettes before saving again.",
+    "Numbers are never reused. A withdrawn block keeps its number, so the next block continues after it.",
+    "A part recorded as not submitted (gross examination only) has no blocks. Correct its gross description first, then add blocks.",
+    "Do not put the patient's name or identifiers in the notes."
+  ],
+  "sections": [
+    {
+      "title": "Page",
+      "items": [
+        {
+          "label": "Part summary above the form",
+          "description": "Shows the case's patient number, sex and age, site, laterality, procedure, fixative, containers, pieces and the clinical history, so you can check the right specimen. It shows no patient name. Opening it is noted as an access to the case."
+        },
+        {
+          "label": "Who can open it",
+          "description": "Pathologists, pathologists' assistants and supervisors."
+        },
+        {
+          "label": "Not grossed yet",
+          "description": "A part with no grossing record is not found here: gross it first."
+        }
+      ]
+    },
+    {
+      "title": "Blocks submitted",
+      "items": [
+        {
+          "label": "Block A3 ...",
+          "description": "One row per block, labeled with the number it will take: one more than the part's highest, withdrawn blocks included. What it holds, up to 200 characters; a row left empty is no block."
+        },
+        {
+          "label": "Add block",
+          "description": "Redraws the form with one more row without saving. At most 200 blocks at a time; a part may hold up to 32767."
+        },
+        {
+          "label": "Add blocks",
+          "description": "Saves the rows as new blocks in the order shown and returns to the case."
+        }
+      ]
+    },
+    {
+      "title": "Refusals",
+      "items": [
+        {
+          "label": "Numbers moved",
+          "description": "Refused as: Blocks were added to part A meanwhile: its next block is now A4, not A3. Check the numbers written on your cassettes; your notes are kept below. The form is redrawn with the new numbers and your notes."
+        },
+        {
+          "label": "Not submitted",
+          "description": "Refused as: Part A was recorded as not submitted. Correct its gross description before adding blocks. The Add blocks button is also hidden for such parts."
+        },
+        {
+          "label": "No block",
+          "description": "At least one block row with a note is required."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "histology/urls.py",
+    "histology/views.py",
+    "histology/permissions.py",
+    "histology/services.py",
+    "histology/models.py",
+    "histology/forms.py",
+    "histology/templates/histology/blocks_form.html",
+    "histology/templates/histology/_block_rows.html",
+    "histology/templates/histology/_part_summary.html"
+  ]
+}

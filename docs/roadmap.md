@@ -85,6 +85,7 @@ an item ships, move it to Built in the same change, and update [product scope](p
 | Ordering clinicians | Clinicians kept by accessioning and client services or a supervisor, with credentials, phone, fax, email and the preferred contact for urgent findings; the client organizations and sites each works at, ended and restored rather than deleted; identifiers stored exactly as written under a scheme from the laboratory's list, a duplicate within a scheme confirmed by the person who saves it; search by name or exact identifier; a Clinicians panel on each organization's page; names and contact details recorded in the history only as given or changed. Identifier schemes are kept by a supervisor, with a starter that setup loads |
 | Patients | Patients recorded by accessioning and client services or a supervisor and numbered `PT-000123` from a counter that never reuses a number, with names, date of birth (or an age, recorded as an estimated date), sex from the laboratory's list, address and phone, and any number of identifiers under the laboratory's patient schemes with an optional issuer, a duplicate within a scheme confirmed by the person who saves it; found by patient number or exact identifier, or by name and date of birth by holders of Can view patient information; every staff role sees the number, sex and age (as a range), and holders reveal each identifying detail one at a time, each an access record; corrections with a reason; deactivated, never deleted ([safeguards](safeguards.md)) |
 | Cases and specimen parts | Accession a requisition for a recorded or new patient and a client organization, number the case and its lettered parts, attach the scan, and find the case by number, submitter’s reference or receipt details. The case keeps the patient’s sex and age at collection. [Accessioning workflow](workflows.md#accession-a-case-with-its-specimen-parts) |
+| Grossing and blocks | A grossing queue by priority and receipt; for each part the gross description, how it was submitted, whether tissue is kept, inking and decalcification notes, gross photographs, and who grossed it when; blocks numbered in order within their part (`A1`, `A2`) with a note of what each holds and who created it when, added later without renumbering, withdrawn with a reason and never renumbered or reused. [Grossing workflow](workflows.md#gross-description-and-blocks-submitted) |
 | Client portal | Portal accounts that belong to one organization, with access to the whole organization or to listed sites and an optional last day |
 | Reference data | The laboratory's case types with the prefix of their case numbers, procedures, fixatives, priorities in order with one default, and patient sex values with one that means unknown, kept by a supervisor under Reference data with codes that never change, retired instead of deleted, every change audited with its reason; `setup_lab` loads a small starter of each |
 | Stain and procedure catalog | The stains and procedures the laboratory performs (routine, special stains, immunohistochemistry, in situ hybridization, other procedures) with whether each run needs a control slide, a note for staff and one stain marked as the default for new blocks; every change of what a stain is (name, kind, control slide, note) kept as a numbered revision that never changes, with its checksum, so slides and orders keep what they were made against; retired, not deleted |
@@ -116,23 +117,6 @@ clinical pathology sections.
 ## Next
 
 
-### Gross description and blocks submitted
-
-- **Delivers:** a grossing page per case for pathologists, pathologists' assistants and
-  supervisors: for each part, the gross description as typed, whether it was submitted entirely or
-  in representative sections, whether tissue is kept, inking and decalcification notes, and the
-  blocks submitted, each numbered in order within its part (`A1`, `A2`) with a short note of what it
-  holds and who created it when. Blocks can be added after grossing and are never renumbered; a
-  block with no slide yet can be withdrawn with a reason. Who grossed each part and when is recorded.
-  A grossing queue lists cases with parts not yet grossed, by priority and received time.
-- **Depends on:** Accession a case with its specimen parts (built).
-- **Patient information:** the grossing page shows the case number, patient number, sex and age,
-  the clinical history and the parts; the patient's name only by reveal (rule 1). Rule 4 for the
-  gross description.
-- **Leaves out:** labels and scanning (Labels for containers, cassettes and slides); gross
-  photographs beyond attachments; dictation; gross templates (Text snippets for gross and
-  diagnosis); processing runs.
-
 ### Cut slides and order stains on them
 
 - **Delivers:** a microtomy queue of blocks without slides, and on a block the slides cut from it,
@@ -143,7 +127,7 @@ clinical pathology sections.
   stain.
 - **Basis:** 42 CFR §493.1283(a)(4) (the identity of the personnel who performed each step;
   United States).
-- **Depends on:** Gross description and blocks submitted; Stain and procedure catalog.
+- **Depends on:** Gross description and blocks submitted (built); Stain and procedure catalog.
 - **Patient information:** the queue shows case and block identifiers, priority and age of the
   case; no patient name (rule 1).
 - **Leaves out:** slide labels and scanning; stain runs and controls (Stain runs with control

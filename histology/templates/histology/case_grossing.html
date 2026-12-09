@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs section="Grossing" section_url=list_url current=case.number %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% status label=case.status_label tone="info" plain=True %}</li><li>{{ case.priority }}</li><li>{% if to_gross %}{{ to_gross }} of {{ rows|length }} part{{ rows|length|pluralize }} to gross{% else %}Every part grossed{% endif %}</li>
+  {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'cases:detail' case.pk %}">Case page</a>{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}{% panel title="Case" %}
+    <dl class="vr-facts">
+      {% fact label="Case type" value=case.case_type %}{% fact label="Patient" %}{{ case.patient_number }}{% if case.patient_is_demonstration %} (demonstration){% endif %}{% endfact %}
+      {% if viewer %}{% fact label="Patient name" %}{% url 'patients:reveal' case.patient_pk 'name' as name_url %}{% include "patients/_reveal_button.html" with url=name_url cell="grossing-patient-name" what="the patient name" masked="" csrf_token=csrf_token only %}{% endfact %}{% endif %}
+      {% fact label="Sex at collection" value=case.sex %}{% fact label="Age at collection" value=case.age empty="Unknown" %}
+      {% fact label="Client organization" value=case.client %}{% fact label="Received" %}<time datetime="{{ case.received_at|date:'c' }}">{{ case.received_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+    </dl>
+  {% endpanel %}{% endfill %}
+  {% fill aside %}{% panel title="Clinical information" %}
+    <dl class="vr-facts">{% fact label="Clinical history" value=case.clinical_history wide=True %}{% fact label="Clinical diagnosis" value=case.clinical_diagnosis wide=True %}</dl>
+  {% endpanel %}{% endfill %}
+  {% for row in rows %}{% with part=row.part grossing=row.grossing %}
+  {% panel title=part.label heading_id="part-"|add:part.designator|add:"-heading" %}
+    {% fill title %}Part <span class="vr-id">{{ part.label }}</span>{% endfill %}
+    {% fill count %}{% if grossing %}Grossed{% else %}Not grossed{% endif %}{% endfill %}
+    {% fill actions %}{% if can_gross %}{% if grossing %}<div class="d-flex flex-wrap gap-2">{% if grossing.submission != not_submitted %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:blocks' case.pk part.pk %}">Add blocks<span class="visually-hidden"> to part {{ part.designator }}</span></a>{% endif %}{% more_actions small=True id="part-"|add:part.designator|add:"-more" %}<li><a class="dropdown-item" href="{% url 'histology:correct' case.pk part.pk %}">Correct gross description</a></li><li><a class="dropdown-item" href="{% url 'histology:photographs' case.pk part.pk %}">Add gross photographs</a></li>{% endmore_actions %}</div>{% else %}<a class="btn btn-sm btn-primary" href="{% url 'histology:gross' case.pk part.pk %}">Gross part {{ part.designator }}</a>{% endif %}{% endif %}{% endfill %}
+    <dl class="vr-facts">
+      {% fact label="Site" value=part.site_text %}{% fact label="Laterality" value=part.laterality %}{% fact label="Procedure" value=part.procedure %}{% fact label="Fixative" value=part.fixative %}
+      {% fact label="Containers" value=part.containers %}{% fact label="Pieces" value=part.pieces %}
+      {% fact label="Container label" %}{% if part.has_container_label %}{% if viewer %}{% url 'cases:container-label' case.pk part.pk as reveal_url %}{% post_button action=reveal_url label="Reveal container label" variant="outline-secondary" %}{% else %}Recorded{% endif %}{% else %}Not recorded{% endif %}{% endfact %}
+    </dl>
+    {% if grossing %}
+    <h3 class="h6 mt-3">Gross description</h3>
+    <p class="vr-prose">{{ grossing.description|linebreaksbr }}</p>
+    <dl class="vr-facts">
+      {% fact label="Submitted" value=grossing.submission_label %}{% fact label="Tissue kept" %}{{ grossing.tissue_kept|yesno:"Yes,No" }}{% endfact %}
+      {% fact label="Inking" value=grossing.inking empty="None noted" %}{% fact label="Decalcification" value=grossing.decalcification empty="None noted" %}
+      {% fact label="Grossed by" value=grossing.grossed_by %}{% fact label="Grossed" %}<time datetime="{{ grossing.grossed_at|date:'c' }}">{{ grossing.grossed_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+      {% if grossing.photographs %}{% fact label="Gross photographs" wide=True %}<ul class="list-unstyled mb-0">{% for file in grossing.photographs %}<li>{% if viewer and not file.withdrawn or viewer and can_withdraw_files %}<a href="{% url 'attachments:download' file.pk %}">Download {{ file.label|lower }}</a>{% else %}{{ file.label }}{% endif %} · {{ file.content_type }} · {{ file.size|filesizeformat }}{% if file.withdrawn %} · Withdrawn{% endif %}</li>{% endfor %}</ul>{% endfact %}{% endif %}
+    </dl>
+    <h3 class="h6 mt-3">Blocks</h3>
+    {% if row.blocks %}
+    <div class="vr-table-wrap"><table class="table vr-table" aria-label="Blocks of part {{ part.designator }}">
+      <thead><tr><th scope="col">Block</th><th scope="col">What it holds</th><th scope="col">Created</th><th scope="col"><span class="visually-hidden">State</span></th></tr></thead>
+      <tbody>{% for block in row.blocks %}<tr>
+        <th scope="row" class="vr-id">{{ block.code }}</th>
+        <td>{{ block.content_note }}</td>
+        <td>{{ block.created_by }} · <time datetime="{{ block.created_at|date:'c' }}">{{ block.created_at|date:"Y-m-d H:i" }}</time></td>
+        <td>{% if block.withdrawn %}{% status label="Withdrawn" tone="neutral" plain=True %}<span class="d-block vr-muted">{{ block.withdrawn_reason }}</span>{% elif can_gross %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:withdraw' case.pk block.pk %}">Withdraw<span class="visually-hidden"> block {{ block.code }}</span></a>{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% elif grossing.submission == not_submitted %}<p>Not submitted: a gross examination only.</p>
+    {% else %}<p>No blocks.</p>{% endif %}
+    {% endif %}
+  {% endpanel %}
+  {% endwith %}{% endfor %}
+  {% history_panel events=history %}{% for event in history %}{% history_item title=event.title actor=event.actor at=event.occurred_at reason=event.reason %}{% endfor %}{% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}

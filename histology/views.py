@@ -1,0 +1,507 @@
+"""Staff pages of the grossing bench: the Grossing queue, a case's Grossing page, and the forms
+that gross a part, add blocks to it, correct its gross description, add gross photographs and
+withdraw a block. No portal page.
+
+Every staff role reads the queue and a case's grossing page, as it reads the case
+(cases.selectors.readable_cases). Pathologists, pathologists' assistants and supervisors change
+them (histology.permissions; histology.services checks again on the account as it holds it).
+
+Patient information. The grossing page names the patient by number, with the sex and age the case
+copied, and shows the clinical history and the parts, for every staff role; a holder of Can view
+patient information reveals the patient's name there, one reveal at a time (patients:reveal),
+and a container label (cases:container-label). Opening the grossing page, or a form that shows the
+case's clinical information, is noted (core.access, kind "record"). The queue shows no patient.
+
+Every address names the case and the part or block within it; a part or block of another case
+answers as not found, and the service refuses it again under its locks.
+"""
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.http import Http404
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import require_http_methods
+
+from attachments.services import may_withdraw
+from cases.forms import quiet, quiet_formset
+from cases.models import Case
+from cases.selectors import case_facts, part_rows, readable_cases
+from core import access
+from core.concurrency import one_reading, reading_account
+from core.lab_profile_views import menu_reading
+from core.lists import list_response
+from core.models import AccessKind, AuditEvent
+from patients.permissions import reading_may_see
+
+from .forms import (
+    AddBlocksForm,
+    CorrectionForm,
+    GrossingForm,
+    PhotographsForm,
+    QueueFilter,
+    WithdrawForm,
+    blocks_formset,
+    with_added_row,
+)
+from .models import Submission
+from .permissions import GROSS_ROLES, require_grosser
+from .selectors import (
+    case_blocks,
+    grossing_queue,
+    next_block_number,
+    part_grossings,
+)
+from .services import add_blocks, add_photographs, correct_grossing, gross_part, withdraw_block
+
+QUEUE_COLUMNS = {
+    "number": "number",
+    "received": "received_at",
+    "type": "case_type__name",
+    "client": "client__name",
+    "priority": "queue_rank",
+    "to_gross": "to_gross",
+}
+
+
+def _formset_errors(form, formset):
+    """The formset's own errors (an empty block row between filled ones) shown with the form's:
+    the page's error summary lists the form's."""
+    for error in formset.non_form_errors():
+        form.add_error(None, error)
+
+
+def _errors(form, exc):
+    if hasattr(exc, "message_dict"):
+        for name, errors in exc.message_dict.items():
+            form.add_error(name if name in form.fields else None, errors)
+    else:
+        form.add_error(None, exc)
+
+
+def _case_url(pk):
+    return reverse("histology:case", kwargs={"pk": pk})
+
+
+# --- The queue ----------------------------------------------------------------------------------
+
+
+def _refine(queryset, cleaned):
+    text = (cleaned.get("q") or "").strip()
+    if text:
+        queryset = queryset.filter(number__icontains=text)
+    return queryset
+
+
+@transaction.non_atomic_requests  # one_reading opens its own transaction
+@login_required
+def queue(request):
+    with one_reading():
+        reader = reading_account(request)
+        readable_cases(reader)  # a portal or role-less account is refused here
+        return list_response(
+            request,
+            queryset=grossing_queue(reader),
+            columns=QUEUE_COLUMNS,
+            default_sort="priority",
+            form_class=QueueFilter,
+            search_fields=(),  # in _refine: the case number
+            filter_fields={"case_type": "case_type", "priority": "priority"},
+            template="histology/queue.html",
+            title="Grossing",
+            placeholder="Case number",
+            inline=("case_type", "priority"),
+            extra=menu_reading(request, reader),
+            refine=_refine,
+        )
+
+
+# --- A case's grossing page ---------------------------------------------------------------------
+
+
+def _history(parts, grossings, blocks):
+    """The grossing history of the case: its grossing records' events, its blocks' and its gross
+    photographs', oldest first."""
+    from attachments.models import Attachment
+
+    letters = {part.pk: part.designator for part in parts}
+    designators = {str(row.pk): letters.get(row.part_pk, "") for row in grossings.values()}
+    codes = {str(block.pk): block.code for block in blocks}
+    files = {
+        str(pk)
+        for pk in Attachment.objects.filter(
+            owner_type="histology.grossing",
+            owner_id__in=list(designators),
+        ).values_list("pk", flat=True)
+    }
+    events = (
+        (
+            AuditEvent.objects.filter(
+                object_type="histology.grossing", object_id__in=list(designators)
+            )
+            | AuditEvent.objects.filter(object_type="histology.block", object_id__in=list(codes))
+            | AuditEvent.objects.filter(
+                object_type="attachments.attachment", object_id__in=list(files)
+            )
+        )
+        .select_related("actor")
+        .order_by("occurred_at", "pk")
+    )
+    titles = {
+        "grossing.recorded": "Part {part} grossed",
+        "grossing.corrected": "Gross description of part {part} corrected",
+        "block.created": "Block {block} created",
+        "block.withdrawn": "Block {block} withdrawn",
+        "attachment.added": "Gross photograph added",
+        "attachment.withdrawn": "Gross photograph withdrawn",
+    }
+    history = []
+    for event in events:
+        part = designators.get(event.object_id, "")
+        title = titles.get(event.action, event.action.replace(".", " ").capitalize()).format(
+            part=part, block=codes.get(event.object_id, "")
+        )
+        history.append(
+            {
+                "title": title,
+                "occurred_at": event.occurred_at,
+                "actor": event.actor,
+                "reason": event.reason,
+            }
+        )
+    return history
+
+
+@transaction.non_atomic_requests  # one_reading opens its own transaction
+@login_required
+def case_grossing(request, pk):
+    # One reading for the access check and the whole page: facts, parts, blocks and history agree.
+    with one_reading():
+        reader = reading_account(request)
+        facts = case_facts(reader, pk)
+        if facts is None:
+            raise Http404("No such case.")
+        roles = menu_reading(request, reader)
+        parts = part_rows(reader, pk)
+        grossings = part_grossings(reader, pk)
+        blocks = case_blocks(reader, pk)
+        rows = []
+        for part in parts:
+            rows.append(
+                {
+                    "part": part,
+                    "grossing": grossings.get(part.pk),
+                    "blocks": [block for block in blocks if block.part_pk == part.pk],
+                }
+            )
+        context = {
+            "page_title": f"Grossing · {facts.number}",
+            "list_url": reverse("histology:queue"),
+            "case": facts,
+            "rows": rows,
+            "to_gross": sum(1 for row in rows if row["grossing"] is None),
+            "viewer": reading_may_see(roles["user_roles"], roles["user_capabilities"]),
+            "can_gross": bool(roles["user_roles"].intersection(GROSS_ROLES)),
+            "can_withdraw_files": may_withdraw(reader),
+            "not_submitted": Submission.NONE,
+            "history": _history(parts, grossings, blocks),
+            **roles,
+        }
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    return render(request, "histology/case_grossing.html", context)
+
+
+# --- Forms --------------------------------------------------------------------------------------
+
+
+def _part_context(request, pk, part_pk):
+    """For a form page: the case's facts and the part's row, read in one reading, or 404 when the
+    part is not a part of that case. Returns (facts, part, grossing)."""
+    with one_reading():
+        reader = reading_account(request)
+        require_grosser(reader)
+        facts = case_facts(reader, pk)
+        if facts is None:
+            raise Http404("No such case.")
+        part = next((row for row in part_rows(reader, pk) if row.pk == part_pk), None)
+        if part is None:
+            raise Http404("No such part in this case.")
+        grossing = part_grossings(reader, pk).get(part_pk)
+        first = next_block_number(reader, pk, part_pk)
+    return facts, part, grossing, first
+
+
+def _crumbs(facts, current):
+    return [
+        ("Grossing", reverse("histology:queue")),
+        (facts.number, _case_url(facts.pk)),
+        (current, None),
+    ]
+
+
+def _render_form(request, template, facts, part, title, context):
+    if "formset" in context:
+        # Each row named by the number its block will take (A1, A2 ...).
+        for index, row in enumerate(context["formset"].forms):
+            row.code = f"{part.designator}{context['first'] + index}"
+    access.note(request, AccessKind.RECORD, target=Case(pk=facts.pk))
+    return render(
+        request,
+        template,
+        {
+            "page_title": title,
+            "case": facts,
+            "part": part,
+            "crumbs": _crumbs(facts, title),
+            "cancel_url": _case_url(facts.pk),
+            **context,
+        },
+    )
+
+
+@require_http_methods(["GET", "POST"])
+@login_required
+def gross(request, pk, part_pk):
+    facts, part, grossing, _first = _part_context(request, pk, part_pk)
+    if grossing is not None and request.method == "GET":
+        messages.info(request, f"Part {part.designator} is grossed already.")
+        return redirect(_case_url(pk))
+    if request.method == "POST":
+        if "add_block" in request.POST:
+            data = with_added_row(request.POST)
+            form = quiet(GrossingForm(data))
+            formset = quiet_formset(blocks_formset(data))
+        else:
+            form = GrossingForm(request.POST)
+            formset = blocks_formset(request.POST)
+            valid = form.is_valid() & formset.is_valid()  # both, so every error is shown
+            _formset_errors(form, formset)
+            if valid:
+                try:
+                    _grossing, made = gross_part(
+                        actor=request.user,
+                        case_id=pk,
+                        part_id=part_pk,
+                        blocks=formset.notes(),
+                        **form.details(),
+                    )
+                except ValidationError as exc:
+                    _errors(form, exc)
+                else:
+                    count = len(made)
+                    messages.success(
+                        request,
+                        f"Part {part.designator} grossed"
+                        + (f" with {count} block{'s' * (count != 1)}." if count else "."),
+                    )
+                    return redirect(_case_url(pk))
+    else:
+        form = GrossingForm()
+        formset = blocks_formset(rows=1)
+    return _render_form(
+        request,
+        "histology/gross_form.html",
+        facts,
+        part,
+        f"Gross part {part.designator}",
+        {"form": form, "formset": formset, "first": 1, "submit_label": "Save grossing"},
+    )
+
+
+@require_http_methods(["GET", "POST"])
+@login_required
+def blocks(request, pk, part_pk):
+    facts, part, grossing, first = _part_context(request, pk, part_pk)
+    if grossing is None:
+        raise Http404("This part is not grossed yet.")
+    if grossing.submission == Submission.NONE and request.method == "GET":
+        messages.info(
+            request,
+            f"Part {part.designator} was recorded as not submitted. Correct its gross description "
+            "before adding blocks.",
+        )
+        return redirect(_case_url(pk))
+    if request.method == "GET":
+        form = AddBlocksForm(initial={"first_number": first})
+        formset = blocks_formset(rows=1)
+    else:
+        adding_row = "add_block" in request.POST
+        data = with_added_row(request.POST) if adding_row else request.POST
+        refused = None
+        if not adding_row:
+            form = AddBlocksForm(data)
+            formset = blocks_formset(data)
+            if form.is_valid() and formset.is_valid():
+                try:
+                    made = add_blocks(
+                        actor=request.user,
+                        case_id=pk,
+                        part_id=part_pk,
+                        first_number=form.cleaned_data["first_number"],
+                        blocks=formset.notes(),
+                    )
+                except ValidationError as exc:
+                    refused = exc
+                else:
+                    codes = ", ".join(f"{part.designator}{block.number}" for block in made)
+                    messages.success(request, f"Blocks added to part {part.designator}: {codes}.")
+                    return redirect(_case_url(pk))
+        # Drawn again with the numbers the blocks would take now (`first`, read above). When they
+        # moved on since the form was drawn, the page says so: the person checks the cassettes.
+        moved = data.get("first_number") != str(first)
+        if moved:
+            data = data.copy()
+            data["first_number"] = str(first)
+        form = AddBlocksForm(data)
+        formset = blocks_formset(data)
+        if adding_row:
+            quiet(form)
+            quiet_formset(formset)
+        else:
+            form.is_valid()
+            formset.is_valid()
+            _formset_errors(form, formset)
+        if refused is not None:
+            _errors(form, refused)
+        elif moved:
+            form.add_error(
+                None,
+                f"Blocks were added to part {part.designator} meanwhile: the numbers below have "
+                "moved on. Check the numbers on your cassettes.",
+            )
+    return _render_form(
+        request,
+        "histology/blocks_form.html",
+        facts,
+        part,
+        f"Add blocks to part {part.designator}",
+        {"form": form, "formset": formset, "first": first, "submit_label": "Add blocks"},
+    )
+
+
+@require_http_methods(["GET", "POST"])
+@login_required
+def correct(request, pk, part_pk):
+    facts, part, grossing, _first = _part_context(request, pk, part_pk)
+    if grossing is None:
+        raise Http404("This part is not grossed yet.")
+    if request.method == "POST":
+        form = CorrectionForm(request.POST)
+        if form.is_valid():
+            try:
+                correct_grossing(
+                    actor=request.user,
+                    case_id=pk,
+                    part_id=part_pk,
+                    expected_revision=form.cleaned_data["expected_revision"],
+                    reason=form.cleaned_data["reason"],
+                    **form.details(),
+                )
+            except ValidationError as exc:
+                _errors(form, exc)
+            else:
+                messages.success(request, f"Gross description of part {part.designator} corrected.")
+                return redirect(_case_url(pk))
+    else:
+        form = CorrectionForm(
+            initial={
+                "description": grossing.description,
+                "submission": grossing.submission,
+                "tissue_kept": "yes" if grossing.tissue_kept else "no",
+                "inking": grossing.inking,
+                "decalcification": grossing.decalcification,
+                "expected_revision": grossing.revision,
+            }
+        )
+    return _render_form(
+        request,
+        "histology/correct_form.html",
+        facts,
+        part,
+        f"Correct the gross description of part {part.designator}",
+        {"form": form, "grossing": grossing, "submit_label": "Save correction"},
+    )
+
+
+@sensitive_post_parameters()
+@require_http_methods(["GET", "POST"])
+@login_required
+def photographs(request, pk, part_pk):
+    facts, part, grossing, _first = _part_context(request, pk, part_pk)
+    if grossing is None:
+        raise Http404("This part is not grossed yet.")
+    form = PhotographsForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            added = add_photographs(
+                actor=request.user, case_id=pk, part_id=part_pk, files=form.cleaned_data["files"]
+            )
+        except ValidationError as exc:
+            _errors(form, exc)
+        else:
+            count = len(added)
+            messages.success(
+                request,
+                f"{count} photograph{'s' * (count != 1)} added to part {part.designator}.",
+            )
+            return redirect(_case_url(pk))
+    return _render_form(
+        request,
+        "histology/photographs_form.html",
+        facts,
+        part,
+        f"Add gross photographs to part {part.designator}",
+        {"form": form, "submit_label": "Add photographs"},
+    )
+
+
+@require_http_methods(["GET", "POST"])
+@login_required
+def withdraw(request, pk, block_pk):
+    with one_reading():
+        reader = reading_account(request)
+        require_grosser(reader)
+        facts = case_facts(reader, pk)
+        if facts is None:
+            raise Http404("No such case.")
+        block = next((row for row in case_blocks(reader, pk) if row.pk == block_pk), None)
+        if block is None:
+            raise Http404("No such block in this case.")
+    if block.withdrawn and request.method == "GET":
+        messages.info(request, f"Block {block.code} is withdrawn already.")
+        return redirect(_case_url(pk))
+    if request.method == "POST":
+        form = WithdrawForm(request.POST)
+        if form.is_valid():
+            try:
+                withdraw_block(
+                    actor=request.user,
+                    case_id=pk,
+                    block_id=block_pk,
+                    expected_revision=form.cleaned_data["expected_revision"],
+                    reason=form.cleaned_data["reason"],
+                )
+            except ValidationError as exc:
+                _errors(form, exc)
+            else:
+                messages.success(request, f"Block {block.code} withdrawn.")
+                return redirect(_case_url(pk))
+    else:
+        form = WithdrawForm(initial={"expected_revision": block.revision})
+    title = f"Withdraw block {block.code}"
+    return render(
+        request,
+        "histology/withdraw_form.html",
+        {
+            "page_title": title,
+            "case": facts,
+            "target": block,
+            "form": form,
+            "crumbs": _crumbs(facts, title),
+            "cancel_url": _case_url(pk),
+            "submit_label": "Withdraw block",
+        },
+    )

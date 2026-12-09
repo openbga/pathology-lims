@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% panel title="Block "|add:target.label class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="What it holds" value=target.content_note %}{% fact label="Created by" value=target.created_by %}{% fact label="Created" %}<time datetime="{{ target.created_at|date:'c' }}">{{ target.created_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+  </dl>
+{% endpanel %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=True note="A withdrawn block keeps its number, which is never given to another block." %}
+  <fieldset class="vr-form-section">{{ form.expected_revision }}{% field field=form.reason %}</fieldset>
+{% endform_page %}
+{% endblock %}

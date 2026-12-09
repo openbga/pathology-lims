@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% include "histology/_part_summary.html" with case=case part=part only %}
+<div data-vr-forget-content data-vr-forget-text="Reopen the form to choose the photographs.">
+{% form_page form=form multipart=True cancel_url=cancel_url submit_label=submit_label %}{% endform_page %}
+</div>
+{% endblock %}

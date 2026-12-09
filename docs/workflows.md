@@ -19,16 +19,16 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Role | Group name | What it does today |
 | --- | --- | --- |
 | Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and does the work of every other role |
-| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, and accessions cases |
+| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, and grosses parts with their blocks |
 | Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, and accessions cases with their parts |
-| Pathologist | `pathologist` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Pathologist | `pathologist` | Grosses parts with their blocks; reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Histotechnologist | `histotechnologist` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Billing | `billing` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 
-The clinical roles have no work of their own yet: grossing, microtomy, staining, screening
-and sign-out are planned.
+Pathologists, pathologists' assistants and supervisors gross. The other clinical work (microtomy,
+staining, screening and sign-out) is planned.
 
 Capabilities are explicit permissions for steps that need a named person rather than a role. They
 can be given to a person (with a last day) or to a role group in the admin console, and no role
@@ -256,6 +256,30 @@ reveal says the clinical age is unavailable, check the requisition and the patie
 may carry identifying details. Opening either requires **Can view patient information** and leaves
 an access record. Select **Add files** on the case to attach a requisition scanned after receipt.
 
+## Gross description and blocks submitted
+
+**Grossing** lists the cases with parts not yet grossed, the highest priority first and then the
+oldest receipt. Open a case to see its grossing page: the case number, the patient number, sex and
+age, the clinical history and each part. A holder of **Can view patient information** can reveal
+the patient's name there.
+
+A pathologist, a pathologists' assistant or a supervisor selects **Gross part A** and writes the
+gross description, whether the part was submitted entirely, in representative sections or not at
+all (a gross examination only), whether tissue is kept, and any inking and decalcification notes.
+Each block row says what the block holds; the blocks are numbered in order within the part (`A1`,
+`A2`). Who grossed the part and who created each block, and when, are recorded.
+
+**Add blocks** adds blocks to a grossed part later; they continue the part's numbering. If someone
+else adds blocks to the same part before you save, nothing is saved and the form shows the new
+numbers, so the cassettes can be checked first. **Withdraw** removes a block made by mistake, with
+a reason, while no slide has been cut from it; it keeps its number, which is never given again.
+**Correct gross description** changes the description with a reason; who grossed the part and when
+stay as recorded. Gross photographs are added to a grossed part as files, and only holders of
+**Can view patient information** open them.
+
+Write no patient name or identifier in the description, a block's note or a reason: they are kept
+as written in the history.
+
 ## What a portal account sees
 
 A portal account signs in at the same page and lands on the portal home. It shows the
@@ -321,7 +345,7 @@ synthetic data only.
 
 ## Planned work
 
-Planned journeys include setting up the laboratory's stains, grossing and embedding,
+Planned journeys include setting up the laboratory's stains, embedding,
 cutting and staining slides, screening, the pathologist's sign-out, and versioned reports with
 addenda and amendments that the client reads in the portal. The [product scope](product.md)
 describes them and the [roadmap](roadmap.md) lists them in order; this guide will describe each

@@ -17,6 +17,7 @@
 !config/**/*.py
 !core/**/*.py
 !core/demo_assets/*.png
+!histology/**/*.py
 !jobs/**/*.py
 !patients/**/*.py
 !changelog.d/*.md
