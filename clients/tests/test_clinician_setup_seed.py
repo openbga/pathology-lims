@@ -43,11 +43,19 @@ def first_run(**extra):
     return setup_lab(**{**args, **extra})
 
 
+def clinician_schemes():
+    """The clinician schemes: setup and the seed also add patient schemes (patients.setup), which
+    these tests do not count."""
+    return IdentifierScheme.objects.filter(kind=IdentifierScheme.Kind.CLINICIAN)
+
+
 def scheme_events():
+    """The audit events of clinician schemes."""
     return list(
-        AuditEvent.objects.filter(object_type="clients.identifierscheme").order_by(
-            "occurred_at", "pk"
-        )
+        AuditEvent.objects.filter(
+            object_type="clients.identifierscheme",
+            object_id__in=[str(pk) for pk in clinician_schemes().values_list("pk", flat=True)],
+        ).order_by("occurred_at", "pk")
     )
 
 
@@ -56,7 +64,7 @@ def scheme_events():
 
 def test_setup_adds_the_three_starter_schemes_audited_and_attributed():
     result = first_run()
-    schemes = IdentifierScheme.objects.all()
+    schemes = clinician_schemes()
     assert {scheme.code for scheme in schemes} == STARTER_CODES
     assert all(scheme.is_active and scheme.kind == "clinician" for scheme in schemes)
     assert all(scheme.description for scheme in schemes)
@@ -83,13 +91,11 @@ def test_a_scheme_the_laboratory_retired_or_renamed_is_not_added_again():
     first_run()
     IdentifierScheme.objects.filter(code="NPN").update(is_active=False)
     IdentifierScheme.objects.filter(code="REG").update(name="Licence number", description="Ours")
-    before = {s.code: (s.name, s.description, s.is_active) for s in IdentifierScheme.objects.all()}
+    before = {s.code: (s.name, s.description, s.is_active) for s in clinician_schemes()}
     result = first_run()
     assert not result.changed and not pending()
-    assert IdentifierScheme.objects.count() == 3
-    assert {
-        s.code: (s.name, s.description, s.is_active) for s in IdentifierScheme.objects.all()
-    } == (before)
+    assert clinician_schemes().count() == 3
+    assert {s.code: (s.name, s.description, s.is_active) for s in clinician_schemes()} == (before)
     assert len(scheme_events()) == 3
 
 
@@ -97,7 +103,7 @@ def test_setup_adds_only_the_starters_the_laboratory_does_not_have():
     IdentifierScheme.objects.create(code="NPN", name="Our provider number")  # by code
     IdentifierScheme.objects.create(code="MINE", name="PROFESSIONAL registration NUMBER")  # by name
     result = first_run()
-    assert set(IdentifierScheme.objects.values_list("code", flat=True)) == {"NPN", "MINE", "CLIENT"}
+    assert set(clinician_schemes().values_list("code", flat=True)) == {"NPN", "MINE", "CLIENT"}
     assert any("Added 1 starter identifier scheme" in message for message in result.messages)
     assert IdentifierScheme.objects.get(code="NPN").name == "Our provider number"
     assert IdentifierScheme.objects.get(code="MINE").name == "PROFESSIONAL registration NUMBER"
@@ -164,7 +170,7 @@ def test_an_existing_laboratory_gets_the_starters_only_when_an_administrator_is_
     assert any("starter identifier schemes were not loaded" in w for w in result.warnings)
     assert not IdentifierScheme.objects.exists()
     result = setup_lab(username="owner")
-    assert IdentifierScheme.objects.count() == 3 and result.changed
+    assert clinician_schemes().count() == 3 and result.changed
     assert {event.actor.username for event in scheme_events()} == {"owner"}
 
 
@@ -206,7 +212,7 @@ def demo(monkeypatch):
 
 def test_the_demo_seed_records_marked_clinicians_through_the_audited_services(demo):
     demo()
-    assert {scheme.code for scheme in IdentifierScheme.objects.all()} == STARTER_CODES
+    assert {scheme.code for scheme in clinician_schemes()} == STARTER_CODES
     assert {event.actor.username for event in scheme_events()} == {"demo_supervisor"}
 
     clinicians = list(Clinician.objects.all())
@@ -307,7 +313,7 @@ def test_the_seed_leaves_out_clinicians_whose_scheme_the_laboratory_retired(demo
     """Each record stands or falls alone, and the seed never changes the laboratory's own scheme."""
     IdentifierScheme.objects.create(code="NPN", name="Our provider number", is_active=False)
     message = demo()
-    schemes = {scheme.code: scheme for scheme in IdentifierScheme.objects.all()}
+    schemes = {scheme.code: scheme for scheme in clinician_schemes()}
     assert set(schemes) == STARTER_CODES  # NPN was not added again
     assert (schemes["NPN"].name, schemes["NPN"].is_active) == ("Our provider number", False)
     assert schemes["NPN"].revision == 1
@@ -325,4 +331,4 @@ def test_the_seed_adds_no_clinician_when_the_laboratory_already_has_organization
     Client.objects.create(name="Example Existing Practice")
     demo()
     assert not Clinician.objects.exists()
-    assert {scheme.code for scheme in IdentifierScheme.objects.all()} == STARTER_CODES
+    assert {scheme.code for scheme in clinician_schemes()} == STARTER_CODES

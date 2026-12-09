@@ -10,10 +10,11 @@ that a laboratory elsewhere can run it. The aim is to take a case from the clien
 it through its specimen parts, blocks, slides and stains to the pathologist's sign-out and a
 versioned report that the client reads in a portal. Each deployment serves one laboratory.
 
-The project has its frame and the first records of a pathology laboratory: client organizations
-and the clinicians who order work for them. Patients, cases, specimen parts, blocks, slides,
-stains, sign-out and reports are planned and not in the repository yet. The frame
-already holds the safeguards for patient information that those records will need. See the
+The project has its frame and the first records of a pathology laboratory: client organizations,
+the clinicians who order work for them, and patients with their identifiers, whose identifying
+details only staff with an explicit permission reveal, one at a time and each recorded. Cases,
+specimen parts, blocks, slides, stains, sign-out and reports are planned and not in the repository
+yet. See the
 [product scope](docs/product.md), the [roadmap](docs/roadmap.md) and the
 [safeguards](docs/safeguards.md).
 
@@ -25,10 +26,11 @@ already holds the safeguards for patient information that those records will nee
 | --- | --- |
 | Client organizations | Keep the physician and specialty practices, clinics, surgery centers, hospitals, referring laboratories and other organizations the laboratory serves, with a specialty, parent organizations such as a health system or practice group, sites, contacts and an account owner. Addresses are international free text. Search and filter the list, and read a timeline of every change to an organization. |
 | Ordering clinicians | Keep the clinicians who order work, with credentials, phone, fax, email and how to reach them first about an urgent finding; the organizations and sites each works at; and identifiers stored exactly as written under the laboratory's own schemes (a starter list is added at setup). Find a clinician by name or by an identifier's exact value. A number another clinician already holds under the same scheme is saved only once the person confirms it is a different clinician. |
+| Patients | Record patients with a number of their own (`PT-000123`), names, date of birth or an age, sex from the laboratory's list, address and phone, and identifiers stored exactly as written under the laboratory's own schemes with who issued them. Every staff role sees a patient's number, sex and age range; staff granted **Can view patient information** reveal each identifying detail on its own, each reveal recorded, and search by name. Anyone finds a patient by number or by an identifier's whole value. A number another patient already holds under the same scheme is saved only once the person confirms it is a different patient. |
 | Client portal | Give a client's people portal accounts that see the whole organization or only listed sites, until an optional last day. The portal home shows the organization, the sites and contacts the account may see, and the laboratory. |
 | Laboratory setup | Keep the laboratory profile: address, logo, certificates as recorded, laboratory director, and security and privacy contacts. Publish announcements for staff, clients and the sign-in page. State the laboratory's record retention. |
 | Accounts and security | Staff roles (Administrator, Laboratory supervisor, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist, Accessioning and client services, Billing) and explicit capabilities with end dates. Authenticator apps and recovery codes, a laboratory rule for who must have a second factor, session limits, sign-in history, a list of where an account is signed in, deactivation records, and a password rule that refuses common passwords and any password a superuser marked as compromised. |
-| Patient information safeguards | The capability **Can view patient information**, a second-factor rule for the staff who hold it, an optional confirmation before the first reveal in a session, access records for sensitive reads, answers to signed-in sessions that browsers never store, and patient fields kept out of kept typing, email, logs and audit payloads. The frame holds no patient record yet; [safeguards](docs/safeguards.md) lists what exists and what arrives with the first one. |
+| Patient information safeguards | The capability **Can view patient information**, a second-factor rule for the staff who hold it, an optional confirmation before the first reveal in a session, access records for sensitive reads, answers to signed-in sessions that browsers never store, and patient fields kept out of kept typing, email, logs and audit payloads. [Safeguards](docs/safeguards.md) lists what exists and what arrives later. |
 | Records and history | Attributed change history that the database refuses to alter, and files stored in the database with content inspection. |
 | Operation | Scheduled jobs and an email outbox with retries, per-page help in the application, What's new, phone layouts in light and dark themes, and a resettable public demonstration with synthetic data. |
 
@@ -36,8 +38,8 @@ already holds the safeguards for patient information that those records will nee
 
 The public demo has example records for "Example Pathology Laboratory". Its sign-in page lists
 shared accounts and a password. Choose `demo_client_services` to work with the client
-organizations or `demo_client` to see a dermatology practice's portal. The demo holds no patient
-records. Use synthetic data only. The demo resets daily.
+organizations and invented patients (every staff account except `demo_billing` may reveal their
+details) or `demo_client` to see a dermatology practice's portal. Use synthetic data only. The demo resets daily.
 [Open the demo](https://openbga-pathology-lims.onrender.com/)
 
 ## Try it with Docker
@@ -71,8 +73,8 @@ following accounts. Running it again preserves their passwords and records.
 The example client organizations also include a digestive health practice with an endoscopy suite,
 a women's health clinic, a health system with a community hospital (sites Main campus and
 Outpatient surgery center), a reference laboratory and an inactive former client, and invented
-clinicians at those organizations, whose family names begin "Example-". The seed holds no
-patients. Stop the trial with `docker compose --profile app down`. Its database stays in a named volume.
+clinicians at those organizations, whose family names begin "Example-", and invented patients,
+whose family names begin "Demo-". Stop the trial with `docker compose --profile app down`. Its database stays in a named volume.
 
 ## Local development
 
@@ -121,7 +123,7 @@ prefixes, procedures, fixatives, priorities and patient sex values). Under **Set
 view patient information** is granted to a person or a role group in the admin console, and no
 role has it. Add client organizations, sites and contacts, then grant portal access to the
 appropriate organization or sites. Review the starter **Identifier schemes** and record the
-clinicians who order work. The help icon on each page explains its fields and permissions.
+clinicians who order work, then the patients. The help icon on each page explains its fields and permissions.
 
 ## Deploy to Render
 

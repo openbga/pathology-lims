@@ -1,5 +1,6 @@
 """Server-rendered list pages: one filtered, sorted, paginated grid per call (core.grids)."""
 
+from django.core.paginator import Page, Paginator
 from django.db.models import Q
 from django.http import HttpResponseBadRequest, QueryDict
 from django.shortcuts import render
@@ -26,15 +27,45 @@ def toolbar_context(form, chips, *, inline=(), more=(), placeholder=""):
     }
 
 
+class PresentedPaginator(Paginator):
+    """The paginator of a presented page: its counts, and no rows. The source queryset stays with
+    the view that read it."""
+
+    def __init__(self, *, count, per_page, orphans=0, allow_empty_first_page=True):
+        super().__init__(
+            [], per_page, orphans=orphans, allow_empty_first_page=allow_empty_first_page
+        )
+        self.__dict__["count"] = count  # Paginator.count is a cached property
+
+
+def presented_page_of(rows, *, number, count, per_page):
+    """Page `number` of a list of `count` records, `per_page` a page, showing `rows` (what the
+    template gets): for a list whose records stay with their owner (list_response's page_of)."""
+    return Page(list(rows), number, PresentedPaginator(count=count, per_page=per_page))
+
+
+def presented_page(page, present):
+    """`page` with its rows turned into what the template gets (`present(rows)`), and a paginator
+    that holds only the counts, so nothing of the source queryset reaches the template."""
+    source = page.paginator
+    paginator = PresentedPaginator(
+        count=source.count,
+        per_page=source.per_page,
+        orphans=source.orphans,
+        allow_empty_first_page=source.allow_empty_first_page,
+    )
+    return Page(present(page.object_list), page.number, paginator)
+
+
 def list_response(
     request,
     *,
-    queryset,
+    queryset=None,
     columns,
     default_sort,
     form_class,
-    search_fields,
-    filter_fields,
+    search_fields=(),
+    filter_fields=None,
     date_fields=(),
     template,
     title,
@@ -43,11 +74,23 @@ def list_response(
     placeholder="",
     extra=None,
     refine=None,
+    present=None,
+    page_of=None,
 ):
     """Render `template` with one page of `queryset`, filtered by `form_class` from the query
     string. `filter_fields` maps a filter field to the ORM path it must equal; `date_fields` holds
     (prefix, path) pairs for `<prefix>_from` / `<prefix>_to`; `refine(queryset, cleaned_data)`
-    applies any filter that is not a plain match. An invalid filter shows no rows, never all."""
+    applies any filter that is not a plain match. An invalid filter shows no rows, never all.
+    `present(rows)` turns the page's rows into what the template gets (a projection without the
+    fields its readers may not see, say), keeping their order.
+
+    `page_of(cleaned, grid)`, given instead of `queryset`, keeps the records with their owner: it
+    filters, sorts and pages them itself, with the valid filters (`cleaned`, None when they are
+    invalid: no rows) and the grid's sort and page (core.grids.GridRequest), and returns the page
+    to show (presented_page_of: its rows already what the template gets, its paginator counts
+    only). This helper then never holds the records or a query of them."""
+    if (queryset is None) == (page_of is None):
+        raise TypeError("Give a queryset or page_of, not both.")
     try:
         grid = GridRequest.parse(request.GET, columns, default_sort)
     except ValueError as exc:
@@ -55,14 +98,20 @@ def list_response(
     data = request.GET.copy()
     data["q"] = grid.query
     form = form_class(data)
-    if form.is_valid():
+    if page_of is not None:
+        valid = form.is_valid()
+        if valid:
+            shown(request, grid)  # as below: this page size and sort may be saved
+        page_obj = page_of(form.cleaned_data if valid else None, grid)
+        queryset = None
+    elif form.is_valid():
         cleaned = form.cleaned_data
         if cleaned["q"]:
             condition = Q()
             for field in search_fields:
                 condition |= Q(**{f"{field}__icontains": cleaned["q"]})
             queryset = queryset.filter(condition)
-        for param, field in filter_fields.items():
+        for param, field in (filter_fields or {}).items():
             if cleaned.get(param):
                 queryset = queryset.filter(**{field: cleaned[param]})
         if cleaned.get("active") in {"yes", "no"}:
@@ -77,12 +126,16 @@ def list_response(
     else:
         queryset = queryset.none()
     chips = active_filters(request, form)
+    if queryset is not None:
+        page_obj = grid.page(queryset, columns)
+        if present is not None:
+            page_obj = presented_page(page_obj, present)
     return render(
         request,
         template,
         {
             "page_title": title,
-            "page_obj": grid.page(queryset, columns),
+            "page_obj": page_obj,
             "filter_form": form,
             "q": grid.query,
             "sort": grid.sort,

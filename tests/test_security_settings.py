@@ -458,13 +458,26 @@ def test_the_admin_role_does_not_hold_the_patient_capability(make_staff):
     assert fact("patient-capability").value == "0 active staff accounts"
 
 
-def test_patient_fields_are_none_until_a_field_is_marked(db):
-    assert fact("patient-fields").value == "None in this release"
+def test_patient_fields_count_the_marked_fields(db):
+    # The patients app marks the patient's names, date of birth, address and phone, an
+    # identifier's value and matching key, and the same details of a correction (patients.apps):
+    # each counted once for each kind of record that holds it.
+    from django.apps import apps
+
+    from patients.models import PATIENT_FIELDS
+
+    pairs = {
+        (model._meta.label_lower, field)
+        for model in apps.get_models()
+        for field in patient_information.fields_of(model)
+    }
+    marked = 2 * len(PATIENT_FIELDS) + 2
+    assert len(pairs) == len(patient_information.marked_pairs()) == marked
+    assert fact("patient-fields").value == f"{marked} fields"
+    # A field of the same name on another record kind is another field.
     with patient_information.marked("example.person", "family_name"):
-        assert fact("patient-fields").value == "1 field"
-        with patient_information.marked("example.person", "birth_date"):
-            assert fact("patient-fields").value == "2 fields"
-    assert fact("patient-fields").value == "None in this release"
+        assert fact("patient-fields").value == f"{marked + 1} fields"
+    assert fact("patient-fields").value == f"{marked} fields"
 
 
 def test_the_reveal_confirmation_fact_follows_the_rule(db):

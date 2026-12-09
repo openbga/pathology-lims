@@ -6,12 +6,12 @@
   ],
   "title": "Identifier scheme form",
   "purpose": "Add an identifier scheme, or rename, describe or retire one.",
-  "summary": "Add a kind of identifier for clinicians, or change one's name and description. A retired scheme is no longer offered for new identifiers.",
+  "summary": "Add a kind of identifier for clinicians or for patients, or change one's name and description. A retired scheme is no longer offered for new identifiers.",
   "tasks": [
     {
       "title": "Add a scheme",
       "steps": [
-        "Enter the [[Scheme name]] and a [[Code]], then select [[Add scheme]]."
+        "Enter the [[Scheme name]] and a [[Code]], choose whether it is [[Used for]] clinicians or patients, then select [[Add scheme]]."
       ]
     },
     {
@@ -29,9 +29,10 @@
   ],
   "good_to_know": [
     "Only Laboratory supervisors can add or change schemes.",
-    "The code never changes once saved, so choose it carefully. The edit form shows it but does not offer it for change.",
+    "The code, and whom the scheme is for, never change once saved, so choose them carefully. The edit form shows them but does not offer them for change.",
+    "A patient scheme's identifiers are patient information: only staff with Can view patient information see them, masked until revealed.",
     "Retiring keeps the scheme on identifiers already recorded. It is no longer offered for new ones.",
-    "The scheme name and code must each be unused by another scheme."
+    "The scheme name and code must each be unused by another scheme for the same people."
   ],
   "sections": [
     {
@@ -39,11 +40,15 @@
       "items": [
         {
           "label": "Scheme name",
-          "description": "Required, up to 120 characters, as staff call it. Another scheme cannot have the same name, ignoring capitals."
+          "description": "Required, up to 120 characters, as staff call it. Another scheme for the same people cannot have the same name, ignoring capitals."
         },
         {
           "label": "Code",
-          "description": "New scheme only. Required, up to 20 characters. Capital letters, digits, hyphens and underscores, starting with a letter or digit; spaces are removed and letters made capitals. Another scheme cannot have the same code."
+          "description": "New scheme only. Required, up to 20 characters. Capital letters, digits, hyphens and underscores, starting with a letter or digit; spaces are removed and letters made capitals. Another scheme for the same people cannot have the same code."
+        },
+        {
+          "label": "Used for",
+          "description": "New scheme only. Clinicians (the default) or Patients: which people's identifiers it names. It never changes once saved."
         },
         {
           "label": "Description",

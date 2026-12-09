@@ -1,0 +1,20 @@
+{% extends "core/record_form.html" %}
+{% load ui %}
+{% comment %}
+New patient, or Correct details: core/record_form.html, with the patients who hold an identifier
+being saved under the same scheme (holders, by number; patients.services.DuplicateIdentifier).
+Context: as core/record_form.html (form is patients.forms.PatientForm or PatientEditForm), holders;
+Correct details adds patient (PatientFacts) and inactive_notice. Its fields hold patient
+information: they render with autocomplete off, and nothing typed is kept at a sign-out (no keep).
+Correct details shows the stored values: opening it is a reveal, recorded, and leaving the page
+clears the form (data-vr-forget-content, static/js/app.js; forget_text).
+{% endcomment %}
+{% block content %}
+{% if patient and not patient.is_active %}
+{% notice tone="neutral" label="Inactive" %}{{ inactive_notice }}{% endnotice %}
+{% endif %}
+{% include "patients/_duplicate_notice.html" %}
+{% if patient %}<p class="vr-muted">Patient {% include "patients/_number.html" %}.</p>
+<p class="vr-muted">This form shows the patient's identifying details, so opening it is recorded with your name, as a reveal is. They are cleared when you leave the page.</p>
+<div data-vr-forget-content data-vr-forget-text="{{ forget_text }}">{{ block.super }}</div>{% else %}{{ block.super }}{% endif %}
+{% endblock %}

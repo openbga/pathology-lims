@@ -1,0 +1,926 @@
+"""Staff pages for patients: the Patients list, Find a patient, a patient's page with its
+identifiers and history, the reveals of its identifying details, and the forms that record and
+change it. No portal page shows a patient (the client portal shows reports, a later item).
+
+Every staff role reads a patient's number, sex, age, status and history; the age is the age range
+for every reader (patients.ages); the clinical age is shown only with the date of birth's reveal.
+Staff who may see patient information (core.patient_information.may_view: a laboratory role and
+"Can view patient information") also see which identifying details are recorded and reveal them
+one at a time. A reveal is a POST: it holds the acting account, checks the permission, asks the
+laboratory's confirmation before the first reveal in a session where it is on
+(core.reveal_confirmation.may_reveal, decided in the reveal's transaction before anything is read),
+reads the one detail and notes the read (core.access, kind "revealed"), and its answer is never
+stored by the browser. A page that shows several details at once (Correct details, a search by
+name) is a reveal of each patient it shows on the same terms.
+
+What a template gets. PatientFacts, NamedPatient (to a viewer), RecordedDetails and IdentifierRow
+(to a viewer), the history's entries and plain text, never a patient, an identifier or a queryset of
+either, except the form that corrects a patient's details, for a reader who may see them. The
+Patients list is read here and given to core.lists as a page of PatientFacts with a count
+(`page_of`), so the list helper never holds a query of patients. The boundary gate
+(patients/tests/test_patient_pages_give_each_reader_only_its_facts.py) requests every mounted page
+with each method as staff without the permission and fails on anything else, in any context layer
+or helper input. Every view wears core.patient_information.handles_patient_information, and the
+project's error reports keep to metadata for every request under these pages, also one refused
+before its view (core.patient_information.Reporter). Nothing marked goes into an
+address, a page title, a message or an error: pages name a patient by its number, marked
+"Demonstration" wherever it is shown for an invented patient of the demonstration seed.
+"""
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.db.models import BigIntegerField
+from django.db.models.functions import Cast, Substr
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.formats import date_format
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods, require_POST
+
+from accounts.acting import hold_actor
+from accounts.roles import require_staff
+from core import access, reveal_confirmation, reveal_confirmation_views
+from core.concurrency import one_reading, reading_account
+from core.lab_profile_views import menu_reading
+from core.lists import list_response, presented_page_of, return_list_params
+from core.models import AccessKind
+from core.patient_information import handles_patient_information, may_view
+
+from .ages import age_on, lab_today
+from .forms import (
+    FindForm,
+    IdentifierCorrectionForm,
+    IdentifierForm,
+    NameSearchForm,
+    PatientEditForm,
+    PatientFilter,
+    PatientForm,
+    StatusForm,
+)
+from .history import CORRECTION_DETAILS, _earlier_detail, patient_history
+from .models import NUMBER_PREFIX, Patient, PatientCorrection, PatientIdentifier
+from .permissions import (
+    KEEPER_ROLES,
+    NEEDS_PERMISSION,
+    can_keep_patients,
+    reading_may_see,
+    require_patient_corrector,
+    require_patient_keeper,
+)
+from .selectors import (
+    _find_by_name,
+    _identifier_rows,
+    facts_rows,
+    find_patients,
+    offered_schemes,
+    recorded_details,
+)
+from .services import (
+    ALREADY_HELD,
+    CORRECT_ACTIVE,
+    IDENTIFIER_CHANGED,
+    LAST_IDENTIFIER,
+    PATIENT_CHANGED,
+    PATIENT_INACTIVE,
+    SCHEME_RETIRED,
+    DuplicateIdentifier,
+    add_identifier,
+    correct_identifier,
+    create_patient,
+    read_confirmation,
+    set_identifier_status,
+    set_patient_status,
+    update_patient,
+)
+
+# The number sorts by its sequence, not as text: PT-999999 comes before PT-1000000.
+COLUMNS = {"number": "number_order", "recorded": "created_at", "is_active": "is_active"}
+INACTIVE_PATIENT = (
+    "This patient is inactive. The record and its history stay readable; it is not offered for "
+    "new records."
+)
+INACTIVE_IDENTIFIER = "This identifier is inactive. It stays in the patient's history."
+NO_SCHEME = (
+    "The laboratory has no active patient identifier scheme. A supervisor adds or reactivates one "
+    "under Identifier schemes before an identifier is added."
+)
+FORGET_TEXT = "Hidden after leaving the page. Reveal it again from the patient's page."
+FORGET_RESULTS = "Hidden after leaving the page. Search again to see the patients found."
+FORGET_FORM = "Hidden after leaving the page. Open Correct details again to see the details."
+
+
+def patient_view(view):
+    """What every page of this app wears, outermost first: never stored by the browser, and an
+    error report of its request shows nothing it handled (handles_patient_information)."""
+    return never_cache(handles_patient_information(view))
+
+
+def _no_store(response):
+    response["Cache-Control"] = "no-store"
+    response["Pragma"] = "no-cache"
+    return response
+
+
+def _errors(form, exc):
+    if hasattr(exc, "message_dict"):
+        aliases = {"value": "identifier_value", "scheme": "identifier_scheme"}
+        for name, errors in exc.message_dict.items():
+            if name not in form.fields:
+                name = aliases.get(name, name)
+            form.add_error(name if name in form.fields else None, errors)
+    else:
+        form.add_error(None, exc)
+
+
+def _offered(data, exc):
+    """The posted data, drawn again with the "save anyway" box: the hidden field carries the
+    signed token of what this notice shows, and the box is cleared, so the person confirms what
+    this page shows."""
+    data = data.copy()
+    data["confirm_duplicates_offered"] = exc.confirmation
+    data.pop("confirm_duplicates", None)
+    return data
+
+
+def _confirmation(form):
+    """When the person ticked "save anyway" on a notice whose token this application signed, the
+    flag and the token, for the service to compare with what holds now under its lock."""
+    token = form.data.get("confirm_duplicates_offered", "")
+    if form.cleaned_data.get("confirm_duplicates") and read_confirmation(token) is not None:
+        return {"confirm_duplicates": True, "confirmation": token}
+    return {}
+
+
+def _holders(request, exc):
+    """The patients a DuplicateIdentifier names (their facts), by number, for the page's notice.
+    Each is a patient found by an identifier the person typed, so each is noted as found
+    (core.access, with the answer that shows the notice)."""
+    seen = {}
+    for found in exc.holders.values():
+        for row in found:
+            seen.setdefault(row.pk, row)
+    rows = sorted(seen.values(), key=lambda row: (len(row.number), row.number))
+    for row in rows:
+        access.note(request, AccessKind.FOUND, target=Patient(pk=row.pk))
+    return rows
+
+
+def _revision_of(model, pk):
+    """The record's revision as it stands now (None when it is gone)."""
+    return model.objects.filter(pk=pk).values_list("revision", flat=True).first()
+
+
+def _stale(form, current, message):
+    """A form refused by its own checks (a missing reason, say), on a page drawn before someone
+    else saved the record: say so as well (`current`, the record's revision read now)."""
+    field = form.fields.get("expected_revision")
+    if field is None:
+        return
+    try:
+        name = form.add_prefix("expected_revision")
+        posted = field.clean(field.widget.value_from_datadict(form.data, form.files, name))
+    except ValidationError:
+        return
+    if current is not None and posted != current:
+        form.add_error(None, message)
+
+
+def _detail_url(pk):
+    return reverse("patients:detail", kwargs={"pk": pk})
+
+
+def _facts_of(pk):
+    """The facts of patient `pk` (PatientFacts, the age as its range), or a 404."""
+    found = facts_rows(Patient.objects.filter(pk=pk))
+    if not found:
+        raise Http404("No such patient.")
+    return found[0]
+
+
+def _crumbs(patient, last):
+    return [
+        ("Patients", reverse("patients:list")),
+        (patient.number, _detail_url(patient.pk)),
+        (last, None),
+    ]
+
+
+# --- Patients list ------------------------------------------------------------------------------
+
+
+def _list_page(cleaned, grid):
+    """One page of the Patients list, read here so that no general helper holds a patient or a
+    query of them (core.lists, page_of): the patients the valid filters (`cleaned`; None when they
+    are invalid, and then none) keep, sorted and paged as `grid` asks, read by id, each page's rows
+    then read as PatientFacts (the age as its range), and a paginator holding the count only. The
+    count, the page's ids and their facts are one reading (core.concurrency.one_reading), so a row
+    another person changes meanwhile is shown as the filter found it, never against it."""
+    found = Patient.objects.annotate(
+        number_order=Cast(Substr("number", len(NUMBER_PREFIX) + 1), BigIntegerField())
+    )
+    if cleaned is None:
+        found = found.none()
+    else:
+        if cleaned.get("active") in {"yes", "no"}:
+            found = found.filter(is_active=cleaned["active"] == "yes")
+        if cleaned.get("sex"):
+            found = found.filter(sex=cleaned["sex"])
+    field = COLUMNS[grid.sort.removeprefix("-")]
+    ordered = found.order_by(("-" if grid.sort.startswith("-") else "") + field, "pk")
+    with one_reading():
+        page = Paginator(ordered.values_list("pk", flat=True), grid.per_page).get_page(
+            grid.page_number
+        )
+        ids = list(page.object_list)
+        rows = {row.pk: row for row in facts_rows(Patient.objects.filter(pk__in=ids))}
+    return presented_page_of(
+        [rows[pk] for pk in ids if pk in rows],
+        number=page.number,
+        count=page.paginator.count,
+        per_page=grid.per_page,
+    )
+
+
+@transaction.non_atomic_requests  # _list_page's one_reading opens its own transaction
+@patient_view
+@login_required
+def patient_list(request):
+    """Every staff role. The page is read here (_list_page): the list helper and the template get
+    PatientFacts and counts, never a patient or a query of them."""
+    require_staff(request.user)
+    if "q" in request.GET:
+        # The list has no free-text search: a search typed into an address is dropped, not drawn
+        # back into the page or carried into its links.
+        params = request.GET.copy()
+        params.pop("q")
+        return redirect(f"{request.path}?{params.urlencode()}" if params else request.path)
+    return list_response(
+        request,
+        page_of=_list_page,
+        columns=COLUMNS,
+        default_sort="-recorded",
+        form_class=PatientFilter,
+        template="patients/patient_list.html",
+        title="Patients",
+        inline=("active", "sex"),
+        extra={
+            "can_keep_patients": can_keep_patients(request.user),
+            "find_form": FindForm(prefix="find"),
+        },
+    )
+
+
+# --- Find a patient -----------------------------------------------------------------------------
+
+
+def _quiet(form_class, bound, prefix):
+    """`bound`'s errors on an empty form of the same kind: what was typed is never written back
+    into the page, also when the search is refused by its own checks, and the errors are their
+    messages only (patients.forms.MessagesOnly), never what was typed."""
+    if bound is None or not bound.is_bound:
+        return form_class(prefix=prefix)
+    errors = bound.errors
+    empty = form_class(prefix=prefix)
+    empty._errors = errors
+    return empty
+
+
+@patient_view
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def patient_find(request):
+    """Find a patient: by number or exact identifier for every staff role, by name and date of
+    birth for staff who may see patient information. Both are posted, so nothing typed goes into
+    the address, and neither writes what was typed back into the page. A patient found by an
+    identifier is noted as found; one found by name is a reveal of its name and date of birth,
+    noted as revealed, after the laboratory's confirmation where it asks for one."""
+    require_staff(request.user)
+    viewer = may_view(request.user)
+    search = request.POST.get("search") if request.method == "POST" else None
+    find_form = FindForm(request.POST if search == "identifier" else None, prefix="find")
+    name_form = NameSearchForm(request.POST if search == "name" else None, prefix="name")
+    results = None
+    named = False
+    more = False
+    if search == "name" and not viewer:
+        raise PermissionDenied(NEEDS_PERMISSION)
+    if search == "identifier" and find_form.is_valid():
+        found = find_patients(
+            request.user, find_form.cleaned_data["text"], find_form.cleaned_data.get("scheme")
+        )
+        results = [{"facts": row} for row in found.patients]
+        more = found.more
+        for row in found.by_identifier:
+            access.note(request, AccessKind.FOUND, target=Patient(pk=row.pk))
+    elif search == "name" and name_form.is_valid():
+        with transaction.atomic():
+            actor = hold_actor(request.user)
+            if actor is None or not may_view(actor):
+                raise PermissionDenied(NEEDS_PERMISSION)
+            if not reveal_confirmation.may_reveal(request):
+                return reveal_confirmation_views.ask(request)
+            patients, more = _find_by_name(
+                actor,
+                name_form.cleaned_data["family_name"],
+                name_form.cleaned_data.get("given_names") or "",
+                name_form.cleaned_data.get("birth_date"),
+            )
+            results = [
+                {
+                    "facts": row.facts,
+                    "name": row.name,
+                    "other_names": row.other_names,
+                    "birth_date": row.birth_date,
+                    "birth_date_estimated": row.birth_date_estimated,
+                }
+                for row in patients
+            ]
+        named = True
+        for row in patients:
+            access.note(request, AccessKind.REVEALED, target=Patient(pk=row.facts.pk))
+    find_form = _quiet(FindForm, find_form, "find")
+    name_form = _quiet(NameSearchForm, name_form, "name")
+    response = render(
+        request,
+        "patients/patient_find.html",
+        {
+            "page_title": "Find a patient",
+            "crumbs": [("Patients", reverse("patients:list")), ("Find a patient", None)],
+            "find_form": find_form,
+            "name_form": name_form if viewer else None,
+            "search": search,
+            "results": results,
+            "named": named,
+            "more": more,
+            "forget_text": FORGET_RESULTS,
+            "can_keep_patients": can_keep_patients(request.user),
+        },
+    )
+    return _no_store(response)
+
+
+# --- A patient's page ---------------------------------------------------------------------------
+
+
+@transaction.non_atomic_requests  # one_reading opens its own transaction
+@patient_view
+@login_required
+def patient_detail(request, pk):
+    # One reading for the access check and the whole page: facts, identifiers and history agree.
+    with one_reading():
+        reader = reading_account(request)
+        require_staff(reader)
+        roles = menu_reading(request, reader)
+        viewer = reading_may_see(roles["user_roles"], roles["user_capabilities"])
+        shown = _facts_of(pk)
+        keeper = bool(roles["user_roles"].intersection(KEEPER_ROLES))
+        context = {
+            "page_title": shown.number,
+            "list_url": reverse("patients:list", query=return_list_params(request, PatientFilter)),
+            "patient": shown,
+            "viewer": viewer,
+            # Which details are recorded, and the identifiers masked: for a viewer only.
+            "details": recorded_details(reader, pk) if viewer else None,
+            "identifiers": _identifier_rows(reader, pk) if viewer else [],
+            "identifier_count": PatientIdentifier.objects.filter(
+                patient_id=pk, is_active=True
+            ).count(),
+            "can_keep_patients": keeper,
+            "can_correct_patients": keeper and viewer,
+            "inactive_notice": INACTIVE_PATIENT,
+            "inactive_identifier": INACTIVE_IDENTIFIER,
+            "history": patient_history(reader, pk),
+            **roles,
+        }
+    access.note(request, AccessKind.RECORD, target=Patient(pk=pk))
+    return render(request, "patients/patient_detail.html", context)
+
+
+# --- Reveals ------------------------------------------------------------------------------------
+
+
+def _name_lines(patient):
+    return [" ".join(part for part in (patient.given_names, patient.family_name) if part)]
+
+
+def _birth_date_lines(patient):
+    """The date of birth and the clinical age today: the one place a patient's page shows a
+    clinical age, on the reveal's terms (patients.ages)."""
+    if patient.birth_date is None:
+        return []
+    text = date_format(patient.birth_date, "DATE_FORMAT")
+    age = age_on(patient.birth_date, lab_today(), estimated=patient.birth_date_estimated)
+    return [
+        f"{text} (estimated)" if patient.birth_date_estimated else text,
+        f"Age today: {age}" if age else "",
+    ]
+
+
+# detail in the address: (label, the lines it shows). Each is one reveal.
+DETAILS = {
+    "name": ("Name", _name_lines),
+    "other-names": ("Other names", lambda patient: [patient.other_names]),
+    "birth-date": ("Date of birth", _birth_date_lines),
+    "address": ("Address", lambda patient: patient.address_lines()),
+    "phone": ("Phone", lambda patient: [patient.phone]),
+}
+
+
+def _revealed(request, *, label, lines, patient):
+    """The answer to a reveal: an HTMX fragment, or a small page without JavaScript, which names
+    the patient by number (and marks a demonstration record). Never stored."""
+    back = _detail_url(patient.pk)
+    context = {"label": label, "lines": [line for line in lines if line], "back": back}
+    if request.headers.get("HX-Request"):
+        response = render(request, "patients/_revealed.html", context)
+    else:
+        context |= {
+            "page_title": label,
+            "patient": patient,
+            "forget_text": FORGET_TEXT,
+            "crumbs": _crumbs(patient, label),
+        }
+        response = render(request, "patients/revealed.html", context)
+    return _no_store(response)
+
+
+def _deciding_reveal(request):
+    """Inside the reveal's transaction: the acting account held, the permission checked on it, and
+    the laboratory's confirmation decided. Returns (the account as held, None) to go on and read,
+    or (None, the answer to give instead of the reveal: the confirmation page)."""
+    actor = hold_actor(request.user)  # before the rule's lock (accounts.acting)
+    if actor is None or not may_view(actor):
+        raise PermissionDenied(NEEDS_PERMISSION)
+    if not reveal_confirmation.may_reveal(request):
+        return None, reveal_confirmation_views.ask(request)
+    return actor, None
+
+
+@patient_view
+@login_required
+@require_POST
+def patient_reveal(request, pk, detail):
+    """One identifying detail of a patient, for staff who may see patient information."""
+    if detail not in DETAILS:
+        raise Http404("No such detail.")
+    require_staff(request.user)
+    label, read = DETAILS[detail]
+    with transaction.atomic():
+        _actor, asked = _deciding_reveal(request)
+        if asked is not None:
+            return asked
+        lines = read(get_object_or_404(Patient, pk=pk))
+        shown = _facts_of(pk)
+    access.note(request, AccessKind.REVEALED, target=Patient(pk=pk))
+    return _revealed(request, label=label, lines=lines, patient=shown)
+
+
+@patient_view
+@login_required
+@require_POST
+def identifier_reveal(request, pk):
+    """One identifier's value, for staff who may see patient information."""
+    require_staff(request.user)
+    with transaction.atomic():
+        _actor, asked = _deciding_reveal(request)
+        if asked is not None:
+            return asked
+        identifier = get_object_or_404(PatientIdentifier.objects.select_related("scheme"), pk=pk)
+        label, lines = identifier.scheme.name, [identifier.value]
+        shown = _facts_of(identifier.patient_id)
+    access.note(request, AccessKind.REVEALED, target=identifier)
+    return _revealed(request, label=label, lines=lines, patient=shown)
+
+
+@patient_view
+@login_required
+@require_POST
+def correction_reveal(request, pk, detail):
+    """One identifying detail as it stood before a correction of the patient's details
+    (patients.history.CORRECTION_DETAILS), for staff who may see patient information: a reveal
+    on the same terms as a current detail's, noted against the correction."""
+    if detail not in CORRECTION_DETAILS:
+        raise Http404("No such detail.")
+    require_staff(request.user)
+    with transaction.atomic():
+        actor, asked = _deciding_reveal(request)
+        if asked is not None:
+            return asked
+        earlier = _earlier_detail(actor, pk, detail)
+        if earlier is None:
+            raise Http404("No such correction of that detail.")
+        shown = _facts_of(earlier.patient)
+    access.note(request, AccessKind.REVEALED, target=PatientCorrection(pk=earlier.correction))
+    return _revealed(
+        request,
+        label=f"{earlier.label} before this correction",
+        lines=earlier.lines,
+        patient=shown,
+    )
+
+
+# --- Record and correct -------------------------------------------------------------------------
+
+
+@patient_view
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def patient_create(request):
+    require_patient_keeper(request.user)
+    data = request.POST if request.method == "POST" else None
+    duplicates = data is not None and bool(data.get("confirm_duplicates_offered"))
+    form = PatientForm(data, duplicates=duplicates)
+    holders = []
+    back = reverse("patients:list")
+    if request.method == "POST" and form.is_valid():
+        try:
+            patient = create_patient(
+                actor=request.user,
+                identifiers=form.identifiers(),
+                **_confirmation(form),
+                **form.details(),
+            )
+        except DuplicateIdentifier as exc:
+            holders = _holders(request, exc)
+            form = PatientForm(_offered(data, exc), duplicates=True)
+            form.is_valid()  # cleaned again; the notice above the form says why it waits
+        except ValidationError as exc:
+            _errors(form, exc)
+        else:
+            messages.success(request, f"Patient {patient.number} recorded.")
+            return redirect("patients:detail", pk=patient.pk)
+    return _no_store(
+        render(
+            request,
+            "patients/patient_form.html",
+            {
+                "page_title": "New patient",
+                "submit_label": "Record patient",
+                "form": form,
+                "crumbs": [("Patients", back), ("New patient", None)],
+                "cancel_url": back,
+                "holders": holders,
+            },
+        )
+    )
+
+
+@patient_view
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def patient_edit(request, pk):
+    """Correct details. The form shows every identifying detail, so opening it, or drawing it again
+    after a refused save, is a reveal of the patient: decided and noted as one. The form is the
+    one place a template gets the patient, and only after the permission is checked."""
+    require_patient_corrector(request.user)
+    record_url = _detail_url(pk)
+    with transaction.atomic():
+        actor = hold_actor(request.user)
+        if actor is None:
+            raise PermissionDenied("Your role does not permit this action.")
+        require_patient_corrector(actor)
+        if not reveal_confirmation.may_reveal(request):
+            return reveal_confirmation_views.ask(request)
+        patient = get_object_or_404(Patient.objects.select_related("sex"), pk=pk)
+        initial = {"expected_revision": patient.revision}
+        data = request.POST if request.method == "POST" else None
+        form = PatientEditForm(data, instance=patient, initial=initial, current_sex=patient.sex_id)
+        if data is not None and form.is_valid():
+            try:
+                update_patient(
+                    actor=actor,
+                    patient_id=pk,
+                    expected_revision=form.cleaned_data["expected_revision"],
+                    reason=form.cleaned_data["reason"],
+                    **form.details(),
+                )
+            except Patient.DoesNotExist:
+                raise Http404("No such patient.") from None
+            except ValidationError as exc:
+                _errors(form, exc)
+            else:
+                messages.success(request, "Corrections recorded with their reason.")
+                return redirect(record_url)
+        elif data is not None:
+            _stale(form, _revision_of(Patient, pk), PATIENT_CHANGED)
+        shown = _facts_of(pk)
+        response = render(
+            request,
+            "patients/patient_form.html",
+            {
+                "page_title": f"Correct {shown.number}",
+                "submit_label": "Save corrections",
+                "form": form,
+                "patient": shown,
+                "forget_text": FORGET_FORM,
+                "inactive_notice": INACTIVE_PATIENT,
+                "crumbs": _crumbs(shown, "Correct details"),
+                "cancel_url": record_url,
+                "holders": [],
+            },
+        )
+    access.note(request, AccessKind.REVEALED, target=Patient(pk=pk))
+    return _no_store(response)
+
+
+@patient_view
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def patient_status(request, pk):
+    """Deactivate or reactivate a patient, with a reason. Shows the number, sex and age only."""
+    require_patient_keeper(request.user)
+    patient = _facts_of(pk)
+    data = request.POST if request.method == "POST" else None
+    duplicates = data is not None and bool(data.get("confirm_duplicates_offered"))
+    form = StatusForm(data, initial={"expected_revision": patient.revision}, duplicates=duplicates)
+    activating = not patient.is_active
+    holders = []
+    if data is not None and form.is_valid():
+        try:
+            set_patient_status(
+                actor=request.user,
+                patient_id=pk,
+                expected_revision=form.cleaned_data["expected_revision"],
+                is_active=activating,
+                reason=form.cleaned_data["reason"],
+                **_confirmation(form),
+            )
+        except DuplicateIdentifier as exc:
+            holders = _holders(request, exc)
+            form = StatusForm(_offered(data, exc), duplicates=True)
+            form.is_valid()
+        except ValidationError as exc:
+            _errors(form, exc)
+        else:
+            messages.success(
+                request,
+                f"Patient {patient.number} {'reactivated' if activating else 'deactivated'}.",
+            )
+            return redirect(_detail_url(pk))
+    elif data is not None:
+        _stale(form, _revision_of(Patient, pk), PATIENT_CHANGED)
+    verb = "Reactivate" if activating else "Deactivate"
+    return _no_store(
+        render(
+            request,
+            "patients/status_form.html",
+            {
+                "page_title": f"{verb} {patient.number}",
+                "submit_label": f"{verb} patient",
+                "form": form,
+                "patient": patient,
+                "activating": activating,
+                "crumbs": _crumbs(patient, verb),
+                "cancel_url": _detail_url(pk),
+                "holders": holders,
+            },
+        )
+    )
+
+
+# --- Identifiers --------------------------------------------------------------------------------
+
+
+@patient_view
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def identifier_add(request, pk):
+    require_patient_keeper(request.user)
+    patient = _facts_of(pk)
+    data = request.POST if request.method == "POST" else None
+    duplicates = data is not None and bool(data.get("confirm_duplicates_offered"))
+    form = IdentifierForm(data, duplicates=duplicates)
+    holders = []
+    if data is not None and form.is_valid():
+        try:
+            add_identifier(
+                actor=request.user,
+                patient_id=pk,
+                scheme=form.cleaned_data["scheme"].pk,
+                issuer=form.cleaned_data.get("issuer") or "",
+                value=form.cleaned_data["value"],
+                **_confirmation(form),
+            )
+        except DuplicateIdentifier as exc:
+            holders = _holders(request, exc)
+            form = IdentifierForm(_offered(data, exc), duplicates=True)
+            form.is_valid()
+        except ValidationError as exc:
+            _errors(form, exc)
+        else:
+            messages.success(request, f"Identifier added to {patient.number}.")
+            return redirect(_detail_url(pk))
+    if data is not None:
+        patient = _facts_of(pk)  # as the refused save found it
+    return _no_store(
+        render(
+            request,
+            "patients/identifier_form.html",
+            {
+                "page_title": f"Add an identifier to {patient.number}",
+                "submit_label": "Add identifier",
+                "form": form,
+                "patient": patient,
+                "unavailable": _add_unavailable(patient),
+                "crumbs": _crumbs(patient, "Add an identifier"),
+                "cancel_url": _detail_url(pk),
+                "holders": holders,
+            },
+        )
+    )
+
+
+def _add_unavailable(patient):
+    """Why no identifier can be added to `patient` now, or "": the patient is inactive, or the
+    laboratory has no active patient identifier scheme to add one under."""
+    if not patient.is_active:
+        return PATIENT_INACTIVE
+    if not offered_schemes().exists():
+        return NO_SCHEME
+    return ""
+
+
+def _shown_identifier(identifier):
+    """What the identifier pages show of an identifier: its scheme, issuer and masked value."""
+    return {
+        "scheme": identifier.scheme.name,
+        "issuer": identifier.issuer,
+        "masked": identifier.masked,
+    }
+
+
+@patient_view
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def identifier_status(request, pk):
+    """Deactivate or reactivate an identifier, with a reason. Shows it masked, with its scheme and
+    issuer, so it needs the permission as well as the role, and each page drawn is a read of the
+    identifier noted as one (core.access, kind "record"; the value itself is revealed only on the
+    patient's page)."""
+    require_patient_corrector(request.user)
+    identifier = get_object_or_404(PatientIdentifier.objects.select_related("scheme"), pk=pk)
+    patient = _facts_of(identifier.patient_id)
+    data = request.POST if request.method == "POST" else None
+    duplicates = data is not None and bool(data.get("confirm_duplicates_offered"))
+    form = StatusForm(
+        data, initial={"expected_revision": identifier.revision}, duplicates=duplicates
+    )
+    activating = not identifier.is_active
+    holders = []
+    if data is not None and form.is_valid():
+        try:
+            set_identifier_status(
+                actor=request.user,
+                identifier_id=pk,
+                expected_revision=form.cleaned_data["expected_revision"],
+                is_active=activating,
+                reason=form.cleaned_data["reason"],
+                **_confirmation(form),
+            )
+        except DuplicateIdentifier as exc:
+            holders = _holders(request, exc)
+            form = StatusForm(_offered(data, exc), duplicates=True)
+            form.is_valid()
+        except ValidationError as exc:
+            _errors(form, exc)
+        else:
+            messages.success(
+                request,
+                f"Identifier {'reactivated' if activating else 'deactivated'} on {patient.number}.",
+            )
+            return redirect(_detail_url(patient.pk))
+    elif data is not None:
+        _stale(form, _revision_of(PatientIdentifier, pk), IDENTIFIER_CHANGED)
+    if data is not None:
+        # The page says what the refused save found (another editor's change, say).
+        identifier, patient = _identifier_now(identifier)
+        activating = not identifier.is_active
+    verb = "Reactivate" if activating else "Deactivate"
+    access.note(request, AccessKind.RECORD, target=identifier)
+    return _no_store(
+        render(
+            request,
+            "patients/status_form.html",
+            {
+                "page_title": f"{verb} an identifier of {patient.number}",
+                "submit_label": f"{verb} identifier",
+                "form": form,
+                "patient": patient,
+                "identifier": _shown_identifier(identifier),
+                "activating": activating,
+                "unavailable": _status_unavailable(identifier, patient, activating),
+                "crumbs": _crumbs(patient, f"{verb} identifier"),
+                "cancel_url": _detail_url(patient.pk),
+                "holders": holders,
+            },
+        )
+    )
+
+
+def _identifier_now(identifier):
+    """`identifier` (its status, revision and scheme's status) and its patient's facts read again:
+    what a page drawn after a refused save shows and decides from."""
+    identifier.refresh_from_db(fields=["is_active", "revision"])
+    identifier.scheme.refresh_from_db(fields=["is_active"])
+    return identifier, _facts_of(identifier.patient_id)
+
+
+def _status_unavailable(identifier, patient, activating):
+    """Why `identifier` cannot be reactivated or deactivated now (the service's own refusal), or
+    "": the page then says so instead of offering a form that cannot be saved."""
+    if activating:
+        if not patient.is_active:
+            return PATIENT_INACTIVE
+        if not identifier.scheme.is_active:
+            return SCHEME_RETIRED
+        same = PatientIdentifier.objects.filter(
+            patient_id=patient.pk,
+            scheme_id=identifier.scheme_id,
+            issuer_key=identifier.issuer_key,
+            value_key=identifier.value_key,
+            is_active=True,
+        ).exclude(pk=identifier.pk)
+        if same.exists():  # a correction replaced it with the same identifier, written better
+            return ALREADY_HELD
+        return ""
+    nameless = Patient.objects.filter(pk=patient.pk, family_name="").exists()
+    others = PatientIdentifier.objects.filter(patient_id=patient.pk, is_active=True).exclude(
+        pk=identifier.pk
+    )
+    return LAST_IDENTIFIER if nameless and not others.exists() else ""
+
+
+def _correction_unavailable(identifier, patient):
+    """Why `identifier` cannot be corrected now (the service's own refusal), or "": the page then
+    says so instead of offering a form that cannot be saved."""
+    if not identifier.is_active:
+        return CORRECT_ACTIVE
+    if not patient.is_active:
+        return PATIENT_INACTIVE
+    if not identifier.scheme.is_active:
+        return SCHEME_RETIRED
+    return ""
+
+
+@patient_view
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def identifier_correct(request, pk):
+    """Correct how an active identifier is written, its value or its issuer, with a reason
+    (patients.services.correct_identifier). Shows it masked, with its scheme and issuer, and each
+    page drawn is a read noted as one. The value is typed again, never written into the form."""
+    require_patient_corrector(request.user)
+    identifier = get_object_or_404(PatientIdentifier.objects.select_related("scheme"), pk=pk)
+    patient = _facts_of(identifier.patient_id)
+    data = request.POST if request.method == "POST" else None
+    duplicates = data is not None and bool(data.get("confirm_duplicates_offered"))
+    initial = {"expected_revision": identifier.revision, "issuer": identifier.issuer}
+    form = IdentifierCorrectionForm(data, initial=initial, duplicates=duplicates)
+    holders = []
+    if data is not None and form.is_valid():
+        try:
+            correct_identifier(
+                actor=request.user,
+                identifier_id=pk,
+                expected_revision=form.cleaned_data["expected_revision"],
+                value=form.cleaned_data["value"],
+                issuer=form.cleaned_data.get("issuer") or "",
+                reason=form.cleaned_data["reason"],
+                **_confirmation(form),
+            )
+        except DuplicateIdentifier as exc:
+            holders = _holders(request, exc)
+            form = IdentifierCorrectionForm(_offered(data, exc), initial=initial, duplicates=True)
+            form.is_valid()
+        except ValidationError as exc:
+            _errors(form, exc)
+        else:
+            messages.success(request, f"Identifier corrected on {patient.number}.")
+            return redirect(_detail_url(patient.pk))
+    elif data is not None:
+        _stale(form, _revision_of(PatientIdentifier, pk), IDENTIFIER_CHANGED)
+    if data is not None:
+        # The page says what the refused save found (another editor replaced it, say).
+        identifier, patient = _identifier_now(identifier)
+    access.note(request, AccessKind.RECORD, target=identifier)
+    return _no_store(
+        render(
+            request,
+            "patients/identifier_correct.html",
+            {
+                "page_title": f"Correct an identifier of {patient.number}",
+                "submit_label": "Save correction",
+                "form": form,
+                "patient": patient,
+                "identifier": _shown_identifier(identifier),
+                "unavailable": _correction_unavailable(identifier, patient),
+                "crumbs": _crumbs(patient, "Correct identifier"),
+                "cancel_url": _detail_url(patient.pk),
+                "holders": holders,
+            },
+        )
+    )

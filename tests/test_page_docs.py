@@ -46,6 +46,12 @@ NON_PAGE_ROUTES = {
     "lab-logo-remove": "POST action on the laboratory profile",
     "lab-logo-image": "Logo image previewed on the laboratory profile",
     "lab-certificate-remove": "POST action on the laboratory profile",
+    "patients:reveal": "POST-only reveal of one identifying detail on a patient's page (its help "
+    "explains it)",
+    "patients:identifier-reveal": "POST-only reveal of one identifier on a patient's page (its "
+    "help explains it)",
+    "patients:correction-reveal": "POST-only reveal of what a correction replaced, from a "
+    "patient's history (its help explains it)",
 }
 
 
@@ -93,6 +99,7 @@ def test_shared_form_routes_resolve_to_one_guide_for_create_and_edit():
         ("clients:contact-create", "clients:contact-edit"),
         ("lab-certificate-create", "lab-certificate-edit"),
         ("announcement-create", "announcement-edit"),
+        ("patients:create", "patients:edit"),
     ):
         guide = document_for_route(create, {})
         assert guide is not None, create

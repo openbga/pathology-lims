@@ -34,10 +34,15 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         user = User.objects.get(username=f"demo_{role}")
         assert has_role(user, role) and user.email.endswith("@example.invalid")
         assert user.client_id is None
-    # The demonstration grants no capability (Can view patient information included: there is no
-    # patient record): no role and no account holds a permission, and nothing has a last day.
+    # The demonstration grants Can view patient information to every staff account but billing's,
+    # directly to the account (no role holds a permission), and nothing has a last day.
     assert not Group.objects.filter(permissions__isnull=False).exists()
-    assert not User.user_permissions.through.objects.exists()
+    granted = User.user_permissions.through.objects.values_list(
+        "user__username", "permission__codename"
+    )
+    assert sorted(granted) == sorted(
+        (f"demo_{role}", "view_patient_information") for role in ROLES if role != "billing"
+    )
     assert not CapabilityEnd.objects.exists()
     assert not AuditEvent.objects.filter(action="account.capability_end_set").exists()
 

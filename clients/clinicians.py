@@ -107,6 +107,7 @@ TWICE = "The same identifier is given twice."
 NEW_IS_ACTIVE = "A new clinician is recorded active."
 NOT_A_FLAG = "Give true or false."
 NOT_A_RECORD = "Choose a record from the list."
+SCHEME_KIND = "Choose whom the scheme is for: clinicians or patients."
 
 # The advisory lock of clinicians' identifiers (PostgreSQL's two-key form; the first key is this
 # lock's own, beside clients.services.DIRECTORY_LOCK and the frame's others).
@@ -198,9 +199,14 @@ def new_scheme(*, code, name, description="", kind=IdentifierScheme.Kind.CLINICI
 
 
 @transaction.atomic
-def create_scheme(*, actor, code, name, description="", reason=""):
+def create_scheme(
+    *, actor, code, name, description="", reason="", kind=IdentifierScheme.Kind.CLINICIAN
+):
+    """A new scheme of `kind` (clinicians or patients), which never changes once saved."""
+    if kind not in IdentifierScheme.Kind.values:
+        raise ValidationError({"kind": SCHEME_KIND})
     actor = _held(actor, require_scheme_keeper)
-    scheme = new_scheme(code=code, name=name, description=description)
+    scheme = new_scheme(code=code, name=name, description=description, kind=kind)
     record_event(
         actor=actor,
         action="identifier_scheme.created",

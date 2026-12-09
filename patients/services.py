@@ -1,0 +1,1061 @@
+"""Changes to patients and their identifiers. Each change holds the acting account, checks its role
+(and, where the change shows patient information, the permission) on that reading, locks what it
+decides from, rechecks the record's revision and records an attributed audit event in the same
+transaction. Every one refuses to run at an isolation stricter than READ COMMITTED, where a locked
+read would come from a snapshot older than the lock.
+
+Lock order. Every change here takes, in this order, those of these locks it needs:
+
+1. the acting account (accounts.acting.hold_actor);
+2. the patient identifier lock (hold_identifiers): every change that can change who holds an
+   identifier takes it before it reads anything, so the holders of every identifier it saves are
+   read under that one lock, as one consistent state: recording a patient, adding an identifier,
+   and deactivating or reactivating a patient or an identifier;
+3. identifier schemes FOR SHARE, by ascending id (a scheme's own change, clients.clinicians, locks
+   it FOR UPDATE: retiring a scheme waits for an identifier being added under it, and one added
+   later reads it retired);
+4. the sex value FOR SHARE (catalog: retiring it waits, and one retired before is read);
+5. the patient: FOR UPDATE to change it, FOR SHARE to change its identifiers (deactivating it
+   waits for them, and one deactivated before is read);
+6. the identifier, FOR UPDATE;
+7. the patient number counter (core.numbering), last, only when a patient is recorded.
+
+A scheme's or a sex value's own change holds the acting account and then that row FOR UPDATE, and
+nothing there waits for a patient, so the orders never cross.
+
+Patient information. The patient's names, date of birth, address and phone and an identifier's
+value are marked (patients.apps): core.audit writes PATIENT_VALUE in their place, so a change
+history says that they were given or changed (a correction lists the changed fields by name), never
+what they hold. No event here copies a value into a field of its own, and no error message quotes
+one. Searches (patients.selectors) and reveals (patients.views) read; they change nothing here.
+
+What leaves this module. A change returns the facts of what it changed (patients.selectors
+PatientFacts, IdentifierFacts; the age as the range, patients.ages: a change's result is no
+reveal), and a DuplicateIdentifier carries the facts of the patients it names: never a patient, an
+identifier, a queryset of either or a marked value (patients/tests: test_patients_surface walks
+every public function, and the boundary gate test_patient_interfaces_give_only_authorized_facts
+classifies each new one). For the accession of a case, which records or names a patient inside
+its own change: hold_identifier_holders holds the patients a new patient's identifiers would
+duplicate and returns nothing; hold_case_patient holds the case's patient and returns what the case
+keeps (patients.selectors.CasePatient: the sex value, the clinical age on the collection day and
+the bound of its range, never a date of birth). Every function here that holds a patient's details
+is wrapped in django.views.decorators.debug.sensitive_variables, innermost, so an error report shows
+none of its variables; each public change also outermost, above its transaction, whose own frame
+holds the arguments it was called with.
+"""
+
+from datetime import date, datetime
+
+from django.core import signing
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import connection, transaction
+from django.views.decorators.debug import sensitive_variables
+
+from accounts.acting import hold_actor
+from catalog.models import SexValue
+from clients.models import KEY_MAX, IdentifierScheme, identifier_key
+from core.audit import record_event, snapshot
+from core.concurrency import at_read_committed
+from core.numbering import next_number
+from jobs.locks import share_lock
+
+from .ages import OLDEST_YEARS, age_on, lab_today, range_upper_years, years_before
+from .masking import key_digest
+from .models import (
+    ADDRESS_FIELDS,
+    IDENTIFIER_MAX,
+    NAME_FIELDS,
+    Patient,
+    PatientCorrection,
+    PatientIdentifier,
+    PatientNumberCounter,
+    format_number,
+)
+from .permissions import require_patient_corrector, require_patient_keeper
+from .selectors import CasePatient, IdentifierFacts, facts_rows
+
+# What a person records or corrects of a patient (the sex as an id or a SexValue).
+TEXT_FIELDS = (*NAME_FIELDS, *ADDRESS_FIELDS, "phone")
+DETAIL_FIELDS = (*TEXT_FIELDS, "birth_date", "birth_date_estimated", "sex")
+
+NO_CHANGE = "Change at least one detail before saving."
+PATIENT_CHANGED = "This patient changed. Reload and review the current record."
+IDENTIFIER_CHANGED = "This identifier changed. Reload and review the current record."
+PATIENT_INACTIVE = (
+    "This patient is inactive. Reactivate the patient before adding, correcting or reactivating "
+    "identifiers."
+)
+SCHEME_NOT_OFFERED = "Choose an active patient identifier scheme."
+SCHEME_RETIRED = (
+    "This identifier's scheme is retired. A supervisor reactivates the scheme under Identifier "
+    "schemes before an identifier under it is corrected or reactivated."
+)
+SEX_NOT_OFFERED = "Choose a sex from the laboratory's list."
+NAME_OR_IDENTIFIER = (
+    "Give the patient's family name, or an identifier for a patient recorded without a name."
+)
+LAST_IDENTIFIER = (
+    "This patient is recorded without a name, so this identifier is the one that names them. Add "
+    "another identifier or the family name before deactivating it."
+)
+BIRTH_DATE_FUTURE = "The date of birth cannot be after today."
+BIRTH_DATE_TOO_OLD = f"The date of birth is more than {OLDEST_YEARS} years ago. Check it."
+ESTIMATE_NEEDS_DATE = "Give the estimated date of birth, or clear Estimated."
+TWICE = "The same identifier is given twice."
+ALREADY_HELD = "This patient already has this identifier from this issuer."
+NOT_A_FLAG = "Give true or false."
+NOT_A_RECORD = "Choose a record from the list."
+NOT_TEXT = "Give this as text."
+NOT_A_DATE = "Give a date."
+NOT_A_NUMBER = "Give a whole number."
+ISOLATION = "Patients can be changed only at READ COMMITTED isolation."
+CORRECT_ACTIVE = (
+    "Only an active identifier is corrected. Reactivate it first, or add the right one."
+)
+# A case's patient (hold_case_patient).
+PATIENT_NOT_OFFERED = "This patient is inactive or no longer recorded. Choose another patient."
+BORN_AFTER_COLLECTION = (
+    "The patient's recorded date of birth is after this collection date. Check the collection "
+    "date, or have the date of birth corrected."
+)
+
+# The advisory lock of patients' identifiers (PostgreSQL's two-key form; the first key is this
+# lock's own, beside clients.clinicians.IDENTIFIERS_LOCK and the frame's others).
+IDENTIFIERS_LOCK = (19570, 0)
+# The salt of the duplicate-identifier confirmation tokens, so no other signed value of the
+# application can stand for one.
+CONFIRMATION_SALT = "patients.duplicate-identifier-confirmation"
+# How long a duplicate notice can be confirmed (seconds): a page left open longer shows the notice
+# again, with what holds then, before anything is saved.
+CONFIRMATION_MAX_AGE = 60 * 60
+
+
+# --- Boundaries ---------------------------------------------------------------------------------
+
+
+@sensitive_variables()
+def _read_committed():
+    """Refuse a change at an isolation stricter than READ COMMITTED: there a read under a lock
+    comes from the snapshot taken before the lock wait, and a decision from it (who holds an
+    identifier, whether a scheme is active) can be stale."""
+    if not at_read_committed():
+        raise ValidationError(ISOLATION)
+
+
+@sensitive_variables()
+def _reason(reason):
+    if reason is not None and not isinstance(reason, str):
+        raise ValidationError({"reason": NOT_TEXT})
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValidationError({"reason": "A reason is required."})
+    return reason
+
+
+@sensitive_variables()
+def _optional_reason(reason):
+    if reason is not None and not isinstance(reason, str):
+        raise ValidationError({"reason": NOT_TEXT})
+    return (reason or "").strip()
+
+
+@sensitive_variables()
+def _flag(name, value):
+    """A yes-or-no input as a real bool: anything else is refused."""
+    if not isinstance(value, bool):
+        raise ValidationError({name: NOT_A_FLAG})
+    return value
+
+
+@sensitive_variables()
+def _pk(value, model, name, *, optional=False):
+    """The id of a record given as a saved instance of `model` or as its id (a real integer)."""
+    if value is None and optional:
+        return None
+    if isinstance(value, model):
+        if value.pk is None:
+            raise ValidationError({name: NOT_A_RECORD})
+        return value.pk
+    if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+        return value
+    raise ValidationError({name: NOT_A_RECORD})
+
+
+@sensitive_variables()
+def _revision(value):
+    if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+        return value
+    raise ValidationError({"expected_revision": NOT_A_NUMBER})
+
+
+@sensitive_variables()
+def _text(name, value):
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise ValidationError({name: NOT_TEXT})
+    return value.strip()
+
+
+@sensitive_variables()
+def _birth_date(value):
+    if value is None:
+        return None
+    if isinstance(value, datetime) or not isinstance(value, date):
+        raise ValidationError({"birth_date": NOT_A_DATE})
+    return value
+
+
+@sensitive_variables()
+def _details(details, *, partial):
+    """`details` checked at the boundary: only DETAIL_FIELDS, each of its type. Every field when
+    recording (missing text is blank), only those given when correcting (`partial`)."""
+    unknown = set(details) - set(DETAIL_FIELDS)
+    if unknown:
+        raise TypeError(f"Not a patient detail: {', '.join(sorted(unknown))}.")
+    typed = {}
+    for name in TEXT_FIELDS:
+        if name in details or not partial:
+            typed[name] = _text(name, details.get(name))
+    if "birth_date" in details or not partial:
+        typed["birth_date"] = _birth_date(details.get("birth_date"))
+    if "birth_date_estimated" in details or not partial:
+        typed["birth_date_estimated"] = _flag(
+            "birth_date_estimated", details.get("birth_date_estimated", False)
+        )
+    if "sex" in details:
+        typed["sex"] = _pk(details["sex"], SexValue, "sex")
+    elif not partial:
+        raise ValidationError({"sex": SEX_NOT_OFFERED})
+    return typed
+
+
+@sensitive_variables()
+def _held(actor, require):
+    """The acting account held until the transaction ends, and its role (and permission) checked
+    again on that reading: one taken away while the change waited refuses it."""
+    require(actor)  # who asks, before anything is locked
+    current = hold_actor(actor)
+    if current is None:
+        raise PermissionDenied("Your role does not permit this action.")
+    require(current)
+    return current
+
+
+@sensitive_variables()
+def hold_identifiers():
+    """Take the patient identifier lock until the transaction ends (module docstring, step 2).
+    Taking it again in the same transaction does not wait."""
+    if not connection.in_atomic_block:
+        raise RuntimeError("The identifier lock is held for a transaction; open one first.")
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(%s, %s)", list(IDENTIFIERS_LOCK))
+
+
+@sensitive_variables()
+def _held_scheme(scheme_id, *, refused=SCHEME_NOT_OFFERED):
+    """The scheme held FOR SHARE until the transaction ends and read under that lock: an active
+    patient scheme. A retired one takes no new active identifier (`refused` says why)."""
+    share_lock(IdentifierScheme, [scheme_id])
+    scheme = IdentifierScheme.objects.filter(pk=scheme_id).first()
+    if scheme is None or scheme.kind != IdentifierScheme.Kind.PATIENT or not scheme.is_active:
+        raise ValidationError({"scheme": refused})
+    return scheme
+
+
+@sensitive_variables()
+def _held_sex(sex_id, *, current=None):
+    """The sex value held FOR SHARE until the transaction ends and read under that lock: an active
+    one, or the patient's `current` value however it stands now (a retired value stays on the
+    patients recorded with it)."""
+    share_lock(SexValue, [sex_id])
+    sex = SexValue.objects.filter(pk=sex_id).first()
+    if sex is None or (not sex.is_active and sex.pk != current):
+        raise ValidationError({"sex": SEX_NOT_OFFERED})
+    return sex
+
+
+@sensitive_variables()
+def _triples(identifiers):
+    """`identifiers` checked at the boundary: (scheme, issuer, value) triples, a scheme as an
+    IdentifierScheme or its id, as (scheme id, issuer, value)."""
+    triples = []
+    for row in list(identifiers):
+        if not isinstance(row, (tuple, list)) or len(row) != 3:
+            raise ValidationError({"value": NOT_A_RECORD})
+        scheme, issuer, value = row
+        triples.append((_pk(scheme, IdentifierScheme, "scheme"), issuer, value))
+    return triples
+
+
+@sensitive_variables()
+def _in_write():
+    """Refuse a hold outside a transaction (its locks would end with the statement) or at an
+    isolation stricter than READ COMMITTED (_read_committed)."""
+    if not connection.in_atomic_block:
+        raise RuntimeError("These locks are held for a transaction; open one first.")
+    _read_committed()
+
+
+# --- Duplicate identifiers ----------------------------------------------------------------------
+
+
+class DuplicateIdentifier(ValidationError):
+    """An identifier another active patient holds under the same scheme: saved only when the person
+    confirms what was shown. `holders` maps each such identifier, as (scheme id, key digest), to
+    the facts of those patients (PatientFacts, never a patient); `confirmation` is the signed token
+    of what the notice shows (_facts), which a confirmed save sends back. The message names no
+    value and no patient."""
+
+    @sensitive_variables()
+    def __init__(self, holders, confirmation=""):
+        self.holders = holders
+        self.confirmation = confirmation
+        super().__init__(
+            "Another active patient holds this identifier under the same scheme. Check that this "
+            "is a different patient, then confirm to save."
+        )
+
+
+@sensitive_variables()
+def _holder_ids(scheme_id, key, *, exclude=None):
+    """Ids of the other active patients holding an active identifier of scheme `scheme_id` whose
+    matching key is `key`. Read without a lock: the caller locks them and reads them again."""
+    holders = PatientIdentifier.objects.filter(
+        scheme_id=scheme_id, value_key=key, is_active=True, patient__is_active=True
+    )
+    if exclude is not None:
+        holders = holders.exclude(patient_id=exclude)
+    return sorted(set(holders.values_list("patient_id", flat=True)))
+
+
+@sensitive_variables()
+def _facts(actor, patient, holders, subject=None):
+    """What a duplicate notice shows, as a confirmation token signs it: who sees it, for which
+    patient (its id and revision, as read under its lock), which existing identifier the save
+    changes (`subject`: its id and revision, as read under its lock, for a correction or a
+    reactivation; None for one added), and each identifier's scheme and keyed digest (never the
+    value) with the ids and revisions of the patients shown holding it, as read under their
+    locks."""
+    return {
+        "actor": actor.pk,
+        "patient": [patient.pk, patient.revision] if patient is not None else "new",
+        "subject": [subject.pk, subject.revision] if subject is not None else None,
+        "identifiers": sorted(
+            [scheme_id, digest, sorted([holder.pk, holder.revision] for holder in found)]
+            for (scheme_id, digest), found in holders.items()
+        ),
+    }
+
+
+@sensitive_variables()
+def read_confirmation(token):
+    """The facts a confirmation token signs, or None when it is not one this application issued
+    (forged, altered, empty or older than CONFIRMATION_MAX_AGE)."""
+    if not isinstance(token, str) or not token:
+        return None
+    try:
+        return signing.loads(token, salt=CONFIRMATION_SALT, max_age=CONFIRMATION_MAX_AGE)
+    except signing.BadSignature:
+        return None
+
+
+@sensitive_variables()
+def _check_duplicates(actor, identifiers, *, patient=None, subject=None, confirm=False, token=""):
+    """The other active patients holding each of `identifiers`, by (scheme id, key digest), as
+    PatientFacts. When there are any, the save goes on only if the person confirmed (`confirm`)
+    the notice `token` was issued with, within CONFIRMATION_MAX_AGE, and that notice showed exactly
+    what holds now: the same person, patient (and its revision), identifier corrected or
+    reactivated (`subject`, and its revision), schemes, identifiers, holders and their revisions.
+    Anything else raises DuplicateIdentifier with a token of what holds now.
+
+    Who holds an identifier cannot change meanwhile: the caller holds the identifier lock. What a
+    holder's revision says can (a correction of its details takes no identifier lock), so every
+    holder is held FOR SHARE, by ascending id, from before its revision is read until the caller's
+    transaction ends: the confirmed save is made against the revisions it signs (step 5 of the lock
+    order; a correction takes only its own patient, so the order never crosses)."""
+    exclude = patient.pk if patient is not None else None
+    found_ids = {}
+    for identifier in identifiers:
+        ids = _holder_ids(identifier.scheme_id, identifier.value_key, exclude=exclude)
+        if ids:
+            found_ids[identifier.scheme_id, key_digest(identifier.value_key)] = ids
+    if not found_ids:
+        return {}
+    share_lock(Patient, sorted({pk for ids in found_ids.values() for pk in ids}))
+    rows = {
+        row.pk: row
+        for row in facts_rows(
+            Patient.objects.filter(pk__in=[pk for ids in found_ids.values() for pk in ids])
+        )
+    }
+    holders = {key: tuple(rows[pk] for pk in ids if pk in rows) for key, ids in found_ids.items()}
+    facts = _facts(actor, patient, holders, subject)
+    if confirm and read_confirmation(token) == facts:
+        return holders
+    raise DuplicateIdentifier(holders, signing.dumps(facts, salt=CONFIRMATION_SALT))
+
+
+@sensitive_variables()
+def _confirmed_of(holders, identifier):
+    """The ids of the patients the person confirmed this identifier differs from."""
+    found = holders.get((identifier.scheme_id, key_digest(identifier.value_key)), ())
+    return sorted(holder.pk for holder in found)
+
+
+# --- Checks -------------------------------------------------------------------------------------
+
+
+@sensitive_variables()
+def _check_patient(patient, *, stored_birth_date=None, recording=True):
+    """The model's checks and the date of birth rules (today in the laboratory's zone). The limits
+    on the date (not after today, not more than OLDEST_YEARS ago) apply to a date being recorded or
+    changed: a date accepted earlier does not block a correction of something else when the
+    oldest accepted day has since passed."""
+    errors = {}
+    try:
+        patient.full_clean(
+            exclude=["number", "sex", "created_by", "is_demonstration"],
+            validate_constraints=False,
+        )
+    except ValidationError as exc:
+        errors.update(exc.message_dict)
+    born = patient.birth_date
+    if born is not None and (recording or born != stored_birth_date):
+        today = lab_today()
+        if born > today:
+            errors.setdefault("birth_date", []).append(BIRTH_DATE_FUTURE)
+        elif born < years_before(today, OLDEST_YEARS):
+            errors.setdefault("birth_date", []).append(BIRTH_DATE_TOO_OLD)
+    elif born is None and patient.birth_date_estimated:
+        errors.setdefault("birth_date", []).append(ESTIMATE_NEEDS_DATE)
+    if errors:
+        raise ValidationError(errors)
+
+
+@sensitive_variables()
+def _identifier(patient, scheme, issuer, value):
+    """A new active identifier of `patient`, checked, with its matching keys written by the one
+    rule every path compares by (clients.models.identifier_key), not saved."""
+    if not isinstance(value, str):
+        raise ValidationError({"value": NOT_TEXT})
+    identifier = PatientIdentifier(
+        patient=patient, scheme=scheme, issuer=_text("issuer", issuer), value=value.strip()
+    )
+    errors = None
+    try:
+        identifier.full_clean(exclude=["patient", "scheme"], validate_constraints=False)
+    except ValidationError as exc:
+        errors = exc.message_dict  # the messages alone: Django's parameters hold the value
+    if errors:
+        raise ValidationError(errors)  # outside the except: no chained original either
+    key = identifier_key(identifier.value)
+    if not key:
+        raise ValidationError({"value": "An identifier needs at least one letter or digit."})
+    if len(key) > KEY_MAX or len(identifier.value) > IDENTIFIER_MAX:
+        raise ValidationError({"value": "This identifier is too long. Shorten it."})
+    issuer_key = identifier_key(identifier.issuer)
+    if len(issuer_key) > KEY_MAX:
+        raise ValidationError({"issuer": "This issuer is too long. Shorten it."})
+    identifier.value_key = key
+    identifier.issuer_key = issuer_key
+    return identifier
+
+
+@sensitive_variables()
+def _identity(identifier):
+    """What makes an identifier the same one on a patient: its scheme and its issuer and value as
+    compared (the database's patient_identifier_active rule). The one comparison every path uses:
+    recording several at once, adding one, reactivating one and correcting one."""
+    return (identifier.scheme_id, identifier.issuer_key, identifier.value_key)
+
+
+@sensitive_variables()
+def _audited(patient):
+    """What the history keeps of a patient: its fields and number, each marked field withheld,
+    and the sex value's name as it reads now (the history keeps it as it was)."""
+    state = snapshot(patient)
+    state["number"] = patient.number
+    state["sex_name"] = patient.sex.name if patient.sex_id else ""
+    return state
+
+
+@sensitive_variables()
+def _identifier_state(identifier):
+    """What the history keeps of an identifier: ids, issuer, status and revision, and the scheme's
+    name as it reads now. Its value is withheld (marked), and is the identifier row's own, which
+    never changes."""
+    state = snapshot(identifier)
+    state.pop("value_key", None)
+    state["scheme_name"] = identifier.scheme.name
+    return state
+
+
+@sensitive_variables()
+def _record_identifier(actor, identifier, action, *, before=None, confirmed=(), reason="", **extra):
+    after = _identifier_state(identifier)
+    if confirmed:
+        # The person was shown these patients holding the same identifier and confirmed.
+        after["confirmed_duplicate_of"] = list(confirmed)
+    after.update(extra)
+    record_event(
+        actor=actor, action=action, obj=identifier, before=before, after=after, reason=reason
+    )
+
+
+@sensitive_variables()
+def _held_by_patient(patient_id, identifier, *, exclude=None):
+    """Whether the patient holds this identifier already, active (_identity)."""
+    scheme_id, issuer_key, value_key = _identity(identifier)
+    held = PatientIdentifier.objects.filter(
+        patient_id=patient_id,
+        scheme_id=scheme_id,
+        issuer_key=issuer_key,
+        value_key=value_key,
+        is_active=True,
+    )
+    if exclude is not None:
+        held = held.exclude(pk=exclude)
+    return held.exists()
+
+
+@sensitive_variables()
+def _active_identifiers(patient_id, *, exclude=None):
+    found = PatientIdentifier.objects.filter(patient_id=patient_id, is_active=True)
+    if exclude is not None:
+        found = found.exclude(pk=exclude)
+    return found.exists()
+
+
+@sensitive_variables()
+def _patient_facts(pk):
+    """The facts of a patient this module has just changed, as the transaction reads it, inside
+    the change's transaction. Its age is the age range whoever acts (patients.ages): a change's
+    result is no reveal."""
+    return facts_rows(Patient.objects.filter(pk=pk))[0]
+
+
+@sensitive_variables()
+def _identifier_facts(identifier):
+    return IdentifierFacts(
+        pk=identifier.pk,
+        patient=identifier.patient_id,
+        scheme=identifier.scheme.name,
+        scheme_id=identifier.scheme_id,
+        is_active=identifier.is_active,
+        revision=identifier.revision,
+    )
+
+
+# --- Patients -----------------------------------------------------------------------------------
+
+
+@sensitive_variables()  # outermost too: the transaction's own frame holds the arguments
+@transaction.atomic
+@sensitive_variables()
+def create_patient(
+    *, actor, identifiers=(), confirm_duplicates=False, confirmation="", reason="", **details
+):
+    """Record a new patient with `details` (DETAIL_FIELDS: the sex required, as a SexValue or its
+    id) and `identifiers` ((scheme, issuer, value) triples, a scheme as an IdentifierScheme or its
+    id), and return its facts (PatientFacts). The patient needs a family name or at least one
+    identifier. An identifier another active patient holds under the same scheme raises
+    DuplicateIdentifier unless the person confirmed (`confirm_duplicates`) the notice
+    `confirmation` was issued with. The number is taken last, so it is issued only when the
+    patient commits. The facts are read in the same transaction: a failure to read them undoes the
+    patient, its number and its history, so a caller that sees an error has recorded nothing."""
+    return _patient_facts(
+        _record_patient(
+            actor=actor,
+            identifiers=identifiers,
+            confirm_duplicates=confirm_duplicates,
+            confirmation=confirmation,
+            reason=reason,
+            demonstration=False,
+            **details,
+        )
+    )
+
+
+@transaction.atomic
+@sensitive_variables()
+def _record_patient(
+    *, actor, identifiers, confirm_duplicates, confirmation, reason, demonstration, **details
+):
+    """create_patient's work: the id of the patient recorded. `demonstration` marks an invented
+    patient of the demonstration seed (patients.seed), the only caller that sets it; it never
+    changes (migration 0002)."""
+    _read_committed()
+    confirm_duplicates = _flag("confirm_duplicates", confirm_duplicates)
+    demonstration = _flag("demonstration", demonstration)
+    reason = _optional_reason(reason)
+    typed = _details(details, partial=False)
+    triples = _triples(identifiers)
+    actor = _held(actor, require_patient_keeper)
+    hold_identifiers()  # before anything is read (module docstring)
+    schemes = {}
+    for scheme_id in sorted({scheme_id for scheme_id, _issuer, _value in triples}):
+        schemes[scheme_id] = _held_scheme(scheme_id)
+    sex = _held_sex(typed.pop("sex"))
+    patient = Patient(created_by=actor, sex=sex, is_demonstration=demonstration, **typed)
+    _check_patient(patient)
+    new, seen = [], set()
+    for scheme_id, issuer, value in triples:
+        identifier = _identifier(patient, schemes[scheme_id], issuer, value)
+        if _identity(identifier) in seen:
+            raise ValidationError({"value": TWICE})
+        seen.add(_identity(identifier))
+        new.append(identifier)
+    if not patient.family_name and not new:
+        raise ValidationError({"family_name": NAME_OR_IDENTIFIER})
+    holders = _check_duplicates(actor, new, confirm=confirm_duplicates, token=confirmation)
+    patient.number = format_number(next_number(PatientNumberCounter))
+    patient.save()
+    record_event(
+        actor=actor, action="patient.created", obj=patient, after=_audited(patient), reason=reason
+    )
+    for identifier in new:
+        identifier.patient = patient
+        identifier.created_by = actor
+        identifier.save()
+        _record_identifier(
+            actor,
+            identifier,
+            "patient_identifier.added",
+            confirmed=_confirmed_of(holders, identifier),
+        )
+    return patient.pk
+
+
+@sensitive_variables()  # outermost too: the transaction's own frame holds the arguments
+@transaction.atomic
+@sensitive_variables()
+def update_patient(*, actor, patient_id, expected_revision, reason, **details):
+    """Correct a patient's details (those of DETAIL_FIELDS given), with a reason, and return its
+    facts. Shows them, so it needs the permission as well as the role. A change that changes
+    nothing is refused; the history lists the fields that changed, never their values, and the
+    details as they stood before are kept, marked, in a PatientCorrection of the revision the
+    change makes, with the sex value's name as it read then."""
+    require_patient_corrector(actor)  # who asks, before the reason and before anything is locked
+    _read_committed()
+    reason = _reason(reason)
+    patient_id = _pk(patient_id, Patient, "patient")
+    expected_revision = _revision(expected_revision)
+    typed = _details(details, partial=True)
+    actor = _held(actor, require_patient_corrector)
+    sex_id = typed.pop("sex", None)
+    current_sex = Patient.objects.filter(pk=patient_id).values_list("sex_id", flat=True).first()
+    sex = _held_sex(sex_id, current=current_sex) if sex_id is not None else None
+    patient = (
+        Patient.objects.select_for_update(of=("self",)).select_related("sex").get(pk=patient_id)
+    )
+    if patient.revision != expected_revision:
+        raise ValidationError(PATIENT_CHANGED)
+    if sex is not None and not sex.is_active and sex.pk != patient.sex_id:
+        # The value read before the patient was locked was changed meanwhile.
+        raise ValidationError({"sex": SEX_NOT_OFFERED})
+    before = _audited(patient)
+    stored = {name: getattr(patient, name) for name in DETAIL_FIELDS if name != "sex"}
+    stored_sex = patient.sex_id
+    stored_sex_name = patient.sex.name if patient.sex_id else ""
+    for name, value in typed.items():
+        setattr(patient, name, value)
+    if sex is not None:
+        patient.sex = sex
+    _check_patient(patient, stored_birth_date=stored["birth_date"], recording=False)
+    changed = [name for name in stored if getattr(patient, name) != stored[name]]
+    if patient.sex_id != stored_sex:
+        changed.append("sex")
+    if not changed:
+        raise ValidationError(NO_CHANGE)
+    if not patient.family_name and not _active_identifiers(patient.pk):
+        raise ValidationError({"family_name": NAME_OR_IDENTIFIER})
+    patient.revision += 1
+    patient.save()
+    PatientCorrection.objects.create(
+        patient=patient,
+        revision=patient.revision,
+        changed=sorted(changed),
+        sex_id=stored_sex,
+        sex_name=stored_sex_name,
+        corrected_by=actor,
+        **stored,
+    )
+    after = _audited(patient)
+    after["changed"] = sorted(changed)
+    record_event(
+        actor=actor,
+        action="patient.updated",
+        obj=patient,
+        before=before,
+        after=after,
+        reason=reason,
+    )
+    return _patient_facts(patient.pk)
+
+
+@sensitive_variables()  # outermost too: the transaction's own frame holds the arguments
+@transaction.atomic
+@sensitive_variables()
+def set_patient_status(
+    *,
+    actor,
+    patient_id,
+    expected_revision,
+    is_active,
+    reason,
+    confirm_duplicates=False,
+    confirmation="",
+):
+    """Deactivate or reactivate a patient, with a reason, and return its facts. A deactivated
+    patient stays readable and keeps its number and identifiers. Reactivating one whose active
+    identifiers another active patient now holds asks for confirmation, as recording them would."""
+    require_patient_keeper(actor)
+    _read_committed()
+    reason = _reason(reason)
+    is_active = _flag("is_active", is_active)
+    confirm_duplicates = _flag("confirm_duplicates", confirm_duplicates)
+    patient_id = _pk(patient_id, Patient, "patient")
+    expected_revision = _revision(expected_revision)
+    actor = _held(actor, require_patient_keeper)
+    hold_identifiers()
+    patient = (
+        Patient.objects.select_for_update(of=("self",)).select_related("sex").get(pk=patient_id)
+    )
+    if patient.revision != expected_revision:
+        raise ValidationError(PATIENT_CHANGED)
+    if patient.is_active == is_active:
+        raise ValidationError(NO_CHANGE)
+    holders = {}
+    if is_active:
+        holders = _check_duplicates(
+            actor,
+            list(patient.identifiers.filter(is_active=True).order_by("pk")),
+            patient=patient,
+            confirm=confirm_duplicates,
+            token=confirmation,
+        )
+    before = _audited(patient)
+    patient.is_active = is_active
+    patient.revision += 1
+    patient.save()
+    after = _audited(patient)
+    if holders:
+        after["confirmed_duplicate_of"] = sorted(
+            {holder.pk for found in holders.values() for holder in found}
+        )
+    record_event(
+        actor=actor,
+        action="patient.reactivated" if is_active else "patient.deactivated",
+        obj=patient,
+        before=before,
+        after=after,
+        reason=reason,
+    )
+    return _patient_facts(patient.pk)
+
+
+# --- Identifiers --------------------------------------------------------------------------------
+
+
+@sensitive_variables()  # outermost too: the transaction's own frame holds the arguments
+@transaction.atomic
+@sensitive_variables()
+def add_identifier(
+    *, actor, patient_id, scheme, value, issuer="", confirm_duplicates=False, confirmation=""
+):
+    """Add an identifier to an active patient: an active patient scheme (an IdentifierScheme or
+    its id), an optional issuer and the value as written. Returns its facts (IdentifierFacts). One
+    another active patient holds under the same scheme raises DuplicateIdentifier unless confirmed
+    (_check_duplicates); one the patient holds already (_identity) is refused."""
+    require_patient_keeper(actor)
+    _read_committed()
+    confirm_duplicates = _flag("confirm_duplicates", confirm_duplicates)
+    patient_id = _pk(patient_id, Patient, "patient")
+    scheme_id = _pk(scheme, IdentifierScheme, "scheme")
+    actor = _held(actor, require_patient_keeper)
+    hold_identifiers()
+    scheme = _held_scheme(scheme_id)
+    share_lock(Patient, [patient_id])
+    patient = Patient.objects.get(pk=patient_id)
+    if not patient.is_active:
+        raise ValidationError(PATIENT_INACTIVE)
+    identifier = _identifier(patient, scheme, issuer, value)
+    if _held_by_patient(patient.pk, identifier):
+        raise ValidationError({"value": ALREADY_HELD})
+    holders = _check_duplicates(
+        actor, [identifier], patient=patient, confirm=confirm_duplicates, token=confirmation
+    )
+    identifier.created_by = actor
+    identifier.save()
+    _record_identifier(
+        actor,
+        identifier,
+        "patient_identifier.added",
+        confirmed=_confirmed_of(holders, identifier),
+    )
+    return _identifier_facts(identifier)
+
+
+@sensitive_variables()
+def _held_identifier(identifier_id, *, scheme_refused=None):
+    """The identifier, its patient and its scheme, locked in the module's order (the caller holds
+    the account and the identifier lock): the scheme FOR SHARE when `scheme_refused` (a retired
+    one refused with that message), the patient FOR SHARE, the identifier FOR UPDATE. An
+    identifier's patient and scheme never change (migration 0002): they are read first to be
+    locked in order, then the identifier itself is read under its own lock."""
+    ids = (
+        PatientIdentifier.objects.filter(pk=identifier_id)
+        .values_list("patient_id", "scheme_id")
+        .first()
+    )
+    if ids is None:
+        raise PatientIdentifier.DoesNotExist
+    patient_id, scheme_id = ids
+    scheme = _held_scheme(scheme_id, refused=scheme_refused) if scheme_refused else None
+    share_lock(Patient, [patient_id])
+    patient = Patient.objects.get(pk=patient_id)
+    identifier = (
+        PatientIdentifier.objects.select_for_update(of=("self",))
+        .select_related("scheme")
+        .get(pk=identifier_id)
+    )
+    return identifier, patient, scheme
+
+
+@sensitive_variables()  # outermost too: the transaction's own frame holds the arguments
+@transaction.atomic
+@sensitive_variables()
+def set_identifier_status(
+    *,
+    actor,
+    identifier_id,
+    expected_revision,
+    is_active,
+    reason,
+    confirm_duplicates=False,
+    confirmation="",
+):
+    """Deactivate or reactivate an identifier, with a reason, and return its facts. Shows it, so
+    it needs the permission as well as the role. Reactivating needs an active patient and an
+    active scheme, and asks for confirmation when another active patient holds the same identifier.
+    A patient recorded without a family name keeps at least one active identifier: to correct its
+    only one, use correct_identifier."""
+    require_patient_corrector(actor)
+    _read_committed()
+    reason = _reason(reason)
+    is_active = _flag("is_active", is_active)
+    confirm_duplicates = _flag("confirm_duplicates", confirm_duplicates)
+    identifier_id = _pk(identifier_id, PatientIdentifier, "identifier")
+    expected_revision = _revision(expected_revision)
+    actor = _held(actor, require_patient_corrector)
+    hold_identifiers()
+    identifier, patient, _scheme = _held_identifier(
+        identifier_id, scheme_refused=SCHEME_RETIRED if is_active else None
+    )
+    if identifier.revision != expected_revision:
+        raise ValidationError(IDENTIFIER_CHANGED)
+    if identifier.is_active == is_active:
+        raise ValidationError(NO_CHANGE)
+    holders = {}
+    if is_active:
+        if not patient.is_active:
+            raise ValidationError(PATIENT_INACTIVE)
+        if _held_by_patient(patient.pk, identifier):
+            raise ValidationError({"value": ALREADY_HELD})
+        holders = _check_duplicates(
+            actor,
+            [identifier],
+            patient=patient,
+            subject=identifier,
+            confirm=confirm_duplicates,
+            token=confirmation,
+        )
+    elif not patient.family_name and not _active_identifiers(patient.pk, exclude=identifier.pk):
+        raise ValidationError(LAST_IDENTIFIER)
+    before = _identifier_state(identifier)
+    identifier.is_active = is_active
+    identifier.revision += 1
+    identifier.save()
+    _record_identifier(
+        actor,
+        identifier,
+        "patient_identifier.reactivated" if is_active else "patient_identifier.deactivated",
+        before=before,
+        confirmed=_confirmed_of(holders, identifier),
+        reason=reason,
+    )
+    return _identifier_facts(identifier)
+
+
+@sensitive_variables()  # outermost too: the transaction's own frame holds the arguments
+@transaction.atomic
+@sensitive_variables()
+def correct_identifier(
+    *,
+    actor,
+    identifier_id,
+    expected_revision,
+    value,
+    issuer,
+    reason,
+    confirm_duplicates=False,
+    confirmation="",
+):
+    """Correct how an active identifier is written, its value or its issuer, with a reason: the
+    identifier is deactivated and its replacement, under the same scheme, added in one change, so
+    a patient recorded by that identifier alone stays identified, and a correction of punctuation,
+    spacing or letter case (the same identifier as compared) is possible. The original row stays,
+    with the reason; the replacement's history names it. Shows the identifier, so it needs the
+    permission as well as the role. Returns the replacement's facts.
+
+    A replacement that is another identifier as compared (another value or issuer key) is checked
+    as an added one is: the patient must not hold it already, and another active patient holding
+    it asks for confirmation. One that is the same identifier as compared was confirmed, if at all,
+    when it was recorded, and is not asked about again."""
+    require_patient_corrector(actor)
+    _read_committed()
+    reason = _reason(reason)
+    confirm_duplicates = _flag("confirm_duplicates", confirm_duplicates)
+    identifier_id = _pk(identifier_id, PatientIdentifier, "identifier")
+    expected_revision = _revision(expected_revision)
+    actor = _held(actor, require_patient_corrector)
+    hold_identifiers()
+    old, patient, scheme = _held_identifier(identifier_id, scheme_refused=SCHEME_RETIRED)
+    if old.revision != expected_revision:
+        raise ValidationError(IDENTIFIER_CHANGED)
+    if not old.is_active:
+        raise ValidationError(CORRECT_ACTIVE)
+    if not patient.is_active:
+        raise ValidationError(PATIENT_INACTIVE)
+    replacement = _identifier(patient, scheme, issuer, value)
+    if (replacement.value, replacement.issuer) == (old.value, old.issuer):
+        raise ValidationError(NO_CHANGE)
+    holders = {}
+    if _identity(replacement) != _identity(old):
+        if _held_by_patient(patient.pk, replacement, exclude=old.pk):
+            raise ValidationError({"value": ALREADY_HELD})
+        if replacement.value_key != old.value_key:
+            holders = _check_duplicates(
+                actor,
+                [replacement],
+                patient=patient,
+                subject=old,
+                confirm=confirm_duplicates,
+                token=confirmation,
+            )
+    before = _identifier_state(old)
+    old.is_active = False
+    old.revision += 1
+    old.save()
+    replacement.created_by = actor
+    replacement.save()
+    _record_identifier(
+        actor,
+        old,
+        "patient_identifier.corrected",
+        before=before,
+        reason=reason,
+        replaced_by=replacement.pk,
+    )
+    _record_identifier(
+        actor,
+        replacement,
+        "patient_identifier.added",
+        confirmed=_confirmed_of(holders, replacement),
+        reason=reason,
+        corrects=old.pk,
+    )
+    return _identifier_facts(replacement)
+
+
+# --- For the accession of a case (cases.services) ----------------------------------------------
+
+
+@sensitive_variables()
+def hold_identifier_holders(*, actor, identifiers):
+    """For a writer that records a new patient inside its own change (accessioning a case): hold,
+    until the caller's transaction ends, every other active patient holding one of `identifiers`
+    ((scheme, issuer, value) triples, as create_patient takes them), FOR SHARE by ascending id, by
+    this module's matching rule (scheme and matching key, active identifiers of active patients).
+    Returns nothing: who holds them is create_patient's to decide, show and confirm.
+
+    The caller's transaction holds the acting account, the patient identifier lock
+    (hold_identifiers, taken again here without waiting), the schemes and the sex value already
+    (steps 1 to 4 of the lock order): these holders are step 5, before anything the caller takes
+    after a patient (the case number counter). Keepers only (a supervisor or client services)."""
+    _in_write()
+    triples = _triples(identifiers)
+    _held(actor, require_patient_keeper)
+    hold_identifiers()
+    found = set()
+    for scheme_id, _issuer, value in triples:
+        key = identifier_key(value) if isinstance(value, str) else ""
+        if key:
+            found.update(_holder_ids(scheme_id, key))
+    if found:
+        share_lock(Patient, sorted(found))
+
+
+@sensitive_variables()
+def hold_case_patient(*, actor, patient_id, collected_on, expected_revision=None):
+    """For the accession writer (cases.services) only: what a case keeps of patient `patient_id`
+    whose specimen was collected on `collected_on` (a date), as a selectors.CasePatient: its id,
+    number and revision, its sex value (id and name), its clinical age on that day and the upper
+    bound of the age range shown for it (patients.ages.range_upper_years). Never the patient, its
+    date of birth or any other identifying detail: the writer stores these facts, and the case's
+    pages show the clinical age to staff who may see patient information and the range to the
+    others. Keepers only (a supervisor or client services); the permission is not needed, since
+    nothing here is shown.
+
+    Inside the caller's READ COMMITTED write transaction, after it holds the acting account (held
+    again here without waiting): the patient's sex value FOR SHARE, then the patient FOR SHARE
+    (steps 4 and 5 of the lock order), both until the caller commits, so the patient is neither
+    deactivated nor corrected before the case that names it commits. Read under those locks, the
+    patient must be active, still have that sex value and, when `expected_revision` is given (the
+    revision the person chose it at), still be at it; otherwise a ValidationError on "patient".
+    A recorded date of birth after `collected_on` is refused on "collected_on". Works for a
+    patient the caller recorded earlier in the same transaction."""
+    _in_write()
+    patient_id = _pk(patient_id, Patient, "patient")
+    if expected_revision is not None:
+        expected_revision = _revision(expected_revision)
+    if isinstance(collected_on, datetime) or not isinstance(collected_on, date):
+        raise ValidationError({"collected_on": NOT_A_DATE})
+    _held(actor, require_patient_keeper)
+    sex_id = Patient.objects.filter(pk=patient_id).values_list("sex_id", flat=True).first()
+    if sex_id is None:
+        raise ValidationError({"patient": PATIENT_NOT_OFFERED})
+    share_lock(SexValue, [sex_id])
+    share_lock(Patient, [patient_id])
+    row = (
+        Patient.objects.filter(pk=patient_id)
+        .values(
+            "number",
+            "revision",
+            "is_active",
+            "sex_id",
+            "sex__name",
+            "birth_date",
+            "birth_date_estimated",
+        )
+        .first()
+    )
+    if row is None or not row["is_active"]:
+        raise ValidationError({"patient": PATIENT_NOT_OFFERED})
+    if row["sex_id"] != sex_id or (
+        expected_revision is not None and row["revision"] != expected_revision
+    ):
+        raise ValidationError({"patient": PATIENT_CHANGED})
+    born, estimated = row["birth_date"], row["birth_date_estimated"]
+    if born is not None and born > collected_on:
+        raise ValidationError({"collected_on": BORN_AFTER_COLLECTION})
+    return CasePatient(
+        pk=patient_id,
+        number=row["number"],
+        revision=row["revision"],
+        sex_id=row["sex_id"],
+        sex=row["sex__name"],
+        age=age_on(born, collected_on, estimated=estimated),
+        age_range_upper_years=range_upper_years(born, collected_on),
+    )

@@ -68,13 +68,13 @@ role. Superuser status alone grants no role.
 | Role | Group name | Work |
 | --- | --- | --- |
 | Administrator | `admin` | Laboratory settings, accounts and roles, security settings, scheduled jobs, announcements; also does the work of every other role |
-| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Planned: keeps label layouts, retention rules and turnaround targets; assigns cases; corrects and cancels cases |
-| Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access and ordering clinicians. Planned: records patients, accessions cases and their parts, raises and resolves deficiencies, records report delivery |
-| Pathologist | `pathologist` | Reads client organizations and clinicians. Planned: grosses, reviews slides, orders further work, records diagnoses and structured findings, signs out with the capability Can sign out cases, issues addenda and amendments |
-| Pathologists' assistant | `pathologists_assistant` | Reads client organizations and clinicians. Planned: grosses, submits blocks, assigns cases |
-| Histotechnologist | `histotechnologist` | Reads client organizations and clinicians. Planned: processing, embedding, cutting and staining, runs and controls, case assembly, filing, loans |
-| Cytotechnologist | `cytotechnologist` | Reads client organizations and clinicians. Planned: cytology preparations, screening, workload records, release of the categories the laboratory allows |
-| Billing | `billing` | Reads client organizations and clinicians. Planned: records bill-to and coverage details, reviews and exports charge lines |
+| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Planned: keeps label layouts, retention rules and turnaround targets; assigns cases; corrects and cancels cases |
+| Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Planned: accessions cases and their parts, raises and resolves deficiencies, records report delivery |
+| Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: grosses, reviews slides, orders further work, records diagnoses and structured findings, signs out with the capability Can sign out cases, issues addenda and amendments |
+| Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: grosses, submits blocks, assigns cases |
+| Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: processing, embedding, cutting and staining, runs and controls, case assembly, filing, loans |
+| Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: cytology preparations, screening, workload records, release of the categories the laboratory allows |
+| Billing | `billing` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: records bill-to and coverage details, reviews and exports charge lines |
 | Client portal account | none | Reads its organization's work within its portal access. Planned: reads cases and signed report versions |
 
 Which person may gross which specimen, screen which slides or sign which case is the laboratory's
@@ -89,7 +89,7 @@ person can have a last day.
 
 | Capability | Code name | Status | What it permits |
 | --- | --- | --- | --- |
-| Can view patient information | `view_patient_information` | Built | See a patient's identifying details (names, date of birth, identifiers, contact details), each view recorded. Its holders can be required to have a second factor |
+| Can view patient information | `view_patient_information` | Built | See a patient's identifying details (names, date of birth, identifiers, address and phone), one reveal at a time, each recorded; search patients by name; correct a patient's details with a keeping role. Its holders can be required to have a second factor |
 | Can use emergency access | `use_emergency_access` | Planned ([Emergency access to a case's patient information](roadmap.md#emergency-access-to-a-cases-patient-information)) | Reveal one case's patient information for a limited time with a reason, each use reviewed by another person |
 | Can review access records | `review_access_records` | Planned ([Access review](roadmap.md#access-review)) | Examine access records, emergency access uses and change events across records, and record a signed review |
 | Can sign out cases | `sign_out_cases` | Planned ([Sign out a case and issue the report](roadmap.md#sign-out-a-case-and-issue-the-report)) | Sign out cases, addenda and amendments with the password entered again. Held with the Pathologist role |
@@ -150,13 +150,14 @@ default.
 
 ## Entities and relationships
 
-**Planned**, apart from the client records and clinicians above, the reference lists (case types,
-procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog.
+**Planned**, apart from the client records, clinicians and patients above, the reference lists
+(case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure
+catalog.
 
 ```
 Client organization --< Site, --< Contact, --< Portal account
 Clinician --< Clinician identifier (scheme, value); Clinician >--< Client organization (or site)
-Patient --< Patient identifier (scheme, issuer, value)
+Patient --< Patient identifier (scheme, issuer, value), --< Patient correction (the details it replaced)
 Case >-- Patient, Case type, Client organization (and site), Ordering clinician
 Case --< Copy-to clinician, --< Deficiency, --< Case link
 Case --< Part --< Block --< Slide --< Stain (from the catalog)
@@ -173,7 +174,7 @@ Case --< Charge line
 | Entity | Fields that matter | Rules |
 | --- | --- | --- |
 | Clinician | Family and given names, credentials, identifiers (scheme, value), client organizations, phone, fax, email, preferred contact for urgent findings | Names and contact details stay out of audit payloads, logs and notices; deactivated, never deleted |
-| Patient | Number `PT-000123`, family name, given names, other names, date of birth, sex from the laboratory's list, identifiers (scheme, issuer, value), optional address and phone | Identifying fields are marked as patient information; no identifier scheme is required, so no national identifier is ever compulsory; deactivated or merged, never deleted |
+| Patient | Number `PT-000123`, family name, given names, other names, date of birth (or an estimate from an age), sex from the laboratory's list, identifiers (scheme, issuer, value), optional address and phone | Identifying fields are marked as patient information; a family name or an identifier is required; no identifier scheme is required, so no national identifier is ever compulsory; a correction keeps the details it replaced; deactivated or merged, never deleted |
 | Case type (built) | Code, name, prefix for case numbers (one to three capital letters), kind (surgical, gynecologic cytology, non-gynecologic cytology, consultation) | Code never changes once saved; prefix unique among all case types and never changes once a case uses it; retired, not deleted |
 | Procedure, fixative (built) | Code, name | Code never changes once saved; retired, not deleted |
 | Priority (built) | Code, name, order, default for new cases | One active priority is the default; code never changes; retired, not deleted |
@@ -330,17 +331,21 @@ can require a second factor of its holders; an optional confirmation before the 
 session; access records of sensitive reads that the database refuses to change or delete; answers
 to signed-in sessions never stored by browsers; and the rule that keeps fields marked as patient
 information out of kept typing, email notices, logs and audit payloads
-([safeguards](safeguards.md)).
+([safeguards](safeguards.md)). With patients:
 
-**Planned** ([Patients and their identifiers](roadmap.md#patients-and-their-identifiers) and every
-item that shows a patient):
+- A patient's names, date of birth, address and phone, each identifier's value, and the same
+  details as they stood before each correction, are marked fields. Staff without the capability see the patient number, sex and age; with it, they reveal
+  each identifying detail on its own, each reveal an access record.
+- Identifiers are masked until revealed, and a patient is found by an identifier's whole value only,
+  posted so it never goes into an address; each patient found that way is an access record. Only
+  holders of the capability search by name and date of birth, and each patient shown is recorded.
+- A change history says that a marked field changed, never what it held.
 
-- A patient's names, date of birth, identifiers, address and phone are marked fields. Staff without
-  the capability see the patient number, sex and age, and the case's clinical details; with it,
-  they reveal the identifying details, each reveal an access record.
-- Identifiers are found only by their exact value by holders of the capability.
-- Notices, logs and audit payloads never carry a patient's details: a change history says that a
-  marked field changed, never what it held; a notice names a case number only.
+**Planned** (every item that shows a patient):
+
+- The case's pages show the patient number, sex and age, and the patient's identity by reveal only.
+- Notices, logs and audit payloads never carry a patient's details; a notice names a case number
+  only.
 - Clinical history, gross descriptions and diagnoses are narrative and are audited as written;
   their help says not to repeat a patient's name or identifiers there.
 - Emergency access opens one case's patient information for a limited time with a reason, and each
@@ -410,7 +415,7 @@ requirement below is built by exactly one roadmap item.
 | # | Requirement | Roadmap item |
 | --- | --- | --- |
 | 1 | Ordering clinicians with identifiers as scheme and value, at one or more client organizations | Ordering clinicians and their identifiers (built) |
-| 2 | Patients with identifiers as scheme and value, identifying details revealed only with the capability | [Patients and their identifiers](roadmap.md#patients-and-their-identifiers) |
+| 2 | Patients with identifiers as scheme and value, identifying details revealed only with the capability | Patients and their identifiers (built) |
 | 3 | Case types with number prefixes, procedures and fixatives as the laboratory's lists | Built: [Reference data](workflows.md#reference-data) |
 | 4 | A revisioned catalog of stains and procedures | Built: [Reference data](workflows.md#reference-data) |
 | 5 | A case with patient, client, clinician, requisition details and parts, numbered at once | [Accession a case with its specimen parts](roadmap.md#accession-a-case-with-its-specimen-parts) |

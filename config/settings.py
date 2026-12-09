@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "attachments",
     "jobs",
     "catalog",
+    "patients",
 ]
 MIDDLEWARE = [
     # Outermost: marks every answer to a signed-in session not to be stored, whichever layer drew
@@ -253,6 +254,11 @@ FORM_RENDERER = "django.forms.renderers.TemplatesSetting"
 # AGPL-3.0 section 13: every page links users to the corresponding source. Deployments running
 # modified code must point this at their own published source.
 SOURCE_CODE_URL = os.environ.get("SOURCE_CODE_URL", "https://github.com/openbga/pathology-lims")
+
+# Error reports and error mail of a request that handles patient information withhold what it and
+# its error carried, from the request's arrival (core.patient_information).
+DEFAULT_EXCEPTION_REPORTER_FILTER = "core.patient_information.ReporterFilter"
+DEFAULT_EXCEPTION_REPORTER = "core.patient_information.Reporter"
 
 
 import config.logging as _logging_configuration  # noqa: E402

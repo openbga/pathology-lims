@@ -1,0 +1,37 @@
+{
+  "id": "patients-patient-identifier-status-form",
+  "routes": ["patients:identifier-status"],
+  "title": "Deactivate or reactivate an identifier",
+  "purpose": "Deactivate a patient's identifier, or reactivate one, with a reason.",
+  "summary": "Deactivate an identifier written wrongly or no longer used, or reactivate one. It needs Can view patient information, because the page shows the identifier masked.",
+  "tasks": [
+    {"title": "Deactivate an identifier", "steps": [
+      "On the patient's page select the identifier's status in the [[Status]] column.",
+      "Write the [[Reason]] and select [[Deactivate identifier]]."]},
+    {"title": "Reactivate an identifier", "steps": [
+      "Select the Inactive status of the identifier, write the [[Reason]] and select [[Reactivate identifier]]."]}
+  ],
+  "good_to_know": [
+    "Needs a supervisor or client services role and Can view patient information. Opening the page shows the masked value and is recorded with your name.",
+    "A deactivated identifier stays in the history and finds nothing in search. It is never deleted.",
+    "To correct how an identifier is written, use Correct instead: it keeps the patient identified, also when it is a nameless patient's only identifier.",
+    "Reactivating needs an active patient and an active scheme, and can ask you to confirm when another active patient holds the same identifier.",
+    "When the change cannot be saved (an inactive patient, a retired scheme, or the only identifier of a patient without a name), the page says why instead of showing a form."
+  ],
+  "sections": [
+    {"title": "The identifier", "items": [
+      {"label": "Patient number", "description": "The patient's number."},
+      {"label": "Scheme, Identifier, Issuer", "description": "The scheme, the value masked (only its last characters) and the issuer, or Not recorded. The value is not revealed here."}
+    ]},
+    {"title": "Saving", "items": [
+      {"label": "Reason", "description": "Required. Kept in the history as written. Do not repeat the patient's name, date of birth or identifiers."},
+      {"label": "Deactivate identifier / Reactivate identifier", "description": "The button matches the identifier's current status. Deactivating stops search from finding the patient by it. Reactivating makes it found again and counts it as held by this patient. Returns to the patient's page with a message."},
+      {"label": "Check identifier", "description": "On reactivation: another active patient holds the same identifier under the same scheme. Patient numbers only."},
+      {"label": "This is a different patient: save anyway", "description": "Appears after the notice. Tick it and save again."},
+      {"label": "Errors", "description": "This identifier changed. Reload and review the current record; the patient is inactive; the scheme is retired (a supervisor reactivates it under Identifier schemes); the patient already has the same identifier active; this identifier names a patient recorded without a name."},
+      {"label": "Cancel", "description": "Returns to the patient's page."},
+      {"label": "Cannot be changed now", "description": "Shown instead of the form when the change would be refused (also reactivating an identifier the patient already holds active, as a correction wrote it again), with what to do first and a link back to the patient's page. A save refused because someone changed the identifier meanwhile shows its error above it."}
+    ]}
+  ],
+  "sources": ["patients/urls.py", "patients/views.py", "patients/forms.py", "patients/permissions.py", "patients/services.py", "patients/templates/patients/status_form.html", "patients/templates/patients/_duplicate_notice.html"]
+}

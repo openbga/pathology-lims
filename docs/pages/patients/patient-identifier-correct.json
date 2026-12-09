@@ -1,0 +1,40 @@
+{
+  "id": "patients-patient-identifier-correct",
+  "routes": ["patients:identifier-correct"],
+  "title": "Correct an identifier",
+  "purpose": "Correct how a patient's identifier is written, its value or its issuer, with a reason.",
+  "summary": "Correct an identifier written wrongly: its value, or who issued it, letter case and punctuation included. The identifier as written is kept, deactivated with your reason, and the corrected one takes its place in one step.",
+  "tasks": [
+    {"title": "Correct an identifier", "steps": [
+      "On the patient's page, in the Identifiers panel, select [[Correct]] under the identifier's status.",
+      "Type the identifier again as it should be written in [[Identifier, as it should be written]], correct the [[Issuer]] if needed, write the [[Reason for correction]] and select [[Save correction]]."]},
+    {"title": "Save a value another patient holds", "steps": [
+      "When [[Check identifier]] names other patient numbers, check the record is a different patient.",
+      "Tick [[This is a different patient: save anyway]] and select [[Save correction]] again."]}
+  ],
+  "good_to_know": [
+    "Needs a supervisor or client services role and Can view patient information. Opening the page shows the masked value and is recorded with your name.",
+    "Use it for the only identifier of a patient recorded without a name too: the patient stays identified, as the correction replaces it in one step.",
+    "The value is never filled in: type it again. Spaces, hyphens and capitals do not change which identifier it is.",
+    "A corrected value another active patient holds under the same scheme asks you to confirm, naming patient numbers only.",
+    "Only an active identifier of an active patient, under a scheme that is not retired, can be corrected. Otherwise the page says why instead of showing a form."
+  ],
+  "sections": [
+    {"title": "The identifier", "items": [
+      {"label": "Patient number", "description": "The patient's number, marked Demonstration for an invented patient of the public demonstration."},
+      {"label": "Scheme, Identifier, Issuer", "description": "The scheme, the value masked (only its last characters) and the issuer, or Not recorded. The value is not revealed here."}
+    ]},
+    {"title": "Saving", "items": [
+      {"label": "Identifier, as it should be written", "description": "Required. The whole value, exactly as written, apart from spaces before or after it."},
+      {"label": "Issuer", "description": "Who gave the identifier, filled in as it stands. Change it if it was written wrongly."},
+      {"label": "Reason for correction", "description": "Required. Kept in the history as written. Do not repeat the patient's name, date of birth or identifiers."},
+      {"label": "Save correction", "description": "Deactivates the identifier as written and adds the corrected one. The history shows Identifier corrected and Identifier added for the same scheme. Returns to the patient's page with a message."},
+      {"label": "Check identifier", "description": "Another active patient holds the corrected identifier under the same scheme. Patient numbers only."},
+      {"label": "This is a different patient: save anyway", "description": "Appears after the notice. Tick it and save again."},
+      {"label": "Errors", "description": "Nothing changed; this identifier changed after you opened the page (reload and review); the patient already has the corrected identifier; the identifier is inactive; the patient is inactive; the scheme is retired. When the save was refused because the identifier, the patient or the scheme changed meanwhile, the page shows the error with the reason a correction is no longer possible, and no form."},
+      {"label": "Cancel", "description": "Returns to the patient's page."},
+      {"label": "Cannot be corrected", "description": "Shown instead of the form when the identifier is inactive, the patient is inactive or the scheme is retired, with what to do first, and a link back to the patient's page."}
+    ]}
+  ],
+  "sources": ["patients/urls.py", "patients/views.py", "patients/forms.py", "patients/permissions.py", "patients/services.py", "patients/templates/patients/identifier_correct.html", "patients/templates/patients/_duplicate_notice.html"]
+}

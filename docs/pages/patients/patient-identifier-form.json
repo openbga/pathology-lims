@@ -1,0 +1,35 @@
+{
+  "id": "patients-patient-identifier-form",
+  "routes": ["patients:identifier-add"],
+  "title": "Add an identifier",
+  "purpose": "Add a record number or other identifier to a patient.",
+  "summary": "Add an identifier to an active patient: a scheme, who issued it, and the value exactly as written. A wrong value is deactivated and the right one added.",
+  "tasks": [
+    {"title": "Add an identifier", "steps": [
+      "Choose the [[Identifier scheme]], write the [[Issuer]] if you know it, and type the [[Identifier]] exactly as written.",
+      "Select [[Add identifier]]."]},
+    {"title": "Confirm a different patient with the same identifier", "steps": [
+      "Read the [[Check identifier]] notice. If this is a different patient, tick [[This is a different patient: save anyway]] and select [[Add identifier]] again."]}
+  ],
+  "good_to_know": [
+    "Only Accessioning and client services staff and Laboratory supervisors add identifiers. It does not need Can view patient information.",
+    "The value and issuer never change: Correct, beside an identifier on the patient's page, replaces one written wrongly. The same number from another issuer is another.",
+    "The notice names only patient numbers. If it is the same patient, use the existing record.",
+    "A patient must be active, and the scheme not retired, to add an identifier."
+  ],
+  "sections": [
+    {"title": "Identifier", "items": [
+      {"label": "Identifier scheme", "description": "Required: one of the laboratory's active patient identifier schemes."},
+      {"label": "Issuer", "description": "Optional, up to 120 characters: who gave the identifier, such as the hospital whose record number it is."},
+      {"label": "Identifier", "description": "Required, up to 60 characters, exactly as written apart from spaces before or after it. Compared by its letters and digits only, so spaces, hyphens and capitals do not matter. Needs at least one letter or digit. Patient information: the history shows the scheme, never the value."}
+    ]},
+    {"title": "Duplicates and saving", "items": [
+      {"label": "Check identifier", "description": "Another active patient holds the same identifier under the same scheme. Shows patient numbers, linked, never a value or name."},
+      {"label": "This is a different patient: save anyway", "description": "Appears after the notice. If the holders changed meanwhile you see a new notice. The history records the numbers confirmed."},
+      {"label": "Add identifier", "description": "Records it and returns to the patient's page. Refused when this patient already has this identifier active (This patient already has this identifier.) or is inactive (Reactivate the patient before adding, correcting or reactivating identifiers)."},
+      {"label": "Cancel", "description": "Returns to the patient's page."},
+      {"label": "Cannot be added now", "description": "Shown instead of the form when the patient is inactive, also after a save refused because the patient was deactivated meanwhile, or when the laboratory has no active patient identifier scheme, with a link back to the patient's page."}
+    ]}
+  ],
+  "sources": ["patients/urls.py", "patients/views.py", "patients/forms.py", "patients/permissions.py", "patients/services.py", "patients/templates/patients/identifier_form.html", "patients/templates/patients/_duplicate_notice.html"]
+}

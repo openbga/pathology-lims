@@ -74,7 +74,7 @@ CLINICIAN_COLUMNS = {
     "email": "email",
     "is_active": "is_active",
 }
-SCHEME_COLUMNS = {"name": "name", "code": "code", "is_active": "is_active"}
+SCHEME_COLUMNS = {"name": "name", "code": "code", "kind": "kind", "is_active": "is_active"}
 INACTIVE_CLINICIAN = "This clinician is inactive. Their record and history stay readable."
 INACTIVE_IDENTIFIER = (
     "This identifier is inactive. It stays in the clinician's history and is still found by search."
@@ -709,16 +709,16 @@ def scheme_list(request):
     require_staff(request.user)
     return list_response(
         request,
-        queryset=IdentifierScheme.objects.filter(kind=IdentifierScheme.Kind.CLINICIAN),
+        queryset=IdentifierScheme.objects.all(),
         columns=SCHEME_COLUMNS,
         default_sort="name",
         form_class=SchemeFilter,
         search_fields=("name", "code", "description"),
-        filter_fields={},
+        filter_fields={"kind": "kind"},
         template="clients/clinicians/scheme_list.html",
         title="Identifier schemes",
         placeholder="Name, code or description",
-        inline=("active",),
+        inline=("active", "kind"),
         extra={"can_keep_schemes": can_keep_schemes(request.user)},
     )
 
@@ -752,7 +752,7 @@ def scheme_create(request):
 @login_required
 def scheme_edit(request, pk):
     require_scheme_keeper(request.user)
-    scheme = get_object_or_404(IdentifierScheme, pk=pk, kind=IdentifierScheme.Kind.CLINICIAN)
+    scheme = get_object_or_404(IdentifierScheme, pk=pk)
     name = scheme.name  # a failed ModelForm validation copies the input onto the instance
     list_url = reverse("clinicians:scheme-list")
     form = SchemeEditForm(
@@ -786,6 +786,7 @@ def scheme_edit(request, pk):
             "form": form,
             "object": scheme,
             "code": scheme.code,
+            "kind": scheme.get_kind_display(),
             "inactive_notice": INACTIVE_SCHEME,
             "crumbs": [("Identifier schemes", list_url), (name, None)],
             "cancel_url": list_url,

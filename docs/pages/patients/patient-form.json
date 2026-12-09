@@ -1,0 +1,63 @@
+{
+  "id": "patients-patient-form",
+  "routes": ["patients:create", "patients:edit"],
+  "title": "Patient form",
+  "purpose": "Record a new patient with a first identifier, or correct a patient's details with a reason.",
+  "summary": "Record a patient with a first identifier, or correct the details of one already recorded. Correcting needs Can view patient information, because the form shows every detail.",
+  "tasks": [
+    {"title": "Record a patient", "steps": [
+      "Enter the [[Family name]] and choose the [[Sex]]. Add the date of birth, or the age if it is not known.",
+      "Choose an [[Identifier scheme]] and type the [[Identifier]] if you have one, then select [[Record patient]]."]},
+    {"title": "Record a patient known only by an identifier", "steps": [
+      "Leave [[Family name]] blank, choose the [[Sex]], then choose the [[Identifier scheme]] and enter the [[Identifier]]. Select [[Record patient]]."]},
+    {"title": "Correct a patient's details", "steps": [
+      "On the patient's page select [[Correct details]]. Change what is wrong and write the [[Reason for change]].",
+      "Select [[Save corrections]]."]},
+    {"title": "Confirm a different patient with the same identifier", "steps": [
+      "Read the [[Check identifier]] notice, which lists patient numbers.",
+      "If this is a different patient, tick [[This is a different patient: save anyway]] and save again."]}
+  ],
+  "good_to_know": [
+    "Only Accessioning and client services staff and Laboratory supervisors record patients. Correcting also needs Can view patient information.",
+    "Opening Correct details shows every stored detail: a reveal, recorded with your name, that can ask Confirm it is you. Leaving the page clears the form.",
+    "The history says that a name, date or address was given or changed, never what it is. Do not repeat a patient's name or identifiers in the reason.",
+    "If another active patient holds the same identifier, you see the numbers and must confirm. If it is the same patient, use the existing record.",
+    "A correction keeps the details it replaced, revealed from the history. Saving is refused when nothing changed or someone changed the patient meanwhile."
+  ],
+  "sections": [
+    {"title": "Name", "items": [
+      {"label": "Family name", "description": "Up to 80 characters. Leave blank only for a patient recorded by an identifier alone: then an identifier is required. Patient information: the history records only that it was given or changed."},
+      {"label": "Given names", "description": "Optional, up to 120 characters."},
+      {"label": "Other names", "description": "Optional. A former name, another spelling or the name the patient uses."}
+    ]},
+    {"title": "Sex and age", "items": [
+      {"label": "Sex", "description": "Required: a value from the laboratory's list, which includes unknown. When correcting, the patient's current value stays offered even if it has been retired."},
+      {"label": "Date of birth", "description": "Optional. It cannot be after today, or more than the oldest age the form allows. Patient information."},
+      {"label": "Age in years, when the date of birth is not known", "description": "Optional. Records an estimated date of birth, the same day that many years ago, and marks it estimated. Give the date of birth or the age, not both."},
+      {"label": "Date of birth estimated", "description": "Tick when the date was worked out from an age, not given. An estimate needs a date."}
+    ]},
+    {"title": "Address and phone", "items": [
+      {"label": "Street address, Apartment, building or PO box, City or town, State, province or region, Postal code, Country", "description": "All optional free text. Patient information."},
+      {"label": "Phone", "description": "Optional. Patient information."}
+    ]},
+    {"title": "Identifier (new patient)", "items": [
+      {"label": "Identifier scheme", "description": "Optional: No identifier yet, or one of the laboratory's active patient schemes. A scheme needs an identifier, and the reverse. Add more identifiers on the patient's page."},
+      {"label": "Issuer", "description": "Optional, up to 120 characters: who gave the identifier, such as the hospital whose record number it is. Needs a scheme."},
+      {"label": "Identifier", "description": "Up to 60 characters, kept exactly as written apart from spaces before or after it. Compared by its letters and digits only, so spaces, hyphens and capitals do not matter. Needs at least one letter or digit."},
+      {"label": "Check identifier", "description": "Shown when another active patient holds the same identifier under the same scheme. It names patient numbers only, linked to their pages, never a name or value. If it is the same patient, use the existing record."},
+      {"label": "This is a different patient: save anyway", "description": "Appears only after the notice. Tick it and save again to record the identifier. The confirmation covers what the notice showed: if the holders changed meanwhile, you see a new notice. The history records the numbers of the patients you confirmed against."}
+    ]},
+    {"title": "Correcting details", "items": [
+      {"label": "Reason for change", "description": "Required on Correct details. Kept in the history as written. Do not repeat the patient's name, date of birth or identifiers here."},
+      {"label": "Reveal on opening", "description": "Correct details shows the stored values, so opening it, or drawing it again after a refused save, is a reveal of the patient, recorded with your name. It needs a Laboratory supervisor or Accessioning and client services role and Can view patient information, and asks Confirm it is you first where the laboratory turned that on."},
+      {"label": "Inactive patient", "description": "An inactive patient can still be corrected; a notice says it is inactive."}
+    ]},
+    {"title": "Saving", "items": [
+      {"label": "Record patient", "description": "Numbers the patient (PT- and six digits), records them and opens their page with a message."},
+      {"label": "Save corrections", "description": "Saves and returns to the patient's page. A change with no difference is refused with Change at least one detail before saving."},
+      {"label": "This patient changed", "description": "If the record changed after you opened the form, saving is refused: reload and review the current record."},
+      {"label": "Cancel", "description": "Returns to the Patients list when recording, and to the patient's page when correcting."}
+    ]}
+  ],
+  "sources": ["patients/urls.py", "patients/views.py", "patients/forms.py", "patients/permissions.py", "patients/services.py", "patients/templates/patients/patient_form.html", "patients/templates/patients/_duplicate_notice.html", "docs/roadmap.md"]
+}

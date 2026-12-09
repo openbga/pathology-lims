@@ -504,14 +504,20 @@
     });
   });
 
-  // Revealed secrets (a person-level key, links/_revealed_key.html) never outlive the page view.
+  // Revealed patient information (patients/_revealed.html) never outlives the page view, and one
+  // value is shown at a time.
   // A cell marked [data-vr-forget-cell] keeps the masked content it was loaded with; once it holds
   // something marked [data-vr-forget], leaving the page puts the masked content back, before the
   // browser stores the page in its back-forward cache (pagehide), and again if a restored page
   // still shows it (pageshow with persisted). A cell loaded already revealed (the no-JavaScript
   // reveal page) falls back to its data-vr-forget-text. Back and Forward restored the
-  // key from the cache with no new reveal or audit event.
+  // value from the cache with no new reveal or access record. Revealing a value in one cell puts
+  // every other revealed cell back to its masked content.
+  // A block marked [data-vr-forget-content] shows several values at once (Correct details, the
+  // patients a search by name found): leaving the page replaces its whole content with its
+  // data-vr-forget-text, form fields included.
   var FORGET_CELL = "[data-vr-forget-cell]";
+  var FORGET_CONTENT = "[data-vr-forget-content]";
 
   function rememberMasked(scope) {
     var root = scope && scope.querySelectorAll ? scope : document;
@@ -526,24 +532,45 @@
     });
   }
 
+  function forgetCell(cell) {
+    if (!cell.querySelector("[data-vr-forget]")) {
+      return;
+    }
+    if (cell.vrMasked !== undefined) {
+      cell.innerHTML = cell.vrMasked;
+      if (window.htmx) {
+        window.htmx.process(cell);
+      }
+    } else {
+      cell.textContent = cell.getAttribute("data-vr-forget-text") || "";
+    }
+  }
+
+  function forgetContent(block) {
+    var note = document.createElement("p");
+    note.className = "vr-muted";
+    note.textContent = block.getAttribute("data-vr-forget-text") || "";
+    block.replaceChildren(note);
+  }
+
   function forgetRevealed() {
-    document.querySelectorAll(FORGET_CELL).forEach(function (cell) {
-      if (!cell.querySelector("[data-vr-forget]")) {
-        return;
-      }
-      if (cell.vrMasked !== undefined) {
-        cell.innerHTML = cell.vrMasked;
-        if (window.htmx) {
-          window.htmx.process(cell);
-        }
-      } else {
-        cell.textContent = cell.getAttribute("data-vr-forget-text") || "";
-      }
-    });
+    document.querySelectorAll(FORGET_CELL).forEach(forgetCell);
+    document.querySelectorAll(FORGET_CONTENT).forEach(forgetContent);
   }
 
   document.addEventListener("DOMContentLoaded", function () { rememberMasked(document); });
   document.addEventListener("htmx:load", function (event) { rememberMasked(event.detail.elt); });
+  document.addEventListener("htmx:afterSwap", function (event) {
+    var shown = event.detail.target;
+    if (!shown || !shown.matches || !shown.matches(FORGET_CELL) || !shown.querySelector("[data-vr-forget]")) {
+      return;
+    }
+    document.querySelectorAll(FORGET_CELL).forEach(function (cell) {
+      if (cell !== shown) {
+        forgetCell(cell);
+      }
+    });
+  });
   window.addEventListener("pagehide", forgetRevealed);
   window.addEventListener("pageshow", function (event) {
     if (event.persisted) {

@@ -1,0 +1,20 @@
+{% extends "core/record_form.html" %}
+{% load ui %}
+{% comment %}
+Add an identifier to a patient: core/record_form.html with the patients who already hold it under
+the same scheme (holders, by number). Context: as core/record_form.html (form is
+patients.forms.IdentifierForm), patient (PatientFacts), holders, unavailable (why no identifier
+can be added now: the patient is inactive; the page then offers no form, and a refused save still
+shows its errors).
+{% endcomment %}
+{% block content %}
+<p class="vr-muted">For patient {% include "patients/_number.html" %}. The value is kept exactly as written and never changes: a wrong one is deactivated and the right one added.</p>
+{% if unavailable %}
+{% include "patients/_refusal.html" %}
+{% notice tone="neutral" label="Cannot be added now" %}{{ unavailable }}{% endnotice %}
+<p><a href="{{ cancel_url }}">Back to the patient's page</a></p>
+{% else %}
+{% include "patients/_duplicate_notice.html" %}
+{{ block.super }}
+{% endif %}
+{% endblock %}

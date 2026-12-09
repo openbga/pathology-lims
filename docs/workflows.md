@@ -20,13 +20,13 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Role | Group name | What it does today |
 | --- | --- | --- |
 | Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and does the work of every other role |
-| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and the identifier schemes |
-| Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access and ordering clinicians |
-| Pathologist | `pathologist` | Reads client organizations, clinicians and the laboratory profile |
-| Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians and the laboratory profile |
-| Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and the laboratory profile |
-| Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians and the laboratory profile |
-| Billing | `billing` | Reads client organizations, clinicians and the laboratory profile |
+| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes |
+| Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients |
+| Pathologist | `pathologist` | Reads client organizations, clinicians, patients and the laboratory profile |
+| Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians, patients and the laboratory profile |
+| Histotechnologist | `histotechnologist` | Reads client organizations, clinicians, patients and the laboratory profile |
+| Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians, patients and the laboratory profile |
+| Billing | `billing` | Reads client organizations, clinicians, patients and the laboratory profile |
 
 The clinical roles have no work of their own yet: cases, grossing, microtomy, staining, screening
 and sign-out are planned.
@@ -35,8 +35,9 @@ Capabilities are explicit permissions for steps that need a named person rather 
 can be given to a person (with a last day) or to a role group in the admin console, and no role
 implies one. This release defines one, **Can view patient information**, which the frame's
 [patient-information safeguards](safeguards.md) rest on: a second-factor rule for its holders, an
-optional confirmation before the first reveal in a session, and access records. There is no
-patient record to reveal yet. Staff and Superuser status open only the admin console, which is
+optional confirmation before the first reveal in a session, and access records. Its holders reveal
+a patient's identifying details one at a time; without it a page shows the patient number, sex and
+age. Staff and Superuser status open only the admin console, which is
 deployment-owner work, and give no role.
 
 ## Signing in and accounts
@@ -198,6 +199,48 @@ number and Client's own number. A Laboratory supervisor adds schemes, renames th
 each means, and retires those the laboratory no longer uses; a scheme's code never changes, and a
 retired scheme stays on the identifiers recorded under it.
 
+## Patients
+
+Accessioning and client services staff, Laboratory supervisors and Administrators record patients;
+every staff role reads a patient's number, sex, age, status and history. A patient's names, date of
+birth, address, phone and identifiers are patient information: only staff who also hold **Can view
+patient information** see them, one at a time, and each look is recorded with their name.
+
+1. In **Patients** (under Records) select **New patient**. Give the sex from the laboratory's list
+   (it includes Unknown), and the family name, or an identifier for a patient the requisition names
+   by an identifier alone. Add given names, other names (a former name or another spelling), the
+   date of birth or, when only the age is known, the age in years (an estimated date is recorded),
+   the address and phone, and a first identifier: a scheme from the laboratory's list, who issued
+   it and its value exactly as written. The patient is numbered `PT-000123` when saved.
+2. When another active patient holds the same identifier under the same scheme, the page shows
+   **Check identifier** with that patient's number only. Two hospitals can give the same record
+   number to different people: check the patient, then tick **This is a different patient: save
+   anyway** and save again, or use the existing record. The history records who confirmed it.
+3. To find a patient, use **Find a patient**: a patient number or an identifier's whole value
+   (spaces, hyphens and capitals do not matter; part of one finds nothing) for every staff role,
+   and, for holders of the permission, the beginning of the family name with given names and the
+   date of birth. Searches are posted, so what is typed never goes into an address, and each
+   patient found by an identifier or shown by name is recorded.
+4. On the patient's page a holder of the permission selects **Reveal** beside the name, other
+   names, date of birth, address, phone or an identifier (shown masked, `····0101`). The value
+   appears in place with "Reveal recorded."; revealing another hides it, and so does leaving the
+   page. Where the
+   laboratory asks for it, the first reveal in a session goes through **Confirm it is you**.
+5. **Correct details** (keepers holding the permission) shows the stored details, so opening it is a
+   reveal, and leaving the page clears it; a correction needs a reason, and the history lists which
+   fields changed, never their values. What a correction replaced is kept: on the patient's
+   history, a holder of the permission reveals each replaced detail on its own. **Add identifier**
+   adds another. An identifier written wrongly, its value or its issuer, is corrected with
+   **Correct** under its status in the Identifiers panel: type it again as it should be written and
+   give a reason; the identifier as written is deactivated and the corrected one added in one step,
+   so a patient recorded by that identifier alone stays identified. An identifier no longer used is
+   deactivated from its status. **Deactivate patient** keeps the record, its number, identifiers
+   and history readable; it can be reactivated.
+
+Reasons are kept in the history as written: do not repeat a patient's name, date of birth or
+identifiers there. `setup_lab` adds two starter patient identifier schemes, Medical record number
+and National or regional health number, which the laboratory can rename, describe or retire.
+
 ## What a portal account sees
 
 A portal account signs in at the same page and lands on the portal home. It shows the
@@ -252,16 +295,20 @@ organization; `demo_client_site` belongs to Example Community Hospital and sees 
 surgery center until a last day about three months ahead. The other client organizations are
 Example Digestive Health Practice, Example Women's Health Clinic, Example Health System (the
 community hospital's parent), Example Reference Laboratory and an inactive Example Former Client.
-The seed holds no patients. The sign-in page lists the shared accounts and their password;
+Eight invented patients (family names beginning "Demo-", identifiers beginning DEMO, each marked
+Demonstration beside its number) show
+identifiers from two issuers, a corrected identifier, an estimated date of birth, a patient named by
+an identifier alone and an inactive patient. Every staff account except `demo_billing` holds Can
+view patient information, so both views of a patient can be seen. The sign-in page lists the shared accounts and their password;
 `demo_admin` keeps a private password. A daily job erases the database and seeds it again, so
 nothing entered there lasts ([Public demonstration](operations.md#public-demonstration)). Use
 synthetic data only.
 
 ## Planned work
 
-The journeys of a pathology laboratory are not built yet: setting up the laboratory's sections,
-stains and specimen types, accessioning a case with its specimen parts, grossing and embedding,
-cutting and staining slides, screening, the pathologist's sign-out, and versioned reports with
+The journeys of a pathology laboratory are not built yet beyond the reference lists, clinicians
+and patients: setting up the laboratory's stains, accessioning a case with its specimen parts,
+grossing and embedding, cutting and staining slides, screening, the pathologist's sign-out, and versioned reports with
 addenda and amendments that the client reads in the portal. The [product scope](product.md)
 describes them and the [roadmap](roadmap.md) lists them in order; this guide will describe each
 one when it is built.

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Patients. Context (core.lists.list_response): page_obj (PatientFacts rows, never a patient:
+patients.selectors.facts_rows),
+filter_form (patients.forms.PatientFilter), sort, per_page, active_filters and the toolbar context
+(inline, active), can_keep_patients, find_form (patients.forms.FindForm). Every staff role reads
+this list: it shows the patient number (with "Demonstration" for a seeded record), sex, age and
+status only, never a name, date of birth or identifier, and has no free-text search (a name typed there would go into the address). Find a
+patient posts to the Find a patient page.
+{% endcomment %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'patients:find' %}">{% icon name="search" %}Find a patient</a>{% if can_keep_patients %}<a class="btn btn-primary" href="{% url 'patients:create' %}">{% icon name="plus-lg" %}New patient</a>{% endif %}{% endblock %}
+{% block content %}
+{% panel title="Find a patient" heading_id="find-heading" class="mb-3" %}
+  {# form: filter #}
+  <form method="post" action="{% url 'patients:find' %}" class="row g-3 align-items-end" aria-labelledby="find-heading">{% csrf_token %}
+    <input type="hidden" name="search" value="identifier">
+    <div class="col-md-6">{% field field=find_form.text %}</div>
+    <div class="col-md-4">{% field field=find_form.scheme %}</div>
+    <div class="col-md-2"><button class="btn btn-outline-secondary w-100" type="submit">{% icon name="search" %}Find</button></div>
+  </form>
+{% endpanel %}
+{% if can_keep_patients %}{% url 'patients:create' as create_url %}{% endif %}
+{% panel title="Patients" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter patients" grid="patients.patients" no_search=True invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="patients" filtered=active_filters invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. No patients are hidden by an invalid filter." no_results_title="No patients match these filters" empty_title="No patients yet" empty_body="Record the patients the laboratory receives specimens for, with their identifiers." action_url=create_url action_label="New patient" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="patients.patients" data-vr-grid-version="1" aria-label="Patients">
+      <thead>
+        <tr>
+          {% sort_header label="Patient number" asc="number" desc="-number" col="number" locked=True %}
+          <th scope="col" data-vr-col="sex" data-vr-col-label="Sex">Sex</th>
+          <th scope="col" data-vr-col="age" data-vr-col-label="Age">Age</th>
+          {% sort_header label="Recorded" asc="recorded" desc="-recorded" col="recorded" priority="low" %}
+          {% sort_header label="Status" asc="is_active" desc="-is_active" col="is_active" %}
+        </tr>
+      </thead>
+      {% chosen_query_string as list_query %}<tbody>
+        {% for patient in page_obj %}
+        <tr>
+          <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'patients:detail' patient.pk %}{% if list_query %}?list={{ list_query|urlencode:"" }}{% endif %}">{{ patient.number }}</a>{% if patient.is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}</th>
+          <td>{{ patient.sex }}</td>
+          <td class="vr-nowrap">{% if patient.age %}{{ patient.age }}{% else %}—{% endif %}</td>
+          <td class="vr-nowrap"><time datetime="{{ patient.created_at|date:'c' }}">{{ patient.created_at|date:"Y-m-d" }}</time></td>
+          <td>{% if patient.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

@@ -54,7 +54,7 @@ SETTINGS_MODULE = "config.settings"
 # says so and names the file. Whoever changes either file in this repository checks each fact
 # against it and updates the value (tests/test_security_settings.py prints it).
 RELEASE_FILES = ("config/settings.py", "config/logging.py")
-RELEASE_SETTINGS_SHA256 = "957cac7fc598d018a561d86e94d87b8a8d8a8ba836a70a31b12b1fdab52fb638"
+RELEASE_SETTINGS_SHA256 = "2387b89a9e41ebfc58b1f249ae1fc47cf8fc0b91251cca3b1dcb40f1beb6fa87"
 RELEASE_LOGGING_SHA256 = "ca4aaff0aa4cc877d50260cad2bbd5918b5cfbf88d26cbaa5b50e4e888e99fe0"
 MODULE = "settings module"
 FILES = (MODULE, *RELEASE_FILES)
@@ -988,9 +988,11 @@ def _reveal_confirmation():
 
 
 def _patient(facts):
-    from .patient_information import field_names
+    from .patient_information import marked_pairs
 
-    marked = len(field_names())
+    # Every marked field of every record, counted once per record kind (a patient's family name and
+    # a correction's are two fields).
+    marked = len(marked_pairs())
     facts += [
         Fact(
             "patient-capability",
@@ -1007,9 +1009,12 @@ def _patient(facts):
             "Fields that hold patient information",
             _count(marked, "field") if marked else "None in this release",
             "release",
-            "This release holds no patient record yet. A field that holds a patient's identifying "
-            "details is marked in the code that brings the record; its values are shown to staff "
-            "only with the permission above, and each view is recorded.",
+            "Counted once for each kind of record that holds them: a patient's names, date of "
+            "birth, address and phone; each identifier's value and its matching key; and the same "
+            "details of a patient as they stood before each correction. Their values are shown to "
+            "staff only with the permission above, one reveal at a time, and each reveal is "
+            "recorded as an access record. A record that holds patient information marks its "
+            "fields when it arrives.",
         ),
         _reveal_confirmation(),
         Fact(

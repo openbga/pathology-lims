@@ -17,7 +17,7 @@ from accounts.passwords import (
     check_published_password,
     laboratory_named,
 )
-from accounts.roles import ROLE_LABELS, ROLES
+from accounts.roles import PATIENT_CAPABILITY, ROLE_LABELS, ROLES
 from accounts.setup import seed_snapshot
 from clients.services import hold_directory
 from core import demo, lab_profile
@@ -72,27 +72,53 @@ ANNOUNCED_ACCOUNTS = (
     (
         "demo_supervisor",
         "laboratory supervisor: client organizations, portal access, reference data, "
-        "clinicians, identifier schemes",
+        "clinicians, identifier schemes, patients, sees patient information",
     ),
     (
         "demo_client_services",
         "accessioning and client services: client organizations, sites, contacts, portal "
-        "access, clinicians",
+        "access, clinicians, patients, sees patient information",
     ),
-    ("demo_pathologist", "pathologist: reads client organizations and clinicians"),
+    (
+        "demo_pathologist",
+        "pathologist: reads client organizations, clinicians and patients, sees patient "
+        "information",
+    ),
     (
         "demo_pathologists_assistant",
-        "pathologists' assistant: reads client organizations and clinicians",
+        "pathologists' assistant: reads client organizations, clinicians and patients, sees "
+        "patient information",
     ),
-    ("demo_histotechnologist", "histotechnologist: reads client organizations and clinicians"),
-    ("demo_cytotechnologist", "cytotechnologist: reads client organizations and clinicians"),
-    ("demo_billing", "billing: reads client organizations and clinicians"),
+    (
+        "demo_histotechnologist",
+        "histotechnologist: reads client organizations, clinicians and patients, sees patient "
+        "information",
+    ),
+    (
+        "demo_cytotechnologist",
+        "cytotechnologist: reads client organizations, clinicians and patients, sees patient "
+        "information",
+    ),
+    (
+        "demo_billing",
+        "billing: reads client organizations, clinicians and patients without patient information",
+    ),
     ("demo_client", "client portal of a dermatology practice, whole organization"),
     ("demo_client_site", "client portal of a community hospital, its surgery center only"),
 )
 
+# The demonstration grants "Can view patient information" to every staff account but billing's, so
+# both views of a patient can be seen (docs/roadmap.md, Patients and their identifiers).
+PATIENT_INFORMATION_ROLES = tuple(role for role in ROLES if role != "billing")
+
 # Every account the seed's steps act as (see each app's seed).
 SEED_ACTORS = ("demo_admin", *(username for username, _summary in ANNOUNCED_ACCOUNTS))
+
+
+def patient_capability():
+    from django.contrib.auth.models import Permission
+
+    return Permission.objects.get(codename=PATIENT_CAPABILITY, content_type__app_label="accounts")
 
 
 def staff_account_fields(role):
@@ -245,6 +271,8 @@ class Command(BaseCommand):
                 user.set_password(admin_password if role == "admin" else password)
                 user.save()
                 user.groups.add(group)
+                if role in PATIENT_INFORMATION_ROLES:
+                    user.user_permissions.add(patient_capability())
                 # Recorded as the account administration records a new account, less its email
                 # address (seed_snapshot), so the history says who gave the role and when: the
                 # demonstration's administrator, created first.
@@ -420,9 +448,10 @@ def seeded_authority(username):
     """Everything that decides what `username` can read or do, as the seed defines it.
 
     Derived from the seed's own definitions, so the announcement can only describe what the seed
-    built: the staff role in the account's name (this command), no capability, and the portal
-    grant (clients.seed). A portal grant is (account code, linked contact's email, site codes or
-    None for the whole organization).
+    built: the staff role in the account's name (this command), Can view patient information for
+    every staff role but billing (PATIENT_INFORMATION_ROLES), and the portal grant (clients.seed).
+    A portal grant is (account code, linked contact's email, site codes or None for the whole
+    organization).
     """
     from clients.seed import DEMO_PORTAL_ACCOUNTS
 
@@ -430,9 +459,10 @@ def seeded_authority(username):
     grant = portal.get(username)
     if grant is not None:
         grant = (grant[0], grant[1], None if grant[2] is None else frozenset(grant[2]))
+    roles = {role for role in ROLES if username == f"demo_{role}"}
     return {
-        "roles": {role for role in ROLES if username == f"demo_{role}"},
-        "capabilities": set(),
+        "roles": roles,
+        "capabilities": {PATIENT_CAPABILITY} if roles & set(PATIENT_INFORMATION_ROLES) else set(),
         "portal": grant,
     }
 
@@ -458,10 +488,13 @@ def held_authority(user):
             access.contact_id and access.contact.client_id != access.client_id
         ):
             grant += ("granted for another organization",)
+    # The capabilities in force (a grant whose last day has passed gives nothing), and any other
+    # permission the account holds directly: either differs from the seed's when access changed.
     held = {code for code in CAPABILITIES if has_capability(user, code)}
+    others = set(user.user_permissions.values_list("codename", flat=True)) - set(CAPABILITIES)
     return {
         "roles": set(user.groups.values_list("name", flat=True)),
-        "capabilities": held | set(user.user_permissions.values_list("codename", flat=True)),
+        "capabilities": held | others,
         "portal": grant,
     }
 

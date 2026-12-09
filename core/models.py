@@ -297,6 +297,11 @@ class AccessKind(models.TextChoices):
     HISTORY = "history", "Opened the change history"
     ACCESS = "access", "Opened who opened it"
     FILE = "file", "Downloaded a file"
+    # Patient information (docs/safeguards.md): a patient's identifying details shown to staff, one
+    # reveal at a time or as the matches of a search by name, and a patient found by the exact
+    # value of an identifier.
+    REVEALED = "revealed", "Revealed patient information"
+    FOUND = "found", "Found by an identifier"
 
 
 class AccessCapacity(models.TextChoices):

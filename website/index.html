@@ -103,7 +103,7 @@
       <div class="wrap standing">
         <h2 id="status-title">Where the<br>project stands.</h2>
         <div class="prose">
-          <p>OpenBGA Pathology LIMS is at an early stage. The frame is built and running on the public demonstration: sign-in, roles, client organizations and their ordering clinicians, the client portal, the patient-information safeguards, audit records and page help. Patients, cases, slides, sign-out and reports are not built yet; the <a href="roadmap/">roadmap</a> lists them in the order they will be added.</p>
+          <p>OpenBGA Pathology LIMS is at an early stage. The frame is built and running on the public demonstration: sign-in, roles, client organizations and their ordering clinicians, the client portal, patients with their identifiers and the patient-information safeguards, audit records and page help. Cases, slides, sign-out and reports are not built yet; the <a href="roadmap/">roadmap</a> lists them in the order they will be added.</p>
           <p>The software records what people do and refuses steps taken out of order. It does not interpret slides or suggest diagnoses, and it does not make a laboratory accredited or compliant. The demonstration holds synthetic data only.</p>
         </div>
       </div>
@@ -133,8 +133,8 @@
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
-            <h3>Safeguards for patient information</h3>
-            <p>The capability to view patient information goes only to staff the laboratory names; no role implies it, and its holders can be required to use a second factor. Access records cannot be changed or deleted. Fields marked as patient information are kept out of email, logs and change histories, and browsers keep no copy of signed-in pages. The frame holds no patient record yet.</p>
+            <h3>Patients and their safeguards</h3>
+            <p>Patients are numbered and carry identifiers under the laboratory's own schemes. The capability to view patient information goes only to staff the laboratory names; no role implies it, and its holders can be required to use a second factor. They reveal each name, date of birth or identifier on its own, and each reveal is an access record that cannot be changed or deleted. Everyone else sees the patient number, sex and age. Patient details are kept out of email, logs and change histories, and browsers keep no copy of signed-in pages.</p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
@@ -292,7 +292,7 @@
       <div class="start-inner">
         <div>
           <h2 id="start-title">Try it in<br>a few minutes.</h2>
-          <p>The <a href="https://openbga-pathology-lims.onrender.com/">public demo</a> has example records for an invented pathology laboratory. Its sign-in page lists shared accounts and a password. Its records are invented and erased daily, and it holds no patient records.</p>
+          <p>The <a href="https://openbga-pathology-lims.onrender.com/">public demo</a> has example records for an invented pathology laboratory. Its sign-in page lists shared accounts and a password. Its records are invented and erased daily, its patients included, each marked as a demonstration record.</p>
           <p>To run it on your own machine with Docker Compose, use the commands here. The trial listens only on your machine and is meant for evaluation. Use synthetic data in both.</p>
           <ul class="next-steps">
             <li><a href="https://github.com/openbga/pathology-lims/blob/main/README.md#local-development">Develop locally without Docker<svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-arrow-right"></use></svg></a></li>

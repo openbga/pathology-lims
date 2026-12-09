@@ -9,9 +9,9 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 This repository holds the frame: what every laboratory workflow needs before it has records of its
 own. The domain (cases, specimen parts, blocks, slides, stains, pathologist sign-out and versioned
 reports) is planned work that registers its pieces with the frame ([roadmap](roadmap.md)); this
-page describes what exists. The product will hold the protected health information of human
-patients, so the frame already holds the safeguards for it ([safeguards](safeguards.md)); it holds
-no patient record yet.
+page describes what exists. The product holds the protected health information of human patients:
+patients and their identifiers (`patients`) are the first record of it, inside the frame's
+safeguards ([safeguards](safeguards.md)).
 
 ## Application boundaries
 
@@ -24,6 +24,7 @@ no patient record yet.
 | `attachments` | Upload inspection, file metadata and bytes, withdrawal, authorized downloads and the download answer every file download uses, for the record kinds that feature work registers |
 | `jobs` | The notification outbox, the scheduled jobs command and its registry, and the account the jobs act as |
 | `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, format `pl.stain-revision/1`), the starter for `setup_lab`, and the selectors the records that use them read |
+| `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, and the starter patient identifier schemes |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
 database constraints and explicit transactions. An action that affects multiple records checks
@@ -196,11 +197,92 @@ while any of these rows or their audit events exist. `setup_lab` loads the start
 `accounts.setup.register_starter` (`clients/setup.py`).
 [Clinician services](../clients/clinicians.py)
 
+## Patients
+
+A patient (`patients.models.Patient`) takes its number (`PT-000123`) from `PatientNumberCounter`
+through `core.numbering.next_number`, the last step before it is saved, so a number is issued only
+when the patient commits and is never reused; the database refuses lowering or deleting the counter.
+It carries identifiers (`PatientIdentifier`: a scheme of the patient kind from
+`clients.IdentifierScheme`, an optional issuer and the value as written). An identifier's identity
+is one rule everywhere (`patients.services._identity`): its scheme, its issuer and its value, the
+two compared by `clients.models.identifier_key` (`issuer_key`, `value_key`). Changes go through `patients.services`, which holds the acting
+account, checks the role (and the capability, for a change that shows the details) on that reading,
+refuses an isolation stricter than READ COMMITTED, and takes its locks in the order its module
+docstring gives: the acting account; the patient identifier lock (advisory, taken by every change
+that can change who holds an identifier); identifier schemes `FOR SHARE`; the sex value
+(`catalog.SexValue`) `FOR SHARE`; the patient, and the other active patients holding the same value
+`FOR SHARE`; the identifier; the number counter last. Another active patient holding the same key
+under the same scheme raises `DuplicateIdentifier` with a token signed over what the notice shows
+(the person, the receiving patient and its revision, each identifier named by a keyed digest from
+`patients.masking`, never its value, and the holders with their revisions), good for an hour; the
+notice names patient numbers only, and each patient it names is noted as found. A wrong value or
+issuer is corrected by `correct_identifier`, which deactivates the identifier as written and adds
+the corrected one in one transaction, so a patient recorded by that identifier alone stays
+identified. A correction of a patient's details keeps what it replaced in a `PatientCorrection` of
+the revision it made (with the sex value's name as it read then), marked like the patient's own and
+revealed from the history one detail at a time (`patients.history`).
+
+`patients.apps` marks the patient's names, date of birth, address and phone, an identifier's value
+and matching key, and the same details of a `PatientCorrection`. The rule for what leaves the app:
+an answer `patients` gives another app, a general helper, a template or any caller, by a return
+value or an exception, holds only the facts its recipient may use: never a `Patient`, a
+`PatientIdentifier`, a `PatientCorrection`, a queryset or manager of one, or a marked value, unless
+the reader holds a laboratory role and the capability, any confirmation the laboratory asks for
+covers the read, and the answer carries its access record. The public selectors and services
+return projections (`PatientFacts`, `IdentifierFacts`); the reads that show identifying details
+(the search by name, the masked identifiers, a correction's earlier details) are the app's own,
+called by the page that decides the reveal and notes it. The Patients list filters, sorts and pages
+its own records and hands `core.lists.list_response(page_of=...)` a page of `PatientFacts` and a
+count, so the list helper never holds a query of patients. Pages give templates those,
+`RecordedDetails`, `IdentifierRow` and the history's entries (who acted by name only). A
+validation error keeps its message and code, never the value it refused, in its parameters or
+written into its words: only the rule's own numbers (a limit, a length measured) are filled in
+(`patients.forms.MessagesOnly`).
+
+One age rule for the product (`patients.ages`): a clinical age gives the date of birth away (an age
+in days on a known day is a birth date), so it is shown only as part of a reveal, on the reveal's
+terms: inside the reveal's transaction, on the acting account as held there, after the laboratory
+role and **Can view patient information** are checked and the first-reveal confirmation is decided
+(`core.reveal_confirmation.may_reveal`), read in that transaction, in the answer that notes the read
+(`core.access`, `revealed`, the patient as its target). On the patient's page that is the date of
+birth's reveal, which shows the clinical age today beside the date. Everywhere else, for every
+reader, holders included, the age is the age range the patient is in that calendar year,
+`max(1, year - birth year)` as its upper bound ("54–55 years", the two youngest together as "Under 2
+years"), the same across a birthday: `PatientFacts.age`, the list, Find, the picker, the forms,
+duplicate notices and change results. A case keeps its patient through `patients.services.hold_case_patient`, which holds the
+patient (and its sex value) for the case's write and returns a `CasePatient`: the sex, the clinical
+age on the collection day and the range's upper bound, never a date of birth.
+`hold_identifier_holders` holds the patients a new patient's identifiers would duplicate, inside the
+accession's own write, and returns nothing.
+`patients/tests/test_patients_surface.py` walks every public function of the selectors, services
+and history with its expected outcome, and the boundary gate the review wrote
+(`patients/tests/test_patient_*`: carriers, interfaces, pages, error reports) classifies every new
+public name and walks every mounted page, method and reader, each context layer and what the general
+helpers receive; they fail on a model instance, a queryset or manager, or a marked value. The patient page and the identifier status and correction pages note a
+`record` read; each reveal (a POST per detail, identifier or replaced detail) and each patient shown
+by a search by name notes `revealed`; each patient found by an identifier, or named by a duplicate
+notice, notes `found`. Searches are posted, never in an address. Every patient view is wrapped by
+`core.patient_information.handles_patient_information`, so Django's error reports hide every posted
+value and every local variable of the request's frames, and each function that holds details is
+also marked `sensitive_variables`. In the browser, revealing one value hides the
+one shown before, and leaving the page hides what a reveal, Correct details or a search by name
+showed (`static/js/app.js`). The database (migration `patients.0002`) refuses deleting a patient,
+an identifier or a correction, changing a patient's number, demonstration mark or who recorded it,
+an identifier's patient, scheme, issuer, value or matching key, any correction, an identifier
+under a scheme of another kind (`clients.0005` refuses the reverse for clinicians), and a date of
+birth after tomorrow (UTC); unapplying the migrations refuses while any of their rows, audit events
+or access records exist. `setup_lab` loads the starter patient schemes through
+`accounts.setup.register_starter`; the demonstration seed marks its patients
+(`Patient.is_demonstration`, set only by the services' private `_record_patient` and fixed by the
+database), each page shows the mark with the number, and the seed decides whether to seed under the
+patient identifier lock.
+[Patient services](../patients/services.py)
+
 ## Patient information
 
-The frame holds no patient record. It holds what a record of patients needs around it, so that
-the first one starts inside the safeguards ([safeguards reference](safeguards.md) lists each and
-what arrives with the first record).
+The frame holds what a record of patients needs around it, so that each record that holds patient
+information starts inside the safeguards ([safeguards reference](safeguards.md) lists each and what
+arrives later).
 
 A model field that holds a patient's identifying details is marked once,
 `core.patient_information.mark("<app.model>", "<field>", ...)`, where its app is ready. From then
@@ -208,8 +290,8 @@ on `core.audit.record_event` and `snapshot` write a fixed placeholder in place o
 change history says that the field changed and never what it held; `accounts.kept` never keeps the
 field of a model form as typing; and `jobs.outbox.record` refuses a notice whose data names a marked
 field (a notice names a record's number only). The request log and the sign-in log hold no path,
-query string, body or form value to begin with. The frame marks no field; tests mark one for the
-length of a test.
+query string, body or form value to begin with. The `patients` app marks its fields; tests mark
+another for the length of a test.
 
 Staff read a marked field only with `view_patient_information`, checked by `require_capability`
 in the service and never by a role. A reveal decides in its own transaction, after it holds the
@@ -229,9 +311,8 @@ under way and a reveal that starts during a save reads the rule as saved. Client
 are never asked: what they see is shown without a reveal. The reveal then notes its read as an
 access record (below) and answers `no-store`.
 
-Arriving with the first patient record, not in the frame: the reveal views, emergency access
-(`use_emergency_access`), person-level keys with masking, and access review. The
-[safeguards reference](safeguards.md) names what each brings over.
+Arriving with their own roadmap items: emergency access (`use_emergency_access`) and access review.
+The [safeguards reference](safeguards.md) names what each brings over.
 
 ## Access records
 
@@ -239,7 +320,8 @@ A sensitive read leaves a `core.models.AccessRecord` ([core/access.py](../core/a
 account that made the request, as signed in when its view was called (`AccessBindMiddleware` keeps
 it in `process_view`, so a page that signs the browser out while it is drawn is still recorded for
 it; by id, no database constraint, as for the sign-in history), the capacity (laboratory or client;
-an account's kind never changes), the kind of read (`record`, `history`, `access` or `file`), the
+an account's kind never changes), the kind of read (`record`, `history`, `access`, `file`,
+`revealed` or `found`), the
 record read (`object_type` as a model label and `object_id`, generic so that any app's records fit),
 and the request ID that `core.request_logging` generates, never what was shown. Feature views call
 `access.note` once access is decided and what they show is read; `attachments.views.download` does
