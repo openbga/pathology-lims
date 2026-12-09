@@ -20,7 +20,7 @@ from patients.services import create_patient, update_patient
 
 
 @pytest.mark.parametrize(
-    ("born", "days", "clinical", "ranges"),
+    ("born", "days", "answers", "ranges"),
     [
         (
             date(1970, 3, 15),
@@ -40,13 +40,20 @@ from patients.services import create_patient, update_patient
             ["23 months", "2 years"],
             ["1–2 years"] * 2,
         ),
+        (
+            date(2025, 3, 15),
+            [date(2025, 1, 1)],
+            ["Clinical age unavailable. Check the collection date and the patient record."],
+            ["Under 2 years"],
+        ),
+        (date(2025, 3, 15), [date(2024, 12, 31)], [""], [""]),
         (None, [date(2025, 6, 1)], [""], [""]),
     ],
 )
 def test_age_precision_by_capability(
     born,
     days,
-    clinical,
+    answers,
     ranges,
     client,
     accessioner,
@@ -57,7 +64,7 @@ def test_age_precision_by_capability(
     patient = create_patient(
         actor=accessioner, sex=female, family_name="Synthetic", birth_date=born
     )
-    for collected, exact, band in zip(days, clinical, ranges, strict=True):
+    for collected, answer, band in zip(days, answers, ranges, strict=True):
         row = accession_case(
             actor=accessioner, **accession_args(patient=patient, collected_on=collected)
         )
@@ -76,9 +83,9 @@ def test_age_precision_by_capability(
         revealed = client.post(
             reverse("cases:collection-age", args=[row.pk]), HTTP_HX_REQUEST="true"
         )
-        assert revealed.status_code == (200 if exact else 404)
-        if exact:
-            assert revealed.context["lines"] == [exact]
+        assert revealed.status_code == (200 if answer else 404)
+        if answer:
+            assert revealed.context["lines"] == [answer]
         event = AuditEvent.objects.get(action="case.accessioned", object_id=str(row.pk))
         assert {k: v for k, v in event.after.items() if k.startswith("age")} == {"age_range": band}
     listing = client.get(reverse("cases:list"))
@@ -272,7 +279,16 @@ def test_age_on_case_and_linked_patient_pages(
 
 @pytest.mark.confirmation
 @pytest.mark.django_db(transaction=True)
-def test_collection_age_reveal(client, accessioner, viewer_accessioner, accession_args, female):
+@pytest.mark.parametrize(
+    ("birth_day", "answer"),
+    [
+        (1, "10 days"),
+        (20, "Clinical age unavailable. Check the collection date and the patient record."),
+    ],
+)
+def test_collection_age_reveal(
+    client, accessioner, viewer_accessioner, accession_args, female, birth_day, answer
+):
     from django.db import connection
 
     from core.models import AccessKind, AccessRecord, RevealConfirmationRule
@@ -280,7 +296,7 @@ def test_collection_age_reveal(client, accessioner, viewer_accessioner, accessio
     from .conftest import PASSWORD
 
     patient = create_patient(
-        actor=accessioner, sex=female, family_name="Synthetic", birth_date=date(2025, 2, 1)
+        actor=accessioner, sex=female, family_name="Synthetic", birth_date=date(2025, 2, birth_day)
     )
     case = accession_case(
         actor=accessioner,
@@ -316,21 +332,21 @@ def test_collection_age_reveal(client, accessioner, viewer_accessioner, accessio
 
     with connection.execute_wrapper(observe):
         detail = client.get(back)
-        assert b"Under 2 years" in detail.content and b"10 days" not in detail.content
+        assert b"Under 2 years" in detail.content and answer.encode() not in detail.content
         assert address.encode() in detail.content
         for hx in (False, True):
             headers = {"HX-Request": "true"} if hx else {}
             asked = client.post(address, headers=headers)
             assert asked.status_code == (204 if hx else 302)
             assert asked["HX-Redirect" if hx else "Location"].startswith(gate)
-            assert b"10 days" not in asked.content
+            assert answer.encode() not in asked.content
         assert age_reads == [] and not reads.exists()
         assert client.post(gate, {"next": back, "confirm_password": PASSWORD}).status_code == 302
         assert not reads.exists()
         for hx in (True, False):
             headers = {"HX-Request": "true"} if hx else {}
             shown = client.post(address, headers=headers)
-            assert shown.status_code == 200 and shown.context["lines"] == ["10 days"]
+            assert shown.status_code == 200 and shown.context["lines"] == [answer]
             assert b"data-vr-forget" in shown.content and "no-store" in shown["Cache-Control"]
             if not hx:
                 assert str(case).encode() in shown.content and b"Back to case" in shown.content

@@ -492,4 +492,4 @@ def test_case_facts_use_the_day_given(keeper, female):
         held = hold_case_patient(
             actor=keeper, patient_id=patient.pk, collected_on=date(2026, 4, 16)
         )
-    assert (str(held.age), held.age_range_upper_years) == ("64 years", 65)
+    assert (held.age_range_upper_years, held.age_estimated) == (65, False)

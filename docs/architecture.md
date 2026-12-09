@@ -250,9 +250,12 @@ birth's reveal, which shows the clinical age today beside the date. Everywhere e
 reader, holders included, the age is the age range the patient is in that calendar year,
 `max(1, year - birth year)` as its upper bound ("54–55 years", the two youngest together as "Under 2
 years"), the same across a birthday: `PatientFacts.age`, the list, Find, the picker, the forms,
-duplicate notices and change results. A case keeps its patient through `patients.services.hold_case_patient`, which holds the
-patient (and its sex value) for the case's write and returns a `CasePatient`: the sex, the clinical
-age on the collection day and the range's upper bound, never a date of birth.
+duplicate notices and change results. During accession, `patients.services.hold_case_patient`
+holds the sex value and patient for the write and returns a `CasePatient` with the patient's
+identity, revision, sex and collection-year age range. The database fills the private clinical age
+on insertion. A collection before the recorded birth date is accepted with the clinical age empty.
+The display range uses just the calendar years. It is unknown if the birth year is missing or
+later than the collection year.
 `hold_identifier_holders` holds the patients a new patient's identifiers would duplicate, inside the
 accession's own write, and returns nothing.
 `patients/tests/test_patients_surface.py` walks every public function of the selectors, services

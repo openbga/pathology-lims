@@ -82,7 +82,7 @@
         },
         {
           "label": "Age and sex at collection",
-          "description": "The case keeps sex and clinical age at collection. Everyone sees the collection-year age range, or Unknown when there is no recorded birth date. Staff with Can view patient information can reveal the stored clinical age on the case."
+          "description": "The case keeps sex and the age at collection when it can be calculated. A collection date before the patient’s recorded birth date still allows accession. Everyone sees the collection-year age range, or Unknown if the birth year is missing or later than the collection year."
         }
       ]
     },

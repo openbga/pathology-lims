@@ -87,7 +87,7 @@ class Case(models.Model):
     sequence = models.PositiveIntegerField(editable=False)
     submission_id = models.UUIDField(unique=True, editable=False)
     patient = models.ForeignKey("patients.Patient", on_delete=models.PROTECT, related_name="cases")
-    # Copied from the patient when the case is accessioned (migration 0002 checks the copy).
+    # Frozen at accession. The insert trigger verifies the sex and range and fills the clinical age.
     sex_at_collection = models.ForeignKey(
         "catalog.SexValue",
         on_delete=models.PROTECT,
@@ -192,9 +192,8 @@ class Case(models.Model):
             ),
             models.CheckConstraint(condition=Q(sequence__gte=1), name="case_sequence_positive"),
             models.CheckConstraint(
-                # An age is copied whole, or not at all when the patient's date of birth is not
-                # recorded.
-                condition=(Q(age_value__isnull=True, age_unit="") & Q(age_estimated=False))
+                # An estimated calendar-year range can exist without a clinical age.
+                condition=Q(age_value__isnull=True, age_unit="")
                 | (Q(age_value__isnull=False, age_unit__in=AgeUnit.values)),
                 name="case_age_whole",
                 violation_error_message="An age is recorded with its value and unit.",

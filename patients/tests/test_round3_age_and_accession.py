@@ -14,7 +14,7 @@ from django.urls import reverse
 
 from core.seeding import SeedContext
 from patients import seed as patients_seed
-from patients.ages import Age, lab_today
+from patients.ages import lab_today
 from patients.models import Patient
 from patients.selectors import (
     CasePatient,
@@ -186,21 +186,33 @@ def adult(keeper, female):
 
 
 @pytest.mark.django_db
-def test_hold_case_patient_returns_the_clinical_age_and_range_bound_on_the_collection_day(
-    keeper, adult
-):
-    got = held(keeper, adult, date(2025, 3, 14))
+def test_hold_case_patient_returns_the_collection_year_bound(keeper, adult):
+    # Receipt validation must never receive the full birth date from the database.
+    columns = []
+
+    def projected(execute, sql, params, many, context):
+        result = execute(sql, params, many, context)
+        if 'FROM "patients_patient"' in sql:
+            columns.extend(col.name for col in context["cursor"].description)
+        return result
+
+    with connection.execute_wrapper(projected):
+        got = held(keeper, adult, date(2025, 3, 14))
+    assert "birth_year_start" in columns and "birth_date" not in columns
     assert isinstance(got, CasePatient)
-    assert list(vars(got)) == "pk number revision sex_id sex age age_range_upper_years".split()
+    assert (
+        list(vars(got))
+        == "pk number revision sex_id sex age_range_upper_years age_estimated".split()
+    )
     assert (got.pk, got.number, got.revision) == (adult.pk, adult.number, adult.revision)
     assert (got.sex_id, got.sex) == (adult.sex_id, "Female")
-    assert got.age == Age(54, "years") and got.age_range_upper_years == 55
+    assert (got.age_range_upper_years, got.age_estimated) == (55, False)
 
 
 @pytest.mark.django_db
 def test_hold_case_patient_without_a_birth_date_has_no_age_and_no_bound(keeper, female):
     got = held(keeper, record_patient(keeper, female, birth_date=None), date(2025, 3, 14))
-    assert got.age is None and got.age_range_upper_years is None
+    assert (got.age_range_upper_years, got.age_estimated) == (None, False)
 
 
 @pytest.mark.django_db
@@ -208,7 +220,8 @@ def test_hold_case_patient_marks_an_estimated_birth_date(keeper, female):
     patient = record_patient(
         keeper, female, birth_date=date(1970, 3, 15), birth_date_estimated=True
     )
-    assert held(keeper, patient, date(2025, 3, 14)).age == Age(54, "years", True)
+    got = held(keeper, patient, date(2025, 3, 14))
+    assert (got.age_range_upper_years, got.age_estimated) == (55, True)
 
 
 @pytest.mark.django_db
@@ -225,10 +238,14 @@ def test_hold_case_patient_is_refused_to_roles_that_do_not_keep_patients(adult, 
 
 
 @pytest.mark.django_db
-def test_hold_case_patient_refuses_a_birth_date_after_the_collection_day(keeper, adult):
-    with pytest.raises(ValidationError) as raised:
-        held(keeper, adult, date(1970, 3, 14))
-    assert "collected_on" in raised.value.message_dict
+def test_hold_case_patient_uses_only_calendar_years(keeper_without_grant, adult):
+    for collected, expected in (
+        (date(1969, 12, 31), None),
+        (date(1970, 1, 1), 1),
+        (date(1970, 3, 15), 1),
+        (date(1970, 12, 31), 1),
+    ):
+        assert held(keeper_without_grant, adult, collected).age_range_upper_years == expected
 
 
 @pytest.mark.django_db
@@ -266,7 +283,7 @@ def test_hold_case_patient_works_for_a_patient_recorded_in_the_same_transaction(
     with transaction.atomic():
         patient = record_patient(keeper, female, birth_date=date(1970, 3, 15))
         got = hold_case_patient(actor=keeper, patient_id=patient.pk, collected_on=date(2025, 3, 14))
-    assert got.age == Age(54, "years")
+    assert (got.age_range_upper_years, got.age_estimated) == (55, False)
 
 
 @pytest.mark.django_db(transaction=True)

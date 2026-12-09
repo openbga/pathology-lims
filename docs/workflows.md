@@ -250,7 +250,9 @@ parts in order. Saving gives the case its number and each part a permanent lette
 Every laboratory role can search **Cases** and read the receipt and specimen parts. The case shows
 the patient number, sex and collection-year age range. With **Can view patient information**,
 select **Reveal** beside **Age at collection** to see the stored clinical age. Confirm your identity
-if prompted, then select **Reveal** again. The read is recorded against the patient. A container label or requisition scan
+if prompted, then select **Reveal** again. The read is recorded against the patient.
+If collection predates the recorded birth date, accession still saves the receipt. When the
+reveal says the clinical age is unavailable, check the requisition and the patient record. A container label or requisition scan
 may carry identifying details. Opening either requires **Can view patient information** and leaves
 an access record. Select **Add files** on the case to attach a requisition scanned after receipt.
 

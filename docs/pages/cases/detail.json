@@ -43,7 +43,7 @@
         },
         {
           "label": "Age at collection",
-          "description": "The range applies to the collection year. Unknown means no age was recorded. When an age is available, staff with Can view patient information can reveal the stored clinical age in days, months or years."
+          "description": "The range applies to the collection year. Unknown means the birth year was missing or later than the collection year. Beside a range, staff with Can view patient information can reveal the stored age in days, months or years. If the reveal says the age is unavailable, check the requisition and patient record."
         },
         {
           "label": "Receipt",

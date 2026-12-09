@@ -322,6 +322,10 @@ def test_part_letters_survive_blank_rows(client, accessioner, clinic, data, gap)
             for name, value in fields.items():
                 data[f"part-{i}-{name}"] = value
             data[f"part-{i}-site_text"] = f"Site {i}"
+    both = client.post(url, {**data, "priority": ""})
+    assert "priority" in both.context["form"].errors
+    assert b"Complete this part before recording the next letter." in both.content
+    assert both.context["formset"].forms[2]["site_text"].value() == "Site 2"
     result = client.post(url, data)
     assert result.status_code == 200
     assert "Complete this part" in str(result.context["formset"].forms[gap].errors["site_text"])
@@ -430,3 +434,62 @@ def test_case_request_uses_protected_diagnostics_before_dispatch(rf):
         request = rf.post(path, {"patient_lookup": "Synthetic-private-identifier"})
         report = get_exception_reporter_filter(request).get_post_parameters(request)
         assert report == {"(posted fields)": "1 withheld"}
+
+
+@pytest.mark.parametrize(
+    ("mode", "estimated"), [("existing", False), ("existing", True), ("new", False)]
+)
+def test_receipt_validates_specimens_independently_of_patient_birth(
+    client, accessioner, viewer_accessioner, female, clinic, data, mode, estimated
+):
+    from datetime import date
+
+    from core.models import AuditEvent
+    from patients.services import create_patient
+
+    client.force_login(accessioner)
+    url = reverse("cases:new", query={"client": clinic.pk})
+    band = "Under 2 years (estimated)" if estimated else "Under 2 years"
+    collected = "2025-04-10"
+    for birth, days in ((date(2025, 4, 20), None), (date(2025, 4, 10), 0)):
+        details = dict(data, collected_on=collected, submission_id=str(uuid.uuid4()))
+        if mode == "new":
+            details.update(
+                patient_mode="new",
+                family_name="Synthetic Receipt",
+                sex=female.pk,
+                birth_date=birth.isoformat(),
+            )
+        else:
+            patient = create_patient(
+                actor=accessioner,
+                sex=female,
+                family_name="Synthetic Receipt",
+                birth_date=birth,
+                birth_date_estimated=estimated,
+            )
+            details.update(
+                patient_lookup=patient.number, patient=f"{patient.pk}.{patient.revision}"
+            )
+        # A specimen error remains attributable to the same part for either patient.
+        invalid = client.post(url, {**details, "part-0-removed_at": "2025-04-09T09:00"})
+        assert invalid.status_code == 200
+        assert not invalid.context["form"].errors
+        assert set(invalid.context["formset"].forms[0].errors) == {"removed_at"}
+        assert not Case.objects.filter(submission_id=details["submission_id"]).exists()
+        received = client.post(url, {**details, "part-0-removed_at": collected + "T09:00"})
+        assert received.status_code == 302
+        case = Case.objects.get(submission_id=details["submission_id"])
+        assert (case.age_value, case.age_unit) == (days, "days" if days is not None else "")
+        assert case.age_estimated == estimated
+        event = AuditEvent.objects.get(action="case.accessioned", object_id=str(case.pk))
+        assert {k: v for k, v in event.after.items() if k.startswith("age")} == {"age_range": band}
+        reveal = reverse("cases:collection-age", args=[case.pk])
+        for reader in (accessioner, viewer_accessioner):
+            client.force_login(reader)
+            ordinary = client.get(received.url)
+            assert ordinary.context["case"].age == band
+            assert (reveal.encode() in ordinary.content) == (reader == viewer_accessioner)
+            assert b"Clinical age unavailable" not in ordinary.content
+        assert not AccessRecord.objects.filter(kind=AccessKind.REVEALED).exists()
+        client.force_login(accessioner)

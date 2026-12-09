@@ -425,9 +425,7 @@ class Migration(migrations.Migration):
             model_name="case",
             constraint=models.CheckConstraint(
                 condition=models.Q(
-                    models.Q(
-                        ("age_unit", ""), ("age_value__isnull", True), ("age_estimated", False)
-                    ),
+                    models.Q(("age_unit", ""), ("age_value__isnull", True)),
                     models.Q(
                         ("age_unit__in", ["years", "months", "days"]), ("age_value__isnull", False)
                     ),

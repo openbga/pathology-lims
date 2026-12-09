@@ -80,9 +80,9 @@ def test_new_patient_reexports_require_an_adapter():
         services: (
             "lab_today years_before key_digest Patient PatientCorrection PatientIdentifier "
             "PatientNumberCounter format_number require_patient_corrector "
-            "require_patient_keeper IdentifierFacts facts_rows age_on range_upper_years CasePatient"
+            "require_patient_keeper IdentifierFacts facts_rows range_upper_years CasePatient"
         ),
-        selectors: "Age age_of age_on age_text lab_today Patient PatientIdentifier require_viewer",
+        selectors: "age_text lab_today Patient PatientIdentifier require_viewer",
         history: "Patient PatientCorrection PatientIdentifier require_viewer",
         ages: "",
         seed: (
@@ -156,6 +156,38 @@ def test_new_public_helpers_and_methods_are_classified():
         assert not extra, f"Classify new {path.name} data consumers/producers: {sorted(extra)}"
 
 
+# Related lookups need no import of Patient. Only the documented case display and sort
+# fields may traverse that relation. Any other consumer needs its own receiving-side test.
+PATIENT_LOOKUPS = {
+    "cases/selectors.py": {"patient__number", "patient__is_demonstration"},
+    "cases/views.py": {"patient__number"},
+}
+
+
+def related_patient_paths(node):
+    if isinstance(node, ast.keyword) and node.arg:
+        value = node.arg
+    elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+        value = node.value
+    else:
+        return set()
+    return set(re.findall(r"\b(?:\w+__)*patient__\w+", value))
+
+
+@pytest.mark.parametrize(
+    ("expression", "expected"),
+    [
+        ('F("patient__number")', {"patient__number"}),
+        ('order_by("-patient__birth_date")', {"patient__birth_date"}),
+        ("filter(case__patient__family_name__exact=value)", {"case__patient__family_name__exact"}),
+        ('select("patient_id")', set()),
+    ],
+)
+def test_patient_relation_inventory_reads_literals_and_keywords(expression, expected):
+    paths = set().union(*(related_patient_paths(n) for n in ast.walk(ast.parse(expression))))
+    assert paths == expected
+
+
 def test_new_patient_consumers_and_modules_require_review():
     """Static complement to dynamic response tests. Discover project-side imports and SQL too."""
     root = Path(__file__).resolve().parents[2]
@@ -192,7 +224,7 @@ def test_new_patient_consumers_and_modules_require_review():
         },
         # test_existing_or_new_patient_atomic_and_retry, test_age_precision_by_capability,
         # test_duplicate_holder_is_locked_before_the_case_counter: a keeper records a patient,
-        # holds the matching rows, and stores only the collection snapshot.
+        # holds the matching rows, and receives only the collection-year display facts.
         ("cases/services.py", "patients.services"): {
             "create_patient",
             "hold_case_patient",
@@ -233,7 +265,7 @@ def test_new_patient_consumers_and_modules_require_review():
             if {"tests", "migrations"}.intersection(relative.parts):
                 continue
             source = path.read_text()
-            if "patients" not in source:
+            if "patient" not in source.lower():
                 continue
             tree = ast.parse(source)
             # Documentation can name the function whose contract it describes. All executable
@@ -247,6 +279,22 @@ def test_new_patient_consumers_and_modules_require_review():
                 and ast.get_docstring(node) is not None
             }
             for node in ast.walk(tree):
+                if node not in docstrings:
+                    paths = related_patient_paths(node)
+                    unexpected = paths - PATIENT_LOOKUPS.get(relative.as_posix(), set())
+                    assert not unexpected, f"Classify patient lookup in {relative}: {unexpected}"
+                    if relative.parts[0] == "cases" and isinstance(node, ast.Attribute):
+                        assert node.attr != "patient", (
+                            f"Classify patient object access in {relative}:{node.lineno}"
+                        )
+                    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                        if node.func.attr in {"select_related", "prefetch_related"}:
+                            assert not any(
+                                isinstance(arg, ast.Constant)
+                                and isinstance(arg.value, str)
+                                and arg.value.split("__")[-1] == "patient"
+                                for arg in node.args
+                            ), f"Classify whole patient join in {relative}:{node.lineno}"
                 if (
                     isinstance(node, ast.ImportFrom)
                     and (node.module or "").split(".")[0] == "patients"

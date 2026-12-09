@@ -50,7 +50,7 @@ def test_hold_case_patient_gives_a_keeper_the_case_facts_and_refuses_others(requ
         "revision",
         "sex_id",
         "sex",
-        "age",
+        "age_estimated",
         "age_range_upper_years",
     }
     safe(held, "case patient")

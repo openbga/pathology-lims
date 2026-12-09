@@ -199,8 +199,8 @@ BEGIN
     SELECT name INTO sex_name FROM catalog_sexvalue WHERE id = NEW.sex_at_collection_id FOR SHARE;
     SELECT sex_id, birth_date, birth_date_estimated INTO patient
         FROM patients_patient WHERE id = NEW.patient_id FOR SHARE;
-    IF patient.birth_date IS NOT NULL THEN
-        year_end_age := extract(year FROM NEW.collected_on) - extract(year FROM patient.birth_date);
+    year_end_age := extract(year FROM NEW.collected_on) - extract(year FROM patient.birth_date);
+    IF patient.birth_date <= NEW.collected_on THEN
         months := 12 * year_end_age + extract(month FROM NEW.collected_on)
             - extract(month FROM patient.birth_date)
             - (extract(day FROM NEW.collected_on) < extract(day FROM patient.birth_date))::integer;
@@ -215,16 +215,20 @@ BEGIN
             age_unit := 'days';
         END IF;
     END IF;
-    IF NEW.collected_on < patient.birth_date
-        OR NEW.sex_at_collection_id IS DISTINCT FROM patient.sex_id
+    IF NEW.sex_at_collection_id IS DISTINCT FROM patient.sex_id
         OR NEW.sex_label IS DISTINCT FROM sex_name
         OR NEW.age_range_upper_years IS DISTINCT FROM
-            (CASE WHEN year_end_age IS NOT NULL THEN greatest(1, year_end_age) END)
-        OR NEW.age_value IS DISTINCT FROM age_value OR NEW.age_unit IS DISTINCT FROM age_unit
-        OR NEW.age_estimated IS DISTINCT FROM (patient.birth_date IS NOT NULL AND patient.birth_date_estimated) THEN
+            (CASE WHEN year_end_age >= 0 THEN greatest(1, year_end_age) END)
+        OR NEW.age_estimated IS DISTINCT FROM
+            (NEW.age_range_upper_years IS NOT NULL AND patient.birth_date_estimated)
+        OR ((NEW.age_value IS NOT NULL OR NEW.age_unit <> '')
+            AND (NEW.age_value IS DISTINCT FROM age_value OR NEW.age_unit IS DISTINCT FROM age_unit)) THEN
         RAISE EXCEPTION 'A case copies its patient''s sex and age on the collection day.'
             USING ERRCODE = 'check_violation';
     END IF;
+    -- Fill the private snapshot here. The receipt writer only supplies the public facts.
+    NEW.age_value := age_value;
+    NEW.age_unit := age_unit;
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;

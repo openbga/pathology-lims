@@ -146,9 +146,6 @@ RECEIVED_IN_FUTURE = "This time has not come yet."
 COLLECTED_IN_FUTURE = "This day has not come yet."
 COLLECTED_AFTER_RECEIPT = "The specimens were collected before they were received."
 COLLECTION_TIME_AFTER_RECEIPT = "This time is after the specimens were received."
-BORN_AFTER_COLLECTION = (
-    "The patient's date of birth is after this collection date. Check both dates."
-)
 REMOVED_AFTER_RECEIPT = "The tissue was removed before the specimens were received."
 FIXED_BEFORE_REMOVED = "The tissue went into fixative after it was removed."
 FIXED_IN_FUTURE = "This time has not come yet."
@@ -433,10 +430,7 @@ def _copy_patient_facts(case, facts):
     case.sex_at_collection_id = facts.sex_id
     case.sex_label = facts.sex
     case.age_range_upper_years = facts.age_range_upper_years
-    if facts.age is not None:
-        case.age_value = facts.age.value
-        case.age_unit = facts.age.unit
-        case.age_estimated = facts.age.estimated
+    case.age_estimated = facts.age_estimated
 
 
 def _attach_scans(actor, case_id, files):
@@ -649,10 +643,6 @@ def accession_receipt(
             **typed,
         )
         _check_case(case, errors)
-        if new_patient is not None and "collected_on" not in errors:
-            born = patient_details.get("birth_date")
-            if born is not None and born > case.collected_on:
-                errors["collected_on"] = BORN_AFTER_COLLECTION
         if errors:
             raise ValidationError(errors)
         new_parts = []

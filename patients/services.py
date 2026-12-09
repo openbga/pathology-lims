@@ -37,8 +37,8 @@ every public function, and the boundary gate test_patient_interfaces_give_only_a
 classifies each new one). For the accession of a case, which records or names a patient inside
 its own change: hold_identifier_holders holds the patients a new patient's identifiers would
 duplicate and returns nothing; hold_case_patient holds the case's patient and returns what the case
-keeps (patients.selectors.CasePatient: the sex value, the clinical age on the collection day and
-the bound of its range, never a date of birth). Every function here that holds a patient's details
+needs to validate the receipt (patients.selectors.CasePatient, with the sex and collection-year
+age range). Every function here that holds a patient's details
 is wrapped in django.views.decorators.debug.sensitive_variables, innermost, so an error report shows
 none of its variables; each public change also outermost, above its transaction, whose own frame
 holds the arguments it was called with.
@@ -49,6 +49,7 @@ from datetime import date, datetime
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
+from django.db.models.functions import TruncYear
 from django.views.decorators.debug import sensitive_variables
 
 from accounts.acting import hold_actor
@@ -59,7 +60,7 @@ from core.concurrency import at_read_committed
 from core.numbering import next_number
 from jobs.locks import share_lock
 
-from .ages import OLDEST_YEARS, age_on, lab_today, range_upper_years, years_before
+from .ages import OLDEST_YEARS, lab_today, range_upper_years, years_before
 from .masking import key_digest
 from .models import (
     ADDRESS_FIELDS,
@@ -114,10 +115,6 @@ CORRECT_ACTIVE = (
 )
 # A case's patient (hold_case_patient).
 PATIENT_NOT_OFFERED = "This patient is inactive or no longer recorded. Choose another patient."
-BORN_AFTER_COLLECTION = (
-    "The patient's recorded date of birth is after this collection date. Check the collection "
-    "date, or have the date of birth corrected."
-)
 
 # The advisory lock of patients' identifiers (PostgreSQL's two-key form; the first key is this
 # lock's own, beside clients.clinicians.IDENTIFIERS_LOCK and the frame's others).
@@ -999,14 +996,9 @@ def hold_identifier_holders(*, actor, identifiers):
 
 @sensitive_variables()
 def hold_case_patient(*, actor, patient_id, collected_on, expected_revision=None):
-    """For the accession writer (cases.services) only: what a case keeps of patient `patient_id`
-    whose specimen was collected on `collected_on` (a date), as a selectors.CasePatient: its id,
-    number and revision, its sex value (id and name), its clinical age on that day and the upper
-    bound of the age range shown for it (patients.ages.range_upper_years). Never the patient, its
-    date of birth or any other identifying detail: the writer stores these facts, and the case's
-    pages show the clinical age to staff who may see patient information and the range to the
-    others. Keepers only (a supervisor or client services); the permission is not needed, since
-    nothing here is shown.
+    """Hold the patient for accession and return its identity, revision, sex and collection-year
+    range to the keeper. Only the birth year enters this read. The case insert takes the clinical
+    snapshot after receipt validation.
 
     Inside the caller's READ COMMITTED write transaction, after it holds the acting account (held
     again here without waiting): the patient's sex value FOR SHARE, then the patient FOR SHARE
@@ -1014,8 +1006,7 @@ def hold_case_patient(*, actor, patient_id, collected_on, expected_revision=None
     deactivated nor corrected before the case that names it commits. Read under those locks, the
     patient must be active, still have that sex value and, when `expected_revision` is given (the
     revision the person chose it at), still be at it; otherwise a ValidationError on "patient".
-    A recorded date of birth after `collected_on` is refused on "collected_on". Works for a
-    patient the caller recorded earlier in the same transaction."""
+    Works for a patient the caller recorded earlier in the same transaction."""
     _in_write()
     patient_id = _pk(patient_id, Patient, "patient")
     if expected_revision is not None:
@@ -1036,8 +1027,8 @@ def hold_case_patient(*, actor, patient_id, collected_on, expected_revision=None
             "is_active",
             "sex_id",
             "sex__name",
-            "birth_date",
             "birth_date_estimated",
+            birth_year_start=TruncYear("birth_date"),
         )
         .first()
     )
@@ -1047,15 +1038,13 @@ def hold_case_patient(*, actor, patient_id, collected_on, expected_revision=None
         expected_revision is not None and row["revision"] != expected_revision
     ):
         raise ValidationError({"patient": PATIENT_CHANGED})
-    born, estimated = row["birth_date"], row["birth_date_estimated"]
-    if born is not None and born > collected_on:
-        raise ValidationError({"collected_on": BORN_AFTER_COLLECTION})
+    bound = range_upper_years(row["birth_year_start"], collected_on)
     return CasePatient(
         pk=patient_id,
         number=row["number"],
         revision=row["revision"],
         sex_id=row["sex_id"],
         sex=row["sex__name"],
-        age=age_on(born, collected_on, estimated=estimated),
-        age_range_upper_years=range_upper_years(born, collected_on),
+        age_range_upper_years=bound,
+        age_estimated=bound is not None and row["birth_date_estimated"],
     )

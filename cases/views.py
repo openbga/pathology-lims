@@ -272,7 +272,9 @@ def case_new(request):
         else:
             form = CaseForm(data, request.FILES, client=client, found=choices)
             formset = Parts(data, prefix=PARTS_PREFIX)
-            if form.is_valid() and formset.is_valid():
+            case_valid = form.is_valid()
+            parts_valid = formset.is_valid()
+            if case_valid and parts_valid:
                 rows = [row for row in formset.forms if row.has_changed()]
                 try:
                     case, created = accession_receipt(
@@ -490,14 +492,17 @@ def collection_age(request, pk):
         if not reveal_confirmation.may_reveal(request):
             return reveal_confirmation_views.ask(request)
         row = get_object_or_404(
-            cases.filter(age_value__isnull=False).values(
+            cases.filter(age_range_upper_years__isnull=False).values(
                 "patient_id", "number", "is_demonstration", "age_value", "age_unit", "age_estimated"
             ),
             pk=pk,
         )
-        age = Age(row["age_value"], row["age_unit"], row["age_estimated"])
+        if row["age_value"] is None:
+            answer = "Clinical age unavailable. Check the collection date and the patient record."
+        else:
+            answer = str(Age(row["age_value"], row["age_unit"], row["age_estimated"]))
         access.note(request, AccessKind.REVEALED, target=Patient(pk=row["patient_id"]))
-        context = {"lines": [str(age)]}
+        context = {"lines": [answer]}
         if request.headers.get("HX-Request"):
             return render(request, "patients/_revealed.html", context)
         number = case_label(row["number"], row["is_demonstration"])
