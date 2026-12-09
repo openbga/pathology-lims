@@ -165,6 +165,12 @@ def test_billing_reads_clinicians_but_cannot_change_them(page: Page, demo, view:
     expect(page.get_by_role("link", name="New clinician")).to_have_count(0)
     problems = []
     phone_check(page, view, "/clinicians/ as billing", problems)
+    if view.phone:
+        # Each scheme and its number share the width beside the Identifiers label.
+        row = page.get_by_role("row").filter(has_text="Example-Hale, Avery")
+        first_value = row.get_by_text("0000000101", exact=True).bounding_box()
+        next_scheme = row.get_by_text("Client's own number", exact=True).bounding_box()
+        assert next_scheme["y"] >= first_value["y"] + first_value["height"]
 
     page.get_by_role("link", name="Example-Tanaka, Mei").click()
     expect(page.get_by_role("heading", level=1, name=re.compile("Example-Tanaka"))).to_be_visible()

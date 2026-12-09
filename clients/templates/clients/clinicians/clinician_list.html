@@ -31,8 +31,8 @@ its exact value.
         <tr>
           <th scope="row"><a class="vr-row-link" href="{% url 'clinicians:detail' clinician.pk %}{% if list_query %}?list={{ list_query|urlencode:"" }}{% endif %}">{{ clinician.family_name }}{% if clinician.given_names %}, {{ clinician.given_names }}{% endif %}</a></th>
           <td>{{ clinician.credentials|default:"—" }}</td>
-          <td>{% for link in clinician.active_affiliations %}{{ link.client.name }}{% if link.site %} <span class="vr-muted small">({{ link.site.name }})</span>{% endif %}{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="vr-muted">None</span>{% endfor %}</td>
-          <td>{% for identifier in clinician.active_identifiers %}<span class="vr-muted small">{{ identifier.scheme.name }}</span> <span class="vr-id">{{ identifier.value }}</span>{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</td>
+          <td><div>{% for link in clinician.active_affiliations %}{{ link.client.name }}{% if link.site %} <span class="vr-muted small">({{ link.site.name }})</span>{% endif %}{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="vr-muted">None</span>{% endfor %}</div></td>
+          <td><div>{% for identifier in clinician.active_identifiers %}<span class="vr-muted small">{{ identifier.scheme.name }}</span> <span class="vr-id">{{ identifier.value }}</span>{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</div></td>
           <td class="vr-nowrap">{% if clinician.phone %}<a href="tel:{{ clinician.phone|cut:' ' }}">{{ clinician.phone }}</a>{% else %}—{% endif %}</td>
           <td>{% if clinician.email %}<a href="mailto:{{ clinician.email }}">{{ clinician.email }}</a>{% else %}—{% endif %}</td>
           <td>{% if clinician.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>

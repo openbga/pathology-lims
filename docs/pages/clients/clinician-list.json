@@ -87,7 +87,7 @@
         },
         {
           "label": "Identifiers",
-          "description": "The active identifiers, each with its scheme name before the value, or a dash."
+          "description": "Each active identifier appears on its own line with its scheme and value. A dash means there are no active identifiers."
         },
         {
           "label": "Phone",
