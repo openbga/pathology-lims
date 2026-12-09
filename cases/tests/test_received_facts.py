@@ -4,6 +4,7 @@ from datetime import date
 from uuid import uuid4
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 
@@ -11,7 +12,7 @@ from cases.models import Case, CaseNumberCounter
 from cases.numbering import format_number
 from cases.selectors import case_facts, list_rows
 from cases.services import accession_case
-from clients.models import Clinician
+from clients.models import Clinician, ClinicianAffiliation
 from core.models import AuditEvent
 from patients.ages import lab_today
 from patients.services import create_patient
@@ -107,7 +108,7 @@ def test_finder_has_the_same_age_boundary(client, accessioner, viewer_accessione
 
 
 def test_snapshot_and_affiliation_survive_updates(
-    accessioner, accession_args, unknown_sex, female, clinician
+    accessioner, accession_args, unknown_sex, female, clinician, other_clinic
 ):
     args = accession_args(ordering_clinician=clinician)
     row = accession_case(actor=accessioner, **args)
@@ -123,6 +124,7 @@ def test_snapshot_and_affiliation_survive_updates(
         {"age_estimated": True},
         {"collected_on": date(2020, 1, 10)},
         {"ordering_clinician_id": stranger.pk},
+        {"client_id": other_clinic.pk},
     ):
         with pytest.raises(IntegrityError), transaction.atomic():
             Case.objects.filter(pk=row.pk).update(**update)
@@ -133,6 +135,13 @@ def test_snapshot_and_affiliation_survive_updates(
         == 1
     )
     assert accession_case(actor=accessioner, **args).sequence == row.sequence + 1
+    ClinicianAffiliation.objects.filter(client_id=row.client_id, clinician=clinician).update(
+        is_active=False
+    )
+    assert Case.objects.filter(pk=row.pk).update(ordering_clinician_id=clinician.pk) == 1
+    with pytest.raises(ValidationError) as refused:
+        accession_case(actor=accessioner, **args)
+    assert "ordering_clinician" in refused.value.message_dict
 
 
 def test_database_requires_issued_sequence_and_accurate_facts(accessioner, accession_args, nongyn):
