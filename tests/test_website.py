@@ -1,0 +1,226 @@
+"""The presentation website (website/, built by tools/website/build.py and published to GitHub
+Pages): it builds from this branch, its roadmap page is docs/roadmap.md, and what it promises
+visitors matches the repository."""
+
+import html
+import importlib.util
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE_URL = "https://openbga.github.io/pathology-lims/"
+
+
+def _builder():
+    spec = importlib.util.spec_from_file_location("website_build", ROOT / "tools/website/build.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+builder = _builder()
+FRAME = (ROOT / "website/roadmap/index.html").read_text()
+OVERVIEW = (ROOT / "website/index.html").read_text()
+
+
+@pytest.fixture(scope="module")
+def site(tmp_path_factory):
+    return builder.build(tmp_path_factory.mktemp("website") / "site")
+
+
+def test_site_builds_with_every_link_resolved(site):
+    """build() checks each local address and fragment; a broken one fails the build."""
+    assert (site / "index.html").is_file() and (site / "roadmap" / "index.html").is_file()
+
+
+def test_site_counts_no_visits(site):
+    """No analytics until this site is registered with a counter of its own: the only script on
+    a page is its structured data, and nothing is loaded from another site."""
+    for page in sorted(site.rglob("*.html")):
+        markup = page.read_text()
+        scripts = re.findall(r"<script\b([^>]*)>", markup)
+        assert scripts in ([], [' type="application/ld+json"']), page
+        assert not re.search(r'(src|href)="(https?:)?//[^"]+\.js', markup), page
+        assert "plausible" not in markup and "analytics" not in markup.lower(), page
+    assert "plausible" not in (ROOT / "tools/website/build.py").read_text()
+
+
+def test_no_other_product_is_named_except_as_a_link_to_it(site):
+    """The site's own pages are this product's: a sibling OpenBGA product appears only as a link
+    to its own site, and no sibling host, palette or screenshot is left. (The roadmap page shows
+    docs/roadmap.md, which names siblings where it ports from them.)"""
+    sources = [ROOT / "website/index.html", ROOT / "website/roadmap/index.html"]
+    sources += [ROOT / "website/assets/site.css", ROOT / "tools/website/build.py"]
+    sources += [ROOT / "tools/website/shots.py", ROOT / ".github/workflows/pages.yml"]
+    siblings = ("Lab Ops", "QM LIMS", "Environmental LIMS", "Veterinary LIMS")
+    siblings += ("lab-ops", "qm-lims", "environmental-lims", "veterinary-lims", "Damson")
+    for source in sources:
+        text = source.read_text()
+        linked = re.sub(r'<a href="https://openbga\.github\.io/[a-z-]+/">[^<]*</a>', "", text)
+        for name in (*siblings, "veterinar", "animal", "russet", "#f2ebe4", "#8a4626"):
+            assert name.lower() not in linked.lower(), (source.name, name)
+    shots = {path.name for path in (site / "assets" / "shots").iterdir()}
+    assert shots == {
+        f"{name}{dark}-{width}.webp"
+        for name, widths in (
+            ("sign-in", (1440,)),
+            ("dashboard", (1440, 2880)),
+            ("organization", (1440,)),
+            ("portal", (1440,)),
+            ("phone-portal", (780,)),
+        )
+        for dark in ("", "-dark")
+        for width in widths
+    }
+
+
+def test_wording_keeps_the_projects_voice():
+    """No em dashes, and no claim that the software is compliant, accredited, certified or
+    validated, or a medical device, beyond saying it does not make a laboratory so."""
+    for source in (ROOT / "website/index.html", ROOT / "website/roadmap/index.html"):
+        text = source.read_text()
+        assert "\u2014" not in text and "&mdash;" not in text, source.name
+        words = re.sub(r"<[^>]+>", " ", text.split("<body>")[1])
+        for claim in ("compliant", "accredited", "certified", "validated", "medical device"):
+            for sentence in re.findall(rf"[^.]*\b{claim}\b[^.]*\.", words):
+                assert re.search(r"\bnot\b|\bno\b", sentence), (source.name, sentence)
+
+
+ITEMS = """# Roadmap
+
+Planned work, without dates. See the [product scope](product.md).
+
+## Built
+
+| Area | What is in place |
+| --- | --- |
+| Clients | Organizations & sites |
+
+## Next
+
+### Accession a case: its parts
+
+- **Delivers:** a case numbered at receipt, set with `CASE_PREFIX`.
+- **Depends on:** [patients](#patients).
+- **Leaves out:** gynecologic history.
+
+### Patients
+
+- **Delivers:** patients and identifiers.
+  Continued on a second line.
+
+## Exploring
+
+Not ready to build. Each waits for evidence.
+
+- Preliminary reports before sign-out.
+- Autopsy and bone marrow cases.
+"""
+
+
+def test_roadmap_items_render_as_cards_with_their_fields():
+    page = builder.render_roadmap(FRAME, ITEMS)
+    assert '<li id="accession-a-case-its-parts">' in page
+    assert (
+        "<dt>Delivers</dt><dd>a case numbered at receipt, set with <code>CASE_PREFIX</code>.</dd>"
+    ) in page
+    assert '<dd><a href="#patients">patients</a>.</dd>' in page
+    assert "<dd>patients and identifiers. Continued on a second line.</dd>" in page
+    assert "<li>Autopsy and bone marrow cases.</li>" in page
+    assert "Organizations &amp; sites" in page
+    # Links to other documents lead to the file on the main branch.
+    assert 'href="https://github.com/openbga/pathology-lims/blob/main/docs/product.md"' in page
+
+
+def test_roadmap_summary_names_each_stage_and_counts_the_rest():
+    many = "## Next\n\n" + "\n\n".join(f"### Item {n}\n\n- **Delivers:** x." for n in range(9))
+    page = builder.render_roadmap(FRAME, ITEMS.split("## Next")[0] + many)
+    board = page.split('aria-label="Roadmap at a glance">')[1].split("</nav>")[0]
+    assert "<li>Clients</li>" in board  # a stage without items lists its table's first column
+    assert '<li><a href="#item-5">Item 5</a></li>' in board and "Item 6" not in board
+    assert '<li class="more">and 3 more</li>' in board
+    # A stage with neither shows its opening sentence.
+    assert "<p>Not ready to build.</p>" in builder.render_roadmap(FRAME, ITEMS)
+
+
+@pytest.mark.parametrize(
+    "markdown, message",
+    [
+        ("## Next\n\n#### Too deep\n", "use ## for a section"),
+        ("## Next\n\n- one\n  - nested\n", "keep lists flat"),
+        ("## Next\n\n| A | B |\n| --- | --- |\n| only one |\n", "same number of cells"),
+        ("## Next\n\nSee [the plan](missing.md).\n", "not a file in this project"),
+        ("## Notes\n\nNothing staged.\n", "none of the sections"),
+    ],
+)
+def test_roadmap_the_page_cannot_show_is_refused(markdown, message):
+    with pytest.raises(builder.SiteError, match=message):
+        builder.render_roadmap(FRAME, markdown)
+
+
+def test_broken_local_links_fail_the_check(tmp_path):
+    (tmp_path / "index.html").write_text(
+        '<a href="missing/">x</a><a href="#nowhere">y</a><img src="https://example.invalid/a.png">'
+    )
+    with pytest.raises(builder.SiteError) as error:
+        builder.check_site(tmp_path)
+    assert "missing/ leads to no file" in str(error.value)
+    assert "#nowhere names an id" in str(error.value)
+    assert "example.invalid" not in str(error.value)
+
+
+def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
+    """The journey built next is the roadmap's Next section, in its order, each step a link to
+    its card; the overview has no list of its own to keep in step."""
+    _, sections = builder.parse_roadmap((ROOT / "docs/roadmap.md").read_text())
+    upcoming = next(section for section in sections if section.slug == "next")
+    page = (site / "index.html").read_text()
+    journey = page.split('<ol class="journey"')[1].split("</ol>")[0]
+    assert re.findall(r'href="roadmap/#([^"]+)"', journey) == [item.slug for item in upcoming.items]
+    assert "<!-- roadmap:" not in page
+    # Two columns; the line of the first column ends at the middle step.
+    rows = (len(upcoming.items) + 1) // 2
+    assert f'style="--rows: {rows}"' in journey and journey.count('class="column-end"') == 1
+    with pytest.raises(builder.SiteError, match="Next section with items"):
+        builder.render_next(OVERVIEW, ITEMS.split("## Next")[0])
+
+
+def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_roadmap():
+    tiles = re.findall(r"<li>\s*<span class=\"mark mark-(\w+)\">(.*?)</li>", OVERVIEW, re.S)
+    assert {kind for kind, _ in tiles} == {"built", "planned"}
+    for kind, tile in tiles:
+        links = re.findall(r'href="roadmap/#[^"]+"', tile)
+        assert (kind == "planned") == bool(links), tile
+
+
+def test_structured_data_says_the_software_is_free_and_agpl(site):
+    block = re.search(r'<script type="application/ld\+json">(.*?)</script>', OVERVIEW, re.S)
+    data = json.loads(block[1])
+    assert data["@type"] == "SoftwareApplication" and data["name"] == "OpenBGA Pathology LIMS"
+    assert data["isAccessibleForFree"] is True
+    assert data["author"] == {
+        "@type": "Organization",
+        "name": "BGASoft Inc.",
+        "url": "https://bgasoft.com",
+    }
+    assert data["offers"] == {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
+    assert data["license"] == "https://spdx.org/licenses/AGPL-3.0-only.html"
+    assert 'license = "AGPL-3.0-only"' in (ROOT / "pyproject.toml").read_text()
+    assert data["url"] == SITE_URL
+    for key in ("image", "screenshot"):
+        assert data[key].startswith(SITE_URL)
+        assert (site / data[key].removeprefix(SITE_URL)).is_file(), data[key]
+
+
+def test_trial_commands_are_the_readme_commands():
+    """The overview repeats the Docker trial from the README; the two must not drift apart."""
+    block = re.search(r"<pre><code>(.*?)</code></pre>", OVERVIEW, re.S)[1]
+    commands = html.unescape(re.sub(r"<[^>]+>", "", block)).replace("\\\n  ", "")
+    readme = (ROOT / "README.md").read_text()
+    for line in commands.splitlines():
+        assert line in readme, line
+    for account in re.findall(r"<code>(demo_\w+)</code>", OVERVIEW):
+        assert f"`{account}`" in readme, account
