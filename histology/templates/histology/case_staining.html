@@ -24,6 +24,7 @@
   {% if stained_form.errors %}{% panel_section %}{% notice tone="danger" blocking=True %}<ul class="mb-0 ps-3">{% for error in stained_form.slides.errors %}<li>{{ error }}</li>{% endfor %}{% for error in stained_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endnotice %}{% endpanel_section %}{% endif %}
   {% if to_stain %}
   {% if can_check %}{% panel_section rule=stained_form.errors %}
+    {# form: bulk-selection #}
     <form id="stained-form" method="post" action="{% url 'histology:stained' case.pk %}" class="d-flex flex-wrap align-items-center gap-2">{% csrf_token %}<p class="mb-0 me-auto">Tick the slides that came off the stainer, then record them stained. <span data-vr-select-count="stained-slides"></span></p><button class="btn btn-primary" type="submit">Record stained</button></form>
   {% endpanel_section %}{% endif %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="to-stain-heading">
@@ -40,16 +41,14 @@
 
 {% panel title="To check" heading_id="to-check-heading" count=to_check|length table=True class="mb-3" %}
   {% if can_check %}{% panel_section %}
-    <form method="post" action="{% url 'histology:scan' case.pk %}" class="vr-form" novalidate>{% csrf_token %}
-      <div class="d-flex flex-wrap align-items-end gap-2">
-        <div class="flex-grow-1">{% field field=scan_form.identifier %}</div>
-        <button class="btn btn-outline-secondary mb-3" type="submit">Check slide</button>
-      </div>
-    </form>
+    {% url 'histology:scan' case.pk as scan_url %}{% form_page form=scan_form action=scan_url submit_label="Check slide" secondary=True no_required_note=True %}
+      <fieldset class="vr-form-section">{% field field=scan_form.identifier %}</fieldset>
+    {% endform_page %}
   {% endpanel_section %}{% endif %}
   {% if checked_form.errors %}{% panel_section rule=can_check %}{% notice tone="danger" blocking=True %}<ul class="mb-0 ps-3">{% for error in checked_form.slides.errors %}<li>{{ error }}</li>{% endfor %}{% for error in checked_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endnotice %}{% endpanel_section %}{% endif %}
   {% if to_check %}
   {% if can_check %}{% panel_section rule=True %}
+    {# form: bulk-selection #}
     <form id="checked-form" method="post" action="{% url 'histology:checked' case.pk %}" class="d-flex flex-wrap align-items-center gap-2">{% csrf_token %}<p class="mb-0 me-auto">Tick the slides you checked against their block, then record them checked. <span data-vr-select-count="checked-slides"></span></p><button class="btn btn-primary" type="submit">Record checked</button></form>
   {% endpanel_section %}{% endif %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="to-check-heading">
