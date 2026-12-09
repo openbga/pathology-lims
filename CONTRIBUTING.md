@@ -159,6 +159,24 @@ When a check fails:
   problem, so its clean result is not used. Read the message: a scanner or database that did not
   load, a setting that hides the known finding, or a package the listing misses.
 
+### Presentation website
+
+The [project site](https://openbga.github.io/pathology-lims/) is built from `website/` and
+published from `main` by the `pages` workflow. Its roadmap page and the overview's list of what is
+built next are rendered from `docs/roadmap.md` each time, so change planned work there. The build
+needs only Python and stops at a broken link or at roadmap Markdown the page cannot show. To
+preview a change:
+
+```sh
+python3 tools/website/build.py
+python3 -m http.server --bind 127.0.0.1 --directory build/website
+```
+
+When a roadmap item ships, update the Built and Planned marks on `website/index.html` in the same
+change. After changing a page that appears in the site's screenshots, recapture them with
+`tools/website/shots.py` (its docstring gives the command), then check their alt text and captions
+in `website/index.html`. No screenshot shows patient information, invented or not.
+
 ## Pull requests
 
 Describe the change, why it matters and how you tested it. Call out changes to permissions,
