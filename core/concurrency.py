@@ -13,6 +13,18 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 
 from .audit import snapshot
 
+# PostgreSQL implements READ UNCOMMITTED with the semantics of READ COMMITTED.
+WRITABLE_ISOLATION = ("read committed", "read uncommitted")
+
+
+def at_read_committed():
+    """Whether this write sees preceding commits after a lock wait."""
+    if not connection.in_atomic_block:
+        raise RuntimeError("Check the isolation inside the write's transaction.")
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT current_setting('transaction_isolation')")
+        return cursor.fetchone()[0] in WRITABLE_ISOLATION
+
 
 def record_token(instance):
     payload = [instance._meta.label_lower, instance.pk, snapshot(instance)]

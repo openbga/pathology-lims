@@ -3,6 +3,7 @@
 
 import pytest
 from django.urls import reverse
+from django.utils.html import escape
 
 from accounts.roles import ROLES
 from clients.clinicians import (
@@ -900,3 +901,53 @@ def test_the_client_page_clinician_count_counts_a_clinician_once(
     response = client.get(reverse("clients:client-detail", args=[clinic.pk]))
     assert response.context["clinician_count"] == 1
     assert len(response.context["clinician_links"]) == 2  # two links, one clinician
+
+
+def test_a_changed_holder_requires_review_of_the_new_notice(client, keeper, scheme, holder, other):
+    client.force_login(keeper)
+    url = reverse("clinicians:identifier-add", args=[other.pk])
+    data = {"scheme": scheme.pk, "value": "D-07"}
+    first = client.post(url, data)
+    assert holder.display_name.encode() in first.content
+    update_clinician(
+        actor=keeper,
+        clinician_id=holder.pk,
+        expected_revision=holder.revision,
+        reason="Corrected the record",
+        family_name="Example-Renamed",
+    )
+    confirm = {**data, "confirm_duplicates": "on", "confirm_duplicates_offered": token_of(first)}
+    events_before = AuditEvent.objects.count()
+    new_notice = client.post(url, confirm)
+    assert new_notice.status_code == 200 and b"Example-Renamed" in new_notice.content
+    assert not other.identifiers.exists() and AuditEvent.objects.count() == events_before
+    form = new_notice.context["form"]
+    assert not form["confirm_duplicates"].value()
+    assert form["value"].value() == "D-07"
+    assert token_of(new_notice) != token_of(first)
+    confirm["confirm_duplicates_offered"] = token_of(new_notice)
+    assert client.post(url, confirm).status_code == 302
+    assert other.identifiers.get().value == "D-07"
+    assert events("clinician_identifier.added")[-1].after["confirmed_duplicate_of"] == [holder.pk]
+
+
+def test_clinician_narrative_fields_explain_what_the_history_keeps(client, make_user, pages):
+    client.force_login(make_user("clinician-supervisor", "supervisor"))
+    for page, fields in [
+        ("create", ["notes"]),
+        ("edit", ["notes", "reason"]),
+        ("identifier-edit", ["reason"]),
+        ("affiliation-edit", ["reason"]),
+        ("scheme-edit", ["reason"]),
+    ]:
+        response = client.get(pages[page])
+        assert response.status_code == 200
+        for name in fields:
+            help_text = response.context["form"].fields[name].help_text
+            for phrase in (
+                "history as written",
+                "clinicians' names and contact details",
+                "patient details",
+            ):
+                assert phrase in help_text
+            assert escape(help_text).encode() in response.content

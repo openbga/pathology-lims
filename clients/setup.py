@@ -8,7 +8,7 @@ from django.core.exceptions import ValidationError
 
 from core.audit import record_event, snapshot
 
-from .clinicians import new_scheme
+from .clinicians import new_scheme, require_directory_write_isolation
 from .models import IdentifierScheme
 
 # The starter: names a laboratory in any country can use, and edit, rename or retire. No national
@@ -55,6 +55,7 @@ def load_starter_schemes(*, actor, reason, starters=None):
     """Create each scheme in `starters` whose code and name no clinician scheme has yet,
     attributed to `actor` with `reason`, inside the caller's transaction. Returns (created
     schemes, skipped (name, why) pairs). Never changes a scheme that exists."""
+    require_directory_write_isolation()
     starters = STARTER_SCHEMES if starters is None else starters
     created, skipped = [], []
     codes, names = _kept()

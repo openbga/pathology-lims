@@ -921,7 +921,7 @@ def test_a_token_stays_good_for_the_notice_it_was_issued_with(keeper, clinic, sc
     assert read_confirmation(first.confirmation) == {
         "actor": keeper.pk,
         "clinician": other.pk,
-        "identifiers": [[scheme.pk, "d07", [holder.pk]]],
+        "identifiers": [[scheme.pk, "d07", [[holder.pk, holder.revision]]]],
     }
 
 
@@ -1081,3 +1081,42 @@ def test_the_audit_payload_is_valid_json_without_the_search_values(keeper, clini
     event = events("clinician.created")[0]
     assert json.loads(json.dumps(event.after))["family_name"] == PERSONAL_VALUE
     assert clinician.family_name == "Zzfamily"
+
+
+def test_directory_writes_accept_typed_records_and_reject_ambiguous_inputs(
+    keeper, supervisor, clinic, hospital, scheme
+):
+    clinician = record_clinician(keeper, clinic, identifiers=[(scheme, "Old")])
+    identifier = clinician.identifiers.get()
+    link = clinician.affiliations.get()
+    updates = [
+        (update_clinician, "clinician_id", clinician, dict(actor=keeper, notes="Updated")),
+        (update_identifier, "identifier_id", identifier, dict(actor=keeper, is_active=False)),
+        (update_affiliation, "affiliation_id", link, dict(actor=keeper, is_active=False)),
+        (update_scheme, "scheme_id", scheme, dict(actor=supervisor, name="Updated")),
+    ]
+    before = AuditEvent.objects.count()
+    for update, field, record, kwargs in updates:
+        kwargs["reason"] = "Corrected"
+        for revision in (True, False, "1", 1.0, 0, -1, None):
+            with pytest.raises(ValidationError, match="revision"):
+                update(**{field: record}, **kwargs, expected_revision=revision)
+        for bad in (str(record.pk), True, 0, -1, None, float(record.pk), clinic, type(record)()):
+            with pytest.raises(ValidationError, match=services.NOT_A_RECORD):
+                update(**{field: bad}, **kwargs, expected_revision=1)
+        record.refresh_from_db()
+        assert record.revision == 1
+    for add, kwargs in [
+        (add_identifier, {"scheme": scheme, "value": "New"}),
+        (add_affiliation, {"client_id": hospital}),
+    ]:
+        for bad in (str(clinician.pk), True, 0, None, clinic, Clinician()):
+            with pytest.raises(ValidationError, match=services.NOT_A_RECORD):
+                add(actor=keeper, clinician_id=bad, **kwargs)
+    assert AuditEvent.objects.count() == before
+
+    for update, field, record, kwargs in updates:
+        saved = update(**{field: record}, **kwargs, expected_revision=1)
+        assert saved.pk == record.pk and saved.revision == 2
+    assert add_identifier(actor=keeper, clinician_id=clinician, scheme=scheme, value="New").pk
+    assert add_affiliation(actor=keeper, clinician_id=clinician, client_id=hospital).pk

@@ -35,7 +35,7 @@
         },
         {
           "label": "Reason for change",
-          "description": "Required. Kept with the change in the history."
+          "description": "Required. Kept with the change in the history. Leave out clinicians' names and contact details and all patient details."
         },
         {
           "label": "Save changes",

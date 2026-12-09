@@ -162,15 +162,16 @@ A clinician (`clients.models.Clinician`) works at client organizations through o
 written). Changes go through `clients.clinicians`, which holds the acting account, checks the role
 on that reading, and takes its locks in one order, written in its module docstring: the acting
 account; the clinician identifier lock (a transaction-level advisory lock, taken by every change
-that can change who holds an identifier); identifier schemes `FOR SHARE`; organizations, then
+that changes a holder or the revision of their clinician record); identifier schemes `FOR SHARE`; organizations, then
 sites, `FOR SHARE`; the clinician; then the identifier or link `FOR UPDATE`. A scheme's change
 locks the scheme `FOR UPDATE`, so retiring it waits for an identifier being added under it.
+These writes require READ COMMITTED, including its PostgreSQL equivalent READ UNCOMMITTED.
 Nothing in `clients.services` waits for a clinician, so the two orders never cross.
 
 An identifier is compared by `identifier_key` (Unicode NFKC, case folding, letters and digits
 only), stored as `value_key` on every save. Another active clinician holding the same key under
 the same scheme raises `DuplicateIdentifier` with a token signed with its own salt over what the
-notice shows (the person, the clinician, each scheme and key, and the holders' ids). The page
+notice shows (the person, the clinician, each scheme and key, and each holder's id and revision). The page
 offers "save anyway"; the service saves only when the token sent back matches what holds under
 the identifier lock, and records the holders it was confirmed against.
 

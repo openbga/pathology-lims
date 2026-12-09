@@ -2,7 +2,7 @@
 identifier schemes.
 
 Unapplying this migration drops the four tables. It refuses while any of their rows or any audit
-event of one exists (clients.clinician_migration_rules.keep_recorded_clinicians): the events would
+event of one exists: the events would
 otherwise stay behind under the ids that the next records take again. Empty tables are dropped as
 usual.
 """
@@ -14,7 +14,36 @@ import django.utils.timezone
 from django.conf import settings
 from django.db import migrations, models
 
-from clients.clinician_migration_rules import keep_recorded_clinicians
+REVERSE_GUARD = """
+DO $$
+DECLARE
+    records bigint;
+    events bigint;
+BEGIN
+    LOCK TABLE clients_clinician, clients_clinicianidentifier,
+        clients_clinicianaffiliation, clients_identifierscheme IN ACCESS EXCLUSIVE MODE;
+    IF current_setting('transaction_isolation') NOT IN ('read committed', 'read uncommitted') THEN
+        RAISE EXCEPTION 'Unapplying clients.0003 requires READ COMMITTED.'
+            USING ERRCODE = 'restrict_violation';
+    END IF;
+    records := (SELECT count(*) FROM clients_clinician)
+             + (SELECT count(*) FROM clients_clinicianidentifier)
+             + (SELECT count(*) FROM clients_clinicianaffiliation)
+             + (SELECT count(*) FROM clients_identifierscheme);
+    events := (SELECT count(*) FROM core_auditevent WHERE object_type IN (
+        'clients.clinician', 'clients.clinicianidentifier',
+        'clients.clinicianaffiliation', 'clients.identifierscheme'
+    ));
+    IF records + events > 0 THEN
+        RAISE EXCEPTION
+            'Refusing to unapply clients.0003: % clinicians, identifiers, organization '
+            'links or identifier schemes and % audit events of them are recorded. Run '
+            'manage.py migrate to keep them.', records, events
+            USING ERRCODE = 'restrict_violation';
+    END IF;
+END;
+$$;
+"""
 
 
 class Migration(migrations.Migration):
@@ -82,7 +111,7 @@ class Migration(migrations.Migration):
                     "notes",
                     models.TextField(
                         blank=True,
-                        help_text="Internal notes. Kept in the history as written: do not repeat a patient's details here.",
+                        help_text="Kept in the history as written. Leave out clinicians' names and contact details and all patient details.",
                     ),
                 ),
                 ("is_active", models.BooleanField(default=True, verbose_name="Active")),
@@ -342,5 +371,5 @@ class Migration(migrations.Migration):
                 violation_error_message="Write the identifier without spaces before or after it.",
             ),
         ),
-        migrations.RunSQL(migrations.RunSQL.noop, keep_recorded_clinicians("0003")),
+        migrations.RunSQL(migrations.RunSQL.noop, REVERSE_GUARD),
     ]

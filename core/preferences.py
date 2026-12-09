@@ -30,6 +30,8 @@ from django.views.decorators.http import require_POST
 
 from core import access
 from core.changelog import valid_marker
+from core.concurrency import WRITABLE_ISOLATION as WRITABLE_ISOLATION
+from core.concurrency import at_read_committed
 from core.grids import PAGE_SIZES
 from core.ids import whole_number
 from core.models import UserPreference
@@ -160,22 +162,13 @@ def _replace(user_id, key, value):
     )
 
 
-# Transaction isolation levels at which a count or a locked read sees what the previous holder of
-# the additions lock committed. PostgreSQL runs READ UNCOMMITTED as READ COMMITTED.
-WRITABLE_ISOLATION = ("read committed", "read uncommitted")
-
-
 def _writable():
     """Inside the write's own transaction: refuse it at an isolation stricter than READ
     COMMITTED (Django's default), where a count or a locked read comes from a snapshot older than
     the lock, and a row changed since fails the statement. Raises ValueError, which every caller
     treats as "not saved"."""
-    if not connection.in_atomic_block:
-        raise RuntimeError("Check the isolation inside the write's transaction.")
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT current_setting('transaction_isolation')")
-        if cursor.fetchone()[0] not in WRITABLE_ISOLATION:
-            raise ValueError("Preferences can be saved only at READ COMMITTED.")
+    if not at_read_committed():
+        raise ValueError("Preferences can be saved only at READ COMMITTED.")
 
 
 def _add(user_id, key, value):

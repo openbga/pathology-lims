@@ -13,6 +13,7 @@ from clients.clinicians import (
     add_affiliation,
     add_identifier,
     create_clinician,
+    create_scheme,
     update_affiliation,
     update_clinician,
     update_identifier,
@@ -25,6 +26,8 @@ from clients.models import (
     ClinicianIdentifier,
     IdentifierScheme,
 )
+from clients.setup import load_starter_schemes
+from core.models import AuditEvent
 
 from .clinician_support import make_scheme, make_site, record_clinician
 
@@ -602,3 +605,150 @@ def test_ordinary_operations_from_four_connections_never_deadlock(shared, clinic
     errors = [outcome for outcome in outcomes if outcome != "done"]
     assert not errors, errors
     assert not any(isinstance(outcome, DatabaseError) for outcome in outcomes)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_site_link_holds_the_site_against_concurrent_changes(world):
+    site = make_site(world["site"].client, "BRANCH", "Branch office")
+
+    def try_lock():
+        with transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT id FROM clients_clientsite WHERE id = %s FOR NO KEY UPDATE NOWAIT",
+                [site.pk],
+            )
+
+    with transaction.atomic():
+        ClinicianAffiliation.objects.create(
+            clinician=world["clinician"], client=site.client, site=site
+        )
+        outcome = Worker(try_lock).start().join()
+        assert isinstance(outcome, DatabaseError)
+        assert outcome.__cause__.sqlstate == "55P03"  # lock_not_available
+    assert Worker(try_lock).start().join() is None
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("isolation", ["REPEATABLE READ", "SERIALIZABLE"])
+def test_all_directory_writes_require_a_current_reading(world, hospital, make_user, isolation):
+    keeper, clinician = world["keeper"], world["clinician"]
+    supervisor = make_user("scheme-keeper", "supervisor")
+    scheme, identifier, link = world["scheme"], world["identifier"], world["link"]
+    change = {"reason": "Corrected", "expected_revision": 1}
+    writes = [
+        lambda: create_scheme(actor=supervisor, name="Another scheme", code="OTHER"),
+        lambda: update_scheme(actor=supervisor, scheme_id=scheme.pk, name="Renamed", **change),
+        lambda: record_clinician(keeper, hospital),
+        lambda: update_clinician(
+            actor=keeper, clinician_id=clinician.pk, notes="Updated", **change
+        ),
+        lambda: add_identifier(
+            actor=keeper, clinician_id=clinician.pk, scheme=scheme, value="Other"
+        ),
+        lambda: update_identifier(
+            actor=keeper, identifier_id=identifier.pk, is_active=False, **change
+        ),
+        lambda: add_affiliation(actor=keeper, clinician_id=clinician.pk, client_id=hospital.pk),
+        lambda: update_affiliation(actor=keeper, affiliation_id=link.pk, is_active=False, **change),
+        lambda: load_starter_schemes(actor=supervisor, reason="Setup"),
+    ]
+    event_count = AuditEvent.objects.count()
+    with transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute(f"SET TRANSACTION ISOLATION LEVEL {isolation}")
+        for write in writes:
+            with pytest.raises(ValidationError, match="READ COMMITTED"):
+                write()
+    assert AuditEvent.objects.count() == event_count
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("move_first", [True, False], ids=["move-first", "link-first"])
+def test_site_move_and_affiliation_follow_commit_order(world, hospital, move_first):
+    clinic = world["site"].client
+    site = make_site(clinic, "BRANCH", "Branch office")
+    clinician = world["clinician"]
+
+    def move():
+        return ClientSite.objects.filter(pk=site.pk).update(client=hospital)
+
+    def link():
+        return ClinicianAffiliation.objects.create(clinician=clinician, client=clinic, site=site)
+
+    first, second = (move, link) if move_first else (link, move)
+    with transaction.atomic():
+        first()
+        worker = Worker(second).start()
+        assert waiting(worker)
+    refused = worker.join()
+    assert isinstance(refused, IntegrityError), refused
+    assert refused.__cause__.sqlstate == "23514"
+    site.refresh_from_db()
+    assert site.client_id == (hospital.pk if move_first else clinic.pk)
+    assert ClinicianAffiliation.objects.filter(site=site).exists() is not move_first
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("isolation", ["REPEATABLE READ", "SERIALIZABLE"])
+def test_site_rules_require_current_reads(world, hospital, isolation):
+    site = make_site(world["site"].client, "BRANCH", "Branch office")
+    with transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute(f"SET TRANSACTION ISOLATION LEVEL {isolation}")
+        with pytest.raises(IntegrityError, match="READ COMMITTED"), transaction.atomic():
+            ClinicianAffiliation.objects.create(
+                clinician=world["clinician"], client=site.client, site=site
+            )
+        with pytest.raises(IntegrityError, match="READ COMMITTED"), transaction.atomic():
+            ClientSite.objects.filter(pk=site.pk).update(client=hospital)
+        # Updating a label and linking to an entire organization inspect no related row.
+        ClientSite.objects.filter(pk=site.pk).update(name="Branch")
+        ClinicianAffiliation.objects.create(clinician=world["clinician"], client=hospital)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_read_uncommitted_allows_a_clinician_and_site_link(world, hospital):
+    site = make_site(hospital)
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED")
+        clinician = create_clinician(
+            actor=world["keeper"],
+            client_id=hospital.pk,
+            site_id=site.pk,
+            family_name="Example-Branch",
+        )
+    assert clinician.affiliations.get().site_id == site.pk
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_holder_edit_waits_while_a_duplicate_notice_is_confirmed(world, hospital, make_user):
+    holder, scheme = world["clinician"], world["scheme"]
+    other = record_clinician(world["keeper"], hospital)
+    value = world["identifier"].value
+    with pytest.raises(DuplicateIdentifier) as raised:
+        add_identifier(actor=world["keeper"], clinician_id=other.pk, scheme=scheme, value=value)
+    editor = make_user("holder-editor", "client_services")
+    with transaction.atomic():
+        saved = add_identifier(
+            actor=world["keeper"],
+            clinician_id=other.pk,
+            scheme=scheme,
+            value=value,
+            confirm_duplicates=True,
+            confirmation=raised.value.confirmation,
+        )
+        worker = Worker(
+            lambda: update_clinician(
+                actor=editor,
+                clinician_id=holder.pk,
+                expected_revision=holder.revision,
+                reason="Correction",
+                family_name="Example-Corrected",
+            )
+        ).start()
+        assert waiting(worker)
+    changed = worker.join()
+    assert isinstance(changed, Clinician) and changed.family_name == "Example-Corrected"
+    assert AuditEvent.objects.get(
+        action="clinician_identifier.added", object_id=str(saved.pk)
+    ).after["confirmed_duplicate_of"] == [holder.pk]

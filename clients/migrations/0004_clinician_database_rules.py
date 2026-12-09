@@ -7,13 +7,42 @@ one added. An organization link keeps its clinician, organization and site, and 
 its organization's sites. A scheme keeps its id, kind and code. None of them is deleted.
 clients.clinicians refuses these changes earlier, with a message; the database refuses them
 whatever path makes the change (a save, queryset.update, raw SQL). Unapplying it while any of
-these records or their history exist is refused (clients.clinician_migration_rules).
+these records or their history exist is refused.
 reset_demo, and the test runner's flush, empty the tables with TRUNCATE, which fires no trigger.
 """
 
 from django.db import migrations
 
-from clients.clinician_migration_rules import keep_recorded_clinicians
+REVERSE_GUARD = """
+DO $$
+DECLARE
+    records bigint;
+    events bigint;
+BEGIN
+    LOCK TABLE clients_clinician, clients_clinicianidentifier,
+        clients_clinicianaffiliation, clients_identifierscheme IN ACCESS EXCLUSIVE MODE;
+    IF current_setting('transaction_isolation') NOT IN ('read committed', 'read uncommitted') THEN
+        RAISE EXCEPTION 'Unapplying clients.0004 requires READ COMMITTED.'
+            USING ERRCODE = 'restrict_violation';
+    END IF;
+    records := (SELECT count(*) FROM clients_clinician)
+             + (SELECT count(*) FROM clients_clinicianidentifier)
+             + (SELECT count(*) FROM clients_clinicianaffiliation)
+             + (SELECT count(*) FROM clients_identifierscheme);
+    events := (SELECT count(*) FROM core_auditevent WHERE object_type IN (
+        'clients.clinician', 'clients.clinicianidentifier',
+        'clients.clinicianaffiliation', 'clients.identifierscheme'
+    ));
+    IF records + events > 0 THEN
+        RAISE EXCEPTION
+            'Refusing to unapply clients.0004: % clinicians, identifiers, organization '
+            'links or identifier schemes and % audit events of them are recorded. Run '
+            'manage.py migrate to keep them.', records, events
+            USING ERRCODE = 'restrict_violation';
+    END IF;
+END;
+$$;
+"""
 
 CREATE = """
 CREATE FUNCTION clients_clinician_identity_is_fixed() RETURNS trigger AS $$
@@ -66,9 +95,16 @@ CREATE TRIGGER clients_clinician_affiliation_is_fixed
 
 CREATE FUNCTION clients_clinician_affiliation_site_of_client() RETURNS trigger AS $$
 BEGIN
-    IF NEW.site_id IS NOT NULL AND NOT EXISTS (
-        SELECT 1 FROM clients_clientsite WHERE id = NEW.site_id AND client_id = NEW.client_id
-    ) THEN
+    IF NEW.site_id IS NULL THEN
+        RETURN NEW;
+    END IF;
+    IF current_setting('transaction_isolation') NOT IN ('read committed', 'read uncommitted') THEN
+        RAISE EXCEPTION 'Linking a clinician to a site requires READ COMMITTED.'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    -- A concurrent move takes a conflicting row lock on this same site.
+    IF (SELECT client_id FROM clients_clientsite WHERE id = NEW.site_id FOR SHARE)
+        IS DISTINCT FROM NEW.client_id THEN
         RAISE EXCEPTION 'An organization link''s site is one of its organization''s sites.'
             USING ERRCODE = 'check_violation';
     END IF;
@@ -81,9 +117,15 @@ CREATE TRIGGER clients_clinician_affiliation_site_of_client
 
 CREATE FUNCTION clients_site_keeps_its_organization() RETURNS trigger AS $$
 BEGIN
-    IF NEW.client_id IS DISTINCT FROM OLD.client_id AND EXISTS (
-        SELECT 1 FROM clients_clinicianaffiliation WHERE site_id = NEW.id
-    ) THEN
+    IF NEW.client_id IS NOT DISTINCT FROM OLD.client_id THEN
+        RETURN NEW;
+    END IF;
+    IF current_setting('transaction_isolation') NOT IN ('read committed', 'read uncommitted') THEN
+        RAISE EXCEPTION 'Moving a site to another organization requires READ COMMITTED.'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    -- The site row is locked for update. This read sees links committed before that lock.
+    IF EXISTS (SELECT 1 FROM clients_clinicianaffiliation WHERE site_id = NEW.id) THEN
         RAISE EXCEPTION 'A site that clinicians are linked to stays with its organization.'
             USING ERRCODE = 'check_violation';
     END IF;
@@ -156,5 +198,5 @@ class Migration(migrations.Migration):
     operations = [
         migrations.RunSQL(CREATE, DROP),
         # Unapplying refuses while clinicians or their history exist, before any rule is dropped.
-        migrations.RunSQL(migrations.RunSQL.noop, keep_recorded_clinicians("0004")),
+        migrations.RunSQL(migrations.RunSQL.noop, REVERSE_GUARD),
     ]

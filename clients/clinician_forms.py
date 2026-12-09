@@ -2,13 +2,21 @@
 
 from django import forms
 
-from core.forms import REASON_HELP, ActiveFilter, GroupedForm, StyledForm
+from core.forms import ActiveFilter, GroupedForm, StyledForm
 from core.lookups import RemoteSelect
 from core.widgets import TelInput
 
 from .clinician_selectors import offered_schemes
 from .clinicians import normalise_code
-from .models import KEY_MAX, Client, ClientSite, Clinician, IdentifierScheme, UrgentContact
+from .models import (
+    CLINICIAN_HISTORY_HELP,
+    KEY_MAX,
+    Client,
+    ClientSite,
+    Clinician,
+    IdentifierScheme,
+    UrgentContact,
+)
 
 IDENTIFIER_HELP = (
     "Exactly as written, apart from spaces before or after it. Compared by its letters and digits "
@@ -81,7 +89,9 @@ class SchemeEditForm(SchemeForm):
 
     expected_revision = forms.IntegerField(widget=forms.HiddenInput)
     reason = forms.CharField(
-        label="Reason for change", help_text=REASON_HELP, widget=forms.Textarea(attrs={"rows": 2})
+        label="Reason for change",
+        help_text=CLINICIAN_HISTORY_HELP,
+        widget=forms.Textarea(attrs={"rows": 2}),
     )
 
     class Meta(SchemeForm.Meta):
@@ -228,7 +238,9 @@ class ClinicianEditForm(ClinicianForm):
 
     expected_revision = forms.IntegerField(widget=forms.HiddenInput)
     reason = forms.CharField(
-        label="Reason for change", help_text=REASON_HELP, widget=forms.Textarea(attrs={"rows": 2})
+        label="Reason for change",
+        help_text=CLINICIAN_HISTORY_HELP,
+        widget=forms.Textarea(attrs={"rows": 2}),
     )
 
     class Meta(ClinicianForm.Meta):
@@ -281,7 +293,9 @@ class StatusForm(GroupedForm, StyledForm, forms.Form):
     is_active = forms.BooleanField(required=False, label="Active")
     expected_revision = forms.IntegerField(widget=forms.HiddenInput)
     reason = forms.CharField(
-        label="Reason for change", help_text=REASON_HELP, widget=forms.Textarea(attrs={"rows": 2})
+        label="Reason for change",
+        help_text=CLINICIAN_HISTORY_HELP,
+        widget=forms.Textarea(attrs={"rows": 2}),
     )
     confirm_duplicates = forms.BooleanField(
         required=False, label=DUPLICATE_LABEL, help_text=DUPLICATE_HELP

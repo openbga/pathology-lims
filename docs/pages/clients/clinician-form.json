@@ -38,7 +38,7 @@
   ],
   "good_to_know": [
     "Only Laboratory supervisors, Accessioning and client services staff and Administrators can record or change clinicians.",
-    "The history records that a name or contact detail was given or changed, never its value. Do not repeat a patient's details in the notes.",
+    "The history records that a name or contact detail was given or changed, never its value. Leave clinicians' names and contact details and all patient details out of notes and reasons.",
     "If the identifier is already held by another active clinician, you see a [[Check identifier]] notice and must tick the save anyway box.",
     "Reactivating a clinician can bring the same notice, when another active clinician holds one of their identifiers.",
     "Saving is refused when someone else changed the clinician after you opened the form, or when nothing changed."
@@ -108,7 +108,7 @@
         },
         {
           "label": "This is a different clinician: save anyway",
-          "description": "Appears only after the notice above. Tick it to confirm that the clinician is not the same person. The confirmation covers what the notice showed: if the holders changed in the meantime, the notice appears again. The history records which clinician holds the same identifier."
+          "description": "Appears only after the notice above. Tick it to confirm that the clinician is not the same person. The confirmation covers what the notice showed: if a listed clinician’s record changes, review the new notice and confirm again. The history records which clinician holds the same identifier."
         }
       ]
     },
@@ -117,7 +117,7 @@
       "items": [
         {
           "label": "Internal notes",
-          "description": "Optional notes for laboratory staff. Kept in the history as written."
+          "description": "Optional notes for laboratory staff. Kept in the history as written. Leave out clinicians' names and contact details and all patient details."
         },
         {
           "label": "Active",
@@ -125,7 +125,7 @@
         },
         {
           "label": "Reason for change",
-          "description": "Required. Kept with the change in the history."
+          "description": "Required. Kept with the change in the history. Leave out clinicians' names and contact details and all patient details."
         }
       ]
     },

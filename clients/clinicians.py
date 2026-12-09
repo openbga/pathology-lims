@@ -9,7 +9,8 @@ Lock order. Every change here takes, in this order, those of these locks it need
 2. the clinician identifier lock (hold_identifiers): every change that can change who holds an
    identifier takes it before it reads anything, so the holders of every identifier it saves are
    read under that one lock, as one consistent state: recording a clinician, adding an identifier,
-   deactivating or reactivating an identifier, and any change that names a clinician's status;
+   deactivating or reactivating an identifier, and editing a clinician (a duplicate notice also
+   depends on the revision of each holder);
 3. identifier schemes FOR SHARE (a scheme's own change locks it FOR UPDATE, so retiring a scheme
    waits for an identifier being added under it, and one added later reads it retired);
 4. client organizations, then their sites, FOR SHARE (as clients.services takes an organization
@@ -33,6 +34,7 @@ from django.db import connection, transaction
 
 from accounts.acting import hold_actor
 from core.audit import record_event, snapshot
+from core.concurrency import at_read_committed
 from jobs.locks import share_lock
 
 from .models import (
@@ -134,12 +136,22 @@ def _pk(value, model, name, *, optional=False):
     if value is None and optional:
         return None
     if isinstance(value, model):
-        if value.pk is None:
-            raise ValidationError({name: NOT_A_RECORD})
-        return value.pk
+        value = value.pk
     if isinstance(value, int) and not isinstance(value, bool) and value > 0:
         return value
     raise ValidationError({name: NOT_A_RECORD})
+
+
+def _require_revision(value):
+    if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+        raise ValidationError("Give the record's revision as a positive whole number.")
+
+
+def require_directory_write_isolation():
+    if not at_read_committed():
+        raise ValidationError(
+            "Clinicians and identifier schemes can be saved only at READ COMMITTED."
+        )
 
 
 def normalise_code(value):
@@ -160,6 +172,7 @@ def _held(actor, require):
     """The acting account held until the transaction ends, and its role checked again on that
     reading: a role taken away while the change waited refuses it."""
     require(actor)  # who asks, before anything is locked
+    require_directory_write_isolation()
     current = hold_actor(actor)
     if current is None:
         raise PermissionDenied("Your role does not permit this action.")
@@ -206,6 +219,8 @@ def update_scheme(*, actor, scheme_id, expected_revision, reason, **data):
     reason = _reason(reason)
     if "is_active" in data:
         _flag("is_active", data["is_active"])
+    scheme_id = _pk(scheme_id, IdentifierScheme, "scheme")
+    _require_revision(expected_revision)
     actor = _held(actor, require_scheme_keeper)
     scheme = IdentifierScheme.objects.select_for_update().get(pk=scheme_id)
     if scheme.revision != expected_revision:
@@ -277,13 +292,17 @@ def identifier_holders(scheme_id, value, *, exclude=None):
 
 def _facts(actor, clinician, holders):
     """What a duplicate notice shows, as a confirmation token signs it: who sees it, for which
-    clinician, and each identifier's scheme and matching key with the sorted ids of the
-    clinicians holding it."""
+    clinician, and each identifier's scheme and matching key with the ids and revisions of
+    the clinicians shown holding it."""
     return {
         "actor": actor.pk,
         "clinician": clinician.pk if clinician is not None and clinician.pk else "new",
         "identifiers": sorted(
-            [scheme_id, identifier_key(value), sorted(holder.pk for holder in found)]
+            [
+                scheme_id,
+                identifier_key(value),
+                sorted([holder.pk, holder.revision] for holder in found),
+            ]
             for (scheme_id, value), found in holders.items()
         ),
     }
@@ -509,10 +528,10 @@ def update_clinician(
     confirm_duplicates = _flag("confirm_duplicates", confirm_duplicates)
     if "is_active" in data:
         _flag("is_active", data["is_active"])
+    clinician_id = _pk(clinician_id, Clinician, "clinician")
+    _require_revision(expected_revision)
     actor = _held(actor, require_clinician_keeper)
-    if "is_active" in data:
-        # A change of status changes who holds the clinician's identifiers (module docstring).
-        hold_identifiers()
+    hold_identifiers()  # Each edit advances the revision signed in a duplicate notice.
     clinician = Clinician.objects.select_for_update().get(pk=clinician_id)
     if clinician.revision != expected_revision:
         raise ValidationError(CLINICIAN_CHANGED)
@@ -565,6 +584,7 @@ def add_identifier(
     surrounding spaces, under an active scheme."""
     confirm_duplicates = _flag("confirm_duplicates", confirm_duplicates)
     scheme_id = _pk(scheme, IdentifierScheme, "scheme")
+    clinician_id = _pk(clinician_id, Clinician, "clinician")
     actor = _held(actor, require_clinician_keeper)
     hold_identifiers()
     scheme = _held_scheme(scheme_id)
@@ -605,6 +625,8 @@ def update_identifier(
     reason = _reason(reason)
     is_active = _flag("is_active", is_active)
     confirm_duplicates = _flag("confirm_duplicates", confirm_duplicates)
+    identifier_id = _pk(identifier_id, ClinicianIdentifier, "identifier")
+    _require_revision(expected_revision)
     actor = _held(actor, require_clinician_keeper)
     hold_identifiers()
     # Its clinician and scheme never change (migration 0004), so this reading names the locks.
@@ -654,6 +676,7 @@ def add_affiliation(*, actor, clinician_id, client_id, site_id=None, reason=""):
     """Link an active clinician to an active organization, or to one of its active sites."""
     client_id = _pk(client_id, Client, "client")
     site_id = _pk(site_id, ClientSite, "site", optional=True)
+    clinician_id = _pk(clinician_id, Clinician, "clinician")
     actor = _held(actor, require_clinician_keeper)
     client, site = _held_place(client_id, site_id)
     clinician = _held_clinician(clinician_id)
@@ -684,6 +707,8 @@ def update_affiliation(*, actor, affiliation_id, expected_revision, reason, is_a
     require_clinician_keeper(actor)  # who asks, before the reason and before anything is locked
     reason = _reason(reason)
     is_active = _flag("is_active", is_active)
+    affiliation_id = _pk(affiliation_id, ClinicianAffiliation, "affiliation")
+    _require_revision(expected_revision)
     actor = _held(actor, require_clinician_keeper)
     # Its clinician, organization and site never change (migration 0004).
     found = (

@@ -87,7 +87,7 @@
         },
         {
           "label": "Internal notes",
-          "description": "Notes for laboratory staff, or None recorded."
+          "description": "Notes for laboratory staff, or None recorded. Leave out clinicians' names and contact details and all patient details."
         }
       ]
     },

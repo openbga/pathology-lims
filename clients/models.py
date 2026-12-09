@@ -393,6 +393,12 @@ URGENT_NEEDS = {
 }
 
 
+CLINICIAN_HISTORY_HELP = (
+    "Kept in the history as written. Leave out clinicians' names and contact details "
+    "and all patient details."
+)
+
+
 class Clinician(models.Model):
     """A clinician who orders work or receives reports for one or more client organizations: a
     record the laboratory keeps, not a sign-in account. Deactivated, never deleted (migration
@@ -424,11 +430,7 @@ class Clinician(models.Model):
         blank=True,
         help_text="When or how to reach them, such as a direct line or the hours to call.",
     )
-    notes = models.TextField(
-        blank=True,
-        help_text="Internal notes. Kept in the history as written: do not repeat a patient's "
-        "details here.",
-    )
+    notes = models.TextField(blank=True, help_text=CLINICIAN_HISTORY_HELP)
     is_active = models.BooleanField("Active", default=True)
     revision = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(default=timezone.now, editable=False)
