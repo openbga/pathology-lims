@@ -1,0 +1,177 @@
+# OpenBGA Pathology LIMS: free, open-source laboratory information management for pathology laboratories
+
+[![Checks](https://github.com/openbga/pathology-lims/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/openbga/pathology-lims/actions/workflows/checks.yml)
+
+OpenBGA Pathology LIMS is a free, open-source laboratory information management system for
+anatomic pathology laboratories. It is being built for small and medium laboratories: independent
+pathology groups, reference and specialty laboratories, the pathology department of a small
+hospital and in-office histology laboratories. It is designed for the United States first and so
+that a laboratory elsewhere can run it. The aim is to take a case from the client that requested
+it through its specimen parts, blocks, slides and stains to the pathologist's sign-out and a
+versioned report that the client reads in a portal. Each deployment serves one laboratory.
+
+The project is at its first milestone: the frame that this work builds on. Cases, specimen parts,
+blocks, slides, stains, sign-out and reports are planned and not in the repository yet. The frame
+already holds the safeguards for patient information that those records will need. See the
+[product scope](docs/product.md), the [roadmap](docs/roadmap.md) and the
+[safeguards](docs/safeguards.md).
+
+[Try the public demo](https://openbga-pathology-lims.onrender.com/) · [Deployment guide](#deploy-to-render) · [Roadmap](docs/roadmap.md)
+
+## What you can do today
+
+| Area | Features |
+| --- | --- |
+| Client organizations | Keep the physician and specialty practices, clinics, surgery centers, hospitals, referring laboratories and other organizations the laboratory serves, with a specialty, parent organizations such as a health system or practice group, sites, contacts and an account owner. Addresses are international free text. Search and filter the list, and read a timeline of every change to an organization. |
+| Client portal | Give a client's people portal accounts that see the whole organization or only listed sites, until an optional last day. The portal home shows the organization, the sites and contacts the account may see, and the laboratory. |
+| Laboratory setup | Keep the laboratory profile: address, logo, certificates as recorded, laboratory director, and security and privacy contacts. Publish announcements for staff, clients and the sign-in page. State the laboratory's record retention. |
+| Accounts and security | Staff roles (Administrator, Laboratory supervisor, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist, Accessioning and client services, Billing) and explicit capabilities with end dates. Authenticator apps and recovery codes, a laboratory rule for who must have a second factor, session limits, sign-in history, a list of where an account is signed in, deactivation records, and a password rule that refuses common passwords and any password a superuser marked as compromised. |
+| Patient information safeguards | The capability **Can view patient information**, a second-factor rule for the staff who hold it, an optional confirmation before the first reveal in a session, access records for sensitive reads, answers to signed-in sessions that browsers never store, and patient fields kept out of kept typing, email, logs and audit payloads. The frame holds no patient record yet; [safeguards](docs/safeguards.md) lists what exists and what arrives with the first one. |
+| Records and history | Attributed change history that the database refuses to alter, and files stored in the database with content inspection. |
+| Operation | Scheduled jobs and an email outbox with retries, per-page help in the application, What's new, phone layouts in light and dark themes, and a resettable public demonstration with synthetic data. |
+
+## Hosted demo
+
+The public demo has example records for "Example Pathology Laboratory". Its sign-in page lists
+shared accounts and a password. Choose `demo_client_services` to work with the client
+organizations or `demo_client` to see a dermatology practice's portal. The demo holds no patient
+records. Use synthetic data only. The demo resets daily.
+[Open the demo](https://openbga-pathology-lims.onrender.com/)
+
+## Try it with Docker
+
+With Docker Compose installed, run these commands in Bash or Zsh. The application and
+PostgreSQL listen on your machine's loopback interface. This configuration is for evaluation.
+
+```sh
+git clone https://github.com/openbga/pathology-lims.git
+cd pathology-lims
+docker compose --profile app up --build --wait
+# Type a password of at least 15 characters, not a common or predictable one, and press Enter.
+read -rs DEMO_PASSWORD
+export DEMO_PASSWORD
+docker compose --profile app exec -e DEMO_PASSWORD web python manage.py seed_demo
+unset DEMO_PASSWORD
+```
+
+Open <http://127.0.0.1:8000> and sign in with the password you chose. The seed creates the
+following accounts. Running it again preserves their passwords and records.
+
+| Account | Where to start |
+| --- | --- |
+| `demo_admin` | Laboratory profile, security settings, announcements, scheduled jobs and the admin console (its own password, never listed on the sign-in page) |
+| `demo_supervisor` | Client organizations, sites, contacts and portal access |
+| `demo_client_services` | Client organizations, sites, contacts and portal access |
+| `demo_pathologist`, `demo_pathologists_assistant`, `demo_histotechnologist`, `demo_cytotechnologist`, `demo_billing` | Read client organizations and the laboratory profile |
+| `demo_client` | Portal of Example Dermatology Associates, whole organization |
+| `demo_client_site` | Portal of Example Community Hospital, its surgery center only, until a last day about three months ahead |
+
+The example client organizations also include a digestive health practice with an endoscopy suite,
+a women's health clinic, a health system with a community hospital (sites Main campus and
+Outpatient surgery center), a reference laboratory and an inactive former client. The seed holds no
+patients. Stop the trial with `docker compose --profile app down`. Its database stays in a named volume.
+
+## Local development
+
+Install Python 3.14, uv and PostgreSQL 17, or run PostgreSQL with the included Compose file.
+From a clone of the repository:
+
+```sh
+uv sync --frozen
+docker compose up --wait db
+export DEBUG=true
+export DATABASE_URL=postgresql://pathology_lims:pathology_lims@127.0.0.1:55432/pathology_lims
+uv run python manage.py migrate
+uv run python manage.py collectstatic --noinput
+uv run python manage.py runserver 127.0.0.1:8000
+```
+
+To load the same synthetic records, export a private `DEMO_PASSWORD` in a second terminal with
+the same development settings, then run `uv run python manage.py seed_demo`. For a blank
+laboratory, follow the setup below instead. Test commands are in the
+[contributor guide](CONTRIBUTING.md#verify-your-change).
+
+## Set up your laboratory
+
+On a fresh PostgreSQL database, export the deployment settings from your secret manager or
+process environment. Set `DEBUG=false`, a random `SECRET_KEY`, `DATABASE_URL`, `TIME_ZONE`
+and your HTTPS host and origin. See [.env.example](.env.example) for setting names. Django
+reads environment variables directly. Run these commands with the application's Python:
+
+```sh
+python manage.py migrate --noinput
+python manage.py collectstatic --noinput
+python manage.py setup_lab --lab-name "Your Lab Name" \
+  --admin-username owner --admin-email owner@yourlab.example
+```
+
+The command prompts privately for the first administrator's password, which needs at least 15
+characters and must not be a common or predictable password. For unattended setup, supply
+`SETUP_ADMIN_PASSWORD` in the environment. Sign in at `/accounts/login/` and open
+**Accounts & roles** to create staff accounts. An administrator creates each account. Each account
+can enrol an authenticator app, and **Security settings** chooses which accounts must have one.
+The eight roles are listed in **Workflows**, with what each does.
+
+Under **Setup**, enter your laboratory profile and set the security settings. The capability **Can
+view patient information** is granted to a person or a role group in the admin console, and no
+role has it. Add client organizations, sites and contacts, then grant portal access to the
+appropriate organization or sites. The help icon on each page explains its fields and permissions.
+
+## Deploy to Render
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/openbga/pathology-lims/tree/main)
+
+The [Blueprint](render.yaml) creates a paid Docker web service and PostgreSQL 17 database.
+Review the estimate in your own Render account before creating them. It generates the secret
+key, connects the database, collects static assets during the build and runs migrations before
+deploying. Automatic deploys are off. In the web service shell, run the `setup_lab` command
+above to create the first administrator.
+
+Render's assigned HTTPS hostname is configured automatically. For a custom domain, set
+`ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`. Configure SMTP to enable password-reset and sign-in
+email. To retry notices and remove kept typing on time, run
+`python manage.py run_scheduled_jobs` every few minutes, for example from a Render cron job
+([Scheduled jobs](docs/operations.md#scheduled-jobs)). The process and database health endpoints
+are `/health/` and `/ready/`. Back up PostgreSQL and test a restore before storing laboratory
+or patient records. For the separate, destructive demo reset job, see [Public demonstration](docs/operations.md#public-demonstration).
+
+## Documentation
+
+| Guide | Contents |
+| --- | --- |
+| [Product scope](docs/product.md) | Who the product is for and what is in scope (a stub until the full scope replaces it) |
+| [Workflows](docs/workflows.md) | Roles, and the staff and client journeys the application supports today |
+| [Roadmap](docs/roadmap.md) | What is built and what is planned (a stub until the full roadmap replaces it) |
+| [Operations](docs/operations.md) | Hosting, backups, restore, mail and public demos |
+| [Safeguards reference](docs/safeguards.md) | What the application records or enforces for sign-in, sessions, access, history and patient information, what arrives with the first patient record, and what stays with the laboratory and its host |
+| [Architecture](docs/architecture.md) | Application boundaries, storage and integrity |
+| [UI standards](docs/ui-standards.md) | Interface conventions and phone support |
+
+## Contributing
+
+See the [contributor guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md).
+Please report vulnerabilities privately using the [security policy](SECURITY.md), which also
+lists the security checks every change goes through.
+
+## Project and support
+
+
+OpenBGA Pathology LIMS is part of [OpenBGA](https://github.com/openbga) and an open-source project of [BGASoft](https://bgasoft.com), a laboratory software company.
+
+**Community use.** The software is provided as is under the AGPL-3.0-only licence. The project does not include a support commitment: issues and pull requests are welcome and are answered on a best-effort basis.
+
+**Enterprise support.** BGASoft offers paid support and services for organizations that run this software. Are you looking for support? Contact [bgasoft.com](https://bgasoft.com). Please do not use GitHub issues for support requests of that kind.
+
+## Licence
+
+Copyright (C) 2026 BGASoft Inc. and OpenBGA contributors.
+
+OpenBGA Pathology LIMS is free to use, with no licence fee and no per-user pricing. Its source is
+published under the GNU Affero General Public License version 3 only (AGPL-3.0-only), so anyone
+may use, study, change and share it under that licence. BGASoft offers optional paid
+[hosting](https://bgasoft.com/openbga/) and
+[support and implementation](https://bgasoft.com/services/open-source-support/).
+
+If you deploy a modified version, set `SOURCE_CODE_URL` to the corresponding source so users
+can reach it from the application's footer. The trademark notice and bundled component licences accompany the
+software. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [Third-party notices](THIRD_PARTY_NOTICES.md).

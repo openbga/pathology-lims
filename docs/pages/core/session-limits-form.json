@@ -1,0 +1,84 @@
+{
+  "id": "core-session-limits-form",
+  "routes": [
+    "session-limits-edit"
+  ],
+  "title": "Session limits form",
+  "purpose": "Set after how long without activity staff or client portal accounts are signed out, and the longest a session may last, with a reason.",
+  "summary": "Set the inactivity sign-out and the longest session for staff accounts or for client portal accounts. A reason is required. Only the Administrator role can open this page.",
+  "tasks": [
+    {
+      "title": "Shorten or lengthen the inactivity sign-out",
+      "steps": [
+        "Set [[Sign out after no activity for]] to a number of minutes from 5 to 60.",
+        "Write the [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Change the longest session",
+      "steps": [
+        "Set [[Longest session]] to a number of hours from 1 to 24, write the reason and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Confirm it is you",
+      "steps": [
+        "If the form shows [[Your password]] or [[Authenticator or recovery code]], fill in what it asks for before saving."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The form changes one audience at a time: its title says whether it is the staff or the client portal limits.",
+    "A change applies to every account of that audience from its next request. A session already idle longer than a shortened limit is signed out then.",
+    "Opening a page, saving or Stay signed in counts as activity. Reading or typing on a page does not.",
+    "Saving asks you to confirm it is you unless you did so in the last few minutes in this browser."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Sign out after no activity for",
+          "description": "Required whole minutes, from 5 to 60; otherwise Choose from 5 to 60 minutes. Opening a page, saving or Stay signed in counts as activity; reading or typing on a page does not."
+        },
+        {
+          "label": "Longest session",
+          "description": "Required whole hours, from 1 to 24; otherwise Choose from 1 to 24 hours. Counted from sign-in whatever the activity."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2000 characters. Kept with the change in the history on Security settings."
+        },
+        {
+          "label": "Confirm it is you",
+          "description": "Shown only when your last confirmation in this browser is not recent enough. Your password (if the account has a usable one) and Authenticator or recovery code (if it has an authenticator app). Nothing is decided or saved until they are accepted."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Save changes",
+          "description": "Saves and returns to Security settings with a message such as Staff session limits saved. Saving with nothing changed shows No changes to save. The change is audited with the values before and after and the reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Security settings without saving."
+        },
+        {
+          "label": "Changed meanwhile",
+          "description": "If the limits were changed after you opened the form, saving is refused and your input is kept. Reload and compare the current limits before saving again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "core/security_settings_views.py",
+    "core/session_limits.py",
+    "core/lab_profile_forms.py",
+    "accounts/confirmation.py",
+    "core/models.py",
+    "templates/core/session_limits_form.html"
+  ]
+}

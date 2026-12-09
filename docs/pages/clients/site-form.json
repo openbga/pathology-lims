@@ -1,0 +1,127 @@
+{
+  "id": "clients-site-form",
+  "routes": [
+    "clients:site-create",
+    "clients:site-edit"
+  ],
+  "title": "Site form",
+  "purpose": "Add a site of a client organization, such as a clinic, hospital department, surgery center or specimen collection site, or change its details, internal instructions and whether it is active.",
+  "summary": "Add a site of a client organization or change one. Sites let you narrow a portal account's access and say which contacts serve where.",
+  "tasks": [
+    {
+      "title": "Add a site",
+      "steps": [
+        "Enter the [[Site name]] and choose its [[Kind]].",
+        "Add the address and phone if you have them, then select [[Add site]]."
+      ]
+    },
+    {
+      "title": "Change a site",
+      "steps": [
+        "Open the organization and select the site's name in the [[Sites]] panel.",
+        "Change the details, write the [[Reason for change]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Leave instructions for staff",
+      "steps": [
+        "Write them in [[Internal instructions]], for example opening hours or where to leave specimen containers, and save."
+      ]
+    },
+    {
+      "title": "Stop using a site",
+      "steps": [
+        "Clear [[Active]], write the reason and select [[Save changes]]. The site and its history are kept."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Laboratory supervisors, Accessioning and client services staff and Administrators can open this form.",
+    "Internal instructions are for laboratory staff. The client never sees them.",
+    "An inactive site is no longer offered when you set portal access or choose the sites a contact serves. Existing choices stay.",
+    "A site code, when given, must be unique within the organization, whatever its capitals.",
+    "If someone else changed the site after you opened the form, saving is refused. Reload and review first."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "paragraphs": [
+        "The form is grouped as Site, Address and phone, Instructions and, when editing, Status and Change record. Surrounding spaces are removed from the code, name, phone, city and postal code before saving."
+      ],
+      "items": [
+        {
+          "label": "Site name",
+          "description": "Required, up to 160 characters."
+        },
+        {
+          "label": "Site code",
+          "description": "Optional, up to 40 characters. The laboratory's short code for this site. Two sites of one organization cannot have the same code, ignoring capitals: saving is refused with Another site of this organization already uses this code. Different organizations may reuse a code."
+        },
+        {
+          "label": "Kind",
+          "description": "Practice office or clinic, Hospital or hospital department, Surgery center, Laboratory, Specimen collection site, Administrative or billing office, or Other. Practice office or clinic is the default."
+        },
+        {
+          "label": "Street address, Suite, building or PO box",
+          "description": "Optional, up to 160 characters each."
+        },
+        {
+          "label": "City, State, province or region, Postal code, Country",
+          "description": "Optional. The address is international and free text: City takes up to 80 characters, State, province or region up to 80, Postal code up to 20 and Country up to 80. Nothing is chosen from a list."
+        },
+        {
+          "label": "Phone",
+          "description": "Optional, up to 40 characters, shown as entered. On the organization's page it places a call on a phone."
+        },
+        {
+          "label": "Internal instructions",
+          "description": "Optional. For laboratory staff: access, opening hours, where to leave specimen containers. Not shown to the client."
+        },
+        {
+          "label": "Active",
+          "description": "Edit only. Clear when the organization no longer works from this site. Its records and history are kept; it is no longer offered for portal access."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Edit only, required. Kept with the change in the site's history."
+        }
+      ]
+    },
+    {
+      "title": "Saving and history",
+      "items": [
+        {
+          "label": "Add site / Save changes",
+          "description": "Add site is on the new form; Save changes is on the edit form. Either returns to the organization's page with the message Site saved. Adding is audited; changes are audited with the values before and after and the reason. A submission with no change is refused with Change at least one detail before saving."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the organization's page without saving."
+        },
+        {
+          "label": "Inactive notice",
+          "description": "While the stored site is inactive, the edit form shows a notice that its records and history are kept."
+        },
+        {
+          "label": "Changed by someone else",
+          "description": "If the site changed after you opened the form, saving is refused with This site changed. Reload and review the current record."
+        },
+        {
+          "label": "History",
+          "description": "When editing, a History panel under the form lists the site's recorded changes with the person, the time and the reason, oldest first. A new site has none."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "clients/urls.py",
+    "clients/views.py",
+    "clients/forms.py",
+    "clients/models.py",
+    "clients/services.py",
+    "clients/permissions.py",
+    "templates/core/record_form.html",
+    "templates/includes/grouped_fields.html",
+    "clients/templates/clients/site_form.html"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "id": "admin-logout",
+  "routes": [
+    "admin:logout"
+  ],
+  "title": "Administration signed out",
+  "purpose": "Confirm that the administration session has ended.",
+  "summary": "You have signed out of the administration console.",
+  "tasks": [
+    {
+      "title": "Sign in again",
+      "steps": [
+        "Select [[Log in again]]. You go to the application's sign-in page."
+      ]
+    },
+    {
+      "title": "Sign in with another account",
+      "steps": [
+        "Select [[Log in again]], then sign in with the other account's username or email and password."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Log out signs out at once; there is no confirmation step.",
+    "It is the same sign-out as Sign out in the account menu of the application.",
+    "The end of the session is recorded in your Sign-in history as Signed out, With Sign out."
+  ],
+  "sections": [
+    {
+      "title": "State",
+      "paragraphs": [
+        "This is the result of selecting Log out in the console header, which submits the sign-out at once. A direct request for this address without that submission is refused."
+      ]
+    },
+    {
+      "title": "Navigation",
+      "items": [
+        {
+          "label": "Log in again",
+          "description": "Opens the console's home, which sends a signed-out visitor to the application's sign-in page."
+        }
+      ]
+    },
+    {
+      "title": "Sign-out activity",
+      "paragraphs": [
+        "Ending an authenticated session records a sign-out with the account's username in the deployment's application logs, and the session's end in the account's Sign-in history. The logs follow the deployment's retention."
+      ]
+    }
+  ],
+  "sources": [
+    "config/urls.py",
+    "templates/admin/base_site.html",
+    "accounts/signin_log.py",
+    "accounts/signin_history.py"
+  ]
+}

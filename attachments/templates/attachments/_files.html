@@ -1,0 +1,18 @@
+{% comment %}
+The files of one record, for a host page (attachments contract). Context: owner (the record, which
+the page has decided the reader may open), audience ("staff" or "portal"), user. The portal
+variant never lists a withdrawn file. withdraw_route (optional): the host app's route, taking
+the file's id, that mounts attachments.views.withdraw; without it no Withdraw button is offered. Names link to the download (attachments:download), which
+checks authorization again; every file says "Not scanned". Staff see withdrawn files labelled;
+supervisors may download them and withdraw current ones.
+{% endcomment %}{% load ui attachment_files %}{% record_files owner audience user as shown %}{% if shown.files %}
+<ul class="vr-entry-files list-unstyled" aria-label="Files">
+  {% for file in shown.files %}
+  <li class="vr-entry-file{% if file.withdrawn_at %} vr-entry-file-withdrawn{% endif %}">
+    {% if file.withdrawn_at and not shown.supervisor %}<span class="vr-entry-file-name">{{ file.original_name }}</span>{% else %}<a class="vr-entry-file-name" href="{% url 'attachments:download' file.pk %}" download>{{ file.original_name }}<span class="visually-hidden"> (download)</span></a>{% endif %}
+    <span class="vr-muted small">{{ file.size|file_size }} · {{ file.get_scan_status_display }}</span>
+    {% if file.withdrawn_at %}{% status label="Withdrawn" tone="neutral" plain=True %} <span class="vr-muted small">{{ file.withdrawal_reason }}</span>{% elif audience == "staff" and shown.supervisor and withdraw_route %}<a class="btn btn-sm btn-outline-secondary" href="{% url withdraw_route file.pk %}">Withdraw file<span class="visually-hidden"> {{ file.original_name }}</span></a>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}

@@ -1,0 +1,541 @@
+# OpenBGA Pathology LIMS architecture
+
+Each deployment serves one laboratory and its client organizations. A single Django application
+renders the staff workspace and the client portal and stores their records in PostgreSQL. The
+browser uses ordinary URLs and forms, with HTMX for partial updates. The application assumes
+online access. Python dependencies are pinned in [uv.lock](../uv.lock) and browser assets are
+served locally. [Browser dependency versions and licenses](../static/vendor/README.md)
+
+This repository holds the frame: what every laboratory workflow needs before it has records of its
+own. The domain (cases, specimen parts, blocks, slides, stains, pathologist sign-out and versioned
+reports) is planned work that registers its pieces with the frame ([roadmap](roadmap.md)); this
+page describes what exists. The product will hold the protected health information of human
+patients, so the frame already holds the safeguards for it ([safeguards](safeguards.md)); it holds
+no patient record yet.
+
+## Application boundaries
+
+| Package | Responsibility |
+| --- | --- |
+| `config` | Runtime settings, URL configuration, logging and the digests the security settings compare |
+| `accounts` | User identities, roles, explicit capabilities and their end dates, authentication and its limits, sessions, sign-in history, the second-factor rule's enforcement, compromised passwords, Confirm it is you (before a change to access or security settings), deactivation records, kept typing, the account administration console and the initial setup command |
+| `core` | Laboratory profile (logo, certificates, privacy, security and laboratory director contacts), the security settings facts (patient information among them), session limits, the second-factor rule and the rule for confirming before the first reveal of patient information, the marking of fields that hold patient information, audit events, access records, sign-offs, record retention statement, navigation, preferences, page help, lists and grids, announcements, What's new and the changelog, shared controls, request logging and limits, security headers, error pages and the demonstration commands |
+| `clients` | Client organizations with parent organizations, sites, contacts, portal accounts and portal access, the staff timeline of an organization's changes, and the portal home page |
+| `attachments` | Upload inspection, file metadata and bytes, withdrawal, authorized downloads and the download answer every file download uses, for the record kinds that feature work registers |
+| `jobs` | The notification outbox, the scheduled jobs command and its registry, and the account the jobs act as |
+
+Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
+database constraints and explicit transactions. An action that affects multiple records checks
+its authorization and the current state, makes the changes and records their audit events in the
+same transaction. Row locks and expected revisions protect decisions against concurrent changes.
+A form posted with an earlier revision of its record is shown again, to anyone who may still read
+the record, with what was typed and the reason it cannot be saved: nothing is written. After its
+last lock a change reads the acting account and its scope again before it writes. A page whose
+parts must agree is read and drawn in one snapshot of the database (`core.concurrency.one_reading`,
+the signed-in account included); what drawing writes is saved after the snapshot
+(`core.concurrency.after_reading`). The deployment's `TIME_ZONE` defines local input and display;
+no request activates another zone. The laboratory profile records the zone selected at setup.
+
+Feature apps extend the frame through registries rather than by editing it: attachment owners
+(`attachments/owners.py`), scheduled jobs and notice topics (`jobs/registry.py`), navigation items
+and sections (`core/templatetags/navigation.py`), capabilities (`accounts/roles.py`), and page
+help (`docs/pages`).
+
+## Authorization
+
+Role and capability checks live in [accounts/roles.py](../accounts/roles.py). The eight roles are
+Django groups created by `setup_lab`: `admin`, `supervisor`, `pathologist`,
+`pathologists_assistant`, `histotechnologist`, `cytotechnologist`, `client_services` and
+`billing`, with the labels in `ROLE_LABELS`. The admin role includes the operational roles
+(`effective_roles`). A capability is an explicit grant, to a person or a group, for a step that
+needs a named person rather than a role; no role implies one, the admin role included. The frame
+defines one, `view_patient_information` ("Can view patient information", `PATIENT_CAPABILITY`);
+`CAPABILITIES` holds it and feature work adds others. Superuser and staff status only open the
+admin console. Portal accounts have a client organization and cannot hold staff roles or
+capabilities. Client organizations are changed by the supervisor and client services roles
+(`clients/permissions.py`); every staff role reads them.
+
+A capability given directly (`accounts.models.CapabilityEnd`) and a portal access
+(`PortalAccess.ends_at`) may end ([accounts/grant_ends.py](../accounts/grant_ends.py)). The form
+takes a last day; the end stored is the start of the next day in `TIME_ZONE` as set when the day
+is saved, so a later zone change does not move it. Each form sends back, hidden, the day it
+showed: a day sent back unchanged keeps the stored end (`grant_ends.chosen_end`), and any other
+day is a new choice (today or later, within 100 years). There is one clock: every check compares
+the end with `transaction_timestamp()`, the database's time at the start of the checking
+transaction, in the statement that reads the grant, so every process agrees. The choke points are
+`accounts.roles.direct_grants` (every check of whether an account holds a capability directly)
+and `clients.portal.current_access` (every portal scope reading); the second-factor rule's SQL
+repeats the same condition. An ended grant stays stored, giving nothing; removing a direct grant
+deletes its end and a grant given anew starts without one. Known limits: a change that checked
+the grant before the end and commits after it is a holder's change, since nothing waits for an
+end, and paths that bypass `save()` (`QuerySet.update`, raw SQL) take no gate.
+
+Use the same scoped query in lists, pages, lookups, counts and actions. Portal reads start from
+`clients.portal` (`client_scope`, `current_access`, `portal_sites`, `portal_contacts`): every query
+starts from the signed-in account's own organization, a record of another organization is
+indistinguishable from a missing one (404), staff accounts are refused (403), and an account with
+no grant, an ended grant or a grant left from another organization sees only what it sent itself,
+no site and only the contacts who serve the whole organization. An account's kind is fixed for
+life (a database trigger refuses turning one into the other), and moving a portal account to
+another organization resets its portal access in the same transaction (`clients/signals.py`).
+Checking a record's URL alone is insufficient for a file download: the registered owner's
+`readable` selector must also pass (`attachments/owners.py`).
+
+A form that changes roles, capabilities, security settings or another account's sign-in factors
+mixes in `accounts.confirmation.ConfirmIdentity`: in the account administration the account, new
+account, password, compromised-password, authenticator-removal and role forms, and the session
+limits and second-factor rule forms. Unless the browser's session holds a re-authentication of
+every factor the account has now, each within `ACCOUNT_REAUTHENTICATION_TIMEOUT` (the sign-in does
+not count), the form adds the password and code fields and checks them before its own `clean()`,
+so nothing is locked, decided or saved for a request that has not confirmed; the view's access
+check comes first, so a refused request checks no password. Each factor proved is recorded as
+allauth records a re-authentication, so allauth's own re-authentication pages and these forms read
+the same records; a password re-authentication counts only while the account keeps the password
+that was checked (a keyed digest of its hash in the session), a code only while it keeps the
+authenticator the code came from and when it was given after its newest app was added. Failures go
+through the adapter and allauth's signals into the sign-in history, as below. The confirmation
+fields never count as a changed field. Ending sessions does not ask. The confirmation is read when
+the save is checked and not held through the save. Tests run as confirmed unless marked
+`confirmation` (the root and e2e `conftest.py`). `start_session` drops the re-authentication
+records at every sign-in, even of the same account in the same browser.
+[Confirm it is you](../accounts/confirmation.py)
+
+## The acting account and the access gate
+
+A change decides who may act from the acting account: active, a staff role or, for a portal
+account, the access it holds. Reading the account again after the change's locks is not enough on
+its own: PostgreSQL checks the rows a change names (its author, the audit event's actor, the
+organization) at COMMIT, because Django declares foreign keys `DEFERRABLE INITIALLY DEFERRED`, and
+that check can wait for another change. `accounts.acting.hold_actor` therefore holds the rows the
+decision rests on `FOR KEY SHARE`, before the change's first other lock and until it commits: the
+account, for staff its role memberships and groups and its capability grants, and for a portal
+account its access and the sites it grants.
+
+Each account also has an access gate, a transaction-level advisory lock. A change holds its
+account's gate shared (`hold_actor`); whatever takes access away takes the gate of each account it
+affects exclusively (`close_access`), in id order, before any row it locks: a save that
+deactivates an account or moves a portal account to another organization
+(`accounts.models.User.save`), the account page in the admin console, the role group page, a
+portal access change, setting or moving the end of a capability given directly, and every removal
+of a role, a capability or a portal site (the receivers in `accounts/acting.py`). It waits for that
+person's changes under way. Advisory locks queue in order, so a change the person starts meanwhile
+waits behind it, then reads the new state and is refused. Additions made on their own (a role
+given in code, a capability added to a role) wait for nothing. A new password saved alone takes
+the gate shared (`share_access`), after the session-ending lock below. `try_hold_access` takes the
+gates without waiting, for scheduled work that must never wait. Because a person's own change
+holds their account before any record, it and that person's deactivation wait for each other one
+way, never in a cycle. [Acting account](../accounts/acting.py)
+
+The account page in the admin console carries the account as it was drawn (a fingerprint of the
+values it draws, `accounts.admin.PAGE_FIELDS`). After the gate it locks the account's row `FOR NO
+KEY UPDATE`, refuses the save when what it reads then differs from what the page showed, writes
+only the columns it edits, and saves roles and capability grants as the difference from that
+reading, so the audit records only what this save added or removed.
+
+Changes to client organizations, sites and contacts hold their actor and take the organization
+directory lock (`clients.services.hold_directory`, a transaction-level advisory lock) when they
+could change how organizations are found or checked: creating an organization, changing its name,
+account code or parent (which locks the organization and then walks up the new parent's chain),
+changing a site's code, and adding a contact or changing its name or email. They take turns, so a
+parent that would now close a loop is refused and a code taken meanwhile is refused as a
+duplicate. An organization's account owner is locked as `hold_owners` describes (the account `FOR
+NO KEY UPDATE`, then its roles), after the directory lock and before any organization's row, so a
+deactivation or role removal either committed before and refuses the owner, or waits for the save.
+The demonstration seed holds the accounts it acts as (`accounts.acting.scope`).
+[Client services](../clients/services.py)
+
+## Patient information
+
+The frame holds no patient record. It holds what a record of patients needs around it, so that
+the first one starts inside the safeguards ([safeguards reference](safeguards.md) lists each and
+what arrives with the first record).
+
+A model field that holds a patient's identifying details is marked once,
+`core.patient_information.mark("<app.model>", "<field>", ...)`, where its app is ready. From then
+on `core.audit.record_event` and `snapshot` write a fixed placeholder in place of the value, so a
+change history says that the field changed and never what it held; `accounts.kept` never keeps the
+field of a model form as typing; and `jobs.outbox.record` refuses a notice whose data names a marked
+field (a notice names a record's number only). The request log and the sign-in log hold no path,
+query string, body or form value to begin with. The frame marks no field; tests mark one for the
+length of a test.
+
+Staff read a marked field only with `view_patient_information`, checked by `require_capability`
+in the service and never by a role. A reveal decides in its own transaction, after it holds the
+acting account (`hold_actor`) and before it reads what it reveals, by calling
+`core.reveal_confirmation.may_reveal(request)`. With the laboratory's rule off
+(`RevealConfirmationRule`, one row, off until an administrator saves it with a reason on Security
+settings) it returns true. With the rule on, it returns true once this sign-in has confirmed it is
+them, or when a confirmation for another change is current (`accounts.confirmation`, within
+`ACCOUNT_REAUTHENTICATION_TIMEOUT`); otherwise the view answers
+`core.reveal_confirmation_views.ask(request)`, which sends the person to Confirm it is you
+(`account-confirm-reveal`, staff only) with the page they were on as the page to return to, and
+nothing is read, revealed or recorded. The page asks for the password and, where the account has
+an authenticator app, a code, and marks the sign-in (the id of its `AccountSession` row, so a new
+sign-in, even of the same account in the same browser, asks again). A save of the rule takes the
+rule's advisory lock exclusively and every reveal takes it shared, so a save waits for the reveals
+under way and a reveal that starts during a save reads the rule as saved. Client portal accounts
+are never asked: what they see is shown without a reveal. The reveal then notes its read as an
+access record (below) and answers `no-store`.
+
+Arriving with the first patient record, not in the frame: the reveal views, emergency access
+(`use_emergency_access`), person-level keys with masking, and access review. The
+[safeguards reference](safeguards.md) names what each brings over.
+
+## Access records
+
+A sensitive read leaves a `core.models.AccessRecord` ([core/access.py](../core/access.py)): the
+account that made the request, as signed in when its view was called (`AccessBindMiddleware` keeps
+it in `process_view`, so a page that signs the browser out while it is drawn is still recorded for
+it; by id, no database constraint, as for the sign-in history), the capacity (laboratory or client;
+an account's kind never changes), the kind of read (`record`, `history`, `access` or `file`), the
+record read (`object_type` as a model label and `object_id`, generic so that any app's records fit),
+and the request ID that `core.request_logging` generates, never what was shown. Feature views call
+`access.note` once access is decided and what they show is read; `attachments.views.download` does
+for every file download, after the bytes are read. A refusal raised before the note records
+nothing. `AccessBindMiddleware`, the innermost middleware, moves what the view noted onto the answer
+it returned and drops it when the view raised (`process_exception`); `AccessRecordMiddleware`,
+inside the request log middleware and outside the session middleware, writes in one statement what
+the answer it is about to send carries, so a page drawn in `one_reading` writes after its reading
+has ended, and an answer another layer put in the view's place carries nothing. A HEAD request and
+an answer of 500 or more record nothing; when the write fails, the middleware raises and the answer
+becomes a server error, so nothing read is sent without its record. `access.keep` hands the same
+middleware a row of another append-only table, written on the same terms. The table is kept apart
+from `AuditEvent`, so a record's history lists its changes only; a trigger
+(`prevent_record_mutation`, core migration 0002) refuses `UPDATE` and `DELETE`, and the model has
+no permissions and no admin. Change events carry the same request ID (`AuditEvent.request_ref`).
+Not covered: code that signs another account in during a request (nothing here does) does not
+change the account recorded, and a deployment's own template-response hook that replaces a
+deferred page leaves the records with the answer Django ends with.
+
+## Security settings
+
+`core.security_settings` reads what protects sign-in and sessions from the running configuration
+and the database on each request and stores nothing. It groups its facts as Sign-in, Sessions,
+Records and history, Patient information (the capability's holders, the fields marked, the
+confirmation before a reveal, what is kept out of email, logs and audit details, and that browsers
+keep no copy), and Connection. Each fact describes this release's configuration and follows
+the deployment settings read from the environment. The code-level settings a fact depends on are
+listed with their release values (`RELEASE`), and the settings module and the digests of
+`config/settings.py` and `config/logging.py` are pinned. The settings record both digests while the
+configuration loads, through each module's own loader (`config.digest`), so the comparison is of
+the configuration's source files as read while it loads. It does not identify the bytecode Python
+ran: Python's cache can run older bytecode in rare cases (bytecode compiled in unchecked-hash mode,
+or a source replaced within the same second at the same size). The image writes no bytecode for its
+own source. When a deployment loads another settings module, the page names that module instead of
+the files. When a deployment changes one, the fact says so and names it instead of describing it.
+Whoever changes either file checks the facts and updates the pinned digest (a test fails until
+then). The page and the laboratory profile read in one snapshot and are drawn after it. A laboratory
+setting on that page (the session limits, the second-factor rule and the confirmation before
+revealing patient information) is a row with a revision, written the first time it is saved: its change holds
+the acting account (`accounts.acting`), takes its lock, checks the revision the form showed and the
+role as the account is held, requires a reason and records one audit event, as the session limits
+do in `core.session_limits`. The same change updates [the safeguards reference](safeguards.md).
+[Security settings](../core/security_settings.py)
+
+## Required second factor
+
+`core.second_factor` holds the laboratory's rule (`SecondFactorRule`, one row, saved like the
+session limits) and turns it into one condition on the accounts table, used both to decide for one
+account and to count them, so the page and the sign-in agree. The rule covers every staff account,
+staff with chosen roles (matched as `effective_roles` counts them), staff who can view patient
+information (the capability held directly while the grant has not ended, or through any group),
+accounts that can open the admin console, and portal accounts. At sign-in, `accounts.sessions.start_session` records on the
+new `AccountSession` row whether the rule covered the account then (`second_factor_required`).
+`accounts.enrolment.EnrolmentMiddleware`, after `SessionLimitMiddleware`, reads in one statement on
+each request that flag, whether the account has an authenticator of a type the deployment offers
+(`MFA_SUPPORTED_TYPES`) other than recovery codes, and whether the rule as it stands still covers
+the active account; while the flag is set, there is none and the rule covers it, only the setup
+routes (`ALLOWED_VIEWS`) are reached. Other requests are sent to the setup page: redirected (the
+first GET opened in the window is remembered for Continue), told to load it in the whole window
+(HTMX and the form dialog) or refused with JSON for scripts. Deciding at sign-in keeps open
+sessions and their unsaved forms going when the rule changes; deciding each request from the factor
+keeps a session that removes its only authenticator held. The rule, the account and its groups
+are read in one statement. Continue's page is kept in the browser's session, which Django writes as
+a whole, so two tabs choosing Continue at the same moment can both go there. Limitations of
+allauth's own sign-in steps are documented with strict xfails in the tests: a stored credential of
+a type the deployment does not offer, when it is the account's only authenticator, leaves password
+sign-in asking for a code the account cannot give, and an account without a password whose
+recovery codes are all used is asked for a code to confirm before adding an app; a superuser
+removes the stored credential in the admin console (Authenticators). allauth's refusal to add an
+authenticator while an address record is unverified is off (`MFA_ALLOW_UNVERIFIED_EMAIL`): sign-up
+is closed, and on a deployment without outgoing email a required account holding an unverified
+address could otherwise never enrol. [Required second factor](../accounts/enrolment.py)
+
+## Sessions
+
+Each sign-in is an `AccountSession` row, created by Django's `user_logged_in` signal once every
+sign-in step has passed and carried in the browser's session by its id
+([accounts/sessions.py](../accounts/sessions.py)). `SessionLimitMiddleware` runs after the session,
+authentication, message and locked-credentials middleware. Before anything acts for the account it
+reads the row and the limits for the account's audience (staff or client portal) in one statement,
+by the database's clock. A missing, foreign or ended row signs the browser out. A row past a limit
+is locked and read again: if it had still passed a limit as of the request, by its values and the
+limits as they stand, it ends with the limit passed first and the moment it passed, the browser is
+signed out and a notice is kept for the sign-in page; if it had been extended or a limit
+lengthened meanwhile, the request goes on. A request that goes on counts as activity once it
+reaches its view, after its CSRF check and the locked-credentials check: one statement moves the
+last activity to the database's clock at that moment (never back) and matches only an open row
+inside both limits. A row another transaction holds at that moment is skipped, not waited for,
+except by Stay signed in. The status address the page asks before warning is not activity. A page
+opened with GET then goes on as a signed-out visitor and its sign-in returns to it; a form, a
+dialog or a script request is answered at once. `NoStoreMiddleware`, the outermost layer, marks
+every answer to a signed-in session, and to a request with a session cookie answered before that
+was known, `no-store`, except static files and a response that opts out (`vr_cacheable`, the
+laboratory's logo). The limits are rows of `core.SessionLimit`, one per audience, absent until
+first saved.
+
+A change that holds its acting account (`hold_actor`) also holds the request's session row `FOR
+SHARE` and is refused (`SessionEnded`, answered like a session found ended) once the row has ended
+or passed a limit, so ending a session waits for such a change under way. Deactivating an account
+ends all its rows in the same transaction (`accounts.models.User.save`); any change of the stored
+password ends all of them except, when the account changes its own password other than by an
+emailed reset and the request keeps Django's session valid, the row of the request making the
+change. Rows a browser abandoned stay open until they pass a limit; they are closed as expired,
+and logged, when the account next signs in or its sessions are ended. The rows are kept after they
+end. A row records the browser's `User-Agent` (printable, cut to 300 characters) and the client
+address at sign-in, by the trusted proxy settings the sign-in limits use. Where you are signed in
+(`accounts.session_list`) lists the account's rows that are open and inside both limits, and the
+person ends one other row or every other row; a superuser ends every row of an account from the
+account administration, with a reason. Each of these endings takes, before anything else, a
+session-ending advisory lock for each account whose rows it ends and for the acting account, in key
+order, then holds the acting account. Every ending of rows locks all its rows in one statement, in
+id order, waiting for a change under way that holds one, then decides each in a new statement of
+the same transaction: a row that has passed a limit by the database's clock then ends as expired,
+at the moment its limit passed; any other ends as asked. One `account.sessions_ended` audit event
+names the rows ended as asked, never their browser or address.
+
+Passwords are checked by the validators in `AUTH_PASSWORD_VALIDATORS` (`accounts.passwords`):
+15 characters, or 8 where the laboratory requires a second sign-in factor of the account, no
+common or expected password, no composition rule, and no password marked as compromised for the
+account. Every form that sets one runs them, and so do `setup_lab`, `changepassword` (replaced by
+`accounts.password_command`, which saves the password alone) and the demonstration seed. The
+checks read what they compare when the password is checked, just before the save: the length reads
+the second-factor rule and the account in one statement (`core.second_factor.requires`). A reset
+link's token also covers whether the account is a shared demonstration account
+(`accounts.tokens`). allauth's sign-in limits and its other counters live in the database cache
+`core.cache.SharedCache` (`CACHES`, the table `pathology_lims_cache` created by a `core`
+migration, outside the models so that `reset_demo` neither reads nor erases it); allauth
+serialises each count with a lock entry added to the same table, and the table's primary key makes
+that addition atomic across processes. Keys are HMACs, every write removes expired entries and
+never a live one, and an entry lasts at least as long as asked. Two allauth behaviours remain,
+documented with strict xfails: a completed second factor, and a password reset, clear the failures
+counted for their address; and giving back an attempt removes every attempt recorded at the same
+clock reading.
+
+Marking a password as compromised (`accounts.compromised`) takes the session-ending locks of the
+superuser and the account, holds the superuser, then locks the account's row `FOR NO KEY UPDATE`,
+so a password saved with the whole account (setup, a command) has committed or waits. It decides
+from that reading, including a keyed fingerprint of the stored password that the page was drawn
+with (`drawn_password`, an HMAC under the deployment's secret key), records a `CompromisedPassword`
+row with a copy of the stored hash, ends the account's rows and records one
+`account.password_marked_compromised` event without the hash. A sign-in takes the same
+session-ending lock in `start_session`, so it either started before the mark and is ended by it, or
+reads the mark: a sign-in whose steps include no second factor or emailed code inserts its row
+already ended. An open row of a marked account has therefore proved more than the password, and
+`PasswordChangeMiddleware` (after `EnrolmentMiddleware`) holds it to Choose a new password.
+`User.save` lifts the open mark in the same transaction when a password is chosen.
+`MarkedPasswordValidator` compares a new password with each mark's hash. All of this runs in the
+application: a process of an earlier release, still serving during a deployment or after a
+rollback, neither enforces nor lifts a mark ([operations](operations.md)).
+
+Each account's sign-in history is a `SignInEvent` row per entry
+([accounts/signin_history.py](../accounts/signin_history.py)): the kind (signed in, sign-in refused,
+sign-in failed, too many failed attempts, re-authentication failed, signed out), the factor a
+sign-in proved or the step an attempt failed at (`SignInFactor`), the session ending, the session's
+id (not a foreign key: the session row is state, this is history), and the browser and address as
+`accounts.sessions.reported_by` gives them. Triggers (`accounts` migration 0003) write a row for
+each `AccountSession` inserted (signed in, or sign-in refused for a row inserted already ended,
+which is how a marked password alone is refused) and for each row whose `ended_at` is first set
+(signed out), in the statement that starts or ends the session, so every path that starts or ends a
+session leaves its entry in the same transaction. A third trigger refuses `UPDATE` and `DELETE`;
+`reset_demo` empties the table with `TRUNCATE`, which row triggers do not see, and the account
+reference has no database constraint (`db_constraint=False`, `DO_NOTHING`): an entry outlives its
+account. The application writes the other kinds through `accounts.signin_history.record`:
+`accounts.adapter` a password not accepted at sign-in or on re-authentication, one refused by the
+failed sign-in limit and the right password or emailed code of a deactivated account;
+`accounts.signin_log` an emailed code that was entered, or a second factor, not accepted, from
+allauth's signals; `accounts.forms.RecordedLockout` a second factor refused by the limit before it
+was checked; and the two Change password forms a current password not accepted. A refusal by the
+limit is written only when none for the same account, step and address was written in the last
+minute, under an advisory lock for the account. A wrong password at sign-in is recorded only for
+the one account its username or email address names in any letter case
+(`accounts.signin_log.accounts_named`), and not at all when it names none or several. No history
+entry holds a submitted identifier, password or code. The table has no model permissions and no
+admin; the page (`accounts.session_views.sign_in_history_page`) reads the account's own rows of the
+last 90 days, at most 100, newest first, and hides the browser and address of every row but the
+current session's for a shared demonstration account.
+
+What a person was typing is kept across a sign-out by a limit
+([accounts/kept.py](../accounts/kept.py)). A full-page form drawn with `{% form_page keep=... %}`
+carries a hidden token signed for its account, its session row, the form's key and the names of the
+fields that may be kept: visible fields a person types in or chooses from, never a file, a hidden
+value such as a revision, a password, a field marked as holding patient information or a field the
+form lists in `never_kept_fields` or `patient_information_fields`; a form with
+more than 200 such fields gets no token. In this release the new client organization form keeps
+(key `client-new`, passed as `keep` to `core/record_form.html`); feature forms opt in the same way.
+Once the page learns that its session has ended it sends what is typed with the token to
+`account/session/keep/`, which needs no session and no CSRF token (the signed token is the proof)
+and is not activity. A form posted after its session ended is kept from its post. A copy is
+inserted, in one statement by the clock when it runs, only when the token's row ended by a limit
+less than 24 hours earlier, the account is active, no Sign out came after, and a typed field holds
+text. Each copy is bound to the browser by the digest of a value in a cookie of its own
+(`pathology_lims_kept`), so a shared account never hands one person's typing to another. The same
+form drawn for the same account in that browser on a page opened with GET is drawn with the newest
+eligible copy as its initial values, before its fields render, so nothing depends on scripts; a
+choice no longer offered or a field no longer on the form is left as drawn, and the page says so.
+The copies are locked `FOR UPDATE SKIP LOCKED` and emptied in a savepoint of the page's reading, so
+a page that fails rolls the take back and a page that finds the copy held by another gives nothing
+back. A form that posts the revision it was drawn from names that field in `kept_revision`; the
+copy keeps it and the save is checked against the record as it stood when the person typed. Sign
+out discards the copies, and the scheduled job `remove_kept_typing` removes them 24 hours after
+their session ended. Copies have no audit event and are never logged. Not covered: in a browser
+that has no cookie yet, answers of two different sign-ins arriving in either order leave one
+sign-in's value; and if the cookie is deleted while two pages of an ended session send their
+typing, only one copy comes back.
+
+## Sign-offs
+
+A sign-off (`core.models.SignOff`, written only by `core.signoffs.sign`) is one person's signature
+on one record, named by `record_type` (an app label and model name) and `record_id` without a
+foreign key, so one table serves every feature that asks for a signature. The feature decides who
+may sign, checks the password entered again, holds the acting account and locks its record, then
+calls `sign()` in the transaction of the change the signature makes and its audit event; `sign()`
+refuses to run outside one. `content` is exactly what was signed: the facts the feature passes, the
+record named, the meaning (`approved`, `reviewed` or `acknowledged`), and the signer's id, name,
+username and roles as they stood (`roles_label`), with the time by the application's clock, as JSON
+with sorted keys and no spaces. `checksum` is its SHA-256. The signer is kept by id without a
+foreign key constraint, as for access records. Pages show who signed, with which roles and when,
+from the sign-off's own columns, and `intact()` compares those columns with the content and the
+content with the checksum. The trigger `sign_off_immutable` refuses `UPDATE` and `DELETE`, and
+`reset_demo`'s `TRUNCATE` is not seen by row triggers. The frame has no feature that signs yet. The
+laboratory director is a third `LabContact` kind; `core.lab_profile.contacts()`, which Security
+settings and the profile's contacts panel list, leaves it out, and `director()` reads it, so that
+signed records can show the name beside a signature. Naming a director gives no one any right.
+
+## Scheduled jobs and the outbox
+
+`manage.py run_scheduled_jobs` runs every job in [the registry](../jobs/registry.py) once, in
+order, holding a PostgreSQL advisory lock so two runs never overlap. The registry holds
+`send_notices` (`jobs.outbox.deliver_due`) and `remove_kept_typing` (`accounts.kept.remove_expired`);
+jobs that record notices come before the one that sends them, and feature work adds its jobs and
+its notice topics there. Each job works in short transactions and locks each record it changes the
+way the services do, skipping a record another transaction holds until the next run, so people
+working are never kept waiting. A job that fails is logged with its error's class and frames, and
+the remaining jobs still run. The command exits with an error when any job failed. Each job's last
+run is kept in `JobState` for the Scheduled jobs page, which administrators read and which has no
+settings.
+
+A job that changes a record acts as a dedicated "Scheduled jobs" account
+([jobs/actor.py](../jobs/actor.py)), created on first use, inactive, with no usable password, role or
+deliverable address (the reserved `.invalid` domain). Its id is stored in `JobSettings`, not looked
+up by name. Its name and address are a base name with a random suffix drawn when it is created, so a
+person's account saved at that moment meets neither unless it is given that very suffix, which
+nobody can know before it is drawn. A job decides from records read under its own locks, and takes
+the access gates of the people it names without waiting (`accounts.acting.try_hold_access`), leaving
+the record for the next run when one is held.
+
+The notification hooks record one notice per recipient in the outbox inside the change's
+transaction, holding ids, event codes and a record's number only. After commit each notice gets its
+first attempt. At every attempt the topic's handler (`NOTICE_TOPICS`) takes shared locks on the rows
+its decision rests on, decides from that reading whether the notice still applies, and builds the
+email from fixed event text, the laboratory name and a sign-in URL. The notices one transaction
+records get their first attempt together after it commits, sharing one wait for the mail server and
+stopping at its first refusal; a savepoint that rolls back takes its notices with it. The locks hold
+until the notice is sent, so a change to those rows waits; rows are taken without waiting where
+possible ([jobs/locks.py](../jobs/locks.py)), so an attempt never waits while holding a lock a
+writer needs. A failed attempt is counted and retried later; delivery is at least once. [The
+outbox](../jobs/outbox.py)
+
+The one notice topic today is `accounts.security`: the compromised mark, the admin console's
+authenticator removal and the person's own two-factor pages record one notice per change, with
+event codes, the actor kind, factor types and the time. allauth's Activate, Generate and Deactivate
+views are served by `accounts.mfa_views` at allauth's paths and names (`accounts/mfa_urls.py`,
+included before allauth's URLs), running allauth's flow in one transaction that locks the account's
+row first and records the audit event and the notice with it. At each attempt the handler holds the
+account's row shared and sends only while it exists, is active and has an email address, worded
+from a fixed allow-list with the security contact read then. [Security
+notices](../accounts/security_notices.py) and [two-factor views](../accounts/mfa_views.py)
+
+## Stored records and files
+
+Audit events record who acted, when and why, and never the value of a field that holds patient
+information. Database triggers protect history: audit events,
+access records, sign-offs, sign-in history, deactivation records, laboratory logos, and the bytes
+and metadata of attachments (a file's one withdrawal excepted). A withdrawal or correction
+preserves prior material. Database administrators with control of the tables and triggers remain
+within the deployment's trust boundary. [Backup and restore](operations.md)
+
+Logos and attachments live in PostgreSQL with their hashes and metadata, so a database backup
+includes the files. Lists read metadata separately from file contents (`AttachmentBlob` holds the
+bytes in a table of its own). Attachment intake checks size, count, file extension and type-specific
+properties of the bytes (`attachments.inspection`: images are opened by Pillow in their format only,
+a PDF must start with its header, Word and Excel files must be packages without macros, text must
+not be markup); the browser's type and the file name are never trusted. The limits are settings
+with defaults (`attachments/limits.py`). That inspection is a format check, not a malware scan.
+
+A feature registers each kind of record that carries files in `attachments/owners.py` with a
+`readable` selector (the same one the record's pages use, so a file is out of reach exactly when
+its record is), an `attachable` check and the record's page. `attachments.services.attach` stores
+the files in the transaction of the change they come with and records an audit event holding the
+file's id, owner, size, type and checksum, never its name or content. A supervisor withdraws a file
+with a reason (`attachments.views.withdraw`, which a feature mounts under its own routes); a
+withdrawn file never reaches a portal account, and among staff only a supervisor downloads it. Every
+download is answered by `attachments.downloads.file_response`: the stored bytes as an attachment
+under a generated name, with the type decided at upload, `nosniff`, a sandboxing content security
+policy, `Cache-Control: private, no-store` and `Cross-Origin-Resource-Policy: same-origin`, so a
+browser never renders a file in the application's origin, and each download writes an access record
+before the file is sent. [Attachment inspection](../attachments/inspection.py), [file
+access](../attachments/services.py) and [the download answer](../attachments/downloads.py)
+
+## User experience
+
+Django forms and template components provide the same labels, error feedback and keyboard behavior
+across pages. List filtering, sorting and pagination run on the authorized queryset
+(`core/lists.py`, `core/grids.py`). DataTables manages column presentation. Table layout and other
+presentation preferences belong to individual accounts: stored in the database
+([core/preferences.py](../core/preferences.py)), read once for each request and never copied into
+the session, because two tabs of one sign-in can answer at the same moment and each saves its whole
+session as it ends. A change made in the page (a column shown or hidden, the sidebar collapsed) is
+posted at once (`static/js/preferences.js`, with `keepalive`); two changes of one setting made
+within a moment of each other each write the setting as they are handled, and the one written last
+is kept. Every save compares with what is stored, not with what the request read: a list's page
+size and sort, and the What's new mark, are combined with the stored value holding its row, and a
+list saves only the page size and sort it applied with valid filters, once the response is ready
+(not a sort it does not offer, not with refused filters, nothing for a lookup or an error). A
+person keeps at most 300 preferences; an addition counts and inserts holding that person's additions
+lock, so two at the same moment cannot both take the last place, and the count needs READ COMMITTED,
+Django's default. The first page's What's new mark is recorded as that page is drawn, for the account
+it is drawn for, and keeps at most 400 entry ids. A save the preferences refuse leaves the page as
+drawn without recording the visit. [UI standards](ui-standards.md)
+
+Page help is versioned content selected by the authorized page's route and variant
+(`core/page_docs.py`, [docs/pages](pages)); a test fails when a mounted page has none. Downloads and
+POST actions are explained on the pages that invoke them. Staff What's new and the generated
+changelog read the same entries from `changelog.d/`. [Release notes](../CHANGELOG.md)
+
+## Deployment and recovery
+
+The Docker image runs Gunicorn and serves static assets through WhiteNoise. PostgreSQL holds the
+persistent data. Migrate once before serving a new release, and keep migrations compatible with any
+older instances still serving traffic. Publish subsequent schema changes as new migrations. A code
+rollback does not reverse a migration.
+
+`/health/` checks the process and `/ready/` checks database readiness. The normal deployment and
+the resettable demonstration have separate Blueprints (`render.yaml`, `render.demo.yaml`). Only the
+demonstration enables the reset command. A reset checks the database's identity and schema, locks
+application tables and reseeds in one transaction. Operators choose their host, mail delivery,
+backups, retention, recovery objectives and access policy. [Deployment](../README.md) and
+[operations](operations.md)
+
+## Verification
+
+Run server tests with PostgreSQL, collect static files before testing templates, and exercise staff
+and portal journeys at desktop and phone widths. Use a separate database for restore checks. The
+contributor guide lists the test commands. [Contributing](../CONTRIBUTING.md)
+
+Pull requests and a weekly run on `main` also go through static analysis, a dependency audit, a
+secret scan and a scan of the container image, and build a software bill of materials. The audit
+and the image scan do not run on pushes to `main`, so an advisory published for a dependency does
+not stop an unrelated fix from deploying. Static analysis and the secret scan do run on those
+pushes: an alert never fails static analysis, and the secret scan depends only on the commits
+pushed. [Security policy](../SECURITY.md#what-is-checked)

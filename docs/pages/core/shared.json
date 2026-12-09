@@ -1,0 +1,152 @@
+{
+  "id": "core-shared",
+  "routes": [
+    "documentation:shared"
+  ],
+  "title": "Workspace controls",
+  "purpose": "Common controls used throughout the application.",
+  "sections": [
+    {
+      "title": "Using documentation",
+      "items": [
+        {
+          "label": "Documentation icon",
+          "description": "The Help button in the top bar opens this page's guide on the right. Following a menu link or opening a form changes the guide to that page or form; closing a form restores the page guide."
+        },
+        {
+          "label": "Resize documentation",
+          "description": "Drag the panel's left edge. With the separator focused, Left widens it and Right narrows it; hold Shift for larger steps. Home and End choose the allowed minimum and maximum. Width is limited to keep the panel usable in this window."
+        },
+        {
+          "label": "Close documentation",
+          "description": "Use the close button, or press Escape while focus is in the panel. The preferred width and open or closed state are remembered for this account in this browser. Other browsers and devices have separate preferences; clearing browser storage resets them. When storage is unavailable the panel still works for the current page."
+        },
+        {
+          "label": "Narrow screens",
+          "description": "Below 992 pixels the panel opens over the page and keyboard focus moves into it. Select Close documentation or press Escape to return to the Help button. At wider widths the guide sits beside the page and both remain available."
+        }
+      ]
+    },
+    {
+      "title": "Navigation and appearance",
+      "items": [
+        {
+          "label": "OpenBGA Pathology LIMS / Find client",
+          "description": "The brand (the mark with OpenBGA and Pathology LIMS) returns to the dashboard. In the client portal the laboratory name takes its place and the link goes to the portal home. On staff pages the Find client box opens the Client organizations list with what you typed in Search, which matches the name, account code, email, phone or city. It is hidden on screens narrower than 576 pixels, where Find in the bottom bar does the same. On wide screens the laboratory name beside the brand identifies this deployment."
+        },
+        {
+          "label": "Menus",
+          "description": "Select a menu destination to change pages. The current destination is marked when it appears in your menu, and keyboard focus has a visible outline. The staff sidebar shows the destinations your roles can use and omits empty sections. Related record pages and direct links keep their own access checks, so a readable record may have no sidebar destination for your role; no sidebar item is marked on that page. The client portal has a Home destination."
+        },
+        {
+          "label": "On a phone",
+          "description": "On screens narrower than 576 pixels a bar along the bottom of staff pages holds Menu, which opens the navigation drawer, Find, which opens the Client organizations list, and the page's main action, such as New organization. In the client portal the portal's own links are in the top bar. Tables show each row as a card: the row's name first, then each column's heading beside its value. Sort by, above the cards, sorts the list as the column headings do on a wide screen; filters, Columns and the pager work as usual."
+        },
+        {
+          "label": "Collapse menu / Expand menu",
+          "description": "On wide screens (992 pixels and up) the button at the top of the staff sidebar folds the menu into a rail of icons, leaving more room for tables. In the rail, hover over or focus an icon to see its label; the current destination stays highlighted. Select Expand menu to restore the full menu. The choice is saved for your account, so it applies from the next page in every tab and on any workstation, and does not affect other people. On narrow screens the menu opens from the Menu button instead and is always full width."
+        },
+        {
+          "label": "What's new",
+          "description": "Opens the list of changes to the application, shown to every signed-in staff account. A number counts changes since your last visit. Opening the page clears that count for your account on every workstation. Client portal accounts do not have it."
+        },
+        {
+          "label": "Theme",
+          "description": "The Theme menu offers Light, Dark and System. System follows the device preference. The chosen appearance is saved in this browser."
+        },
+        {
+          "label": "Account menu",
+          "description": "Shows the signed-in name and, below it, the staff roles or the client organization (or No lab role assigned). Change password, Email addresses and Two-factor authentication open your account settings. Where you are signed in lists the browsers where your account is signed in. Sign-in history lists recent sign-ins to your account. Sign out ends the session. A shared demonstration account, one whose password the deployment publishes on the sign-in page, shows a note instead of the password, email and two-factor links, and opening those pages returns to the dashboard with a notice."
+        },
+        {
+          "label": "Automatic sign-out",
+          "description": "After a period without activity, and after a longest session counted from sign-in, you are signed out; the Administrator sets both on Security settings, separately for staff and client portal accounts. Opening a page, saving or Stay signed in counts as activity; reading or typing does not. Two minutes before the sign-out for no activity a dialog, Still there?, counts down: Stay signed in keeps the session open and Sign out ends it now. Five minutes before the longest session ends, Your session ends soon asks you to save your work; nothing extends it. After a sign-out the sign-in page says why. Typing is kept only by a form that says so in that dialog; unsaved typing elsewhere and chosen files are lost. Deactivating your account ends your sessions at once, and a new password ends your other sessions. Pages are marked not to be kept by the browser."
+        },
+        {
+          "label": "Forms",
+          "description": "Required fields are marked. Validation errors identify fields or the reason an action is blocked. After a failed submission, focus moves to the first invalid field or to the error summary. Dedicated create and edit forms open in a dialog over the page; close or Cancel leaves the underlying page, and a direct link to a form opens the same dialog. Save applies the form only when the server's checks pass. A stale-edit message means someone else changed the record after you opened the form: your input is kept, and you reload and check the current values before saving again."
+        },
+        {
+          "label": "Footer / Source code",
+          "description": "Every staff, client portal, sign-in and error page ends with the product name, a Source code link and the AGPL-3.0-only licence. Source code opens the published source of the software this deployment runs, which the licence requires to be offered to its users. It opens an external site and changes no records."
+        }
+      ]
+    },
+    {
+      "title": "Staff sidebar destinations",
+      "items": [
+        {
+          "label": "Every staff role",
+          "description": "Dashboard, Client organizations and Laboratory profile are available to every active staff role: Administrator, Laboratory supervisor, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist, Accessioning and client services, and Billing. Client organizations and the profile are read-only unless your role also changes them."
+        },
+        {
+          "label": "Laboratory supervisor and Accessioning and client services",
+          "description": "May add and change client organizations, their sites and contacts, and the portal access of their accounts. Every other staff role can only read them. A Laboratory supervisor can also withdraw a file from a record that carries files."
+        },
+        {
+          "label": "Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist and Billing",
+          "description": "Read client organizations and the laboratory profile. They have no further destinations yet, because the application has no cases, specimens, slides or reports yet."
+        },
+        {
+          "label": "Administrator",
+          "description": "Includes the work of every other staff role, plus Security settings, Record retention, Scheduled jobs and Announcements under Setup, and changing the Laboratory profile. The Administrator role does not grant any capability, Can view patient information included: a capability is a separate, explicit grant."
+        },
+        {
+          "label": "Accounts & roles",
+          "description": "Opens the admin console. Available only to an active staff account that has both staff and superuser status in the console. The Administrator role alone does not grant account administration."
+        }
+      ]
+    },
+    {
+      "title": "Tables where these controls appear",
+      "items": [
+        {
+          "label": "Search and filters",
+          "description": "Apply narrows the server query, not only visible rows. The page-specific sections describe the searchable fields. Removing a filter chip clears that filter; Clear all resets the filter selection."
+        },
+        {
+          "label": "Sort and pages",
+          "description": "Linked column headings change server-side ordering. Pagination moves through the filtered result set; the count describes that set. Choose Rows per page, then select Show to apply that page size and return to page 1 while keeping the other filters. Your sort and rows per page are saved for your account on each list: opening the list again, in any tab or on any workstation, uses them until you choose others. Clear all removes filters only. An account keeps up to 300 saved list settings and layouts."
+        },
+        {
+          "label": "Columns",
+          "description": "Opens column visibility and order preferences. Use the controls to show or hide columns or move them, or Reset columns to restore the defaults. Columns marked as always shown are locked. These preferences are saved for your account and apply from the next page in every tab and on any workstation. They do not change permissions or the underlying records."
+        }
+      ]
+    },
+    {
+      "title": "Submission size",
+      "paragraphs": [
+        "The deployment limits the total size of a form submission, including files and form fields. The default limit is 12 MiB. A larger declared request is rejected with Request body is too large. Reduce the upload or form data and try again, before the form is processed. Unsaved input may need to be entered again."
+      ]
+    }
+  ],
+  "sources": [
+    "templates/includes/brand.html",
+    "templates/layouts/document.html",
+    "templates/layouts/portal.html",
+    "templates/includes/client_lookup.html",
+    "templates/includes/session_warning.html",
+    "core/grids.py",
+    "static/js/grid.js",
+    "static/js/app.js",
+    "static/js/form-dialog.js",
+    "templates/includes/pagination.html",
+    "templates/includes/user_menu.html",
+    "templates/includes/theme_menu.html",
+    "templates/includes/whats_new_button.html",
+    "static/js/documentation.js",
+    "templates/documentation/panel.html",
+    "templates/includes/source_footer.html",
+    "core/templatetags/source_code.py",
+    "core/request_limits.py",
+    "accounts/middleware.py",
+    "accounts/roles.py",
+    "core/templatetags/navigation.py",
+    "templates/includes/nav_staff.html",
+    "core/form_surfaces.py",
+    "static/js/sidebar.js",
+    "core/preferences.py",
+    "attachments/services.py"
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "id": "core-lab-logo-form",
+  "routes": [
+    "lab-logo-edit"
+  ],
+  "title": "Laboratory logo",
+  "purpose": "Upload or replace the logo shown on the laboratory profile and on the client portal home.",
+  "summary": "Upload a PNG or JPEG logo, or replace the current one. Only the Administrator role can open this page.",
+  "tasks": [
+    {
+      "title": "Upload a logo",
+      "steps": [
+        "Choose the file in [[Logo image]].",
+        "Select [[Upload logo]]."
+      ]
+    },
+    {
+      "title": "Replace the logo",
+      "steps": [
+        "Choose the new file in [[Logo image]].",
+        "Select [[Replace logo]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The logo is shown on the laboratory profile and on the client portal home.",
+    "Earlier logos stay stored, so the profile history can show them. Uploading an image that was used before adds no second copy.",
+    "The file is kept exactly as uploaded. It is checked first: a damaged, oversized or unsupported file is refused with the reason.",
+    "To stop showing a logo, use Remove on the laboratory profile."
+  ],
+  "sections": [
+    {
+      "title": "Fields and rules",
+      "items": [
+        {
+          "label": "Logo image",
+          "description": "Required. A PNG or JPEG file of at most 512 KiB, each side between 32 and 2000 pixels, in RGB or greyscale colour. The file type is decided from the image itself, not from its name. A file that cannot be read as PNG or JPEG is refused with Upload a PNG or JPEG image. This file could not be read. An image outside the size limits says its pixel size and the allowed range. An empty file or one over the size limit is refused too."
+        },
+        {
+          "label": "Upload logo / Replace logo",
+          "description": "The button and page title say Upload logo when there is no logo and Replace logo when there is one. Saving returns to the laboratory profile with the message Logo saved. Choosing the image that is already the logo shows No changes to save."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the laboratory profile without saving."
+        },
+        {
+          "label": "Changed meanwhile",
+          "description": "If the laboratory record changed after you opened the form, saving is refused and the form is shown again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "core/lab_profile_views.py",
+    "core/lab_profile_forms.py",
+    "core/lab_profile.py",
+    "core/models.py",
+    "templates/core/lab_profile_form.html"
+  ]
+}

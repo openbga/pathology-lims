@@ -1,0 +1,89 @@
+{
+  "id": "admin-authenticator-form",
+  "routes": [
+    "admin:mfa_authenticator_change"
+  ],
+  "title": "Authenticator record",
+  "purpose": "Review one enrolled sign-in factor and, when its owner has lost it, remove it.",
+  "summary": "Review one enrolled sign-in factor and remove it when its owner has lost it. The record is read only and shows no secret.",
+  "tasks": [
+    {
+      "title": "Remove this factor",
+      "steps": [
+        "Select [[Delete]], confirm it is you and select [[Yes, I’m sure]]. The owner can then enroll again from their own Two-factor authentication pages."
+      ]
+    },
+    {
+      "title": "Go back without changes",
+      "steps": [
+        "Select [[Close]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Removing an authenticator app leaves the person's recovery codes record, and removing recovery codes leaves the app. Remove each record that should stop working.",
+    "The secret and recovery codes are never displayed.",
+    "History here is the console's log, separate from the audit event a removal records."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Requires an active account with Staff and Superuser status, the deployment owner's access. A laboratory role alone, or Django model permissions given to an account or group, do not open it. Staff and Superuser status open this console only: they give no laboratory role and no capability.",
+        "The record is read only. Its secret and any recovery codes are never displayed."
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "User",
+          "description": "The account that enrolled this factor."
+        },
+        {
+          "label": "Type",
+          "description": "TOTP Authenticator or Recovery codes."
+        },
+        {
+          "label": "Created at",
+          "description": "When the factor was enrolled."
+        },
+        {
+          "label": "Last used at",
+          "description": "The most recent successful use, or a dash if never used."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Delete",
+          "description": "Opens the removal confirmation for this one factor. Use it when the owner can no longer use the factor."
+        },
+        {
+          "label": "Close",
+          "description": "Returns to the authenticator list without changing anything."
+        },
+        {
+          "label": "History",
+          "description": "The administration entries recorded for this record."
+        },
+        {
+          "label": "Breadcrumbs",
+          "description": "The Home, section, list and record breadcrumbs lead back through the console. The View site link in the header opens the application. Log out signs out at once."
+        }
+      ]
+    },
+    {
+      "title": "Related factors",
+      "paragraphs": [
+        "A person who enrolled an authenticator app normally also has a separate Recovery codes record. Removing one does not remove the other; open and remove each record that should no longer work."
+      ]
+    }
+  ],
+  "sources": [
+    "accounts/admin.py",
+    "templates/admin/base_site.html"
+  ]
+}

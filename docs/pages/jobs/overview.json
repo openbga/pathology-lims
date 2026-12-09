@@ -1,0 +1,105 @@
+{
+  "id": "jobs-overview",
+  "routes": [
+    "jobs:overview"
+  ],
+  "title": "Scheduled jobs",
+  "purpose": "See whether the background jobs are running, what each one did on its last run, and which email notices failed or are waiting to be retried.",
+  "summary": "Whether the background jobs run, what each did last, and the email notices that failed or wait to be retried. Only the Administrator role can open this page. It has no settings.",
+  "tasks": [
+    {
+      "title": "Check that the scheduler is running",
+      "steps": [
+        "Look for a [[Not running]] notice at the top. Without one, a job has started in the last 30 minutes.",
+        "In the [[Jobs]] panel, read [[Last run]] and [[Outcome]] for each job."
+      ]
+    },
+    {
+      "title": "Find a notice that did not go out",
+      "steps": [
+        "In the [[Email notices]] panel, read the counts, then the table below them.",
+        "Check [[Status]], [[Last error]] and [[Next attempt]] for the notice."
+      ]
+    },
+    {
+      "title": "See what a job did last time",
+      "steps": [
+        "Read [[Last run did]] in the [[Jobs]] panel, for example how many notices were sent."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Administrators can open this page. The page reads and changes nothing, and the jobs themselves are started by the deployment's scheduler, not from here.",
+    "The page warns when no job has ever run, or none has started in the last 30 minutes.",
+    "The attention table lists at most 25 notices: failed ones and those waiting to be retried, newest first.",
+    "A notice names its record and who it was for only when you may open that record. Notices about a person's own sign-in factors are labelled Account notice and never say whose account."
+  ],
+  "sections": [
+    {
+      "title": "Scheduler warning",
+      "items": [
+        {
+          "label": "Not running",
+          "description": "A warning notice. With text that the scheduled jobs have never run on this deployment, or that none has run in the last 30 minutes (with the last start time). Email notices are still sent right after each change, but retries and the removal of kept typing need a scheduler that runs the run_scheduled_jobs command every few minutes."
+        }
+      ]
+    },
+    {
+      "title": "Jobs",
+      "paragraphs": [
+        "The jobs the application registers, in run order: the job that sends notices runs after any job that records them. A job is added here when feature work registers it."
+      ],
+      "items": [
+        {
+          "label": "Job, What it does",
+          "description": "Send email notices: sends email notices that are waiting and retries those that could not be sent. Remove kept typing: removes what people were typing when a session limit signed them out, 24 hours after the sign-out."
+        },
+        {
+          "label": "Last run",
+          "description": "When the job last started, or Never."
+        },
+        {
+          "label": "Outcome",
+          "description": "Succeeded, Failed or Running. A failed run shows its error and, after more than one failure in a row, how many runs failed in a row. A dash for a job that never ran."
+        },
+        {
+          "label": "Last run did",
+          "description": "For a run that succeeded, the counts in words, such as 3 notices sent, notices to retry or failed, notices not sent, kept copies of typing removed, or left for the next run; Nothing to do when all counts are zero. A dash otherwise."
+        }
+      ]
+    },
+    {
+      "title": "Email notices",
+      "items": [
+        {
+          "label": "Email is off",
+          "description": "Shown when email is off on this deployment: notices are recorded but not sent."
+        },
+        {
+          "label": "Waiting to send",
+          "description": "Notices not yet sent, with how many of them are to retry after an earlier attempt."
+        },
+        {
+          "label": "Failed",
+          "description": "Notices that failed."
+        },
+        {
+          "label": "Sent in the last 7 days / Not sent in the last 7 days",
+          "description": "Counts over the last seven days of notices that were sent, and of notices that were not sent."
+        },
+        {
+          "label": "Notices that need attention",
+          "description": "A table of failed notices and notices waiting to be retried, newest first, at most 25. Columns: Recorded (when), Record (the record's page for those you may open, Account notice for a person's own sign-in factor notices, or Not available to you), For (the recipient's name or username, never an email address, or a dash), Notice (what it was about, for example Password marked as compromised, Authenticator added, Authenticator removed, New recovery codes), Status (Failed or Waiting to retry), Attempts, Last error and Next attempt (for notices waiting to retry). Nothing needs attention is the empty state."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "jobs/urls.py",
+    "jobs/views.py",
+    "jobs/registry.py",
+    "jobs/selectors.py",
+    "jobs/models.py",
+    "jobs/templates/jobs/overview.html"
+  ]
+}

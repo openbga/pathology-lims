@@ -1,0 +1,109 @@
+{
+  "id": "clients-portal-access-form",
+  "routes": [
+    "clients:portal-access-edit"
+  ],
+  "title": "Portal access",
+  "purpose": "Set which contact a client portal account is linked to, what the account may see of its organization, and the last day of that access.",
+  "summary": "Set what a portal account sees of its organization: the whole organization or only listed sites, until an optional last day. It always sees what it sent itself.",
+  "tasks": [
+    {
+      "title": "Set access for a new portal account",
+      "steps": [
+        "Choose the [[Linked contact]], if the account belongs to one of the organization's contacts.",
+        "Under [[What this account sees]] choose [[The whole organization]] or [[Listed sites only]]. For listed sites, check them under [[Listed sites]].",
+        "Select [[Save access]]."
+      ]
+    },
+    {
+      "title": "Change what an account sees",
+      "steps": [
+        "Change the contact or the scope, write the [[Reason for change]] and select [[Save access]]."
+      ]
+    },
+    {
+      "title": "Give access until a last day",
+      "steps": [
+        "Set [[Last day of this access (optional)]] to today or a later day. Leave it empty for no end.",
+        "Once access was saved before, write the [[Reason for change]]. Then select [[Save access]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Until access is saved, an account sees only what it sent itself. The page says Access not set, also after the account moved here from another organization.",
+    "Only Laboratory supervisors, Accessioning and client services staff and Administrators can open this form. An account is only found under its own organization.",
+    "Changing access that is already set needs a reason. If it changed since you opened the form, saving is refused and your input stays.",
+    "After the last day ends, in the laboratory's time zone, the account sees only what it sent itself. Nothing removes the access or reminds anyone; set a later day or clear it to give it again.",
+    "This form only sets what an account sees. It does not open, deactivate or change the account itself."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "paragraphs": [
+        "The form belongs to one portal account of the organization, named in the page title. Only portal accounts take part: a laboratory staff account has no portal access. Access is saved once per account and then changed."
+      ],
+      "items": [
+        {
+          "label": "Linked contact",
+          "description": "Optional; No linked contact leaves it empty. The contact this account belongs to. Only the organization's own contacts are offered: active ones, and the contact already linked even if it is now inactive. A contact of another organization is refused."
+        },
+        {
+          "label": "What this account sees",
+          "description": "Required. The whole organization: everything the portal shows of the organization. Listed sites only: what belongs to the sites checked under Listed sites. Besides these, the account always sees what it sent itself. The portal home page currently shows the organization's details, the account's sites and the contacts it may see."
+        },
+        {
+          "label": "Listed sites",
+          "description": "With Listed sites only, check at least one site, or the form says Choose at least one site, or the whole organization. Only this organization's active sites are offered, plus any inactive site already listed. With The whole organization the listed sites are cleared."
+        },
+        {
+          "label": "Last day of this access (optional)",
+          "description": "The last day the access holds. It ends at the start of the next day in the laboratory's time zone as set when the day is saved; a later time-zone change does not move it. A newly chosen day must be today or later (Choose today or a later day.) and within the next 100 years (Choose a day within the next 100 years, or leave it empty for no end.). A day left as the page showed it, even one already past, is never refused and keeps the end as saved. Leave it empty for no end. Changing only the last day is a change of existing access and needs the reason."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Shown and required once access has been saved for this account. Kept with the change in the access history. The first time access is saved no reason is asked."
+        }
+      ]
+    },
+    {
+      "title": "Notices and saving",
+      "items": [
+        {
+          "label": "Access not set",
+          "description": "Information notice: until the access is saved, the account sees only what it sends itself. Shown when no access exists, when it was granted for another organization (the account moved), or when it grants nothing."
+        },
+        {
+          "label": "Access ended",
+          "description": "Warning notice: the last day has passed, so the account sees only what it sent itself. Choose a later last day, or clear it, to give the access again."
+        },
+        {
+          "label": "Save access",
+          "description": "Saves and returns to the organization's page with Portal access saved. The change is audited with the account, the contact, the scope, the sites, the end and the reason. A submission with no change is refused with Change at least one detail before saving."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the organization's page without saving."
+        },
+        {
+          "label": "Changed meanwhile",
+          "description": "If the access changed after you opened the form, saving is refused with This account's portal access changed. Reload and review the current access. If the account moved to another organization meanwhile, saving is refused with a message to reload it and decide its access there."
+        },
+        {
+          "label": "History",
+          "description": "Once access exists, a History panel under the form lists its recorded changes with the person, the time and the reason, oldest first."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "clients/urls.py",
+    "clients/views.py",
+    "clients/forms.py",
+    "clients/models.py",
+    "clients/services.py",
+    "clients/permissions.py",
+    "clients/portal.py",
+    "accounts/grant_ends.py",
+    "clients/templates/clients/portal_access_form.html"
+  ]
+}

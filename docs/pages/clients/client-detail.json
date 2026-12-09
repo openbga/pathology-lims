@@ -1,0 +1,245 @@
+{
+  "id": "clients-client-detail",
+  "routes": [
+    "clients:client-detail"
+  ],
+  "title": "Client organization",
+  "purpose": "See one client organization: its details, parent and member organizations, sites, contacts, portal accounts and recent history.",
+  "summary": "One client organization: how to reach it, its sites, contacts and portal accounts, and its recent changes. Supervisors and client services staff change them from here.",
+  "tasks": [
+    {
+      "title": "Find a contact's phone or email",
+      "steps": [
+        "Find the person in the [[Contacts]] panel.",
+        "Select the email address or the phone number. On a phone, the number places a call."
+      ]
+    },
+    {
+      "title": "Add a contact",
+      "steps": [
+        "In the [[Contacts]] panel, select [[Add contact]].",
+        "Enter the name and an email address or a phone number, then select [[Add contact]]."
+      ]
+    },
+    {
+      "title": "Add a site",
+      "steps": [
+        "In the [[Sites]] panel, select [[Add site]].",
+        "Enter the site name, then select [[Add site]]."
+      ]
+    },
+    {
+      "title": "Decide what a portal account can see",
+      "steps": [
+        "In the [[Portal accounts]] panel, select [[Set access]] on the account's row.",
+        "Choose the whole organization or listed sites, then select [[Save access]]."
+      ]
+    },
+    {
+      "title": "Change the organization's details",
+      "steps": [
+        "Select [[Edit organization]], change the details and write the reason.",
+        "Select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read this page. Only Laboratory supervisors, Accessioning and client services staff and Administrators see the edit, add and access links.",
+    "A contact is a record the laboratory keeps, not a sign-in account. Portal accounts are listed separately.",
+    "An inactive organization, site or contact stays listed with its records and history.",
+    "Internal notes and site instructions are for staff. The client never sees them.",
+    "The [[History]] panel shows the organization's eight most recent changes. Select [[Timeline]] for all changes, including sites, contacts and portal access."
+  ],
+  "sections": [
+    {
+      "title": "Header",
+      "items": [
+        {
+          "label": "Active / Inactive",
+          "description": "Whether the laboratory is working with the organization. An inactive organization also shows a notice that its records and history stay readable."
+        },
+        {
+          "label": "Account",
+          "description": "The laboratory's account code, shown only when one is recorded."
+        },
+        {
+          "label": "Organization type",
+          "description": "Shown in the header when a type is recorded, for example Hospital or health system."
+        },
+        {
+          "label": "Contacts count",
+          "description": "The number of contacts listed below, active or not."
+        },
+        {
+          "label": "Timeline",
+          "description": "Opens the organization's timeline. Every staff role sees this button."
+        },
+        {
+          "label": "Edit organization",
+          "description": "Laboratory supervisors, Accessioning and client services staff and Administrators only. Opens the edit form."
+        },
+        {
+          "label": "On this page",
+          "description": "Links that jump to Organization, Sites, Contacts, Portal accounts and History, with the count of each list in brackets."
+        },
+        {
+          "label": "Client organizations",
+          "description": "The breadcrumb returns to the list. When you opened this record from the list, it restores the search, filters, sort and page."
+        }
+      ]
+    },
+    {
+      "title": "Organization",
+      "items": [
+        {
+          "label": "Organization type",
+          "description": "The kind of organization, or Not recorded."
+        },
+        {
+          "label": "Parent organization",
+          "description": "The organization this one belongs to, as a link to its page, or None."
+        },
+        {
+          "label": "Member organizations",
+          "description": "The organizations whose parent is this one, active ones first then by name, each a link; inactive members are marked (inactive). None when there are none."
+        },
+        {
+          "label": "Account owner",
+          "description": "The laboratory staff member who looks after the relationship, or Not assigned."
+        },
+        {
+          "label": "General email",
+          "description": "The organization's shared address, as a link that opens your email application. Nothing is sent from here."
+        },
+        {
+          "label": "Main phone",
+          "description": "The organization's main telephone number. On a phone, tap it to call."
+        },
+        {
+          "label": "Mailing address",
+          "description": "Street address, suite, building or PO box, then city, state, province or region and postal code, then country, or Not recorded when no part is entered."
+        },
+        {
+          "label": "Internal notes",
+          "description": "Notes for laboratory staff, or None recorded. They are not shown to the client and do not appear on the client portal."
+        }
+      ]
+    },
+    {
+      "title": "Sites",
+      "paragraphs": [
+        "The practice offices, clinics, hospital departments, surgery centers, laboratories, specimen collection sites and administrative offices of the organization, active sites first, then by name. Portal access can be narrowed to sites."
+      ],
+      "items": [
+        {
+          "label": "Site, Code, Kind, Phone, Address",
+          "description": "The site's name (marked Inactive when deactivated), its code, its kind (Practice office or clinic, Hospital or hospital department, Surgery center, Laboratory, Specimen collection site, Administrative or billing office or Other), its phone (tap to call) and its street address line and city. Blank values show a dash. For Laboratory supervisors, Accessioning and client services staff and Administrators the name opens the site form; for other staff it is plain text."
+        },
+        {
+          "label": "Add site",
+          "description": "Opens the form to add a site. Offered to Laboratory supervisors, Accessioning and client services staff and Administrators."
+        },
+        {
+          "label": "No sites",
+          "description": "The empty state when the organization has no sites."
+        }
+      ]
+    },
+    {
+      "title": "Contacts",
+      "paragraphs": [
+        "The people the laboratory deals with at this organization, active contacts first, then by name. A contact has no page of its own: for those who may change contacts the name opens the contact form."
+      ],
+      "items": [
+        {
+          "label": "Name, Email, Phone",
+          "description": "The contact's name (marked Inactive when the contact was deactivated) with, under it, what the laboratory contacts this person about; an email address and a phone number. Blank values show a dash. The email address opens your email application and the phone number places a call on a phone."
+        },
+        {
+          "label": "Responsibilities",
+          "description": "What the contact deals with, for example Billing or Results and reports, or a dash. Responsibilities route work. They do not record who may receive results."
+        },
+        {
+          "label": "Sites served",
+          "description": "The sites the contact serves, or Whole organization when none are listed."
+        },
+        {
+          "label": "Add contact",
+          "description": "Opens the form to add a contact. Offered to Laboratory supervisors, Accessioning and client services staff and Administrators."
+        },
+        {
+          "label": "No contacts yet",
+          "description": "The empty state when the organization has no contacts."
+        }
+      ]
+    },
+    {
+      "title": "Portal accounts",
+      "paragraphs": [
+        "The client portal accounts of this organization, active accounts first, then by email address. A portal account is a sign-in account tied to the organization. It sees only its own organization's information, as far as its access allows, and always what it sent itself."
+      ],
+      "items": [
+        {
+          "label": "Name",
+          "description": "The account holder's name, or the username when no name is recorded, with the email address under it."
+        },
+        {
+          "label": "Sees",
+          "description": "What the account may see: The whole organization, or the listed sites by name, with Last day and the date when an end is set. Only what it sent itself (access not set) means no access has been saved yet or it was granted for another organization the account has since left. Only what it sent itself (access ended after a date) means the last day has passed. Only what it sent itself alone means access that lists no site."
+        },
+        {
+          "label": "Linked contact",
+          "description": "The contact record the account is linked to, or a dash."
+        },
+        {
+          "label": "Status",
+          "description": "Active or Inactive: the account's own setting, kept apart from the organization's."
+        },
+        {
+          "label": "Last sign-in",
+          "description": "When the account last signed in, or Never signed in."
+        },
+        {
+          "label": "Set access",
+          "description": "Column shown only to Laboratory supervisors, Accessioning and client services staff and Administrators. Opens the portal access form for that account."
+        },
+        {
+          "label": "Add portal account",
+          "description": "Shown only to a superuser. It opens the new account form in the admin console with this organization chosen. For other staff the panel's note says portal accounts are opened by an administrator."
+        },
+        {
+          "label": "No portal accounts",
+          "description": "The empty state: nobody at this organization can sign in yet."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "paragraphs": [
+        "The last eight recorded changes to the organization's own details, oldest of those first, each with what happened, when, who made the change and the reason. Changes to its sites, contacts and portal access are on the timeline page."
+      ],
+      "items": [
+        {
+          "label": "No recorded changes",
+          "description": "The empty state when no change has been recorded for the organization."
+        },
+        {
+          "label": "Page footer",
+          "description": "The record's name, when the page was produced and who viewed it. It is also on the printout."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "clients/urls.py",
+    "clients/views.py",
+    "clients/models.py",
+    "clients/permissions.py",
+    "clients/services.py",
+    "clients/templates/clients/client_detail.html",
+    "clients/templates/clients/_portal_scope.html",
+    "templates/includes/history_panel.html",
+    "templates/includes/record_foot.html",
+    "clients/portal.py"
+  ]
+}

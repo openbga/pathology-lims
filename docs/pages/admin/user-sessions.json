@@ -1,0 +1,81 @@
+{
+  "id": "admin-user-sessions",
+  "routes": [
+    "admin:accounts_user_sessions"
+  ],
+  "title": "End sessions",
+  "purpose": "End every open session of one account, with a reason, so each of its browsers has to sign in again.",
+  "summary": "End every session of the selected account that is open when you save, with a reason. Each of its browsers goes to the sign-in page at its next request.",
+  "tasks": [
+    {
+      "title": "Sign a person out everywhere",
+      "steps": [
+        "Type why in [[Reason]], for example the person has left or reported a lost laptop.",
+        "Select [[End sessions]]. You return to the account's page with how many sessions ended."
+      ]
+    },
+    {
+      "title": "Stop the person signing in again",
+      "steps": [
+        "On the account's page, select [[Deactivate]], give a reason and confirm. Clearing [[Active]] and saving also deactivates it, recorded without a reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "This ends the sessions of the account named on the page, which is not necessarily yours. On your own account, the session you are using stays signed in.",
+    "Sessions that sign in after the page opened, up to your save, are ended too.",
+    "The page shows how many sessions are open, never their browsers or addresses. The person sees those on Where you are signed in.",
+    "Ending sessions takes no access away: the account can sign in again unless it is deactivated. It does not ask you to confirm it is you."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Requires an active account with Staff and Superuser status, checked again when you save. The page opens from the End sessions link on an account's page, under Sessions. The Scheduled jobs account has no End sessions page."
+      ]
+    },
+    {
+      "title": "What the page shows",
+      "items": [
+        {
+          "label": "Open now",
+          "description": "How many sessions of the account are open and inside the session limits when the page opens, counted only. On your own account the count leaves out the session you are using."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, at most 1,000 characters; spaces alone are refused. Recorded with the sessions ended."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "End sessions",
+          "description": "Ends every session of the account open when you save, including any that signed in after the page opened. Each browser goes to the sign-in page at its next request, with a notice that an administrator ended its session, and anything typed there and not saved is lost. A session already past a session limit is recorded as ended by that limit and not counted. Returns to the account's page with how many sessions ended. When none was open, none is ended and nothing is recorded; on your own account the message says your other sessions were not open."
+        },
+        {
+          "label": "Breadcrumbs",
+          "description": "Lead back to the account, the Users list, the section or the console home without ending anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules and records",
+      "paragraphs": [
+        "Ending sessions takes no access away: the account keeps its roles and can sign in again, with its password or, where the laboratory sends email, a code sent to its address, unless it is deactivated. Setting a new password ends its sessions too but does not stop a sign-in with an emailed code. A change the person is saving at that moment finishes first; one they start afterwards from an ended session is refused and their browser is signed out.",
+        "Ending sessions does not ask you to confirm it is you, unlike saving an account's page or marking its password: it only takes access away, and stays quick when a device is lost.",
+        "Each ending is recorded as an audit event on the account, with your reason, how many sessions ended and their identifiers, never their browsers or addresses, and in the console's administration history for the account. Each session ended also appears in the person's own Sign-in history as Signed out with Ended by an administrator, or as ended by a session limit when it had already passed one. Your reason is not shown there."
+      ]
+    }
+  ],
+  "sources": [
+    "accounts/admin.py",
+    "accounts/session_list.py",
+    "accounts/sessions.py",
+    "accounts/models.py",
+    "templates/admin/accounts/user/end_sessions.html",
+    "accounts/signin_history.py",
+    "jobs/actor.py"
+  ]
+}

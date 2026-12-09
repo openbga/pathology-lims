@@ -1,0 +1,146 @@
+/* OpenBGA Pathology LIMS colours for Django admin (maintenance tooling). Admin keeps its own layout and
+   light/dark modes; only brand-bearing variables change. */
+html[data-theme="light"],
+:root {
+  --primary: #b3466f;
+  --secondary: #93224f;
+  --accent: #ffffff;
+  --primary-fg: #ffffff;
+  --header-color: #fbe4ed;
+  --header-branding-color: #ffffff;
+  --header-bg: #93224f;
+  --header-link-color: #ffffff;
+  --breadcrumbs-bg: #f8dfe9;
+  --breadcrumbs-fg: #5a1632;
+  --breadcrumbs-link-fg: #5a1632;
+  --link-fg: #9b2456;
+  --link-hover-color: #7b1c44;
+  --link-selected-fg: #7b1c44;
+  --button-bg: #a3285c;
+  --button-hover-bg: #85204b;
+  --default-button-bg: #85204b;
+  --default-button-hover-bg: #5e1534;
+  --selected-row: #fbedf2;
+}
+
+html[data-theme="dark"] {
+  --primary: #7d3a57;
+  --secondary: #352633;
+  --header-color: #f8d3e1;
+  --header-bg: #1d1b26;
+  --breadcrumbs-bg: #352633;
+  --breadcrumbs-fg: #f8d3e1;
+  --breadcrumbs-link-fg: #f8d3e1;
+  --link-fg: #f1aec8;
+  --link-hover-color: #f8cede;
+  --link-selected-fg: #f8d3e1;
+  --button-bg: #8e2c58;
+  --button-hover-bg: #a33a69;
+  --default-button-bg: #a3285c;
+  --default-button-hover-bg: #85204b;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"] {
+    --primary: #7d3a57;
+    --secondary: #352633;
+    --header-color: #f8d3e1;
+    --header-bg: #1d1b26;
+    --breadcrumbs-bg: #352633;
+    --breadcrumbs-fg: #f8d3e1;
+    --breadcrumbs-link-fg: #f8d3e1;
+    --link-fg: #f1aec8;
+    --link-hover-color: #f8cede;
+    --link-selected-fg: #f8d3e1;
+    --button-bg: #8e2c58;
+    --button-hover-bg: #a33a69;
+    --default-button-bg: #a3285c;
+    --default-button-hover-bg: #85204b;
+  }
+}
+
+#site-name a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#site-name img {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+/* Field errors keep admin's error list styling (root form templates add vr-field-errors). */
+.errorlist.vr-field-errors li::before {
+  content: none;
+}
+
+/* Application footer with the AGPL-3.0 section 13 source link (templates/includes/source_footer.html). */
+#footer .vr-app-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0 40px 20px;
+  color: var(--body-quiet-color);
+  font-size: 0.75rem;
+}
+
+/* Phone widths: the admin console's text, password, email and date fields and its buttons are
+   touch targets of at least 44 px (docs/ui-standards.md section 13). */
+@media (max-width: 767px) {
+  #content input[type="text"],
+  #content input[type="password"],
+  #content input[type="email"],
+  #content input[type="date"],
+  #content input[type="submit"],
+  #content button[type="submit"],
+  #content textarea,
+  #content select {
+    min-height: 44px;
+  }
+}
+
+/* Phone widths in a popup (an account or a role added from another page): Django sizes each field
+   row for its page's 15 px side padding, and a popup's is 20 px, so the rows end inside it too. */
+@media (max-width: 767px) {
+  .popup .aligned .form-row > div {
+    width: calc(100vw - 40px);
+  }
+}
+
+/* Phone widths: the header's buttons (Help, the theme switch, Log out) are touch targets of at
+   least 44 px too. */
+@media (max-width: 767px) {
+  #header button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* What an account held, in its page's Deactivation line (templates/admin/accounts/user/includes/
+   held.html): a plain bulleted list, not one of the aligned form's option lists. */
+form .aligned ul.vr-held {
+  margin-left: 0;
+  padding-left: 1.25rem;
+}
+
+form .aligned ul.vr-held li {
+  list-style: disc;
+}
+
+/* A long username in a page's heading or subtitle, its breadcrumbs, the header's welcome line, the
+   Deactivate page's text or an account page's Deactivation line (a long reason, who saved it) wraps
+   instead of widening the page. */
+#content > h1,
+#content > h2,
+div.breadcrumbs,
+#user-tools,
+.vr-deactivate p,
+.vr-deactivation p {
+  overflow-wrap: anywhere;
+}
+
+/* A long name without spaces (a team, an organization) wraps instead of widening the page. */
+ul.vr-held li {
+  overflow-wrap: anywhere;
+}

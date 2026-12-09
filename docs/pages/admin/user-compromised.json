@@ -1,0 +1,125 @@
+{
+  "id": "admin-user-compromised",
+  "routes": [
+    "admin:accounts_user_compromised"
+  ],
+  "title": "Mark password as compromised",
+  "purpose": "Mark the selected account's password as compromised, with a reason, so its sessions end and the person must choose a new password.",
+  "summary": "Mark the selected account's password as compromised, with a reason. Its sessions end, and the person must choose a new password before anything else.",
+  "tasks": [
+    {
+      "title": "Mark a password as compromised",
+      "steps": [
+        "Read what the page says will happen, then type why in [[Reason]].",
+        "Confirm it is you if asked, then select [[Mark as compromised]]. You return to the account's page, which says what to tell the person."
+      ]
+    },
+    {
+      "title": "Stop the person signing in at all",
+      "steps": [
+        "Marking leaves roles and access in place. On the account's page select [[Deactivate]], or clear [[Active]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A marked password no longer signs the account in on its own. The person can still sign in with a second factor or an emailed code, and then opens only Choose a new password.",
+    "Every session open when you save ends, and anything typed there and not saved is lost.",
+    "Any new password lifts the mark: one the person chooses, one from Forgot your password?, or one you set on the account's password page.",
+    "The reason is recorded as an audit event and is not shown to the person.",
+    "You cannot mark your own password, a shared demonstration account's, or one for an account with no password."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Requires an active account with Staff and Superuser status, checked again when you save. The page opens from the Mark as compromised link on an account's page, under Compromised password.",
+        "Instead of the form, the page shows why the password cannot be marked, with Back to the account: This is your own account. Change your own password instead. This is a shared demonstration account. Its password is published on purpose, so it cannot be marked as compromised. This account has no password, so there is nothing to mark. This account's password is already marked as compromised, so nothing changed. Nobody signs in as the scheduled jobs' account: it has no password to mark."
+      ]
+    },
+    {
+      "title": "What the page says",
+      "items": [
+        {
+          "label": "What marking does",
+          "description": "Ends every session of the account open when you save, with how many are open now. Stops the password signing the account in on its own. Refuses the marked password as the new one."
+        },
+        {
+          "label": "What the person does next",
+          "description": "Depends on the account. Deactivated: it cannot sign in until made active again, and then must choose a new password. With an authenticator app: they sign in with password and code and must then choose a new password before anything else. With no second factor: the password alone no longer signs it in; where the laboratory sends email, they use Forgot your password? on the sign-in page (or a code emailed to them, where sign-in codes are offered), or you set a new password on the account's password page. With no email address, or where the deployment sends no email, you set the password."
+        },
+        {
+          "label": "Email notice",
+          "description": "Where the deployment sends email and the account is active with an email address when the notice is sent, the person is emailed that their password was marked, what to do next and whom to contact if they did not expect it. The page says whether it will be sent. Tell the person yourself either way."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, at most 1,000 characters; spaces alone are refused. Recorded in an audit event with the mark. The person does not see it."
+        }
+      ]
+    },
+    {
+      "title": "Confirm it is you",
+      "paragraphs": [
+        "Mark as compromised asks you, the person signed in, to confirm it is you, unless you already did in this browser in the last 5 minutes. A Confirm it is you section then appears before the buttons, and nothing is saved until what you type there is accepted. Signing in does not count as confirming.",
+        "Once you confirm, no page that asks (these account and role pages, and the session limits and second sign-in factor rule on Security settings) asks again in this browser for 5 minutes. Confirming on the Confirm access page, or with a code before a change to your own two-factor settings, counts too once every factor your account has was given there within the 5 minutes. A new password, or a new or different authenticator app, on your account since you confirmed makes the next save ask again.",
+        "When the confirmation is missing or not accepted, nothing is saved and no audit event is recorded. What you typed in the other fields stays on the page. A password or code not accepted is listed in your own Sign-in history as Re-authentication failed and counts toward the failed sign-in limit. What you type there is never stored, logged or put in an audit event."
+      ],
+      "items": [
+        {
+          "label": "Your password",
+          "description": "Shown when your account has a password: your own current password, not the password of the account you are changing. Left empty: Enter your password to save this change. Not accepted: Incorrect password. Accepted, but the code is not: Enter your password again with the code (the page does not keep it)."
+        },
+        {
+          "label": "Authenticator or recovery code",
+          "description": "Shown when your account has an authenticator app: a code from it, or one of your unused recovery codes, which is then used up. Left empty: Enter a code from your authenticator app, or a recovery code, to save this change. Not accepted: Incorrect code. The password is checked first; when it is not accepted, the code is not checked and can still be used."
+        },
+        {
+          "label": "Too many failed login attempts. Try again later.",
+          "description": "The failed sign-in limit refused your password or code before it was checked. Wait a few minutes, then try again."
+        },
+        {
+          "label": "Too many attempts to confirm it is you. Wait a minute, then try again.",
+          "description": "Shown after 10 tries within a minute by your account. Nothing was checked, and the refusal is not listed in Sign-in history."
+        },
+        {
+          "label": "Your account has no password to confirm it is you, so this change cannot be saved. Set a password on Change password first.",
+          "description": "Your account has neither a password nor an authenticator app, so it has nothing to confirm with. Set a password from Change password in the account menu, then try again."
+        },
+        {
+          "label": "Your sign-in factors changed, or your confirmation ran out, while this page was open. Confirm it is you again.",
+          "description": "An authenticator app was added to or removed from your account, or your confirmation ran out, while the save was being checked. Nothing is saved. The section now asks for what your account has: fill it in and try again."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Mark as compromised",
+          "description": "After you confirm it is you, records the mark, ends every open session of the account (including any that signed in after the page opened), records an audit event with the reason and the sessions ended, and records the email notice. It is refused if the account's password changed after the page opened (open the page again), if the password is already marked, or if the account cannot be marked. Success returns to the account's page with how many sessions ended and what to tell the person."
+        },
+        {
+          "label": "Back to the account",
+          "description": "Shown instead of the form when the password cannot be marked. Changes nothing."
+        }
+      ]
+    },
+    {
+      "title": "What the person sees",
+      "paragraphs": [
+        "While the mark is open, a sign-in with the password alone is signed out at once with a notice on the sign-in page. A sign-in that also gives an authenticator code or an emailed sign-in code opens a session that reaches only Choose a new password (after Set up a second sign-in factor, where the laboratory requires one and the account has none) until a new password is saved. Marking takes no roles or access away. The person is not shown who marked it or why, only when."
+      ]
+    }
+  ],
+  "sources": [
+    "accounts/admin.py",
+    "accounts/compromised.py",
+    "accounts/security_notices.py",
+    "accounts/confirmation.py",
+    "accounts/models.py",
+    "templates/admin/accounts/user/mark_compromised.html",
+    "templates/accounts/new_password.html",
+    "templates/admin/includes/confirm_identity.html",
+    "core/second_factor.py"
+  ]
+}

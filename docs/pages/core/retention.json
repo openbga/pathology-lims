@@ -1,0 +1,91 @@
+{
+  "id": "core-retention",
+  "routes": [
+    "record-retention"
+  ],
+  "title": "Record retention",
+  "purpose": "Read the laboratory's own statement about how long electronic records are kept, and the reasons for changes to it.",
+  "summary": "Your laboratory's own statement about how long electronic records are kept, and the history of changes to it. Every staff role can read it.",
+  "tasks": [
+    {
+      "title": "Read the statement",
+      "steps": [
+        "Read the [[Retention statement]] panel. Not recorded means no statement has been entered yet."
+      ]
+    },
+    {
+      "title": "See when and why it changed",
+      "steps": [
+        "Read the History panel. Each entry shows who recorded the change, when, and the reason."
+      ]
+    },
+    {
+      "title": "Change the statement",
+      "steps": [
+        "Select [[Edit in administration]]. It is shown only to a superuser who has the Administrator role.",
+        "Change the statement and give a reason. The reason is kept in the history."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The application never deletes or purges records automatically. This statement schedules nothing.",
+    "The statement is the laboratory's own policy text. The application does not check it against anything.",
+    "Changing or clearing the statement needs a reason, and a stale change is refused so that nobody overwrites another person's edit.",
+    "Without the Edit in administration button you can read the statement but not change it."
+  ],
+  "sections": [
+    {
+      "title": "Retention statement",
+      "items": [
+        {
+          "label": "Retention statement",
+          "description": "The laboratory-written text, with its line breaks kept; the panel's heading carries the laboratory name. Not recorded means no statement has been entered. No laboratory configured means the laboratory has not been set up in this deployment."
+        },
+        {
+          "label": "Edit in administration",
+          "description": "Shown only to an account that is a superuser with staff status and also holds the Administrator role. It opens the laboratory's form in the admin console, where the statement is edited."
+        },
+        {
+          "label": "Footer note",
+          "description": "States that this is the laboratory's own statement and that the application never deletes or purges records automatically."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "items": [
+        {
+          "label": "Statement changed",
+          "description": "One entry for each recorded change: Statement changed, the time, Recorded by and the person, and the reason. The panel shows the 20 most recent changes, oldest of those first."
+        },
+        {
+          "label": "No changes recorded",
+          "description": "The empty state when the statement has never been changed."
+        }
+      ]
+    },
+    {
+      "title": "Rules for a change",
+      "items": [
+        {
+          "label": "Statement",
+          "description": "At most 8000 characters. Surrounding spaces are removed. A blank statement means not recorded. Saving the same text is refused with Change the statement before saving."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, at most 2000 characters, kept with the change."
+        },
+        {
+          "label": "Current revision",
+          "description": "A change made from an out-of-date page is refused with The retention statement changed. Reload and review the current policy."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "core/views.py",
+    "core/retention.py",
+    "core/models.py",
+    "templates/core/record_retention.html"
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "id": "admin-lab-form",
+  "routes": [
+    "admin:core_lab_change"
+  ],
+  "title": "Laboratory record",
+  "purpose": "Record, change or clear the laboratory's own electronic record-retention statement, with a reason.",
+  "summary": "Record, change or clear the laboratory's electronic record-retention statement, with a reason. The application never deletes records on its own.",
+  "tasks": [
+    {
+      "title": "Change the retention statement",
+      "steps": [
+        "Edit [[Record retention statement]]. Leave it blank to clear it.",
+        "Explain the change in [[Reason]].",
+        "Select [[Save]]."
+      ]
+    },
+    {
+      "title": "Check earlier changes",
+      "steps": [
+        "Open Record retention in the application. It lists each change with its reason; [[History]] here shows only the console's log."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The statement does not delete any records. It is the laboratory's own text.",
+    "If someone else saved first, your save is refused. Reload and review their statement.",
+    "The statement must actually change, and the reason is required.",
+    "The address, contact details, logo and certificates are changed on Laboratory profile in the application."
+  ],
+  "sections": [
+    {
+      "title": "Access and fields",
+      "paragraphs": [
+        "Requires an active account with Staff and Superuser status that also holds the Administrator role. This form changes only the retention statement; the address, contacts, logo and certificates are on Laboratory profile in the application."
+      ],
+      "items": [
+        {
+          "label": "Name",
+          "description": "Read only. The laboratory's name."
+        },
+        {
+          "label": "Timezone",
+          "description": "Read only. The time zone recorded for the laboratory."
+        },
+        {
+          "label": "Record retention statement",
+          "description": "Optional, at most 8000 characters; leading and trailing spaces are trimmed. Blank clears it to Not recorded. It configures no automatic deletion."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, not blank, at most 2000 characters. Kept with who made the change and the statement before and after."
+        },
+        {
+          "label": "Revision check",
+          "description": "A hidden number set to the revision you opened. The current record is locked and checked when you save: if it changed meanwhile, the save is refused with The retention statement changed. Reload and review the current policy."
+        }
+      ]
+    },
+    {
+      "title": "Saving rules",
+      "paragraphs": [
+        "The statement must differ from the saved one after trimming (Change the statement before saving. Blank means not recorded.). The new statement, the next revision number and an audit event with your reason commit together. A refused save keeps the form open. The name and time zone cannot be edited here, and adding or deleting a laboratory is not offered. This form does not ask you to confirm it is you."
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Save",
+          "description": "Saves a valid change and returns to the list."
+        },
+        {
+          "label": "Save and continue editing",
+          "description": "Saves and reopens this form with the new revision."
+        },
+        {
+          "label": "History",
+          "description": "The console's log for this record. The reason and the before and after text are in the audit event, listed on Record retention."
+        },
+        {
+          "label": "Breadcrumbs",
+          "description": "The Home, section, list and record breadcrumbs lead back through the console. The View site link in the header opens the application. Log out signs out at once."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "core/admin.py",
+    "core/models.py",
+    "core/retention.py",
+    "core/views.py",
+    "templates/core/record_retention.html",
+    "templates/admin/base_site.html"
+  ]
+}

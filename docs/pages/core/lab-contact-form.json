@@ -1,0 +1,88 @@
+{
+  "id": "core-lab-contact-form",
+  "routes": [
+    "lab-contact-edit"
+  ],
+  "title": "Laboratory contact form",
+  "purpose": "Record, change or clear the laboratory's security contact, privacy contact or laboratory director, with a reason.",
+  "summary": "Name the person or office who is the laboratory's security contact, privacy contact or director, or clear the entry. A reason is required. Only the Administrator role can open this page.",
+  "tasks": [
+    {
+      "title": "Record or change a contact",
+      "steps": [
+        "Enter the [[Name or office]] and any title, email or phone.",
+        "Write the [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Clear a contact",
+      "steps": [
+        "Empty every field, write the [[Reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Staff see the contact on the laboratory profile. Client portal accounts do not.",
+    "The application checks nothing against a contact or the director and gives no account any right because of it.",
+    "A name or office is required as soon as any other detail is given.",
+    "If someone else changed the contact after you opened the form, saving is refused and your input is kept. Reload and compare first."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "paragraphs": [
+        "The page title says which contact you are editing: security contact, privacy contact or laboratory director. Repeated spaces inside a value are collapsed before saving. Opened from Security settings, the form returns there when saved or cancelled; otherwise it returns to the laboratory profile."
+      ],
+      "items": [
+        {
+          "label": "Name or office",
+          "description": "Up to 160 characters. The person or office, for example Information Security Office. Required when any other detail is given: saving is refused with Give the name of the person or office."
+        },
+        {
+          "label": "Title or role",
+          "description": "Optional, up to 160 characters. As the laboratory names the role."
+        },
+        {
+          "label": "Email",
+          "description": "Optional, up to 254 characters; must be a valid email address."
+        },
+        {
+          "label": "Phone",
+          "description": "Optional, up to 40 characters, for example 555-0100."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2000 characters. Kept with the change in the laboratory profile's history."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Save changes",
+          "description": "Saves and returns with a message such as Security contact saved. Saving with nothing changed shows No changes to save. The change is audited with the values before and after and the reason. A page note says so."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns without saving."
+        },
+        {
+          "label": "Changed meanwhile",
+          "description": "If the contact was changed after you opened the form, saving is refused with a message that it was changed, and your input is kept."
+        },
+        {
+          "label": "No laboratory configured",
+          "description": "When the laboratory is not set up, the page says so instead of showing fields."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "core/lab_profile_views.py",
+    "core/lab_profile_forms.py",
+    "core/lab_profile.py",
+    "core/models.py",
+    "templates/core/lab_contact_form.html"
+  ]
+}

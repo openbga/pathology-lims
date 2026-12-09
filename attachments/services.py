@@ -1,0 +1,166 @@
+"""Attachments are added with a change to their record and withdrawn by a supervisor; nothing else
+changes them.
+
+A host feature stores the files of a change with `attach`, inside the transaction that saves the
+change, so the change and its files commit together or not at all. The audit payload of an
+attachment holds its id, owner, size, type and checksum: never its name or content.
+
+Who may read a file is decided here once (`readable_attachment`, from the owner's registered
+selector, attachments.owners) and used by the download view.
+"""
+
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
+from django.db import connection
+from django.utils import timezone
+
+from accounts.acting import acting_change
+from accounts.roles import has_role, require_staff
+from core.audit import record_event
+
+from .inspection import Inspected, inspect_bytes
+from .limits import human_size, max_entry_bytes, max_files
+from .models import Attachment, AttachmentBlob
+from .owners import kind_of, label_of
+
+# Staff who withdraw files, and who still download a withdrawn one.
+WITHDRAW_ROLES = ("supervisor",)
+
+
+def is_portal_account(user):
+    return user.is_authenticated and user.client_id is not None
+
+
+def may_withdraw(user):
+    return not is_portal_account(user) and has_role(user, *WITHDRAW_ROLES)
+
+
+def check_batch(files):
+    """Count, type and size of the files of one change, worked out again from their bytes.
+
+    The service never trusts an inspected object's recorded size, checksum or type, nor the
+    limits in force when it was inspected: each file is inspected again under the current
+    limits, and the result is what is stored."""
+    files = list(files or ())
+    if len(files) > max_files():
+        raise ValidationError(f"Attach at most {max_files()} files at a time.", code="count")
+    for item in files:
+        if not isinstance(item, Inspected):
+            raise TypeError("Pass files through attachments.inspection first.")
+    total = sum(len(item.data) for item in files)
+    if total > max_entry_bytes():
+        raise ValidationError(
+            f"The files add up to {human_size(total)}; the limit is {human_size(max_entry_bytes())}"
+            " at a time.",
+            code="total",
+        )
+    return [inspect_bytes(item.name, bytes(item.data)) for item in files]
+
+
+def _audit_payload(attachment):
+    return {
+        "owner_type": attachment.owner_type,
+        "owner_id": attachment.owner_id,
+        "size": attachment.size,
+        "content_type": attachment.content_type,
+        "sha256": attachment.sha256,
+    }
+
+
+def attach(*, actor, owner, files):
+    """Store `files` (from attachments.inspection) on `owner`, a saved record of a registered kind,
+    in the caller's transaction: the change that the files come with. Refused outside a
+    transaction, for a kind not registered, and when the kind's `attachable` refuses `actor`."""
+    if not connection.in_atomic_block:
+        raise RuntimeError("Files are attached in the transaction of the change they come with.")
+    files = check_batch(files)
+    if not files:
+        return []
+    kind = kind_of(label_of(owner))
+    if not kind.attachable(actor, owner):
+        raise PermissionDenied("You cannot add files to this record.")
+    stored = []
+    for item in files:
+        attachment = Attachment.objects.create(
+            owner_type=kind.label,
+            owner_id=str(owner.pk),
+            original_name=item.name,
+            extension=item.extension,
+            content_type=item.content_type,
+            size=item.size,
+            sha256=item.sha256,
+            uploaded_by=actor,
+        )
+        AttachmentBlob.objects.create(attachment=attachment, data=item.data)
+        record_event(
+            actor=actor, action="attachment.added", obj=attachment, after=_audit_payload(attachment)
+        )
+        stored.append(attachment)
+    return stored
+
+
+def _owner_readable(user, attachment):
+    kind = kind_of(attachment.owner_type)
+    return kind.readable(user).filter(pk=attachment.owner_id).exists()
+
+
+@acting_change
+def withdraw_attachment(*, actor, attachment_id, reason):
+    """A supervisor withdraws a file with a reason. Clients no longer reach it; staff see it
+    labelled; only supervisors can still download it."""
+    require_staff(actor)
+    if not may_withdraw(actor):
+        raise PermissionDenied("Only a supervisor can withdraw a file.")
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValidationError({"reason": "A reason is required."})
+    attachment = Attachment.objects.select_for_update().get(pk=attachment_id)
+    if not _owner_readable(actor, attachment):
+        raise Attachment.DoesNotExist
+    if attachment.withdrawn_at is not None:
+        raise ValidationError("This file was already withdrawn.")
+    attachment.withdrawn_at = timezone.now()
+    attachment.withdrawn_by = actor
+    attachment.withdrawal_reason = reason
+    attachment.save(update_fields=["withdrawn_at", "withdrawn_by", "withdrawal_reason"])
+    record_event(
+        actor=actor,
+        action="attachment.withdrawn",
+        obj=attachment,
+        before={"withdrawn": False},
+        after={"withdrawn": True, **_audit_payload(attachment)},
+        reason=reason,
+    )
+    return attachment
+
+
+def readable_attachment(user, attachment_id):
+    """The attachment `user` may download, or ObjectDoesNotExist (the view's 404).
+
+    Its owner must be among the records the owner kind's `readable` gives `user`. A portal account
+    never reaches a withdrawn file (indistinguishable from a missing one); other staff than
+    supervisors are refused one (PermissionDenied: they can see that it exists)."""
+    if not is_portal_account(user):
+        # The role check comes before any lookup, so an account without a role learns nothing
+        # about which files exist.
+        require_staff(user)
+    attachment = Attachment.objects.get(pk=attachment_id)
+    try:
+        readable = _owner_readable(user, attachment)
+    except LookupError as error:  # its kind is no longer registered
+        raise Attachment.DoesNotExist from error
+    if not readable:
+        raise Attachment.DoesNotExist
+    if attachment.withdrawn_at is not None:
+        if is_portal_account(user):
+            raise Attachment.DoesNotExist
+        if not may_withdraw(user):
+            raise PermissionDenied("This file was withdrawn; only a supervisor can download it.")
+    return attachment
+
+
+def file_bytes(attachment):
+    """The bytes of one attachment the caller has already authorized."""
+    try:
+        return AttachmentBlob.objects.values_list("data", flat=True).get(attachment=attachment)
+    except ObjectDoesNotExist as error:
+        raise Attachment.DoesNotExist from error

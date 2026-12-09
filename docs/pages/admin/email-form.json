@@ -1,0 +1,79 @@
+{
+  "id": "admin-email-form",
+  "routes": [
+    "admin:account_emailaddress_change"
+  ],
+  "title": "Email address record",
+  "purpose": "Review one account email address and its verification state.",
+  "summary": "Review one account's sign-in email address and whether it is verified and primary. The record is read only.",
+  "tasks": [
+    {
+      "title": "Go back to the list",
+      "steps": [
+        "Select [[Close]]. Nothing is changed."
+      ]
+    },
+    {
+      "title": "Help the owner change or verify it",
+      "steps": [
+        "Ask them to use their own Email addresses page."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The record is read only.",
+    "Sign-in addresses are separate from client contacts.",
+    "Only an account with Staff and Superuser status can open this record."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Requires an active account with Staff and Superuser status, the deployment owner's access. A laboratory role alone, or Django model permissions given to an account or group, do not open it. Staff and Superuser status open this console only: they give no laboratory role and no capability.",
+        "The record is read only."
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "User",
+          "description": "The account the address belongs to."
+        },
+        {
+          "label": "Email address",
+          "description": "The address."
+        },
+        {
+          "label": "Verified",
+          "description": "Whether the account holder confirmed they receive mail at this address."
+        },
+        {
+          "label": "Primary",
+          "description": "Whether this is the account's preferred address."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Close",
+          "description": "Returns to the email address list without changing anything."
+        },
+        {
+          "label": "History",
+          "description": "The administration entries recorded for this record."
+        },
+        {
+          "label": "Breadcrumbs",
+          "description": "The Home, section, list and record breadcrumbs lead back through the console. The View site link in the header opens the application. Log out signs out at once."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "accounts/admin.py",
+    "templates/admin/base_site.html"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "id": "admin-labs",
+  "routes": [
+    "admin:core_lab_changelist"
+  ],
+  "title": "Labs",
+  "purpose": "Open the deployment's laboratory record to maintain its record-retention statement.",
+  "summary": "Open the laboratory record to change its record-retention statement. Requires Staff and Superuser status and the Administrator role.",
+  "tasks": [
+    {
+      "title": "Change the retention statement",
+      "steps": [
+        "Select the laboratory's name to open its form."
+      ]
+    },
+    {
+      "title": "Change the address, contacts, logo or certificates",
+      "steps": [
+        "Use Laboratory profile under Setup in the application. They are not edited here."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only an account with Staff and Superuser status and the Administrator role can open this.",
+    "There is one laboratory record. It cannot be added or deleted here.",
+    "The retention revision goes up with every saved change."
+  ],
+  "sections": [
+    {
+      "title": "Access and columns",
+      "paragraphs": [
+        "Requires an active account with Staff and Superuser status that also holds the Administrator role. This deployment has one laboratory record. This is a Django administration list, not an application grid. It shows 100 records per page, with numbered page links and a total count. Show all appears when the filtered result count is at most 200 and exceeds one page. There is no Rows per page selector, Columns dialog, row checkbox or bulk action. A sortable heading changes the order; selecting it again reverses it, and the small cross beside it removes that ordering."
+      ],
+      "items": [
+        {
+          "label": "Name",
+          "description": "The laboratory's name, and the link to the form. Sortable."
+        },
+        {
+          "label": "Record retention revision",
+          "description": "The number of the statement's current version; it goes up by one with each saved change. Sortable."
+        }
+      ]
+    },
+    {
+      "title": "Available controls",
+      "paragraphs": [
+        "The list has no search, sidebar filters, row checkboxes, bulk actions or Add button. If the record is missing, it is created by the setup command, not here."
+      ]
+    }
+  ],
+  "sources": [
+    "core/admin.py",
+    "core/models.py",
+    "templates/admin/base_site.html"
+  ]
+}

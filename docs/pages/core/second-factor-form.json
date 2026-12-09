@@ -1,0 +1,109 @@
+{
+  "id": "core-second-factor-form",
+  "routes": [
+    "second-factor-edit"
+  ],
+  "title": "Second sign-in factor rule form",
+  "purpose": "Choose which accounts must have a second sign-in factor (an authenticator app with recovery codes), with a reason.",
+  "summary": "Choose which accounts must have an authenticator app: every staff account, staff with chosen roles, staff who can view patient information, accounts that can open the admin console, or client portal accounts. A reason is required.",
+  "tasks": [
+    {
+      "title": "Require a second factor of all staff",
+      "steps": [
+        "Check [[Every staff account]].",
+        "Write the [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Require it of some roles only",
+      "steps": [
+        "Under [[Staff with these roles]], check the roles. Administrators are included whenever any role is checked.",
+        "Write the reason and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Require it of staff who can view patient information",
+      "steps": [
+        "Check [[Staff who can view patient information]]. It covers every staff account granted that capability, directly or through a group.",
+        "Write the [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Stop requiring it",
+      "steps": [
+        "Clear every check box, write the reason and select [[Save changes]]. Nobody is then required to have one."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Staff who can view patient information are covered whatever their role, from their next sign-in. Giving the capability later brings the account under the rule then.",
+    "The rule applies at each account's next sign-in. A covered account without a factor sets up an authenticator app before it can reach anything else.",
+    "A session the rule did not cover when it began is not interrupted.",
+    "Accounts that already have a factor keep it, and an account can still add one when it is not required.",
+    "Saving asks you to confirm it is you unless you did so in the last few minutes in this browser."
+  ],
+  "sections": [
+    {
+      "title": "Accounts that must have one",
+      "paragraphs": [
+        "Each part counts only active accounts. A part you leave clear requires nothing on its own; an account is covered when any checked part covers it."
+      ],
+      "items": [
+        {
+          "label": "Every staff account",
+          "description": "Every account that is not a client portal account, whatever its role."
+        },
+        {
+          "label": "Staff with these roles",
+          "description": "Check any of Administrator, Laboratory supervisor, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist, Accessioning and client services, Billing. Administrators do the work of every role, so choosing any role includes them. An unknown role is refused with Choose from the listed roles."
+        },
+        {
+          "label": "Staff who can view patient information",
+          "description": "Active staff accounts granted Can view patient information, to the account itself or through any of its groups (a role group or another group), with or without a role. A grant given directly whose last day has passed does not count. Portal accounts are never covered by this part."
+        },
+        {
+          "label": "Accounts that can open the admin console",
+          "description": "Accounts with staff status in the admin console, superusers among them."
+        },
+        {
+          "label": "Client portal accounts",
+          "description": "Every client portal account."
+        }
+      ]
+    },
+    {
+      "title": "Reason, confirmation and saving",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 2000 characters. Kept with the change in the history on Security settings."
+        },
+        {
+          "label": "Confirm it is you",
+          "description": "Shown only when your last confirmation in this browser is not recent enough: Your password (if the account has a usable one) and Authenticator or recovery code (if it has an authenticator app)."
+        },
+        {
+          "label": "Save changes",
+          "description": "Saves and returns to Security settings with the message Second sign-in factor rule saved. Saving with nothing changed shows No changes to save. The change is audited with the rule before and after and the reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Security settings without saving."
+        },
+        {
+          "label": "Changed meanwhile",
+          "description": "If the rule was changed after you opened the form, saving is refused and your input is kept. Reload and compare the current rule before saving again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "core/security_settings_views.py",
+    "core/second_factor.py",
+    "core/lab_profile_forms.py",
+    "accounts/confirmation.py",
+    "accounts/roles.py",
+    "core/models.py",
+    "templates/core/second_factor_form.html"
+  ]
+}

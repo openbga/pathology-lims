@@ -1,0 +1,126 @@
+{
+  "id": "admin-users",
+  "routes": [
+    "admin:accounts_user_changelist"
+  ],
+  "title": "Users",
+  "purpose": "Find laboratory staff and client portal accounts and check their roles, client organization and status.",
+  "summary": "Find laboratory staff and client portal accounts and check their roles, client organization and status. Only an account with Staff and Superuser status can open this list.",
+  "tasks": [
+    {
+      "title": "Find an account",
+      "steps": [
+        "Type a username, name or email in the search box and select [[Search]].",
+        "Narrow the list with the sidebar filters, such as [[By account type]], [[By active]] or [[By groups]].",
+        "Select the username to open the account."
+      ]
+    },
+    {
+      "title": "Create an account",
+      "steps": [
+        "Select [[Add user]] and fill in the new account. No invitation email is sent."
+      ]
+    },
+    {
+      "title": "Find deactivated accounts",
+      "steps": [
+        "In the sidebar, under [[By active]], select No."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Accounts are never deleted. Deactivate an account instead, so its name stays on the records it touched.",
+    "Roles shows each group name as stored, such as histotechnologist. The admin group also does the work of every other role. A portal account shows Client portal and holds no role.",
+    "Capabilities names Can view patient information for an account that holds it, directly or through a group, and shows a dash otherwise. Neither Superuser status nor the admin role gives it.",
+    "A portal account (one with a client organization) cannot be staff or hold roles, and it stays a portal account for life."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Requires an active account with Staff and Superuser status, the deployment owner's access. A laboratory role alone, or Django model permissions given to an account or group, do not open it. Staff and Superuser status open this console only: they give no laboratory role and no capability."
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Username",
+          "description": "The sign-in name, and the link to the account's page. Sortable. The list opens ordered by username."
+        },
+        {
+          "label": "Name",
+          "description": "First and last name, or a dash. Sorts by last name."
+        },
+        {
+          "label": "Email",
+          "description": "The account's email address (the sign-in and recovery address, not a client contact). Sortable."
+        },
+        {
+          "label": "Roles",
+          "description": "The account's group names in alphabetical order, as stored (admin, supervisor, pathologist, pathologists_assistant, histotechnologist, cytotechnologist, client_services, billing, or a group of another name). Client portal for a portal account; None for a staff account with no group. Not sortable."
+        },
+        {
+          "label": "Capabilities",
+          "description": "The capability names an active staff account holds through its own permissions or a group (Can view patient information), or a dash. A capability given directly whose last day has passed is left out: it gives nothing. Not sortable."
+        },
+        {
+          "label": "Client organization",
+          "description": "The organization of a portal account, or empty for staff. Sortable."
+        },
+        {
+          "label": "Active",
+          "description": "Whether the account may sign in. Sortable."
+        },
+        {
+          "label": "Superuser status",
+          "description": "Whether the account has the deployment owner's access to this console. Sortable. Staff status is not a column."
+        },
+        {
+          "label": "Last login",
+          "description": "When the person last finished signing in, or a dash. Sortable."
+        }
+      ]
+    },
+    {
+      "title": "Search, filters and actions",
+      "paragraphs": [
+        "This is a Django administration list, not an application grid. It shows 100 records per page, with numbered page links and a total count. Show all appears when the filtered result count is at most 200 and exceeds one page. There is no Rows per page selector, Columns dialog, row checkbox or bulk action. A sortable heading changes the order; selecting it again reverses it, and the small cross beside it removes that ordering.",
+        "The sidebar filters are links, and All restores a filter. Show counts or Hide counts toggles the count beside each option, and Clear all filters removes every active filter. Filtering covers all records and returns to the first page."
+      ],
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches case-insensitive text in the username, first name, last name or email. Space-separated terms must each match one of those; quote a phrase to match it as one term."
+        },
+        {
+          "label": "By account type",
+          "description": "Laboratory staff means an account with no client organization (it does not require Staff status). Client portal user means an account with one."
+        },
+        {
+          "label": "By active / By superuser status / By groups / By client organization",
+          "description": "Yes or No for the two flags; one group, including a group that is not a role; one client organization. The client organization filter appears when organizations exist."
+        },
+        {
+          "label": "Add user",
+          "description": "Opens the form to create an account."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "paragraphs": [
+        "A portal account cannot be staff or superuser, hold a group or hold a permission. Neither kind of account can become the other: create a new account instead. Deleting accounts is not offered. The last active account with both Staff and Superuser status cannot be deactivated or lose either flag, so someone can still open this console. The Scheduled jobs account, which the scheduled jobs act as and nobody signs in as, is listed once it exists but cannot be changed.",
+        "Saving an account, its password, a role, or the mark of a password as compromised asks you to confirm it is you, unless you did in this browser in the last 5 minutes. Ending an account's sessions does not ask."
+      ]
+    }
+  ],
+  "sources": [
+    "accounts/admin.py",
+    "accounts/models.py",
+    "accounts/roles.py",
+    "jobs/actor.py",
+    "templates/admin/base_site.html",
+    "accounts/confirmation.py"
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "id": "core-dashboard",
+  "routes": [
+    "dashboard"
+  ],
+  "title": "Dashboard",
+  "purpose": "Start page for laboratory staff: the work waiting for your role and the most recently added client organizations.",
+  "summary": "Your start page. It shows what is waiting for you, if your role has any such work, and the organizations added most recently. Announcements from the laboratory appear at the top.",
+  "tasks": [
+    {
+      "title": "Open the organizations that need a contact",
+      "steps": [
+        "In [[Your work queues]], select [[Active organizations without an active contact]]. The client list opens already filtered."
+      ]
+    },
+    {
+      "title": "Open a recently added organization",
+      "steps": [
+        "In [[Recently added organizations]], select the organization's name.",
+        "Select [[All organizations]] for the full list."
+      ]
+    },
+    {
+      "title": "Add an organization",
+      "steps": [
+        "Select [[New organization]] at the top right, enter at least the name and save."
+      ]
+    },
+    {
+      "title": "See what a queue counts",
+      "steps": [
+        "In [[Your work queues]], select the information button ([[Queue definitions]])."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The dashboard shows only work your role does. Today that is one queue, for supervisors, accessioning and client services staff and Administrators; other staff roles see recent organizations only.",
+    "The queue count is the same number you get when you open its list, so what you see on the dashboard is what you find there.",
+    "Client portal accounts do not see this page. They are taken to the portal home page.",
+    "Cases, specimens, slides and reports are not part of the application yet, so they have no queues here."
+  ],
+  "sections": [
+    {
+      "title": "Page header",
+      "items": [
+        {
+          "label": "Date line",
+          "description": "Today's date and ISO week number, in the laboratory's time zone, not the browser's."
+        },
+        {
+          "label": "New organization",
+          "description": "Shown to Laboratory supervisors, Accessioning and client services staff and Administrators. Opens the form to create a client organization. Other staff roles do not see it."
+        },
+        {
+          "label": "Announcements",
+          "description": "Announcements showing now for your account, newest first, each with its tone label, title and message. Nothing is drawn when there are none. Announcements are written on the Announcements page."
+        }
+      ]
+    },
+    {
+      "title": "Your work queues",
+      "paragraphs": [
+        "The panel appears only when your role has at least one queue. Each queue is a link to the list that holds its records, filtered the same way, with the number of records. A queue at zero is shown in a neutral tone and listed after queues that carry work. When every queue is at zero the panel says Nothing is waiting for you right now."
+      ],
+      "items": [
+        {
+          "label": "Active organizations without an active contact",
+          "description": "Counts active client organizations that have no active contact (an organization with no contacts at all counts). Shown to Laboratory supervisors, Accessioning and client services staff and Administrators. With work waiting it is marked Incomplete. Opens the client list with Status set to Active and Contacts set to No active contact. Add the people the laboratory deals with there."
+        },
+        {
+          "label": "Queue definitions",
+          "description": "The information button in the panel header. Opens a side sheet that says a record can appear in more than one queue and explains each queue."
+        }
+      ]
+    },
+    {
+      "title": "Recently added organizations",
+      "items": [
+        {
+          "label": "Organization",
+          "description": "The eight most recently created client organizations, newest first, active or not. The name opens the organization's page. Under the name is the account code (or a dash) and, on narrow screens, the location."
+        },
+        {
+          "label": "Location",
+          "description": "City and state of the mailing address, or a dash. Shown as its own column on wider screens."
+        },
+        {
+          "label": "Status",
+          "description": "Active or Inactive."
+        },
+        {
+          "label": "All organizations",
+          "description": "Opens the client list. Shown when there is at least one organization."
+        },
+        {
+          "label": "No client organizations yet",
+          "description": "The empty state. It offers New organization to roles that may add one."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "core/views.py",
+    "core/announcements.py",
+    "clients/permissions.py",
+    "accounts/roles.py",
+    "templates/core/dashboard.html",
+    "templates/includes/dateline.html",
+    "templates/includes/announcements.html",
+    "templates/includes/list_results.html"
+  ]
+}

@@ -1,0 +1,19 @@
+{% comment %}
+Decorative entrance illustration (the sign-in page's left side): a rose-blush morning sky with the
+headline, a city's medical and university district where the pathology laboratory stands among
+the organizations that refer work to it (a clinic with a specimen transport box on its step, a
+hospital block, a university hall with columns, an office row): courier vans with the slide mark
+bring specimens in and cartons of supplies are stacked by the laboratory's door; a small park with
+lamps and benches lies in front. The art is a CSS background (app.css .vr-scene): static/img/entrance/
+scene-light.svg or scene-dark.svg by the page's data-bs-theme, built by
+tools/entrance_scene/build.py. No script; the sky colour shows while it loads. The art is a
+background, so assistive technology skips it; the headline and subline are plain paragraphs (not
+headings: the page's heading is "Sign in") and are read first, before the sign-in panel. Below
+992px the whole scene, text included, is not shown.
+{% endcomment %}
+<div class="vr-scene">
+  <div class="vr-scene-headline">
+    <p class="vr-scene-title">Every case, in good order</p>
+    <p class="vr-scene-sub">Referring practices, clinics, hospitals and laboratories, their cases, specimens and reports, kept by your pathology laboratory in one place.</p>
+  </div>
+</div>

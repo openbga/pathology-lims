@@ -1,0 +1,120 @@
+{
+  "id": "clients-contact-form",
+  "routes": [
+    "clients:contact-create",
+    "clients:contact-edit"
+  ],
+  "title": "Contact form",
+  "purpose": "Add a person the laboratory deals with at a client organization, or change their details, responsibilities and sites served.",
+  "summary": "Add a contact at a client organization or change one: how to reach them, what they deal with and which sites they serve. A contact is not a sign-in account.",
+  "tasks": [
+    {
+      "title": "Add a contact",
+      "steps": [
+        "Enter the [[Name]] and at least one of [[Email]] or [[Phone]].",
+        "Choose what the person deals with under [[Responsibilities]], then select [[Add contact]]."
+      ]
+    },
+    {
+      "title": "Limit a contact to some sites",
+      "steps": [
+        "Under [[Sites served]], check the sites the person serves. Leave all clear for the whole organization.",
+        "Select [[Add contact]] or [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Change a contact's details",
+      "steps": [
+        "Open the organization, then select the contact's name in the [[Contacts]] panel.",
+        "Change the details, write the [[Reason for change]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Deactivate a contact who has left",
+      "steps": [
+        "Open the contact, clear [[Active]], write the reason and select [[Save changes]]. The record and its history are kept."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Laboratory supervisors, Accessioning and client services staff and Administrators can add or change contacts.",
+    "A contact needs an email address or a phone number. Keep only the details the work needs.",
+    "Responsibilities route work. They do not record who may receive results.",
+    "Active contacts appear on a portal account's home page as far as its access allows: all of them for whole-organization access, otherwise those serving the whole organization or its listed sites.",
+    "If someone else changed the contact after you opened the form, saving is refused. Reload and review first."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "paragraphs": [
+        "Surrounding spaces are removed from the name, role, email and phone before saving. The page note says: give an email address or a phone number."
+      ],
+      "items": [
+        {
+          "label": "Name",
+          "description": "Required, up to 160 characters."
+        },
+        {
+          "label": "Role",
+          "description": "Optional, up to 80 characters. What the laboratory contacts this person about. Choose Primary contact, Billing, Results and reports, Ordering and requisitions or Technical or quality, or choose Other and type your own wording. Choosing Other without typing a value is refused. It is shown under the name on the organization's page and on the portal home page."
+        },
+        {
+          "label": "Email",
+          "description": "Optional if a phone number is given; must be a valid email address."
+        },
+        {
+          "label": "Phone",
+          "description": "Optional if an email address is given, up to 40 characters, shown as entered. A contact with neither is refused with Give an email address or a phone number."
+        },
+        {
+          "label": "Responsibilities",
+          "description": "Checkboxes, none required: Ordering and requisitions, Results and reports, Billing, Supplies, couriers and shipping, Quality, Technical, General. They route work; they are not a record of authority to receive results."
+        },
+        {
+          "label": "Sites served",
+          "description": "Checkboxes of the organization's sites, shown only when the organization has an active site (or the contact already serves one). Inactive sites the contact already serves stay listed, marked inactive; a new site must be active. Leave all clear for the whole organization. A site of another organization or an inactive new site is refused."
+        },
+        {
+          "label": "Active",
+          "description": "Edit only. Clear it for a contact who has left. The record and its history are kept."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Edit only, required. Kept with the change in the contact's history."
+        }
+      ]
+    },
+    {
+      "title": "Saving and history",
+      "items": [
+        {
+          "label": "Add contact / Save changes",
+          "description": "Add contact is on the new form; Save changes is on the edit form. Either returns to the organization's page with the message Contact saved. Adding is audited; changes are audited with the values before and after and the reason. A submission with no change is refused with Change at least one detail before saving."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the organization's page without saving."
+        },
+        {
+          "label": "Changed by someone else",
+          "description": "If the contact changed after you opened the form, saving is refused with This contact changed. Reload and review the current record."
+        },
+        {
+          "label": "History",
+          "description": "When editing, a History panel under the form lists the contact's recorded changes with the person, the time and the reason, oldest first. A new contact has no History panel."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "clients/urls.py",
+    "clients/views.py",
+    "clients/forms.py",
+    "clients/models.py",
+    "clients/services.py",
+    "clients/permissions.py",
+    "clients/portal.py",
+    "core/widgets.py",
+    "clients/templates/clients/contact_form.html"
+  ]
+}

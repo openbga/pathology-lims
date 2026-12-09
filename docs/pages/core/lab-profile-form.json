@@ -1,0 +1,89 @@
+{
+  "id": "core-lab-profile-form",
+  "routes": [
+    "lab-profile-edit"
+  ],
+  "title": "Edit laboratory profile",
+  "purpose": "Change the laboratory's address and contact details as staff and clients see them.",
+  "summary": "Change the laboratory's address, phone, email and website. Only the Administrator role can open this page. The laboratory name is not changed here.",
+  "tasks": [
+    {
+      "title": "Update the address",
+      "steps": [
+        "Change the fields under [[Address]].",
+        "Select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Update how clients reach the laboratory",
+      "steps": [
+        "Change [[Phone]], [[Email]] or [[Website]] under Contact details and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Staff see these details on the laboratory profile, and client portal accounts see them on their portal home.",
+    "The laboratory name is set when the application is installed and is not changed here.",
+    "Saving with nothing changed shows No changes to save. and records nothing.",
+    "If the profile changed after you opened the form, saving is refused and your input is kept. Reload and compare before saving again."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "paragraphs": [
+        "Every field is optional. Surrounding spaces are removed before saving. The form is grouped as Address and Contact details."
+      ],
+      "items": [
+        {
+          "label": "Street address, Suite, building or PO box",
+          "description": "Up to 160 characters each. The laboratory's street address as clients should see it."
+        },
+        {
+          "label": "City, State, province or region, Postal code, Country",
+          "description": "City takes up to 80 characters, State, province or region up to 80, Postal code up to 20 and Country up to 80. All are free text: nothing is chosen from a list or checked against a format."
+        },
+        {
+          "label": "Phone",
+          "description": "Up to 40 characters, shown as entered, for example 555-0100."
+        },
+        {
+          "label": "Email",
+          "description": "An address clients can write to. Must be a valid email address."
+        },
+        {
+          "label": "Website",
+          "description": "Up to 200 characters. The full address, starting with https:// or http://; other schemes are refused."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Save changes",
+          "description": "Saves and returns to the laboratory profile with the message Laboratory profile saved. The change is audited with the values before and after. A note on the form says so."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the laboratory profile without saving."
+        },
+        {
+          "label": "Changed meanwhile",
+          "description": "If the laboratory record changed after you opened the form, saving is refused with a message that the record changed, with your input kept."
+        },
+        {
+          "label": "No laboratory configured",
+          "description": "When the laboratory is not set up, the page says so instead of showing fields."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "core/lab_profile_views.py",
+    "core/lab_profile_forms.py",
+    "core/lab_profile.py",
+    "core/models.py",
+    "core/concurrency.py",
+    "templates/core/lab_profile_form.html"
+  ]
+}

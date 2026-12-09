@@ -1,0 +1,13 @@
+{% extends "layouts/error.html" %}
+{% block title %}{% if csrf_failure %}Form not submitted{% else %}Access denied{% endif %} · OpenBGA Pathology LIMS{% endblock %}
+{% block page_heading %}{% if csrf_failure %}The form could not be submitted{% else %}You do not have access to this page{% endif %}{% endblock %}
+{% block content %}
+{% if csrf_failure %}
+<p>This form could not be verified. Reload the page and try again. Nothing was changed.</p>
+{% if kept %}<p>What you had typed in it is kept for 24 hours: open the same page again in this browser to get it back.</p>{% endif %}
+{% else %}
+<p>Your account does not include the role or client access this page needs. Nothing was changed.</p>
+<p class="vr-muted">If you need access, ask a laboratory administrator.</p>
+{% endif %}
+<a class="btn btn-primary" href="/">Go to your home page</a>
+{% endblock %}

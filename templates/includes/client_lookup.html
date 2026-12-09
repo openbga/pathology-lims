@@ -1,0 +1,14 @@
+{% load ui %}{% comment %}
+The top bar's lookup: a GET search that opens the client organization list (clients:client-list)
+with the typed text, which matches name, account code, email, phone and city. The list authorizes
+and filters; nothing here decides access. Feature work points it at a Find page once there are
+records to find (accession numbers, say). No parameters.
+{% endcomment %}
+{% url 'clients:client-list' as lookup_url %}
+{% if lookup_url %}
+<form class="vr-lookup d-none d-sm-block" action="{{ lookup_url }}" method="get" role="search">
+  <label class="visually-hidden" for="vr-lookup-q">Find a client organization</label>
+  {% icon name="search" %}
+  <input class="form-control form-control-sm" type="search" id="vr-lookup-q" name="q" placeholder="Find client" autocomplete="off" spellcheck="false">
+</form>
+{% endif %}

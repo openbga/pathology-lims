@@ -1,0 +1,156 @@
+{
+  "id": "core-lab-profile",
+  "routes": [
+    "lab-profile"
+  ],
+  "title": "Laboratory profile",
+  "purpose": "Read the laboratory's address, contact details, logo, director, security and privacy contacts and certificates as staff and clients see them; the Administrator role changes them.",
+  "summary": "The laboratory's address, contact details, logo, director, security and privacy contacts and certificates. Every staff role can read this page. Only the Administrator role changes it.",
+  "tasks": [
+    {
+      "title": "Look up the laboratory's details",
+      "steps": [
+        "Read the [[Laboratory]] panel for the address, phone, email and website.",
+        "Read the contacts panels for the security contact, the privacy contact and the laboratory director."
+      ]
+    },
+    {
+      "title": "Change the address or contact details",
+      "steps": [
+        "Select [[Edit]], change the details and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Replace the logo",
+      "steps": [
+        "In the [[Logo]] panel select [[Replace logo]] (or [[Upload logo]] when there is none).",
+        "Choose a PNG or JPEG file and select the button to save it."
+      ]
+    },
+    {
+      "title": "Record a certificate",
+      "steps": [
+        "In the [[Certificates]] panel select [[Add certificate]].",
+        "Enter the issuing authority and the certificate or laboratory ID, then select [[Add certificate]]."
+      ]
+    },
+    {
+      "title": "Name the security contact, privacy contact or director",
+      "steps": [
+        "Select the name of the contact in its row, fill in the details and a reason, then select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Client portal accounts see the address, contact details and logo on their portal home. They do not see this page, the certificates, the contacts or the director.",
+    "The laboratory name is set at installation and cannot be changed here.",
+    "The application checks nothing against a certificate, a contact or the director. A certificate is listed as the laboratory recorded it.",
+    "Removing the logo or a certificate keeps its details in the history at the bottom of the page.",
+    "Change buttons are shown only to Administrators, and the server refuses everyone else."
+  ],
+  "sections": [
+    {
+      "title": "Laboratory",
+      "items": [
+        {
+          "label": "Laboratory name",
+          "description": "The name set when the application was installed. It is not changed on this page."
+        },
+        {
+          "label": "Address, Phone, Email, Website",
+          "description": "As recorded; Not recorded when empty. These are shown to staff here and to client portal accounts on their portal home."
+        },
+        {
+          "label": "Edit",
+          "description": "Administrators only. Opens the form for the address and contact details."
+        },
+        {
+          "label": "No laboratory configured",
+          "description": "Shown instead of the profile when the laboratory has not been set up in this deployment."
+        }
+      ]
+    },
+    {
+      "title": "Logo",
+      "items": [
+        {
+          "label": "Logo image, Size, Type",
+          "description": "The current logo, its size in pixels and its type (PNG or JPEG). With no logo the panel says No logo, and the client portal shows the laboratory name without one."
+        },
+        {
+          "label": "Upload logo / Replace logo",
+          "description": "Administrators only. Opens the logo form."
+        },
+        {
+          "label": "Remove",
+          "description": "Administrators only, shown when there is a logo. Opens a confirmation, Remove logo: the client portal then shows the laboratory name without a logo, and the image stays stored for the profile history."
+        }
+      ]
+    },
+    {
+      "title": "Security and privacy contacts, and laboratory director",
+      "paragraphs": [
+        "Two panels list the people or offices the laboratory names: the security contact and the privacy contact together, and the laboratory director alone. Staff read them; client portal accounts do not see them. The application checks nothing against them and designates no one."
+      ],
+      "items": [
+        {
+          "label": "Contact",
+          "description": "Which contact the row is. For Administrators the name opens the contact form."
+        },
+        {
+          "label": "Name or office, Title or role, Email, Phone",
+          "description": "As recorded. A contact never recorded shows Not recorded and dashes. The email is a link that opens your email application."
+        }
+      ]
+    },
+    {
+      "title": "Certificates",
+      "paragraphs": [
+        "The certifications and accreditations the laboratory records holding, in list order (position, then issuing authority). The application checks nothing against a certificate. A laboratory can list at most 50."
+      ],
+      "items": [
+        {
+          "label": "Issuing authority, Program or scope, Certificate or laboratory ID",
+          "description": "As the laboratory recorded them. For Administrators the issuing authority opens the certificate form."
+        },
+        {
+          "label": "Valid from, Valid until",
+          "description": "The recorded dates, or a dash when a date is not recorded."
+        },
+        {
+          "label": "Status",
+          "description": "Worked out from the recorded dates and today's date, not recorded by anyone: Current, Not yet valid (before Valid from) or Expired (after Valid until). Both dates are included, and a blank date sets no limit."
+        },
+        {
+          "label": "Add certificate",
+          "description": "Administrators only. Opens the certificate form. The empty state, No certificates recorded, offers the same action."
+        },
+        {
+          "label": "Remove",
+          "description": "Administrators only, on each row. Opens a confirmation, Remove certificate: it is no longer listed, and its details stay in the profile history."
+        }
+      ]
+    },
+    {
+      "title": "How these details are used and History",
+      "items": [
+        {
+          "label": "How these details are used",
+          "description": "A panel stating who sees what: staff read the whole profile; client portal accounts see the address, contact details and logo, not the contacts or the certificates; a certificate's status is worked out from its dates; nothing is checked against any certificate."
+        },
+        {
+          "label": "History",
+          "description": "The 20 most recent profile changes, newest first: address and contact details, logo, certificates and contacts, each with its time and the person. Certificate entries name the authority and number; contact entries name the contact and who it names, now or cleared; contact changes show their reason. No changes recorded is the empty state."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "core/lab_profile_views.py",
+    "core/lab_profile.py",
+    "core/models.py",
+    "core/templatetags/navigation.py",
+    "templates/core/lab_profile.html",
+    "templates/core/_contacts_panel.html"
+  ]
+}

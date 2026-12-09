@@ -1,0 +1,95 @@
+{
+  "id": "core-lab-certificate-form",
+  "routes": [
+    "lab-certificate-create",
+    "lab-certificate-edit"
+  ],
+  "title": "Certificate form",
+  "purpose": "Record a certificate the laboratory holds, as issued, or change one already recorded.",
+  "summary": "Record a certificate or accreditation as issued: who issued it, its identifier and its dates. Only the Administrator role can open this page.",
+  "tasks": [
+    {
+      "title": "Add a certificate",
+      "steps": [
+        "Enter the [[Issuing authority]] and the [[Certificate or laboratory ID]].",
+        "Add the program and dates if the certificate states them, then select [[Add certificate]]."
+      ]
+    },
+    {
+      "title": "Correct or renew a certificate",
+      "steps": [
+        "Open it from the Certificates panel on the laboratory profile, change the details and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Put certificates in order",
+      "steps": [
+        "Set [[List position]]. Certificates are listed lowest first."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A certificate is listed as recorded. Nothing in the application is checked against it, and listing it is not a claim that the laboratory holds it.",
+    "Its status (Current, Not yet valid, Expired) is worked out from the dates and today's date, not entered.",
+    "To remove a certificate, use Remove on the laboratory profile. Its details stay in the history.",
+    "A laboratory can list at most 50 certificates."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "paragraphs": [
+        "The form is grouped as Certificate, Validity and Listing. Surrounding spaces are removed from the authority, program and ID before saving."
+      ],
+      "items": [
+        {
+          "label": "Issuing authority",
+          "description": "Required, up to 160 characters. The body that issued the certificate, as written on it."
+        },
+        {
+          "label": "Program or scope",
+          "description": "Optional, up to 160 characters. The program or scope named on the certificate."
+        },
+        {
+          "label": "Certificate or laboratory ID",
+          "description": "Required, up to 80 characters. The certificate number or laboratory ID the authority assigned."
+        },
+        {
+          "label": "Valid from",
+          "description": "Optional date. Leave blank when the certificate states no start date."
+        },
+        {
+          "label": "Valid until",
+          "description": "Optional date. Leave blank when the certificate states no end date. It cannot be earlier than Valid from: saving is refused with Valid until cannot be earlier than Valid from."
+        },
+        {
+          "label": "List position",
+          "description": "A whole number, 0 by default. Certificates are listed in this order, lowest first; ties are ordered by issuing authority."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Add certificate / Save changes",
+          "description": "Add certificate is on the new form; Save changes is on the edit form. Either returns to the laboratory profile with the message Certificate added or Certificate saved. Each change is audited with the values before and after. A page note says to record the certificate as issued. Saving with nothing changed shows No changes to save."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the laboratory profile without saving."
+        },
+        {
+          "label": "Changed meanwhile",
+          "description": "If the certificate changed after you opened the form, saving is refused with a message that the record changed, with your input kept."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "core/lab_profile_views.py",
+    "core/lab_profile_forms.py",
+    "core/lab_profile.py",
+    "core/models.py",
+    "templates/core/lab_profile_form.html"
+  ]
+}

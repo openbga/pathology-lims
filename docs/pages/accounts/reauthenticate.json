@@ -1,0 +1,78 @@
+{
+  "id": "accounts-reauthenticate",
+  "routes": [
+    "account_reauthenticate"
+  ],
+  "title": "Confirm access",
+  "purpose": "Reconfirm your identity before an account-sensitive action.",
+  "summary": "Confirm your password before a sensitive account change, such as two-factor settings.",
+  "tasks": [
+    {
+      "title": "Confirm and continue",
+      "steps": [
+        "Type your current [[Password]].",
+        "Select [[Confirm]]. The action you started continues."
+      ]
+    },
+    {
+      "title": "Use your authenticator instead",
+      "steps": [
+        "Select [[Use authenticator app or code]], when you have one set up."
+      ]
+    },
+    {
+      "title": "Recover a forgotten password",
+      "steps": [
+        "Select [[Forgot your password?]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "This asks for your current password, not a new one.",
+    "A confirmation counts as recent for five minutes.",
+    "Wrong passwords are rate limited.",
+    "A password not accepted here is listed in your Sign-in history, in the account menu, as Re-authentication failed."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Password",
+          "description": "Required current password for this signed-in account; not a replacement password."
+        },
+        {
+          "label": "Confirm",
+          "description": "Records a recent successful identity check and resumes the protected operation or returns to the application destination. Incorrect passwords keep it blocked; repeated attempts are rate limited."
+        },
+        {
+          "label": "Forgot your password?",
+          "description": "Opens password recovery from the current-password field help."
+        },
+        {
+          "label": "Alternative options",
+          "description": "When an enrolled code factor exists, Use authenticator app or code opens factor reauthentication while preserving the pending destination."
+        }
+      ]
+    },
+    {
+      "title": "Availability",
+      "paragraphs": [
+        "Requires sign-in and an available password authentication method. Without a usable password, redirects to an available factor method; if no reauthentication method exists the request is denied. A stored pending operation can resume after success; a separate pending challenge is not required merely to open this page. MFA-sensitive operations require recent reauthentication; the default recent interval is five minutes.",
+        "A password confirmed here also counts, for the same five minutes, on the forms that ask you to Confirm it is you before a change to access or security settings (account administration, the session limits and the second sign-in factor rule), once every factor your account has was confirmed in that time: with an authenticator app, a code too. After a confirmation on those forms, the pages that send you here do not ask again within those five minutes.",
+        "A password not accepted here is kept in your Sign-in history as Re-authentication failed (Password not accepted), and one the failed sign-in limit refused before it was checked as Too many failed attempts (Refused before the password was checked; at most once a minute for the same address). The password is never kept."
+      ]
+    }
+  ],
+  "sources": [
+    "config/settings.py",
+    "templates/allauth/layouts/base.html",
+    "templates/allauth/layouts/manage.html",
+    "uv.lock",
+    "accounts/adapter.py",
+    "accounts/signin_history.py",
+    "accounts/tests/test_sign_in_history.py",
+    "accounts/confirmation.py",
+    "accounts/tests/test_confirm_identity.py"
+  ]
+}

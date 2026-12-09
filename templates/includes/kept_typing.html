@@ -1,0 +1,14 @@
+{% comment %}
+A form's part in keeping what was typed (accounts/kept.py), included by includes/form_page.html
+with kept, the contents accounts.kept.prepare worked out before the fields were drawn: the hidden
+token (posted with the form, so a form sent after its session ended is kept) carrying the names
+of the fields that may be kept (data-vr-kept-fields; those holding several values in
+data-vr-kept-several), marked data-vr-kept-bound when what the form shows is still unsent (drawn
+again after a refused save, or with a copy given back), for static/js/kept-typing.js. When a copy
+was given back, its values are already in the fields: the notice says so, and whether something
+could not be put back (also shown by the script when a field given back with a value, listed in
+data-vr-kept-given, is not on the page); Discard opens the page again (the copy is taken), and the
+script then puts the focus in the form's first text box.
+{% endcomment %}
+{% include "includes/kept_marker.html" %}
+{% include "includes/kept_notice.html" %}

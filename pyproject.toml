@@ -1,0 +1,61 @@
+[project]
+name = "pathology-lims"
+version = "0.1.0"
+description = "OpenBGA Pathology LIMS: free, open-source laboratory information management for pathology laboratories"
+requires-python = ">=3.14,<3.15"
+license = "AGPL-3.0-only"
+readme = "README.md"
+dependencies = [
+  "Django>=5.2.19,<5.3",
+  "django-allauth[mfa]>=65.21.1,<66",
+  "psycopg[binary]>=3.3.8,<4",
+  "gunicorn>=26.2,<27",
+  "whitenoise>=6.12,<7",
+  "pillow>=13,<14",
+  "dj-database-url>=3,<4",
+]
+
+[project.urls]
+Homepage = "https://github.com/openbga/pathology-lims"
+Documentation = "https://github.com/openbga/pathology-lims#documentation"
+Issues = "https://github.com/openbga/pathology-lims/issues"
+
+[dependency-groups]
+dev = [
+    "pytest>=9,<10",
+    "pytest-django>=4.14,<5",
+    "pyyaml>=6.0.3,<7",
+    "ruff>=0.17.4,<0.18",
+]
+e2e = [
+    "pytest-playwright>=0.10,<0.11",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["test_*.py"]
+testpaths = [
+    "tests",
+    "accounts/tests",
+    "clients/tests",
+    "attachments/tests",
+    "jobs/tests",
+]
+markers = [
+    "confirmation: runs Confirm it is you (accounts.confirmation) for real instead of as confirmed",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+# The browser journeys import their own e2e/conftest.py (e2e/pytest.ini puts e2e on the path), not
+# the repository root's conftest.py, so the name sorts as it did before the root one existed.
+known-third-party = ["conftest"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/migrations/*.py" = ["E501"]

@@ -1,0 +1,152 @@
+{
+  "id": "portal-home",
+  "routes": [
+    "portal:home"
+  ],
+  "title": "Client portal home",
+  "purpose": "See what the laboratory has on file for your organization, the sites and contacts your account may see, and how to reach the laboratory.",
+  "summary": "What the laboratory has on file for your organization: its details, the sites and contacts your account may see, and how to reach the laboratory. Announcements from the laboratory appear at the top.",
+  "tasks": [
+    {
+      "title": "Check your organization's details",
+      "steps": [
+        "Read the [[Your organization]] panel for the name, email, phone and mailing address the laboratory has on file."
+      ]
+    },
+    {
+      "title": "Find who the laboratory deals with at your organization",
+      "steps": [
+        "Read the [[Contacts on file]] panel for names, roles, emails and phone numbers."
+      ]
+    },
+    {
+      "title": "Contact the laboratory",
+      "steps": [
+        "Read the [[Your laboratory]] panel and use its phone number, email or address."
+      ]
+    },
+    {
+      "title": "Correct a detail or a contact",
+      "steps": [
+        "Contact the laboratory using the details in [[Your laboratory]]. It makes the change."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You see only your own organization. Nothing about other organizations is shown.",
+    "You cannot change the organization details, sites or contacts here. The laboratory keeps them.",
+    "Your account's access decides what you see: the whole organization or listed sites. With no access set, or after its last day, you see no sites and only contacts for the whole organization.",
+    "Announcements from the laboratory appear at the top and cannot be dismissed. Staff-only notes about your organization and its sites are never shown here."
+  ],
+  "sections": [
+    {
+      "title": "Page header",
+      "items": [
+        {
+          "label": "Organization name",
+          "description": "The page title is your organization's name."
+        },
+        {
+          "label": "Account code and access",
+          "description": "Under the title: Account and the laboratory's account code for your organization, when one is recorded; and your account's access, shown as Whole organization, a count of sites (for example 2 sites) or Access not set."
+        },
+        {
+          "label": "Introduction",
+          "description": "A line saying what the laboratory, by name, has on file for your organization."
+        },
+        {
+          "label": "Announcements",
+          "description": "Laboratory announcements showing now for client portal accounts, newest first. Nothing is drawn when there are none."
+        }
+      ]
+    },
+    {
+      "title": "Your organization",
+      "items": [
+        {
+          "label": "Organization",
+          "description": "Your organization's name as the laboratory has it."
+        },
+        {
+          "label": "General email",
+          "description": "The organization's shared address, as a link that opens your email application. Blank when none is recorded."
+        },
+        {
+          "label": "Main phone",
+          "description": "The organization's main number. On a phone, tap it to call."
+        },
+        {
+          "label": "Mailing address",
+          "description": "Street address, suite, building or PO box, then city, state, province or region and postal code, then country, or Not recorded."
+        }
+      ]
+    },
+    {
+      "title": "Sites",
+      "paragraphs": [
+        "The active sites of your organization that your account may see: all of them with whole-organization access, the listed ones with site access, none when access is not set or its last day has passed."
+      ],
+      "items": [
+        {
+          "label": "Site",
+          "description": "The site's name, with the laboratory's site code beside it when there is one."
+        },
+        {
+          "label": "Kind, Phone",
+          "description": "The kind of site (for example Practice office or clinic, Hospital or hospital department, Specimen collection site) and its phone, which places a call on a phone."
+        },
+        {
+          "label": "No sites to show",
+          "description": "The empty state: the laboratory has not given this account access to any of your organization's sites."
+        }
+      ]
+    },
+    {
+      "title": "Contacts on file",
+      "paragraphs": [
+        "The active contacts the laboratory has for your organization that your account may see: all of them with whole-organization access; otherwise those who serve the whole organization and, with listed sites, those who serve one of them."
+      ],
+      "items": [
+        {
+          "label": "Name, Role, Email, Phone",
+          "description": "As the laboratory recorded them; a dash when empty. The email opens your email application and the phone places a call on a phone."
+        },
+        {
+          "label": "No contacts on file",
+          "description": "The empty state: ask the laboratory to add the people it should contact at your organization."
+        }
+      ]
+    },
+    {
+      "title": "Your laboratory",
+      "items": [
+        {
+          "label": "Logo",
+          "description": "The laboratory's current logo, when it has one."
+        },
+        {
+          "label": "Laboratory, Phone, Email, Address",
+          "description": "The laboratory's name and how to reach it, as the laboratory recorded them in its profile. The phone and email are links; the address shows Not recorded when empty. The profile's certificates and its security and privacy contacts are not shown to client accounts."
+        }
+      ]
+    },
+    {
+      "title": "Who can open this page",
+      "items": [
+        {
+          "label": "Client portal accounts only",
+          "description": "An active account that belongs to a client organization. Staff accounts are refused, and an account that is inactive is refused. Every query starts from your own organization."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "clients/portal_urls.py",
+    "clients/portal.py",
+    "clients/models.py",
+    "core/lab_profile.py",
+    "core/announcements.py",
+    "clients/templates/clients/portal/home.html",
+    "templates/layouts/portal.html"
+  ]
+}

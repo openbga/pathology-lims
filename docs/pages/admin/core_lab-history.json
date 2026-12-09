@@ -1,0 +1,79 @@
+{
+  "id": "admin-core_lab-history",
+  "routes": [
+    "admin:core_lab_history"
+  ],
+  "title": "Laboratory history",
+  "purpose": "Read the maintenance actions the console recorded for this laboratory record.",
+  "summary": "Read the maintenance actions recorded in this console for this laboratory record, oldest first.",
+  "tasks": [
+    {
+      "title": "Read what changed and who changed it",
+      "steps": [
+        "Read [[Date/time]], [[User]] and [[Action]] for each entry.",
+        "Use the page numbers to move through older or newer entries."
+      ]
+    },
+    {
+      "title": "Go back to the laboratory record",
+      "steps": [
+        "Select the laboratory record's name in the breadcrumbs."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "This shows only actions taken in this console.",
+    "Changes the account holder makes in the application are not entered here.",
+    "No change history does not mean nothing happened to the record.",
+    "A change to the retention statement is also recorded as an audit event with the reason and the statement before and after. The Record retention page lists them."
+  ],
+  "sections": [
+    {
+      "title": "Access and scope",
+      "paragraphs": [
+        "Requires an active account with Staff and Superuser status and the Administrator role.",
+        "Shows only the administration log entries for this laboratory record, oldest first, 100 per page, with an entry count. It is read only. It is the console's own log of changes made in this console; it is not a snapshot of every old and new value, and changes the person makes themselves are not entered here."
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Date/time",
+          "description": "When the action was recorded, in the display time zone."
+        },
+        {
+          "label": "User",
+          "description": "The acting administrator's username, with the full name when there is one."
+        },
+        {
+          "label": "Action",
+          "description": "The console's change message, usually which fields were added or changed. It is not a snapshot of old and new values or the reason given."
+        }
+      ]
+    },
+    {
+      "title": "Navigation and empty state",
+      "items": [
+        {
+          "label": "Numbered pages",
+          "description": "Move through the 100-entry pages. There are no search or sort controls."
+        },
+        {
+          "label": "Breadcrumbs",
+          "description": "Lead back through the console to the list and to the record."
+        },
+        {
+          "label": "No change history",
+          "description": "The page says this object doesn't have a change history and probably wasn't added via this admin site. That does not mean nothing happened to it elsewhere."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "accounts/admin.py",
+    "core/admin.py",
+    "config/settings.py",
+    "templates/admin/base_site.html"
+  ]
+}

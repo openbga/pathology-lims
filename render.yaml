@@ -1,0 +1,36 @@
+# Paid web and database services. Review and accept the estimate before deploying.
+# Keep the database name and user stable once records exist: renaming them loses the data.
+services:
+  - type: web
+    name: openbga-pathology-lims
+    runtime: docker
+    plan: 1c-2g
+    region: virginia
+    autoDeployTrigger: "off"
+    healthCheckPath: /health/
+    preDeployCommand: python manage.py migrate --noinput
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: openbga-pathology-lims-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "false"
+      - key: WEB_CONCURRENCY
+        value: "2"
+      - key: TIME_ZONE
+        value: America/New_York
+      - key: EMAIL_BACKEND
+        value: django.core.mail.backends.dummy.EmailBackend
+
+databases:
+  - name: openbga-pathology-lims-db
+    databaseName: pathology_lims
+    user: pathology_lims
+    plan: 0.5c-1g
+    region: virginia
+    postgresMajorVersion: "17"
+    diskSizeGB: 5
+    ipAllowList: []

@@ -1,0 +1,91 @@
+{
+  "id": "admin-authenticators",
+  "routes": [
+    "admin:mfa_authenticator_changelist"
+  ],
+  "title": "Authenticators",
+  "purpose": "See which second sign-in factors each account has enrolled, and find a lost one to remove so its owner can enroll again.",
+  "summary": "See which second sign-in factors each account has enrolled, and find a lost one to remove so its owner can enroll again. Secrets and codes are never shown.",
+  "tasks": [
+    {
+      "title": "Remove a person's lost factor",
+      "steps": [
+        "Filter by [[By type]] if needed and select the user's name to open the factor.",
+        "Select [[Delete]] on the record, confirm it is you and select [[Yes, I’m sure]].",
+        "Remove the person's Recovery codes record too if those should stop working."
+      ]
+    },
+    {
+      "title": "Check when a factor was last used",
+      "steps": [
+        "Read [[Last used at]], or filter by [[By last used at]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Secrets and recovery codes are never shown here.",
+    "Factors cannot be added or edited. People enroll their own on their Two-factor authentication pages.",
+    "Each removal is recorded as an audit event on the account, and the person is emailed where the deployment sends email.",
+    "Removing a factor is the laboratory's account-recovery decision."
+  ],
+  "sections": [
+    {
+      "title": "Access and columns",
+      "paragraphs": [
+        "Requires an active account with Staff and Superuser status, the deployment owner's access. A laboratory role alone, or Django model permissions given to an account or group, do not open it. Staff and Superuser status open this console only: they give no laboratory role and no capability.",
+        "This is a Django administration list, not an application grid. It shows 100 records per page, with numbered page links and a total count. Show all appears when the filtered result count is at most 200 and exceeds one page. There is no Rows per page selector, Columns dialog, row checkbox or bulk action. A sortable heading changes the order; selecting it again reverses it, and the small cross beside it removes that ordering.",
+        "The list opens with the newest record first. It has no search box."
+      ],
+      "items": [
+        {
+          "label": "User",
+          "description": "The account that enrolled the factor, and the link to the read-only record. Sortable."
+        },
+        {
+          "label": "Type",
+          "description": "TOTP Authenticator (an authenticator app) or Recovery codes. Sortable. This deployment offers only those two."
+        },
+        {
+          "label": "Created at",
+          "description": "When the factor was enrolled. Sortable."
+        },
+        {
+          "label": "Last used at",
+          "description": "The most recent successful use, or a dash if never used. Sortable."
+        }
+      ]
+    },
+    {
+      "title": "Filters",
+      "paragraphs": [
+        "The sidebar filters are links, and All restores a filter. Show counts or Hide counts toggles the count beside each option, and Clear all filters removes every active filter. Filtering covers all records and returns to the first page."
+      ],
+      "items": [
+        {
+          "label": "By type",
+          "description": "All, Recovery codes, TOTP Authenticator or WebAuthn (the filter lists WebAuthn, but this deployment does not offer it, so it never has records)."
+        },
+        {
+          "label": "By created at",
+          "description": "Any date, Today, Past 7 days, This month or This year."
+        },
+        {
+          "label": "By last used at",
+          "description": "The same ranges, plus No date and Has date."
+        }
+      ]
+    },
+    {
+      "title": "What cannot be done here",
+      "paragraphs": [
+        "There is no Add button and a factor cannot be edited: people enroll and replace their own on their Two-factor authentication pages, which prove they hold the device. The only change available here is removing one factor at a time from its record page, which is recorded as an audit event on the account and emailed to the person where the deployment sends email."
+      ]
+    }
+  ],
+  "sources": [
+    "accounts/admin.py",
+    "accounts/enrolment.py",
+    "accounts/security_notices.py",
+    "templates/admin/base_site.html"
+  ]
+}

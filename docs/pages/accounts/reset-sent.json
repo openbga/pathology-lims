@@ -1,0 +1,46 @@
+{
+  "id": "accounts-reset-sent",
+  "routes": [
+    "account_reset_password_done"
+  ],
+  "title": "Password reset requested",
+  "purpose": "Check your email for recovery instructions.",
+  "summary": "Follow the recovery instructions for your laboratory. A reset request keeps your existing password until you use the emailed link.",
+  "tasks": [
+    {
+      "title": "Reset the password",
+      "steps": [
+        "If email recovery is available, open the email and follow the reset link. Check your spam folder if it has not arrived."
+      ]
+    },
+    {
+      "title": "Go back to sign in",
+      "steps": [
+        "Select the OpenBGA Pathology LIMS name at the top."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "This page does not confirm that an account exists.",
+    "No password has changed yet.",
+    "When outgoing email is off, ask the laboratory administrator to reset your password."
+  ],
+  "sections": [
+    {
+      "title": "State and next action",
+      "paragraphs": [
+        "With email delivery enabled, this page acknowledges a submitted request without identifying account holders. Check the mailbox and spam folder, or contact the laboratory. Use the brand to return to the application.",
+        "With outgoing email disabled, the page explains how to reach the administrator for a reset. Back to sign in returns to the login form."
+      ]
+    }
+  ],
+  "sources": [
+    "config/settings.py",
+    "templates/allauth/layouts/base.html",
+    "templates/allauth/layouts/manage.html",
+    "uv.lock",
+    "templates/account/password_reset_done.html",
+    "templates/account/snippets/reset_without_email.html",
+    "core/context_processors.py"
+  ]
+}

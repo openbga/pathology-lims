@@ -1,0 +1,113 @@
+{
+  "id": "core-announcement-form",
+  "routes": [
+    "announcement-create",
+    "announcement-edit"
+  ],
+  "title": "Announcement form",
+  "purpose": "Post a notice for the sign-in page, the staff dashboard or the client portal home page, or change one that has not been withdrawn.",
+  "summary": "Write a notice, choose where and when it shows, and post it. Only the Administrator role can open this page. A withdrawn announcement is read-only.",
+  "tasks": [
+    {
+      "title": "Post an announcement",
+      "steps": [
+        "Enter a [[Title]] and a [[Message]], and choose the [[Importance]].",
+        "Under [[Show on]] check each place it should appear.",
+        "Leave [[Show from]] as it is to start now, or set a later time to schedule it, then select [[Post announcement]]."
+      ]
+    },
+    {
+      "title": "Schedule an announcement to end",
+      "steps": [
+        "Set [[Show until]] to a time later than [[Show from]]. Leave it empty to show the announcement until it is withdrawn.",
+        "Select [[Post announcement]] or [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Change an announcement",
+      "steps": [
+        "Open it from the list, change what you need and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Make a word stand out",
+      "steps": [
+        "Put double asterisks around the words in the [[Message]], for example **closed today**. They show in bold."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The sign-in page is public. Anyone can read an announcement placed there before signing in, so keep client and confidential information out of it.",
+    "Each place shows only the announcements that are showing now for that audience, newest first.",
+    "A withdrawn announcement cannot be changed or shown again. Post a new one instead.",
+    "If the announcement changed after you opened the form, saving is refused and your input is kept. Reload and compare before saving again."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "paragraphs": [
+        "A title and a message are required. Surrounding spaces are removed from both before saving."
+      ],
+      "items": [
+        {
+          "label": "Title",
+          "description": "Required, up to 120 characters. Shown as the heading of the notice."
+        },
+        {
+          "label": "Message",
+          "description": "Required, plain text, at most 2000 characters. Line breaks are kept. Words between double asterisks show in bold; other formatting and links are shown as typed."
+        },
+        {
+          "label": "Importance",
+          "description": "Notice (the default) or Important. Important announcements are marked Important and use the warning colours."
+        },
+        {
+          "label": "Show on",
+          "description": "Required: choose at least one. Sign-in page (public: anyone can read it before signing in), Staff dashboard, Client portal home page. The audience comes from the account, so a client user is never shown a staff announcement. An account without access sees none."
+        },
+        {
+          "label": "Show from",
+          "description": "When it starts showing, in the laboratory's local time, to the minute. A new announcement starts at the current time; a later time schedules it."
+        },
+        {
+          "label": "Show until",
+          "description": "Optional. When it stops showing. It must be later than Show from. Leave empty to show it until it is withdrawn."
+        }
+      ]
+    },
+    {
+      "title": "Saving, history and withdrawn announcements",
+      "items": [
+        {
+          "label": "Post announcement / Save changes",
+          "description": "Post announcement is on the new form; Save changes is on the edit form. Either returns to the list with the message Announcement posted or Announcement saved. Saving with no change shows No changes to save. Each post and change is audited with the values before and after. A page note says changes are audited with before and after values."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the list without saving."
+        },
+        {
+          "label": "Changed meanwhile",
+          "description": "If the announcement changed after you opened the form, saving is refused with a message that the record changed, your input kept, and a request to reload and compare."
+        },
+        {
+          "label": "Withdrawn",
+          "description": "A withdrawn announcement opens read-only with a notice giving when it was withdrawn. It has no save button. Withdrawing is done from the list."
+        },
+        {
+          "label": "History",
+          "description": "When editing, a History panel under the form lists up to the 20 most recent recorded events (posted, changed, withdrawn) with the person and the time, newest first."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "core/announcement_views.py",
+    "core/announcement_forms.py",
+    "core/announcements.py",
+    "core/concurrency.py",
+    "core/models.py",
+    "templates/core/announcement_form.html",
+    "templates/includes/announcements.html"
+  ]
+}

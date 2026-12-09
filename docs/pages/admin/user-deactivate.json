@@ -1,0 +1,125 @@
+{
+  "id": "admin-user-deactivate",
+  "routes": [
+    "admin:accounts_user_deactivate"
+  ],
+  "title": "Deactivate an account",
+  "purpose": "See what the selected account holds now, then deactivate it with a reason so it can no longer sign in.",
+  "summary": "See what the selected account holds now, then deactivate it with a reason. It can no longer sign in and its sessions end. What it held is recorded.",
+  "tasks": [
+    {
+      "title": "Deactivate an account",
+      "steps": [
+        "Read the list of what the account holds now, and what deactivating does.",
+        "Type why in [[Reason]], for example the person left the laboratory.",
+        "Confirm it is you if asked, then select [[Deactivate]]. You return to the account's page."
+      ]
+    },
+    {
+      "title": "Give an account back its access",
+      "steps": [
+        "Open the account's page, tick [[Active]] and save. Review what it still holds first: each role and portal access it kept works again unless its last day has passed."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You cannot deactivate your own account. Another account with Staff and Superuser status can.",
+    "Every session of the account ends at once, and anything typed there and not saved is lost.",
+    "Roles and portal access stay on a deactivated account and give nothing. Making it active again gives them back.",
+    "The record keeps what the account held, your reason, who saved and when. Nobody can change or delete it.",
+    "If what the account holds changes after you open this page, the save is refused and the page shows the new list. Your reason is kept."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Requires an active account with Staff and Superuser status, checked again when you save. The page opens from the Deactivate link on an account's page (Account status and technical access, under Deactivation).",
+        "Instead of the form, the page shows why the account cannot be deactivated, with Back to the account: This is your own account. Another superuser can deactivate it. This account is already deactivated. Nobody signs in as the scheduled jobs' account: it stays deactivated."
+      ]
+    },
+    {
+      "title": "What the page shows",
+      "items": [
+        {
+          "label": "What (username) holds now",
+          "description": "Read when the page opens. Account: Staff or Client portal, with the client organization for a portal account. For a portal account, Portal access: what it sees of its organization and any last day. For a staff account: Admin console (Admin console and Superuser, or none), Roles (by their names, such as Pathologist), and Capabilities with how each is held. This release defines no capability, so that line reads none. Names are as they stand now. A record's content and email addresses are never listed."
+        },
+        {
+          "label": "What deactivating does",
+          "description": "Ends every session of the account at once, with how many are open now (counted only); stops it signing in, while what it holds stays and gives nothing until it is made active again with Active on the account's page; and records what it holds, with your reason, on the account's page."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, at most 1,000 characters; spaces alone are refused. Kept with the record and in an audit event. Other accounts with Staff and Superuser status read it on the account's page; the person does not see it, even on their own account's page."
+        }
+      ]
+    },
+    {
+      "title": "Confirm it is you",
+      "paragraphs": [
+        "Deactivate asks you, the person signed in, to confirm it is you, unless you already did in this browser in the last 5 minutes. A Confirm it is you section then appears before the buttons, and nothing is saved until what you type there is accepted. Signing in does not count as confirming.",
+        "Once you confirm, no page that asks (these account and role pages, and the session limits and second sign-in factor rule on Security settings) asks again in this browser for 5 minutes. Confirming on the Confirm access page, or with a code before a change to your own two-factor settings, counts too once every factor your account has was given there within the 5 minutes. A new password, or a new or different authenticator app, on your account since you confirmed makes the next save ask again.",
+        "When the confirmation is missing or not accepted, nothing is saved and no audit event is recorded. What you typed in the other fields stays on the page. A password or code not accepted is listed in your own Sign-in history as Re-authentication failed and counts toward the failed sign-in limit. What you type there is never stored, logged or put in an audit event."
+      ],
+      "items": [
+        {
+          "label": "Your password",
+          "description": "Shown when your account has a password: your own current password, not the password of the account you are changing. Left empty: Enter your password to save this change. Not accepted: Incorrect password. Accepted, but the code is not: Enter your password again with the code (the page does not keep it)."
+        },
+        {
+          "label": "Authenticator or recovery code",
+          "description": "Shown when your account has an authenticator app: a code from it, or one of your unused recovery codes, which is then used up. Left empty: Enter a code from your authenticator app, or a recovery code, to save this change. Not accepted: Incorrect code. The password is checked first; when it is not accepted, the code is not checked and can still be used."
+        },
+        {
+          "label": "Too many failed login attempts. Try again later.",
+          "description": "The failed sign-in limit refused your password or code before it was checked. Wait a few minutes, then try again."
+        },
+        {
+          "label": "Too many attempts to confirm it is you. Wait a minute, then try again.",
+          "description": "Shown after 10 tries within a minute by your account. Nothing was checked, and the refusal is not listed in Sign-in history."
+        },
+        {
+          "label": "Your account has no password to confirm it is you, so this change cannot be saved. Set a password on Change password first.",
+          "description": "Your account has neither a password nor an authenticator app, so it has nothing to confirm with. Set a password from Change password in the account menu, then try again."
+        },
+        {
+          "label": "Your sign-in factors changed, or your confirmation ran out, while this page was open. Confirm it is you again.",
+          "description": "An authenticator app was added to or removed from your account, or your confirmation ran out, while the save was being checked. Nothing is saved. The section now asks for what your account has: fill it in and try again."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Deactivate",
+          "description": "After you confirm it is you, deactivates the account in one change, from the account as it stands when you save. It is refused, with the page drawn again, if the account is now yours, already deactivated, or what it holds changed after the page opened. Success returns to the account's page: Deactivated (name). Its sessions ended. What it held is recorded on its page."
+        },
+        {
+          "label": "Back to the account",
+          "description": "Shown instead of the form when the account cannot be deactivated. Changes nothing."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "paragraphs": [
+        "Every save that deactivates an account records what it held just before, in the same change: this page, clearing Active on the account's page, and any other part of the application that deactivates one. The last account with both Staff and Superuser status cannot be deactivated here: the account saving stays one, and its access cannot change until the save commits. A change to the account's roles or portal access being saved at that moment finishes first, or is read by this save.",
+        "A deactivated account keeps its roles and portal access, which give nothing while it is deactivated. The record says what it held when it was deactivated, whatever changed since."
+      ]
+    }
+  ],
+  "sources": [
+    "accounts/admin.py",
+    "accounts/deactivation.py",
+    "accounts/holdings.py",
+    "accounts/models.py",
+    "accounts/roles.py",
+    "accounts/confirmation.py",
+    "templates/admin/accounts/user/deactivate.html",
+    "templates/admin/accounts/user/deactivation_field.html",
+    "templates/admin/accounts/user/includes/held.html",
+    "templates/admin/includes/confirm_identity.html",
+    "jobs/actor.py"
+  ]
+}

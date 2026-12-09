@@ -1,0 +1,121 @@
+{
+  "id": "admin-home",
+  "routes": [
+    "admin:index",
+    "admin:app_list"
+  ],
+  "title": "Administration",
+  "purpose": "Open the maintenance lists for accounts, role groups, sign-in email addresses, authenticators and the laboratory record.",
+  "summary": "Maintenance console for the deployment owner: accounts, role groups, sign-in email addresses, authenticators and the laboratory's retention statement. Laboratory work happens in the application, not here.",
+  "tasks": [
+    {
+      "title": "Open a maintenance list",
+      "steps": [
+        "Select a model's name, such as [[Users]] or [[Groups]], to open its list."
+      ]
+    },
+    {
+      "title": "Add a record",
+      "steps": [
+        "Select [[Add]] beside [[Users]] or [[Groups]]. Email addresses, authenticators and laboratories have no Add link."
+      ]
+    },
+    {
+      "title": "Change your own password",
+      "steps": [
+        "Select [[Change password]] in the header, then enter your old password and the new one twice."
+      ]
+    },
+    {
+      "title": "Go back to the application",
+      "steps": [
+        "Select [[View site]] in the header."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Users, groups, email addresses and authenticators open only for an account with both Staff and Superuser status. A laboratory role alone does not open them.",
+    "Staff and Superuser status open this console only. They give no laboratory role and no capability.",
+    "Recent actions lists your own latest actions in this console. It is not a history of the laboratory's records.",
+    "[[Log out]] signs you out at once, without asking first."
+  ],
+  "sections": [
+    {
+      "title": "Who can open it",
+      "paragraphs": [
+        "The console needs an active account with Staff status. In the application, an account with both Staff and Superuser status sees Accounts & roles under Setup, which opens this page. Signing in here while signed out sends you to the application's sign-in page, so the failed-attempt limit and any second factor apply, then returns you to the page you asked for. A signed-in account without Staff status is refused.",
+        "The home page lists only the models this account may open. Each model's page also checks its own access, so a direct address does not bypass it. No client or other laboratory record is edited here: that work is in the application."
+      ]
+    },
+    {
+      "title": "Models",
+      "items": [
+        {
+          "label": "Users",
+          "description": "Staff and client portal accounts: add, change, deactivate, set passwords, mark a password compromised, end sessions. Requires Staff and Superuser status."
+        },
+        {
+          "label": "Email addresses",
+          "description": "Read-only list of the sign-in addresses accounts hold and whether each is verified. Requires Staff and Superuser status. Under the second Accounts heading."
+        },
+        {
+          "label": "Groups",
+          "description": "The role groups and the permissions each grants. Membership is changed on each user, not on the group. Requires Staff and Superuser status."
+        },
+        {
+          "label": "Labs",
+          "description": "The laboratory record, where its record-retention statement is changed. Requires Staff and Superuser status and the Administrator role. Cannot be added or deleted."
+        },
+        {
+          "label": "Authenticators",
+          "description": "Read-only list of enrolled sign-in factors, without their secrets. A lost factor can be removed one at a time. Requires Staff and Superuser status."
+        },
+        {
+          "label": "Recent actions",
+          "description": "On this page only: the latest ten actions you took in this console, labelled by action, with a link to the record where it still exists. Deleted records have no link."
+        }
+      ]
+    },
+    {
+      "title": "Header controls",
+      "items": [
+        {
+          "label": "Add",
+          "description": "Appears beside a model only where adding a record is allowed."
+        },
+        {
+          "label": "Change / View",
+          "description": "Opens the model's list. View appears instead of Change when the model can only be read."
+        },
+        {
+          "label": "View site",
+          "description": "Opens the application."
+        },
+        {
+          "label": "Change password",
+          "description": "Opens the console's own Change password form for your account. Shown only when your account has a usable password."
+        },
+        {
+          "label": "Log out",
+          "description": "Submits the sign-out at once and shows the signed-out page. There is no confirmation step."
+        },
+        {
+          "label": "Toggle theme",
+          "description": "Switches the console between light, dark and automatic. It stays in step with the Light, Dark and System choice of the application in this browser."
+        },
+        {
+          "label": "Help",
+          "description": "Opens this guide beside the page. It changes to the guide of the page you open next."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "accounts/admin.py",
+    "core/admin.py",
+    "config/urls.py",
+    "core/templatetags/navigation.py",
+    "templates/admin/base_site.html",
+    "static/js/admin-theme-sync.js"
+  ]
+}

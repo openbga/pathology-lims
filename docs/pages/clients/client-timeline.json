@@ -1,0 +1,124 @@
+{
+  "id": "clients-client-timeline",
+  "routes": [
+    "clients:client-timeline"
+  ],
+  "title": "Client organization timeline",
+  "purpose": "Read every recorded change to one client organization, its sites, its contacts and its portal accounts' access, newest first.",
+  "summary": "The recorded changes to one organization, its sites, contacts and portal access, newest first. Filter by kind of change or by site.",
+  "tasks": [
+    {
+      "title": "See what changed and why",
+      "steps": [
+        "Read the entries from the top. Each shows what happened, when, who did it and the reason given."
+      ]
+    },
+    {
+      "title": "Show only one kind of change",
+      "steps": [
+        "Choose a [[Kind]] such as Contacts or Portal access and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Follow one site",
+      "steps": [
+        "Choose the [[Site]] and select [[Apply]]. You see that site's own changes and those of the contacts who serve it."
+      ]
+    },
+    {
+      "title": "Go back to the organization",
+      "steps": [
+        "Select the organization's name in the breadcrumb at the top of the page."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read this page. It changes nothing.",
+    "This page has no way to edit or remove an entry. A correction shows as a new entry.",
+    "Choosing a site leaves out changes to the organization itself and to portal access, because they do not belong to one site.",
+    "Entries show the title, time, person and reason, not the individual values that changed."
+  ],
+  "sections": [
+    {
+      "title": "Filters",
+      "items": [
+        {
+          "label": "Kind",
+          "description": "All kinds, or one of Organization (changes to the organization's own details), Sites, Contacts or Portal access (changes to what a portal account of this organization may see)."
+        },
+        {
+          "label": "Site",
+          "description": "All sites, or one site of this organization, inactive ones included. With a site chosen, only that site's own changes and those of the contacts who serve it are shown, so changes to the organization and to portal access are left out."
+        },
+        {
+          "label": "Apply",
+          "description": "Applies both filters and returns to page 1."
+        },
+        {
+          "label": "Clear all / filter chips",
+          "description": "Clear all restores the unfiltered timeline. Removing one chip clears that filter and keeps the other. There is no search box on this page."
+        },
+        {
+          "label": "Filter and sort (phones)",
+          "description": "On a narrow screen the filters sit behind one Filter and sort button, so the entries come first."
+        }
+      ]
+    },
+    {
+      "title": "Entries",
+      "paragraphs": [
+        "One entry for each recorded change, newest first; entries with the same time keep a stable order across pages. The list is read from the change history of the organization, its sites, its contacts and the portal access of its accounts."
+      ],
+      "items": [
+        {
+          "label": "Entry title",
+          "description": "What happened, worded from the record's change code, for example Client created, Client updated, Site created, Site updated, Client contact added, Client contact updated or Portal access set."
+        },
+        {
+          "label": "Time",
+          "description": "The date and time of the change, with the time zone."
+        },
+        {
+          "label": "Reason",
+          "description": "The reason entered with the change. Creating a contact or an organization needs none, so those entries may show no reason."
+        },
+        {
+          "label": "Person",
+          "description": "The staff member who made the change."
+        },
+        {
+          "label": "Pagination",
+          "description": "25 entries per page; the page size cannot be changed here. First, Previous, Next and Last keep the filters. The footer gives the range and the total, with matching filters when a filter applies."
+        }
+      ]
+    },
+    {
+      "title": "States",
+      "items": [
+        {
+          "label": "Nothing recorded yet",
+          "description": "The organization has no recorded changes."
+        },
+        {
+          "label": "Nothing matches these filters",
+          "description": "The chosen filters leave no entries. Clear them to see everything."
+        },
+        {
+          "label": "These filters cannot be applied",
+          "description": "A filter value is not one of the choices (for example a site of another organization). No entries are shown until the filter is corrected or cleared."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "clients/urls.py",
+    "clients/views.py",
+    "clients/forms.py",
+    "clients/timeline.py",
+    "core/templatetags/ui.py",
+    "clients/templates/clients/client_timeline.html",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/pagination.html",
+    "templates/includes/history_item.html"
+  ]
+}
