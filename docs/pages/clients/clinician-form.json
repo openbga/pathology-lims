@@ -108,7 +108,7 @@
         },
         {
           "label": "This is a different clinician: save anyway",
-          "description": "Appears only after the notice above. Tick it to confirm that the clinician is not the same person. The confirmation covers what the notice showed: if a listed clinician’s record changes, review the new notice and confirm again. The history records which clinician holds the same identifier."
+          "description": "Appears only after the notice above. Tick it to confirm that the clinician is not the same person. The confirmation covers what the notice showed: if the clinician receiving the identifier or a listed holder changes, review the new notice and confirm again. The history records which clinician holds the same identifier."
         }
       ]
     },

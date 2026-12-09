@@ -171,7 +171,7 @@ Nothing in `clients.services` waits for a clinician, so the two orders never cro
 An identifier is compared by `identifier_key` (Unicode NFKC, case folding, letters and digits
 only), stored as `value_key` on every save. Another active clinician holding the same key under
 the same scheme raises `DuplicateIdentifier` with a token signed with its own salt over what the
-notice shows (the person, the clinician, each scheme and key, and each holder's id and revision). The page
+notice shows (the person, the clinician’s id and revision when saved, each scheme and key, and each holder’s id and revision). The page
 offers "save anyway"; the service saves only when the token sent back matches what holds under
 the identifier lock, and records the holders it was confirmed against.
 

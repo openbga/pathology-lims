@@ -537,6 +537,7 @@ def test_a_new_clinician_with_a_held_identifier_round_trips_through_the_page(
     assert first.status_code == 200 and b"Check identifier" in first.content
     assert Clinician.objects.filter(family_name="Example-New").count() == 0
     assert first.context["form"]["family_name"].value() == "Example-New"  # what was typed stays
+    data["given_names"] = "Avery"  # The new clinician has no stored revision.
     second = client.post(
         url, data | {"confirm_duplicates": "on", "confirm_duplicates_offered": token_of(first)}
     )
@@ -563,8 +564,25 @@ def test_reactivating_a_clinician_with_a_held_identifier_round_trips_through_the
     assert first.status_code == 200 and b"Check identifier" in first.content
     assert b"Example-Rival" in first.content
     assert not Clinician.objects.get(pk=holder.pk).is_active
+    update_clinician(
+        actor=keeper,
+        clinician_id=holder.pk,
+        expected_revision=holder.revision,
+        reason="Correction",
+        family_name="Example-Corrected",
+    )
+    confirmed = {"confirm_duplicates": "on", "confirm_duplicates_offered": token_of(first)}
+    stale = client.post(url, data | confirmed)
+    assert stale.status_code == 200 and b"This clinician changed" in stale.content
+    holder.refresh_from_db()
+    assert not holder.is_active
+    data = edit_data(holder, is_active="on", reason="Back")
+    fresh = client.post(url, data | confirmed)
+    assert fresh.status_code == 200 and b"Check identifier" in fresh.content
+    assert not fresh.context["form"]["confirm_duplicates"].value()
+    assert not Clinician.objects.get(pk=holder.pk).is_active
     second = client.post(
-        url, data | {"confirm_duplicates": "on", "confirm_duplicates_offered": token_of(first)}
+        url, data | {"confirm_duplicates": "on", "confirm_duplicates_offered": token_of(fresh)}
     )
     assert second.status_code == 302
     assert Clinician.objects.get(pk=holder.pk).is_active
@@ -929,6 +947,72 @@ def test_a_changed_holder_requires_review_of_the_new_notice(client, keeper, sche
     assert client.post(url, confirm).status_code == 302
     assert other.identifiers.get().value == "D-07"
     assert events("clinician_identifier.added")[-1].after["confirmed_duplicate_of"] == [holder.pk]
+
+
+@pytest.mark.parametrize("reactivate", [False, True], ids=["add", "reactivate"])
+def test_identifier_notice_uses_the_locked_clinician_name_and_revision(
+    client, keeper, clinic, scheme, other, reactivate, monkeypatch
+):
+    from clients import clinician_views
+
+    client.force_login(keeper)
+    if reactivate:
+        identifier = give(keeper, other, scheme, "D-07")
+        identifier = update_identifier(
+            actor=keeper,
+            identifier_id=identifier.pk,
+            expected_revision=1,
+            is_active=False,
+            reason="Retired",
+        )
+        url = reverse("clinicians:identifier-edit", args=[other.pk, identifier.pk])
+        data = status_data(identifier, is_active="on", reason="Checked")
+        service = "update_identifier"
+    else:
+        url = reverse("clinicians:identifier-add", args=[other.pk])
+        data = {"scheme": scheme.pk, "value": "D-07"}
+        service = "add_identifier"
+    holder = record_clinician(keeper, clinic, "Example-Holder", identifiers=[(scheme, "D-07")])
+
+    # The page has already read the clinician when another keeper's correction arrives.
+    # The service issues its notice from the newer reading and the page must show that name.
+    write = getattr(clinician_views, service)
+
+    def correct_before_notice(**kwargs):
+        update_clinician(
+            actor=keeper,
+            clinician_id=other.pk,
+            expected_revision=1,
+            reason="Corrected",
+            family_name="Example-First-Correction",
+        )
+        return write(**kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(clinician_views, service, correct_before_notice)
+        first = client.post(url, data)
+    assert first.status_code == 200
+    assert first.context["clinician"].family_name == "Example-First-Correction"
+    assert b"Example-First-Correction" in first.content
+    update_clinician(
+        actor=keeper,
+        clinician_id=other.pk,
+        expected_revision=2,
+        reason="Corrected",
+        family_name="Example-Second-Correction",
+    )
+    before = AuditEvent.objects.count()
+    confirmed = {**data, "confirm_duplicates": "on", "confirm_duplicates_offered": token_of(first)}
+    fresh = client.post(url, confirmed)
+    assert fresh.status_code == 200 and b"Example-Second-Correction" in fresh.content
+    assert not fresh.context["form"]["confirm_duplicates"].value()
+    assert not other.identifiers.filter(is_active=True).exists()
+    assert AuditEvent.objects.count() == before
+    confirmed["confirm_duplicates_offered"] = token_of(fresh)
+    assert client.post(url, confirmed).status_code == 302
+    assert other.identifiers.get(is_active=True).value == "D-07"
+    action = "clinician_identifier.updated" if reactivate else "clinician_identifier.added"
+    assert events(action)[-1].after["confirmed_duplicate_of"] == [holder.pk]
 
 
 def test_clinician_narrative_fields_explain_what_the_history_keeps(client, make_user, pages):

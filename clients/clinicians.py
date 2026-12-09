@@ -10,7 +10,7 @@ Lock order. Every change here takes, in this order, those of these locks it need
    identifier takes it before it reads anything, so the holders of every identifier it saves are
    read under that one lock, as one consistent state: recording a clinician, adding an identifier,
    deactivating or reactivating an identifier, and editing a clinician (a duplicate notice also
-   depends on the revision of each holder);
+   depends on the revisions of both the recipient and each holder);
 3. identifier schemes FOR SHARE (a scheme's own change locks it FOR UPDATE, so retiring a scheme
    waits for an identifier being added under it, and one added later reads it retired);
 4. client organizations, then their sites, FOR SHARE (as clients.services takes an organization
@@ -267,7 +267,8 @@ class DuplicateIdentifier(ValidationError):
     to those clinicians; `confirmation` is the signed token of what the notice shows (_facts),
     which a confirmed save sends back."""
 
-    def __init__(self, holders, confirmation=""):
+    def __init__(self, holders, confirmation, clinician):
+        self.clinician = clinician  # The same reading used to issue the notice.
         self.holders = holders
         self.confirmation = confirmation
         super().__init__(
@@ -296,7 +297,7 @@ def _facts(actor, clinician, holders):
     the clinicians shown holding it."""
     return {
         "actor": actor.pk,
-        "clinician": clinician.pk if clinician is not None and clinician.pk else "new",
+        "clinician": [clinician.pk, clinician.revision] if clinician is not None else "new",
         "identifiers": sorted(
             [
                 scheme_id,
@@ -337,7 +338,7 @@ def _check_duplicates(actor, identifiers, *, clinician=None, confirm=False, toke
     facts = _facts(actor, clinician, holders)
     if confirm and read_confirmation(token) == facts:
         return holders
-    raise DuplicateIdentifier(holders, signing.dumps(facts, salt=CONFIRMATION_SALT))
+    raise DuplicateIdentifier(holders, signing.dumps(facts, salt=CONFIRMATION_SALT), clinician)
 
 
 # --- Clinicians --------------------------------------------------------------------------------

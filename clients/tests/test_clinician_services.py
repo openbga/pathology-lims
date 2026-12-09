@@ -763,7 +763,7 @@ def test_another_active_clinician_holding_the_same_key_is_a_duplicate(
     other = record_clinician(keeper, clinic, "Example-Other")
     notice = duplicate_of(lambda: give(keeper, other, scheme, variant))
     assert notice.holders == {(scheme.pk, variant.strip()): [holder]}
-    assert read_confirmation(notice.confirmation)["clinician"] == other.pk
+    assert read_confirmation(notice.confirmation)["clinician"] == [other.pk, other.revision]
     assert not other.identifiers.exists()
     # Recording a new clinician with it asks as well.
     notice = duplicate_of(
@@ -920,7 +920,7 @@ def test_a_token_stays_good_for_the_notice_it_was_issued_with(keeper, clinic, sc
     assert read_confirmation(first.confirmation) == read_confirmation(again.confirmation)
     assert read_confirmation(first.confirmation) == {
         "actor": keeper.pk,
-        "clinician": other.pk,
+        "clinician": [other.pk, other.revision],
         "identifiers": [[scheme.pk, "d07", [[holder.pk, holder.revision]]]],
     }
 

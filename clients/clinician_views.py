@@ -477,6 +477,7 @@ def identifier_add(request, pk):
                 **_confirmation(form),
             )
         except DuplicateIdentifier as exc:
+            clinician = exc.clinician
             holders = _duplicates(exc)
             form = IdentifierForm(_offered(data, exc), duplicates=True)
             form.is_valid()  # cleaned again; the notice above the form says why it waits
@@ -537,6 +538,7 @@ def identifier_edit(request, pk, identifier_pk):
                 **_confirmation(form),
             )
         except DuplicateIdentifier as exc:
+            clinician = exc.clinician
             holders = _duplicates(exc)
             form = StatusForm(
                 _offered(data, exc), initial=initial, duplicates=True, status_help=status_help
