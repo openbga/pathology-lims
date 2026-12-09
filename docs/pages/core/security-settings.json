@@ -138,7 +138,7 @@
         },
         {
           "label": "Patient information",
-          "description": "Can view patient information (how many active staff accounts with a role hold it), Fields that hold patient information (how many fields, counted once for each kind of record: patient details, identifier values and matching keys, details replaced by corrections, and specimen container labels), Confirmation before a reveal (Asked once in each session, or Not asked), Kept out of (email, logs, audit details and kept typing) and Browser copies (Not stored)."
+          "description": "Can view patient information (how many active staff accounts with a role hold it), Fields that hold patient information (how many fields, counted once for each kind of record: patient details, identifier values and matching keys, details replaced by corrections, clinical age and unit at collection, and specimen container labels), Confirmation before a reveal (Asked once in each session, or Not asked), Kept out of (email, logs, audit details and kept typing) and Browser copies (Not stored)."
         },
         {
           "label": "Connection",

@@ -42,6 +42,10 @@
           "description": "Case type, patient number, sex and age at collection, submitting organization, site, ordering clinician, reference and collection date and time."
         },
         {
+          "label": "Age at collection",
+          "description": "The range applies to the collection year. Unknown means no age was recorded. When an age is available, staff with Can view patient information can reveal the stored clinical age in days, months or years."
+        },
+        {
           "label": "Receipt",
           "description": "When the laboratory received the specimens, how they arrived, who took receipt and who accessioned them."
         },
