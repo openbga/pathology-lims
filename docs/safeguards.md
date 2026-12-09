@@ -54,6 +54,12 @@ the Security settings page in the same change.
 | Access review | Arrives with its own roadmap item, [Access review](roadmap.md#access-review) | A workspace where holders of a separate capability examine access records, change events and sign-in history across records, and record a signed review. | The sibling OpenBGA product's audit review workspace and access report |
 | What a client portal account sees of a patient | Nothing in this release | No portal page shows a patient. [Reports in the client portal](roadmap.md#reports-in-the-client-portal) decides what a portal account sees of the patients of its own organization's cases, each read an access record in the client capacity (roadmap rule 2). | The roadmap item |
 
+Container labels can contain a patient's name or identifier, so they are marked fields. The case
+shows the patient's number, sex and clinical age at collection. Names and container labels have
+individual reveals. Requisition scans also require the explicit permission and the laboratory's
+reveal confirmation. Opening a case, revealing a label and downloading a scan each leave an access
+record. Uploaded requisition filenames are replaced with a neutral name.
+
 What the frame does not do for patient information: it does not encrypt stored values (see
 Encryption below), does not interpret anything a person records, and does not tell a laboratory
 which of its staff should hold the capability.

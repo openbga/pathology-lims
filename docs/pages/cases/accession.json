@@ -1,0 +1,125 @@
+{
+  "id": "cases-accession",
+  "routes": [
+    "cases:new"
+  ],
+  "title": "Accession a case",
+  "purpose": "Record a received requisition and its specimen parts under one case number.",
+  "summary": "Choose the submitting organization, identify the patient and record the specimens in container order. Saving gives the case its number and each part its letter.",
+  "tasks": [
+    {
+      "title": "Use a recorded patient",
+      "steps": [
+        "Select the [[Client organization]] and [[Continue]]. Enter the patient number or complete identifier and choose [[Find patient]].",
+        "Check the number, sex and age, and choose the intended patient if several match."
+      ]
+    },
+    {
+      "title": "Record a patient with the case",
+      "steps": [
+        "Choose [[Record a new patient]]. Enter the family name or a scheme and complete identifier, and choose [[Sex]].",
+        "If a duplicate notice appears, check the patient numbers. Confirm only if they belong to different people."
+      ]
+    },
+    {
+      "title": "Accession multiple parts",
+      "steps": [
+        "Enter the case and receipt details. Complete Part A, then select [[Add part]] and complete each further part.",
+        "Choose the requisition files last. Select [[Accession case]] and check the numbered case and its parts."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The time of receipt defaults to now and the receiver defaults to you. Change them to match the actual receipt.",
+    "A refused accession saves no patient, case or part. Correct the highlighted entries and select any files the form asks for again.",
+    "Only accessioning and client services, supervisors and administrators can accession. Every staff role can read the finished case.",
+    "Carrier labels and requisition scans can identify a patient. Keep names and identifiers out of narratives and uploaded filenames."
+  ],
+  "sections": [
+    {
+      "title": "Requisition and receipt",
+      "items": [
+        {
+          "label": "Client organization, site and ordering clinician",
+          "description": "The organization is required. Choose its active site or one of its active affiliated clinicians when named on the requisition. Change organization restarts the form."
+        },
+        {
+          "label": "Case type and priority",
+          "description": "The active case type supplies the number prefix. The laboratory’s default priority is offered initially."
+        },
+        {
+          "label": "Submitter’s reference",
+          "description": "The sender’s order reference. Use the patient fields for patient identifiers."
+        },
+        {
+          "label": "Collection date and time",
+          "description": "Enter the collection day and, when provided, the time in the laboratory time zone. Collection cannot follow receipt."
+        },
+        {
+          "label": "Received, received by and arrived by",
+          "description": "Record the laboratory receipt time, the active staff recipient and courier, mail, hand delivery or internal transport. Receipt cannot be in the future."
+        },
+        {
+          "label": "Clinical history, clinical diagnosis and diagnosis codes",
+          "description": "Transcribe the requisition. Narrative is audited as written. Omit patient names and identifiers. Codes are stored as entered."
+        },
+        {
+          "label": "Requisition scan",
+          "description": "Attach the papers received with the specimens. A browser cannot refill a file input when the form is drawn again."
+        }
+      ]
+    },
+    {
+      "title": "Patient",
+      "items": [
+        {
+          "label": "Find a recorded patient",
+          "description": "Use a patient number or an exact identifier. Only active patients may be chosen. An identifier match shown on screen is recorded."
+        },
+        {
+          "label": "Record a new patient",
+          "description": "Enter family and given names, sex, date of birth if known, and an optional identifier scheme, issuer and value. A family name or identifier is required."
+        },
+        {
+          "label": "Age and sex at collection",
+          "description": "The case copies sex and the age on the collection date. Without a recorded birth date the age is unknown."
+        }
+      ]
+    },
+    {
+      "title": "Specimen parts",
+      "items": [
+        {
+          "label": "Container label and site",
+          "description": "Transcribe the label as received and the specimen site as written. The label has a separate recorded reveal on the case page."
+        },
+        {
+          "label": "Laterality, procedure and fixative",
+          "description": "Choose the side when given. Select the active procedure and fixative for this part."
+        },
+        {
+          "label": "Containers and pieces",
+          "description": "Record the count of containers and, when known, the pieces. Counts are whole numbers."
+        },
+        {
+          "label": "Removed from the patient and placed in fixative",
+          "description": "Enter times when given. Removal cannot follow receipt. Fixation cannot precede recorded removal."
+        },
+        {
+          "label": "Add part and Accession case",
+          "description": "At least one part is required. Add parts in arrival order. Saving records the case, parts, new patient and scans together."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cases/urls.py",
+    "cases/views.py",
+    "cases/forms.py",
+    "cases/services.py",
+    "cases/models.py",
+    "cases/templates/cases/case_form.html",
+    "cases/templates/cases/case_start.html",
+    "patients/selectors.py"
+  ]
+}

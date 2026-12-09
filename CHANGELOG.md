@@ -8,6 +8,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Accession cases with their specimen parts (2026-12-09, Cases)
+
+  Accession specimens under one case number, identify each part by letter and find the requisition by case number or submitter’s reference.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before serving requests. The new cases tables preserve issued case numbers and part identifiers. Once a case uses a case type, its prefix is fixed.
+
+  </details>
+
 - **Added:** Case types, procedures, fixatives, priorities and sex values (2026-12-09)
 
   A new **Reference data** page under Setup holds the laboratory's own lists that cases, their parts and patients will choose from: case types with the prefix of their case numbers (one to three capital letters, such as S for S26-000123), procedures, fixatives, priorities in the laboratory's order with one default for new cases, and patient sex values with one that means unknown. Every staff role reads them; a Laboratory supervisor or an Administrator adds, renames, reorders and retires records. Each record keeps a code that never changes once saved, is retired instead of deleted, and keeps every change with its reason in its history. Marking another priority as the default, or another sex value as meaning unknown, moves the mark there.

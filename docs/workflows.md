@@ -2,9 +2,8 @@
 
 This guide describes what the application does today: signing in, the dashboard, setting up a
 laboratory, client organizations and their ordering clinicians, the client portal, announcements,
-account administration and the public demonstration. The records of a pathology laboratory (cases, specimen parts, blocks,
-slides, stains, sign-out and reports) are planned and are not built yet; the
-[planned work](#planned-work) section points to the roadmap. The Help drawer on each staff and
+account administration and the public demonstration. Staff now accession cases with their specimen parts. The
+[planned work](#planned-work) section covers the subsequent steps. The Help drawer on each staff and
 portal page lists its fields, actions, permissions and messages. A demonstration installation uses
 synthetic accounts and records.
 
@@ -20,15 +19,15 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Role | Group name | What it does today |
 | --- | --- | --- |
 | Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and does the work of every other role |
-| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes |
-| Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients |
-| Pathologist | `pathologist` | Reads client organizations, clinicians, patients and the laboratory profile |
-| Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians, patients and the laboratory profile |
-| Histotechnologist | `histotechnologist` | Reads client organizations, clinicians, patients and the laboratory profile |
-| Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians, patients and the laboratory profile |
-| Billing | `billing` | Reads client organizations, clinicians, patients and the laboratory profile |
+| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, and accessions cases |
+| Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, and accessions cases with their parts |
+| Pathologist | `pathologist` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Histotechnologist | `histotechnologist` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Billing | `billing` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 
-The clinical roles have no work of their own yet: cases, grossing, microtomy, staining, screening
+The clinical roles have no work of their own yet: grossing, microtomy, staining, screening
 and sign-out are planned.
 
 Capabilities are explicit permissions for steps that need a named person rather than a role. They
@@ -241,6 +240,18 @@ Reasons are kept in the history as written: do not repeat a patient's name, date
 identifiers there. `setup_lab` adds two starter patient identifier schemes, Medical record number
 and National or regional health number, which the laboratory can rename, describe or retire.
 
+## Accession a case with its specimen parts
+
+In **Cases**, accessioning and client services or a supervisor chooses **Accession a case** and the
+organization that sent the specimens. Find an active patient by laboratory number or a complete
+identifier, or record a new patient on the requisition. Enter the receipt, collection details and
+parts in order. Saving gives the case its number and each part a permanent letter.
+
+Every laboratory role can search **Cases** and read the receipt and specimen parts. The case shows
+the patient number and the sex and age copied at collection. A container label or requisition scan
+may carry identifying details. Opening either requires **Can view patient information** and leaves
+an access record. Select **Add files** on the case to attach a requisition scanned after receipt.
+
 ## What a portal account sees
 
 A portal account signs in at the same page and lands on the portal home. It shows the
@@ -306,9 +317,8 @@ synthetic data only.
 
 ## Planned work
 
-The journeys of a pathology laboratory are not built yet beyond the reference lists, clinicians
-and patients: setting up the laboratory's stains, accessioning a case with its specimen parts,
-grossing and embedding, cutting and staining slides, screening, the pathologist's sign-out, and versioned reports with
+Planned journeys include setting up the laboratory's stains, grossing and embedding,
+cutting and staining slides, screening, the pathologist's sign-out, and versioned reports with
 addenda and amendments that the client reads in the portal. The [product scope](product.md)
 describes them and the [roadmap](roadmap.md) lists them in order; this guide will describe each
 one when it is built.

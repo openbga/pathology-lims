@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load ui static %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{{ client.name }}</li>{% endpage_meta %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{{ start_url }}">Change organization</a>{% endblock %}
+{% block content %}
+<div data-vr-forget-content data-vr-forget-text="Reopen the accession form to enter patient details.">
+{% include "patients/_duplicate_notice.html" with holders=holders only %}
+{% if reselect_files %}{% notice tone="warning" label="Requisition scan" %}Choose your files again before saving.{% endnotice %}{% endif %}
+{% form_page form=form formset=formset formset_label="Part" multipart=True action=action cancel_url=cancel_url submit_label=submit_label id="accession-form" %}
+  <fieldset class="vr-form-section">
+    <legend>Patient</legend>
+    {% field field=form.patient_mode %}
+    <div data-patient-mode="existing">
+      {% field field=form.patient_lookup %}
+      <button class="btn btn-outline-secondary" type="submit" name="find_patient" value="1" formnovalidate>Find patient</button>
+      {% if more_patients %}<p role="status">More patients matched. Use the laboratory patient number to narrow the search.</p>{% endif %}
+      {% if found_none %}<p role="status">No active patient matched. Check the number or record a new patient.</p>{% endif %}
+      {% if form.patient.field.choices or form.patient.errors %}{% field field=form.patient %}{% endif %}
+    </div>
+    <div class="row g-3" data-patient-mode="new">
+      <div class="col-md-6">{% field field=form.family_name %}</div>
+      <div class="col-md-6">{% field field=form.given_names %}</div>
+      <div class="col-md-6">{% field field=form.birth_date %}</div>
+      <div class="col-md-6">{% field field=form.sex %}</div>
+      <div class="col-md-4">{% field field=form.identifier_scheme %}</div>
+      <div class="col-md-4">{% field field=form.identifier_issuer %}</div>
+      <div class="col-md-4">{% field field=form.identifier_value %}</div>
+      {% if holders or form.confirm_duplicates_offered.value %}<div class="col-12">{% field field=form.confirm_duplicates %}</div>{% endif %}
+    </div>
+  </fieldset>
+  {% include "includes/grouped_fields.html" %}
+  {{ formset.management_form }}
+  {% for part in formset %}
+    <fieldset class="vr-form-section">
+      <legend>Part {{ part.designator }}</legend>
+      <div class="row g-3">{% for field in part.visible_fields %}<div class="col-md-6">{% field field=field %}</div>{% endfor %}</div>
+    </fieldset>
+  {% endfor %}
+  {% if can_add_part %}<button type="submit" name="add_part" value="1" class="btn btn-outline-secondary" formnovalidate>{% icon name="plus-lg" %}Add part</button>{% endif %}
+  <fieldset class="vr-form-section"><legend>Requisition scan</legend>{% field field=form.files %}</fieldset>
+{% endform_page %}
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/case-accession.js' %}" defer></script>{% endblock %}

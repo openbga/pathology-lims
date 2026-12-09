@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs section=number section_url=back current="Container label" %}{% endblock %}
+{% block content %}
+{% panel title="Container label as received" %}
+  <p data-vr-forget-cell data-vr-forget-text="Open the case to reveal the label again."><span data-vr-forget>{{ value }}</span></p>
+  <a href="{{ back }}">Back to case {{ number }}</a>
+{% endpanel %}
+{% endblock %}

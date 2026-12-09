@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+<div data-vr-forget-content data-vr-forget-text="Reopen the case to select requisition files.">
+{% form_page form=form multipart=True submit_label=submit_label cancel_url=cancel_url %}{% endform_page %}
+</div>
+{% endblock %}

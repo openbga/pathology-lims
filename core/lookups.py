@@ -207,10 +207,11 @@ class RemoteSelect(forms.Select):
             raise ValueError(f"Unknown lookup {lookup!r}.")
         super().__init__(attrs)
         self.lookup = lookup
+        self.lookup_query = None
 
     def build_attrs(self, base_attrs, extra_attrs=None):
         attrs = super().build_attrs(base_attrs, extra_attrs)
-        attrs["data-vr-lookup"] = reverse("lookup", args=[self.lookup])
+        attrs["data-vr-lookup"] = reverse("lookup", args=[self.lookup], query=self.lookup_query)
         return attrs
 
     def optgroups(self, name, value, attrs=None):

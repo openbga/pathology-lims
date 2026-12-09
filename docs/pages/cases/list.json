@@ -1,0 +1,87 @@
+{
+  "id": "cases-list",
+  "routes": [
+    "cases:list"
+  ],
+  "title": "Cases",
+  "purpose": "Find accessioned cases and open their requisitions and specimen parts.",
+  "summary": "Find a case by its number or the submitting organization’s reference. Every laboratory staff role can open a case.",
+  "tasks": [
+    {
+      "title": "Find a requisition",
+      "steps": [
+        "Enter a case number or the complete submitter’s reference in [[Search]]. Select [[Apply]].",
+        "Open the case number to see its parts."
+      ]
+    },
+    {
+      "title": "See recent receipts",
+      "steps": [
+        "Open [[More filters]]. Set [[Received from]] and [[Received to]], then select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Accession specimens",
+      "steps": [
+        "Select [[Accession a case]]. Choose the organization that sent the specimens."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The received dates include both days in the laboratory time zone.",
+    "An invalid filter shows an error and no rows. Clear the filters to see all cases again.",
+    "Case numbers and part letters stay with their records."
+  ],
+  "sections": [
+    {
+      "title": "Filters",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of a case number or a whole submitter’s reference. Use the patient finder on the accession form for a patient identifier."
+        },
+        {
+          "label": "Status and case type",
+          "description": "Filter by the stage reached by the parts and by the laboratory’s case type."
+        },
+        {
+          "label": "Client organization and priority",
+          "description": "Limit cases to an organization or priority. Older cases remain searchable when their type or priority is retired."
+        },
+        {
+          "label": "Received from and Received to",
+          "description": "Either date can stand alone. The end must be on or after the start."
+        }
+      ]
+    },
+    {
+      "title": "Results",
+      "items": [
+        {
+          "label": "Case number and received time",
+          "description": "Open the number to see the case. The initial order puts the latest receipt first."
+        },
+        {
+          "label": "Patient",
+          "description": "The laboratory patient number and demonstration mark. Sex and age are the values copied at collection."
+        },
+        {
+          "label": "Case type, client, priority, parts and status",
+          "description": "The laboratory’s type, sender, assigned priority, count of parts and their current stage. Use Columns to adjust your table."
+        },
+        {
+          "label": "No cases yet",
+          "description": "Accessioning and client services, supervisors and administrators can open the accession form. A search with no match can be cleared."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cases/urls.py",
+    "cases/views.py",
+    "cases/forms.py",
+    "cases/selectors.py",
+    "cases/status.py",
+    "cases/templates/cases/case_list.html"
+  ]
+}

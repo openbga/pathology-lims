@@ -16,6 +16,7 @@ from django.utils import timezone
 from accounts.acting import acting_change
 from accounts.roles import has_role, require_staff
 from core.audit import record_event
+from core.patient_information import may_view
 
 from .inspection import Inspected, inspect_bytes
 from .limits import human_size, max_entry_bytes, max_files
@@ -100,6 +101,8 @@ def attach(*, actor, owner, files):
 
 def _owner_readable(user, attachment):
     kind = kind_of(attachment.owner_type)
+    if kind.patient_information and not may_view(user):
+        return False
     return kind.readable(user).filter(pk=attachment.owner_id).exists()
 
 

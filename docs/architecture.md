@@ -7,7 +7,7 @@ online access. Python dependencies are pinned in [uv.lock](../uv.lock) and brows
 served locally. [Browser dependency versions and licenses](../static/vendor/README.md)
 
 This repository holds the frame: what every laboratory workflow needs before it has records of its
-own. The domain (cases, specimen parts, blocks, slides, stains, pathologist sign-out and versioned
+own. The domain (blocks, slides, stains, pathologist sign-out and versioned
 reports) is planned work that registers its pieces with the frame ([roadmap](roadmap.md)); this
 page describes what exists. The product holds the protected health information of human patients:
 patients and their identifiers (`patients`) are the first record of it, inside the frame's
@@ -24,6 +24,7 @@ safeguards ([safeguards](safeguards.md)).
 | `attachments` | Upload inspection, file metadata and bytes, withdrawal, authorized downloads and the download answer every file download uses, for the record kinds that feature work registers |
 | `jobs` | The notification outbox, the scheduled jobs command and its registry, and the account the jobs act as |
 | `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, format `pl.stain-revision/1`), the starter for `setup_lab`, and the selectors the records that use them read |
+| `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, and the starter patient identifier schemes |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
@@ -277,6 +278,19 @@ or access records exist. `setup_lab` loads the starter patient schemes through
 database), each page shows the mark with the number, and the seed decides whether to seed under the
 patient identifier lock.
 [Patient services](../patients/services.py)
+
+## Case work
+
+Use `cases.services.accession_case` to record a requisition with its parts. Each number is issued
+in the same transaction as the case and its audit events. The case type stays locked for the
+numbering decision. A case’s sex and clinical age are snapshots taken under the patient lock.
+
+`cases.selectors.readable_cases(user)` defines case scope. Use `case_facts(user, case_id)` and
+`part_rows(user, case_id)` for display. `cases.status.with_status` annotates a scoped queryset.
+For mutations, hold the acting account and check the operation’s role in the transaction. Where
+needed, lock patients before the case. `cases.services.lock_case_parts` locks the case, then its
+parts in designator order and refuses a part of another case. Later records lock blocks, slides,
+work orders and report rows in that order. Number counters come last.
 
 ## Patient information
 

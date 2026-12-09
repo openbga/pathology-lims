@@ -128,7 +128,7 @@ def test_a_missing_code_the_lists_accept_is_pending_and_loads():
     assert not missing_starter()
     # Nothing deletes a starter record; a fresh database without one is the same question.
     with connection.cursor() as cursor:
-        cursor.execute("TRUNCATE catalog_fixative")
+        cursor.execute("TRUNCATE catalog_fixative CASCADE")
     assert missing_starter()
     assert starter_warning(setup_lab())
     assert setup_lab(username="owner").changed

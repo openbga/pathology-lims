@@ -54,7 +54,7 @@ SETTINGS_MODULE = "config.settings"
 # says so and names the file. Whoever changes either file in this repository checks each fact
 # against it and updates the value (tests/test_security_settings.py prints it).
 RELEASE_FILES = ("config/settings.py", "config/logging.py")
-RELEASE_SETTINGS_SHA256 = "2387b89a9e41ebfc58b1f249ae1fc47cf8fc0b91251cca3b1dcb40f1beb6fa87"
+RELEASE_SETTINGS_SHA256 = "3518f806ff255a4c1bb90d34e8e347ded5d743cb9f39ae895e504fe28ae3f1ef"
 RELEASE_LOGGING_SHA256 = "ca4aaff0aa4cc877d50260cad2bbd5918b5cfbf88d26cbaa5b50e4e888e99fe0"
 MODULE = "settings module"
 FILES = (MODULE, *RELEASE_FILES)
@@ -1010,9 +1010,9 @@ def _patient(facts):
             _count(marked, "field") if marked else "None in this release",
             "release",
             "Counted once for each kind of record that holds them: a patient's names, date of "
-            "birth, address and phone; each identifier's value and its matching key; and the same "
-            "details of a patient as they stood before each correction. Their values are shown to "
-            "staff only with the permission above, one reveal at a time, and each reveal is "
+            "birth, address and phone; each identifier's value and its matching key; the same "
+            "details of a patient as they stood before each correction; and specimen container labels. Staff see "
+            "these values only with the permission above, one reveal at a time, and each reveal is "
             "recorded as an access record. A record that holds patient information marks its "
             "fields when it arrives.",
         ),

@@ -10,15 +10,18 @@ download is recorded as an access record (core.access), never with the file's na
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
+from accounts.acting import holding
 from accounts.roles import require_staff
-from core import access
+from core import access, reveal_confirmation, reveal_confirmation_views
 from core.concurrency import one_reading, reading_account
 from core.models import AccessKind
+from jobs.locks import share_lock
 
 from .downloads import file_response
 from .forms import WithdrawForm
@@ -41,7 +44,19 @@ def download(request, pk):
         with one_reading():
             account = reading_account(request)
             attachment = readable_attachment(account, pk)
-            data = file_bytes(attachment)
+            protected = kind_of(attachment.owner_type).patient_information
+            if not protected:
+                data = file_bytes(attachment)
+        if protected:
+            # Decide from current grants and the reveal rule under their locks before reading bytes.
+            with transaction.atomic(), holding(request.user) as current:
+                if current is None:
+                    raise Http404
+                share_lock(type(attachment), [pk])
+                attachment = readable_attachment(current, pk)
+                if not reveal_confirmation.may_reveal(request):
+                    return reveal_confirmation_views.ask(request)
+                data = file_bytes(attachment)
     except ObjectDoesNotExist as error:
         raise Http404 from error
     access.note(request, AccessKind.FILE, target=attachment)

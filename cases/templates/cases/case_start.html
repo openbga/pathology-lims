@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form method="get" submit_label="Continue" cancel_url=cancel_url %}{% endform_page %}
+{% endblock %}

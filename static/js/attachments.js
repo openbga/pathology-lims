@@ -45,18 +45,23 @@
       input.files = transfer.files;
     }
 
+    function displayName(file, index) {
+      return input.hasAttribute("data-vr-private-names") ? "File " + (index + 1) : file.name;
+    }
+
     function problems(submitting) {
       var found = [];
       var total = 0;
-      chosen.forEach(function (file) {
+      chosen.forEach(function (file, index) {
+        var name = displayName(file, index);
         total += file.size;
         var ext = extension(file.name);
         var image = /^image\//.test(file.type);
         if (allowed.indexOf(ext) < 0 && !(image && ["jpg", "jpeg", "png", "gif", "webp", "tif", "tiff"].indexOf(ext) >= 0)) {
-          found.push(file.name + ": this type of file is not accepted.");
+          found.push(name + ": this type of file is not accepted.");
         }
-        if (file.size === 0) found.push(file.name + ": the file is empty.");
-        if (file.size > maxFile) found.push(file.name + ": larger than " + size(maxFile) + ".");
+        if (file.size === 0) found.push(name + ": the file is empty.");
+        if (file.size > maxFile) found.push(name + ": larger than " + size(maxFile) + ".");
       });
       if (chosen.length > maxFiles) found.push("Attach at most " + maxFiles + " files at a time.");
       if (total > maxTotal) found.push("The files add up to " + size(total) + "; the limit is " + size(maxTotal) + ".");
@@ -74,14 +79,14 @@
         item.className = "vr-files-item";
         var label = document.createElement("span");
         label.className = "vr-files-name";
-        label.textContent = file.name;
+        label.textContent = displayName(file, index);
         var meta = document.createElement("span");
         meta.className = "vr-files-size vr-muted";
         meta.textContent = size(file.size);
         item.append(label, meta);
         if (canEdit) {
           var remove = window.vrUi.button("Remove", "quiet", true);
-          remove.setAttribute("aria-label", "Remove " + file.name);
+          remove.setAttribute("aria-label", "Remove " + displayName(file, index));
           remove.addEventListener("click", function () {
             chosen.splice(index, 1);
             sync();

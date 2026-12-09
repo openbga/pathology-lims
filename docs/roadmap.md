@@ -84,6 +84,7 @@ an item ships, move it to Built in the same change, and update [product scope](p
 | Client organizations | Organizations of a pathology laboratory's kinds (physician and specialty practices, clinics, surgery centers, hospitals and health systems, referring laboratories, research institutions, public health agencies, internal departments) with a specialty, parents, account numbers, sites, contacts with responsibilities, and a timeline |
 | Ordering clinicians | Clinicians kept by accessioning and client services or a supervisor, with credentials, phone, fax, email and the preferred contact for urgent findings; the client organizations and sites each works at, ended and restored rather than deleted; identifiers stored exactly as written under a scheme from the laboratory's list, a duplicate within a scheme confirmed by the person who saves it; search by name or exact identifier; a Clinicians panel on each organization's page; names and contact details recorded in the history only as given or changed. Identifier schemes are kept by a supervisor, with a starter that setup loads |
 | Patients | Patients recorded by accessioning and client services or a supervisor and numbered `PT-000123` from a counter that never reuses a number, with names, date of birth (or an age, recorded as an estimated date), sex from the laboratory's list, address and phone, and any number of identifiers under the laboratory's patient schemes with an optional issuer, a duplicate within a scheme confirmed by the person who saves it; found by patient number or exact identifier, or by name and date of birth by holders of Can view patient information; every staff role sees the number, sex and age (as a range), and holders reveal each identifying detail one at a time, each an access record; corrections with a reason; deactivated, never deleted ([safeguards](safeguards.md)) |
+| Cases and specimen parts | Accession a requisition for a recorded or new patient and a client organization, number the case and its lettered parts, attach the scan, and find the case by number, submitter’s reference or receipt details. The case keeps the patient’s sex and age at collection. [Accessioning workflow](workflows.md#accession-a-case-with-its-specimen-parts) |
 | Client portal | Portal accounts that belong to one organization, with access to the whole organization or to listed sites and an optional last day |
 | Reference data | The laboratory's case types with the prefix of their case numbers, procedures, fixatives, priorities in order with one default, and patient sex values with one that means unknown, kept by a supervisor under Reference data with codes that never change, retired instead of deleted, every change audited with its reason; `setup_lab` loads a small starter of each |
 | Stain and procedure catalog | The stains and procedures the laboratory performs (routine, special stains, immunohistochemistry, in situ hybridization, other procedures) with whether each run needs a control slide, a note for staff and one stain marked as the default for new blocks; every change of what a stain is (name, kind, control slide, note) kept as a numbered revision that never changes, with its checksum, so slides and orders keep what they were made against; retired, not deleted |
@@ -114,37 +115,6 @@ clinical pathology sections.
 
 ## Next
 
-### Accession a case with its specimen parts
-
-- **Delivers:** the case, opened by accessioning and client services or a supervisor when the
-  specimens arrive. It takes its number at once from its case type (`S26-000123`; [open
-  decision](#open-decisions) 1) and records: the patient, chosen or created on the same page; the
-  client organization and site; the ordering clinician, one of that organization's clinicians; the
-  submitter's reference; the priority; the collected date and, where given, time; the date and time
-  received, by whom and how (courier, mail, hand delivery, internal transport); the clinical history
-  and clinical diagnosis as written; diagnosis codes as written on the requisition; and the
-  requisition scan as an attachment. The case keeps the patient's sex and age at collection. Parts
-  are added on the same page, each lettered in order (`A`, `B`, `C`) with the container label as
-  received, the site as written, laterality where given (left, right, both, midline, not
-  applicable), the procedure, the fixative, the number of pieces or containers, and, where given,
-  the times removed from the patient and placed in fixative. A case list with filters (status, case
-  type, client, received dates, priority) and search by case number or submitter's reference; a case
-  page that shows everything in one place; and the case status worked out from its parts. A number
-  is never reused.
-- **Basis:** 42 CFR §493.1241(c) (requisition content), §493.1242(b) (date and time of receipt) and
-  §493.1283(a) (positive identification and receipt time in the record system) (United States).
-- **Depends on:** Patients and their identifiers (built); Ordering clinicians and their identifiers
-  (built); Case types, procedures and fixatives (built).
-- **Port from:** OpenBGA Environmental LIMS `receipt/models.py` and `receipt/services.py` (an order
-  received with its samples, numbered at receipt).
-- **Patient information:** the case page and list follow rules 1 and 5; the patient picker searches
-  by patient number or exact identifier for staff without the capability; age and sex are copied to
-  the case unmarked; the requisition scan is an attachment read only by those who may read the case,
-  and its download is an access record; rule 4 for the clinical history.
-- **Leaves out:** deficiencies and holds (Requisition deficiencies and acceptance); copy-to
-  clinicians; labels; gynecologic history (Gynecologic cytology cases with their history);
-  corrections after accessioning and cancellation (Correct, move or cancel a case); coverage
-  details; requests from a portal or a health record system.
 
 ### Gross description and blocks submitted
 
@@ -155,7 +125,7 @@ clinical pathology sections.
   holds and who created it when. Blocks can be added after grossing and are never renumbered; a
   block with no slide yet can be withdrawn with a reason. Who grossed each part and when is recorded.
   A grossing queue lists cases with parts not yet grossed, by priority and received time.
-- **Depends on:** Accession a case with its specimen parts.
+- **Depends on:** Accession a case with its specimen parts (built).
 - **Patient information:** the grossing page shows the case number, patient number, sex and age,
   the clinical history and the parts; the patient's name only by reveal (rule 1). Rule 4 for the
   gross description.
@@ -295,7 +265,7 @@ clinical pathology sections.
   people the laboratory names, and waits for another person's review on a list of uses.
 - **Basis:** 45 CFR §164.312(a)(2)(ii) (emergency access procedure, Required; the laboratory writes
   the procedure, the application supplies the means; United States).
-- **Depends on:** Accession a case with its specimen parts.
+- **Depends on:** Accession a case with its specimen parts (built).
 - **Port from:** OpenBGA Lab Ops `desk/emergency.py`, `desk/emergency_views.py`,
   `audit_review/emergency.py` and `audit_review/emergency_views.py`, and its `use_emergency_access`
   capability and migration.
@@ -332,7 +302,7 @@ clinical pathology sections.
   patients' histories showing the move; a part's site or procedure corrected before sign-out;
   cancellation with a reason before sign-out, the number kept. After sign-out the same corrections
   are made through an amendment.
-- **Depends on:** Accession a case with its specimen parts.
+- **Depends on:** Accession a case with its specimen parts (built).
 - **Port from:** OpenBGA Environmental LIMS `receipt/corrections.py` (corrections as records with a
   reason).
 - **Patient information:** the move records both patient numbers, never names (rule 3); the move
@@ -799,7 +769,7 @@ clinical pathology sections.
   own options), and coverage details as entered from the requisition: payer name, member and group
   numbers, subscriber and relationship, effective dates, secondary coverage and an authorization
   reference; none required. Billing records them; every staff role sees that they exist.
-- **Depends on:** Accession a case with its specimen parts.
+- **Depends on:** Accession a case with its specimen parts (built).
 - **Patient information:** member numbers and subscriber details are marked fields (rule 1);
   billing staff need Can view patient information to see them.
 - **Leaves out:** eligibility checks; claims; payer lists.

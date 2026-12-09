@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_actions %}{% if can_accession %}<a class="btn btn-primary" href="{% url 'cases:new' %}">{% icon name="plus-lg" %}Accession a case</a>{% endif %}{% endblock %}
+{% block content %}
+{% if can_accession %}{% url 'cases:new' as create_url %}{% endif %}
+{% panel title="Cases" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter cases" grid="cases.cases" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="cases" filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_title="No matching cases" empty_title="No cases yet" empty_body="Accession the first case when the specimens arrive." action_url=create_url action_label="Accession a case" %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="cases.cases" data-vr-grid-version="1" aria-label="Cases">
+      <thead><tr>
+        {% sort_header label="Case number" asc="number" desc="-number" col="number" locked=True %}
+        {% sort_header label="Received" asc="received" desc="-received" col="received" %}
+        {% sort_header label="Case type" asc="type" desc="-type" col="type" priority="low" %}
+        {% sort_header label="Client organization" asc="client" desc="-client" col="client" %}
+        {% sort_header label="Patient" asc="patient" desc="-patient" col="patient" priority="low" %}
+        <th scope="col" data-vr-col="sex" data-vr-col-label="Sex at collection" data-vr-col-priority="low">Sex at collection</th>
+        <th scope="col" data-vr-col="age" data-vr-col-label="Age at collection" data-vr-col-priority="low">Age at collection</th>
+        {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
+        {% sort_header label="Parts" asc="parts" desc="-parts" col="parts" priority="low" %}
+        {% sort_header label="Status" asc="status" desc="-status" col="status" %}
+      </tr></thead>
+      {% chosen_query_string as list_query %}
+      <tbody>{% for row in page_obj %}<tr>
+        <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'cases:detail' row.case_pk %}{% if list_query %}?list={{ list_query|urlencode:"" }}{% endif %}">{{ row.case_number }}</a>{% if row.case_is_demonstration %} (demonstration){% endif %}</th>
+        <td class="vr-nowrap"><time datetime="{{ row.received|date:'c' }}">{{ row.received|date:"Y-m-d H:i" }}</time></td>
+        <td>{{ row.type_name }}</td><td>{{ row.client_name }}</td><td>{{ row.patient_number }}{% if row.patient_is_demonstration %} (demonstration){% endif %}</td>
+        <td>{{ row.sex_label }}</td><td>{{ row.age|default:"Unknown" }}</td><td>{{ row.priority_name }}</td><td>{{ row.part_count }}</td><td>{{ row.status_label }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

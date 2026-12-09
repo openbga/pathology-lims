@@ -1,0 +1,79 @@
+{
+  "id": "cases-detail",
+  "routes": [
+    "cases:detail"
+  ],
+  "title": "Case",
+  "purpose": "Read the requisition, receipt, specimen parts and history of an accessioned case.",
+  "summary": "Check the case number and specimen part letter before working with a part. This page brings together the requisition, receipt and recorded history.",
+  "tasks": [
+    {
+      "title": "Identify a specimen",
+      "steps": [
+        "Check the number in the heading. Under [[Specimen parts]], match the part letter, site and procedure to the container."
+      ]
+    },
+    {
+      "title": "Read protected information",
+      "steps": [
+        "Use [[Reveal]] by [[Patient name]], or open the patient number to reveal other details. Select [[Reveal container label]] to read the original part label.",
+        "When prompted, confirm your identity and repeat the action."
+      ]
+    },
+    {
+      "title": "Read or attach a requisition",
+      "steps": [
+        "Under [[Requisition files]], select the download link. To add a scan, select [[Add files]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every visit to a case and every successful scan download is an access record.",
+    "The patient number and sex and age at collection are available to staff. Protected details need Can view patient information.",
+    "Part letters and the case number stay fixed. History names the person who recorded each change."
+  ],
+  "sections": [
+    {
+      "title": "Record",
+      "items": [
+        {
+          "label": "Requisition",
+          "description": "Case type, patient number, sex and age at collection, submitting organization, site, ordering clinician, reference and collection date and time."
+        },
+        {
+          "label": "Receipt",
+          "description": "When the laboratory received the specimens, how they arrived, who took receipt and who accessioned them."
+        },
+        {
+          "label": "Clinical information",
+          "description": "Clinical history, clinical diagnosis and diagnosis codes transcribed from the requisition."
+        },
+        {
+          "label": "Specimen parts",
+          "description": "Each part shows its full identifier, specimen site, laterality, procedure, fixative, counts and recorded removal and fixation times."
+        },
+        {
+          "label": "Container label",
+          "description": "Staff with Can view patient information can reveal one label at a time. Each reveal is recorded."
+        },
+        {
+          "label": "Requisition files",
+          "description": "Files are numbered. A permitted reader can download an active file. A withdrawn file needs supervisor access as well. Download names do not contain patient details."
+        },
+        {
+          "label": "History",
+          "description": "Case, part and file events in time order, with their date and actor."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cases/urls.py",
+    "cases/views.py",
+    "cases/forms.py",
+    "cases/selectors.py",
+    "cases/models.py",
+    "cases/templates/cases/case_detail.html",
+    "attachments/views.py"
+  ]
+}

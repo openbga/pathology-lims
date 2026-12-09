@@ -9,7 +9,7 @@ every file again by its content.
 <div data-vr-files-retry>
   {% notice tone="warning" label="Choose files again" %}
     <p>The browser cleared these files. Choose each one again to attach it.</p>
-    <ul>{% for name in widget.previous %}<li>{{ name }}</li>{% endfor %}</ul>
+    <ul>{% for name in widget.previous_labels|default:widget.previous %}<li>{{ name }}</li>{% endfor %}</ul>
   {% endnotice %}
   {% for name in widget.previous %}<input type="hidden" name="{{ widget.name }}-previous" value="{{ name }}">{% endfor %}
   <div class="form-check">

@@ -46,6 +46,7 @@ NON_PAGE_ROUTES = {
     "lab-logo-remove": "POST action on the laboratory profile",
     "lab-logo-image": "Logo image previewed on the laboratory profile",
     "lab-certificate-remove": "POST action on the laboratory profile",
+    "cases:container-label": "POST-only reveal documented on the case page.",
     "patients:reveal": "POST-only reveal of one identifying detail on a patient's page (its help "
     "explains it)",
     "patients:identifier-reveal": "POST-only reveal of one identifier on a patient's page (its "
