@@ -1,0 +1,104 @@
+{
+  "id": "clients-clinician-identifier-form",
+  "routes": [
+    "clinicians:identifier-add",
+    "clinicians:identifier-edit"
+  ],
+  "title": "Clinician identifier",
+  "purpose": "Add an identifier to a clinician, or deactivate or reactivate one with a reason.",
+  "summary": "Add a provider or registration number, or a number a client gives the clinician. A wrong identifier is deactivated, not changed; then you add the right one.",
+  "tasks": [
+    {
+      "title": "Add an identifier",
+      "steps": [
+        "Choose the scheme in [[Scheme]] and type the number in [[Identifier]], exactly as written.",
+        "Select [[Add identifier]]."
+      ]
+    },
+    {
+      "title": "Deactivate an identifier written wrongly",
+      "steps": [
+        "Select the identifier on the clinician's page, clear [[Active]] and write the [[Reason for change]].",
+        "Select [[Save changes]], then add the right identifier."
+      ]
+    },
+    {
+      "title": "Reactivate an identifier",
+      "steps": [
+        "Open the identifier, tick [[Active]], write the reason and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An identifier's value and scheme never change once saved. Deactivate a wrong one and add the right one.",
+    "If another active clinician holds the same identifier under the same scheme, you see a [[Check identifier]] notice and a box to save anyway.",
+    "The same notice can appear when you reactivate an identifier.",
+    "A deactivated identifier stays in the history and is still found by search.",
+    "You can add or reactivate an identifier only for an active clinician, with an active scheme."
+  ],
+  "sections": [
+    {
+      "title": "Add identifier",
+      "items": [
+        {
+          "label": "Scheme",
+          "description": "Required: one of the laboratory's active identifier schemes. A retired scheme is not offered."
+        },
+        {
+          "label": "Identifier",
+          "description": "Required, up to 60 characters. Write it exactly as given, apart from spaces before or after it. It is compared by its letters and digits only, so spaces, hyphens and capitals do not matter. It needs at least one letter or digit."
+        },
+        {
+          "label": "Check identifier",
+          "description": "Shown above the form when another active clinician holds the same identifier under the same scheme. It names the clinician or clinicians, linked to their pages. The form then offers the box This is a different clinician: save anyway; tick it and save again to record the identifier. Two clinicians can share a number a client gives them."
+        },
+        {
+          "label": "This is a different clinician: save anyway",
+          "description": "Appears only after the notice above. Tick it to confirm that the clinician is not the same person. The confirmation covers what the notice showed: if the holders changed in the meantime, the notice appears again. The history records which clinician holds the same identifier."
+        },
+        {
+          "label": "Add identifier",
+          "description": "Records the identifier and returns to the clinician's page. Refused when the clinician already has this identifier active, or is inactive."
+        }
+      ]
+    },
+    {
+      "title": "Deactivate or reactivate",
+      "items": [
+        {
+          "label": "Active",
+          "description": "Clear to deactivate an identifier written wrongly or no longer used; tick to reactivate. Reactivating is refused when the clinician already has the same identifier active, and needs an active clinician and scheme."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Required. Kept with the change in the history."
+        },
+        {
+          "label": "Check identifier",
+          "description": "Shown above the form when another active clinician holds the same identifier under the same scheme. It names the clinician or clinicians, linked to their pages. The form then offers the box This is a different clinician: save anyway; tick it and save again to record the identifier. Two clinicians can share a number a client gives them."
+        },
+        {
+          "label": "Save changes",
+          "description": "Records the change and returns to the clinician's page. A submission that changes nothing is refused."
+        },
+        {
+          "label": "Changed by someone else",
+          "description": "If the record changed after you opened the form, saving is refused and you are asked to reload and review the current record."
+        },
+        {
+          "label": "History",
+          "description": "A panel under the form lists this identifier's recorded changes, oldest first, with the person, the time and the reason."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "clients/clinician_urls.py",
+    "clients/clinician_views.py",
+    "clients/clinician_forms.py",
+    "clients/clinicians.py",
+    "clients/models.py",
+    "clients/templates/clients/clinicians/identifier_form.html",
+    "clients/templates/clients/clinicians/_duplicate_notice.html"
+  ]
+}

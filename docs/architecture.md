@@ -20,7 +20,7 @@ no patient record yet.
 | `config` | Runtime settings, URL configuration, logging and the digests the security settings compare |
 | `accounts` | User identities, roles, explicit capabilities and their end dates, authentication and its limits, sessions, sign-in history, the second-factor rule's enforcement, compromised passwords, Confirm it is you (before a change to access or security settings), deactivation records, kept typing, the account administration console and the initial setup command |
 | `core` | Laboratory profile (logo, certificates, privacy, security and laboratory director contacts), the security settings facts (patient information among them), session limits, the second-factor rule and the rule for confirming before the first reveal of patient information, the marking of fields that hold patient information, audit events, access records, sign-offs, record retention statement, navigation, preferences, page help, lists and grids, announcements, What's new and the changelog, shared controls, request logging and limits, security headers, error pages and the demonstration commands |
-| `clients` | Client organizations with parent organizations, sites, contacts, portal accounts and portal access, the staff timeline of an organization's changes, and the portal home page |
+| `clients` | Client organizations with parent organizations, sites, contacts, portal accounts and portal access, the staff timeline of an organization's changes, the portal home page, ordering clinicians with their identifiers and organization links, and the laboratory's identifier schemes |
 | `attachments` | Upload inspection, file metadata and bytes, withdrawal, authorized downloads and the download answer every file download uses, for the record kinds that feature work registers |
 | `jobs` | The notification outbox, the scheduled jobs command and its registry, and the account the jobs act as |
 | `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), their starter for `setup_lab`, and the selectors the records that use them read |
@@ -153,6 +153,37 @@ NO KEY UPDATE`, then its roles), after the directory lock and before any organiz
 deactivation or role removal either committed before and refuses the owner, or waits for the save.
 The demonstration seed holds the accounts it acts as (`accounts.acting.scope`).
 [Client services](../clients/services.py)
+
+## Ordering clinicians
+
+A clinician (`clients.models.Clinician`) works at client organizations through organization links
+(`ClinicianAffiliation`: an organization, or one of its sites) and carries identifiers
+(`ClinicianIdentifier`: a scheme from the laboratory's `IdentifierScheme` list and the value as
+written). Changes go through `clients.clinicians`, which holds the acting account, checks the role
+on that reading, and takes its locks in one order, written in its module docstring: the acting
+account; the clinician identifier lock (a transaction-level advisory lock, taken by every change
+that can change who holds an identifier); identifier schemes `FOR SHARE`; organizations, then
+sites, `FOR SHARE`; the clinician; then the identifier or link `FOR UPDATE`. A scheme's change
+locks the scheme `FOR UPDATE`, so retiring it waits for an identifier being added under it.
+Nothing in `clients.services` waits for a clinician, so the two orders never cross.
+
+An identifier is compared by `identifier_key` (Unicode NFKC, case folding, letters and digits
+only), stored as `value_key` on every save. Another active clinician holding the same key under
+the same scheme raises `DuplicateIdentifier` with a token signed with its own salt over what the
+notice shows (the person, the clinician, each scheme and key, and the holders' ids). The page
+offers "save anyway"; the service saves only when the token sent back matches what holds under
+the identifier lock, and records the holders it was confirmed against.
+
+A clinician's names and contact details are a person's: audit payloads hold a fixed placeholder
+in place of each value given, with the names of the personal fields a change altered, and an
+identifier's value is never copied into the audit (the row, whose value never changes, is the
+record). The database (migration `clients.0004`) refuses deleting a clinician, an identifier, a
+link or a scheme, changing an identifier's clinician, scheme or value, a link's clinician,
+organization or site, or a scheme's kind or code, a link whose site belongs to another
+organization, and moving a linked site to another organization. Unapplying the migrations refuses
+while any of these rows or their audit events exist. `setup_lab` loads the starter schemes through
+`accounts.setup.register_starter` (`clients/setup.py`).
+[Clinician services](../clients/clinicians.py)
 
 ## Patient information
 

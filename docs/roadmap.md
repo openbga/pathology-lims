@@ -80,6 +80,7 @@ an item ships, move it to Built in the same change, and update [product scope](p
 | Roles and capabilities | Staff roles Administrator, Laboratory supervisor, Accessioning and client services, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist and Billing, checked on the server; capabilities as explicit grants to a person or a group, with an optional last day; one capability defined, Can view patient information |
 | Patient-information safeguards | The capability Can view patient information, which no role implies; a second-factor rule that can cover its holders; an optional confirmation before the first reveal in a session; patient facts on Security settings; access records the database refuses to change or delete; answers to signed-in sessions never stored by browsers; fields marked as patient information kept out of kept typing, email, logs and audit payloads ([safeguards](safeguards.md)) |
 | Client organizations | Organizations of a pathology laboratory's kinds (physician and specialty practices, clinics, surgery centers, hospitals and health systems, referring laboratories, research institutions, public health agencies, internal departments) with a specialty, parents, account numbers, sites, contacts with responsibilities, and a timeline |
+| Ordering clinicians | Clinicians kept by accessioning and client services or a supervisor, with credentials, phone, fax, email and the preferred contact for urgent findings; the client organizations and sites each works at, ended and restored rather than deleted; identifiers stored exactly as written under a scheme from the laboratory's list, a duplicate within a scheme confirmed by the person who saves it; search by name or exact identifier; a Clinicians panel on each organization's page; names and contact details recorded in the history only as given or changed. Identifier schemes are kept by a supervisor, with a starter that setup loads |
 | Client portal | Portal accounts that belong to one organization, with access to the whole organization or to listed sites and an optional last day |
 | Reference data | The laboratory's case types with the prefix of their case numbers, procedures, fixatives, priorities in order with one default, and patient sex values with one that means unknown, kept by a supervisor under Reference data with codes that never change, retired instead of deleted, every change audited with its reason; `setup_lab` loads a small starter of each |
 | Audit and access records | An attributed, append-only change history with request identifiers; access records of what a person opened; sign-offs that keep exactly what was signed with a checksum |
@@ -108,25 +109,6 @@ registry lists and messages that wait for a partner), then what other markets ne
 clinical pathology sections.
 
 ## Next
-
-### Ordering clinicians and their identifiers
-
-- **Delivers:** clinicians kept by accessioning and client services or a supervisor: family and
-  given names, credentials, identifiers stored exactly as written with a scheme from the
-  laboratory's list (a national provider number, a professional registration number, the client's
-  own number), phone, fax, email and the preferred contact for urgent findings; the client
-  organizations and sites each works at; search by name or exact identifier; a duplicate
-  identifier within a scheme asks for confirmation; a client's page lists its clinicians;
-  deactivated, never deleted. Every staff role reads them.
-- **Depends on:** Client organizations (built).
-- **Port from:** OpenBGA Veterinary LIMS `animals/models.py` (`IdentifierScheme`,
-  `AnimalIdentifier` with a normalized `value_key`) for identifiers as scheme and value; the built
-  `clients/services.py` for revisions, reasons and timeline events.
-- **Patient information:** none. A clinician's name and contact details stay out of audit payloads,
-  logs and notices (rule 3): the history records that they were given or changed.
-- **Leaves out:** copy-to clinicians on a case (Copy-to clinicians and report delivery records);
-  clinician portal accounts, which are client portal accounts; checking an identifier against a
-  national registry; a shipped scheme list beyond a starter the laboratory edits.
 
 ### Patients and their identifiers
 
@@ -192,8 +174,8 @@ clinical pathology sections.
   is never reused.
 - **Basis:** 42 CFR §493.1241(c) (requisition content), §493.1242(b) (date and time of receipt) and
   §493.1283(a) (positive identification and receipt time in the record system) (United States).
-- **Depends on:** Patients and their identifiers; Ordering clinicians and their identifiers; Case
-  types, procedures and fixatives.
+- **Depends on:** Patients and their identifiers; Ordering clinicians and their identifiers (built);
+  Case types, procedures and fixatives (built).
 - **Port from:** OpenBGA Environmental LIMS `receipt/models.py` and `receipt/services.py` (an order
   received with its samples, numbered at receipt).
 - **Patient information:** the case page and list follow rules 1 and 5; the patient picker searches
@@ -974,8 +956,8 @@ clinical pathology sections.
 
 - **Delivers:** client organizations, clinicians, case types, procedures, fixatives and the stain
   catalog loaded from one CSV per kind, all rows or none, with a preview; the same files exported.
-- **Depends on:** Ordering clinicians and their identifiers; Case types, procedures and fixatives;
-  Stain and procedure catalog.
+- **Depends on:** Ordering clinicians and their identifiers (built); Case types, procedures and
+  fixatives (built); Stain and procedure catalog.
 - **Port from:** OpenBGA Lab Ops `dataimport/importing.py`.
 - **Patient information:** none: patients and cases are not imported here.
 - **Leaves out:** importing patients or past cases (Exploring).

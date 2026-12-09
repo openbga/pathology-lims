@@ -15,6 +15,7 @@ from core.grids import active_filters
 from core.lists import list_response, return_list_params, toolbar_context
 from core.models import AuditEvent
 
+from .clinician_selectors import client_clinicians
 from .forms import (
     ClientEditForm,
     ClientFilter,
@@ -27,7 +28,7 @@ from .forms import (
     TimelineFilter,
 )
 from .models import Client, ClientContact, ClientSite, PortalAccess
-from .permissions import require_client_manager
+from .permissions import can_keep_clinicians, require_client_manager
 from .services import (
     CHANGED,
     UNSHOWN,
@@ -56,6 +57,7 @@ CLIENT_COLUMNS = {
 }
 INACTIVE_NOTICE = "This organization is inactive. Its records and history stay readable."
 RECENT = 8
+CLINICIANS_SHOWN = 10  # on the organization's page; the Clinicians list shows them all
 
 
 def _errors(form, exc):
@@ -215,6 +217,7 @@ def _toc(**counts):
     for anchor, label, count in (
         ("sites-heading", "Sites", counts["sites"]),
         ("contacts-heading", "Contacts", counts["contacts"]),
+        ("clinicians-heading", "Clinicians", counts["clinicians"]),
         ("portal-heading", "Portal accounts", counts["portal"]),
     ):
         items.append((anchor, f"{label} ({count})"))
@@ -229,6 +232,16 @@ def client_detail(request, pk):
     contacts = list(client.contacts.prefetch_related("sites"))
     portal_users = list(_portal_accounts(client))
     sites = list(client.sites.order_by("-is_active", "name", "pk"))
+    # The clinicians who work at the organization or its sites (clients.clinician_selectors): the
+    # first few links on this page, all of them in the Clinicians list filtered to it.
+    links = client_clinicians(client)
+    clinician_count = (
+        links.filter(is_active=True, clinician__is_active=True)
+        .order_by()
+        .values("clinician_id")
+        .distinct()
+        .count()
+    )
     return render(
         request,
         "clients/client_detail.html",
@@ -242,12 +255,16 @@ def client_detail(request, pk):
             "contacts": contacts,
             "sites": sites,
             "portal_users": portal_users,
+            "clinician_links": list(links[:CLINICIANS_SHOWN]),
+            "clinician_count": clinician_count,
+            "can_keep_clinicians": can_keep_clinicians(request.user) and client.is_active,
             "can_invite": request.user.is_active and request.user.is_superuser,
             "inactive_notice": INACTIVE_NOTICE,
             "history": _history("clients.client", client.pk, RECENT),
             "toc": _toc(
                 sites=len(sites),
                 contacts=len(contacts),
+                clinicians=clinician_count,
                 portal=len(portal_users),
             ),
         },

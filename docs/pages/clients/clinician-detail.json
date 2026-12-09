@@ -1,0 +1,198 @@
+{
+  "id": "clients-clinician-detail",
+  "routes": [
+    "clinicians:detail"
+  ],
+  "title": "Clinician",
+  "purpose": "See one clinician: contact details, urgent-finding contact, the organizations and sites they work at, their identifiers and the history of changes.",
+  "summary": "One clinician: how to reach them, how to reach them first about an urgent finding, where they work, their identifiers and what has changed. Supervisors and client services staff change them from here.",
+  "tasks": [
+    {
+      "title": "Add an identifier",
+      "steps": [
+        "In the [[Identifiers]] panel, select [[Add identifier]].",
+        "Choose the scheme, type the identifier exactly as written and select [[Add identifier]]."
+      ]
+    },
+    {
+      "title": "Add another organization",
+      "steps": [
+        "In the [[Organizations]] panel, select [[Add organization]] and choose the organization.",
+        "Select [[Continue]], choose the site or the organization as a whole, then select [[Add organization]]."
+      ]
+    },
+    {
+      "title": "Correct a wrong identifier",
+      "steps": [
+        "Select the identifier in the [[Identifiers]] panel, clear [[Active]] and write the [[Reason for change]].",
+        "Select [[Save changes]], then add the right identifier."
+      ]
+    },
+    {
+      "title": "End a link to an organization",
+      "steps": [
+        "In the [[Organizations]] panel, select the status of the link, clear [[Active]], write the reason and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Change the clinician's details",
+      "steps": [
+        "Select [[Edit clinician]], change the details, write the [[Reason for change]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read this page. Only Laboratory supervisors, Accessioning and client services staff and Administrators see the edit and add controls.",
+    "An identifier's value never changes. Deactivate a wrong one and add the right one.",
+    "The history says that a name or contact detail was given or changed, never what it was. Notes are kept as written.",
+    "A link to an organization is ended and can be restored, never deleted. An inactive clinician must be reactivated before you add an organization or an identifier.",
+    "A clinician is a record the laboratory keeps, not a sign-in account."
+  ],
+  "sections": [
+    {
+      "title": "Header",
+      "items": [
+        {
+          "label": "Active / Inactive",
+          "description": "Whether the clinician is active. An inactive clinician also shows a notice that the record and history stay readable."
+        },
+        {
+          "label": "Organization and identifier counts",
+          "description": "The number of active organization links and active identifiers."
+        },
+        {
+          "label": "Edit clinician",
+          "description": "Laboratory supervisors, Accessioning and client services staff and Administrators only. Opens the edit form."
+        },
+        {
+          "label": "Clinicians",
+          "description": "The breadcrumb returns to the list. When you opened this page from the list, it restores the search, filters, sort and page."
+        }
+      ]
+    },
+    {
+      "title": "Clinician",
+      "items": [
+        {
+          "label": "Family name, Given names, Credentials",
+          "description": "As recorded. Given names and credentials show Not recorded when empty."
+        },
+        {
+          "label": "Phone, Fax, Email",
+          "description": "As recorded, or Not recorded. The phone places a call on a phone and the email opens your email application; nothing is sent from here."
+        },
+        {
+          "label": "Urgent findings",
+          "description": "How the laboratory reaches the clinician first about an urgent finding: Phone, Fax, Email or As the note says, followed by the urgent contact note when there is one. Not recorded when not set."
+        },
+        {
+          "label": "Internal notes",
+          "description": "Notes for laboratory staff, or None recorded."
+        }
+      ]
+    },
+    {
+      "title": "Organizations",
+      "paragraphs": [
+        "Active links first, then by organization name and site. One row exists per organization and site."
+      ],
+      "items": [
+        {
+          "label": "Organization",
+          "description": "The client organization, linked to its page, marked (inactive organization) when it is inactive."
+        },
+        {
+          "label": "Site",
+          "description": "The site the clinician works at, marked (inactive site) when it is inactive, or The organization as a whole."
+        },
+        {
+          "label": "Added",
+          "description": "The date the link was recorded."
+        },
+        {
+          "label": "Status",
+          "description": "Active or Ended. For Laboratory supervisors, Accessioning and client services staff and Administrators it opens the form to end or restore the link; for other staff it is plain text."
+        },
+        {
+          "label": "Add organization",
+          "description": "Offered for an active clinician to the staff roles that may change clinicians. For an inactive clinician a line says to reactivate the clinician first."
+        },
+        {
+          "label": "No organizations",
+          "description": "The empty state when the clinician has no link."
+        }
+      ]
+    },
+    {
+      "title": "Identifiers",
+      "paragraphs": [
+        "Active identifiers first, then in the order they were added. Inactive identifiers are kept and are still found by search."
+      ],
+      "items": [
+        {
+          "label": "Identifier",
+          "description": "The value exactly as it was written. For staff who may change clinicians it opens the identifier's form."
+        },
+        {
+          "label": "Scheme",
+          "description": "The kind of identifier, marked (retired) when the laboratory retired the scheme. The identifier keeps its scheme."
+        },
+        {
+          "label": "Added",
+          "description": "The date the identifier was recorded."
+        },
+        {
+          "label": "Status",
+          "description": "Active or Inactive."
+        },
+        {
+          "label": "Add identifier",
+          "description": "Offered for an active clinician to the staff roles that may change clinicians. For an inactive clinician a line says to reactivate the clinician first."
+        },
+        {
+          "label": "No identifiers",
+          "description": "The empty state when the clinician has none."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "items": [
+        {
+          "label": "Entries",
+          "description": "Oldest first: Clinician recorded, Clinician changed, Identifier added, Identifier deactivated or reactivated, Organization added, Organization ended or restored. Each shows when, who and the reason when one was given."
+        },
+        {
+          "label": "Names and contact details",
+          "description": "A change to Family name, Given names, Phone, Fax, Email or Urgent contact note appears by its label, as Changed (Not shown before, when one was recorded), Removed or Not recorded, never with the value."
+        },
+        {
+          "label": "Other changes",
+          "description": "Credentials, Urgent findings, Internal notes and Active show their old and new values."
+        },
+        {
+          "label": "Confirmed as a different clinician",
+          "description": "When someone saved an identifier already held by another active clinician, the entry says which clinician holds the same identifier."
+        },
+        {
+          "label": "No recorded changes",
+          "description": "The empty state."
+        },
+        {
+          "label": "Page footer",
+          "description": "The record's name, when the page was produced and who viewed it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "clients/clinician_urls.py",
+    "clients/clinician_views.py",
+    "clients/clinicians.py",
+    "clients/permissions.py",
+    "clients/models.py",
+    "clients/templates/clients/clinicians/clinician_detail.html",
+    "templates/includes/history_panel.html",
+    "templates/includes/record_foot.html"
+  ]
+}

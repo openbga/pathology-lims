@@ -29,3 +29,15 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   For a local trial, start the Docker Compose app profile and run seed_demo, which creates Example Pathology Laboratory with one staff account per role and two portal accounts, and no patients. For a laboratory installation, configure PostgreSQL, run the migrations and use setup_lab to create the laboratory and its first administrator. The capability Can view patient information is granted in the admin console, to a person (with an optional last day) or to a role group. The confirmation before the first reveal is off until an administrator turns it on under Security settings.
 
   </details>
+
+- **Added:** Ordering clinicians and their identifiers (2026-12-08)
+
+  Accessioning and client services staff and laboratory supervisors keep the clinicians who order work: their names and credentials, phone, fax, email and how to reach them first about an urgent finding, the client organizations and sites each works at, and their identifiers. An identifier is stored exactly as written under one of the laboratory's identifier schemes, such as a national provider number, a professional registration number or a client's own number. Staff find a clinician by the words of the name or by an identifier's exact value, and each organization's page lists its clinicians. When another active clinician already holds the same number under the same scheme, the page names that clinician and saves only once the person confirms it is someone different. Every staff role reads clinicians.
+
+  A clinician's names and contact details are recorded in the history only as given or changed, never their values. Clinicians, their identifiers and their links to organizations are deactivated or ended, never deleted, and an identifier's value never changes. A supervisor keeps the list of identifier schemes under Setup.
+
+  <details><summary>Technical notes</summary>
+
+  Migrations clients.0003 and clients.0004 add the clinician, identifier, organization link and identifier scheme tables and their database rules. Unapplying either refuses while any of those records or their history exist. setup_lab now also adds three starter identifier schemes (National provider number, Professional registration number, Client's own number) when the laboratory has none of those codes or names; on an existing installation run it again with --admin-username to add them, or add your own schemes under Setup, Identifier schemes. No scheme checks a national format: describe each in its own words.
+
+  </details>

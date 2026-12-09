@@ -1,20 +1,27 @@
-"""Client organizations the laboratory serves, and the people the laboratory deals with there.
+"""Client organizations the laboratory serves, the people the laboratory deals with there, and the
+clinicians who order work for them (with their identifiers and the laboratory's identifier
+schemes).
 
 A client portal account is an accounts.User whose `client` points here (clients.portal scopes
 everything such an account reads). Staff management pages are in clients.views; changes go
 through clients.services so each one is audited.
 """
 
+import unicodedata
+
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
+from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 from django.db import models
-from django.db.models import F
-from django.db.models.functions import Upper
+from django.db.models import F, Q
+from django.db.models.functions import Lower, Trim, Upper
+from django.utils import timezone
 
 
 class OrganizationType(models.TextChoices):
     """What kind of client an organization is: general categories of the organizations that send
-    work to a pathology laboratory. Ordering clinicians, patients and cases are feature work."""
+    work to a pathology laboratory. Patients and cases are feature work."""
 
     PHYSICIAN_PRACTICE = "physician_practice", "Physician or specialty practice"
     CLINIC = "clinic", "Clinic or health center"
@@ -278,3 +285,319 @@ class PortalAccess(models.Model):
             and user.client_id is not None
             and self.client_id == user.client_id
         )
+
+
+# --- Ordering clinicians and their identifiers --------------------------------------------------
+#
+# Clinicians are people the laboratory records for the organizations that send it work. Their
+# names and contact details are a person's: they stay out of audit payloads, logs and notices
+# (clients.clinicians._audited records that they were given or changed). Changes go through
+# clients.clinicians, which audits them; the database rules are in migration 0004.
+
+CODE_PATTERN = r"^[A-Z0-9][A-Z0-9_-]*$"
+code_format = RegexValidator(
+    CODE_PATTERN,
+    "Use capital letters, digits, hyphens and underscores, starting with a letter or digit.",
+)
+KEY_MAX = 240
+NO_LETTER_OR_DIGIT = "An identifier needs at least one letter or digit."
+KEY_TOO_LONG = "This identifier is too long to compare. Shorten it."
+
+
+def identifier_key(value):
+    """An identifier as it is compared, the one rule every path uses (the stored
+    ClinicianIdentifier.value_key, search, the duplicate check, the forms): Unicode NFKC
+    normalization, case folding (normalized again), then only the characters str.isalnum()
+    accepts. So capitals, spaces and punctuation do not matter, full-width digits match ASCII
+    digits, and digits of another script stay themselves. The value itself is stored as written."""
+    text = unicodedata.normalize("NFKC", value or "")
+    text = unicodedata.normalize("NFKC", text.casefold())
+    return "".join(character for character in text if character.isalnum())
+
+
+class IdentifierScheme(models.Model):
+    """A kind of identifier the laboratory records for people, from the laboratory's own list: a
+    national provider number, a professional registration number, a client's own number. Its code
+    never changes once saved; it is retired, not deleted, and a retired scheme stays on the
+    identifiers recorded under it. `setup_lab` loads a starter by name (clients.setup); a
+    supervisor keeps the list. The patients item adds the patient kind."""
+
+    class Kind(models.TextChoices):
+        CLINICIAN = "clinician", "Clinicians"
+
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.CLINICIAN)
+    code = models.CharField(
+        max_length=20,
+        validators=[code_format],
+        help_text="A short code that never changes once saved, such as NPN or REG.",
+    )
+    name = models.CharField(max_length=120)
+    description = models.TextField(
+        blank=True,
+        help_text="Who issues it and how it is written, shown to staff who record one.",
+    )
+    is_active = models.BooleanField("Active", default=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["kind", "-is_active", "name", "pk"]
+        verbose_name = "identifier scheme"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["kind", "code"],
+                name="identifier_scheme_code",
+                violation_error_message="Another scheme already uses this code.",
+            ),
+            models.UniqueConstraint(
+                F("kind"),
+                Lower("name"),
+                name="identifier_scheme_name",
+                violation_error_message="Another scheme already has this name.",
+            ),
+            models.CheckConstraint(
+                condition=Q(code__regex=CODE_PATTERN),
+                name="identifier_scheme_code_format",
+                violation_error_message=code_format.message,
+            ),
+            models.CheckConstraint(
+                condition=Q(kind__in=["clinician"]),
+                name="identifier_scheme_kind",
+                violation_error_message="Choose a kind from the list.",
+            ),
+            models.CheckConstraint(
+                condition=~Q(name=""),
+                name="identifier_scheme_named",
+                violation_error_message="Give the scheme a name.",
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class UrgentContact(models.TextChoices):
+    """How the laboratory reaches a clinician first about an urgent finding."""
+
+    PHONE = "phone", "Phone"
+    FAX = "fax", "Fax"
+    EMAIL = "email", "Email"
+    OTHER = "other", "As the note says"
+
+
+# The urgent contact each choice needs recorded: phone needs the phone number, and so on.
+URGENT_NEEDS = {
+    UrgentContact.PHONE: ("phone", "Give the phone number to call for urgent findings."),
+    UrgentContact.FAX: ("fax", "Give the fax number to send urgent findings to."),
+    UrgentContact.EMAIL: ("email", "Give the email address to write to about urgent findings."),
+    UrgentContact.OTHER: ("urgent_contact_note", "Say how to reach the clinician."),
+}
+
+
+class Clinician(models.Model):
+    """A clinician who orders work or receives reports for one or more client organizations: a
+    record the laboratory keeps, not a sign-in account. Deactivated, never deleted (migration
+    0004). Names and contact details are personal: the history records that they were given or
+    changed, never the values."""
+
+    family_name = models.CharField(max_length=80)
+    given_names = models.CharField(
+        max_length=120, blank=True, help_text="Leave blank for a clinician known by one name."
+    )
+    credentials = models.CharField(
+        max_length=60,
+        blank=True,
+        help_text="As the clinician writes them after their name, such as MD, DO, MBBS or NP.",
+    )
+    phone = models.CharField(max_length=40, blank=True)
+    fax = models.CharField(max_length=40, blank=True)
+    email = models.EmailField(blank=True)
+    urgent_contact = models.CharField(
+        "Urgent findings",
+        max_length=10,
+        blank=True,
+        choices=UrgentContact.choices,
+        help_text="How the laboratory reaches the clinician first about an urgent finding.",
+    )
+    urgent_contact_note = models.CharField(
+        "Urgent contact note",
+        max_length=200,
+        blank=True,
+        help_text="When or how to reach them, such as a direct line or the hours to call.",
+    )
+    notes = models.TextField(
+        blank=True,
+        help_text="Internal notes. Kept in the history as written: do not repeat a patient's "
+        "details here.",
+    )
+    is_active = models.BooleanField("Active", default=True)
+    revision = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        editable=False,
+        related_name="+",
+    )
+
+    class Meta:
+        ordering = ["family_name", "given_names", "pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=~Q(family_name=""),
+                name="clinician_family_name",
+                violation_error_message="Give the clinician's family name.",
+            ),
+            models.CheckConstraint(
+                condition=Q(urgent_contact__in=["", *UrgentContact.values]),
+                name="clinician_urgent_contact",
+                violation_error_message="Choose how to reach the clinician from the list.",
+            ),
+        ]
+
+    def __str__(self):
+        return self.display_name
+
+    @property
+    def display_name(self):
+        """How pages name the clinician: given names, family name and credentials as recorded."""
+        name = " ".join(part for part in (self.given_names, self.family_name) if part)
+        return f"{name}, {self.credentials}" if self.credentials else name
+
+    @property
+    def sort_name(self):
+        """The name as lists sort it: family name first."""
+        name = ", ".join(part for part in (self.family_name, self.given_names) if part)
+        return f"{name} ({self.credentials})" if self.credentials else name
+
+    def clean(self):
+        super().clean()
+        need = URGENT_NEEDS.get(self.urgent_contact)
+        if need and not (getattr(self, need[0]) or "").strip():
+            raise ValidationError({need[0]: need[1]})
+
+
+class IdentifierQuerySet(models.QuerySet):
+    def bulk_create(self, objs, *args, **kwargs):
+        """Write each identifier's matching key, as save() does, before inserting them."""
+        objs = list(objs)
+        for obj in objs:
+            obj.value_key = identifier_key(obj.value)
+        return super().bulk_create(objs, *args, **kwargs)
+
+
+class ClinicianIdentifier(models.Model):
+    """One identifier of a clinician: a scheme from the laboratory's list and the value exactly as
+    written, apart from surrounding spaces. The value never changes (migration 0004): a wrong one
+    is deactivated, with a reason, and the right one added. `value_key` (identifier_key) is what
+    is compared. Two clinicians may hold the same value of a scheme (a client's own number at two
+    clients): the service asks for confirmation, the database does not refuse it."""
+
+    clinician = models.ForeignKey(Clinician, on_delete=models.PROTECT, related_name="identifiers")
+    scheme = models.ForeignKey(IdentifierScheme, on_delete=models.PROTECT, related_name="+")
+    value = models.CharField(
+        "Identifier",
+        max_length=60,
+        help_text="Exactly as written, apart from spaces before or after it. Compared by its "
+        "letters and digits only.",
+    )
+    # The application's rule (identifier_key), written on every save: the database does not
+    # classify Unicode, so it checks only that the key is not empty.
+    value_key = models.CharField(max_length=KEY_MAX, db_index=True, editable=False)
+    is_active = models.BooleanField("Active", default=True)
+    revision = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        editable=False,
+        related_name="+",
+    )
+
+    objects = IdentifierQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-is_active", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["clinician", "scheme", "value_key"],
+                condition=Q(is_active=True),
+                name="clinician_identifier_active",
+                violation_error_message="This clinician already has this identifier.",
+            ),
+            models.CheckConstraint(
+                condition=~Q(value_key=""),
+                name="clinician_identifier_value",
+                violation_error_message=NO_LETTER_OR_DIGIT,
+            ),
+            models.CheckConstraint(
+                condition=Q(value=Trim("value")),
+                name="clinician_identifier_trimmed",
+                violation_error_message="Write the identifier without spaces before or after it.",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.scheme} {self.value}"
+
+    def save(self, *args, **kwargs):
+        self.value_key = identifier_key(self.value)
+        super().save(*args, **kwargs)
+
+    def clean(self):
+        super().clean()
+        key = identifier_key(self.value)
+        if self.value and not key:
+            raise ValidationError({"value": NO_LETTER_OR_DIGIT})
+        if len(key) > KEY_MAX:
+            raise ValidationError({"value": KEY_TOO_LONG})
+        self.value_key = key
+
+
+class ClinicianAffiliation(models.Model):
+    """Where a clinician works: a client organization, or one of its sites. One row per
+    organization and site (no site: the organization as a whole); ended with a reason and
+    restored rather than deleted. The site belongs to the organization (migration 0004)."""
+
+    clinician = models.ForeignKey(Clinician, on_delete=models.PROTECT, related_name="affiliations")
+    client = models.ForeignKey(
+        Client,
+        on_delete=models.PROTECT,
+        related_name="clinician_affiliations",
+        verbose_name="client organization",
+    )
+    site = models.ForeignKey(
+        ClientSite,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="clinician_affiliations",
+        help_text="Leave blank when the clinician works for the organization as a whole.",
+    )
+    is_active = models.BooleanField("Active", default=True)
+    revision = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        editable=False,
+        related_name="+",
+    )
+
+    class Meta:
+        ordering = ["-is_active", "client__name", "pk"]
+        verbose_name = "clinician's organization"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["clinician", "client", "site"],
+                nulls_distinct=False,
+                name="clinician_affiliation_once",
+                violation_error_message="The clinician is already linked to this organization "
+                "and site.",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.client} · {self.site.name}" if self.site_id else str(self.client)

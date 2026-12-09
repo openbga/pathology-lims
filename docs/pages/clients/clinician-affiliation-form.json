@@ -1,0 +1,73 @@
+{
+  "id": "clients-clinician-affiliation-form",
+  "routes": [
+    "clinicians:affiliation-add"
+  ],
+  "title": "Add organization",
+  "purpose": "Link a clinician to another client organization, in two steps: choose the organization, then the site or the organization as a whole.",
+  "summary": "Add an organization the clinician orders work for. First choose the organization, then one of its sites or the organization as a whole.",
+  "tasks": [
+    {
+      "title": "Add an organization",
+      "steps": [
+        "Choose the organization in [[Client organization]] and select [[Continue]].",
+        "Choose the [[Site]], or leave The organization as a whole, and select [[Add organization]]."
+      ]
+    },
+    {
+      "title": "Choose a different organization",
+      "steps": [
+        "On the second step, select [[Choose another organization]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only active organizations and active sites are offered.",
+    "The clinician can be linked to one organization several times, once for each site and once for the whole organization.",
+    "A link that was ended cannot be added again. Restore it from the clinician's page.",
+    "Only an active clinician can be linked."
+  ],
+  "sections": [
+    {
+      "title": "Step 1: organization",
+      "items": [
+        {
+          "label": "Client organization",
+          "description": "Required, chosen by search among active organizations. Sent with the page address, so the next step can offer the organization's sites."
+        },
+        {
+          "label": "Continue",
+          "description": "Goes to step 2."
+        }
+      ]
+    },
+    {
+      "title": "Step 2: site",
+      "items": [
+        {
+          "label": "Choose another organization",
+          "description": "Returns to step 1."
+        },
+        {
+          "label": "Site",
+          "description": "Optional: one of the organization's active sites, or The organization as a whole."
+        },
+        {
+          "label": "Add organization",
+          "description": "Records the link and returns to the clinician's page. Refused when the clinician already has this link, or when it was ended and should be restored instead."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the clinician's page."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "clients/clinician_urls.py",
+    "clients/clinician_views.py",
+    "clients/clinician_forms.py",
+    "clients/clinicians.py",
+    "clients/templates/clients/clinicians/affiliation_form.html"
+  ]
+}

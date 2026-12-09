@@ -67,6 +67,21 @@ STAFF_NAV = (
             "clients:client-timeline",
         ),
     ),
+    NavItem(
+        "clinicians",
+        "Clinicians",
+        "clinicians:list",
+        "person-vcard",
+        (
+            "clinicians:create",
+            "clinicians:detail",
+            "clinicians:edit",
+            "clinicians:identifier-add",
+            "clinicians:identifier-edit",
+            "clinicians:affiliation-add",
+            "clinicians:affiliation-edit",
+        ),
+    ),
     # Setup: laboratory profile and the frame's own items
     NavItem(
         "lab-profile",
@@ -100,6 +115,13 @@ STAFF_NAV = (
             if (kind, page) != ("case-type", "list")
         ),
     ),
+    NavItem(
+        "identifier-schemes",
+        "Identifier schemes",
+        "clinicians:scheme-list",
+        "upc",
+        ("clinicians:scheme-create", "clinicians:scheme-edit"),
+    ),
     NavItem("record-retention", "Record retention", "record-retention", "archive"),
     NavItem("scheduled-jobs", "Scheduled jobs", "jobs:overview", "arrow-counterclockwise"),
     NavItem(
@@ -121,7 +143,7 @@ PORTAL_NAV = (NavItem("portal-home", "Home", "portal:home"),)
 # Feature work adds its sections (accessioning, testing, reporting) between home and setup.
 STAFF_SECTIONS = (
     ("home", "", ("dashboard",)),
-    ("clients", "Clients", ("clients",)),
+    ("clients", "Clients", ("clients", "clinicians")),
     (
         "setup",
         "Setup",
@@ -129,6 +151,7 @@ STAFF_SECTIONS = (
             "lab-profile",
             "security-settings",
             "reference-data",
+            "identifier-schemes",
             "record-retention",
             "scheduled-jobs",
             "announcements",
@@ -139,9 +162,12 @@ STAFF_SECTIONS = (
 STAFF_MENU_ROLES = {
     "dashboard": ROLES,
     "clients": ROLES,  # every staff role reads client organizations; CLIENT_ROLES change them
+    "clinicians": ROLES,  # every staff role reads clinicians; CLINICIAN_ROLES change them
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
     "reference-data": ROLES,  # every staff role reads the lists; catalog.permissions keeps them
+    # Every staff role reads the list; the supervisor keeps it, and client services use it most.
+    "identifier-schemes": ("supervisor", "client_services"),
     "record-retention": ("admin",),
     "scheduled-jobs": ("admin",),
     "announcements": ("admin",),

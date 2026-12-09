@@ -1,8 +1,8 @@
 # OpenBGA Pathology LIMS workflows
 
 This guide describes what the application does today: signing in, the dashboard, setting up a
-laboratory, client organizations and the client portal, announcements, account administration and
-the public demonstration. The records of a pathology laboratory (cases, specimen parts, blocks,
+laboratory, client organizations and their ordering clinicians, the client portal, announcements,
+account administration and the public demonstration. The records of a pathology laboratory (cases, specimen parts, blocks,
 slides, stains, sign-out and reports) are planned and are not built yet; the
 [planned work](#planned-work) section points to the roadmap. The Help drawer on each staff and
 portal page lists its fields, actions, permissions and messages. A demonstration installation uses
@@ -20,13 +20,13 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Role | Group name | What it does today |
 | --- | --- | --- |
 | Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and does the work of every other role |
-| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts and portal access |
-| Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts and portal access |
-| Pathologist | `pathologist` | Reads client organizations and the laboratory profile |
-| Pathologists' assistant | `pathologists_assistant` | Reads client organizations and the laboratory profile |
-| Histotechnologist | `histotechnologist` | Reads client organizations and the laboratory profile |
-| Cytotechnologist | `cytotechnologist` | Reads client organizations and the laboratory profile |
-| Billing | `billing` | Reads client organizations and the laboratory profile |
+| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and the identifier schemes |
+| Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access and ordering clinicians |
+| Pathologist | `pathologist` | Reads client organizations, clinicians and the laboratory profile |
+| Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians and the laboratory profile |
+| Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and the laboratory profile |
+| Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians and the laboratory profile |
+| Billing | `billing` | Reads client organizations, clinicians and the laboratory profile |
 
 The clinical roles have no work of their own yet: cases, grossing, microtomy, staining, screening
 and sign-out are planned.
@@ -73,7 +73,7 @@ portal home instead. Queues for cases, slides and sign-out arrive with those rec
 1. On a fresh database run `migrate`, `collectstatic` and `setup_lab` with the laboratory's name
    and the first administrator ([README](../README.md#set-up-your-laboratory)). The command
    creates the laboratory, the eight role groups and the administrator, who also has Staff and
-   Superuser status.
+   Superuser status, and adds the starter identifier schemes for clinicians.
 2. Sign in as that administrator. In **Laboratory profile** enter the address, phone, email and
    website, upload a logo, record the certificates the laboratory holds and the laboratory
    director, and name the security and privacy contacts (also reachable from **Security
@@ -157,6 +157,40 @@ every staff role reads them.
 Changes need a reason where a record exists already, and are refused when someone else changed
 the record after the form was opened. An organization, site or contact is deactivated, not
 deleted, and stays readable with its history.
+
+## Ordering clinicians
+
+Laboratory supervisors, Accessioning and client services staff and Administrators record and
+change clinicians; every staff role reads them. A clinician is a record the laboratory keeps, not a
+sign-in account.
+
+1. On an organization's page select **Add clinician** in the **Clinicians** panel, or select
+   **New clinician** in **Clinicians**. Only the family name and the organization are required.
+   From an organization's page the organization is fixed and one of its sites can be chosen. Add
+   credentials, phone, fax and email, how to reach the clinician first about an urgent finding,
+   and a first identifier.
+2. An identifier is a scheme from the laboratory's list and the value exactly as written. When
+   another active clinician holds the same value under the same scheme, the page shows **Check
+   identifier** with that clinician: two clients can give their clinicians the same number. Tick
+   **This is a different clinician: save anyway** and save again, or correct the value. The
+   history records who confirmed it.
+3. On the clinician's page, **Add organization** links another organization in two steps: choose
+   the organization, then one of its sites or the organization as a whole. A link that no longer
+   holds is ended with a reason and can be restored. **Add identifier** adds another identifier;
+   an identifier's value never changes, so a wrong one is deactivated with a reason and the right
+   one added.
+4. In **Clinicians**, search by the words of a name or by an identifier's exact value (spaces,
+   hyphens and capitals do not matter). Filter by organization and, under **More filters**, by
+   identifier scheme.
+
+The history of a clinician records that a name or contact detail was given or changed, never its
+value. A clinician is deactivated, not deleted, and stays readable with their history.
+
+**Identifier schemes** (under Setup) lists the kinds of identifier the laboratory records for
+clinicians. `setup_lab` adds a starter list: National provider number, Professional registration
+number and Client's own number. A Laboratory supervisor adds schemes, renames them, writes what
+each means, and retires those the laboratory no longer uses; a scheme's code never changes, and a
+retired scheme stays on the identifiers recorded under it.
 
 ## What a portal account sees
 

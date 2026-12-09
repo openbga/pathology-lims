@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+The laboratory's identifier schemes for clinicians. Context (core.lists.list_response): page_obj
+(IdentifierScheme of the clinician kind), filter_form (SchemeFilter), q, sort, per_page,
+active_filters and the toolbar context, can_keep_schemes (the supervisor).
+{% endcomment %}
+{% block page_actions %}{% if can_keep_schemes %}<a class="btn btn-primary" href="{% url 'clinicians:scheme-create' %}">{% icon name="plus-lg" %}New scheme</a>{% endif %}{% endblock %}
+{% block content %}
+{% if can_keep_schemes %}{% url 'clinicians:scheme-create' as create_url %}{% endif %}
+<p class="vr-muted">The kinds of identifier recorded for clinicians, such as a national provider number, a professional registration number or a client's own number. Setup adds a starter list; the laboratory renames, retires and adds its own.</p>
+{% panel title="Identifier schemes" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter identifier schemes" grid="clients.schemes" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="schemes" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. No schemes are hidden by an invalid filter." no_results_title="No schemes match these filters" empty_title="No identifier schemes yet" empty_body="Add the kinds of identifier your laboratory records for clinicians." action_url=create_url action_label="New scheme" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="clients.schemes" data-vr-grid-version="1" aria-labelledby="identifier-schemes-heading">
+      <thead>
+        <tr>
+          {% sort_header label="Scheme" asc="name" desc="-name" col="name" locked=True %}
+          {% sort_header label="Code" asc="code" desc="-code" col="code" %}
+          <th scope="col" data-vr-col="description" data-vr-col-label="Description">Description</th>
+          {% sort_header label="Status" asc="is_active" desc="-is_active" col="is_active" %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for scheme in page_obj %}
+        <tr>
+          <th scope="row">{% if can_keep_schemes %}<a class="vr-row-link" href="{% url 'clinicians:scheme-edit' scheme.pk %}">{{ scheme.name }}</a>{% else %}{{ scheme.name }}{% endif %}</th>
+          <td class="vr-id">{{ scheme.code }}</td>
+          <td>{{ scheme.description|default:"—"|linebreaksbr }}</td>
+          <td>{% if scheme.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

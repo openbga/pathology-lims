@@ -68,13 +68,13 @@ role. Superuser status alone grants no role.
 | Role | Group name | Work |
 | --- | --- | --- |
 | Administrator | `admin` | Laboratory settings, accounts and roles, security settings, scheduled jobs, announcements; also does the work of every other role |
-| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts and portal access, and the reference lists (case types, procedures, fixatives, priorities, patient sex values). Planned: keeps the stain and procedure catalog, label layouts, retention rules and turnaround targets; assigns cases; corrects and cancels cases |
-| Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts and portal access. Planned: records clinicians and patients, accessions cases and their parts, raises and resolves deficiencies, records report delivery |
-| Pathologist | `pathologist` | Reads client organizations. Planned: grosses, reviews slides, orders further work, records diagnoses and structured findings, signs out with the capability Can sign out cases, issues addenda and amendments |
-| Pathologists' assistant | `pathologists_assistant` | Reads client organizations. Planned: grosses, submits blocks, assigns cases |
-| Histotechnologist | `histotechnologist` | Reads client organizations. Planned: processing, embedding, cutting and staining, runs and controls, case assembly, filing, loans |
-| Cytotechnologist | `cytotechnologist` | Reads client organizations. Planned: cytology preparations, screening, workload records, release of the categories the laboratory allows |
-| Billing | `billing` | Reads client organizations. Planned: records bill-to and coverage details, reviews and exports charge lines |
+| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, identifier schemes and reference lists (case types, procedures, fixatives, priorities and patient sex values). Planned: keeps the stain and procedure catalog, label layouts, retention rules and turnaround targets; assigns cases; corrects and cancels cases |
+| Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access and ordering clinicians. Planned: records patients, accessions cases and their parts, raises and resolves deficiencies, records report delivery |
+| Pathologist | `pathologist` | Reads client organizations and clinicians. Planned: grosses, reviews slides, orders further work, records diagnoses and structured findings, signs out with the capability Can sign out cases, issues addenda and amendments |
+| Pathologists' assistant | `pathologists_assistant` | Reads client organizations and clinicians. Planned: grosses, submits blocks, assigns cases |
+| Histotechnologist | `histotechnologist` | Reads client organizations and clinicians. Planned: processing, embedding, cutting and staining, runs and controls, case assembly, filing, loans |
+| Cytotechnologist | `cytotechnologist` | Reads client organizations and clinicians. Planned: cytology preparations, screening, workload records, release of the categories the laboratory allows |
+| Billing | `billing` | Reads client organizations and clinicians. Planned: records bill-to and coverage details, reviews and exports charge lines |
 | Client portal account | none | Reads its organization's work within its portal access. Planned: reads cases and signed report versions |
 
 Which person may gross which specimen, screen which slides or sign which case is the laboratory's
@@ -113,11 +113,21 @@ and can be linked to sites. A contact and a sign-in account are separate records
 sites and contacts are deactivated, never deleted, and each organization has a timeline of its
 changes.
 
-**Planned.** An ordering clinician is a person the laboratory keeps once, with identifiers stored
-as a scheme and a value (a national provider number, a professional registration number, the
-client's own number), and works at one or more client organizations
-([Ordering clinicians and their identifiers](roadmap.md#ordering-clinicians-and-their-identifiers)).
-The ordering clinician, the client organization, the copy-to clinicians and the report
+An ordering clinician is a person the laboratory keeps once: family and given names, credentials,
+phone, fax, email and how to reach them first about an urgent finding. A clinician works at one or
+more client organizations, as a whole or at listed sites; a link that ends is kept, marked ended,
+and can be restored. Identifiers are stored exactly as written, each under a scheme from the
+laboratory's list (a national provider number, a professional registration number, the client's
+own number, and the laboratory's own); none is required, and a value never changes: a wrong one is
+deactivated and the right one added. An identifier another active clinician holds under the same
+scheme is saved only when the person confirms it is a different clinician, since two clients may
+give their clinicians the same number. Staff find a clinician by the words of the name or by an
+identifier's exact value, and each organization's page lists its clinicians. A clinician's names
+and contact details are personal: the history records that they were given or changed, never the
+values. Clinicians are deactivated, never deleted. `setup_lab` loads a starter list of schemes; a
+supervisor renames, retires and adds schemes, and a scheme's code never changes.
+
+**Planned.** The ordering clinician, the client organization, the copy-to clinicians and the report
 destination are four separate things on a case
 ([Copy-to clinicians and report delivery records](roadmap.md#copy-to-clinicians-and-report-delivery-records)).
 
@@ -140,12 +150,12 @@ default.
 
 ## Entities and relationships
 
-**Planned**, apart from the client records above and the reference lists (case types, procedures,
+**Planned**, apart from the client records and clinicians above and the reference lists (case types, procedures,
 fixatives, priorities and patient sex values).
 
 ```
 Client organization --< Site, --< Contact, --< Portal account
-Clinician --< Clinician identifier (scheme, value); Clinician >--< Client organization
+Clinician --< Clinician identifier (scheme, value); Clinician >--< Client organization (or site)
 Patient --< Patient identifier (scheme, issuer, value)
 Case >-- Patient, Case type, Client organization (and site), Ordering clinician
 Case --< Copy-to clinician, --< Deficiency, --< Case link
@@ -399,7 +409,7 @@ requirement below is built by exactly one roadmap item.
 
 | # | Requirement | Roadmap item |
 | --- | --- | --- |
-| 1 | Ordering clinicians with identifiers as scheme and value, at one or more client organizations | [Ordering clinicians and their identifiers](roadmap.md#ordering-clinicians-and-their-identifiers) |
+| 1 | Ordering clinicians with identifiers as scheme and value, at one or more client organizations | Ordering clinicians and their identifiers (built) |
 | 2 | Patients with identifiers as scheme and value, identifying details revealed only with the capability | [Patients and their identifiers](roadmap.md#patients-and-their-identifiers) |
 | 3 | Case types with number prefixes, procedures and fixatives as the laboratory's lists | Built: [Reference data](workflows.md#reference-data) |
 | 4 | A revisioned catalog of stains and procedures | [Stain and procedure catalog](roadmap.md#stain-and-procedure-catalog) |

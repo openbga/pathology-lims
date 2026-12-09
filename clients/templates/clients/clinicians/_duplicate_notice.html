@@ -1,0 +1,10 @@
+{% load ui %}{% comment %}
+The clinicians who hold an identifier being saved under the same scheme (clients.clinicians.
+DuplicateIdentifier), above a form that now offers "save anyway". Parameter: holders (each with
+scheme, value and clinicians). Links open in the same tab; the form keeps what was typed.
+{% endcomment %}{% if holders %}
+{% notice tone="warning" label="Check identifier" blocking=True %}
+  {% for holder in holders %}<p class="mb-1">{{ holder.scheme }} <span class="vr-id">{{ holder.value }}</span> is held by {% for clinician in holder.clinicians %}<a href="{% url 'clinicians:detail' clinician.pk %}">{{ clinician.display_name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endfor %}
+  <p class="mb-0">Two clinicians can share a number a client gives them. If this is a different clinician, tick the box at the end of the form and save again.</p>
+{% endnotice %}
+{% endif %}

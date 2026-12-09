@@ -1,0 +1,160 @@
+{
+  "id": "clients-clinician-form",
+  "routes": [
+    "clinicians:create",
+    "clinicians:edit"
+  ],
+  "title": "Clinician form",
+  "purpose": "Record a new ordering clinician with the organization they work at, or change a clinician's details.",
+  "summary": "Record a clinician who orders work, with where they work and a first identifier, or change a clinician's details. Organizations and more identifiers are added on the clinician's page.",
+  "tasks": [
+    {
+      "title": "Record a clinician",
+      "steps": [
+        "Enter the [[Family name]]. Under [[Works at]] choose the organization, or the [[Site]] when you came from its page.",
+        "Add how to reach them, and an identifier if you have one, then select [[Record clinician]]."
+      ]
+    },
+    {
+      "title": "Set how to reach a clinician about an urgent finding",
+      "steps": [
+        "Choose [[Urgent findings]]. Phone, Fax and Email need that detail filled in above.",
+        "Add a note under [[Urgent contact note]] for a direct line or hours."
+      ]
+    },
+    {
+      "title": "Change a clinician's details",
+      "steps": [
+        "On the clinician's page select [[Edit clinician]], change the details and write the [[Reason for change]].",
+        "Select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Deactivate a clinician who no longer orders",
+      "steps": [
+        "Edit the clinician, clear [[Active]], write the reason and select [[Save changes]]. The record and history stay."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Laboratory supervisors, Accessioning and client services staff and Administrators can record or change clinicians.",
+    "The history records that a name or contact detail was given or changed, never its value. Do not repeat a patient's details in the notes.",
+    "If the identifier is already held by another active clinician, you see a [[Check identifier]] notice and must tick the save anyway box.",
+    "Reactivating a clinician can bring the same notice, when another active clinician holds one of their identifiers.",
+    "Saving is refused when someone else changed the clinician after you opened the form, or when nothing changed."
+  ],
+  "sections": [
+    {
+      "title": "Clinician",
+      "items": [
+        {
+          "label": "Family name",
+          "description": "Required, up to 80 characters. Personal: the history records only that it was given or changed."
+        },
+        {
+          "label": "Given names",
+          "description": "Optional, up to 120 characters. Leave blank for a clinician known by one name."
+        },
+        {
+          "label": "Credentials",
+          "description": "Optional, up to 60 characters, as the clinician writes them after their name, such as MD, DO, MBBS or NP."
+        }
+      ]
+    },
+    {
+      "title": "Works at",
+      "items": [
+        {
+          "label": "Client organization",
+          "description": "New clinician opened from Clinicians: required, an active organization, chosen by search. When you opened the form from an organization's page, it is fixed, named above the form, and not a field."
+        },
+        {
+          "label": "Site",
+          "description": "Only when opened from an organization's page: one of its active sites, or The organization as a whole. Add other organizations and sites on the clinician's page. Not on the edit form."
+        }
+      ]
+    },
+    {
+      "title": "Reaching the clinician",
+      "items": [
+        {
+          "label": "Phone, Fax, Email",
+          "description": "Optional. Phone and fax up to 40 characters, email a valid address. Personal: not recorded in the history."
+        },
+        {
+          "label": "Urgent findings",
+          "description": "Optional: Not recorded, Phone, Fax, Email or As the note says. How the laboratory reaches the clinician first about an urgent finding. Phone needs the phone number, Fax the fax number, Email the email address and As the note says the urgent contact note; otherwise the form says what to give."
+        },
+        {
+          "label": "Urgent contact note",
+          "description": "Optional, up to 200 characters, such as a direct line or the hours to call. Personal: not recorded in the history."
+        }
+      ]
+    },
+    {
+      "title": "Identifier (new clinician)",
+      "items": [
+        {
+          "label": "Identifier scheme",
+          "description": "Optional: No identifier yet, or one of the laboratory's active schemes. Choosing a scheme needs an identifier and the reverse. More identifiers are added on the clinician's page."
+        },
+        {
+          "label": "Identifier",
+          "description": "Required, up to 60 characters. Write it exactly as given, apart from spaces before or after it. It is compared by its letters and digits only, so spaces, hyphens and capitals do not matter. It needs at least one letter or digit."
+        },
+        {
+          "label": "Check identifier",
+          "description": "Shown above the form when another active clinician holds the same identifier under the same scheme. It names the clinician or clinicians, linked to their pages. The form then offers the box This is a different clinician: save anyway; tick it and save again to record the identifier. Two clinicians can share a number a client gives them."
+        },
+        {
+          "label": "This is a different clinician: save anyway",
+          "description": "Appears only after the notice above. Tick it to confirm that the clinician is not the same person. The confirmation covers what the notice showed: if the holders changed in the meantime, the notice appears again. The history records which clinician holds the same identifier."
+        }
+      ]
+    },
+    {
+      "title": "Notes and status",
+      "items": [
+        {
+          "label": "Internal notes",
+          "description": "Optional notes for laboratory staff. Kept in the history as written."
+        },
+        {
+          "label": "Active",
+          "description": "Edit only. Clear to deactivate the clinician; tick to reactivate. A new clinician is always recorded active."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Required. Kept with the change in the history."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Record clinician / Save changes",
+          "description": "Record clinician is on the new form and returns to the clinician's page with a message. Save changes is on the edit form and returns to the clinician's page. Edits are audited with a reason; a change with no difference is refused with Change at least one detail before saving."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the organization's page or the list for a new clinician, and to the clinician's page when editing."
+        },
+        {
+          "label": "Changed by someone else",
+          "description": "If the record changed after you opened the form, saving is refused and you are asked to reload and review the current record."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "clients/clinician_urls.py",
+    "clients/clinician_views.py",
+    "clients/clinician_forms.py",
+    "clients/clinicians.py",
+    "clients/models.py",
+    "clients/permissions.py",
+    "clients/templates/clients/clinicians/clinician_form.html",
+    "clients/templates/clients/clinicians/_duplicate_notice.html"
+  ]
+}

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One clinician: name and credentials, how to reach them and how first for an urgent finding, the
+organizations and sites they work at, their identifiers, and their history. Context
+(clients.clinician_views.clinician_detail, drawn from one reading): clinician, affiliations and
+identifiers (active first, each with what it names read along), active_affiliations,
+active_identifiers, can_keep_clinicians, inactive_notice, history (entries of the clinician's, its
+identifiers' and its organization links' changes, oldest first: title, at, actor, reason, changes,
+detail), list_url. Names and contact details are shown here; the history says only that they were
+given or changed. An identifier or a link has no page of its own: it links to its form for those
+who may change it.
+{% endcomment %}
+{% block title %}{{ clinician.display_name }} · Clinicians · OpenBGA Pathology LIMS{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs section="Clinicians" section_url=list_url current=clinician.display_name %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if clinician.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</li>
+  <li>{{ active_affiliations }} organization{{ active_affiliations|pluralize }}</li>
+  <li>{{ active_identifiers }} identifier{{ active_identifiers|pluralize }}</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}{% if can_keep_clinicians %}<a class="btn btn-outline-secondary" href="{% url 'clinicians:edit' clinician.pk %}">Edit clinician</a>{% endif %}{% endblock %}
+{% block content %}
+{% if not clinician.is_active %}
+{% notice tone="neutral" label="Inactive" %}{{ inactive_notice }}{% endnotice %}
+{% endif %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="Clinician" heading_id="clinician-heading" class="h-100" %}
+    <dl class="vr-facts">
+      {% fact label="Family name" value=clinician.family_name %}
+      {% fact label="Given names" value=clinician.given_names empty="Not recorded" %}
+      {% fact label="Credentials" value=clinician.credentials empty="Not recorded" %}
+      {% fact label="Phone" class="vr-nowrap" empty="Not recorded" %}{% if clinician.phone %}<a href="tel:{{ clinician.phone|cut:' ' }}">{{ clinician.phone }}</a>{% endif %}{% endfact %}
+      {% fact label="Fax" class="vr-nowrap" value=clinician.fax empty="Not recorded" %}
+      {% fact label="Email" empty="Not recorded" %}{% if clinician.email %}<a href="mailto:{{ clinician.email }}">{{ clinician.email }}</a>{% endif %}{% endfact %}
+      {% fact label="Urgent findings" empty="Not recorded" %}{% if clinician.urgent_contact %}{{ clinician.get_urgent_contact_display }}{% if clinician.urgent_contact_note %}: {{ clinician.urgent_contact_note }}{% endif %}{% endif %}{% endfact %}
+      {% fact label="Internal notes" wide=True value=clinician.notes|linebreaksbr empty="None recorded" %}
+    </dl>
+  {% endpanel %}
+  {% endfill %}
+
+{% panel title="Organizations" heading_id="organizations-heading" count=affiliations|length table=True class="mb-3" %}
+  {% fill actions %}{% if can_keep_clinicians and clinician.is_active %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'clinicians:affiliation-add' clinician.pk %}">Add organization</a>{% endif %}{% endfill %}
+  {% if can_keep_clinicians and not clinician.is_active %}<p class="vr-muted small">Reactivate the clinician to add organizations.</p>{% endif %}
+  {% list_results items=affiliations empty_title="No organizations" empty_body="Add the client organizations, or their sites, the clinician orders work for." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table">
+      <thead><tr><th scope="col">Organization</th><th scope="col">Site</th><th scope="col">Added</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {% for link in affiliations %}
+        <tr>
+          <th scope="row"><a href="{% url 'clients:client-detail' link.client.pk %}">{{ link.client.name }}</a>{% if not link.client.is_active %} <span class="vr-muted">(inactive organization)</span>{% endif %}</th>
+          <td>{% if link.site %}{{ link.site.name }}{% if not link.site.is_active %} <span class="vr-muted">(inactive site)</span>{% endif %}{% else %}<span class="vr-muted">The organization as a whole</span>{% endif %}</td>
+          <td class="vr-nowrap"><time datetime="{{ link.created_at|date:'c' }}">{{ link.created_at|date:"Y-m-d" }}</time></td>
+          <td>{% if can_keep_clinicians %}<a href="{% url 'clinicians:affiliation-edit' clinician.pk link.pk %}">{% if link.is_active %}Active{% else %}Ended{% endif %}<span class="visually-hidden">: change the link to {{ link.client.name }}{% if link.site %}, {{ link.site.name }}{% endif %}</span></a>{% elif link.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Ended" tone="neutral" plain=True %}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+
+{% panel title="Identifiers" heading_id="identifiers-heading" count=identifiers|length table=True class="mb-3" %}
+  {% fill actions %}{% if can_keep_clinicians and clinician.is_active %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'clinicians:identifier-add' clinician.pk %}">Add identifier</a>{% endif %}{% endfill %}
+  {% if can_keep_clinicians and not clinician.is_active %}<p class="vr-muted small">Reactivate the clinician to add identifiers.</p>{% endif %}
+  {% list_results items=identifiers empty_title="No identifiers" empty_body="Add the clinician's provider or registration numbers and the numbers clients give them, each exactly as written." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table">
+      <thead><tr><th scope="col">Identifier</th><th scope="col">Scheme</th><th scope="col">Added</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {% for identifier in identifiers %}
+        <tr>
+          <th scope="row" class="vr-id">{% if can_keep_clinicians %}<a class="vr-row-link" href="{% url 'clinicians:identifier-edit' clinician.pk identifier.pk %}">{{ identifier.value }}<span class="visually-hidden"> ({{ identifier.scheme.name }})</span></a>{% else %}{{ identifier.value }}{% endif %}</th>
+          <td>{{ identifier.scheme.name }}{% if not identifier.scheme.is_active %} <span class="vr-muted">(retired)</span>{% endif %}</td>
+          <td class="vr-nowrap"><time datetime="{{ identifier.created_at|date:'c' }}">{{ identifier.created_at|date:"Y-m-d" }}</time></td>
+          <td>{% if identifier.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+
+{% history_panel events=history empty_title="No recorded changes" empty_body="Changes to this clinician, their organizations and identifiers are listed here with their reasons. Names and contact details are recorded as given or changed, never their values." %}
+  {% for entry in history %}{% history_item title=entry.title at=entry.at actor=entry.actor reason=entry.reason changes=entry.changes by=None detail=entry.detail extra=None %}{% endfor %}
+{% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=clinician.display_name %}{% endblock %}
