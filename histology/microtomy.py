@@ -71,8 +71,8 @@ NUMBERS_MOVED = (
 STAIN_REQUIRED = "Choose the stain."
 STAIN_NOT_OFFERED = "Choose an active stain from the list."
 STAIN_CHANGED = (
-    "The stain was changed in the catalog after this page was drawn; it is now {name} ({code}). "
-    "Check it, then save again."
+    "The stain was changed in the catalog after this page was drawn. It is now {name} ({code}), "
+    "{control}{note}. Check it, then save again."
 )
 NO_STAIN_WHEN_UNSTAINED = "An unstained slide has no stain."
 
@@ -192,9 +192,21 @@ def _revision(stain_id, seen=None):
         raise ValidationError({"stain": STAIN_NOT_OFFERED})
     revision = current_revision(stain_id)
     if seen is not None and revision.sequence != seen:
-        frozen = stain_as_frozen(revision)
-        raise ValidationError({"stain": STAIN_CHANGED.format(name=frozen.name, code=frozen.code)})
+        raise ValidationError({"stain": stain_changed(revision)})
     return revision
+
+
+def stain_changed(revision):
+    """What a person is told when the stain they chose was changed after the form showed it: the
+    stain as `revision` holds it now, the control slide and the note included, since a change of
+    either leaves the stain's name as it was."""
+    frozen = stain_as_frozen(revision)
+    return STAIN_CHANGED.format(
+        name=frozen.name,
+        code=frozen.code,
+        control="with a control slide" if frozen.needs_control else "without a control slide",
+        note=f", note: {frozen.note}" if frozen.note else ", no note",
+    )
 
 
 def _audited(slide, code):

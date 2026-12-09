@@ -39,7 +39,7 @@ from .forms import (
     PreparationForm,
     refresh_stain,
 )
-from .microtomy import Cut, cut_slides, prepare_from_part
+from .microtomy import Cut, cut_slides, prepare_from_part, stain_changed
 from .permissions import CUT_ROLES, require_cutter
 from .selectors import case_blocks, case_slides, microtomy_queue
 
@@ -55,9 +55,14 @@ def _slides_url(pk):
 
 
 def _errors(form, exc):
+    """The refusal's messages on the form, each once (the redraw may have said it already)."""
     if hasattr(exc, "message_dict"):
         for name, errors in exc.message_dict.items():
-            form.add_error(name if name in form.fields else None, errors)
+            field = name if name in form.fields else None
+            shown = form.errors.get(field or "__all__", [])
+            for error in errors:
+                if error not in shown:
+                    form.add_error(field, error)
     else:
         form.add_error(None, exc)
 
@@ -180,15 +185,26 @@ def _fresh(request, pk):
     return parts, blocks, slides
 
 
+def _say_stain_changed(form, changed):
+    """The redraw moved the stain option to a revision the person has not seen: say so on the
+    field, unless the refusal already does (the stain's own check), so the next save records only
+    what the page has shown them."""
+    if changed is not None and "stain" not in form.errors:
+        form.add_error("stain", stain_changed(changed))
+
+
 def _redraw(form_class, data, first):
-    """The form drawn again with the numbers the slides would take now (`first`) and its stain at
-    the stain's current revision, and whether the numbers moved since the form was drawn."""
+    """The form drawn again with the numbers the slides would take now (`first`), and whether they
+    moved since the form was drawn. A stain changed since the page was drawn is shown as it is
+    now, with a message saying so (never moved silently)."""
     moved = data.get("first") != str(first)
     if moved:
         data = data.copy()
         data["first"] = str(first)
-    form = form_class(refresh_stain(data))
+    data, changed = refresh_stain(data)
+    form = form_class(data)
     form.is_valid()
+    _say_stain_changed(form, changed)
     return form, moved
 
 
@@ -330,8 +346,10 @@ def _case_redraw(request, pk, codes, counts):
     for index, row in enumerate(kept):
         for name, value in row.items():
             data[f"cut-{index}-{name}"] = str(value)
-    form = CaseCutForm(refresh_stain(data))
+    data, changed = refresh_stain(data)
+    form = CaseCutForm(data)
     form.is_valid()
+    _say_stain_changed(form, changed)
     counts = BlockCounts(data, prefix="cut")
     counts.is_valid()
     if gone:
@@ -377,6 +395,14 @@ def cut_case(request, pk):
                 label = case_label(facts.number, facts.is_demonstration)
                 messages.success(request, f"{count} slide{'s' * (count != 1)} cut for {label}.")
                 return redirect(_slides_url(pk))
+        else:
+            # A plain form error: drawn from what was posted, with a stain changed meanwhile shown
+            # as it is now and said so, like every other redraw.
+            data, changed = refresh_stain(request.POST)
+            if changed is not None:
+                form = CaseCutForm(data)
+                form.is_valid()
+                _say_stain_changed(form, changed)
         for error in counts.non_form_errors():
             form.add_error(None, error)
     else:

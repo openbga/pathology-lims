@@ -277,20 +277,23 @@ class StainedForm(StyledForm, forms.Form):
 
 
 def refresh_stain(data, prefix=""):
-    """`data` with its stain option brought to the stain's current revision (the value the page
-    offers now), after a save was refused: the select then shows the stain as it is now."""
+    """For a form drawn again after any refusal: when the stain the person chose was changed after
+    the page showed it, `data` with its stain option at the stain's current revision, and that
+    revision, so the page says what changed (histology.microtomy.stain_changed) before the person
+    can save it; otherwise `data` as posted and None. The claim is never moved without that
+    message."""
     from catalog.selectors import current_revision
 
     name = f"{prefix}-stain" if prefix else "stain"
     found = STAIN_CHOICE.fullmatch(data.get(name) or "")
     if found is None:
-        return data
+        return data, None
     revision = current_revision(int(found[1]))
     if revision is None or str(revision.sequence) == found[2]:
-        return data
+        return data, None
     data = data.copy()
     data[name] = stain_choice(int(found[1]), revision.sequence)
-    return data
+    return data, revision
 
 
 class CutForm(StainedForm):

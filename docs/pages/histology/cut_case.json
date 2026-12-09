@@ -25,6 +25,7 @@
     "Each block's slides are numbered from 1.",
     "If anyone cuts one of these blocks before you save, the whole save is refused and nothing is recorded.",
     "A count of 0 leaves a block out. If every count is 0, nothing is saved.",
+    "Each slide is recorded as cut by you, with the stain's catalog revision: record only the slides you cut.",
     "Only blocks that are not withdrawn and have no slide are listed. When there are none, you return to the Slides page with a note."
   ],
   "sections": [
