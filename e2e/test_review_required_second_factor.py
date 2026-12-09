@@ -25,7 +25,9 @@ def test_rule_panel_and_form_show_the_saved_choices(page, demo, view):
     sign_in(page, "demo_admin", demo.password)
     page.goto("/lab/security/")
     panel = page.get_by_role("region", name="Second sign-in factor", exact=True)
-    expect(panel.get_by_text("Not required", exact=True)).to_have_count(4)
+    # Five parts: every staff account, roles, staff who can view patient information, the admin
+    # console and client portal accounts.
+    expect(panel.get_by_text("Not required", exact=True)).to_have_count(5)
     edit = panel.get_by_role("link", name="Edit second sign-in factor rule")
     edit.scroll_into_view_if_needed()
     expect(edit).to_be_in_viewport(ratio=1)
@@ -44,7 +46,7 @@ def test_rule_panel_and_form_show_the_saved_choices(page, demo, view):
     expect(dialog).to_be_hidden()
     portal_row = panel.locator("tr").filter(has_text="Client portal accounts")
     expect(portal_row.get_by_text("Required", exact=True)).to_be_visible()
-    expect(panel.get_by_text("Not required", exact=True)).to_have_count(3)
+    expect(panel.get_by_text("Not required", exact=True)).to_have_count(4)
     expect(panel).to_contain_text("Active accounts required to have one:")
     edit.click()
     expect(portal).to_be_checked()

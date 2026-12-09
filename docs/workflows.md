@@ -184,6 +184,6 @@ synthetic data only.
 The journeys of a pathology laboratory are not built yet: setting up the laboratory's sections,
 stains and specimen types, accessioning a case with its specimen parts, grossing and embedding,
 cutting and staining slides, screening, the pathologist's sign-out, and versioned reports with
-addenda and amendments that the client reads in the portal. They are being scoped. The
-[roadmap](roadmap.md) will list them in order, and this guide will describe each one when it is
-built.
+addenda and amendments that the client reads in the portal. The [product scope](product.md)
+describes them and the [roadmap](roadmap.md) lists them in order; this guide will describe each
+one when it is built.

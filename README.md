@@ -139,9 +139,9 @@ or patient records. For the separate, destructive demo reset job, see [Public de
 
 | Guide | Contents |
 | --- | --- |
-| [Product scope](docs/product.md) | Who the product is for and what is in scope (a stub until the full scope replaces it) |
+| [Product scope](docs/product.md) | Who the product is for and what is in scope |
 | [Workflows](docs/workflows.md) | Roles, and the staff and client journeys the application supports today |
-| [Roadmap](docs/roadmap.md) | What is built and what is planned (a stub until the full roadmap replaces it) |
+| [Roadmap](docs/roadmap.md) | What is built and what is planned, in order |
 | [Operations](docs/operations.md) | Hosting, backups, restore, mail and public demos |
 | [Safeguards reference](docs/safeguards.md) | What the application records or enforces for sign-in, sessions, access, history and patient information, what arrives with the first patient record, and what stays with the laboratory and its host |
 | [Architecture](docs/architecture.md) | Application boundaries, storage and integrity |

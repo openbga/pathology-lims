@@ -37,16 +37,16 @@ def test_admin_requires_a_second_factor_of_a_role(page: Page, demo):
     panel.get_by_role("link", name="Edit second sign-in factor rule").click()
     dialog = page.get_by_role("dialog", name="Edit second sign-in factor rule")
     expect(dialog).to_be_visible()
-    dialog.get_by_label("Client services", exact=True).check()
+    dialog.get_by_label("Accessioning and client services", exact=True).check()
     dialog.get_by_role("button", name="Save changes", exact=True).click()
     expect(dialog).to_contain_text("This field is required.")  # the reason
-    expect(dialog.get_by_label("Client services", exact=True)).to_be_checked()
+    expect(dialog.get_by_label("Accessioning and client services", exact=True)).to_be_checked()
     field(dialog, "Reason").fill("Client services staff handle clinic accounts.")
     dialog.get_by_role("button", name="Save changes", exact=True).click()
     expect(page.get_by_text("Second sign-in factor rule saved.")).to_be_visible()
     expect(page).to_have_url(re.compile(r"/lab/security/$"))
     row = panel.get_by_role("row", name=re.compile("^Staff with these roles"))
-    expect(row).to_contain_text("Required: Client services")
+    expect(row).to_contain_text("Required: Accessioning and client services")
     expect(panel).to_contain_text("Active accounts required to have one: 2; without one yet: 2.")
     expect(main).to_contain_text("Client services staff handle clinic accounts.")
     stored = SecondFactorRule.objects.get(pk=1)
@@ -75,7 +75,7 @@ def test_a_required_person_sets_up_an_app_and_goes_on(page: Page, demo, view):
     expect(page.get_by_role("heading", level=1)).to_have_text("Set up a second sign-in factor")
     main = page.get_by_role("main")
     expect(main).to_contain_text(
-        "The laboratory requires a second factor of the Client services role"
+        "The laboratory requires a second factor of the Accessioning and client services role"
     )
     expect(page.get_by_role("navigation", name="Primary")).to_have_count(0)
     expect(page.get_by_role("navigation", name="Quick actions")).to_have_count(0)
