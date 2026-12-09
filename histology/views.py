@@ -26,6 +26,7 @@ from django.urls import reverse
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
+from accounts.roles import PATIENT_CAPABILITY, ROLES
 from attachments.services import may_withdraw
 from cases.forms import quiet, quiet_formset
 from cases.models import Case
@@ -35,7 +36,6 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind, AuditEvent
-from patients.permissions import reading_may_see
 
 from .forms import (
     AddBlocksForm,
@@ -204,7 +204,9 @@ def case_grossing(request, pk):
             "case": facts,
             "rows": rows,
             "to_gross": sum(1 for row in rows if row["grossing"] is None),
-            "viewer": reading_may_see(roles["user_roles"], roles["user_capabilities"]),
+            # A laboratory role and Can view patient information, from the page's one reading.
+            "viewer": bool(set(roles["user_roles"]) & set(ROLES))
+            and PATIENT_CAPABILITY in roles["user_capabilities"],
             "can_gross": bool(roles["user_roles"].intersection(GROSS_ROLES)),
             "can_withdraw_files": may_withdraw(reader),
             "not_submitted": Submission.NONE,
