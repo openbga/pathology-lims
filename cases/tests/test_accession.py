@@ -29,6 +29,7 @@ def test_records_facts_parts_and_history(accessioner, accession_args, clinician,
         **{**args, "parts": [row] * 27},
     )
     assert case.number == format_number(args["case_type"].prefix, case.year, 1)
+    case = Case.objects.get(pk=case.pk)
     assert prefix_in_use(case.case_type_id)
     assert case.age_unit == "years"
     assert case.sex_label == "Female"
@@ -64,7 +65,7 @@ def test_existing_or_new_patient_atomic_and_retry(accessioner, accession_args, f
     assert repeated.pk == case.pk
     assert Patient.objects.count() == before + 1
     assert CaseNumberCounter.objects.get().last == 1
-    assert case.patient.family_name == "Example-Synthetic"
+    assert Case.objects.get(pk=case.pk).patient.family_name == "Example-Synthetic"
 
 
 def test_refused_part_rolls_back_every_record(accessioner, accession_args, female):
@@ -103,17 +104,21 @@ def test_roles_and_case_tree(accessioner, billing, make_user, clinic, accession_
             accession_case(actor=user, **args)
     first = accession_case(actor=accessioner, **args)
     second = accession_case(actor=accessioner, **args)
-    part = first.parts.get()
-    assert lock_case_parts(actor=billing, case_id=first.pk, part_ids=[part.pk])[1] == [part]
+    part = Part.objects.get(case_id=first.pk)
+    locked_case, locked_parts = lock_case_parts(actor=billing, case_id=first.pk, part_ids=[part.pk])
+    assert locked_case.pk == first.pk
+    assert [p.pk for p in locked_parts] == [part.pk]
     with pytest.raises(ValidationError):
         lock_case_parts(actor=billing, case_id=second.pk, part_ids=[part])
     with pytest.raises(PermissionDenied):
         case_facts(make_user("unassigned"), first.pk)
     for change in (
         lambda: Case.objects.filter(pk=first.pk).update(number="S00-999999"),
-        lambda: Part.objects.filter(pk=part.pk).update(case=second),
+        lambda: Part.objects.filter(pk=part.pk).update(case_id=second.pk),
         lambda: CaseNumberCounter.objects.update(last=0),
-        lambda: type(args["case_type"]).objects.filter(pk=first.case_type_id).update(prefix="NEW"),
+        lambda: (
+            type(args["case_type"]).objects.filter(pk=args["case_type"].pk).update(prefix="NEW")
+        ),
     ):
         with pytest.raises(IntegrityError), transaction.atomic():
             change()
@@ -133,7 +138,8 @@ def test_invalid_collection_and_unknown_age(accessioner, accession_args, female)
             "new_patient": {"family_name": "Example-Unknown", "sex": female},
         },
     )
-    assert case.age_value is None and case.age_text == ""
+    assert Case.objects.get(pk=case.pk).age_value is None
+    assert case_facts(accessioner, case.pk).age == ""
 
 
 def test_rechecks_identifier_and_rejects_a_late_file_failure(accessioner, accession_args, female):
@@ -161,7 +167,9 @@ def test_migration_cannot_remove_case_records_or_their_history(
         cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
         cursor.execute("CREATE TABLE cases_test_future_work (part_id bigint REFERENCES cases_part)")
         cursor.execute("CREATE TEMP TABLE unrelated_work (value integer)")
-        cursor.execute("INSERT INTO cases_test_future_work VALUES (%s)", [case.parts.get().pk])
+        cursor.execute(
+            "INSERT INTO cases_test_future_work VALUES (%s)", [Part.objects.get(case_id=case.pk).pk]
+        )
         cursor.execute("INSERT INTO unrelated_work VALUES (1)")
         cursor.execute("TRUNCATE cases_part, cases_case, cases_casenumbercounter CASCADE")
         cursor.execute(
@@ -201,9 +209,8 @@ def test_receiver_requires_a_current_laboratory_role(
             accession_case(actor=accessioner, **accession_args(received_by=receiver))
         assert "received_by" in refused.value.message_dict
     mixed = make_user("mixed", "workshop", "billing")
-    assert (
-        accession_case(actor=accessioner, **accession_args(received_by=mixed)).received_by == mixed
-    )
+    receipt = accession_case(actor=accessioner, **accession_args(received_by=mixed))
+    assert Case.objects.get(pk=receipt.pk).received_by_id == mixed.pk
 
 
 def test_missing_case_is_a_field_error(accessioner, billing, accession_args):
@@ -211,7 +218,8 @@ def test_missing_case_is_a_field_error(accessioner, billing, accession_args):
     with pytest.raises(ValidationError) as refused:
         lock_case_parts(actor=billing, case_id=case.pk + 1000)
     assert set(refused.value.message_dict) == {"case"}
-    assert lock_case_parts(actor=billing, case_id=case.pk, part_ids=[]) == (case, [])
+    locked, parts = lock_case_parts(actor=billing, case_id=case.pk, part_ids=[])
+    assert locked.pk == case.pk and parts == []
 
 
 def test_removal_is_bounded_by_the_local_collection_day_and_receipt(
@@ -239,4 +247,4 @@ def test_removal_is_bounded_by_the_local_collection_day_and_receipt(
         row = accession_case(
             actor=accessioner, **{**args, "parts": [{**args["parts"][0], "removed_at": removed}]}
         )
-        assert row.parts.get().removed_at == removed
+        assert Part.objects.get(case_id=row.pk).removed_at == removed

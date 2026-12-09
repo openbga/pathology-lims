@@ -16,6 +16,8 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   Run migrations before serving requests. The new cases tables preserve issued case numbers and part identifiers. Once a case uses a case type, its prefix is fixed. The case retains the clinical age at collection. Staff without Can view patient information see an age range based on the collection year.
 
+  The accession service returns the issued case identifier. Apps that update a case or its parts can lock them and read their ids, part letters, revisions and case status.
+
   </details>
 
 - **Added:** Case types, procedures, fixatives, priorities and sex values (2026-12-09)

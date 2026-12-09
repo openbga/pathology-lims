@@ -283,17 +283,19 @@ patient identifier lock.
 
 Use `cases.services.accession_case` to record a requisition with its parts. Each number is issued
 in the same transaction as the case and its audit events. The case type stays locked for the
-numbering decision. A case’s sex and clinical age are snapshots taken under the patient lock.
+numbering decision. The service returns an AccessionedCase with the issued identifier. A case’s sex and clinical age are snapshots taken under the patient lock.
 Readers without Can view patient information see an age range based on the collection year.
 A later app can call `cases.actions.register_case_action(route, label, visible_to=predicate)`
 in its app configuration. The route takes the case id. The predicate receives the reader and
 case facts. The destination enforces its own permissions.
 
-`cases.selectors.readable_cases(user)` defines case scope. Use `case_facts(user, case_id)` and
+`cases.selectors.readable_cases(user)` yields the primary keys within case scope. Use `case_facts(user, case_id)` and
 `part_rows(user, case_id)` for display. `cases.status.with_status` annotates a scoped queryset.
 For mutations, hold the acting account and check the operation’s role in the transaction. Where
 needed, lock patients before the case. `cases.services.lock_case_parts` locks the case, then its
-parts in designator order and refuses a part of another case. Later records lock blocks, slides,
+parts in designator order and refuses a part of another case. It returns a LockedCase (pk,
+revision, status) and LockedPart values (pk, case_id, sequence, designator, revision). Use
+`part_id=part.pk` when writing a related record. Later records lock blocks, slides,
 work orders and report rows in that order. Number counters come last.
 
 ## Patient information

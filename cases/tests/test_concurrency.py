@@ -132,4 +132,4 @@ def test_duplicate_holder_is_locked_before_the_case_counter(
     recorded = accession_case(
         actor=accessioner, **args, confirm_duplicates=True, confirmation=notice.value.confirmation
     )
-    assert recorded.patient_id != patient.pk
+    assert Case.objects.get(pk=recorded.pk).patient_id != patient.pk

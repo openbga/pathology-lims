@@ -12,8 +12,8 @@ shows a case notes it (core.access).
 
 For a caller in another app:
 
-- readable_cases(user) -> the queryset of cases `user` may read (PermissionDenied for a portal or
-  role-less account);
+- readable_cases(user) -> a composable queryset of permitted case ids. Portal and role-less
+  accounts receive PermissionDenied.
 - case_facts(user, case_id) -> CaseFacts or None; part_rows(user, case_id) -> rows in letter order;
 - cases.status.with_status(queryset) / status_of(user, case): the status worked out from the parts;
 - cases.services documents the lock order a change to a case or its parts takes.
@@ -33,12 +33,16 @@ from .status import label_of, with_status
 
 
 def readable_cases(user):
-    """The cases `user` may read: all of them for a staff account with a role; a client portal
-    account, an inactive account or one without a role is refused (PermissionDenied)."""
+    """Primary keys of cases this active laboratory staff member may open."""
     if getattr(user, "client_id", None) is not None:
         raise PermissionDenied("Cases are read by laboratory staff.")
     require_staff(user)
-    return Case.objects.all()
+    return Case.objects.values_list("pk", flat=True)
+
+
+def case_references(user):
+    """Number and demonstration mark for a link or an attachment breadcrumb."""
+    return readable_cases(user).values_list("pk", "number", "is_demonstration", named=True)
 
 
 # The columns a list row reads: nothing of the patient but its number and demonstration mark.

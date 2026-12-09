@@ -62,9 +62,8 @@ def test_age_precision_by_capability(
         row = accession_case(
             actor=accessioner, **accession_args(patient=patient, collected_on=collected)
         )
-        assert row.age_text == exact
         if band == "Under 2 years":
-            assert row.age_range_upper_years == 1
+            assert Case.objects.get(pk=row.pk).age_range_upper_years == 1
         assert case_facts(accessioner, row.pk).age == band
         assert case_facts(viewer_accessioner, row.pk).age == exact
         detail = client.get(reverse("cases:detail", args=[row.pk]))
@@ -100,10 +99,8 @@ def test_receipt_rechecks_the_revision_in_patient_facts(
     with pytest.raises(ValidationError, match="patient changed"):
         accession_case(actor=accessioner, **accession_args(patient=chosen))
     assert not CaseNumberCounter.objects.exists()
-    assert (
-        accession_case(actor=accessioner, **accession_args(patient=corrected)).patient_id
-        == chosen.pk
-    )
+    receipt = accession_case(actor=accessioner, **accession_args(patient=corrected))
+    assert Case.objects.get(pk=receipt.pk).patient_id == chosen.pk
 
 
 def test_finder_has_the_same_age_boundary(client, accessioner, viewer_accessioner, clinic, female):
@@ -153,12 +150,12 @@ def test_snapshot_and_affiliation_survive_updates(
             Case.objects.filter(pk=row.pk).update(**update)
     assert (
         Case.objects.filter(pk=row.pk).update(
-            patient_id=row.patient_id, ordering_clinician_id=clinician.pk
+            patient_id=args["patient"].pk, ordering_clinician_id=clinician.pk
         )
         == 1
     )
     assert accession_case(actor=accessioner, **args).sequence == row.sequence + 1
-    ClinicianAffiliation.objects.filter(client_id=row.client_id, clinician=clinician).update(
+    ClinicianAffiliation.objects.filter(client_id=args["client"].pk, clinician=clinician).update(
         is_active=False
     )
     assert Case.objects.filter(pk=row.pk).update(ordering_clinician_id=clinician.pk) == 1

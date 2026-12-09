@@ -59,9 +59,9 @@ from .forms import (
     quiet,
     quiet_formset,
 )
-from .models import Case, Part, designator_for
+from .models import Case, Part, case_label, designator_for
 from .permissions import KEEPER_ROLES, can_accession, require_accessioner
-from .selectors import case_facts, list_rows, part_rows, present_rows, readable_cases
+from .selectors import case_facts, case_references, list_rows, part_rows, present_rows
 from .services import PartError, accession_receipt, attach_files
 from .status import status_expression
 
@@ -450,10 +450,8 @@ def case_detail(request, pk):
 @login_required
 def case_files(request, pk):
     require_accessioner(request.user)
-    facts = get_object_or_404(
-        readable_cases(request.user).only("pk", "number", "is_demonstration"), pk=pk
-    )
-    case_label = str(facts)
+    facts = get_object_or_404(case_references(request.user), pk=pk)
+    label = case_label(facts.number, facts.is_demonstration)
     record_url = reverse("cases:detail", kwargs={"pk": pk})
     form = FilesForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
@@ -463,20 +461,18 @@ def case_files(request, pk):
             _errors(form, exc)
         else:
             count = len(added)
-            messages.success(
-                request, f"{count} file{'s' * (count != 1)} added to case {case_label}."
-            )
+            messages.success(request, f"{count} file{'s' * (count != 1)} added to case {label}.")
             return redirect(record_url)
     return render(
         request,
         "cases/case_files.html",
         {
-            "page_title": f"Add files to {case_label}",
+            "page_title": f"Add files to {label}",
             "submit_label": "Add files",
             "form": form,
             "crumbs": [
                 ("Cases", reverse("cases:list")),
-                (case_label, record_url),
+                (label, record_url),
                 ("Add files", None),
             ],
             "cancel_url": record_url,
@@ -491,8 +487,8 @@ def container_label(request, pk, part_pk):
         if reader is None:
             raise Http404
         require_viewer(reader)
-        case = get_object_or_404(readable_cases(reader).only("number", "is_demonstration"), pk=pk)
-        parts = Part.objects.filter(case=case)
+        case = get_object_or_404(case_references(reader), pk=pk)
+        parts = Part.objects.filter(case_id=case.pk)
         if not parts.filter(pk=part_pk).exists():
             raise Http404
         if not reveal_confirmation.may_reveal(request):

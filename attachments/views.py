@@ -100,7 +100,7 @@ def withdraw(request, pk):
             "page_title": "Withdraw file",
             "form": form,
             "attachment": attachment,
-            "crumbs": [(str(owner), back), ("Withdraw file", None)],
+            "crumbs": [(kind.display_name(owner), back), ("Withdraw file", None)],
             "cancel_url": back,
         },
     )

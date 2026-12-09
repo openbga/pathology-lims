@@ -12,7 +12,7 @@ class CasesConfig(AppConfig):
         from core.patient_information import mark
 
         from . import lookups  # noqa: F401 - register the accession lookups once
-        from .models import Part
+        from .models import Part, case_label
         from .permissions import can_accession
 
         mark(Part, "container_label")
@@ -27,6 +27,7 @@ class CasesConfig(AppConfig):
             patient_information=True,
             attachable=lambda user, case: can_accession(user),
             page_url=_page,
+            display_name=lambda ref: case_label(ref.number, ref.is_demonstration),
         )
 
 
@@ -40,12 +41,12 @@ def _readable(user):
     from django.core.exceptions import PermissionDenied
 
     from .models import Case
-    from .selectors import readable_cases
+    from .selectors import case_references
 
     try:
-        return readable_cases(user)
+        return case_references(user)
     except PermissionDenied:
-        return Case.objects.none()
+        return Case.objects.none().values_list("pk", "number", "is_demonstration", named=True)
 
 
 def _page(case, user):

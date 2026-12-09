@@ -41,7 +41,7 @@ diagnosis) are audited as written; their help says not to repeat a patient's det
 
 import datetime
 import uuid
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
@@ -65,13 +65,13 @@ from core.audit import record_event, snapshot
 from core.concurrency import at_read_committed
 from jobs.locks import share_lock
 from patients.models import Patient, PatientIdentifier
-from patients.selectors import PatientFacts, find_patients, number_from
+from patients.selectors import PatientFacts, find_patients, number_from, patient_by_number
 from patients.selectors import case_facts as patient_case_facts
 from patients.services import create_patient, hold_identifiers
 
 from .ages import age_range, range_upper_years
 from .days import laboratory_date, wall_time
-from .models import MAX_PARTS, Case, Part, ReceivedVia, designator_for
+from .models import MAX_PARTS, Case, Part, ReceivedVia, case_label, designator_for
 from .numbering import take_number
 from .permissions import require_accessioner
 
@@ -481,11 +481,12 @@ def _copy_patient_facts(case, patient):
         case.age_estimated = facts.age.estimated
 
 
-def _attach_scans(actor, case, files):
+def _attach_scans(actor, case_id, files):
     # Even an uploaded filename may identify a patient. Keep only the inspected extension.
     return attach(
         actor=actor,
-        owner=case,
+        # The attachment writer needs only the owner kind and primary key.
+        owner=Case(pk=case_id),
         files=[replace(item, name=f"requisition.{item.extension}") for item in files],
     )
 
@@ -516,8 +517,26 @@ def _audited_part(part):
 # --- Accessioning -------------------------------------------------------------------------------
 
 
+@dataclass(frozen=True, slots=True)
+class AccessionedCase:
+    """The issued case identifier returned to an accession caller, including a form retry."""
+
+    pk: int
+    number: str
+    year: int
+    sequence: int
+    is_demonstration: bool
+
+    def __str__(self):
+        return case_label(self.number, self.is_demonstration)
+
+
+def _receipt(case):
+    return AccessionedCase(case.pk, case.number, case.year, case.sequence, case.is_demonstration)
+
+
 def accession_case(**requisition):
-    """Return the committed case, including the original case on a form retry."""
+    """Return its AccessionedCase identifier, including the original on a form retry."""
     case, _created = accession_receipt(**requisition)
     return case
 
@@ -546,7 +565,7 @@ def accession_receipt(
     value) triples), recorded here by patients.services.create_patient. `parts` is a list of
     dicts of PART_FIELDS, lettered A, B, C in that order; `files` (attachments.inspection) are the
     requisition scan; `details` are DETAIL_FIELDS. `received_by` defaults to the acting account and
-    `received_at` to now. Returns (case, created).
+    `received_at` to now. Returns (AccessionedCase, created).
 
     Pass patient_lookup and expected_patient_revision from a picker to recheck the match.
     A repeated submission_id for this actor and client returns the original case.
@@ -607,18 +626,25 @@ def accession_receipt(
             cursor.execute(
                 "SELECT pg_advisory_xact_lock(%s, %s)", [19573, submission_id.int % (2**31)]
             )
-        previous = Case.objects.filter(submission_id=submission_id).first()
+        previous = (
+            Case.objects.filter(submission_id=submission_id)
+            .only(
+                "pk", "number", "year", "sequence", "is_demonstration", "client_id", "created_by_id"
+            )
+            .first()
+        )
         if previous is not None:
             if previous.created_by_id != actor.pk or previous.client_id != client_id:
                 raise ValidationError("This accession form is no longer available.")
-            return previous, False
+            return _receipt(previous), False
         if patient_lookup is not None and patient_id is not None:
             # A laboratory number is immutable. For an external identifier the mapping can
             # change between finding the patient and receipt, so hold the patients writer gate.
             if not isinstance(patient_lookup, str) or not patient_lookup:
                 raise ValidationError({"patient": NO_PATIENT})
             number = number_from(patient_lookup)
-            if not number or not Patient.objects.filter(pk=patient_id, number=number).exists():
+            numbered = patient_by_number(current, number) if number else None
+            if numbered is None or numbered.pk != patient_id:
                 hold_identifiers()
                 matches = find_patients(current, patient_lookup).by_identifier
                 if not any(row.pk == patient_id and row.is_active for row in matches):
@@ -705,8 +731,8 @@ def accession_receipt(
             part.save()
             record_event(actor=current, action="part.added", obj=part, after=_audited_part(part))
         if files:
-            _attach_scans(current, case, files)
-        return case, True
+            _attach_scans(current, case.pk, files)
+        return _receipt(case), True
 
 
 @transaction.atomic
@@ -725,11 +751,25 @@ def attach_files(*, actor, case_id, files):
         raise PermissionDenied("Your role does not permit this action.")
     require_accessioner(current)
     with scope(readings):
-        share_lock(Case, [case_id])
-        case = Case.objects.filter(pk=case_id).only("pk", "number").first()
-        if case is None:
+        if not share_lock(Case, [case_id]):
             raise ValidationError({"case": NOT_A_RECORD})
-        return _attach_scans(current, case, files)
+        return _attach_scans(current, case_id, files)
+
+
+@dataclass(frozen=True, slots=True)
+class LockedCase:
+    pk: int
+    revision: int
+    status: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class LockedPart:
+    pk: int
+    case_id: int
+    sequence: int
+    designator: str
+    revision: int
 
 
 def lock_case_parts(*, actor, case_id, part_ids=None):
@@ -737,22 +777,33 @@ def lock_case_parts(*, actor, case_id, part_ids=None):
 
     The caller holds the actor and any earlier locks described above and checks its own mutation
     role. This helper checks case read scope. If supplied, every requested part must belong to
-    this case. Render case_facts to show the reader's permitted age precision.
-    An empty selection locks only the case. Locks last through the caller's commit.
+    this case. Returns a LockedCase and a list of LockedPart in sequence order. Use the part's
+    pk for foreign-key writes and case_facts for display. An empty selection locks only the case.
+    Locks last through the caller's commit.
     """
     from .selectors import readable_cases
+    from .status import with_status
 
     if not connection.in_atomic_block:
         raise RuntimeError("Lock the case within the transaction that changes it.")
     _read_committed()
-    case = readable_cases(actor).select_for_update().filter(pk=_pk(case_id, Case, "case")).first()
+    scope = readable_cases(actor)
+    pk = _pk(case_id, Case, "case")
+    scoped_case = scope.filter(pk=pk)
+    case = scoped_case.select_for_update().values("pk", "revision").first()
     if case is None:
         raise ValidationError({"case": "Choose a case you may open."})
-    parts = case.parts.select_for_update().defer("container_label").order_by("sequence")
-    if part_ids is None:
-        return case, list(parts)
-    wanted = {_pk(item, Part, "parts") for item in part_ids}
-    locked = list(parts.filter(pk__in=wanted))
-    if len(locked) != len(wanted):
+    parts = Part.objects.filter(case_id=pk).order_by("sequence").select_for_update()
+    wanted = None
+    if part_ids is not None:
+        wanted = {_pk(item, Part, "parts") for item in part_ids}
+        parts = parts.filter(pk__in=wanted)
+    locked = [
+        LockedPart(*row)
+        for row in parts.values_list("pk", "case_id", "sequence", "designator", "revision")
+    ]
+    if wanted is not None and len(locked) != len(wanted):
         raise ValidationError({"parts": "Choose parts of this case."})
-    return case, locked
+    # At READ COMMITTED, read the status in a fresh statement after acquiring the case lock.
+    status = with_status(scoped_case).values_list("status", flat=True).get()
+    return LockedCase(pk, case["revision"], status), locked

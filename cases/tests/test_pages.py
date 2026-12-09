@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from attachments.inspection import inspect_bytes
 from attachments.models import Attachment
-from cases.models import Case
+from cases.models import Case, Part
 from cases.services import accession_case
 from core.models import AccessKind, AccessRecord, RevealConfirmationRule
 from patients.services import add_identifier
@@ -135,7 +135,7 @@ def test_private_labels_files_and_direct_access(
     case = accession_case(
         actor=accessioner, files=[inspect_bytes("Sensitive-name.txt", scan)], **args
     )
-    part = case.parts.get()
+    part = Part.objects.get(case_id=case.pk)
     attachment = Attachment.objects.get()
     assert attachment.original_name == "requisition.txt"
     detail = reverse("cases:detail", args=[case.pk])
@@ -341,7 +341,9 @@ def test_demonstration_mark_on_files_and_label(client, viewer_accessioner, acces
     case = accession_case(actor=viewer_accessioner, demonstration=demo, **accession_args())
     client.force_login(viewer_accessioner)
     files = client.get(reverse("cases:files", args=[case.pk]))
-    label = client.post(reverse("cases:container-label", args=[case.pk, case.parts.get().pk]))
+    label = client.post(
+        reverse("cases:container-label", args=[case.pk, Part.objects.get(case_id=case.pk).pk])
+    )
     for heading, expected in (
         (files.context["page_title"], case.number),
         (label.context["page_title"], f"{case.number}-A"),
@@ -384,3 +386,23 @@ def test_sort_numbers_orders_the_numeric_sequence(client, accessioner, accession
     for sort, expected in (("number", ordered), ("-number", ordered[::-1])):
         response = client.get(reverse("cases:list"), {"sort": sort})
         assert [r["case_number"] for r in response.context["page_obj"]] == expected
+
+
+@pytest.mark.urls("attachments.tests.withdraw_urls")
+def test_attachment_breadcrumb_uses_the_projected_case_identifier(
+    client, supervisor, accession_args
+):
+    receipt = accession_case(
+        actor=supervisor,
+        demonstration=True,
+        files=[inspect_bytes("requisition.txt", b"Synthetic requisition")],
+        **accession_args(),
+    )
+    attachment = Attachment.objects.get(owner_id=str(receipt.pk))
+    client.force_login(supervisor)
+    response = client.get(reverse("file-withdraw", args=[attachment.pk]))
+    assert response.status_code == 200
+    assert response.context["crumbs"][0] == (
+        str(receipt),
+        reverse("cases:detail", args=[receipt.pk]),
+    )

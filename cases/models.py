@@ -66,6 +66,10 @@ class Laterality(models.TextChoices):
     NOT_APPLICABLE = "not_applicable", "Not applicable"
 
 
+def case_label(number, is_demonstration):
+    return number + (" (demonstration)" if is_demonstration else "")
+
+
 class CaseNumberCounter(Counter):
     """The last case number given in each series (core.numbering): one series per case number
     prefix and two-digit year, keyed "<prefix><yy>" (S26)."""
@@ -205,17 +209,7 @@ class Case(models.Model):
     def __str__(self):
         # Never the patient: whatever prints a case (an error, a log line, a choice label) shows
         # its number and any demonstration mark.
-        number = self.number or "New case"
-        return f"{number} (demonstration)" if self.is_demonstration else number
-
-    @property
-    def age_text(self):
-        """The age at collection as copied ("54 years", "3 months (estimated)"), or ""."""
-        if self.age_value is None:
-            return ""
-        unit = self.age_unit[:-1] if self.age_value == 1 else self.age_unit
-        text = f"{self.age_value} {unit}"
-        return f"{text} (estimated)" if self.age_estimated else text
+        return case_label(self.number or "New case", self.is_demonstration)
 
 
 class Part(models.Model):
