@@ -5,6 +5,7 @@ Stage beside tests.support. All records, including the marker strings, are synth
 
 import ast
 import inspect
+import re
 import sys
 from collections import Counter
 from contextlib import contextmanager
@@ -206,6 +207,21 @@ def test_new_patient_consumers_and_modules_require_review():
         # holder numbers and the confirmation of this exact duplicate.
         ("cases/views.py", "patients.services"): {"DuplicateIdentifier", "read_confirmation"},
     }
+    # The inventory also flags literal references to patient SQL or Python modules.
+    # These references name a contract in a docstring; executable strings have no exception.
+    documented = {
+        "cases/services.py": {
+            "patients.services",
+            "patients.services.create_patient",
+            "patients.services.hold_identifiers",
+            "patients.services.DuplicateIdentifier",
+        },
+        "cases/views.py": {"patients.selectors.find_patients"},
+    }
+    patient_reference = re.compile(
+        r"patients_patient\w*|patients\.(?:models|selectors|services|history|ages)\w*(?:\.\w+)*",
+        re.IGNORECASE,
+    )
     consumers = {}
     for pkg in root.iterdir():
         if not (pkg / "__init__.py").exists() or pkg.name in {"patients", "tests", "e2e"}:
@@ -239,22 +255,12 @@ def test_new_patient_consumers_and_modules_require_review():
                     assert not any(name.name.split(".")[0] == "patients" for name in node.names), (
                         f"Classify the module import in {relative}"
                     )
-                elif (
-                    isinstance(node, ast.Constant)
-                    and node not in docstrings
-                    and isinstance(node.value, str)
-                ):
-                    assert not any(
-                        reference in node.value.lower()
-                        for reference in (
-                            "patients_patient",
-                            "patients.models",
-                            "patients.selectors",
-                            "patients.services",
-                            "patients.history",
-                            "patients.ages",
-                        )
-                    ), f"Classify the patient reference in {relative}:{node.lineno}"
+                elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+                    names = set(patient_reference.findall(node.value))
+                    allowed = documented.get(relative.as_posix(), ()) if node in docstrings else ()
+                    assert not names.difference(allowed), (
+                        f"Classify the patient reference in {relative}:{node.lineno}"
+                    )
     assert consumers == approved, (
         "Classify each new patient import and exercise its receiving surface."
     )
