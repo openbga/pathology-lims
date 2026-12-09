@@ -443,7 +443,10 @@ def test_the_seed_publishes_the_active_demonstration_patients_in_id_order(seeded
         .order_by("pk")
         .values_list("pk", flat=True)
     )
-    assert ctx.created["patients"] == expected and len(expected) == 7
+    assert (
+        ctx.created["patients"] == expected
+        and len(expected) == len(patients_seed.DEMO_PATIENTS) - 1
+    )
     assert not Patient.objects.get(family_name="Demo-Nakamura").is_active
     assert Patient.objects.get(family_name="Demo-Nakamura").pk not in expected
 

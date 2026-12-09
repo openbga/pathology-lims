@@ -134,6 +134,102 @@ DEMO_PATIENTS = (
         "M",
         (),
     ),
+    (
+        {
+            "family_name": "Demo-Bauer",
+            "given_names": "Hannah",
+            "birth_date": "1954-03-12",
+            "address_line1": "21 Example Terrace",
+            "phone": "555-0165",
+            **ADDRESS,
+        },
+        "F",
+        (("MRN", "Example Community Hospital", "DEMO-000601"),),
+    ),
+    (
+        {
+            "family_name": "Demo-Kowalski",
+            "given_names": "Marek",
+            "birth_date": "1968-09-25",
+            "address_line1": "84 Sample Street",
+            "phone": "555-0166",
+            **ADDRESS,
+        },
+        "M",
+        (("MRN", "Example Digestive Health Practice", "DEMO-000602"),),
+    ),
+    (
+        {
+            "family_name": "Demo-Mensah",
+            "given_names": "Abena",
+            "birth_date": "1983-06-14",
+            "address_line1": "9 Demonstration Court",
+            "phone": "555-0167",
+            **ADDRESS,
+        },
+        "F",
+        (("MRN", "Example Women's Health Clinic", "DEMO-000603"),),
+    ),
+    (
+        {
+            "family_name": "Demo-Sato",
+            "given_names": "Haruto",
+            "birth_date": "1957-12-03",
+            "address_line1": "15 Placeholder Road",
+            "phone": "555-0168",
+            **ADDRESS,
+        },
+        "M",
+        (("MRN", "Example Dermatology Associates", "DEMO-000604"),),
+    ),
+    (
+        {
+            "family_name": "Demo-Conti",
+            "given_names": "Elena",
+            "birth_date": "1972-08-19",
+            "address_line1": "33 Example Park",
+            "phone": "555-0169",
+            **ADDRESS,
+        },
+        "F",
+        (("MRN", "Example Community Hospital", "DEMO-000605"),),
+    ),
+    (
+        {
+            "family_name": "Demo-Olsen",
+            "given_names": "Soren",
+            "birth_date": "1946-02-28",
+            "address_line1": "6 Sample Drive",
+            "phone": "555-0170",
+            **ADDRESS,
+        },
+        "M",
+        (("MRN", "Example Reference Laboratory", "DEMO-000606"),),
+    ),
+    (
+        {
+            "family_name": "Demo-Ramos",
+            "given_names": "Camila",
+            "birth_date": "1991-05-07",
+            "address_line1": "72 Demonstration Lane",
+            "phone": "555-0171",
+            **ADDRESS,
+        },
+        "F",
+        (("MRN", "Example Women's Health Clinic", "DEMO-000607"),),
+    ),
+    (
+        {
+            "family_name": "Demo-Singh",
+            "given_names": "Rohan",
+            "birth_date": "1980-10-21",
+            "address_line1": "19 Placeholder Circle",
+            "phone": "555-0172",
+            **ADDRESS,
+        },
+        "M",
+        (("MRN", "Example Dermatology Associates", "DEMO-000608"),),
+    ),
 )
 # An identifier written wrongly at first: (family name, scheme code, issuer, wrong value, right
 # value). Recorded, then corrected with a reason (patients.services.correct_identifier).
