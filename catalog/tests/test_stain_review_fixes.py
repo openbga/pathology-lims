@@ -572,3 +572,69 @@ def test_the_database_error_a_null_would_have_raised_is_not_reached(keeper):
     """Without the service's check PostgreSQL refuses a NUL in text with a DataError."""
     with pytest.raises(DatabaseError, match="NUL|0x00"), transaction.atomic():
         Stain.objects.create(code="RAW", name="a\x00b", kind="other")
+
+
+# S6: an unpaired surrogate given to the services is refused, as a null character is; the same
+# check covers every text argument of every list (services._text).
+
+UNPAIRED = {
+    "high": "a\ud800b",
+    "low": "a\udc00b",
+    "last": "ab\udfff",
+    "pair_as_halves": "a\ud83d\ude00b",  # two halves in a str are not a character
+}
+
+
+def _text_cases():
+    for kind in ALL:
+        for name in ("code", *TEXT_FIELDS[kind.key], "reason"):
+            yield pytest.param(kind, name, id=f"{kind.key}-{name}")
+
+
+@pytest.mark.parametrize("text", list(UNPAIRED.values()), ids=list(UNPAIRED))
+@pytest.mark.parametrize("kind, field", list(_text_cases()))
+def test_an_unpaired_surrogate_in_a_new_record_is_refused(kind, field, text, keeper):
+    args = {"code": "SUR", "name": "Sur", "reason": "Added", **kind.extra}
+    args[field] = text
+    with pytest.raises(ValidationError) as caught:
+        kind.create(actor=keeper, **args)
+    assert caught.value.message_dict == {field: [services.UNSAVABLE]}
+    assert not kind.model.objects.exists()
+
+
+@pytest.mark.parametrize("text", list(UNPAIRED.values()), ids=list(UNPAIRED))
+@pytest.mark.parametrize("kind, field", list(_text_cases()))
+def test_an_unpaired_surrogate_in_a_change_is_refused(kind, field, text, keeper, existing):
+    obj = existing[kind.key]
+    data = {"reason": text, "name": "Renamed"} if field == "reason" else {field: text}
+    with pytest.raises(ValidationError) as caught:
+        kind.change(keeper, obj, **data)
+    assert caught.value.message_dict == {field: [services.UNSAVABLE]}
+    obj.refresh_from_db()
+    assert obj.revision == 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["\U0001f600 astral", "\ufffd replacement", "\ue000 private use", "\uffff end", "e\u0301"],
+    ids=["astral", "replacement", "private_use", "noncharacter", "combining"],
+)
+@pytest.mark.parametrize("kind", ALL, ids=IDS)
+def test_valid_text_next_to_the_surrogates_is_still_saved(kind, text, keeper, existing):
+    obj = existing[kind.key]
+    changed = kind.change(keeper, obj, reason=f"Why {text}", name=f"Name {text}")
+    assert changed.name == f"Name {text}"
+
+
+def test_a_stain_note_with_an_astral_character_is_frozen_and_checked(keeper):
+    stain = services.create_stain(
+        actor=keeper, code="ASTRAL", name="Astral", kind="other", note="\U0001f9ea", reason="x"
+    )
+    revision = stain.revisions.get()
+    assert revision.data["stain"]["note"] == "\U0001f9ea"
+    assert revision.data_sha256 == revisions.checksum(revision.data)
+
+
+@pytest.mark.parametrize("value", [None, ""])
+def test_a_create_without_a_reason_still_saves(keeper, value):
+    assert STAIN.make(keeper, reason=value).pk

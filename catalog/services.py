@@ -112,14 +112,28 @@ def _reason(reason):
 
 
 NUL = "Remove the null character: text here cannot hold one."
+UNSAVABLE = "Remove the character that is not valid text (an unpaired surrogate)."
+
+
+def _text(name, value):
+    """`value` as text the database can hold: a string, without a null character, and encodable
+    as UTF-8 (no unpaired surrogate). The one check for every text argument of the services; a
+    page cannot send either, so only a direct caller meets the refusal."""
+    if not isinstance(value, str):
+        raise ValidationError({name: "Give text."})
+    if "\x00" in value:
+        raise ValidationError({name: NUL})
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValidationError({name: UNSAVABLE}) from None
+    return value
 
 
 def _optional_reason(reason):
-    if reason is not None and not isinstance(reason, str):
-        raise ValidationError({"reason": "Give text."})
-    if reason and "\x00" in reason:
-        raise ValidationError({"reason": NUL})
-    return (reason or "").strip()
+    if reason is None:
+        return ""
+    return _text("reason", reason).strip()
 
 
 def _strip(obj):
@@ -330,10 +344,8 @@ def _typed(model, data):
     """`data` with its text, flags and numbers checked (rule: arguments are typed at the
     boundary), so a wrong type is a validation error, never a server error."""
     for name in TEXT:
-        if name in data and not isinstance(data[name], str):
-            raise ValidationError({name: "Give text."})
-        if name in data and "\x00" in data[name]:
-            raise ValidationError({name: NUL})
+        if name in data:
+            _text(name, data[name])
     for name in ("is_active", "is_default", "means_unknown", "needs_control"):
         if name in data:
             _flag(data[name], name)
