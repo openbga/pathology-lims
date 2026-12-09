@@ -1,0 +1,267 @@
+"""The laboratory's reference lists: what cases, parts and patients point at.
+
+Each record keeps a short code that never changes once saved, so the records that name it keep
+meaning the same thing and a later code map can point an external terminology at it. A record is
+retired (is_active false) instead of deleted: it stays on the records that use it and is not
+offered for new ones (catalog.selectors). Staff pages are in catalog.views; every change goes
+through catalog.services, which audits it. The database refuses a change of a code and any
+deletion (migration 0003).
+
+Two lists mark one value: the default priority (is_default) and the sex value that means unknown
+(means_unknown). At most one row carries the mark and that row is active (constraints here);
+catalog.services moves the mark and refuses to clear or retire it.
+"""
+
+from django.core.validators import MaxValueValidator, RegexValidator
+from django.db import models
+from django.db.models import Q
+from django.db.models.functions import Lower
+
+CODE_PATTERN = r"^[A-Z0-9][A-Z0-9_-]*$"
+CODE_MAX = 20
+code_format = RegexValidator(
+    CODE_PATTERN,
+    "Use capital letters, digits, hyphens and underscores, starting with a letter or digit.",
+)
+# A case type's prefix starts its case numbers (S26-000123): one to three capital letters.
+PREFIX_PATTERN = r"^[A-Z]{1,3}$"
+prefix_format = RegexValidator(PREFIX_PATTERN, "Use one to three capital letters.")
+POSITION_MAX = 999
+CODE_HELP = (
+    "The laboratory's short code. Letters are saved as capitals. It never changes once saved."
+)
+
+
+class SexValue(models.Model):
+    """A value of the patient sex list. Exactly one row may mean "unknown" (means_unknown): the
+    value given when the sex is not known or not stated, so a patient always names a row."""
+
+    code = models.CharField(
+        max_length=CODE_MAX,
+        unique=True,
+        validators=[code_format],
+        help_text=f"{CODE_HELP} For example F, M or U.",
+        error_messages={"unique": "Another sex value already uses this code."},
+    )
+    name = models.CharField(max_length=60, help_text="The name staff see, for example Female.")
+    position = models.PositiveSmallIntegerField(
+        "Order",
+        default=0,
+        validators=[MaxValueValidator(POSITION_MAX)],
+        help_text="Where the value appears in lists; lower comes first.",
+    )
+    means_unknown = models.BooleanField(
+        "Means unknown",
+        default=False,
+        help_text="The value used when the patient's sex is not known or not stated. Only one "
+        "value is marked.",
+    )
+    is_active = models.BooleanField("Active", default=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["position", "name", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                Lower("name"),
+                condition=Q(is_active=True),
+                name="sexvalue_active_name",
+                violation_error_message="Another active sex value already has this name.",
+            ),
+            models.UniqueConstraint(
+                fields=["means_unknown"],
+                condition=Q(means_unknown=True),
+                name="sexvalue_one_unknown",
+                violation_error_message="Another sex value already means unknown.",
+            ),
+            models.CheckConstraint(
+                condition=Q(means_unknown=False) | Q(is_active=True),
+                name="sexvalue_unknown_active",
+                violation_error_message="The value that means unknown stays active.",
+            ),
+            models.CheckConstraint(
+                condition=Q(code__regex=CODE_PATTERN),
+                name="sexvalue_code_format",
+                violation_error_message="Use capital letters, digits, hyphens and underscores in "
+                "the code.",
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+def _code_field(noun, example):
+    return models.CharField(
+        max_length=CODE_MAX,
+        unique=True,
+        validators=[code_format],
+        help_text=f"{CODE_HELP} For example {example}.",
+        error_messages={"unique": f"Another {noun} already uses this code."},
+    )
+
+
+def _code_format(table, noun):
+    return models.CheckConstraint(
+        condition=Q(code__regex=CODE_PATTERN),
+        name=f"{table}_code_format",
+        violation_error_message="Use capital letters, digits, hyphens and underscores in the code.",
+    )
+
+
+def _active_name(table, noun):
+    return models.UniqueConstraint(
+        Lower("name"),
+        condition=Q(is_active=True),
+        name=f"{table}_active_name",
+        violation_error_message=f"Another active {noun} already has this name.",
+    )
+
+
+def _position_field():
+    return models.PositiveSmallIntegerField(
+        "Order",
+        default=0,
+        validators=[MaxValueValidator(POSITION_MAX)],
+        help_text="Where it appears in lists; lower comes first.",
+    )
+
+
+class CaseKind(models.TextChoices):
+    """What kind of work a case type's cases are. The workflows a case follows are decided by its
+    kind; the laboratory names its own case types of each kind."""
+
+    SURGICAL = "surgical", "Surgical pathology"
+    GYN_CYTOLOGY = "gyn_cytology", "Gynecologic cytology"
+    NONGYN_CYTOLOGY = "nongyn_cytology", "Non-gynecologic cytology"
+    CONSULTATION = "consultation", "Consultation"
+
+
+class CaseType(models.Model):
+    """A kind of case the laboratory accessions, with the prefix of its case numbers. The prefix
+    is unique among all case types, retired ones included, so a case number never names two
+    types; it never changes once a case uses it (catalog.services asks the checks registered in
+    catalog.usage)."""
+
+    code = _code_field("case type", "SURG or NONGYN")
+    name = models.CharField(
+        max_length=80, help_text="The name staff see, for example Surgical pathology."
+    )
+    kind = models.CharField(
+        max_length=20,
+        choices=CaseKind.choices,
+        help_text="The kind of work its cases are; it decides the steps a case follows.",
+    )
+    prefix = models.CharField(
+        "Case number prefix",
+        max_length=3,
+        unique=True,
+        validators=[prefix_format],
+        help_text="One to three capital letters that start its case numbers, for example S for "
+        "S26-000123. Never changes once a case uses it.",
+        error_messages={"unique": "Another case type already uses this prefix."},
+    )
+    is_active = models.BooleanField("Active", default=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["name", "pk"]
+        constraints = [
+            _active_name("casetype", "case type"),
+            _code_format("casetype", "case type"),
+            models.CheckConstraint(
+                condition=Q(prefix__regex=PREFIX_PATTERN),
+                name="casetype_prefix_format",
+                violation_error_message="Use one to three capital letters for the prefix.",
+            ),
+            models.CheckConstraint(
+                condition=Q(kind__in=CaseKind.values),
+                name="casetype_kind",
+                violation_error_message="Choose a kind from the list.",
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class Procedure(models.Model):
+    """How a specimen was obtained (a punch biopsy, an excision): chosen for each specimen part."""
+
+    code = _code_field("procedure", "PUNCH or EXC")
+    name = models.CharField(
+        max_length=80, help_text="The name staff see, for example Punch biopsy."
+    )
+    is_active = models.BooleanField("Active", default=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["name", "pk"]
+        constraints = [
+            _active_name("procedure", "procedure"),
+            _code_format("procedure", "procedure"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class Fixative(models.Model):
+    """What a specimen part arrives in (10% neutral buffered formalin, fresh)."""
+
+    code = _code_field("fixative", "NBF or FRESH")
+    name = models.CharField(
+        max_length=80, help_text="The name staff see, for example 10% neutral buffered formalin."
+    )
+    is_active = models.BooleanField("Active", default=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["name", "pk"]
+        constraints = [
+            _active_name("fixative", "fixative"),
+            _code_format("fixative", "fixative"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class Priority(models.Model):
+    """How urgently a case is worked (routine, rush, STAT), in the laboratory's order. One active
+    priority is the default for a new case."""
+
+    code = _code_field("priority", "ROUTINE or STAT")
+    name = models.CharField(max_length=60, help_text="The name staff see, for example Routine.")
+    position = _position_field()
+    is_default = models.BooleanField(
+        "Default",
+        default=False,
+        help_text="Chosen for a new case unless someone picks another. One priority is the "
+        "default; marking this one moves the mark here.",
+    )
+    is_active = models.BooleanField("Active", default=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["position", "name", "pk"]
+        verbose_name_plural = "priorities"
+        constraints = [
+            _active_name("priority", "priority"),
+            _code_format("priority", "priority"),
+            models.UniqueConstraint(
+                fields=["is_default"],
+                condition=Q(is_default=True),
+                name="priority_one_default",
+                violation_error_message="Another priority is already the default.",
+            ),
+            models.CheckConstraint(
+                condition=Q(is_default=False) | Q(is_active=True),
+                name="priority_default_active",
+                violation_error_message="The default priority stays active. Mark another "
+                "priority as the default first.",
+            ),
+        ]
+
+    def __str__(self):
+        return self.name

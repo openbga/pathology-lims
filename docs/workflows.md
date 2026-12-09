@@ -91,6 +91,44 @@ portal home instead. Queues for cases, slides and sign-out arrive with those rec
 6. Run `run_scheduled_jobs` every few minutes from the host's scheduler so notices are retried
    and kept typing is removed on time ([Scheduled jobs](operations.md#scheduled-jobs)). The
    **Scheduled jobs** page shows each job's last run.
+7. In **Reference data** review the starter lists `setup_lab` loaded (case types, procedures,
+   fixatives, priorities and patient sex values) and make them the laboratory's own
+   ([Reference data](#reference-data)).
+
+## Reference data
+
+**Reference data** (under Setup, read by every staff role) holds the lists that cases, their parts
+and patients choose from, one tab each:
+
+| List | What each record holds |
+| --- | --- |
+| Case types | Name, kind (surgical pathology, gynecologic cytology, non-gynecologic cytology or consultation) and the prefix of its case numbers, one to three capital letters such as `S` for `S26-000123` |
+| Procedures | How a specimen was obtained, such as a punch biopsy, an excision or a fine-needle aspiration |
+| Fixatives | What a specimen arrives in, such as 10% neutral buffered formalin |
+| Priorities | How urgently a case is worked, in the laboratory's order; one is the default for a new case |
+| Sex values | The values a patient's sex is recorded with, in the laboratory's order; one means unknown |
+
+A Laboratory supervisor or an Administrator adds a record with **New ...** on its tab and changes
+it with **Edit** on its page, giving a reason that the record's history keeps with the change.
+
+- Each record has a short code (capitals, digits, hyphens and underscores) that never changes once
+  saved; the edit form has no field for it.
+- A record is retired by clearing **Active**, never deleted. It stays on the records that already
+  use it and is no longer offered for new ones; it can be made active again.
+- Names are unique, ignoring capitals, among the active records of a list.
+- A case type's prefix is unique among all case types, retired ones included, and never changes
+  once a case uses it.
+- Marking a priority as **Default for new cases**, or a sex value as **Means unknown**, moves the
+  mark from the record that had it, which records the change in its own history. The marked record
+  cannot lose the mark any other way and cannot be retired, so a patient whose sex was not stated
+  always has a value to name.
+- A form opened before someone else saved the same record is refused with what was typed kept;
+  reload the record and save again.
+
+`setup_lab` loads a small starter of each list (for example Surgical pathology with prefix `S`,
+Routine as the default priority, and Female, Male, Other and Unknown with the codes F, M, O and U).
+It adds only codes that are missing and never changes a record that exists, so running it again
+keeps the laboratory's edits.
 
 ## Client organizations and portal access
 

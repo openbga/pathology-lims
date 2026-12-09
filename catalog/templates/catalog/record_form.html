@@ -1,0 +1,11 @@
+{% extends "core/record_form.html" %}
+{% load ui %}
+{% comment %}
+New reference list record, or edit one: core/record_form.html, with the record's code (which never
+changes, so the edit form has no field for it). Context: as core/record_form.html (form is one of
+catalog.forms), code and noun (editing only). The record's history is on its page.
+{% endcomment %}
+{% block content %}
+{% if object %}<p class="vr-muted">Code <span class="vr-id">{{ code }}</span>. A {{ noun }}'s code never changes.</p>{% endif %}
+{{ block.super }}
+{% endblock %}

@@ -68,7 +68,7 @@ role. Superuser status alone grants no role.
 | Role | Group name | Work |
 | --- | --- | --- |
 | Administrator | `admin` | Laboratory settings, accounts and roles, security settings, scheduled jobs, announcements; also does the work of every other role |
-| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts and portal access. Planned: keeps case types, procedures, fixatives, the stain and procedure catalog, label layouts, retention rules and turnaround targets; assigns cases; corrects and cancels cases |
+| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts and portal access, and the reference lists (case types, procedures, fixatives, priorities, patient sex values). Planned: keeps the stain and procedure catalog, label layouts, retention rules and turnaround targets; assigns cases; corrects and cancels cases |
 | Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts and portal access. Planned: records clinicians and patients, accessions cases and their parts, raises and resolves deficiencies, records report delivery |
 | Pathologist | `pathologist` | Reads client organizations. Planned: grosses, reviews slides, orders further work, records diagnoses and structured findings, signs out with the capability Can sign out cases, issues addenda and amendments |
 | Pathologists' assistant | `pathologists_assistant` | Reads client organizations. Planned: grosses, submits blocks, assigns cases |
@@ -140,7 +140,8 @@ default.
 
 ## Entities and relationships
 
-**Planned**, apart from the client records above.
+**Planned**, apart from the client records above and the reference lists (case types, procedures,
+fixatives, priorities and patient sex values).
 
 ```
 Client organization --< Site, --< Contact, --< Portal account
@@ -163,7 +164,10 @@ Case --< Charge line
 | --- | --- | --- |
 | Clinician | Family and given names, credentials, identifiers (scheme, value), client organizations, phone, fax, email, preferred contact for urgent findings | Names and contact details stay out of audit payloads, logs and notices; deactivated, never deleted |
 | Patient | Number `PT-000123`, family name, given names, other names, date of birth, sex from the laboratory's list, identifiers (scheme, issuer, value), optional address and phone | Identifying fields are marked as patient information; no identifier scheme is required, so no national identifier is ever compulsory; deactivated or merged, never deleted |
-| Case type | Code, name, prefix for case numbers, kind (surgical, gynecologic cytology, non-gynecologic cytology, consultation) | Prefix and code never change once a case uses them; retired, not deleted |
+| Case type (built) | Code, name, prefix for case numbers (one to three capital letters), kind (surgical, gynecologic cytology, non-gynecologic cytology, consultation) | Code never changes once saved; prefix unique among all case types and never changes once a case uses it; retired, not deleted |
+| Procedure, fixative (built) | Code, name | Code never changes once saved; retired, not deleted |
+| Priority (built) | Code, name, order, default for new cases | One active priority is the default; code never changes; retired, not deleted |
+| Sex value (built) | Code, name, order, means unknown | One value means unknown and stays active, so every patient names a value; code never changes; retired, not deleted |
 | Case | Number, case type, patient, sex and age at collection (kept), client organization and site, ordering clinician, submitter's reference, priority, collected date and time, received at, by and how, clinical history, clinical diagnosis as written, diagnosis codes as written on the requisition, status, assigned pathologist | Number never reused; cancelled with a reason, never deleted; moved to another patient only through an audited correction |
 | Part | Designator (A, B, C), container label as received, site as written, laterality (optional), procedure, fixative, number of pieces or containers, times removed from the patient and placed in fixative (optional), gross description, submitted entirely or representative, residual tissue kept | Designators never change and are never reused within the case |
 | Block | Identifier (part and number, `A1`), content as written, frozen-section flag, decalcified flag, created by and when | Never renumbered; added after grossing as needed |
@@ -397,7 +401,7 @@ requirement below is built by exactly one roadmap item.
 | --- | --- | --- |
 | 1 | Ordering clinicians with identifiers as scheme and value, at one or more client organizations | [Ordering clinicians and their identifiers](roadmap.md#ordering-clinicians-and-their-identifiers) |
 | 2 | Patients with identifiers as scheme and value, identifying details revealed only with the capability | [Patients and their identifiers](roadmap.md#patients-and-their-identifiers) |
-| 3 | Case types with number prefixes, procedures and fixatives as the laboratory's lists | [Case types, procedures and fixatives](roadmap.md#case-types-procedures-and-fixatives) |
+| 3 | Case types with number prefixes, procedures and fixatives as the laboratory's lists | Built: [Reference data](workflows.md#reference-data) |
 | 4 | A revisioned catalog of stains and procedures | [Stain and procedure catalog](roadmap.md#stain-and-procedure-catalog) |
 | 5 | A case with patient, client, clinician, requisition details and parts, numbered at once | [Accession a case with its specimen parts](roadmap.md#accession-a-case-with-its-specimen-parts) |
 | 6 | Gross descriptions and blocks per part | [Gross description and blocks submitted](roadmap.md#gross-description-and-blocks-submitted) |

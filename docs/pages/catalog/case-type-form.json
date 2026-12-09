@@ -1,0 +1,120 @@
+{
+  "id": "catalog-case-type-form",
+  "routes": [
+    "catalog:case-type-create",
+    "catalog:case-type-edit"
+  ],
+  "title": "Case type form",
+  "purpose": "Add a case type or change its name, kind, prefix, or retire it. Editing needs a reason.",
+  "summary": "Add a case type to the laboratory's list or change one. Editing needs a reason, and a case type is retired rather than deleted.",
+  "tasks": [
+    {
+      "title": "Add a case type",
+      "steps": [
+        "Enter the [[Name]], the [[Code]], the [[Kind]] and the [[Case number prefix]].",
+        "Select [[Create case type]]. The new case type's page opens."
+      ]
+    },
+    {
+      "title": "Change a case type",
+      "steps": [
+        "Change the details, then write the [[Reason for change]].",
+        "Select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Retire a case type",
+      "steps": [
+        "Clear [[Active]], write the [[Reason for change]] and select [[Save changes]].",
+        "The case type stays on the records that use it and is not offered for new ones."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Laboratory supervisors and Administrators can open this form. Other staff can read the lists.",
+    "The code never changes once saved, and the case number prefix is unique across all case types, retired ones included, and is fixed once a case uses it.",
+    "A case type is retired, not deleted: it stays on the records that use it. Reactivate it by ticking [[Active]].",
+    "A change needs a reason, and at least one detail must differ; both go in the record's history.",
+    "If someone else changed the record after you opened the form, saving is refused and your typing stays. Reload and review first."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "paragraphs": [
+        "The form is grouped as Case type, Status and, when editing, Change record. The new form has no Status or reason, so a new record starts active. The edit form shows the code above the form as text."
+      ],
+      "items": [
+        {
+          "label": "Name",
+          "description": "Required, up to 80 characters; spaces around it are removed. The name staff see. Two active case types cannot share a name, ignoring case: saving is refused with Another active case type already has this name. A retired record does not count, so its name can be reused; reactivating a record whose name an active one now holds is refused the same way."
+        },
+        {
+          "label": "Code",
+          "description": "New form only; required, up to 20 characters. Letters, digits, hyphens and underscores, starting with a letter or digit. Spaces around it are removed and letters are saved as capitals, so surg is saved as SURG. It must be unused by every other case type, retired ones included (Another case type already uses this code). It never changes once saved: the edit form shows it as text and has no field for it."
+        },
+        {
+          "label": "Kind",
+          "description": "Required. Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. The kind of work its cases are; it decides the steps a case follows. The laboratory names its own case types of each kind."
+        },
+        {
+          "label": "Case number prefix",
+          "description": "Required: one to three capital letters (spaces removed, saved as capitals) that start the case numbers, for example S for S26-000123. No other case type, retired ones included, may use it (Another case type already uses this prefix). Once a case uses the case type its prefix never changes: saving a change is refused with This prefix is on cases already, so it never changes now."
+        },
+        {
+          "label": "Active",
+          "description": "Edit only; a new case type is always active. Clear it to retire the case type: it stays on the records that use it and is no longer offered for new ones. It can be ticked again later."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Edit only, required. Kept with the change in the record's history. A save without it is refused with A reason is required."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Create case type / Save changes",
+          "description": "Create case type is on the new form and opens the new case type's page with the message that it was added; Save changes is on the edit form and opens the case type's page with Changes recorded with their reason. Each addition and change is recorded with the person, the time and, for a change, the values before and after."
+        },
+        {
+          "label": "No change",
+          "description": "A save that changes nothing is refused with Change at least one detail before saving."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the case types list when adding, or to the case type's page when editing, without saving."
+        },
+        {
+          "label": "Changed by someone else",
+          "description": "If the case type changed after you opened the form, saving is refused with This case type changed. Reload and review the current record. What you typed stays in the form. A save that collides with another change at the same instant is refused with Another change was saved meanwhile. Review the record and save again."
+        },
+        {
+          "label": "Role",
+          "description": "Opening the form or saving needs the Laboratory supervisor or Administrator role, checked again when the change is saved; if the role is taken away meanwhile the save is refused."
+        },
+        {
+          "label": "Retired notice",
+          "description": "While the stored case type is retired, the edit form shows a notice that it stays on the records that use it and is not offered for new ones."
+        },
+        {
+          "label": "Typing kept at a sign-out",
+          "description": "The new case type form keeps what you typed when a session limit signs you out, and gives it back when you sign in again. The edit form does not keep typing."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/views.py",
+    "catalog/models.py",
+    "catalog/forms.py",
+    "catalog/services.py",
+    "catalog/permissions.py",
+    "catalog/templates/catalog/record_form.html",
+    "templates/core/record_form.html",
+    "templates/includes/grouped_fields.html",
+    "core/forms.py",
+    "catalog/usage.py"
+  ]
+}

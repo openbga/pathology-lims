@@ -1,0 +1,115 @@
+"""Demonstration seed for the reference lists (core.seeding): the starter `setup_lab` loads
+(catalog.starter), then a few records of the laboratory's own and a retired case type, procedure
+and fixative, written through the audited services as the demonstration's laboratory supervisor,
+so the lists and their histories look like a laboratory's that has used them for a while.
+
+Each record stands or falls alone (each service call is its own savepoint): one the laboratory's
+own edits refuse, or that the seed's account may no longer add (its role taken away, the account
+deactivated), is left out and counted. Nothing is changed once it exists: the extra records are
+added only when their code is free, and a record is retired only by the seed that added it.
+"""
+
+from django.core.exceptions import PermissionDenied, ValidationError
+
+from accounts.models import User
+
+from .models import CaseKind, CaseType, Fixative, Priority, Procedure
+from .services import (
+    create_case_type,
+    create_fixative,
+    create_priority,
+    create_procedure,
+    update_case_type,
+    update_fixative,
+    update_procedure,
+)
+from .starter import load_starter
+
+# The staff account the seed acts as: the role that keeps the reference lists.
+SEED_ACTOR = "demo_supervisor"
+REASON = "Demonstration seed"
+
+# The laboratory's own records beside the starter: (service, model, values).
+EXTRA = (
+    (
+        create_case_type,
+        CaseType,
+        {"code": "DERM", "name": "Dermatopathology", "kind": CaseKind.SURGICAL, "prefix": "D"},
+    ),
+    (
+        create_case_type,
+        CaseType,
+        {
+            "code": "REVIEW",
+            "name": "Outside slide review",
+            "kind": CaseKind.CONSULTATION,
+            "prefix": "R",
+        },
+    ),
+    (create_procedure, Procedure, {"code": "SHAVE", "name": "Shave biopsy"}),
+    (create_procedure, Procedure, {"code": "ENDO", "name": "Endoscopic biopsy"}),
+    (create_procedure, Procedure, {"code": "CURET", "name": "Curettage"}),
+    (create_procedure, Procedure, {"code": "WEDGE", "name": "Wedge biopsy (old code)"}),
+    (create_fixative, Fixative, {"code": "MICHEL", "name": "Michel's transport medium"}),
+    (create_fixative, Fixative, {"code": "BOUIN", "name": "Bouin's solution"}),
+    (create_priority, Priority, {"code": "ASAP", "name": "As soon as possible", "position": 15}),
+)
+# (update service, id keyword, model, code, reason): records the seed retires after adding them.
+RETIRED = (
+    (
+        update_case_type,
+        "case_type_id",
+        CaseType,
+        "REVIEW",
+        "Demonstration seed: merged into Consultation",
+    ),
+    (
+        update_procedure,
+        "procedure_id",
+        Procedure,
+        "WEDGE",
+        "Demonstration seed: replaced by Excision",
+    ),
+    (update_fixative, "fixative_id", Fixative, "BOUIN", "Demonstration seed: no longer stocked"),
+)
+
+
+def _say(ctx, message):
+    if ctx.stdout is not None:
+        ctx.stdout.write(message)
+
+
+def seed_setup(ctx):
+    """Load the starter, then add the laboratory's own records and retire one of each kind."""
+    actor = User.objects.get(username=SEED_ACTOR)
+    result = load_starter(actor=actor, reason=REASON)
+    left_out = len(result.left_out)
+    added = {}
+    for create, model, values in EXTRA:
+        if model.objects.filter(code=values["code"]).exists():
+            continue
+        try:
+            added[model, values["code"]] = create(actor=actor, reason=REASON, **values)
+        except ValidationError, PermissionDenied:
+            left_out += 1
+    for update, id_name, model, code, reason in RETIRED:
+        obj = added.get((model, code))
+        if obj is None:
+            continue
+        try:
+            update(
+                actor=actor,
+                **{id_name: obj.pk},
+                expected_revision=obj.revision,
+                reason=reason,
+                is_active=False,
+            )
+        except ValidationError, PermissionDenied:
+            left_out += 1
+    if left_out:
+        _say(ctx, f"Reference lists: left out {left_out} records the laboratory's lists refuse.")
+    ctx.created["catalog"] = added
+
+
+def seed_records(ctx):
+    """The reference lists are configuration; nothing to add here."""

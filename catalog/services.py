@@ -1,0 +1,413 @@
+"""Changes to the laboratory's reference lists: case types, procedures, fixatives, priorities and
+patient sex values. Each change holds the acting account, checks its role on that reading, locks
+the record, rechecks its revision and records an attributed audit event in the same transaction. A
+code never changes once saved; a record is retired, never deleted (the database refuses both:
+migration 0003).
+
+Two lists mark one record: the default priority and the sex value that means unknown. Marking
+another record moves the mark there (the record that had it loses it in the same transaction,
+with its own audit event); the marked record cannot lose the mark or be retired, so once a list
+has a marked record it keeps one.
+
+Lock order: the acting account (accounts.acting.hold_actor), then, for priorities and sex values,
+the list's advisory lock (LIST_LOCKS), then the record, then the record that holds the list's
+mark. A caller that names a reference record on another record (a case naming its priority)
+holds that reference row FOR SHARE after its own rows, so retiring it waits for the caller, and a
+retirement committed first is seen.
+"""
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError, connection, transaction
+
+from accounts.acting import hold_actor
+from core.audit import record_event, snapshot
+from core.preferences import WRITABLE_ISOLATION
+
+from .models import CaseType, Fixative, Priority, Procedure, SexValue
+from .permissions import require_catalog_keeper
+from .usage import prefix_in_use
+
+FIELDS = {
+    CaseType: ("name", "kind", "prefix", "is_active"),
+    Procedure: ("name", "is_active"),
+    Fixative: ("name", "is_active"),
+    Priority: ("name", "position", "is_default", "is_active"),
+    SexValue: ("name", "position", "means_unknown", "is_active"),
+}
+# Text fields saved without the spaces around them.
+STRIPPED = {
+    CaseType: ("name", "prefix"),
+    Procedure: ("name",),
+    Fixative: ("name",),
+    Priority: ("name",),
+    SexValue: ("name",),
+}
+# The field that marks one record of the list, and what is said when it would be lost, when the
+# marked record would be retired, and when a retired record would be marked.
+MARKS = {
+    Priority: (
+        "is_default",
+        "One priority stays the default. Mark another priority as the default instead.",
+        "The default priority stays active. Mark another priority as the default first.",
+        "A retired priority cannot be the default. Make it active to mark it.",
+    ),
+    SexValue: (
+        "means_unknown",
+        "One sex value stays the one that means unknown. Mark another value instead.",
+        "The value that means unknown stays active. Mark another value as unknown first.",
+        "A retired sex value cannot mean unknown. Make it active to mark it.",
+    ),
+}
+# The advisory lock of each marked list (PostgreSQL's two-key form; the first key is the
+# catalog's own, as clients.services.DIRECTORY_LOCK is the organization directory's).
+LIST_LOCKS = {Priority: (19571, 1), SexValue: (19571, 2)}
+NOUNS = {
+    CaseType: "case type",
+    Procedure: "procedure",
+    Fixative: "fixative",
+    Priority: "priority",
+    SexValue: "sex value",
+}
+CHANGED = {
+    model: f"This {noun} changed. Reload and review the current record."
+    for model, noun in NOUNS.items()
+}
+NO_CHANGE = "Change at least one detail before saving."
+CODE_FIXED = "A code never changes once saved."
+PREFIX_FIXED = "This prefix is on cases already, so it never changes now."
+CHANGED_MEANWHILE = "Another change was saved meanwhile. Review the record and save again."
+
+
+def normalise_code(value):
+    """A code or a prefix as it is stored: surrounding spaces removed, letters as capitals."""
+    return (value or "").strip().upper()
+
+
+def _reason(reason):
+    reason = _optional_reason(reason)
+    if not reason:
+        raise ValidationError({"reason": "A reason is required."})
+    return reason
+
+
+def _optional_reason(reason):
+    if reason is not None and not isinstance(reason, str):
+        raise ValidationError({"reason": "Give text."})
+    return (reason or "").strip()
+
+
+def _strip(obj):
+    for name in STRIPPED[type(obj)]:
+        setattr(obj, name, (getattr(obj, name) or "").strip())
+    if isinstance(obj, CaseType):
+        obj.prefix = obj.prefix.upper()
+
+
+def _writable():
+    """Refuse a change at an isolation stricter than READ COMMITTED, where a locked read comes from
+    a snapshot older than the lock (core.preferences.WRITABLE_ISOLATION)."""
+    with connection.cursor() as cursor:
+        cursor.execute("SHOW transaction_isolation")
+        if cursor.fetchone()[0] not in WRITABLE_ISOLATION:
+            raise RuntimeError("Reference lists are changed only at READ COMMITTED.")
+
+
+def _held_keeper(actor):
+    """The acting account held until the transaction ends, and its role checked again on that
+    reading: a role taken away while the change waited for it refuses the change."""
+    require_catalog_keeper(actor)  # who asks, before anything is locked
+    _writable()
+    current = hold_actor(actor)
+    if current is None:
+        raise PermissionDenied("Your role does not permit this action.")
+    require_catalog_keeper(current)
+    return current
+
+
+def hold_list(model):
+    if model in LIST_LOCKS:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_xact_lock(%s, %s)", list(LIST_LOCKS[model]))
+
+
+def _save_unique(obj):
+    """Save `obj`; a unique value taken by another change meanwhile is refused with the
+    constraint's own message, as the form's validation would refuse it, not as a database
+    error."""
+    try:
+        with transaction.atomic():
+            obj.save()
+    except IntegrityError as error:
+        name = getattr(getattr(error.__cause__, "diag", None), "constraint_name", None)
+        for constraint in type(obj)._meta.constraints:
+            if name is not None and constraint.name == name:
+                raise ValidationError(constraint.get_violation_error_message()) from error
+        for field in type(obj)._meta.fields:
+            if field.unique and name is not None and name.endswith(f"_{field.name}_key"):
+                raise ValidationError({field.name: field.error_messages["unique"]}) from error
+        raise
+
+
+def _move_mark(actor, obj, reason):
+    """Before `obj` is saved with its list's mark: take the mark from the record that holds it,
+    locked now (the list lock is held, so no other change moves it meanwhile), with its own audit
+    event."""
+    field = MARKS[type(obj)][0]
+    holders = (
+        type(obj)
+        .objects.select_for_update()
+        .filter(**{field: True})
+        .exclude(pk=obj.pk)
+        .order_by("pk")
+    )
+    for holder in holders:
+        before = snapshot(holder)
+        setattr(holder, field, False)
+        holder.revision += 1
+        holder.save()
+        record_event(
+            actor=actor,
+            action=f"{type(obj)._meta.model_name}.updated",
+            obj=holder,
+            before=before,
+            after=snapshot(holder),
+            reason=reason or f"Marked {obj.name} instead.",
+        )
+
+
+def _check_mark(obj, before):
+    """The marked record keeps its mark and stays active."""
+    if type(obj) not in MARKS:
+        return
+    field, lost, retired, inactive = MARKS[type(obj)]
+    if before.get(field) and not getattr(obj, field):
+        raise ValidationError({field: lost})
+    if getattr(obj, field) and not obj.is_active:
+        raise ValidationError({"is_active": retired} if before.get(field) else {field: inactive})
+
+
+def _create(model, actor, values, reason):
+    reason = _optional_reason(reason)
+    hold_list(model)
+    obj = model(**values)
+    obj.code = normalise_code(obj.code)
+    _strip(obj)
+    obj.full_clean(validate_constraints=False)
+    obj.validate_constraints(exclude=_mark_fields(model))
+    _check_mark(obj, {})
+    if model in MARKS and getattr(obj, MARKS[model][0]):
+        _move_mark(actor, obj, reason)
+    _save_unique(obj)
+    record_event(
+        actor=actor,
+        action=f"{model._meta.model_name}.created",
+        obj=obj,
+        after=snapshot(obj),
+        reason=reason,
+    )
+    return obj
+
+
+def _mark_fields(model):
+    """The mark is moved, not refused, so its uniqueness is not a validation error."""
+    return [MARKS[model][0]] if model in MARKS else None
+
+
+def _whole(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _record_id(model, value):
+    """A record given at the boundary: an instance of `model` (saved) or its id as a positive
+    whole number; anything else is an ordinary refusal, never a server error."""
+    if isinstance(value, model) and value.pk is not None:
+        return value.pk
+    if _whole(value) and value > 0:
+        return value
+    raise ValidationError(f"Choose a {NOUNS[model]} from the list.")
+
+
+def _expected_revision(value):
+    if _whole(value) and value > 0:
+        return value
+    raise ValidationError("The form's revision is not readable. Reload the record and save again.")
+
+
+def _update(model, actor, pk, expected_revision, data, reason, check=None):
+    """Lock the record, recheck its revision, apply `data` to the model's FIELDS, refuse a code
+    change and a save that changes nothing, then save and audit. `check(obj, before)` decides
+    anything that depends on the record as locked."""
+    pk = _record_id(model, pk)
+    expected_revision = _expected_revision(expected_revision)
+    hold_list(model)
+    obj = model.objects.select_for_update().filter(pk=pk).first()
+    if obj is None or obj.revision != expected_revision:
+        raise ValidationError(CHANGED[model])
+    if "code" in data and normalise_code(data["code"]) != obj.code:
+        raise ValidationError({"code": CODE_FIXED})
+    before = snapshot(obj)
+    for name in FIELDS[model]:
+        if name in data:
+            setattr(obj, name, data[name])
+    _strip(obj)
+    obj.full_clean(validate_constraints=False)
+    obj.validate_constraints(exclude=_mark_fields(model))
+    if snapshot(obj) == before:
+        raise ValidationError(NO_CHANGE)
+    _check_mark(obj, before)
+    if check is not None:
+        check(obj, before)
+    if model in MARKS and getattr(obj, MARKS[model][0]) and not before[MARKS[model][0]]:
+        _move_mark(actor, obj, reason)
+    obj.revision += 1
+    _save_unique(obj)
+    record_event(
+        actor=actor,
+        action=f"{model._meta.model_name}.updated",
+        obj=obj,
+        before=before,
+        after=snapshot(obj),
+        reason=reason,
+    )
+    return obj
+
+
+def _flag(value, name):
+    """A flag as given at the service boundary: a real boolean, never a truthy string."""
+    if not isinstance(value, bool):
+        raise ValidationError({name: "Give yes or no."})
+    return value
+
+
+def _position(value):
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValidationError({"position": "Give a whole number."})
+    return value
+
+
+TEXT = ("code", "name", "kind", "prefix")
+
+
+def _typed(model, data):
+    """`data` with its text, flags and numbers checked (rule: arguments are typed at the
+    boundary), so a wrong type is a validation error, never a server error."""
+    for name in TEXT:
+        if name in data and not isinstance(data[name], str):
+            raise ValidationError({name: "Give text."})
+    for name in ("is_active", "is_default", "means_unknown"):
+        if name in data:
+            _flag(data[name], name)
+    if "position" in data:
+        _position(data["position"])
+    unknown = set(data) - set(FIELDS[model]) - {"code"}
+    if unknown:
+        raise TypeError(f"Unexpected fields: {', '.join(sorted(unknown))}")
+    return data
+
+
+# Case types
+
+
+@transaction.atomic
+def create_case_type(*, actor, code, name, kind, prefix, reason=""):
+    actor = _held_keeper(actor)
+    values = _typed(CaseType, {"code": code, "name": name, "kind": kind, "prefix": prefix})
+    return _create(CaseType, actor, values, reason)
+
+
+@transaction.atomic
+def update_case_type(*, actor, case_type_id, expected_revision, reason, **data):
+    """Change a case type's name, kind, prefix or status. Its code never changes; its prefix
+    never changes once a case uses it (catalog.usage)."""
+    require_catalog_keeper(actor)  # who asks, before the reason and before anything is locked
+    reason = _reason(reason)
+    actor = _held_keeper(actor)
+    data = _typed(CaseType, data)
+
+    def check(case_type, before):
+        if case_type.prefix != before["prefix"] and prefix_in_use(case_type.pk):
+            raise ValidationError({"prefix": PREFIX_FIXED})
+
+    return _update(CaseType, actor, case_type_id, expected_revision, data, reason, check)
+
+
+# Procedures and fixatives
+
+
+@transaction.atomic
+def create_procedure(*, actor, code, name, reason=""):
+    actor = _held_keeper(actor)
+    return _create(Procedure, actor, _typed(Procedure, {"code": code, "name": name}), reason)
+
+
+@transaction.atomic
+def update_procedure(*, actor, procedure_id, expected_revision, reason, **data):
+    """Change a procedure's name or status. Its code never changes."""
+    require_catalog_keeper(actor)
+    reason = _reason(reason)
+    actor = _held_keeper(actor)
+    data = _typed(Procedure, data)
+    return _update(Procedure, actor, procedure_id, expected_revision, data, reason)
+
+
+@transaction.atomic
+def create_fixative(*, actor, code, name, reason=""):
+    actor = _held_keeper(actor)
+    return _create(Fixative, actor, _typed(Fixative, {"code": code, "name": name}), reason)
+
+
+@transaction.atomic
+def update_fixative(*, actor, fixative_id, expected_revision, reason, **data):
+    """Change a fixative's name or status. Its code never changes."""
+    require_catalog_keeper(actor)
+    reason = _reason(reason)
+    actor = _held_keeper(actor)
+    data = _typed(Fixative, data)
+    return _update(Fixative, actor, fixative_id, expected_revision, data, reason)
+
+
+# Priorities and sex values: lists with one marked record
+
+
+@transaction.atomic
+def create_priority(*, actor, code, name, position=0, is_default=False, reason=""):
+    """Add a priority. Marked as the default, it takes the mark from the priority that had it."""
+    actor = _held_keeper(actor)
+    values = _typed(
+        Priority, {"code": code, "name": name, "position": position, "is_default": is_default}
+    )
+    return _create(Priority, actor, values, reason)
+
+
+@transaction.atomic
+def update_priority(*, actor, priority_id, expected_revision, reason, **data):
+    """Change a priority's name, order, default mark or status. Its code never changes. Marking it
+    the default takes the mark from the priority that had it; the default cannot be unmarked or
+    retired."""
+    require_catalog_keeper(actor)
+    reason = _reason(reason)
+    actor = _held_keeper(actor)
+    data = _typed(Priority, data)
+    return _update(Priority, actor, priority_id, expected_revision, data, reason)
+
+
+@transaction.atomic
+def create_sex_value(*, actor, code, name, position=0, means_unknown=False, reason=""):
+    """Add a sex value. Marked as meaning unknown, it takes the mark from the value that had it."""
+    actor = _held_keeper(actor)
+    values = _typed(
+        SexValue,
+        {"code": code, "name": name, "position": position, "means_unknown": means_unknown},
+    )
+    return _create(SexValue, actor, values, reason)
+
+
+@transaction.atomic
+def update_sex_value(*, actor, sex_value_id, expected_revision, reason, **data):
+    """Change a sex value's name, order, unknown mark or status. Its code never changes. The value
+    that means unknown cannot lose the mark except to another value, and cannot be retired."""
+    require_catalog_keeper(actor)
+    reason = _reason(reason)
+    actor = _held_keeper(actor)
+    data = _typed(SexValue, data)
+    return _update(SexValue, actor, sex_value_id, expected_revision, data, reason)
