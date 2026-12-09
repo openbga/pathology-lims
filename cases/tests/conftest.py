@@ -11,6 +11,7 @@ from accounts.models import User
 from accounts.roles import PATIENT_CAPABILITY
 from catalog.models import CaseType, Fixative, Priority, Procedure, SexValue
 from clients.models import Client, ClientSite, Clinician, ClinicianAffiliation, IdentifierScheme
+from patients.models import Patient
 from patients.services import create_patient
 
 PASSWORD = "test-password-729!"
@@ -157,13 +158,14 @@ def clinician(clinic):
 @pytest.fixture
 def patient(supervisor, female):
     """An active patient born 1970-03-15 (invented)."""
-    return create_patient(
+    facts = create_patient(
         actor=supervisor,
         sex=female,
         family_name="Zzcasefamily",
         given_names="Qqcasegiven",
         birth_date=date(1970, 3, 15),
     )
+    return Patient.objects.get(pk=facts.pk)
 
 
 @pytest.fixture

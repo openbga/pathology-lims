@@ -2,8 +2,10 @@
 
 A case keeps its id, its number, its type, the year and sequence its number holds, whether it is a
 demonstration record and who accessioned it when; its number is its case type's prefix, two
-digits of its year, a hyphen and its sequence; its site belongs to its organization; and when it
-is saved first, the sex and age it copies are the patient's (the sex value, and whether an age is recorded). Its collection day is never after tomorrow by the database's
+digits of its year, a hyphen and its sequence; its site belongs to its organization; its clinician has a recorded
+affiliation to its organization; its patient, collection day and copied sex and age stay as
+accessioned. A number is covered by its series counter. Its collection day is never after
+tomorrow by the database's
 clock in UTC, and its receipt never more than a day ahead of the database's clock (cases.services
 is the exact rule: neither after now in the laboratory's zone). A part keeps its id, its case, its
 place and its letter, and its letter is the one its place gives (1 A, 27 AA). Nothing is deleted.
@@ -48,6 +50,15 @@ $$;
 """
 
 CREATE = """
+CREATE FUNCTION cases_require_read_committed() RETURNS void AS $$
+BEGIN
+    IF current_setting('transaction_isolation') NOT IN ('read committed', 'read uncommitted') THEN
+        RAISE EXCEPTION 'Changing case references requires READ COMMITTED.'
+            USING ERRCODE = 'check_violation';
+    END IF;
+END;
+$$ LANGUAGE plpgsql;
+
 CREATE FUNCTION cases_case_is_fixed() RETURNS trigger AS $$
 BEGIN
     IF NEW.id IS DISTINCT FROM OLD.id
@@ -57,10 +68,18 @@ BEGIN
         OR NEW.year IS DISTINCT FROM OLD.year
         OR NEW.sequence IS DISTINCT FROM OLD.sequence
         OR NEW.is_demonstration IS DISTINCT FROM OLD.is_demonstration
+        OR NEW.patient_id IS DISTINCT FROM OLD.patient_id
+        OR NEW.collected_on IS DISTINCT FROM OLD.collected_on
+        OR NEW.sex_at_collection_id IS DISTINCT FROM OLD.sex_at_collection_id
+        OR NEW.sex_label IS DISTINCT FROM OLD.sex_label
+        OR NEW.age_at_year_end IS DISTINCT FROM OLD.age_at_year_end
+        OR NEW.age_value IS DISTINCT FROM OLD.age_value
+        OR NEW.age_unit IS DISTINCT FROM OLD.age_unit
+        OR NEW.age_estimated IS DISTINCT FROM OLD.age_estimated
         OR NEW.created_at IS DISTINCT FROM OLD.created_at
         OR NEW.created_by_id IS DISTINCT FROM OLD.created_by_id THEN
         RAISE EXCEPTION 'A case keeps its id, its number and type, whether it is a demonstration '
-            'record and who accessioned it when.'
+            'record, its received patient facts and who accessioned it when.'
             USING ERRCODE = 'check_violation';
     END IF;
     RETURN NEW;
@@ -68,13 +87,15 @@ END;
 $$ LANGUAGE plpgsql;
 CREATE TRIGGER cases_case_is_fixed
     BEFORE UPDATE OF id, submission_id, number, case_type_id, year, sequence, is_demonstration, created_at,
-        created_by_id ON cases_case
+        created_by_id, patient_id, collected_on, sex_at_collection_id, sex_label, age_at_year_end,
+        age_value, age_unit, age_estimated ON cases_case
     FOR EACH ROW EXECUTE FUNCTION cases_case_is_fixed();
 
 CREATE FUNCTION cases_case_number_matches() RETURNS trigger AS $$
 DECLARE
     prefix text;
 BEGIN
+    PERFORM cases_require_read_committed();
     -- A case type's prefix never changes once a case uses it (catalog.services, which waits for
     -- the accessioning that holds the type FOR SHARE), so the prefix read here stays true.
     SELECT ct.prefix INTO prefix FROM catalog_casetype ct WHERE ct.id = NEW.case_type_id FOR SHARE;
@@ -86,6 +107,11 @@ BEGIN
             'hyphen and its sequence.'
             USING ERRCODE = 'check_violation';
     END IF;
+    IF NOT EXISTS (SELECT 1 FROM cases_casenumbercounter
+        WHERE key = prefix || lpad((NEW.year % 100)::text, 2, '0') AND last >= NEW.sequence) THEN
+        RAISE EXCEPTION 'The case number exceeds the sequence issued for its series.'
+            USING ERRCODE = 'check_violation';
+    END IF;
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
@@ -95,6 +121,7 @@ CREATE TRIGGER cases_case_number_matches
 
 CREATE FUNCTION cases_type_keeps_prefix() RETURNS trigger AS $$
 BEGIN
+    PERFORM cases_require_read_committed();
     IF NEW.prefix IS DISTINCT FROM OLD.prefix AND EXISTS (
         SELECT 1 FROM cases_case WHERE case_type_id = OLD.id
     ) THEN
@@ -110,10 +137,11 @@ CREATE TRIGGER cases_type_keeps_prefix
 
 CREATE FUNCTION cases_case_site_of_client() RETURNS trigger AS $$
 BEGIN
+    PERFORM cases_require_read_committed();
     -- A site that cases name never moves to another organization (cases_site_keeps_cases), so
     -- the organization read here stays the site's.
     IF NEW.site_id IS NOT NULL AND NOT EXISTS (
-        SELECT 1 FROM clients_clientsite s WHERE s.id = NEW.site_id AND s.client_id = NEW.client_id
+        SELECT 1 FROM clients_clientsite s WHERE s.id = NEW.site_id AND s.client_id = NEW.client_id FOR SHARE
     ) THEN
         RAISE EXCEPTION 'A case''s site belongs to its organization.'
             USING ERRCODE = 'check_violation';
@@ -127,6 +155,7 @@ CREATE TRIGGER cases_case_site_of_client
 
 CREATE FUNCTION cases_site_keeps_cases() RETURNS trigger AS $$
 BEGIN
+    PERFORM cases_require_read_committed();
     IF NEW.client_id IS DISTINCT FROM OLD.client_id AND EXISTS (
         SELECT 1 FROM cases_case c WHERE c.site_id = NEW.id
     ) THEN
@@ -140,17 +169,58 @@ CREATE TRIGGER cases_site_keeps_cases
     BEFORE UPDATE OF client_id ON clients_clientsite
     FOR EACH ROW EXECUTE FUNCTION cases_site_keeps_cases();
 
+CREATE FUNCTION cases_case_clinician_of_client() RETURNS trigger AS $$
+BEGIN
+    PERFORM cases_require_read_committed();
+    IF NEW.ordering_clinician_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM clients_clinicianaffiliation
+        WHERE clinician_id = NEW.ordering_clinician_id AND client_id = NEW.client_id
+    ) THEN
+        RAISE EXCEPTION 'The ordering clinician needs an affiliation to the case organization.'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER cases_case_clinician_of_client
+    BEFORE INSERT OR UPDATE OF client_id, ordering_clinician_id ON cases_case
+    FOR EACH ROW EXECUTE FUNCTION cases_case_clinician_of_client();
+
 CREATE FUNCTION cases_case_copies_patient() RETURNS trigger AS $$
 DECLARE
     patient record;
+    sex_name text;
+    year_end_age integer;
+    months integer;
+    age_value integer;
+    age_unit text := '';
 BEGIN
-    SELECT p.sex_id, s.name AS sex_label, p.birth_date, p.birth_date_estimated INTO patient
-        FROM patients_patient p JOIN catalog_sexvalue s ON s.id = p.sex_id WHERE p.id = NEW.patient_id;
-    IF NEW.sex_at_collection_id IS DISTINCT FROM patient.sex_id
-        OR NEW.sex_label IS DISTINCT FROM patient.sex_label
-        OR (NEW.age_value IS NULL) IS DISTINCT FROM (patient.birth_date IS NULL)
-        OR (patient.birth_date IS NOT NULL
-            AND NEW.age_estimated IS DISTINCT FROM patient.birth_date_estimated) THEN
+    PERFORM cases_require_read_committed();
+    SELECT name INTO sex_name FROM catalog_sexvalue WHERE id = NEW.sex_at_collection_id FOR SHARE;
+    SELECT sex_id, birth_date, birth_date_estimated INTO patient
+        FROM patients_patient WHERE id = NEW.patient_id FOR SHARE;
+    IF patient.birth_date IS NOT NULL THEN
+        year_end_age := extract(year FROM NEW.collected_on) - extract(year FROM patient.birth_date);
+        months := 12 * year_end_age + extract(month FROM NEW.collected_on)
+            - extract(month FROM patient.birth_date)
+            - (extract(day FROM NEW.collected_on) < extract(day FROM patient.birth_date))::integer;
+        IF months >= 24 THEN
+            age_value := months / 12;
+            age_unit := 'years';
+        ELSIF months >= 1 THEN
+            age_value := months;
+            age_unit := 'months';
+        ELSE
+            age_value := NEW.collected_on - patient.birth_date;
+            age_unit := 'days';
+        END IF;
+    END IF;
+    IF NEW.collected_on < patient.birth_date
+        OR NEW.sex_at_collection_id IS DISTINCT FROM patient.sex_id
+        OR NEW.sex_label IS DISTINCT FROM sex_name
+        OR NEW.age_at_year_end IS DISTINCT FROM year_end_age
+        OR NEW.age_value IS DISTINCT FROM age_value OR NEW.age_unit IS DISTINCT FROM age_unit
+        OR NEW.age_estimated IS DISTINCT FROM (patient.birth_date IS NOT NULL AND patient.birth_date_estimated) THEN
         RAISE EXCEPTION 'A case copies its patient''s sex and age on the collection day.'
             USING ERRCODE = 'check_violation';
     END IF;
@@ -255,6 +325,8 @@ DROP TRIGGER IF EXISTS cases_part_is_fixed ON cases_part;
 DROP FUNCTION IF EXISTS cases_part_is_fixed();
 DROP TRIGGER IF EXISTS cases_case_dates ON cases_case;
 DROP FUNCTION IF EXISTS cases_case_dates();
+DROP TRIGGER IF EXISTS cases_case_clinician_of_client ON cases_case;
+DROP FUNCTION IF EXISTS cases_case_clinician_of_client();
 DROP TRIGGER IF EXISTS cases_case_copies_patient ON cases_case;
 DROP FUNCTION IF EXISTS cases_case_copies_patient();
 DROP TRIGGER IF EXISTS cases_site_keeps_cases ON clients_clientsite;
@@ -267,6 +339,7 @@ DROP TRIGGER IF EXISTS cases_case_number_matches ON cases_case;
 DROP FUNCTION IF EXISTS cases_case_number_matches();
 DROP TRIGGER IF EXISTS cases_case_is_fixed ON cases_case;
 DROP FUNCTION IF EXISTS cases_case_is_fixed();
+DROP FUNCTION IF EXISTS cases_require_read_committed();
 """
 
 

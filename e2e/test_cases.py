@@ -34,11 +34,17 @@ def test_accession_two_parts(page, demo, view):
     pick(field(page, "Arrived by"), label="Courier")
     page.get_by_label("Submitter's reference", exact=True).fill("DEMO-E2E-ORDER")
     page.get_by_role("button", name="Add part", exact=True).click()
-    for label, site in (("A", "Left forearm"), ("B", "Right shoulder")):
+    for label, site in (("B", "Right shoulder"), ("A", "Left forearm")):
         part = page.get_by_role("group", name=f"Part {label}", exact=True)
         field(part, "Site").fill(site)
         pick(field(part, "Procedure"), label="Punch biopsy")
         pick(field(part, "Fixative"), label="10% neutral buffered formalin")
+        if label == "B":
+            page.get_by_role("button", name="Accession case", exact=True).click()
+            expect(
+                page.get_by_text("Complete this part before recording the next letter.")
+            ).to_be_visible()
+            expect(field(part, "Site")).to_have_value("Right shoulder")
     if view.phone:
         check(page, "Accession a case", problems)
     page.get_by_role("button", name="Accession case", exact=True).click()

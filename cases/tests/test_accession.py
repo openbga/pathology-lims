@@ -159,7 +159,16 @@ def test_migration_cannot_remove_case_records_or_their_history(
         with pytest.raises(DatabaseError, match="Refusing to unapply"), transaction.atomic():
             cursor.execute(guard)
         cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
-        cursor.execute("TRUNCATE cases_part, cases_case, cases_casenumbercounter")
+        cursor.execute("CREATE TABLE cases_test_future_work (part_id bigint REFERENCES cases_part)")
+        cursor.execute("CREATE TEMP TABLE unrelated_work (value integer)")
+        cursor.execute("INSERT INTO cases_test_future_work VALUES (%s)", [case.parts.get().pk])
+        cursor.execute("INSERT INTO unrelated_work VALUES (1)")
+        cursor.execute("TRUNCATE cases_part, cases_case, cases_casenumbercounter CASCADE")
+        cursor.execute(
+            "SELECT (SELECT count(*) FROM cases_test_future_work), "
+            "(SELECT count(*) FROM unrelated_work)"
+        )
+        assert cursor.fetchone() == (0, 1)
         assert AuditEvent.objects.filter(object_type="cases.case", object_id=str(case.pk)).exists()
         with (
             pytest.raises(DatabaseError, match="audit events or access records"),
@@ -177,3 +186,57 @@ def test_skipped_clock_hour_is_refused_even_when_received_another_day(
             actor=accessioner,
             **accession_args(collected_on=date(2025, 3, 9), collected_time=time(2, 30)),
         )
+
+
+def test_receiver_requires_a_current_laboratory_role(
+    accessioner, make_user, clinic, accession_args
+):
+    for receiver in (
+        make_user("unrelated", "workshop"),
+        make_user("norole"),
+        make_user("inactive", "billing", is_active=False),
+        make_user("external", "billing", client=clinic),
+    ):
+        with pytest.raises(ValidationError) as refused:
+            accession_case(actor=accessioner, **accession_args(received_by=receiver))
+        assert "received_by" in refused.value.message_dict
+    mixed = make_user("mixed", "workshop", "billing")
+    assert (
+        accession_case(actor=accessioner, **accession_args(received_by=mixed)).received_by == mixed
+    )
+
+
+def test_missing_case_is_a_field_error(accessioner, billing, accession_args):
+    case = accession_case(actor=accessioner, **accession_args())
+    with pytest.raises(ValidationError) as refused:
+        lock_case_parts(actor=billing, case_id=case.pk + 1000)
+    assert set(refused.value.message_dict) == {"case"}
+    assert lock_case_parts(actor=billing, case_id=case.pk, part_ids=[]) == (case, [])
+
+
+def test_removal_is_bounded_by_the_local_collection_day_and_receipt(
+    accessioner, accession_args, settings
+):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    settings.TIME_ZONE = "America/New_York"
+    zone = ZoneInfo(settings.TIME_ZONE)
+    start = datetime(2025, 3, 9, tzinfo=zone)
+    receipt = start.replace(hour=5)
+    args = accession_args(collected_on=start.date(), received_at=receipt)
+    for removed in (
+        start - timedelta(seconds=1),
+        start - timedelta(days=25000),
+        receipt + timedelta(seconds=1),
+    ):
+        with pytest.raises(ValidationError, match="Removal|removed"):
+            accession_case(
+                actor=accessioner,
+                **{**args, "parts": [{**args["parts"][0], "removed_at": removed}]},
+            )
+    for removed in (start, receipt):
+        row = accession_case(
+            actor=accessioner, **{**args, "parts": [{**args["parts"][0], "removed_at": removed}]}
+        )
+        assert row.parts.get().removed_at == removed

@@ -8,8 +8,8 @@ twice. It records what the requisition says (the patient, the client organizatio
 ordering clinician, the submitter's reference, the collection date and time, the clinical history
 and diagnosis and the diagnosis codes as written) and the receipt (when, by whom and how). It keeps
 the patient's sex and age on the collection day as they stood when it was accessioned: a copy,
-never worked out again from the patient's record, and not patient information (it identifies no
-one; the roadmap's rule 1 shows it to every staff role).
+fixed at accession. The reader's capability determines whether the case shows the clinical age
+or a range based on the collection year.
 
 Its parts (Part) are lettered in the order they are recorded, A to Z, then AA, AB and on, and keep
 their letter for good: every later record (a block, a slide) names the part it belongs to.
@@ -92,6 +92,8 @@ class Case(models.Model):
         editable=False,
     )
     sex_label = models.CharField(max_length=120, editable=False)
+    # Year-based range for readers without access to clinical age. Frozen with the receipt.
+    age_at_year_end = models.PositiveSmallIntegerField(null=True, editable=False)
     age_value = models.PositiveSmallIntegerField(null=True, editable=False)
     age_unit = models.CharField(max_length=6, choices=AgeUnit, blank=True, editable=False)
     age_estimated = models.BooleanField(default=False, editable=False)
@@ -202,8 +204,9 @@ class Case(models.Model):
 
     def __str__(self):
         # Never the patient: whatever prints a case (an error, a log line, a choice label) shows
-        # its number only.
-        return self.number or "New case"
+        # its number and any demonstration mark.
+        number = self.number or "New case"
+        return f"{number} (demonstration)" if self.is_demonstration else number
 
     @property
     def age_text(self):

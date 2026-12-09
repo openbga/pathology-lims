@@ -5,7 +5,9 @@
   <li>{% status label=case.status_label tone="info" plain=True %}</li><li>{{ case.priority }}</li><li>{{ parts|length }} part{{ parts|length|pluralize }}</li>
   {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
 {% endpage_meta %}{% endblock %}
-{% block page_actions %}{% if can_accession %}<a class="btn btn-outline-secondary" href="{% url 'cases:files' case.pk %}">Add files</a>{% endif %}{% endblock %}
+{% block page_actions %}{% if can_accession %}<a class="btn btn-outline-secondary" href="{% url 'cases:files' case.pk %}">Add files</a>{% endif %}
+  {% for label, url in case_actions %}<a class="btn btn-outline-secondary" href="{{ url }}">{{ label }}</a>{% endfor %}
+{% endblock %}
 {% block content %}
 {% record_layout %}
   {% fill lead %}{% panel title="Requisition" %}

@@ -506,9 +506,13 @@ class PartForm(StyledForm, forms.Form):
 class BaseParts(forms.BaseFormSet):
     def clean(self):
         super().clean()
-        if any(self.errors):
-            return
-        if not any(form.has_changed() for form in self.forms):
+        later_part = False
+        for form in reversed(self.forms):
+            if form.has_changed():
+                later_part = True
+            elif later_part:
+                form.add_error("site_text", "Complete this part before recording the next letter.")
+        if not later_part:
             raise forms.ValidationError("Record at least one part.")
 
 

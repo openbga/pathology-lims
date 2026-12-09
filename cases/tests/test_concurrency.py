@@ -70,3 +70,18 @@ def test_case_type_prefix_waits_for_uncommitted_case(accessioner, supervisor, ac
             change.result(timeout=10)
     case_type.refresh_from_db()
     assert case_type.prefix == "S"
+
+
+@pytest.mark.parametrize("level", ["REPEATABLE READ", "SERIALIZABLE"])
+def test_reference_rules_require_fresh_reads(level, nongyn, clinic_site, other_clinic):
+    from django.db import IntegrityError, connection
+
+    for change in (
+        lambda: type(nongyn).objects.filter(pk=nongyn.pk).update(prefix="Q"),
+        lambda: type(clinic_site).objects.filter(pk=clinic_site.pk).update(client=other_clinic),
+    ):
+        with pytest.raises(IntegrityError, match="READ COMMITTED"), transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute("SET TRANSACTION ISOLATION LEVEL " + level)
+            change()
+    assert type(nongyn).objects.filter(pk=nongyn.pk).update(prefix="Q") == 1

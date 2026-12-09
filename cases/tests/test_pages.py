@@ -303,3 +303,84 @@ def test_full_two_letter_part_form_fits_the_request_parser(rf):
     )
     fields["part-TOTAL_FORMS"] = str(MAX_PARTS)
     assert len(rf.post("/cases/new/", fields).POST) == len(fields)
+
+
+@pytest.mark.parametrize("gap", [0, 1])
+def test_part_letters_survive_blank_rows(client, accessioner, clinic, data, gap):
+    client.force_login(accessioner)
+    url = reverse("cases:new", query={"client": clinic.pk})
+    fields = {
+        key.removeprefix("part-0-"): data.pop(key)
+        for key in list(data)
+        if key.startswith("part-0-")
+    }
+    data["part-TOTAL_FORMS"] = "4"
+    for i in range(4):
+        data[f"part-{i}-containers"] = "1"
+    for i in range(3):
+        if i != gap:
+            for name, value in fields.items():
+                data[f"part-{i}-{name}"] = value
+            data[f"part-{i}-site_text"] = f"Site {i}"
+    result = client.post(url, data)
+    assert result.status_code == 200
+    assert "Complete this part" in str(result.context["formset"].forms[gap].errors["site_text"])
+    assert result.context["formset"].forms[2]["site_text"].value() == "Site 2"
+    assert not Case.objects.exists()
+    for name, value in fields.items():
+        data[f"part-{gap}-{name}"] = value
+    data[f"part-{gap}-site_text"] = f"Site {gap}"
+    assert client.post(url, data).status_code == 302
+    assert list(
+        Case.objects.get().parts.order_by("sequence").values_list("designator", "site_text")
+    ) == [("A", "Site 0"), ("B", "Site 1"), ("C", "Site 2")]
+
+
+@pytest.mark.parametrize("demo", [True, False])
+def test_demonstration_mark_on_files_and_label(client, viewer_accessioner, accession_args, demo):
+    case = accession_case(actor=viewer_accessioner, demonstration=demo, **accession_args())
+    client.force_login(viewer_accessioner)
+    files = client.get(reverse("cases:files", args=[case.pk]))
+    label = client.post(reverse("cases:container-label", args=[case.pk, case.parts.get().pk]))
+    for heading, expected in (
+        (files.context["page_title"], case.number),
+        (label.context["page_title"], f"{case.number}-A"),
+    ):
+        assert heading.endswith(expected + (" (demonstration)" if demo else ""))
+    assert files.context["crumbs"][1][0] == label.context["number"] == str(case)
+
+
+def test_case_page_actions_use_scoped_facts(
+    client, accessioner, billing, accession_args, monkeypatch
+):
+    from cases import actions
+    from cases.permissions import can_accession
+
+    monkeypatch.setattr(actions, "_actions", {})
+    actions.register_case_action(
+        "cases:files",
+        "Open specimen work",
+        visible_to=lambda user, facts: can_accession(user) and facts.status == "accessioned",
+    )
+    case = accession_case(actor=accessioner, **accession_args())
+    for user, allowed in ((accessioner, True), (billing, False)):
+        client.force_login(user)
+        page = client.get(reverse("cases:detail", args=[case.pk]))
+        assert (b"Open specimen work" in page.content) == allowed
+
+
+def test_sort_numbers_orders_the_numeric_sequence(client, accessioner, accession_args, nongyn):
+    from cases.models import CaseNumberCounter
+
+    args = accession_args()
+    first = accession_case(actor=accessioner, **args)
+    CaseNumberCounter.objects.update(last=999998)
+    middle = accession_case(actor=accessioner, **args)
+    last = accession_case(actor=accessioner, **args)
+    other = accession_case(actor=accessioner, **{**args, "case_type": nongyn})
+    assert [middle.sequence, last.sequence] == [999999, 1000000]
+    client.force_login(accessioner)
+    ordered = [other.number, first.number, middle.number, last.number]
+    for sort, expected in (("number", ordered), ("-number", ordered[::-1])):
+        response = client.get(reverse("cases:list"), {"sort": sort})
+        assert [r["case_number"] for r in response.context["page_obj"]] == expected

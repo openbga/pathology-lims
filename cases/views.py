@@ -37,11 +37,15 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.lists import list_response, return_list_params
 from core.models import AccessKind, AuditEvent
+from core.patient_information import may_view
+from patients.ages import lab_today
 from patients.models import Patient
 from patients.permissions import reading_may_see, require_viewer
 from patients.selectors import find_patients
 from patients.services import DuplicateIdentifier
 
+from .actions import case_actions
+from .ages import age_range
 from .days import laboratory_zone
 from .forms import (
     MAX_FORM_PARTS,
@@ -62,7 +66,7 @@ from .services import PartError, accession_receipt, attach_files
 from .status import status_expression
 
 CASE_COLUMNS = {
-    "number": "number",
+    "number": ("case_type__prefix", "year", "sequence"),
     "received": "received_at",
     "type": "case_type__name",
     "patient": "patient__number",
@@ -128,10 +132,9 @@ def case_list(request):
 
 
 def _list(request, reader):
-    cases = readable_cases(reader)
     return list_response(
         request,
-        queryset=list_rows(cases),
+        queryset=list_rows(reader),
         columns=CASE_COLUMNS,
         default_sort="-received",
         form_class=CaseFilter,
@@ -155,13 +158,27 @@ def _found_choices(request, text):
     """The patients `text` finds (patients.selectors.find_patients: a patient number, or an
     identifier's exact value) as (id, label) choices, each patient found by an identifier noted.
     Inactive patients are not offered."""
-    found = find_patients(request.user, text)
-    choices = [(f"{row.pk}.{row.revision}", _label(row)) for row in found.patients if row.is_active]
+    with one_reading():
+        reader = reading_account(request)
+        require_accessioner(reader)
+        found = find_patients(reader, text)
+        active = [row for row in found.patients if row.is_active]
+        if may_view(reader):
+            ages = {row.pk: row.age_text for row in active}
+        else:
+            year = lab_today().year
+            ages = {
+                pk: age_range(year - born if born is not None else None, estimated)
+                for pk, born, estimated in Patient.objects.filter(
+                    pk__in=[r.pk for r in active]
+                ).values_list("pk", "birth_date__year", "birth_date_estimated")
+            }
+        choices = [(f"{row.pk}.{row.revision}", _label(row, ages[row.pk])) for row in active]
     return choices, found
 
 
-def _label(facts):
-    parts = [facts.number, facts.sex or "Sex not recorded", facts.age_text]
+def _label(facts, age):
+    parts = [facts.number, facts.sex or "Sex not recorded", age]
     if facts.is_demonstration:
         parts.append("demonstration record")
     return " · ".join(parts)
@@ -291,15 +308,12 @@ def case_new(request):
                     _errors(form, exc)
                 else:
                     count = len(rows)
+                    label = str(case)
                     if created:
                         noun = "part" if count == 1 else "parts"
-                        messages.success(
-                            request, f"Case {case.number} accessioned with {count} {noun}."
-                        )
+                        messages.success(request, f"Case {label} accessioned with {count} {noun}.")
                     else:
-                        messages.info(
-                            request, f"This form was already saved as case {case.number}."
-                        )
+                        messages.info(request, f"This form was already saved as case {label}.")
                     return redirect("cases:detail", pk=case.pk)
     else:
         form = CaseForm(initial=initial_case(request.user), client=client)
@@ -418,6 +432,7 @@ def case_detail(request, pk):
             "page_title": facts.number,
             "list_url": reverse("cases:list", query=return_list_params(request, CaseFilter)),
             "case": facts,
+            "case_actions": case_actions(reader, facts),
             "parts": parts,
             "files": _files(pk),
             "viewer": reading_may_see(roles["user_roles"], roles["user_capabilities"]),
@@ -435,7 +450,10 @@ def case_detail(request, pk):
 @login_required
 def case_files(request, pk):
     require_accessioner(request.user)
-    facts = get_object_or_404(readable_cases(request.user).only("pk", "number"), pk=pk)
+    facts = get_object_or_404(
+        readable_cases(request.user).only("pk", "number", "is_demonstration"), pk=pk
+    )
+    case_label = str(facts)
     record_url = reverse("cases:detail", kwargs={"pk": pk})
     form = FilesForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
@@ -446,20 +464,19 @@ def case_files(request, pk):
         else:
             count = len(added)
             messages.success(
-                request, f"{count} file{'s' * (count != 1)} added to case {facts.number}."
+                request, f"{count} file{'s' * (count != 1)} added to case {case_label}."
             )
             return redirect(record_url)
     return render(
         request,
         "cases/case_files.html",
         {
-            "page_title": f"Add files to {facts.number}",
+            "page_title": f"Add files to {case_label}",
             "submit_label": "Add files",
             "form": form,
-            "case": facts,
             "crumbs": [
                 ("Cases", reverse("cases:list")),
-                (facts.number, record_url),
+                (case_label, record_url),
                 ("Add files", None),
             ],
             "cancel_url": record_url,
@@ -474,7 +491,7 @@ def container_label(request, pk, part_pk):
         if reader is None:
             raise Http404
         require_viewer(reader)
-        case = get_object_or_404(readable_cases(reader).only("number"), pk=pk)
+        case = get_object_or_404(readable_cases(reader).only("number", "is_demonstration"), pk=pk)
         parts = Part.objects.filter(case=case)
         if not parts.filter(pk=part_pk).exists():
             raise Http404
@@ -483,13 +500,14 @@ def container_label(request, pk, part_pk):
         part = get_object_or_404(parts.only("container_label", "designator"), pk=part_pk)
         access.note(request, AccessKind.REVEALED, target=part)
         back = reverse("cases:detail", args=[pk])
+        mark = " (demonstration)" if case.is_demonstration else ""
         return render(
             request,
             "cases/container_label.html",
             {
-                "page_title": f"Container label · {case.number}-{part.designator}",
+                "page_title": f"Container label · {case.number}-{part.designator}{mark}",
                 "value": part.container_label,
                 "back": back,
-                "number": case.number,
+                "number": case.number + mark,
             },
         )

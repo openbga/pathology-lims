@@ -248,7 +248,9 @@ identifier, or record a new patient on the requisition. Enter the receipt, colle
 parts in order. Saving gives the case its number and each part a permanent letter.
 
 Every laboratory role can search **Cases** and read the receipt and specimen parts. The case shows
-the patient number and the sex and age copied at collection. A container label or requisition scan
+the patient number and sex copied at collection. Staff with Can view patient information see
+the clinical age. Other staff see the possible ages during the collection year, with one band
+for young children. A container label or requisition scan
 may carry identifying details. Opening either requires **Can view patient information** and leaves
 an access record. Select **Add files** on the case to attach a requisition scanned after receipt.
 

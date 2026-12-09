@@ -25,8 +25,9 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Count, F, Q
 
 from accounts.roles import require_staff
-from patients.ages import Age
+from core.patient_information import may_view
 
+from .ages import displayed_age
 from .models import Case, Part
 from .status import label_of, with_status
 
@@ -57,19 +58,22 @@ ROW_COLUMNS = {
 }
 
 
-def list_rows(queryset):
-    """`queryset` of cases as list rows: dicts of ROW_COLUMNS with the status and the number of
-    parts, for core.lists (which sorts and pages them)."""
+def _age_columns(user):
+    if may_view(user):
+        return ("age_value", "age_unit", "age_estimated")
+    return ("age_at_year_end", "age_estimated")
+
+
+def list_rows(user):
+    """Projected list rows with the permitted age precision, status and part count."""
     return (
-        with_status(queryset)
+        with_status(readable_cases(user))
         .annotate(part_count=Count("parts"))
         .values(
             "status",
             "part_count",
             "sex_label",
-            "age_value",
-            "age_unit",
-            "age_estimated",
+            *_age_columns(user),
             **ROW_COLUMNS,
         )
     )
@@ -77,11 +81,7 @@ def list_rows(queryset):
 
 def present_rows(rows):
     for row in rows:
-        row["age"] = (
-            str(Age(row["age_value"], row["age_unit"], row["age_estimated"]))
-            if row["age_value"] is not None
-            else ""
-        )
+        row["age"] = displayed_age(row)
         row["status_label"] = label_of(row["status"])
     return rows
 
@@ -143,9 +143,7 @@ def case_facts(user, case_id):
             "patient__number",
             "patient__is_demonstration",
             "sex_label",
-            "age_value",
-            "age_unit",
-            "age_estimated",
+            *_age_columns(user),
             "client_id",
             "client__name",
             "site__name",
@@ -175,9 +173,6 @@ def case_facts(user, case_id):
     )
     if row is None:
         return None
-    age = Case(
-        age_value=row["age_value"], age_unit=row["age_unit"], age_estimated=row["age_estimated"]
-    ).age_text
     clinician = " ".join(
         part
         for part in (row["ordering_clinician__given_names"], row["ordering_clinician__family_name"])
@@ -197,7 +192,7 @@ def case_facts(user, case_id):
         patient_number=row["patient__number"],
         patient_is_demonstration=row["patient__is_demonstration"],
         sex=row["sex_label"] or "",
-        age=age,
+        age=displayed_age(row),
         client_pk=row["client_id"],
         client=row["client__name"],
         site=row["site__name"] or "",

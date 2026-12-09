@@ -82,7 +82,7 @@
         },
         {
           "label": "Age and sex at collection",
-          "description": "The case copies sex and the age on the collection date. Without a recorded birth date the age is unknown."
+          "description": "The case copies sex and clinical age at collection. Staff with Can view patient information see years, months or days as recorded. Other readers see the possible ages during the collection year, or Under 2 years for young children. Without a recorded birth date the age is unknown."
         }
       ]
     },
@@ -103,11 +103,11 @@
         },
         {
           "label": "Removed from the patient and placed in fixative",
-          "description": "Enter times when given. Removal cannot follow receipt. Fixation cannot precede recorded removal."
+          "description": "Enter times when given. Removal must fall on or after the collection day in the laboratory time zone and on or before receipt. Fixation cannot precede recorded removal."
         },
         {
           "label": "Add part and Accession case",
-          "description": "At least one part is required. Add parts in arrival order. Saving records the case, parts, new patient and scans together."
+          "description": "At least one part is required. Complete the lettered rows in order. You can leave unused rows blank at the end. Saving records the case, parts, new patient and scans together."
         }
       ]
     }

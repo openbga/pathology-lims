@@ -63,7 +63,7 @@
         },
         {
           "label": "Patient",
-          "description": "The laboratory patient number and demonstration mark. Sex and age are the values copied at collection."
+          "description": "The laboratory patient number and demonstration mark. Sex is the value copied at collection. Staff with Can view patient information see the clinical age. Other readers see possible ages during the collection year, or Under 2 years for young children."
         },
         {
           "label": "Case type, client, priority, parts and status",

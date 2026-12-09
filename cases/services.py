@@ -8,11 +8,13 @@ those of these locks it needs (rule: a row lock compatible with the holder's sti
 an earlier waiter, so two orders can deadlock even with FOR SHARE):
 
 1. the acting account and any account the change names (the receiver), as actors are held
-   (accounts.acting.hold_actors: in the order of their gates);
+   (accounts.acting.hold_actors: in the order of their gates), then the per-submission
+   advisory lock for an accession form retry;
 2. when recording a patient or checking an identifier match: the patient identifier lock
    (patients.services.hold_identifiers), then any identifier schemes FOR SHARE by id. For
    either an existing or new patient, hold the chosen sex value FOR SHARE before the patient;
-3. the patient rows, by id: FOR SHARE when a case names a patient, FOR UPDATE when the change
+3. the patient rows, by id: FOR SHARE when a case names a patient or a new patient's
+   identifier names a duplicate candidate, FOR UPDATE when the change
    changes the patient (a later move or merge locks patients before the case);
 4. the client organization, then its site, then the clinician and the clinician's links to the
    organization, FOR SHARE (clients.clinicians takes organizations, sites, the clinician, then
@@ -31,8 +33,8 @@ A reference row's own change (catalog.services, clients.services, clients.clinic
 patients.services) locks that row FOR UPDATE and waits for no case, so the orders never cross.
 
 Patient information. A case names its patient by id; it copies the patient's sex value and the age
-on the collection day, which identify no one. No event here copies a marked value: a patient
-recorded on the accessioning form is recorded by patients.services.create_patient, whose events
+on the collection day. Staff without the capability see a calendar-year age range. Events for
+a new patient go through patients.services.create_patient, whose events
 withhold its marked fields. The clinician is named by id. Narrative fields (clinical history and
 diagnosis) are audited as written; their help says not to repeat a patient's details there.
 """
@@ -48,18 +50,26 @@ from django.utils import timezone
 
 from accounts.acting import hold_actors, scope
 from accounts.models import User
-from accounts.roles import effective_roles
+from accounts.roles import ROLES, has_role
 from attachments.services import attach
 from catalog.models import CaseType, Fixative, Priority, Procedure, SexValue
-from clients.models import Client, ClientSite, Clinician, ClinicianAffiliation, IdentifierScheme
+from clients.models import (
+    Client,
+    ClientSite,
+    Clinician,
+    ClinicianAffiliation,
+    IdentifierScheme,
+    identifier_key,
+)
 from core.audit import record_event, snapshot
 from core.concurrency import at_read_committed
 from jobs.locks import share_lock
-from patients.models import Patient
+from patients.models import Patient, PatientIdentifier
+from patients.selectors import PatientFacts, find_patients, number_from
 from patients.selectors import case_facts as patient_case_facts
-from patients.selectors import find_patients, number_from
 from patients.services import create_patient, hold_identifiers
 
+from .ages import age_range
 from .days import laboratory_date, wall_time
 from .models import MAX_PARTS, Case, Part, ReceivedVia, designator_for
 from .numbering import take_number
@@ -305,6 +315,22 @@ def _new_patient(new_patient):
 # --- Reading under lock -------------------------------------------------------------------------
 
 
+def _hold_identifier_holders(identifiers):
+    """With identifier ownership stable, hold every duplicate candidate before later case locks."""
+    holders = set()
+    for scheme, _issuer, value in identifiers:
+        if isinstance(value, str):
+            holders.update(
+                PatientIdentifier.objects.filter(
+                    scheme_id=scheme,
+                    value_key=identifier_key(value),
+                    is_active=True,
+                    patient__is_active=True,
+                ).values_list("patient_id", flat=True)
+            )
+    share_lock(Patient, holders)
+
+
 def _held_patient(patient_id, revision):
     """The chosen patient held FOR SHARE (deactivating or correcting it waits for the case) and
     read under that lock: an active one. Only the columns a case copies are read."""
@@ -420,6 +446,8 @@ def _check_part(index, part, case):
     if part.removed_at is not None:
         if part.removed_at > case.received_at:
             errors["removed_at"] = REMOVED_AFTER_RECEIPT
+        elif laboratory_date(part.removed_at) < case.collected_on:
+            errors["removed_at"] = "Removal cannot precede the collection day in the laboratory."
     if part.fixed_at is not None:
         if part.fixed_at > now:
             errors["fixed_at"] = FIXED_IN_FUTURE
@@ -445,6 +473,7 @@ def _copy_patient_facts(case, patient):
     case.sex_at_collection_id = facts.sex_id
     case.sex_label = facts.sex
     if facts.age is not None:
+        case.age_at_year_end = case.collected_on.year - patient.birth_date.year
         case.age_value = facts.age.value
         case.age_unit = facts.age.unit
         case.age_estimated = facts.age.estimated
@@ -468,9 +497,7 @@ def _audited(case):
     state.update(
         sex_at_collection=case.sex_at_collection_id,
         sex_label=case.sex_label,
-        age_value=case.age_value,
-        age_unit=case.age_unit,
-        age_estimated=case.age_estimated,
+        age_range=age_range(case.age_at_year_end, case.age_estimated),
     )
     return state
 
@@ -534,6 +561,10 @@ def accession_receipt(
         raise ValidationError({"confirmation": NOT_TEXT})
     client_id = _pk(client, Client, "client")
     case_type_id = _pk(case_type, CaseType, "case_type")
+    if isinstance(patient, PatientFacts):
+        if expected_patient_revision is None:
+            expected_patient_revision = patient.revision
+        patient = patient.pk
     patient_id = _pk(patient, Patient, "patient", optional=True)
     if patient_id is not None and new_patient is not None:
         raise ValidationError({"patient": ONE_PATIENT})
@@ -563,7 +594,7 @@ def accession_receipt(
     require_accessioner(current)
     errors = {}
     receiver = readings.get(receiver_id)
-    if receiver is None or receiver.client_id is not None or not effective_roles(receiver):
+    if receiver is None or receiver.client_id is not None or not has_role(receiver, *ROLES):
         errors["received_by"] = RECEIVER_NOT_STAFF
     with scope(list(readings.values())):
         submission_id = submission_id or uuid.uuid4()
@@ -597,6 +628,7 @@ def accession_receipt(
             hold_identifiers()
             share_lock(IdentifierScheme, [scheme for scheme, _issuer, _value in identifiers])
             share_lock(SexValue, [sex_id])
+            _hold_identifier_holders(identifiers)
         # 3. A chosen patient, FOR SHARE.
         chosen = (
             _held_patient(patient_id, expected_patient_revision) if patient_id is not None else None
@@ -657,11 +689,11 @@ def accession_receipt(
                 confirm_duplicates=confirm_duplicates,
                 confirmation=confirmation,
                 reason=f"Recorded when case {case.number} was accessioned",
-                demonstration=demonstration,
                 **patient_details,
             )
             case.patient_id = recorded.pk
-            _copy_patient_facts(case, recorded)
+            # This transaction owns the new row. The keeper's return value contains display facts.
+            _copy_patient_facts(case, _held_patient(recorded.pk, None))
         else:
             case.patient_id = chosen.pk
         case.save()
@@ -710,7 +742,9 @@ def lock_case_parts(*, actor, case_id, part_ids=None):
     if not connection.in_atomic_block:
         raise RuntimeError("Lock the case within the transaction that changes it.")
     _read_committed()
-    case = readable_cases(actor).select_for_update().get(pk=_pk(case_id, Case, "case"))
+    case = readable_cases(actor).select_for_update().filter(pk=_pk(case_id, Case, "case")).first()
+    if case is None:
+        raise ValidationError({"case": "Choose a case you may open."})
     parts = case.parts.select_for_update().defer("container_label").order_by("sequence")
     if part_ids is None:
         return case, list(parts)
