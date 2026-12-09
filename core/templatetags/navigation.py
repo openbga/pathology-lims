@@ -88,7 +88,13 @@ STAFF_NAV = (
         "Cases",
         "cases:list",
         "journal-text",
-        ("cases:new", "cases:detail", "cases:files", "cases:container-label"),
+        (
+            "cases:new",
+            "cases:detail",
+            "cases:files",
+            "cases:collection-age",
+            "cases:container-label",
+        ),
     ),
     NavItem(
         "patients",
