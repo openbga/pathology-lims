@@ -1,6 +1,7 @@
 """The identity library's admin pages: no factor secrets, audited removal, superusers only."""
 
 import re
+from html.parser import HTMLParser
 
 import pytest
 from allauth.account.models import EmailAddress
@@ -211,14 +212,59 @@ def test_email_addresses_are_read_only_for_superusers(owner, make_user, client):
 
 CSRF = re.compile(r"(?<=X-CSRFToken\": \")[^\"]+|(?<=csrfmiddlewaretoken\" value=\")[^\"]+")
 # The session's remaining seconds count down between two requests made across a second's
-# boundary: masked in the hidden session component only (templates/includes/session_warning.html),
-# so a difference anywhere else in the pages still counts.
-SESSION_TAG = re.compile(r"<div hidden data-vr-session\b[^>]*>")
-SESSION_LEFT = re.compile(r'(data-(?:inactivity|maximum)-seconds=")[0-9]+')
+# boundary. The pages are compared as parsed HTML, the two countdowns masked on the session
+# component only (the element with the data-vr-session attribute,
+# templates/includes/session_warning.html): text, other elements and other attributes, a tag
+# written as text in a textarea included, still count.
+SESSION_COUNTDOWNS = ("data-inactivity-seconds", "data-maximum-seconds")
+
+
+class _Parts(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.parts = []
+
+    def _attrs(self, attrs):
+        if any(name == "data-vr-session" for name, _value in attrs):
+            return tuple((name, "S" if name in SESSION_COUNTDOWNS else v) for name, v in attrs)
+        return tuple(attrs)
+
+    def handle_starttag(self, tag, attrs):
+        self.parts.append(("start", tag, self._attrs(attrs)))
+
+    def handle_startendtag(self, tag, attrs):
+        self.parts.append(("startend", tag, self._attrs(attrs)))
+
+    def handle_endtag(self, tag):
+        self.parts.append(("end", tag))
+
+    def handle_data(self, data):
+        self.parts.append(("data", data))
+
+    def handle_entityref(self, name):
+        self.parts.append(("entity", name))
+
+    def handle_charref(self, name):
+        self.parts.append(("char", name))
+
+    def handle_comment(self, data):
+        self.parts.append(("comment", data))
+
+    def handle_decl(self, decl):
+        self.parts.append(("decl", decl))
+
+    def handle_pi(self, data):
+        self.parts.append(("pi", data))
+
+    def unknown_decl(self, data):
+        self.parts.append(("unknown", data))
 
 
 def _session_masked(body):
-    return SESSION_TAG.sub(lambda tag: SESSION_LEFT.sub(r"\1S", tag.group(0)), body)
+    parser = _Parts()
+    parser.feed(body)
+    parser.close()
+    return parser.parts
 
 
 def _refused_alike(client, url, params, right, wrong):
