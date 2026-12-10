@@ -10,7 +10,7 @@
     {% if not retired %}{% fact label="New slide" %}<span class="vr-id">{{ new_code }}</span> · {{ kind_label }}{% endfact %}{% endif %}
   </dl>
 {% endpanel %}
-{% if retired %}{% include "includes/form_errors.html" with form=form formset=None %}<p><a class="btn btn-outline-secondary" href="{{ cancel_url }}">Back to the case</a></p>{% else %}{% form_page form=form cancel_url=cancel_url submit_label=submit_label note="The new slide is numbered "|add:new_code|add:" and recorded in place of the rejected slide. If someone records slides there before you save, nothing is saved and the page shows the new number." %}
+{% if retired %}{% form_errors form=form formset=None %}{% form_actions cancel_url=cancel_url no_submit=True %}{% endform_actions %}{% else %}{% form_page form=form cancel_url=cancel_url submit_label=submit_label note="The new slide is numbered "|add:new_code|add:" and recorded in place of the rejected slide. If someone records slides there before you save, nothing is saved and the page shows the new number." %}
   <fieldset class="vr-form-section">{{ form.first }}{% if form.stain %}{% field field=form.stain %}{% else %}<p class="mb-0">An unstained slide is cut again unstained.</p>{% endif %}</fieldset>
 {% endform_page %}{% endif %}
 {% endblock %}
