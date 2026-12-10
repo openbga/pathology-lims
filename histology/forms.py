@@ -383,9 +383,12 @@ class RecutForm(StainedForm):
     def __init__(self, data=None, *args, unstained=False, stain_id=None, **kwargs):
         super().__init__(data, *args, **kwargs)
         self.unstained = unstained
+        self.no_stain_offered = False
         if unstained:
             del self.fields["stain"]
             return
+        # Only the "Choose a stain" placeholder: the catalog offers no stain to choose.
+        self.no_stain_offered = len(self.fields["stain"].choices) <= 1
         self.fields[
             "stain"
         ].help_text = "From the laboratory's stain catalog; the rejected slide's stain is offered."
@@ -473,7 +476,9 @@ CUT_AGAIN = (("yes", "Yes, cut it again"), ("no", "No, do not cut it again"))
 
 
 class RejectForm(StyledForm, forms.Form):
-    expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+    expected_revision = forms.IntegerField(
+        widget=forms.HiddenInput, min_value=1, max_value=2**31 - 1
+    )
     reason = forms.CharField(
         label="Reason for rejecting",
         max_length=1000,

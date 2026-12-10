@@ -375,7 +375,8 @@ def reject(request, pk, slide_pk):
             form = RejectForm(data)
             form.is_valid()
         form.errors.pop("expected_revision", None)  # the page's claim, not an entry
-        state = refused is not None and input_errors(form, refused)
+        # A retired form takes no step: the refusal's account of the entries no longer applies.
+        state = refused is not None and not slide.rejected and input_errors(form, refused)
         if slide.rejected:
             form.add_error(None, f"{_rejected_by(slide)}: it has no further step.")
         elif not claim_given(RejectForm.base_fields["expected_revision"], posted):
@@ -423,6 +424,12 @@ def _source(slide):
     return slide.code.rsplit("-", 1)[0]
 
 
+NO_STAIN_OFFERED = (
+    "The stain catalog offers no stain to choose for the new slide: it can be cut again once a "
+    "supervisor makes a stain available."
+)
+
+
 def _source_label(slide):
     return "Block" if slide.block_pk is not None else "Part"
 
@@ -457,6 +464,7 @@ def cut_again_slide(request, pk, slide_pk):
         options = {"unstained": unstained, "stain_id": slide.stain_id}
         first = _next_number(slides, slide)
         form = RecutForm(initial={"first": first}, **options)
+        no_stain = form.no_stain_offered
     if not slide.awaiting_cut_again:
         _notify(request, "info", facts, _not_waiting(slide))
         return redirect(_page_url(pk))
@@ -464,7 +472,7 @@ def cut_again_slide(request, pk, slide_pk):
     if request.method == "POST":
         posted = RecutForm(request.POST, **options)
         refused = None
-        if posted.is_valid() and not full(first):
+        if posted.is_valid() and not full(first) and not no_stain:
             try:
                 made = cut_again(
                     actor=request.user,
@@ -484,7 +492,8 @@ def cut_again_slide(request, pk, slide_pk):
             reader, facts, slide, slides = _slide(request, pk, slide_pk)
             require_cutter(reader)
             first = _next_number(slides, slide)
-            if slide.awaiting_cut_again and not full(first):
+            no_stain = RecutForm(**options).no_stain_offered
+            if slide.awaiting_cut_again and not full(first) and not no_stain:
                 data = request.POST.copy()
                 data["first"] = str(first)
                 if not unstained:
@@ -495,6 +504,8 @@ def cut_again_slide(request, pk, slide_pk):
             form = _retired_form(_not_waiting(slide))
         elif full(first):
             form = _retired_form(full_message(f"{_source_label(slide)} {where}"))
+        elif no_stain:
+            form = _retired_form(NO_STAIN_OFFERED)
         else:
             form.errors.pop("first", None)  # the page's claim, not an entry
             state = refused is not None and input_errors(form, refused)
@@ -509,7 +520,9 @@ def cut_again_slide(request, pk, slide_pk):
                 form.add_error(None, changed_while_saving("the slides or the stain catalog"))
     elif full(first):
         form = _retired_form(full_message(f"{_source_label(slide)} {where}"))
-    retired = not slide.awaiting_cut_again or full(first)
+    elif no_stain:
+        form = _retired_form(NO_STAIN_OFFERED)
+    retired = not slide.awaiting_cut_again or full(first) or no_stain
     title = f"Cut slide {slide.code} again"
     access.note(request, AccessKind.RECORD, target=Case(pk=pk))
     return render(

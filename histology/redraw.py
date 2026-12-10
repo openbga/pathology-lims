@@ -48,8 +48,10 @@ FULL = (
 )
 
 # Errors of the services about the state of the records rather than an entry: the stain chosen
-# changed or was retired (histology.microtomy._revision). The page says them from its own reading.
+# changed or was retired (histology.microtomy._revision), and the numbers left on a block or part
+# (NUMBERS_FULL, NUMBERS_KEPT). The page says them from its own reading.
 STATE_FIELDS = ("stain",)
+CAPACITY = "A block or part has at most"
 
 
 def input_errors(form, exc):
@@ -65,6 +67,11 @@ def input_errors(form, exc):
         if name == NON_FIELD_ERRORS or name in STATE_FIELDS:
             state = True
             continue
+        if any(error.startswith(CAPACITY) for error in errors):
+            # How many numbers are left depends on the records: the page says it from its
+            # reading (histology.microtomy_views), not from the refusal.
+            state = True
+            errors = [error for error in errors if not error.startswith(CAPACITY)]
         field = name if name in form.fields else None
         shown = form.errors.get(field or NON_FIELD_ERRORS, [])
         for error in errors:
@@ -104,6 +111,9 @@ def stain_now(data, prefix="", *, retired=False):
             f"{frozen.name} ({frozen.code}) is no longer offered in the stain catalog. "
             f"{STAIN_NOT_OFFERED}"
         )
+    if shown > revision.sequence:
+        # A revision the catalog never issued for this stain: not a choice the page offered.
+        return data, None if retired else "Choose a stain from the list."
     if revision.sequence != shown:
         data = data.copy()
         data[name] = stain_choice(stain_id, revision.sequence)
@@ -160,8 +170,12 @@ def clear_errors(form):
 
 def retire_drawn(form, message):
     """An unbound form drawn on a page whose step is not possible (a GET), made a retired form:
-    its initial entries shown, `message` saying why, and no error on a field."""
-    data = {name: form[name].value() for name in form.fields}
+    its initial entries shown, no claim (its hidden fields left empty), `message` saying why, and
+    no error on a field."""
+    data = {
+        name: "" if field.widget.is_hidden else form[name].value()
+        for name, field in form.fields.items()
+    }
     bound = type(form)(
         {name: "" if value is None else str(value) for name, value in data.items()},
         **getattr(form, "retire_kwargs", {}),

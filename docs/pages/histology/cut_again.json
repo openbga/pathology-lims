@@ -58,7 +58,8 @@
         {"label": "Stain", "description": "Choose the stain, or choose an active stain from the list. A stain changed after the page was drawn is shown as it is now."},
         {"label": "Role", "description": "Other staff roles are refused and see no buttons. A slide of another case is not found."},
         {"label": "Cut again meanwhile", "description": "When someone else cut the slide again after you opened the form, the page names the new slide and no longer shows the fields, a number or the button. Check the number written on your slide."},
-        {"label": "Full block or part", "description": "A block or part that has 32767 slides takes no further slide: the page says so, without fields, a number or the button."}
+        {"label": "Full block or part", "description": "A block or part that has 32767 slides takes no further slide: the page says so, without fields, a number or the button."},
+        {"label": "No stain offered", "description": "When the stain catalog offers no stain to choose, the page says so and has no button: a supervisor makes a stain available first."}
       ]
     }
   ],

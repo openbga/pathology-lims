@@ -64,7 +64,10 @@ def test_a_rejection_cannot_create_a_replacement_the_case_can_never_complete(
         # A regular cut must leave one number available for the required replacement.
         cut_address = url("cut", case.pk, block.pk)
         cut_data = rendered_inputs(client.get(cut_address).content.decode())
-        assert cut_data["first"] == str(MAX_SLIDE_NUMBER)
+        # A retired page carries no number (round 5, Z5): the last number is posted as a stale
+        # page would have it.
+        assert not cut_data.get("first")
+        cut_data["first"] = str(MAX_SLIDE_NUMBER)
         client.post(cut_address, {**cut_data, "kind": "unstained", "count": "1"})
     assert status_of(supervisor, case) == "in_histology"
     replacement_address = url("cut-again", case.pk, slide.pk)
