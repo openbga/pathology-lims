@@ -210,14 +210,17 @@ def test_email_addresses_are_read_only_for_superusers(owner, make_user, client):
 
 
 CSRF = re.compile(r"(?<=X-CSRFToken\": \")[^\"]+|(?<=csrfmiddlewaretoken\" value=\")[^\"]+")
+# The session's remaining seconds (templates/includes/session_warning.html) count down between two
+# requests made across a second's boundary.
+SESSION_LEFT = re.compile(r'(data-(?:inactivity|maximum)-seconds=")[0-9]+')
 
 
 def _refused_alike(client, url, params, right, wrong):
     """A lookup on a secret is refused, and the reply is the same for a right or wrong prefix."""
     replies = [client.get(url, {**params, name: value}) for name, value in (right, wrong)]
     assert [r.status_code for r in replies] == [400, 400], (url, right[0])
-    # Only Django's per-response masked CSRF token may differ.
-    bodies = [CSRF.sub("CSRF", r.content.decode()) for r in replies]
+    # Only Django's per-response masked CSRF token and the session's remaining seconds may differ.
+    bodies = [SESSION_LEFT.sub(r"\1S", CSRF.sub("CSRF", r.content.decode())) for r in replies]
     assert bodies[0] == bodies[1], (url, right[0])
 
 

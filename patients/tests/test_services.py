@@ -592,7 +592,12 @@ def test_a_confirmation_token_carries_no_identifier_value_or_key_in_clear(keeper
     token = notice.confirmation
     decoded = token_payload(token).decode()
     for clear in (IDENTIFIER, IDENTIFIER.lower(), "DEMOZZ778899", "demozz778899", "778899", "ZZ"):
-        assert clear not in token and clear not in decoded
+        assert clear not in decoded
+        # The token is the payload in base64 with its signature: a short value such as "ZZ" can
+        # occur in those characters by chance, so only a value of six characters or more is
+        # looked for there as well.
+        if len(clear) >= 6:
+            assert clear not in token
     facts = json.loads(decoded)
     assert facts["identifiers"][0][1] == services.key_digest("demozz778899")
     assert facts == read_confirmation(token)
