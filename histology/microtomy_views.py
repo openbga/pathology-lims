@@ -220,13 +220,14 @@ def _no_room(where, kept, first, unavailable=0):
             f"{where} has {left} slide number{'s' * (left != 1)} left and {kept} rejected slides "
             f"waiting to be cut again: only {left} of them can be cut again from it"
         )
+        message += "."
         if unavailable:
             now = min(left, kept - unavailable)
             message += (
-                f", and {now} can be cut again now, as the stain catalog offers no stain for the "
-                "others"
+                f" Of them, {unavailable} need{'s' * (unavailable == 1)} a stain the catalog does "
+                f"not offer now, so {now} can be cut again now."
             )
-        return f"{message}."
+        return message
     kept_text = (
         f"{where} has no slide number left but those kept for its {kept} rejected "
         f"slide{'s' * (kept != 1)} waiting to be cut again"
@@ -758,16 +759,32 @@ def _case_redraw(request, pk, refused):
             steps.append(f"Give their counts again on {', '.join(listed_here)} below.")
         if elsewhere:
             steps.append(f"Cut {', '.join(elsewhere)} from each block's own Cut slides page.")
-        if not steps:
-            steps.append(
-                "None of the blocks they name is waiting for its first slides now."
-                if offered
-                else "No block is left to cut them from."
-            )
+        # Blocks named only on rows left at 0 keep that choice: they stay for later.
+        zero_open = sorted(
+            {
+                codes[pk_]
+                for blocks_, counts_ in carried
+                if counts_ and all(_is_zero(count) for count in counts_)
+                for pk_ in blocks_
+                if pk_ in open_ids
+            }
+            - set(listed_here)
+            - set(elsewhere)
+        )
+        if zero_open:
+            steps.append(f"{', '.join(zero_open)} stay at 0, left for later as you typed.")
+        named_gone = any(
+            pk_ in codes and pk_ not in open_ids for blocks_, _counts in carried for pk_ in blocks_
+        )
+        if not offered:
+            steps.append("No block is left to cut them from.")
+        elif not steps and named_gone:
+            steps.append("None of the blocks they name is waiting for its first slides now.")
         then = " ".join(steps)
         form.add_error(
             None,
-            f"Not kept, as these rows did not name one block each, plainly: {given}. {then}",
+            f"Not kept, as these rows did not name one block each, plainly: {given}. "
+            f"{then}".strip(),
         )
     if not offered:
         form.add_error(None, NO_BLOCK_WAITING)
