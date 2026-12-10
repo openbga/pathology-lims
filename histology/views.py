@@ -23,6 +23,7 @@ from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
@@ -33,6 +34,7 @@ from cases.models import Case
 from cases.selectors import case_facts, part_rows, readable_cases
 from core import access
 from core.concurrency import one_reading, reading_account
+from core.lab_profile import fixative_limit
 from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind, AuditEvent
@@ -42,13 +44,13 @@ from .forms import (
     CorrectionForm,
     GrossingForm,
     PhotographsForm,
-    QueueFilter,
     WithdrawForm,
     blocks_formset,
     with_added_row,
 )
 from .models import Submission
 from .permissions import GROSS_ROLES, require_grosser
+from .queues import grossing_filters
 from .selectors import (
     case_blocks,
     grossing_queue,
@@ -90,33 +92,28 @@ def _case_url(pk):
 # --- The queue ----------------------------------------------------------------------------------
 
 
-def _refine(queryset, cleaned):
-    text = (cleaned.get("q") or "").strip()
-    if text:
-        queryset = queryset.filter(number__icontains=text)
-    return queryset
-
-
 @transaction.non_atomic_requests  # one_reading opens its own transaction
 @login_required
 def queue(request):
     with one_reading():
         reader = reading_account(request)
         readable_cases(reader)  # a portal or role-less account is refused here
+        limit = fixative_limit()
+        # In fixative longer than the limit is offered once the laboratory has set the limit, and
+        # shown with its error when an address asks for it while there is none.
+        asked = limit is not None or bool(request.GET.get("fixative"))
+        inline = ("case_type", "priority", "ahead", *(("fixative",) if asked else ()))
         return list_response(
             request,
             queryset=grossing_queue(reader),
             columns=QUEUE_COLUMNS,
             default_sort="priority",
-            form_class=QueueFilter,
-            search_fields=(),  # in _refine: the case number
-            filter_fields={"case_type": "case_type", "priority": "priority"},
             template="histology/queue.html",
             title="Grossing",
             placeholder="Case number",
-            inline=("case_type", "priority"),
-            extra=menu_reading(request, reader),
-            refine=_refine,
+            inline=inline,
+            extra={**menu_reading(request, reader), "fixative_limit": limit},
+            **grossing_filters(fixative_limit=limit, now=timezone.now()),
         )
 
 

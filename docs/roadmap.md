@@ -101,6 +101,16 @@ and names the work that adds it. As workflows go live, add their figures to the 
     through each role's page and one link from each section, and define every figure in
     `docs/pages/core/dashboard.json`.
 
+Later items add these figures to the bench pages that are built (Pathologists' assistant,
+Pathologist and Histotechnologist):
+
+| Figure | Page and section | What it counts | Opens | Added by |
+| --- | --- | --- | --- | --- |
+| Further work to cut and stain | Histotechnologist: Work | Open further-work orders by kind (levels and recuts, special stains, immunohistochemistry and in situ hybridization); the oldest by its ordered time | The further-work queue, by kind | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
+| Slides to stain again after a control | Histotechnologist: At risk | Patient slides on a stain run whose control was not acceptable or missing and that are not yet on a new run; the oldest by the run's end | Stain runs, Control not acceptable | [Stain runs with control slides](#stain-runs-with-control-slides) |
+| Retrieval requests and overdue loans | Histotechnologist: Work | Open retrieval requests, the oldest by the date asked for; loans past their due date, the oldest by due date | Loans and retrievals, with that filter | [Loans and retrievals](#loans-and-retrievals) |
+| Unassigned cases ready for review | Pathologists' assistant: Work | As on the [Pathologist's dashboard](#pathologists-dashboard) | Unassigned cases | [Pathologist's dashboard](#pathologists-dashboard) |
+
 ## How work is taken from this list
 
 Take the first ready item in Next, then in Later. An item is ready when its dependencies are
@@ -140,6 +150,7 @@ When an item ships, move it to Built and update [product scope](product.md) and
 | Grossing and blocks | Work from a queue sorted by priority and receipt. For each part, record the gross description, how it was submitted, whether tissue was kept, inking, decalcification, photographs, and who grossed it and when. Number blocks in order within the part (`A1`, `A2`) and record their contents, creator and time. Add more blocks without renumbering. Withdraw with a reason and keep every number from reuse. [Grossing workflow](workflows.md#gross-description-and-blocks-submitted) |
 | Slides and their stains | The microtomy queue lists blocks without slides by priority and receipt. Number slides from a block (`A1-1`, `A1-2`) or directly from a part for touch and smear preparations (`A-1`). Keep the slide kind, stain and catalog revision, who cut it and when. The system fills in the default stain. Cut slides for a block or the first slides for the whole case. A block with slides cannot be withdrawn. [Microtomy workflow](workflows.md#cut-slides-and-order-stains-on-them) |
 | Staining and checking | The queue sorts by priority and receipt. Staff mark slides stained and checked against their block in bulk or one at a time by typing or scanning an identifier. Each step records who and when once. Reject with a reason and request a recut from the same block if needed. Ready for review applies once every part is grossed, every block has a slide and every stained slide is checked. The case leaves the histology queues. Staff can send it back with a reason and mark it ready again. [Staining and checking workflow](workflows.md#record-stained-slides-and-mark-the-case-ready) |
+| Dashboards by role | Each staff role has its own start page with Work and At risk sections, and staff with several roles switch between their own pages. Pathologists' assistants and pathologists see cases to gross and specimens in fixative too long. Histotechnologists see blocks to cut, cases with slides to stain, check or cut again, and cases sent back. Each figure shows how many are ahead of the default priority and how long the oldest has waited, and it opens its list filtered to the same count. Administrators set the longest time in fixative before grossing on the laboratory profile. |
 | Client portal | Each account belongs to one organization. Give it access to the organization or listed sites, with an optional end date. |
 | Reference data | Supervisors maintain case types and number prefixes, procedures, fixatives, ordered priorities with a default, and patient sex values including unknown. Keep codes fixed and retire entries while retaining them. The audit records each change and its reason. `setup_lab` loads a small starter list for each. |
 | Stain and procedure catalog | Keep routine and special stains, immunohistochemistry, in situ hybridization and other procedures. Record whether each needs a control slide and add a staff note. Choose one default stain for new blocks. Changes to name, kind, required control and note create permanent numbered revisions with checksums. Slides and orders keep the revision they used. Retire entries while retaining them. |
@@ -184,49 +195,6 @@ Give supervisors an unassigned list. Use stacked rows on phones.
 - **Leaves out:** assignment rules by specialty or client; workload counts; second review
   (Exploring).
 
-### Dashboards by role, starting with the histology bench
-
-Add the role switch and dashboard sections, calculation time, error and absent states, and count
-and query tests described in the [dashboard rules](#dashboards). Give the Pathologists' assistant
-(`pathologists_assistant`) the grossing queue and the count of specimens in fixative too long.
-Give the Histotechnologist (`histotechnologist`) the cutting, staining and checking queues and
-items returned for more work.
-
-The Pathologist (`pathologist`) sees the grossing figures until [Pathologist's
-dashboard](#pathologists-dashboard). Keep Active organizations without an active contact and
-Recently added organizations on the roles that see them today. A role with no figures sees
-announcements and a message that the page counts no work for the role.
-
-Add a priority filter for priorities ahead of the default to grossing, microtomy and staining
-queues. Add Waiting for (staining, checking, cutting again, sent back) to the staining queue. Add
-In fixative longer than the limit to the grossing queue and let administrators set Longest time in
-fixative before grossing on the laboratory profile in hours. The setting starts empty.
-
-- **Depends on:** Record stained slides and mark the case ready; Gross description and blocks
-  submitted (built); Cut slides and order stains on them (built).
-- **Port from:** the built dashboard (`core/views.py` `_queue` and `_work_queues`,
-  `templates/core/dashboard.html`, `tests/test_dashboard.py`), which already counts through the
-  list's own queryset; OpenBGA Environmental LIMS `core/views.py` (queues by area with overdue
-  counts).
-- **Patient information:** none: counts, case numbers and block and slide identifiers (dashboard
-  rule 5).
-- **Leaves out:** due dates and overdue counts (Turnaround targets and overdue cases); counts per
-  person; what dashboard rule 12 leaves out.
-
-| Figure | Page and section | What it counts | Opens | Added by |
-| --- | --- | --- | --- | --- |
-| Cases to gross | Pathologists' assistant and Pathologist: Work | Cases with a part that has no grossing record; how many are before the default priority; the oldest by the case's received time | Grossing | This item |
-| Specimens in fixative too long | Pathologists' assistant and Pathologist: At risk | Cases with a part not yet grossed whose recorded time placed in fixative is longer ago than the laboratory's limit; parts without that time are not counted, and the definition says so; absent while the limit is empty | Grossing, In fixative longer than the limit | This item |
-| Blocks to cut | Histotechnologist: Work | Blocks not withdrawn with no slide; how many are before the default priority; the oldest by the block's created time | Microtomy | This item |
-| Cases with slides to stain | Histotechnologist: Work | Cases with a slide neither stained nor rejected, unstained slides aside; the oldest by that slide's cut time | Staining and checking, Waiting for staining | This item |
-| Cases with slides to check | Histotechnologist: Work | Cases with a stained slide neither checked nor rejected; the oldest by its stained time | Staining and checking, Waiting for checking | This item |
-| Cases with slides to cut again | Histotechnologist: At risk | Cases with a slide rejected to be cut again and not yet cut again; the oldest by its rejected time | Staining and checking, Waiting for cutting again | This item |
-| Cases sent back to histology | Histotechnologist: At risk | Cases with a send-back not yet marked ready again; the oldest by its sent-back time | Staining and checking, Sent back | This item |
-| Further work to cut and stain | Histotechnologist: Work | Open further-work orders by kind (levels and recuts, special stains, immunohistochemistry and in situ hybridization); the oldest by its ordered time | The further-work queue, by kind | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
-| Slides to stain again after a control | Histotechnologist: At risk | Patient slides on a stain run whose control was not acceptable or missing and that are not yet on a new run; the oldest by the run's end | Stain runs, Control not acceptable | [Stain runs with control slides](#stain-runs-with-control-slides) |
-| Retrieval requests and overdue loans | Histotechnologist: Work | Open retrieval requests, the oldest by the date asked for; loans past their due date, the oldest by due date | Loans and retrievals, with that filter | [Loans and retrievals](#loans-and-retrievals) |
-| Unassigned cases ready for review | Pathologists' assistant: Work | As on the [Pathologist's dashboard](#pathologists-dashboard) | Unassigned cases | [Pathologist's dashboard](#pathologists-dashboard) |
-
 ### Laboratory supervisor's dashboard
 
 Give the Laboratory supervisor (`supervisor`) a [dashboard](#dashboards) that shows where work is
@@ -237,7 +205,7 @@ filter to include every status before sign-out.
 
 - **Basis:** ISO 15189:2022, clauses 5.5 d) and 8.8.2 (quality indicators across the examination
   process, their monitoring planned; international). Read the cited text again before building.
-- **Depends on:** Dashboards by role, starting with the histology bench.
+- **Depends on:** Dashboards by role, starting with the histology bench (built).
 - **Patient information:** none: counts and case numbers (dashboard rule 5). The rejection reason
   appears on the Rejected slides list, not on the dashboard.
 - **Leaves out:** counts per person; staffing figures; the monthly indicators (Quality indicators
@@ -263,7 +231,8 @@ Active organizations without an active contact and Recently added organizations 
 alone. Add Files (none) and Ordering clinician (none) to the case list and Urgent contact (not
 recorded) to the clinician list.
 
-- **Depends on:** Dashboards by role, starting with the histology bench; Laboratory supervisor's
+- **Depends on:** Dashboards by role, starting with the histology bench (built); Laboratory
+  supervisor's
   dashboard (the case list's Open choice).
 - **Patient information:** none: counts and case numbers (dashboard rule 5).
 - **Leaves out:** counts of cases accessioned per person or per day; notices to clients.
@@ -285,7 +254,7 @@ Open the Administrator (`admin`) [dashboard](#dashboards) first for administrato
 switch to any operational role's page. Show jobs and notices that need attention, accounts missing
 a required second factor and laboratory certificates due for renewal.
 
-- **Depends on:** Dashboards by role, starting with the histology bench.
+- **Depends on:** Dashboards by role, starting with the histology bench (built).
 - **Port from:** the built Scheduled jobs page (`jobs/selectors.py` `scheduler_status` and
   `notices_needing_attention`), `core/second_factor.py` `counts`, and `core/due.py`.
 - **Patient information:** none.
@@ -310,7 +279,7 @@ pathologist. Calculate waiting time from receipt. The system determines readines
 case state and stores no ready time.
 
 - **Depends on:** Pathologist assignment and worklist; Dashboards by role, starting with the
-  histology bench.
+  histology bench (built).
 - **Patient information:** none: counts and case numbers (dashboard rule 5).
 - **Leaves out:** each pathologist's workload or turnaround compared with colleagues (turnaround by
   pathologist is a supervisor's report in Turnaround targets and overdue cases); time since a case
@@ -321,7 +290,7 @@ case state and stores no ready time.
 | My cases ready for review | Work | My cases with the status Ready for review; how many are before the default priority; the oldest by received time | Worklist, ready for review | This item |
 | My cases in histology | Work | My cases not yet ready for review; the oldest by received time | Worklist, still in histology | This item |
 | Unassigned cases ready for review | Work | Cases ready for review with no pathologist assigned; the oldest by received time | Unassigned cases | This item |
-| Cases to gross | Work | As on the Pathologists' assistant's page | Grossing | [Dashboards by role, starting with the histology bench](#dashboards-by-role-starting-with-the-histology-bench) |
+| Cases to gross | Work | As on the Pathologists' assistant's page | Grossing | Built |
 | My cases waiting for further work | Work | My cases with an open further-work order; the oldest by ordered time | Worklist, further work | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
 | My amendments not signed | Work | Amendments I opened and have not signed; the oldest by opened time | Worklist, amendments | [Amended reports](#amended-reports) |
 | My significant findings without a call | At risk | My cases flagged with a significant finding and no call recorded; the oldest by flag time | The call log's list, mine | [Significant findings and the call log](#significant-findings-and-the-call-log) |
@@ -623,8 +592,7 @@ reactions for immunohistochemical and fluorescent stains.
 
 When a required control is missing or unacceptable, prevent checking patient slides until they are
 stained in another run. Show the control and result on each patient slide. Add Slides to stain
-again after a control to the Histotechnologist's page ([Dashboards by role, starting with the
-histology bench](#dashboards-by-role-starting-with-the-histology-bench)).
+again after a control to the Histotechnologist's [dashboard](#dashboards) page.
 
 - **Basis:** 42 CFR §493.1273(a) and (f) (controls each time of use and with each special stain
   slide or group, reactions documented; United States).
@@ -732,7 +700,7 @@ Report work requested after sign-out in an addendum. Require a reason for cancel
 
 Add Further work as a case status and show it in the supervisor's Work in progress by stage. Add
 the figures defined by the [Pathologist's dashboard](#pathologists-dashboard) and the
-[Histotechnologist's page](#dashboards-by-role-starting-with-the-histology-bench).
+Histotechnologist's [dashboard](#dashboards) page.
 
 - **Depends on:** Addenda; Stain runs with control slides.
 - **Patient information:** queue rows show identifiers only (rule 1).
@@ -793,7 +761,7 @@ list where the figures link to it.
 - **Basis:** 42 CFR §493.1274(c), (d) and (e) (rescreening before reporting, workload limits and
   records, supervisory confirmation; United States), as cited by the items that add each figure.
 - **Depends on:** Non-gynecologic cytology cases and preparations; Dashboards by role, starting
-  with the histology bench.
+  with the histology bench (built).
 - **Patient information:** none: counts and case numbers (dashboard rule 5).
 - **Leaves out:** comparisons between screeners, which belong to Annual cytology statistics; a
   limit shipped as a default.
@@ -1025,8 +993,7 @@ box. Find each item's archive location by scan or case, and move a box and its c
 Record requests to retrieve blocks or slides, including requester, purpose and due date. Record a
 loan's borrower, written authorization and due date. Scan items out and back in, and record their
 condition on return. List overdue loans and add Retrieval requests and overdue loans to the
-Histotechnologist's page ([Dashboards by role, starting with the histology
-bench](#dashboards-by-role-starting-with-the-histology-bench)).
+Histotechnologist's [dashboard](#dashboards) page.
 
 - **Depends on:** Storage locations and filing.
 - **Patient information:** the borrower is a person or organization (rule 3).

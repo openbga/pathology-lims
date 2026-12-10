@@ -1,0 +1,81 @@
+{
+  "id": "core-lab-fixative-limit-form",
+  "routes": [
+    "lab-fixative-limit-edit"
+  ],
+  "title": "Edit longest time in fixative",
+  "purpose": "Set or clear the laboratory's longest time in fixative before grossing, in hours, with a reason.",
+  "summary": "Set the longest time tissue may stay in fixative before grossing, in hours, or clear it. A reason is required. Only the Administrator role can open this page.",
+  "tasks": [
+    {
+      "title": "Set the longest time in fixative",
+      "steps": [
+        "Enter the number of hours in [[Longest time in fixative before grossing]], from 1 to 720.",
+        "Write the [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Clear the limit",
+      "steps": [
+        "Empty [[Longest time in fixative before grossing]], write the [[Reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The application ships no value: your laboratory decides the limit. Until it is set, the dashboard and the grossing queue show nothing for it.",
+    "Hours are counted from when the tissue was placed in fixative, as recorded on the part.",
+    "Saving the value already in force is refused with Change at least one detail before saving. Nothing is recorded.",
+    "If the laboratory profile changed after you opened the form, saving is refused and your input is kept. Reload and compare before saving again."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "paragraphs": [
+        "The form is grouped as Time limit and Reason for the change."
+      ],
+      "items": [
+        {
+          "label": "Longest time in fixative before grossing",
+          "description": "Optional whole hours, from 1 to 720, from when the tissue was placed in fixative (recorded on the part) to grossing. Empty means not set. Any other value is refused with Choose from 1 to 720 hours, or leave it empty."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2000 characters. Kept with the change in the history on the laboratory profile. Do not repeat a person's details here."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Save changes",
+          "description": "Saves and returns to the laboratory profile with a message such as Longest time in fixative set to 48 hours, or Longest time in fixative cleared. The change is audited with the hours before and after and the reason. A note on the form says so."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the laboratory profile without saving."
+        },
+        {
+          "label": "Nothing changed",
+          "description": "Saving the value already in force is refused with Change at least one detail before saving, with your input kept. Nothing is recorded."
+        },
+        {
+          "label": "Changed meanwhile",
+          "description": "If the laboratory record changed after you opened the form (this limit, the address, the logo), saving is refused with a message that the record changed, with your input kept."
+        },
+        {
+          "label": "No laboratory configured",
+          "description": "When the laboratory is not set up, the page says so instead of showing fields."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "core/lab_profile_views.py",
+    "core/lab_profile_forms.py",
+    "core/lab_profile.py",
+    "core/models.py",
+    "core/concurrency.py",
+    "templates/core/lab_profile_form.html"
+  ]
+}

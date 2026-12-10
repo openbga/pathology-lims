@@ -1,57 +1,176 @@
-"""The overview keeps its queues and directory usable as the available space changes."""
+"""Each role's dashboard page: its sections, one link from each, and how it behaves in the views."""
 
 import re
 
 import pytest
 from conftest import View
-from helpers import sign_in
+from helpers import field, make_user, pick, sign_in
 from playwright.sync_api import Page, expect
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
-
-def test_work_queues_and_recent_organizations(page: Page, demo, view: View):
-    sign_in(page, "demo_supervisor", demo.password)
-    panel = page.get_by_role("region", name="Your work queues")
-    recent = page.get_by_role("region", name="Recently added organizations")
-    queues = panel.locator(".vr-queue-link")
-    expect(queues.first).to_contain_text("Active organizations without an active contact")
-    expect(queues).to_have_count(1)
-    expect(recent.locator("tbody tr")).to_have_count(7)  # the seven demonstration organizations
-
-    def box(locator):
-        return locator.bounding_box()
-
-    assert all(box(row)["height"] >= 44 for row in queues.all())
-    if view.phone:
-        assert box(recent)["y"] >= box(panel)["y"] + box(panel)["height"]
-        assert box(recent.locator("tbody tr").first)["y"] < view.viewport["height"] - 64
-    else:
-        assert box(recent)["x"] >= box(panel)["x"] + box(panel)["width"]
-        # Help reduces the content width independently of the viewport.
-        page.get_by_role("button", name="Help", exact=True).click()
-        expect(page.locator("#vr-documentation")).to_be_visible()
-        assert box(recent)["y"] >= box(panel)["y"] + box(panel)["height"]
-        page.locator("[data-vr-documentation-close]:visible").click()
-    assert page.evaluate("document.documentElement.scrollWidth") <= view.viewport["width"]
-
-    control = panel.get_by_role("button", name="Queue definitions")
-    control.click()
-    sheet = page.get_by_role("dialog", name="Queue definitions")
-    expect(sheet).to_be_focused()
-    expect(sheet).to_contain_text("Add the people the laboratory deals with there.")
-    page.keyboard.press("Escape")
-    expect(sheet).to_be_hidden()
-    expect(control).to_be_focused()
-
-    queues.first.locator(".vr-queue-count").click()
-    expect(page).to_have_url(re.compile(r"/clients/\?active=yes&contacts=none$"))
-    expect(page.get_by_role("heading", level=1, name="Client organizations")).to_be_visible()
+# role -> (the sections, in order, and the figure labels each shows).
+PAGES = {
+    "pathologists_assistant": {
+        "Work": ["Cases to gross"],
+        "At risk": ["Specimens in fixative too long"],
+    },
+    "histotechnologist": {
+        "Work": ["Blocks to cut", "Cases with slides to stain", "Cases with slides to check"],
+        "At risk": ["Cases with slides to cut again", "Cases sent back to histology"],
+    },
+    "supervisor": {"Work": ["Active organizations without an active contact"]},
+    "client_services": {"Work": ["Active organizations without an active contact"]},
+    "billing": {},
+}
+STATUS = re.compile(r"^(Waiting|Needs attention|Overdue|None waiting)\b")
 
 
-def test_a_role_that_only_reads_organizations_sees_no_queue_or_add_button(page: Page, demo):
-    sign_in(page, "demo_histotechnologist", demo.password)
+def patient_names() -> list[str]:
+    from patients.seed import DEMO_PATIENTS
+
+    names = []
+    for entry in DEMO_PATIENTS:
+        details = entry[0]
+        if isinstance(details, dict) and "family_name" in details:
+            names.append(details["family_name"])
+            names.extend(details.get("given_names", "").split())
+    return names
+
+
+def section(page: Page, name: str):
+    return page.get_by_role("region", name=name, exact=True)
+
+
+def figure_count(row) -> int:
+    text = row.locator(".vr-queue-count").inner_text()
+    return int(re.match(r"[\d,]+", text.strip()).group().replace(",", ""))
+
+
+def list_total(page: Page) -> int:
+    """The total the opened list reports: the pagination footer's, else its empty state's zero."""
+    footer = page.locator(".vr-pagination .vr-count").first
+    empty = page.locator(".vr-empty-state, [class*='empty-state']").first
+    expect(footer.or_(empty)).to_be_visible()
+    if footer.count() and footer.is_visible():
+        match = re.search(r"of\s+([\d,]+)", footer.inner_text())
+        return int(match.group(1).replace(",", ""))
+    return 0
+
+
+@pytest.mark.parametrize("role", list(PAGES))
+def test_each_role_page_and_one_link_from_each_section(page: Page, demo, role):
+    sign_in(page, f"demo_{role}", demo.password)
     expect(page.get_by_role("heading", level=1, name="Dashboard")).to_be_visible()
     expect(page.get_by_role("region", name="Recently added organizations")).to_be_visible()
-    expect(page.get_by_role("region", name="Your work queues")).to_have_count(0)
-    expect(page.get_by_role("link", name="New organization")).to_have_count(0)
+    expected = PAGES[role]
+    if not expected:
+        expect(page.get_by_text("This page counts no work for the")).to_be_visible()
+        expect(page.locator(".vr-queue-link")).to_have_count(0)
+    for name, labels in expected.items():
+        region = section(page, name)
+        expect(region).to_be_visible()
+        for label in labels:
+            expect(region.locator(".vr-queue-link strong", has_text=label).first).to_be_visible()
+        expect(region.locator(".vr-queue-link")).to_have_count(len(labels))
+    # No patient name or birth date on the page.
+    text = page.locator("main").inner_text()
+    for name in patient_names():
+        assert name not in text, f"{name} shown on the {role} dashboard"
+    assert not re.search(r"\b(19|20)\d\d-\d\d-\d\d\b", page.locator(".vr-dashboard").inner_text())
+
+    dashboard_url = page.url
+    for name in expected:
+        row = section(page, name).locator(".vr-queue-link").first
+        count = figure_count(row)
+        label = row.locator("strong").inner_text()
+        row.click()
+        expect(page).not_to_have_url(dashboard_url)
+        expect(page.get_by_role("heading", level=1).first).to_be_visible()
+        assert list_total(page) == count, f"{label}: the list does not match the figure"
+        page.go_back()
+        expect(page.get_by_role("heading", level=1, name="Dashboard")).to_be_visible()
+
+
+def test_histotechnologist_figures_from_the_seed(page: Page, demo):
+    sign_in(page, "demo_histotechnologist", demo.password)
+    cut_again = page.locator("[data-figure=slides_to_cut_again]")
+    sent_back = page.locator("[data-figure=sent_back]")
+    assert figure_count(cut_again) == 1
+    assert figure_count(sent_back) == 0
+    expect(sent_back).to_contain_text("None waiting")
+
+
+def test_histotechnologist_page_in_every_view(page: Page, demo, view: View):
+    sign_in(page, "demo_histotechnologist", demo.password)
+    rows = page.locator(".vr-queue-link")
+    expect(rows).to_have_count(5)
+    for row in rows.all():
+        assert row.bounding_box()["height"] >= 44
+        expect(row.locator(".vr-queue-copy small")).to_have_text(STATUS)
+    assert page.evaluate("document.documentElement.scrollWidth") <= view.viewport["width"]
+
+    work = section(page, "Work").bounding_box()
+    recent = page.get_by_role("region", name="Recently added organizations").bounding_box()
+    if view.phone:
+        assert recent["y"] >= work["y"] + work["height"] - 1
+    else:
+        assert recent["x"] >= work["x"] + work["width"] - 1
+
+    button = page.get_by_role("button", name="Queue definitions")
+    button.click()
+    sheet = page.get_by_role("dialog", name="Queue definitions")
+    expect(sheet).to_be_visible()
+    expect(sheet).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(sheet).to_be_hidden()
+    expect(button).to_be_focused()
+
+
+def test_a_person_with_two_roles_switches_pages_by_keyboard(page: Page, demo):
+    password = "Two-roles-" + demo.password
+    make_user("e2e_two_roles", password, "pathologists_assistant", "histotechnologist")
+    sign_in(page, "e2e_two_roles", password)
+    expect(page.locator(".vr-dashboard")).to_have_attribute("data-role", "pathologists_assistant")
+
+    menu = page.get_by_role("button", name="Pathologists' assistant", exact=True)
+    for _ in range(80):
+        page.keyboard.press("Tab")
+        if menu.evaluate("el => el === document.activeElement"):
+            break
+    else:
+        pytest.fail("The role menu button is not reachable with Tab")
+    page.keyboard.press("Enter")
+    expect(menu).to_have_attribute("aria-expanded", "true")
+    target = page.locator(".dropdown-menu.show").get_by_role("link", name="Histotechnologist")
+    for _ in range(4):
+        page.keyboard.press("ArrowDown")
+        if target.evaluate("el => el === document.activeElement"):
+            break
+    expect(target).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.locator(".vr-dashboard")).to_have_attribute("data-role", "histotechnologist")
+    expect(page.get_by_role("button", name="Histotechnologist", exact=True)).to_be_visible()
+    expect(section(page, "Work").get_by_text("Blocks to cut")).to_be_visible()
+
+    page.goto("/")
+    expect(page.locator(".vr-dashboard")).to_have_attribute("data-role", "histotechnologist")
+    page.goto("/?role=supervisor")  # not held: a page of a held role
+    expect(page.locator(".vr-dashboard")).to_have_attribute(
+        "data-role", re.compile("^(pathologists_assistant|histotechnologist)$")
+    )
+
+
+def test_grossing_filter_matches_specimens_in_fixative_too_long(page: Page, demo):
+    sign_in(page, "demo_pathologists_assistant", demo.password)
+    figure = page.locator("[data-figure=fixative_too_long]")
+    count = figure_count(figure)
+    assert count >= 1
+    page.goto("/")
+    page.get_by_role("link", name=re.compile("Cases to gross")).click()
+    expect(page.get_by_role("heading", level=1).first).to_be_visible()
+    expect(page.get_by_role("combobox", name="Time in fixative")).to_be_visible()
+    pick(field(page, "Time in fixative"), label="In fixative longer than the limit")
+    page.get_by_role("button", name="Apply").click()
+    expect(page).to_have_url(re.compile(r"fixative=over"))
+    assert list_total(page) == count

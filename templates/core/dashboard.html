@@ -1,39 +1,59 @@
 {% extends "base.html" %}
 {% load announcements ui %}
-{% block page_dateline %}{% include "includes/dateline.html" %}{% endblock %}
-{% block page_actions %}{% if can_manage_clients %}<a class="btn btn-primary" href="{% url 'clients:client-create' %}">{% icon name="plus-lg" %}New organization</a>{% endif %}{% endblock %}
+{% comment %}
+The dashboard: the page of one of the signed-in person's roles (core.dashboards, core.views.dashboard).
+Context: role, role_label, pages (the person's role pages: role, label, url, current), sections (in
+order Work, At risk, Performance: key, label, failed, clear, areas: key, name, family, figures), figures
+(every figure shown), absent (figures whose threshold is not set: key, label, absent), failed,
+calculated_at and calculated_text (the time in the laboratory's zone), default_priority (its name, "" when none), recent_clients (None when the
+role's page has no Recently added organizations), can_manage_clients.
+Counts, case numbers and times only: never a patient's details.
+{% endcomment %}
+{% block page_dateline %}<p class="vr-dateline"><time datetime="{% now 'Y-m-d' %}">{% now "D Y-m-d" %}</time><span>Week {% now "W" %}</span><span>Calculated <time datetime="{{ calculated_at|date:'c' }}">{{ calculated_text }}</time></span></p>{% endblock %}
+{% block page_actions %}{% if pages|length > 1 %}{% more_actions label=role_label %}{% for page in pages %}<li><a class="dropdown-item{% if page.current %} active{% endif %}" href="{{ page.url }}"{% if page.current %} aria-current="page"{% endif %}>{{ page.label }}</a></li>{% endfor %}{% endmore_actions %}{% endif %}{% if can_manage_clients and recent_clients is not None %}<a class="btn btn-primary" href="{% url 'clients:client-create' %}">{% icon name="plus-lg" %}New organization</a>{% endif %}{% endblock %}
 {% block content %}
 {% announcements %}
-<div class="vr-dashboard">
+<div class="vr-dashboard" data-role="{{ role }}">
+  {% if pages|length > 1 %}<p class="vr-form-note vr-dashboard-role">Showing the {{ role_label }} page. Choose another of your roles from the menu above.</p>{% endif %}
   <div class="vr-dashboard-panels">
-    {% if queue_groups %}
-    {% panel title="Your work queues" heading_id="queues-heading" flush=True %}
-      {% fill title %}{% if queue_groups|length == 1 %}<span class="vr-dashboard-area" data-family="{{ queue_groups.0.family }}" aria-hidden="true">{{ queue_groups.0.name }}</span>{% endif %}Your work queues{% endfill %}
-      {% fill actions %}<button type="button" class="btn btn-link vr-btn-icon" data-bs-toggle="offcanvas" data-bs-target="#queue-definitions" aria-controls="queue-definitions" aria-expanded="false" title="Queue definitions" aria-label="Queue definitions">{% icon name="info-circle" %}</button>{% endfill %}
-      <div class="vr-dashboard-queues">
-        {% for group in queue_groups %}
-          {% if queue_groups|length > 1 %}<h3 class="vr-dashboard-area" data-family="{{ group.family }}">{{ group.name }}</h3>{% endif %}
-          <ul class="vr-queue-list" aria-label="{{ group.name }} queues">
-            {% for queue in group.queues %}
-            <li>
-              <a class="vr-queue-link" data-tone="{% if queue.count %}{{ queue.tone }}{% else %}neutral{% endif %}" href="{{ queue.url }}">
-                <span class="vr-queue-icon">{% icon name=queue.icon %}</span>
-                <span class="vr-queue-copy">
-                  <strong>{{ queue.label }}</strong>
-                  {% if queue.oldest_at %}<small>Oldest <time datetime="{{ queue.oldest_at|date:'c' }}" title="{{ queue.oldest_at|date:'Y-m-d H:i T' }}">{{ queue.oldest_at|timesince }}</time></small>{% elif queue.count %}<small>{{ queue.status }}</small>{% endif %}
-                </span>
-                <span class="vr-queue-count">{{ queue.count|floatformat:"0g" }}<span class="visually-hidden"> {{ queue.unit }}{{ queue.count|pluralize }}</span></span>
-                {% icon name="chevron-right" class="vr-queue-chevron" %}
-              </a>
-            </li>
-            {% endfor %}
-          </ul>
-        {% endfor %}
-        {% if queues_clear %}<p class="vr-form-note" role="status">Nothing is waiting for you right now.</p>{% endif %}
-      </div>
-    {% endpanel %}
-    {% endif %}
+    <div class="vr-dashboard-sections">
+    {% for section in sections %}
+      {% panel title=section.label heading_id=section.key|add:"-heading" flush=True %}
+        {% fill actions %}{% if forloop.first %}<button type="button" class="btn btn-link vr-btn-icon" data-bs-toggle="offcanvas" data-bs-target="#queue-definitions" aria-controls="queue-definitions" aria-expanded="false" title="Queue definitions" aria-label="Queue definitions">{% icon name="info-circle" %}</button>{% endif %}{% endfill %}
+        <div class="vr-dashboard-queues">
+        {% if section.failed %}
+          {% notice tone="danger" label="Not calculated" %}This section could not be calculated just now. The other sections are shown. Reload the page to try again.{% endnotice %}
+        {% else %}
+          {% for area in section.areas %}
+            <h3 class="vr-dashboard-area" data-family="{{ area.family }}">{{ area.name }}</h3>
+            <ul class="vr-queue-list" aria-label="{{ section.label }}: {{ area.name }}">
+              {% for figure in area.figures %}
+              <li>
+                <a class="vr-queue-link" data-figure="{{ figure.key }}" data-tone="{% if figure.count %}{{ figure.tone }}{% else %}neutral{% endif %}" href="{{ figure.url }}">
+                  <span class="vr-queue-icon">{% icon name=figure.icon %}</span>
+                  <span class="vr-queue-copy">
+                    <strong>{{ figure.label }}</strong>
+                    {% if figure.count %}<small>{{ figure.status }}{% if figure.waited %} · Oldest {{ figure.oldest_word }} <time datetime="{{ figure.oldest_at|date:'c' }}">{{ figure.waited }} ago</time>{% endif %}{% if figure.ahead %} · {{ figure.ahead|floatformat:"0g" }} ahead of {{ default_priority }}{% endif %}{% if figure.demonstration %} · {{ figure.demonstration|floatformat:"0g" }} demonstration record{{ figure.demonstration|pluralize }}{% endif %}</small>{% else %}<small>None waiting</small>{% endif %}
+                  </span>
+                  <span class="vr-queue-count">{{ figure.count|floatformat:"0g" }}<span class="visually-hidden"> {{ figure.unit }}{{ figure.count|pluralize }}</span></span>
+                  {% icon name="chevron-right" class="vr-queue-chevron" %}
+                </a>
+              </li>
+              {% endfor %}
+            </ul>
+          {% endfor %}
+          {% if section.clear %}<p class="vr-form-note" role="status">{% if section.key == "work" %}No work is waiting right now.{% else %}Nothing is at risk right now.{% endif %}</p>{% endif %}
+        {% endif %}
+        </div>
+      {% endpanel %}
+    {% empty %}
+      {% panel title="Work" heading_id="work-heading" %}
+        <p class="vr-form-note" role="status">This page counts no work for the {{ role_label|default:"staff" }} role yet. Announcements and the lists in the menu are still available.</p>
+      {% endpanel %}
+    {% endfor %}
+    </div>
 
+    {% if recent_clients is not None %}
     {% if can_manage_clients %}{% url 'clients:client-create' as create_url %}{% endif %}
     {% panel title="Recently added organizations" heading_id="recent-heading" table=True class="vr-dashboard-recent" %}
       {% fill title %}<span class="vr-dashboard-area" data-family="clients" aria-hidden="true">Clients</span>Recently added organizations{% endfill %}
@@ -54,14 +74,16 @@
         </div>
       {% endlist_results %}
     {% endpanel %}
+    {% endif %}
   </div>
 </div>
-{% if queues %}
+{% if sections or absent %}
 {% sheet id="queue-definitions" title="Queue definitions" %}
-  <p>A record can appear in more than one queue.</p>
-  <dl class="vr-dashboard-definitions">{% for group in queue_groups %}{% for queue in group.queues %}
-    {% fact label=queue.label %}{% if queue.count %}{{ queue.status }}. {% endif %}{{ queue.note }}{% if queue.oldest_at %} Oldest since <time datetime="{{ queue.oldest_at|date:'c' }}">{{ queue.oldest_at|date:"Y-m-d H:i T" }}</time>.{% endif %}{% endfact %}
-  {% endfor %}{% endfor %}</dl>
+  <p>Each figure counts the rows of the list it opens, with the same filters, among the records you can open. A record can appear in more than one figure. Ages are in hours under a day, then in calendar days in the laboratory's time zone.{% if default_priority %} "Ahead of {{ default_priority }}" counts those with a priority before the laboratory's default.{% endif %}</p>
+  <dl class="vr-dashboard-definitions">
+    {% for figure in figures %}{% fact label=figure.label %}{{ figure.definition }}{% if figure.oldest_at %} Oldest {{ figure.oldest_word }} <time datetime="{{ figure.oldest_at|date:'c' }}">{{ figure.oldest_text }}</time>.{% endif %}{% endfact %}{% endfor %}
+    {% for figure in absent %}{% fact label=figure.label %}Not shown. {{ figure.absent }}{% endfact %}{% endfor %}
+  </dl>
 {% endsheet %}
 {% endif %}
 {% endblock %}

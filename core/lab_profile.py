@@ -2,8 +2,13 @@
 people it names as its security contact and its privacy contact.
 
 The admin role changes the profile. Every change locks the laboratory row first and is audited
-in the same transaction with the values before and after. A change to a contact also needs a
-reason, kept with its audit event.
+in the same transaction with the values before and after. A change to a contact or to the longest
+time in fixative before grossing also needs a reason, kept with its audit event.
+
+The longest time in fixative before grossing (Lab.fixative_limit_hours) is a threshold the
+laboratory decides; it starts empty and the software ships no default. fixative_limit() reads it
+for the pages that use it. Its change holds the acting account first (accounts.acting), then the
+laboratory row.
 
 Certificates are listed as the laboratory recorded them, with their state on today's date.
 Nothing is checked against a certificate and nothing here is a certification or accreditation
@@ -21,11 +26,20 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from PIL import Image, ImageFile, ImageOps
 
+from accounts.acting import hold_actor
 from accounts.roles import has_role, require_role
 
 from .audit import record_event, snapshot
 from .concurrency import check_original_state
-from .models import MAX_LOGO_BYTES, AuditEvent, Lab, LabCertificate, LabContact, LabLogo
+from .models import (
+    FIXATIVE_LIMIT_MAX_HOURS,
+    MAX_LOGO_BYTES,
+    AuditEvent,
+    Lab,
+    LabCertificate,
+    LabContact,
+    LabLogo,
+)
 
 PROFILE_ROLES = ("admin",)
 IDENTITY_FIELDS = (
@@ -53,7 +67,11 @@ PROFILE_ACTIONS = (
     "lab.certificate_changed",
     "lab.certificate_removed",
     "lab.contact_changed",
+    "lab.fixative_limit_changed",
 )
+FIXATIVE_LIMIT_ACTION = "lab.fixative_limit_changed"
+FIXATIVE_LIMIT_RANGE = f"Choose from 1 to {FIXATIVE_LIMIT_MAX_HOURS} hours, or leave it empty."
+NO_CHANGE = "Change at least one detail before saving."
 CONTACT_FIELDS = ("name", "title", "email", "phone")
 # state key: (label, status tone)
 CERTIFICATE_STATES = {
@@ -95,6 +113,58 @@ def save_identity(*, actor, values, expected_state=None):
     lab.save(update_fields=list(IDENTITY_FIELDS))
     record_event(actor=actor, action="lab.profile_changed", obj=lab, before=before, after=after)
     return lab, True
+
+
+def fixative_limit():
+    """The laboratory's longest time in fixative before grossing, in hours, or None when it is not
+    set or there is no laboratory."""
+    return Lab.objects.filter(pk=1).values_list("fixative_limit_hours", flat=True).first()
+
+
+def _fixative_hours(hours):
+    """`hours` as given at the service boundary: None (not set) or a real whole number in range."""
+    if hours is None:
+        return None
+    if isinstance(hours, bool) or not isinstance(hours, int):
+        raise ValidationError({"fixative_limit_hours": FIXATIVE_LIMIT_RANGE})
+    if not 1 <= hours <= FIXATIVE_LIMIT_MAX_HOURS:
+        raise ValidationError({"fixative_limit_hours": FIXATIVE_LIMIT_RANGE})
+    return hours
+
+
+@transaction.atomic
+def save_fixative_limit(*, actor, hours, expected_state=None, reason):
+    """Set or clear the longest time in fixative before grossing, with a reason. Returns the lab.
+
+    `hours` is a whole number from 1 to 720, or None to clear it. A save that changes nothing is
+    refused, and so is one based on a laboratory record that changed after the form was opened.
+    """
+    require_role(actor, *PROFILE_ROLES)
+    hours = _fixative_hours(hours)
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValidationError({"reason": "A reason is required."})
+    # Who may change it is decided from the account as held for this change (accounts.acting),
+    # taken before the laboratory row.
+    current = hold_actor(actor)
+    if current is None or not can_manage(current):
+        raise PermissionDenied("Your role does not permit this action.")
+    lab = _lock_lab()
+    check_original_state(lab, expected_state)
+    old = lab.fixative_limit_hours
+    if old == hours:
+        raise ValidationError(NO_CHANGE)
+    lab.fixative_limit_hours = hours
+    lab.save(update_fields=["fixative_limit_hours"])
+    record_event(
+        actor=current,
+        action=FIXATIVE_LIMIT_ACTION,
+        obj=lab,
+        before={"fixative_limit_hours": old},
+        after={"fixative_limit_hours": hours},
+        reason=reason,
+    )
+    return lab
 
 
 _STRICT_DECODING = threading.Lock()
@@ -304,7 +374,8 @@ def certificates_with_state(on):
 
 
 def history(limit=20):
-    """The newest profile changes, newest first: identity, logo, certificates and contacts."""
+    """The newest profile changes, newest first: identity, logo, certificates, contacts and the
+    longest time in fixative."""
     return (
         AuditEvent.objects.filter(action__in=PROFILE_ACTIONS)
         .select_related("actor")

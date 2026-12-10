@@ -162,7 +162,26 @@ class PhotographsForm(StyledForm, forms.Form):
     )
 
 
+AHEAD = "yes"
+OVER_LIMIT = "over"
+
+
+def _ahead_field():
+    """Priority order: only the rows whose priority comes before the default priority
+    (catalog.selectors.ahead_of_default), the count a dashboard figure gives beside its own."""
+    return forms.ChoiceField(
+        label="Priority order",
+        required=False,
+        choices=(("", "Any priority order"), (AHEAD, "Ahead of the default priority")),
+    )
+
+
 class QueueFilter(SearchFilter):
+    """The grossing queue's filters. In fixative longer than the limit needs the laboratory's
+    Longest time in fixative before grossing (`fixative_limit`, whole hours, or None while it is
+    not set): asked for while it is not set, it is an invalid filter, so the queue shows no rows
+    rather than every case."""
+
     case_type = forms.ModelChoiceField(
         queryset=CaseType.objects.none(),
         required=False,
@@ -172,14 +191,29 @@ class QueueFilter(SearchFilter):
     priority = forms.ModelChoiceField(
         queryset=Priority.objects.none(), required=False, empty_label="Any priority"
     )
+    ahead = _ahead_field()
+    fixative = forms.ChoiceField(
+        label="Time in fixative",
+        required=False,
+        choices=(("", "Any time in fixative"), (OVER_LIMIT, "In fixative longer than the limit")),
+    )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, fixative_limit=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fixative_limit = fixative_limit
         # Every type and priority, retired ones too: older cases name them.
         self.fields["case_type"].queryset = CaseType.objects.order_by("-is_active", "name", "pk")
         self.fields["priority"].queryset = Priority.objects.order_by(
             "-is_active", "position", "name", "pk"
         )
+
+    def clean_fixative(self):
+        value = self.cleaned_data.get("fixative")
+        if value and self.fixative_limit is None:
+            raise forms.ValidationError(
+                "The laboratory has not set a longest time in fixative before grossing."
+            )
+        return value
 
 
 # --- Microtomy ----------------------------------------------------------------------------------
@@ -360,9 +394,23 @@ BlockCounts = forms.formset_factory(
 )
 
 
+FIRST_SLIDES = "first_slides"
+STAINING, CHECKING, CUTTING_AGAIN, SENT_BACK = "staining", "checking", "cutting_again", "sent_back"
+
+
 class MicrotomyFilter(SearchFilter):
     priority = forms.ModelChoiceField(
         queryset=Priority.objects.none(), required=False, empty_label="Any priority"
+    )
+    ahead = _ahead_field()
+    waiting = forms.ChoiceField(
+        label="Waiting for",
+        required=False,
+        choices=(
+            ("", "Any step"),
+            (FIRST_SLIDES, "First slides"),
+            (CUTTING_AGAIN, "Cutting again"),
+        ),
     )
 
     def __init__(self, *args, **kwargs):
@@ -518,4 +566,14 @@ class ReadyAgainForm(StyledForm, forms.Form):
 
 
 class StainingFilter(MicrotomyFilter):
-    pass
+    waiting = forms.ChoiceField(
+        label="Waiting for",
+        required=False,
+        choices=(
+            ("", "Any step"),
+            (STAINING, "Staining"),
+            (CHECKING, "Checking"),
+            (CUTTING_AGAIN, "Cutting again"),
+            (SENT_BACK, "Sent back"),
+        ),
+    )

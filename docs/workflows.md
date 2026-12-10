@@ -61,12 +61,25 @@ after the next sign-in. [Sign-in limits behind a proxy](operations.md#sign-in-li
 
 ## The dashboard
 
-Staff land on the dashboard after signing in. It shows announcements for staff, the work queues of
-the signed-in person's role, and the most recently added client organizations. Today there is one
-queue, **Active organizations without an active contact**, for Laboratory supervisors,
-Accessioning and client services staff and Administrators; it opens the client list already
-filtered. Other roles see the recent organizations only. Client portal accounts are sent to the
-portal home instead. Queues for cases, slides and sign-out arrive with those records.
+Staff land on the dashboard after signing in. It opens the page of the first role the person
+holds (in the order of the roles above); someone with several roles chooses another of their own
+pages from the role menu in the page header, and the dashboard opens that page next time. It
+offers only roles the person holds, and a page for a role since taken away falls back to the
+first. Each page shows announcements, then **Work** and **At risk**: counts that each open their
+list already filtered to the same records, with how many have a priority ahead of the laboratory's
+default and how long the oldest has waited (hours under a day, then calendar days in the
+laboratory's time zone). The date line says when the page was calculated. A dashboard shows no
+patient details: counts and times only.
+
+| Role | Work | At risk |
+| --- | --- | --- |
+| Pathologists' assistant, Pathologist | Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
+| Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check | Cases with slides to cut again; Cases sent back to histology |
+| Laboratory supervisor, Accessioning and client services, Administrator | Active organizations without an active contact | |
+
+Other roles see a message that their page counts no work yet. Every page also lists the most
+recently added client organizations. If a section cannot be calculated, it says so and the others
+are still shown. Client portal accounts are sent to the portal home instead.
 
 ## Setting up a laboratory
 
@@ -77,7 +90,9 @@ portal home instead. Queues for cases, slides and sign-out arrive with those rec
 2. Sign in as that administrator. In **Laboratory profile** enter the address, phone, email and
    website, upload a logo, record the certificates the laboratory holds and the laboratory
    director, and name the security and privacy contacts (also reachable from **Security
-   settings**). Each change to a contact asks for a reason.
+   settings**). Each change to a contact asks for a reason. Set the **Longest time in fixative
+   before grossing** if the laboratory has one: until it is set, the dashboards do not count
+   specimens in fixative too long.
 3. In **Security settings** read what protects sign-in, sessions and patient information in this
    deployment, set the session limits for staff and client portal accounts, choose which accounts
    must have a second sign-in factor (staff who can view patient information can be chosen as a
@@ -105,7 +120,7 @@ patients, blocks and slides choose from, one tab each:
 | Case types | Name, kind (surgical pathology, gynecologic cytology, non-gynecologic cytology or consultation) and the prefix of its case numbers, one to three capital letters such as `S` for `S26-000123` |
 | Procedures | How a specimen was obtained, such as a punch biopsy, an excision or a fine-needle aspiration |
 | Fixatives | What a specimen arrives in, such as 10% neutral buffered formalin |
-| Priorities | How urgently a case is worked, in the laboratory's order; one is the default for a new case |
+| Priorities | How urgently a case is worked, most urgent first (the work queues take a lower order first); one is the default for a new case |
 | Sex values | The values a patient's sex is recorded with, in the laboratory's order; one means unknown |
 | Stains | The stains and procedures the laboratory performs: kind (routine, special stain, immunohistochemistry, in situ hybridization or other procedure), whether each run needs a control slide and a note for staff; one is the default for new blocks |
 
@@ -132,7 +147,7 @@ it with **Edit** on its page, giving a reason that the record's history keeps wi
   default mark writes no revision; the stain's history shows those changes.
 
 `setup_lab` loads a small starter of each list (for example Surgical pathology with prefix `S`,
-Routine as the default priority, and Female, Male, Other and Unknown with the codes F, M, O and U).
+STAT, Rush and Routine in that order with Routine as the default priority, and Female, Male, Other and Unknown with the codes F, M, O and U).
 It adds only codes that are missing and never changes a record that exists, so running it again
 keeps the laboratory's edits. It loads no stains: the laboratory enters the stains it performs.
 
@@ -259,7 +274,9 @@ an access record. Select **Add files** on the case to attach a requisition scann
 ## Gross description and blocks submitted
 
 **Grossing** lists the cases with parts not yet grossed, the highest priority first and then the
-oldest receipt. Open a case to see its grossing page: the case number, the patient number, sex and
+oldest receipt. Filter it by case type, priority, priorities ahead of the default, and, once the
+laboratory has set its longest time in fixative before grossing, cases with a part in fixative
+longer than that. Open a case to see its grossing page: the case number, the patient number, sex and
 age, the clinical history and each part. A holder of **Can view patient information** can reveal
 the patient's name there.
 
@@ -284,7 +301,8 @@ as written in the history.
 
 **Microtomy** lists the blocks that have no slide yet, the highest priority first and then the
 oldest receipt, with the case and block identifiers and how long ago the case arrived; it shows no
-patient. Open a block's case to see its **Slides** page: each part with its blocks and the slides
+patient. Filter it by priority, priorities ahead of the default, and what the block waits for
+(first slides, or a slide to cut again). Open a block's case to see its **Slides** page: each part with its blocks and the slides
 cut from them.
 
 A histotechnologist or a supervisor selects **Cut slides** on a block, or **Cut first slides** for
@@ -302,7 +320,8 @@ A block with a slide can no longer be withdrawn, and a withdrawn block has no sl
 
 **Staining and checking** lists the cases with slides to stain, to check or to cut again, and
 those sent back to histology, the highest priority first and then the oldest receipt, with how
-many slides wait at each step; it shows no patient. Open a case to see its **Staining and
+many slides wait at each step; it shows no patient. Filter it by priority, priorities ahead of the
+default, and what the case waits for (staining, checking, cutting again, or sent back). Open a case to see its **Staining and
 checking** page: the slides to stain, the slides to check, and every slide of the case with its
 step and who took each step when.
 

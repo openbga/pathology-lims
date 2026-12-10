@@ -5075,8 +5075,19 @@ details.card:not([open]) > summary.card-header {
   }
 }
 
-.vr-dashboard-panels > .card {
+.vr-dashboard-panels > .card,
+.vr-dashboard-sections {
   min-width: 0;
+}
+
+/* A role's sections (Work, At risk, Performance) stack in the first column. */
+.vr-dashboard-sections {
+  display: grid;
+  gap: var(--vr-space-4);
+}
+
+.vr-dashboard-role {
+  margin: 0 0 var(--vr-space-3);
 }
 
 .vr-dashboard-panels .card-header {

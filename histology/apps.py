@@ -19,6 +19,11 @@ class HistologyConfig(AppConfig):
         # At grossing, In histology once every part has its grossing record, then Ready for review.
         status.register()
 
+        # The histology bench's figures on the dashboards of the roles that work it.
+        from .dashboard import register_figures
+
+        register_figures()
+
         # Links from a case's page to its histology pages, for every staff role that reads the
         # case (each page checks its own permissions): Grossing always, Slides and Staining and
         # checking once a part is grossed. A pathologist reaches a ready case's Send back to

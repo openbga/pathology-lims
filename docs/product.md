@@ -469,7 +469,7 @@ requirement below is built by exactly one roadmap item.
 | 50 | Turnaround targets and overdue cases | [Turnaround targets and overdue cases](roadmap.md#turnaround-targets-and-overdue-cases) |
 | 51 | Bill-to and coverage details as entered | [Bill-to and coverage details on a case](roadmap.md#bill-to-and-coverage-details-on-a-case) |
 | 52 | Charge lines captured from the work, and their export | [Charge lines and their export](roadmap.md#charge-lines-and-their-export) |
-| 53 | A dashboard per role, first for the histology bench, on rules shared by every dashboard | [Dashboards by role, starting with the histology bench](roadmap.md#dashboards-by-role-starting-with-the-histology-bench) |
+| 53 | A dashboard per role, first for the histology bench, on rules shared by every dashboard | Dashboards by role, starting with the histology bench (built) |
 | 54 | The supervisor's view of work by stage, cases sent back and slide rework | [Laboratory supervisor's dashboard](roadmap.md#laboratory-supervisors-dashboard) |
 | 55 | Accessioning's view of open cases missing a requisition file or clinician, and contacts to complete | [Accessioning and client services dashboard](roadmap.md#accessioning-and-client-services-dashboard) |
 | 56 | The administrator's view of jobs, notices, second factors and certificates | [Administrator's dashboard](roadmap.md#administrators-dashboard) |

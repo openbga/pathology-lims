@@ -166,6 +166,7 @@ STAFF_NAV = (
             "lab-certificate-create",
             "lab-certificate-edit",
             "lab-contact-edit",
+            "lab-fixative-limit-edit",
         ),
     ),
     NavItem(

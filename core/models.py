@@ -2,13 +2,14 @@ import uuid
 
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
-from django.core.validators import URLValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, URLValidator
 from django.db import models
 from django.db.models.functions import Now
 
 from .request_logging import current_request_id
 
 MAX_LOGO_BYTES = 512 * 1024
+FIXATIVE_LIMIT_MAX_HOURS = 720  # 30 days
 
 
 class LabLogoManager(models.Manager):
@@ -77,9 +78,36 @@ class Lab(models.Model):
     logo = models.ForeignKey(
         LabLogo, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
+    # A threshold the laboratory decides (core.lab_profile.save_fixative_limit); the software ships
+    # no default. Empty means not set.
+    fixative_limit_hours = models.PositiveSmallIntegerField(
+        "Longest time in fixative before grossing",
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(FIXATIVE_LIMIT_MAX_HOURS)],
+        help_text=(
+            f"Hours, from 1 to {FIXATIVE_LIMIT_MAX_HOURS}, from when the tissue was placed in "
+            "fixative (recorded on the part) to grossing. Leave it empty when your laboratory has "
+            "not set one: the dashboard figure and the grossing queue filter stay hidden until it "
+            "is set."
+        ),
+    )
 
     class Meta:
-        constraints = [models.CheckConstraint(condition=models.Q(id=1), name="single_lab")]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(id=1), name="single_lab"),
+            models.CheckConstraint(
+                condition=models.Q(fixative_limit_hours__isnull=True)
+                | models.Q(
+                    fixative_limit_hours__gte=1,
+                    fixative_limit_hours__lte=FIXATIVE_LIMIT_MAX_HOURS,
+                ),
+                name="lab_fixative_limit_range",
+                violation_error_message=(
+                    f"Choose from 1 to {FIXATIVE_LIMIT_MAX_HOURS} hours, or leave it empty."
+                ),
+            ),
+        ]
 
     @property
     def address_lines(self):

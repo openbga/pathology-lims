@@ -8,8 +8,10 @@ DEMO-REQ-008 wait in the grossing queue; DEMO-REQ-003 (one skin part) is grossed
 rejected for a folded section and cut again, and every slide checked, so it is ready for review;
 DEMO-REQ-009 through DEMO-REQ-011 are partially grossed (At grossing); and DEMO-REQ-012 through
 DEMO-REQ-020 are in histology with routine, level, deeper, recut, unstained, special, IHC, ISH and
-cytology touch/smear slides waiting to be stained. Each step runs in its own savepoint through the
-audited services, skipped when the laboratory's setup refuses it or an earlier run took it.
+cytology touch/smear slides waiting to be stained, except DEMO-REQ-019, whose slides are stained
+and whose deeper section is rejected to be cut again. Each step runs in its own savepoint
+through the audited services, skipped when the laboratory's setup refuses it or an earlier run
+took it.
 
 The cases are accessioned only by a run that creates the demonstration's organizations
 (cases.seed), so they appear when a demonstration is seeded from empty, as the hosted
@@ -348,6 +350,8 @@ def seed_records(ctx):
             f"Skipped {skipped} demonstration grossing records: the setup refused them."
         )
     _seed_slides(ctx, cases)
+    if (to_cut_again := cases.get("DEMO-REQ-019")) is not None:
+        _seed_slide_to_cut_again(ctx, to_cut_again)
     first = cases.get("DEMO-REQ-001")
     if first is not None:
         _seed_staining(ctx, first)
@@ -503,6 +507,7 @@ READY_CASE_GROSSING = {
     "blocks": ["Shave, trisected"],
 }
 READY_CASE_REJECTION = "Demonstration reason: folded section across the epidermis."
+CUT_AGAIN_REJECTION = "Demonstration reason: chatter across the deeper section."
 
 
 def _seed_ready_case(ctx):
@@ -568,3 +573,34 @@ def _seed_ready_case(ctx):
         record_checked(actor=cutter, case_id=case.pk, slides=[again.pk])
 
     _step(ctx, what, steps)
+
+
+def _seed_slide_to_cut_again(ctx, case):
+    """DEMO-REQ-019's slides stained and its deeper section rejected to be cut again, not yet cut
+    again: one slide left to check and one to cut again (the dashboard's At risk figure)."""
+    from .checking import record_stained, reject_slide
+    from .models import Slide, SlideKind
+
+    slides = list(Slide.objects.filter(part__case=case).order_by("pk"))
+    if len(slides) < 2 or any(slide.stained_at or slide.rejected_at for slide in slides):
+        return  # nothing cut to stain, or stained or rejected by an earlier run or since
+    deeper = next((slide for slide in slides if slide.kind == SlideKind.DEEPER), None)
+    if deeper is None:
+        return
+    cutter, _stain = _cutter_and_stain(ctx, "the demonstration slide to cut again")
+    if cutter is None:
+        return
+
+    def steps():
+        record_stained(actor=cutter, case_id=case.pk, slides=[slide.pk for slide in slides])
+        current = Slide.objects.get(pk=deeper.pk)
+        reject_slide(
+            actor=cutter,
+            case_id=case.pk,
+            slide_id=current.pk,
+            expected_revision=current.revision,
+            reason=CUT_AGAIN_REJECTION,
+            to_cut_again=True,
+        )
+
+    _step(ctx, "the demonstration slide to cut again", steps)

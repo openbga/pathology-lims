@@ -2,108 +2,96 @@ from urllib.parse import urlencode
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.db import IntegrityError, connection
-from django.db.models import Count, Min
+from django.db import IntegrityError, connection, transaction
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import NoReverseMatch, reverse
+from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 
-from accounts.roles import effective_roles, has_role, require_staff
+from accounts.roles import ROLE_LABELS, ROLES, has_role, require_staff
+from cases.days import laboratory_zone
+from catalog.selectors import default_priority
 from clients.models import Client
-from clients.permissions import MANAGE_ROLES as CLIENT_ROLES
 
-from . import changelog, preferences
+from . import changelog, dashboards, preferences
+from .concurrency import one_reading, reading_account
+from .lab_profile_views import menu_reading
 from .models import AuditEvent, Lab
 from .templatetags.navigation import ITEMS, ROUTE_ITEMS, visible_staff_items
 
-# Each area counts its own records, in navigation order. Feature work adds its area here and its
-# queues in _work_queues; a record can appear in several queues of one area.
-QUEUE_AREAS = (("clients", "Clients"),)
-QUEUE_STATUS = {
-    "hold": "Needs a decision",
-    "info": "Waiting",
-    "progress": "In review",
-    "warning": "Needs attention",
-    "danger": "Overdue",
-}
 RECENT_CLIENTS = 8
+# The roles that see Recently added organizations: every staff role, as before role pages.
+RECENT_CLIENT_ROLES = ROLES
 
 
-def _queue(
-    label, rows, url, params, *, area, icon, unit, oldest=None, tone="info", note="", status=""
-):
-    """One dashboard queue. `rows` is the same queryset the linked list builds for `params`, so
-    the count here is the count there. A single aggregate query gives count and oldest item.
-    `unit` names what is counted ("organization"), for screen readers."""
-    totals = {"count": Count("pk", distinct=True)}
-    if oldest:
-        totals["oldest"] = Min(oldest)
-    totals = rows.aggregate(**totals)
-    return {
-        "label": label,
-        "count": totals["count"],
-        "url": f"{reverse(url)}?{urlencode(params)}" if params else reverse(url),
-        "oldest_at": totals.get("oldest"),
-        "tone": tone,
-        "icon": icon,
-        "note": note,
-        "area": area,
-        "unit": unit,
-        "status": status or QUEUE_STATUS[tone],
-    }
-
-
-def _queue_groups(queues):
-    groups = []
-    for family, name in QUEUE_AREAS:
-        rows = [queue for queue in queues if queue["area"] == family]
-        if rows:
-            # Stable order within each group, with empty queues after those carrying work.
-            rows.sort(key=lambda queue: not queue["count"])
-            groups.append({"family": family, "name": name, "queues": rows})
-    return groups
-
-
-def _work_queues(user):
-    """Work waiting for this user. Each queue is shown to the roles that do that work (and may
-    open its list); the lists themselves still authorize every request. Feature apps add their
-    queues here, in navigation order."""
-    roles = effective_roles(user)
-    queues = []
-    if roles & set(CLIENT_ROLES):
-        queues.append(
-            _queue(
-                "Active organizations without an active contact",
-                Client.objects.filter(is_active=True).exclude(contacts__is_active=True),
-                "clients:client-list",
-                {"active": "yes", "contacts": "none"},
-                area="clients",
-                icon="building",
-                unit="organization",
-                tone="warning",
-                status="Incomplete",
-                note="Add the people the laboratory deals with there.",
-            )
-        )
-    return queues
-
-
+@transaction.non_atomic_requests  # one_reading opens its own transaction
 @login_required
 def dashboard(request):
+    """The signed-in person's dashboard: the page of one of their roles (core.dashboards). The
+    roles, the choice and every figure are read in one reading; `?role=` asks for another of their
+    own pages, which is then saved as their choice."""
     if request.user.client_id:
         return redirect("portal:home")
-    require_staff(request.user)
-    queues = _work_queues(request.user)
+    with one_reading():
+        reader = reading_account(request)
+        require_staff(reader)
+        menu = menu_reading(request, reader)
+        roles = frozenset(menu["user_roles"])
+        pages = dashboards.pages_for(roles)
+        asked = request.GET.get("role", "")
+        saved = preferences.for_request(request).get(preferences.DASHBOARD_KEY)
+        role = dashboards.chosen_page(pages, asked, saved)
+        default = default_priority()
+        reading = dashboards.Reading(
+            reader=reader,
+            roles=roles,
+            now=timezone.now(),
+            lab=Lab.objects.filter(pk=1).first(),
+            default_priority=default.name if default else "",
+        )
+        sections, absent = dashboards.page(role, reading)
+        recent = (
+            list(Client.objects.order_by("-pk")[:RECENT_CLIENTS])
+            if role in RECENT_CLIENT_ROLES
+            else None
+        )
+    if role and asked == role and saved != role:
+        try:
+            preferences.save(request, preferences.DASHBOARD_KEY, role)
+        except ValueError:
+            pass  # too many saved preferences: the page is shown, the choice is not kept
+        except IntegrityError as error:
+            if not preferences.account_removed(error, request.user.pk):
+                raise
+    shown = [figure for section in sections for figure in section["figures"]]
     return render(
         request,
         "core/dashboard.html",
         {
             "page_title": "Dashboard",
-            "queues": queues,
-            "queue_groups": _queue_groups(queues),
-            "queues_clear": not any(queue["count"] for queue in queues),
-            "recent_clients": Client.objects.order_by("-pk")[:RECENT_CLIENTS],
+            "role": role,
+            "role_label": ROLE_LABELS.get(role, ""),
+            "pages": [
+                {
+                    "role": page,
+                    "label": ROLE_LABELS[page],
+                    "url": f"{reverse('dashboard')}?{urlencode({'role': page})}",
+                    "current": page == role,
+                }
+                for page in pages
+            ],
+            "sections": sections,
+            "figures": shown,
+            "absent": absent,
+            "failed": any(section["failed"] for section in sections),
+            "calculated_at": reading.now,
+            "calculated_text": timezone.localtime(reading.now, laboratory_zone()).strftime(
+                "%H:%M %Z"
+            ),
+            "default_priority": reading.default_priority,
+            "recent_clients": recent,
+            **menu,
         },
     )
 

@@ -39,11 +39,12 @@ FIXATIVES = (
     ("ETOH", "95% ethanol"),
     ("LBC", "Liquid-based cytology preservative"),
 )
-# (code, name, position, marked)
+# (code, name, position, marked). The queues work a lower position first, so the most urgent
+# comes first and the default, Routine, last.
 PRIORITIES = (
-    ("ROUTINE", "Routine", 10, True),
+    ("STAT", "STAT", 10, False),
     ("RUSH", "Rush", 20, False),
-    ("STAT", "STAT", 30, False),
+    ("ROUTINE", "Routine", 30, True),
 )
 # HL7 v2 table 0001 (Administrative Sex) codes, so a later message needs no map for them.
 SEX_VALUES = (
