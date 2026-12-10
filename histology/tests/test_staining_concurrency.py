@@ -28,10 +28,10 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 
 def seen(case_id):
-    """How many times the case was sent back: the claim a send-back form carries."""
-    from histology.models import SendBack
+    """The case's send-back steps: the claim a send-back form carries."""
+    from histology.checking import handoffs
 
-    return SendBack.objects.filter(case_id=case_id).count()
+    return handoffs(case_id)
 
 
 def race(jobs):
@@ -218,7 +218,7 @@ def test_sending_back_and_rejecting_a_slide_of_the_same_ready_case_are_serialize
                 actor=fresh(pathologist),
                 case_id=case.pk,
                 reason="A slide is broken.",
-                seen_send_backs=seen(case.pk),
+                seen_handoffs=seen(case.pk),
             ),
             rejecter(histotechnologist, case, target, revision=target.revision),
         ]
@@ -242,7 +242,7 @@ def test_two_people_send_the_same_ready_case_back_at_once(
 ):
     def sender(user, reason):
         return lambda: send_back(
-            actor=fresh(user), case_id=case.pk, reason=reason, seen_send_backs=seen(case.pk)
+            actor=fresh(user), case_id=case.pk, reason=reason, seen_handoffs=seen(case.pk)
         )
 
     results = race([sender(pathologist, "First."), sender(supervisor, "Second.")])
@@ -285,7 +285,7 @@ def test_two_people_mark_the_same_send_back_ready_again_at_once(
     attempt, histotechnologist, supervisor, pathologist, case, ready
 ):
     found = send_back(
-        actor=pathologist, case_id=case.pk, reason="Mislabelled.", seen_send_backs=seen(case.pk)
+        actor=pathologist, case_id=case.pk, reason="Mislabelled.", seen_handoffs=seen(case.pk)
     )
 
     def resolver(user):
@@ -302,7 +302,7 @@ def test_marking_ready_again_while_a_slide_is_rejected_is_serialized(
     attempt, histotechnologist, supervisor, pathologist, case, ready
 ):
     found = send_back(
-        actor=pathologist, case_id=case.pk, reason="Mislabelled.", seen_send_backs=seen(case.pk)
+        actor=pathologist, case_id=case.pk, reason="Mislabelled.", seen_handoffs=seen(case.pk)
     )
     target = Slide.objects.get(pk=ready[0])
     resolve_result, reject_result = race(

@@ -43,10 +43,10 @@ STEPS = ["stained", "checked", "rejected", "cut_again", "ready_again"]
 
 
 def seen(case_id):
-    """How many times the case was sent back: the claim a send-back form carries."""
-    from histology.models import SendBack
+    """The case's send-back steps: the claim a send-back form carries."""
+    from histology.checking import handoffs
 
-    return SendBack.objects.filter(case_id=case_id).count()
+    return handoffs(case_id)
 
 
 @pytest.fixture
@@ -187,7 +187,7 @@ def make_step(step, w):
             actor=pathologist,
             case_id=case.pk,
             reason="A slide is missing.",
-            seen_send_backs=seen(case.pk),
+            seen_handoffs=seen(case.pk),
         )
         return (
             lambda actor: mark_ready_again(actor=actor, case_id=case.pk, send_back_id=found.pk),
@@ -237,7 +237,7 @@ def test_reviewing_roles_send_a_ready_case_back(ready, case, actors, patient, ro
         actor=actors[role],
         case_id=case.pk,
         reason="A slide is broken.",
-        seen_send_backs=seen(case.pk),
+        seen_handoffs=seen(case.pk),
     )
     assert found.sent_by_id == actors[role].pk and found.resolved_at is None
     event = AuditEvent.objects.get(action="case.sent_back")
@@ -254,7 +254,7 @@ def test_other_roles_do_not_send_a_case_back(ready, case, actors, role):
             actor=actors[role],
             case_id=case.pk,
             reason="A slide is broken.",
-            seen_send_backs=seen(case.pk),
+            seen_handoffs=seen(case.pk),
         )
     assert state() == before
 
@@ -823,7 +823,7 @@ def test_send_back_is_refused_unless_the_case_is_ready(
     before = state()
     with pytest.raises(ValidationError, match="not ready for review"):
         send_back(
-            actor=pathologist, case_id=case.pk, reason="Missing.", seen_send_backs=seen(case.pk)
+            actor=pathologist, case_id=case.pk, reason="Missing.", seen_handoffs=seen(case.pk)
         )
     assert state() == before
     assert slide.pk
@@ -836,7 +836,7 @@ def test_send_back_keeps_the_case_in_histology_though_its_slides_are_complete(
         actor=pathologist,
         case_id=case.pk,
         reason="Slide mislabelled.",
-        seen_send_backs=seen(case.pk),
+        seen_handoffs=seen(case.pk),
     )
     assert status(histo, case) == "in_histology"
     assert found.reason == "Slide mislabelled." and found.revision == 1
@@ -849,11 +849,11 @@ def test_send_back_twice_is_refused_naming_who_sent_it(ready, case, pathologist,
         actor=pathologist,
         case_id=case.pk,
         reason="Slide mislabelled.",
-        seen_send_backs=seen(case.pk),
+        seen_handoffs=seen(case.pk),
     )
     before = state()
     with pytest.raises(ValidationError, match="sent back to histology already, by patho at") as c:
-        send_back(actor=supervisor, case_id=case.pk, reason="Again.", seen_send_backs=seen(case.pk))
+        send_back(actor=supervisor, case_id=case.pk, reason="Again.", seen_handoffs=seen(case.pk))
     assert c.value
     assert state() == before
 
@@ -862,14 +862,14 @@ def test_send_back_twice_is_refused_naming_who_sent_it(ready, case, pathologist,
 def test_send_back_needs_a_reason_of_text_within_the_limit(ready, case, pathologist, reason):
     before = state()
     with pytest.raises(ValidationError) as caught:
-        send_back(actor=pathologist, case_id=case.pk, reason=reason, seen_send_backs=seen(case.pk))
+        send_back(actor=pathologist, case_id=case.pk, reason=reason, seen_handoffs=seen(case.pk))
     assert "reason" in caught.value.message_dict
     assert state() == before
 
 
 def test_send_back_of_a_case_that_does_not_exist_is_refused(ready, pathologist):
     with pytest.raises(ValidationError):
-        send_back(actor=pathologist, case_id=10**9, reason="x", seen_send_backs=seen(10**9))
+        send_back(actor=pathologist, case_id=10**9, reason="x", seen_handoffs=seen(10**9))
 
 
 def test_mark_ready_again_restores_the_case_and_writes_one_event(
@@ -879,7 +879,7 @@ def test_mark_ready_again_restores_the_case_and_writes_one_event(
         actor=pathologist,
         case_id=case.pk,
         reason="Slide mislabelled.",
-        seen_send_backs=seen(case.pk),
+        seen_handoffs=seen(case.pk),
     )
     resolved = mark_ready_again(actor=histo, case_id=case.pk, send_back_id=found.pk)
     assert resolved.resolved_by_id == histo.pk and resolved.resolved_at is not None
@@ -892,7 +892,7 @@ def test_mark_ready_again_restores_the_case_and_writes_one_event(
 
 def test_mark_ready_again_is_refused_while_slides_are_incomplete(ready, case, pathologist, histo):
     found = send_back(
-        actor=pathologist, case_id=case.pk, reason="Slide broken.", seen_send_backs=seen(case.pk)
+        actor=pathologist, case_id=case.pk, reason="Slide broken.", seen_handoffs=seen(case.pk)
     )
     reject(histo, case, ready[0])
     before = state()
@@ -910,11 +910,11 @@ def test_mark_ready_again_with_a_resolved_send_back_is_refused(
     ready, case, pathologist, histo, supervisor
 ):
     old = send_back(
-        actor=pathologist, case_id=case.pk, reason="First.", seen_send_backs=seen(case.pk)
+        actor=pathologist, case_id=case.pk, reason="First.", seen_handoffs=seen(case.pk)
     )
     mark_ready_again(actor=histo, case_id=case.pk, send_back_id=old.pk)
     new = send_back(
-        actor=pathologist, case_id=case.pk, reason="Second.", seen_send_backs=seen(case.pk)
+        actor=pathologist, case_id=case.pk, reason="Second.", seen_handoffs=seen(case.pk)
     )
     before = state()
     with pytest.raises(ValidationError, match="marked ready again already, by histo-x"):
@@ -928,7 +928,7 @@ def test_mark_ready_again_with_an_unknown_or_foreign_send_back_is_refused(
     ready, case, pathologist, histo, accessioner, accession_args, assistant
 ):
     found = send_back(
-        actor=pathologist, case_id=case.pk, reason="First.", seen_send_backs=seen(case.pk)
+        actor=pathologist, case_id=case.pk, reason="First.", seen_handoffs=seen(case.pk)
     )
     other = accession_case(actor=accessioner, **accession_args())
     before = state()
@@ -940,7 +940,7 @@ def test_mark_ready_again_with_an_unknown_or_foreign_send_back_is_refused(
 
 @pytest.mark.parametrize("bad", ["1", True, 0, -1, None, 1.0])
 def test_send_back_id_is_typed(ready, case, pathologist, histo, bad):
-    send_back(actor=pathologist, case_id=case.pk, reason="First.", seen_send_backs=seen(case.pk))
+    send_back(actor=pathologist, case_id=case.pk, reason="First.", seen_handoffs=seen(case.pk))
     with pytest.raises(ValidationError):
         mark_ready_again(actor=histo, case_id=case.pk, send_back_id=bad)
 
@@ -948,7 +948,7 @@ def test_send_back_id_is_typed(ready, case, pathologist, histo, bad):
 def test_a_case_may_be_sent_back_again_after_it_was_marked_ready(ready, case, pathologist, histo):
     for reason in ("First.", "Second."):
         found = send_back(
-            actor=pathologist, case_id=case.pk, reason=reason, seen_send_backs=seen(case.pk)
+            actor=pathologist, case_id=case.pk, reason=reason, seen_handoffs=seen(case.pk)
         )
         mark_ready_again(actor=histo, case_id=case.pk, send_back_id=found.pk)
     assert SendBack.objects.filter(case=case).count() == 2
@@ -1013,7 +1013,7 @@ def test_staining_queue_drops_a_ready_case_and_keeps_a_case_sent_back(
         actor=pathologist,
         case_id=case.pk,
         reason="Slide mislabelled.",
-        seen_send_backs=seen(case.pk),
+        seen_handoffs=seen(case.pk),
     )
     row = queue_row(histo, case)
     assert row["sent_back"] is True

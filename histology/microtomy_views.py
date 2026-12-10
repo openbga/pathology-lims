@@ -27,6 +27,7 @@ from cases.models import Case, case_label
 from cases.selectors import case_facts, part_rows, readable_cases
 from core import access
 from core.concurrency import one_reading, reading_account
+from core.ids import whole_number
 from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind
@@ -42,6 +43,7 @@ from .forms import (
 from .microtomy import Cut, cut_slides, prepare_from_part, stain_changed
 from .permissions import CUT_ROLES, require_cutter
 from .selectors import case_blocks, case_slides, microtomy_queue
+from .staining_views import case_note
 
 QUEUE_COLUMNS = {
     "priority": "queue_rank",
@@ -221,7 +223,8 @@ def cut_block(request, pk, block_pk):
         first = _next(slides, block=block.pk)
         form = CutForm(initial={"first": first})
     if block.withdrawn:
-        messages.info(request, f"Block {block.code} was withdrawn. No slide is cut from it.")
+        note = case_note(facts)
+        messages.info(request, f"Block {block.code} was withdrawn. No slide is cut from it. {note}")
         return redirect(_slides_url(pk))
     if request.method == "POST":
         posted = CutForm(request.POST)
@@ -241,14 +244,26 @@ def cut_block(request, pk, block_pk):
                 refused = exc
             else:
                 codes = ", ".join(f"{block.code}-{slide.number}" for slide in made)
-                messages.success(request, f"Slides cut from block {block.code}: {codes}.")
+                messages.success(
+                    request,
+                    f"Slides cut from block {block.code}: {codes}. {case_note(facts)}",
+                )
                 return redirect(_slides_url(pk))
+        # Drawn again from what is there now: the block (withdrawn meanwhile, the form is shown
+        # without its button), its next number and the stain options, from one reading.
         with one_reading():
-            _reader, _facts, _parts, _blocks, slides = _reading(request, pk)
+            _reader, facts, _parts, blocks, slides = _reading(request, pk)
+            block = next(row for row in blocks if row.pk == block_pk)
             first = _next(slides, block=block.pk)
             form, moved = _redraw(CutForm, request.POST, first)
         if refused is not None:
             _errors(form, refused)
+        elif block.withdrawn:
+            form.add_error(
+                None,
+                f"Block {block.code} was withdrawn by {block.withdrawn_by} meanwhile: no slide is "
+                "cut from it.",
+            )
         elif moved:
             form.add_error(None, f"Slides were cut from block {block.code} meanwhile.")
     title = f"Cut slides from block {block.code}"
@@ -267,6 +282,7 @@ def cut_block(request, pk, block_pk):
             ],
             "note": _numbers_note(f"{block.code}-{first}"),
             "form": form,
+            "retired": block.withdrawn,
             "crumbs": _crumbs(facts, title),
             "cancel_url": _slides_url(pk),
             "submit_label": "Record slides",
@@ -304,10 +320,13 @@ def prepare_part(request, pk, part_pk):
                 refused = exc
             else:
                 codes = ", ".join(f"{part.designator}-{slide.number}" for slide in made)
-                messages.success(request, f"Preparations of part {part.designator}: {codes}.")
+                messages.success(
+                    request,
+                    f"Preparations of part {part.designator}: {codes}. {case_note(facts)}",
+                )
                 return redirect(_slides_url(pk))
         with one_reading():
-            _reader, _facts, _parts, _blocks, slides = _reading(request, pk)
+            _reader, facts, _parts, _blocks, slides = _reading(request, pk)
             first = _next(slides, part=part.pk)
             form, moved = _redraw(PreparationForm, request.POST, first)
         if refused is not None:
@@ -330,6 +349,31 @@ def prepare_part(request, pk, part_pk):
             "submit_label": "Record preparations",
         },
     )
+
+
+def _open_rows(posted, open_now, codes):
+    """The posted whole-case form without the rows of blocks no longer without slides (cut or
+    withdrawn since the form was drawn), the others as typed; and the codes of those left out."""
+    data = posted.copy()
+    rows = []
+    gone = []
+    total = whole_number(posted.get("cut-TOTAL_FORMS"), max_digits=3) or 0
+    for index in range(min(total, 500)):
+        row = {name: posted.get(f"cut-{index}-{name}") for name in ("block", "first", "count")}
+        block = whole_number(row["block"])
+        if block is not None and block not in open_now and block in codes:
+            gone.append(codes[block])
+            continue
+        rows.append(row)
+    for key in [key for key in data if key.startswith("cut-")]:
+        del data[key]
+    data["cut-TOTAL_FORMS"] = str(len(rows))
+    data["cut-INITIAL_FORMS"] = str(len(rows))
+    for index, row in enumerate(rows):
+        for name, value in row.items():
+            if value is not None:
+                data[f"cut-{index}-{name}"] = value
+    return data, gone
 
 
 def _case_redraw(request, pk, codes, counts):
@@ -383,7 +427,7 @@ def cut_case(request, pk):
         form = CaseCutForm()
         counts = BlockCounts(initial=initial, prefix="cut")
     if not uncut and request.method == "GET":
-        messages.info(request, "Every block of this case has slides.")
+        messages.info(request, f"Every block of this case has slides. {case_note(facts)}")
         return redirect(_slides_url(pk))
     codes = {block.pk: block.code for block in blocks}
     if request.method == "POST":
@@ -409,14 +453,32 @@ def cut_case(request, pk):
                 messages.success(request, f"{count} slide{'s' * (count != 1)} cut for {label}.")
                 return redirect(_slides_url(pk))
         else:
-            # A plain form error: drawn from what was posted, with a stain changed meanwhile shown
-            # as it is now and said so, like every other redraw.
+            # A field to correct: drawn from what was posted and from one reading of what is there
+            # now. A block cut or withdrawn meanwhile is left out and named, the other rows keep
+            # what was typed and their errors, and a stain changed meanwhile is shown as it is now
+            # and said so, like every other redraw.
             with one_reading():
-                data, changed = refresh_stain(request.POST)
+                _reader, _facts, _parts, blocks_now, slides_now = _reading(request, pk)
+                cut_now = {slide.block_pk for slide in slides_now}
+                open_now = {
+                    block.pk
+                    for block in blocks_now
+                    if not block.withdrawn and block.pk not in cut_now
+                }
+                data, gone = _open_rows(request.POST, open_now, codes)
+                data, changed = refresh_stain(data)
                 form = CaseCutForm(data)
                 form.is_valid()
+                counts = BlockCounts(data, prefix="cut")
+                counts.is_valid()
             if changed is not None:
                 _say_stain_changed(form, changed)
+            if gone:
+                form.add_error(
+                    None,
+                    f"Left out, as slides were cut from them or they were withdrawn meanwhile: "
+                    f"{', '.join(sorted(gone))}. The other rows are kept as you typed them.",
+                )
         for error in counts.non_form_errors():
             form.add_error(None, error)
     # Each row named by its block (a row naming a block of another case names none).

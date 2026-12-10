@@ -30,6 +30,7 @@ from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.roles import require_role
@@ -37,6 +38,7 @@ from cases.models import Case, case_label
 from cases.selectors import case_facts, readable_cases
 from core import access
 from core.concurrency import one_reading, reading_account
+from core.ids import whole_number
 from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind
@@ -210,12 +212,24 @@ def case_page(request, pk):
     return _render_page(request, pk, focus_scan=request.GET.get("scan") == "1")
 
 
+def case_note(facts):
+    """The case a notice is about, marked when it is a demonstration: a notice is shown on the next
+    page of the session, which may be another case's (rule: demonstration values are marked
+    wherever they are shown, messages included)."""
+    return f"Case {case_label(facts.number, facts.is_demonstration)}."
+
+
+def _notify(request, level, facts, text):
+    getattr(messages, level)(request, f"{text} {case_note(facts)}")
+
+
 def _step(request, pk, *, prefix, service, done):
     """Record the ticked slides stained or checked; a refusal draws the page again from a fresh
     reading, the ticks kept, with the reason in the step's panel."""
     with one_reading():
         reader = reading_account(request)
-        if readable_cases(reader).filter(pk=pk).first() is None:
+        facts = case_facts(reader, pk)
+        if facts is None:
             raise Http404("No such case.")
         require_cutter(reader)
     form = SlideStepForm(request.POST, prefix=prefix)
@@ -227,11 +241,12 @@ def _step(request, pk, *, prefix, service, done):
         else:
             count = len(made)
             with one_reading():
-                codes = {
-                    slide.pk: slide.code for slide in case_slides(reading_account(request), pk)
-                }
+                rows = case_slides(reading_account(request), pk)
+            codes = {slide.pk: slide.code for slide in rows}
             names = ", ".join(codes.get(slide.pk, "") for slide in made)
-            messages.success(request, f"{count} slide{'s' * (count != 1)} {done}: {names}.")
+            _notify(
+                request, "success", facts, f"{count} slide{'s' * (count != 1)} {done}: {names}."
+            )
             return redirect(_page_url(pk))
     ticked = [str(value) for value in request.POST.getlist(f"{prefix}-slides")]
     return _render_page(request, pk, **{f"{prefix}_form": form, "selected": {prefix: ticked}})
@@ -272,7 +287,7 @@ def scan(request, pk):
                 for error in exc.messages:
                     form.add_error("identifier", error)
             else:
-                messages.success(request, f"Slide {row.code} recorded checked.")
+                _notify(request, "success", facts, f"Slide {row.code} recorded checked.")
                 return redirect(f"{_page_url(pk)}?scan=1")
     return _render_page(request, pk, scan_form=form, focus_scan=True)
 
@@ -294,17 +309,27 @@ def _slide(request, pk, slide_pk):
     return reader, facts, slide, slides
 
 
+def _rejected_by(slide):
+    return f"Slide {slide.code} was rejected by {slide.rejected_by} at " + timezone.localtime(
+        slide.rejected_at
+    ).strftime("%Y-%m-%d %H:%M")
+
+
 @require_http_methods(["GET", "POST"])
 @login_required
 def reject(request, pk, slide_pk):
+    """Reject a slide. A form drawn again (a field to correct, or a refusal) shows the slide as it
+    is now and carries its revision; once the slide is rejected, by this save or someone else's,
+    the form is shown without its button, the reason as typed."""
     with one_reading():
         reader, facts, slide, _slides = _slide(request, pk, slide_pk)
         require_cutter(reader)
     if slide.rejected and request.method == "GET":
-        messages.info(request, f"Slide {slide.code} was rejected already.")
+        _notify(request, "info", facts, f"Slide {slide.code} was rejected already.")
         return redirect(_page_url(pk))
     if request.method == "POST":
         form = RejectForm(request.POST)
+        refused = None
         if form.is_valid():
             try:
                 reject_slide(
@@ -316,30 +341,25 @@ def reject(request, pk, slide_pk):
                     to_cut_again=form.cleaned_data["to_cut_again"] == "yes",
                 )
             except ValidationError as exc:
-                # Drawn again from what is there now, the reason kept: the slide as it is now,
-                # and the revision it is at, so a second save is made against what is shown.
+                refused = exc
                 with one_reading():
                     _reader, facts, slide, _slides = _slide(request, pk, slide_pk)
-                data = request.POST.copy()
-                data["expected_revision"] = str(slide.revision)
-                form = RejectForm(data)
-                form.is_valid()
-                _errors(form, exc)
             else:
-                what = (
-                    "to cut again"
-                    if form.cleaned_data["to_cut_again"] == "yes"
-                    else "not cut again"
-                )
-                messages.success(request, f"Slide {slide.code} rejected, {what}.")
+                again = form.cleaned_data["to_cut_again"] == "yes"
+                what = "to cut again" if again else "not cut again"
+                _notify(request, "success", facts, f"Slide {slide.code} rejected, {what}.")
                 return redirect(_page_url(pk))
-        elif request.POST.get("expected_revision") != str(slide.revision):
-            # A field to correct, and the slide changed since the form was drawn: the page shows
-            # the slide as this request read it, so the form carries that revision, said so.
+        moved = request.POST.get("expected_revision") != str(slide.revision)
+        if moved:
             data = request.POST.copy()
             data["expected_revision"] = str(slide.revision)
             form = RejectForm(data)
             form.is_valid()
+        if refused is not None:
+            _errors(form, refused)
+        elif slide.rejected:
+            form.add_error(None, f"{_rejected_by(slide)}: it has no further step.")
+        elif moved:
             form.add_error(
                 None,
                 f"Slide {slide.code} was changed by someone else meanwhile: it is now "
@@ -357,6 +377,7 @@ def reject(request, pk, slide_pk):
             "case": facts,
             "target": slide,
             "form": form,
+            "retired": slide.rejected,
             "crumbs": _crumbs(facts, title),
             "cancel_url": _page_url(pk),
             "submit_label": "Reject slide",
@@ -379,11 +400,19 @@ def _source(slide):
     return slide.code.rsplit("-", 1)[0]
 
 
+def _not_waiting(slide):
+    if slide.replaced_by:
+        return f"Slide {slide.code} was cut again already, as {slide.replaced_by}."
+    return f"Slide {slide.code} is not waiting to be cut again."
+
+
 @require_http_methods(["GET", "POST"])
 @login_required
 def cut_again_slide(request, pk, slide_pk):
     # The next number and the stain options the form shows come from one reading, before and
     # after a refusal alike, so the page never shows a number and a stain that never coexisted.
+    # Once the slide is cut again, by this save or someone else's, the form is shown without its
+    # button or a number to write on a slide.
     with one_reading():
         reader, facts, slide, slides = _slide(request, pk, slide_pk)
         require_cutter(reader)
@@ -393,7 +422,7 @@ def cut_again_slide(request, pk, slide_pk):
         first = _next_number(slides, slide)
         form = RecutForm(initial={"first": first}, **options)
     if not slide.awaiting_cut_again:
-        messages.info(request, f"Slide {slide.code} is not waiting to be cut again.")
+        _notify(request, "info", facts, _not_waiting(slide))
         return redirect(_page_url(pk))
     if request.method == "POST":
         posted = RecutForm(request.POST, **options)
@@ -411,7 +440,7 @@ def cut_again_slide(request, pk, slide_pk):
                 refused = exc
             else:
                 code = f"{_source(slide)}-{made.number}"
-                messages.success(request, f"Slide {slide.code} cut again as {code}.")
+                _notify(request, "success", facts, f"Slide {slide.code} cut again as {code}.")
                 return redirect(_page_url(pk))
         # Drawn again from what is there now: the next number as it is now, said when it moved,
         # and a stain changed since the page was drawn shown as it is now, said so.
@@ -426,14 +455,14 @@ def cut_again_slide(request, pk, slide_pk):
                 data, changed = refresh_stain(data)
             form = RecutForm(data, **options)
             form.is_valid()
-        if not slide.awaiting_cut_again and refused is None:
-            messages.info(request, f"Slide {slide.code} is not waiting to be cut again.")
-            return redirect(_page_url(pk))
-        if changed is not None and "stain" not in form.errors:
-            form.add_error("stain", stain_changed(changed))
         if refused is not None:
             _errors(form, refused)
-        elif moved:
+        if not slide.awaiting_cut_again:
+            if refused is None:
+                form.add_error(None, _not_waiting(slide))
+        elif changed is not None and "stain" not in form.errors:
+            form.add_error("stain", stain_changed(changed))
+        elif moved and refused is None:
             form.add_error(None, f"Slides were cut from {_source(slide)} meanwhile.")
     title = f"Cut slide {slide.code} again"
     access.note(request, AccessKind.RECORD, target=Case(pk=pk))
@@ -446,6 +475,7 @@ def cut_again_slide(request, pk, slide_pk):
             "target": slide,
             "kind_label": SlideKind(kind).label,
             "new_code": f"{_source(slide)}-{first}",
+            "retired": not slide.awaiting_cut_again,
             "form": form,
             "crumbs": _crumbs(facts, title),
             "cancel_url": _page_url(pk),
@@ -454,65 +484,90 @@ def cut_again_slide(request, pk, slide_pk):
     )
 
 
+def handoffs_of(send_backs):
+    """The case's send-back steps from its rows (histology.checking.handoffs): each send-back and
+    each ready again."""
+    return len(send_backs) + sum(1 for row in send_backs if row.resolved_at is not None)
+
+
+def handoff_text(send_backs):
+    """The case's latest send-back in words, from the rows the page shows."""
+    if not send_backs:
+        return "it has never been sent back to histology"
+    latest = send_backs[-1]
+    when = timezone.localtime(latest.sent_at).strftime("%Y-%m-%d %H:%M")
+    sent = f"it was sent back to histology by {latest.sent_by} at {when}"
+    if latest.resolved_at is None:
+        return f"{sent} and is still there"
+    ready = timezone.localtime(latest.resolved_at).strftime("%Y-%m-%d %H:%M")
+    return f"{sent} and marked ready again by {latest.resolved_by} at {ready}"
+
+
 def _send_back_reading(request, pk):
-    """The case's facts and how many times it was sent back, read together."""
+    """The case's facts and its send-backs, read together."""
     with one_reading():
         reader, facts, _blocks, _slides, send_backs = _reading(request, pk)
         require_role(reader, *SEND_BACK_ROLES)
-    return facts, len(send_backs)
+    return facts, send_backs
 
 
-def _claimed(form, data, seen, message):
-    """The form drawn again with the send-back count of the reading the page now shows; when the
-    count it carried differs, `message` says what changed (the next save is made against what is
-    shown)."""
-    if data.get("seen_send_backs") != str(seen):
-        data = data.copy()
-        data["seen_send_backs"] = str(seen)
-        form = SendBackForm(data)
-        form.is_valid()
-        if message:
-            form.add_error(None, message)
+def _with_claim(data, seen):
+    """The posted form with the claim of the reading the page now shows."""
+    data = data.copy()
+    data["seen_handoffs"] = str(seen)
+    form = SendBackForm(data)
+    form.is_valid()
     return form
 
 
 @require_http_methods(["GET", "POST"])
 @login_required
 def send_back_case(request, pk):
-    facts, seen = _send_back_reading(request, pk)
+    """Send a ready case back to histology. A form drawn again (a field to correct, or a refusal)
+    shows the case as it is now and carries the claim of that reading, saying what changed; while
+    the case is not ready for review, or already sent back, the form is shown without its button,
+    the reason as typed."""
+    facts, send_backs = _send_back_reading(request, pk)
     if facts.status != READY_FOR_REVIEW and request.method == "GET":
-        messages.info(request, "This case is not ready for review, so it is not sent back.")
+        _notify(
+            request, "info", facts, "This case is not ready for review, so it is not sent back."
+        )
         return redirect(_page_url(pk))
     if request.method == "POST":
         form = SendBackForm(request.POST)
+        refused = None
         if form.is_valid():
             try:
                 send_back(
                     actor=request.user,
                     case_id=pk,
                     reason=form.cleaned_data["reason"],
-                    seen_send_backs=form.cleaned_data["seen_send_backs"],
+                    seen_handoffs=form.cleaned_data["seen_handoffs"],
                 )
             except ValidationError as exc:
-                # Drawn again from what is there now, the reason kept: the case's status as it is
-                # now in the header, and the count of send-backs it now has on the form.
-                facts, seen = _send_back_reading(request, pk)
-                form = _claimed(form, request.POST, seen, None)
-                _errors(form, exc)
+                refused = exc
+                facts, send_backs = _send_back_reading(request, pk)
             else:
                 label = case_label(facts.number, facts.is_demonstration)
                 messages.success(request, f"{label} sent back to histology.")
                 return redirect(_page_url(pk))
-        else:
-            form = _claimed(
-                form,
-                request.POST,
-                seen,
-                "This case was sent back to histology and marked ready again since the form was "
-                "drawn. Check the case before you send it back.",
+        posted = request.POST.get("seen_handoffs")
+        seen = handoffs_of(send_backs)
+        if posted != str(seen):
+            form = _with_claim(request.POST, seen)
+        if refused is not None:
+            _errors(form, refused)
+        elif posted is None or whole_number(posted) is None:
+            form.add_error(None, "This form is out of date: check the case, then send it back.")
+        elif posted != str(seen):
+            form.add_error(
+                None,
+                f"This case's send-backs changed after this page was drawn: "
+                f"{handoff_text(send_backs)}. Check the case before you send it back.",
             )
     else:
-        form = SendBackForm(initial={"seen_send_backs": seen})
+        form = SendBackForm(initial={"seen_handoffs": handoffs_of(send_backs)})
+    open_now = any(row.is_open for row in send_backs)
     title = f"Send {facts.number} back to histology"
     access.note(request, AccessKind.RECORD, target=Case(pk=pk))
     return render(
@@ -522,6 +577,7 @@ def send_back_case(request, pk):
             "page_title": title,
             "case": facts,
             "ready": facts.status == READY_FOR_REVIEW,
+            "retired": facts.status != READY_FOR_REVIEW or open_now,
             "form": form,
             "crumbs": _crumbs(facts, title),
             "cancel_url": _page_url(pk),
@@ -536,12 +592,15 @@ def send_back_case(request, pk):
 def ready_again(request, pk):
     with one_reading():
         reader = reading_account(request)
-        if readable_cases(reader).filter(pk=pk).first() is None:
+        facts = case_facts(reader, pk)
+        if facts is None:
             raise Http404("No such case.")
         require_cutter(reader)
     form = ReadyAgainForm(request.POST)
     if not form.is_valid():
-        messages.error(request, "Reopen the page and try again: the request was incomplete.")
+        _notify(
+            request, "error", facts, "Reopen the page and try again: the request was incomplete."
+        )
         return redirect(_page_url(pk))
     try:
         mark_ready_again(
@@ -549,7 +608,7 @@ def ready_again(request, pk):
         )
     except ValidationError as exc:
         for error in exc.messages:
-            messages.error(request, error)
+            _notify(request, "error", facts, error)
     else:
-        messages.success(request, "The case is ready for review again.")
+        _notify(request, "success", facts, "The case is ready for review again.")
     return redirect(_page_url(pk))

@@ -267,7 +267,7 @@ def test_send_back_is_not_offered_while_the_case_is_in_histology(client, users, 
 
 def test_a_case_sent_back_shows_the_reason_and_who_sent_it(client, users, case, ready):
     send_case_back(
-        actor=users["pathologist"], case_id=case.pk, reason="Slide mislabelled.", seen_send_backs=0
+        actor=users["pathologist"], case_id=case.pk, reason="Slide mislabelled.", seen_handoffs=0
     )
     client.force_login(users["histotechnologist"])
     body = page(client, case)
@@ -277,7 +277,7 @@ def test_a_case_sent_back_shows_the_reason_and_who_sent_it(client, users, case, 
 
 def test_ready_again_is_not_offered_while_slides_are_incomplete(client, users, histo, case, ready):
     send_case_back(
-        actor=users["pathologist"], case_id=case.pk, reason="Slide broken.", seen_send_backs=0
+        actor=users["pathologist"], case_id=case.pk, reason="Slide broken.", seen_handoffs=0
     )
     reject(histo, case, ready[0])
     client.force_login(histo)
@@ -676,7 +676,7 @@ def test_the_send_back_form_opens_and_sends_a_ready_case_back(client, users, cas
     assert opened.status_code == 200 and f"Send {case.number} back to histology" in (
         opened.content.decode()
     )
-    answer = client.post(address, {"reason": "A slide is broken.", "seen_send_backs": "0"})
+    answer = client.post(address, {"reason": "A slide is broken.", "seen_handoffs": "0"})
     assert answer.status_code == 302 and answer["Location"] == url("staining-case", case.pk)
     found = SendBack.objects.get(case=case)
     assert found.sent_by_id == users[role].pk and found.reason == "A slide is broken."
@@ -690,7 +690,7 @@ def test_the_send_back_form_is_refused_to_other_roles(client, users, case, ready
     client.force_login(users[role])
     address = url("send-back", case.pk)
     assert client.get(address).status_code == 403
-    posted = {"reason": "A slide is broken.", "seen_send_backs": "0"}
+    posted = {"reason": "A slide is broken.", "seen_handoffs": "0"}
     assert client.post(address, posted).status_code == 403
     assert not SendBack.objects.exists()
 
@@ -698,23 +698,21 @@ def test_the_send_back_form_is_refused_to_other_roles(client, users, case, ready
 def test_the_send_back_form_redirects_while_the_case_is_not_ready(client, users, case, slides):
     client.force_login(users["pathologist"])
     assert client.get(url("send-back", case.pk)).status_code == 302
-    answer = client.post(
-        url("send-back", case.pk), {"reason": "Not ready.", "seen_send_backs": "0"}
-    )
+    answer = client.post(url("send-back", case.pk), {"reason": "Not ready.", "seen_handoffs": "0"})
     assert answer.status_code == 200 and "not ready for review" in answer.content.decode()
     assert not SendBack.objects.exists()
 
 
 def test_a_send_back_post_without_a_reason_is_shown_again(client, users, case, ready):
     client.force_login(users["pathologist"])
-    answer = client.post(url("send-back", case.pk), {"reason": "  ", "seen_send_backs": "0"})
+    answer = client.post(url("send-back", case.pk), {"reason": "  ", "seen_handoffs": "0"})
     assert answer.status_code == 200 and not SendBack.objects.exists()
 
 
 @pytest.mark.parametrize("role", CUTTERS)
 def test_ready_again_marks_the_case_ready_for_the_cutting_roles(client, users, case, ready, role):
     found = send_case_back(
-        actor=users["pathologist"], case_id=case.pk, reason="Mislabelled.", seen_send_backs=0
+        actor=users["pathologist"], case_id=case.pk, reason="Mislabelled.", seen_handoffs=0
     )
     client.force_login(users[role])
     answer = client.post(url("ready-again", case.pk), {"send_back": found.pk})
@@ -726,7 +724,7 @@ def test_ready_again_marks_the_case_ready_for_the_cutting_roles(client, users, c
 @pytest.mark.parametrize("role", NOT_CUTTERS)
 def test_ready_again_is_refused_to_other_roles(client, users, case, ready, role):
     found = send_case_back(
-        actor=users["pathologist"], case_id=case.pk, reason="Mislabelled.", seen_send_backs=0
+        actor=users["pathologist"], case_id=case.pk, reason="Mislabelled.", seen_handoffs=0
     )
     client.force_login(users[role])
     assert client.post(url("ready-again", case.pk), {"send_back": found.pk}).status_code == 403
@@ -737,7 +735,7 @@ def test_ready_again_with_incomplete_slides_says_so_and_changes_nothing(
     client, users, histo, case, ready
 ):
     found = send_case_back(
-        actor=users["pathologist"], case_id=case.pk, reason="Mislabelled.", seen_send_backs=0
+        actor=users["pathologist"], case_id=case.pk, reason="Mislabelled.", seen_handoffs=0
     )
     reject(histo, case, ready[0])
     client.force_login(histo)
@@ -748,7 +746,7 @@ def test_ready_again_with_incomplete_slides_says_so_and_changes_nothing(
 
 def test_ready_again_with_a_resolved_send_back_says_so(client, users, histo, case, ready):
     found = send_case_back(
-        actor=users["pathologist"], case_id=case.pk, reason="Mislabelled.", seen_send_backs=0
+        actor=users["pathologist"], case_id=case.pk, reason="Mislabelled.", seen_handoffs=0
     )
     mark_ready_again(actor=histo, case_id=case.pk, send_back_id=found.pk)
     client.force_login(histo)

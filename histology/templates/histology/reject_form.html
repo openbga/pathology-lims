@@ -12,7 +12,7 @@
     {% if target.checked_at %}{% fact label="Checked" %}{{ target.checked_by }} · <time datetime="{{ target.checked_at|date:'c' }}">{{ target.checked_at|date:"Y-m-d H:i" }}</time>{% endfact %}{% endif %}
   </dl>
 {% endpanel %}
-{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=True note="A rejected slide keeps its number and its steps; it has no further step." %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=True no_submit=retired note="A rejected slide keeps its number and its steps; it has no further step." %}
   <fieldset class="vr-form-section">{{ form.expected_revision }}{% field field=form.reason %}{% field field=form.to_cut_again %}</fieldset>
 {% endform_page %}
 {% endblock %}

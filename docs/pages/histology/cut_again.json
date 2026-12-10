@@ -56,7 +56,8 @@
         {"label": "Not waiting", "description": "A slide that is not rejected to be cut again returns to the case with a note. One already cut again is refused, naming the new slide."},
         {"label": "Numbers moved", "description": "Slides were cut from the block or part meanwhile. Nothing was saved and the page shows the new number."},
         {"label": "Stain", "description": "Choose the stain, or choose an active stain from the list. A stain changed after the page was drawn is shown as it is now."},
-        {"label": "Role", "description": "Other staff roles are refused and see no buttons. A slide of another case is not found."}
+        {"label": "Role", "description": "Other staff roles are refused and see no buttons. A slide of another case is not found."},
+        {"label": "Cut again meanwhile", "description": "When someone else cut the slide again after you opened the form, the page names the new slide and no longer offers a number or the button. Check the number written on your slide."}
       ]
     }
   ],

@@ -60,7 +60,8 @@
         {"label": "Stain", "description": "Choose the stain (not chosen for a stained kind). Choose an active stain from the list (retired or unknown stain)."},
         {"label": "Withdrawn block", "description": "Block A1 was withdrawn. No slide is cut from it. A block withdrawn while you fill in the form is refused on save."},
         {"label": "Limits", "description": "At most 50 slides of one block at a time, and at most 32767 slides on a block."},
-        {"label": "Role", "description": "Your role does not permit this action. Other staff roles are refused and see no buttons."}
+        {"label": "Role", "description": "Your role does not permit this action. Other staff roles are refused and see no buttons."},
+        {"label": "Withdrawn meanwhile", "description": "When the block was withdrawn after you opened the form, the page says so and no longer offers the button: no slide is cut from a withdrawn block."}
       ]
     }
   ],

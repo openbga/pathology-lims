@@ -56,7 +56,8 @@
         {"label": "Already rejected", "description": "Opening the page for a rejected slide returns to the case with a note. Rejecting one that someone rejected meanwhile is refused, naming who and when."},
         {"label": "Changed by someone else", "description": "If the slide was stained, checked or changed since the page was drawn, nothing is saved. The page shows the slide as it is now with your reason kept; save again to reject it."},
         {"label": "Reason", "description": "A missing reason is refused (Give the reason)."},
-        {"label": "Role", "description": "Other staff roles are refused. A slide of another case is not found."}
+        {"label": "Role", "description": "Other staff roles are refused. A slide of another case is not found."},
+        {"label": "Rejected meanwhile", "description": "When someone else rejected the slide after you opened the form, the page says who and when, keeps your reason and no longer offers the button: the slide has no further step."}
       ]
     }
   ],

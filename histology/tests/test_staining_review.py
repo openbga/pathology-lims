@@ -110,14 +110,13 @@ def test_old_send_back_form_cannot_reopen_a_completed_handoff(
     client.force_login(pathologist)
     address = url("histology:send-back", case.pk)
     data = {**hidden(client.get(address).context["form"]), "reason": "Review the orientation."}
-    previous = send_back(
-        actor=supervisor, case_id=case.pk, reason=data["reason"], seen_send_backs=0
-    )
+    previous = send_back(actor=supervisor, case_id=case.pk, reason=data["reason"], seen_handoffs=0)
     mark_ready_again(actor=histotechnologist, case_id=case.pk, send_back_id=previous.pk)
     response = client.post(address, data)
     assert response.status_code == 200
     body = response.content.decode()
     assert "marked ready again by" in body and "Review the orientation." in body
+    assert "send-backs changed after this page was drawn" in body
     assert list(SendBack.objects.values_list("pk", flat=True)) == [previous.pk]
     assert status_of(pathologist, case) == "ready_for_review"
     assert AuditEvent.objects.filter(action="case.sent_back").count() == 1
@@ -133,12 +132,13 @@ def test_a_send_back_form_corrected_after_a_handoff_says_so(
     client.force_login(pathologist)
     address = url("histology:send-back", case.pk)
     data = {**hidden(client.get(address).context["form"]), "reason": ""}
-    previous = send_back(actor=supervisor, case_id=case.pk, reason="Labels.", seen_send_backs=0)
+    previous = send_back(actor=supervisor, case_id=case.pk, reason="Labels.", seen_handoffs=0)
     mark_ready_again(actor=histotechnologist, case_id=case.pk, send_back_id=previous.pk)
     response = client.post(address, data)
     assert response.status_code == 200
-    assert "marked ready again since the form was drawn" in response.content.decode()
-    assert hidden(response.context["form"])["seen_send_backs"] == "1"
+    body = response.content.decode()
+    assert "send-backs changed after this page was drawn" in body and "marked ready again" in body
+    assert hidden(response.context["form"])["seen_handoffs"] == "2"
 
 
 def test_the_service_refuses_a_send_back_claim_that_is_out_of_date(
@@ -146,10 +146,10 @@ def test_the_service_refuses_a_send_back_claim_that_is_out_of_date(
 ):
     from django.core.exceptions import ValidationError
 
-    previous = send_back(actor=supervisor, case_id=case.pk, reason="Labels.", seen_send_backs=0)
+    previous = send_back(actor=supervisor, case_id=case.pk, reason="Labels.", seen_handoffs=0)
     mark_ready_again(actor=histotechnologist, case_id=case.pk, send_back_id=previous.pk)
-    with pytest.raises(ValidationError, match="after this page was drawn"):
-        send_back(actor=pathologist, case_id=case.pk, reason="Again.", seen_send_backs=0)
+    with pytest.raises(ValidationError, match="changed after this page was drawn"):
+        send_back(actor=pathologist, case_id=case.pk, reason="Again.", seen_handoffs=0)
     assert SendBack.objects.count() == 1
 
 
@@ -158,7 +158,7 @@ def test_the_send_back_claim_is_typed(pathologist, case, ready, claim):
     from django.core.exceptions import ValidationError
 
     with pytest.raises(ValidationError):
-        send_back(actor=pathologist, case_id=case.pk, reason="Labels.", seen_send_backs=claim)
+        send_back(actor=pathologist, case_id=case.pk, reason="Labels.", seen_handoffs=claim)
     assert not SendBack.objects.exists()
 
 
