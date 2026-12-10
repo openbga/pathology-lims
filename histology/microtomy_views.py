@@ -14,8 +14,6 @@ Every address names the case and the block or part within it; one of another cas
 found, and the service refuses it again under its locks.
 """
 
-import re
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
@@ -47,7 +45,6 @@ from .microtomy import (
     BLOCK_NOT_IN_CASE,
     MAX_SLIDE_NUMBER,
     NUMBERS_FULL,
-    NUMBERS_KEPT,
     Cut,
     cut_slides,
     prepare_from_part,
@@ -219,10 +216,17 @@ def _no_room(where, kept, first, unavailable=0):
         return message
     left = MAX_SLIDE_NUMBER - first + 1
     if left < kept:
-        return (
+        message = (
             f"{where} has {left} slide number{'s' * (left != 1)} left and {kept} rejected slides "
-            f"waiting to be cut again: only {left} of them can be cut again from it."
+            f"waiting to be cut again: only {left} of them can be cut again from it"
         )
+        if unavailable:
+            now = min(left, kept - unavailable)
+            message += (
+                f", and {now} can be cut again now, as the stain catalog offers no stain for the "
+                "others"
+            )
+        return f"{message}."
     kept_text = (
         f"{where} has no slide number left but those kept for its {kept} rejected "
         f"slide{'s' * (kept != 1)} waiting to be cut again"
@@ -391,7 +395,12 @@ def _said(form, state, stain_said, posted_first, first, where, *, room, kept, la
     # What one save can take: the numbers left, and at most the count field's own maximum.
     allowed = min(room, CutForm.base_fields["count"].max_value)
     if over and kept:
-        form.add_error("count", NUMBERS_KEPT.format(most=MAX_SLIDE_NUMBER, kept=kept, room=allowed))
+        form.add_error(
+            "count",
+            f"A block or part has at most {MAX_SLIDE_NUMBER} slides, and the last {kept} of the "
+            f"numbers left are kept for slides waiting to be cut again: {room} more can be cut "
+            f"here, at most {allowed} in one save.",
+        )
     elif over:
         form.add_error(
             "count",
@@ -522,9 +531,33 @@ def _uncut(blocks, slides):
     return [block for block in blocks if not block.withdrawn and block.pk not in cut]
 
 
-ROW_FIELD = re.compile(r"cut-(.*)-(block|first|count)")
-# A row index as the page writes it: 0, 1, 2, ... (at most MAX_ROWS rows).
-CANONICAL_INDEX = re.compile(r"0|[1-9][0-9]{0,3}")
+ROW_FIELDS = ("block", "first", "count")
+
+
+def _row_field(key):
+    """A whole-case row field's index text and name, from `cut-<index>-<name>`, the index being
+    any text (a damaged post may carry any); None for another key. Plain string tests, so a long
+    posted key costs time in proportion to its length."""
+    if not key.startswith("cut-"):
+        return None
+    for name in ROW_FIELDS:
+        suffix = f"-{name}"
+        if key.endswith(suffix) and len(key) >= len("cut-") + len(suffix):
+            return key[len("cut-") : -len(suffix)], name
+    return None
+
+
+def _canonical(index):
+    """Whether a row index is written as the page writes it: 0, 1, 2, ... (at most MAX_ROWS rows,
+    so at most four digits, without a leading zero)."""
+    return (
+        index.isascii()
+        and index.isdigit()
+        and len(index) <= 4
+        and (index == "0" or not index.startswith("0"))
+    )
+
+
 MANAGEMENT = ("TOTAL_FORMS", "INITIAL_FORMS", "MIN_NUM_FORMS", "MAX_NUM_FORMS")
 
 
@@ -545,12 +578,13 @@ def _typed_rows(posted):
                     block = whole_number(value)
                     if block is not None:
                         named[block] = named.get(block, 0) + 1
-            found = ROW_FIELD.fullmatch(key)
+            found = _row_field(key)
             if found is None:
                 incomplete_rows = True
                 continue
-            rows.setdefault(found[1], {})[found[2]] = posted.getlist(key)
-    canonical = sorted(int(index) for index in rows if CANONICAL_INDEX.fullmatch(index))
+            index, name = found
+            rows.setdefault(index, {})[name] = posted.getlist(key)
+    canonical = sorted(int(index) for index in rows if _canonical(index))
     total = posted.get("cut-TOTAL_FORMS")
     incomplete_rows = incomplete_rows or (
         len(canonical) != len(rows)
@@ -572,7 +606,7 @@ def _typed_rows(posted):
         blocks = fields.get("block", [])
         block = whole_number(blocks[0]) if len(blocks) == 1 else None
         plain = (
-            CANONICAL_INDEX.fullmatch(index) is not None
+            _canonical(index)
             and block is not None
             and named.get(block) == 1
             and fields.get("first") == ["1"]
@@ -706,8 +740,15 @@ def _case_redraw(request, pk, refused):
     if carried:
         given = "; ".join(_carried_text(blocks_, counts_, codes) for blocks_, counts_ in carried)
         offered_ids = {block.pk for block in offered}
+        # A row whose every count is 0 left its block for later: no instruction to cut it.
         named_open = sorted(
-            {pk_ for blocks_, _counts in carried for pk_ in blocks_ if pk_ in open_ids},
+            {
+                pk_
+                for blocks_, counts_ in carried
+                if not counts_ or not all(_is_zero(count) for count in counts_)
+                for pk_ in blocks_
+                if pk_ in open_ids
+            },
             key=lambda pk_: codes[pk_],
         )
         listed_here = [codes[pk_] for pk_ in named_open if pk_ in offered_ids]
