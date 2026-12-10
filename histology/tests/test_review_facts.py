@@ -121,19 +121,33 @@ def test_queue_order_and_stages_with_a_retired_priority_and_parts_grossed_out_of
     client, assistant, supervisor, accessioner, accession_args, routine, stat, punch, formalin
 ):
     now = timezone.now()
+    # Collected on the laboratory day of the earliest receipt, so no hour of the day puts the
+    # collection after a receipt (rule: no test depends on the hour it runs).
+    collected = timezone.localdate(now - timedelta(hours=3))
     two = [
         {"site_text": "Skin a", "procedure": punch, "fixative": formalin},
         {"site_text": "Skin b", "procedure": punch, "fixative": formalin},
     ]
     routine_old = accession_case(
         actor=accessioner,
-        **accession_args(priority=routine, received_at=now - timedelta(hours=3), parts=two),
+        **accession_args(
+            priority=routine,
+            received_at=now - timedelta(hours=3),
+            collected_on=collected,
+            parts=two,
+        ),
     )
     stat_new = accession_case(
-        actor=accessioner, **accession_args(priority=stat, received_at=now - timedelta(hours=1))
+        actor=accessioner,
+        **accession_args(
+            priority=stat, received_at=now - timedelta(hours=1), collected_on=collected
+        ),
     )
     stat_old = accession_case(
-        actor=accessioner, **accession_args(priority=stat, received_at=now - timedelta(hours=2))
+        actor=accessioner,
+        **accession_args(
+            priority=stat, received_at=now - timedelta(hours=2), collected_on=collected
+        ),
     )
     found = type(stat).objects.get(pk=stat.pk)
     catalog.update_priority(

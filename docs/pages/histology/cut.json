@@ -48,7 +48,7 @@
     {
       "title": "Actions",
       "items": [
-        {"label": "To cut again", "description": "Warning shown above the form when slides of this block were rejected to be cut again and not yet cut again. Each is a link to cut that slide again. Slides recorded on this form are new slides: they do not replace a rejected one, which keeps waiting and holds the case."},
+        {"label": "To cut again", "description": "Warning shown above the form when slides of this block were rejected to be cut again and not yet cut again. Each is a link to cut that slide again while it can be recorded now: the block has a slide number left and, for a stained slide, the catalog offers a stain; otherwise the warning says why it cannot be cut again now. Slides recorded on this form are new slides: they do not replace a rejected one, which keeps waiting and holds the case."},
         {"label": "Record slides", "description": "Records the slides with who cut them and when, then returns to the Slides page."},
         {"label": "Cancel", "description": "Returns to the Slides page and records nothing."}
       ]
