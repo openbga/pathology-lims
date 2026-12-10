@@ -214,6 +214,12 @@ def _no_room(where, kept, first):
                 "be cut again from it."
             )
         return message
+    left = MAX_SLIDE_NUMBER - first + 1
+    if left < kept:
+        return (
+            f"{where} has {left} slide number{'s' * (left != 1)} left and {kept} rejected slides "
+            f"waiting to be cut again: only {left} of them can be cut again from it."
+        )
     return (
         f"{where} has no slide number left but those kept for its {kept} rejected "
         f"slide{'s' * (kept != 1)} waiting to be cut again: cut {'them' if kept != 1 else 'it'} "
@@ -319,6 +325,8 @@ def cut_block(request, pk, block_pk):
             "awaiting": [
                 slide for slide in slides if slide.block_pk == block.pk and slide.awaiting_cut_again
             ],
+            # A cut again takes a number of the block: with none left, none is offered.
+            "recut_possible": first <= MAX_SLIDE_NUMBER,
             "note": None if retired else _numbers_note(f"{block.code}-{first}"),
             "form": form,
             "retired": retired,
@@ -335,18 +343,19 @@ def _said(form, state, stain_said, posted_first, first, where, *, room, kept, la
     next number moved, or that the records changed while the save was made."""
     say_stain(form, stain_said)
     count = getattr(form, "cleaned_data", {}).get("count")
-    if count is not None and count > room and "count" not in form.errors:
-        if kept:
-            form.add_error(
-                "count", NUMBERS_KEPT.format(most=MAX_SLIDE_NUMBER, kept=kept, room=room)
-            )
-        else:
-            form.add_error("count", NUMBERS_FULL)
+    over = count is not None and count > room and "count" not in form.errors
+    if over and kept:
+        form.add_error("count", NUMBERS_KEPT.format(most=MAX_SLIDE_NUMBER, kept=kept, room=room))
+    elif over:
+        form.add_error(
+            "count",
+            f"{NUMBERS_FULL} {room} more can be cut here: cut at most {room}.",
+        )
     if not claim_given(CutForm.base_fields["first"], posted_first):
         form.add_error(None, incomplete("the form"))
     elif posted_first != str(first):
         form.add_error(None, numbers_moved(label or f"block {where}", where, first, posted_first))
-    elif state and stain_said is None:
+    elif state and stain_said is None and not over:
         form.add_error(None, changed_while_saving("the slides or the stain catalog"))
 
 
@@ -468,27 +477,28 @@ MANAGEMENT = ("TOTAL_FORMS", "INITIAL_FORMS", "MIN_NUM_FORMS", "MAX_NUM_FORMS")
 
 
 def _typed_rows(posted):
-    """The posted whole-case rows, found by their fields, not by the form's row count: the count
-    typed for each block, by block id, as typed; the rows that name no block or a block named
-    already, with what was typed in them; and whether the form came incomplete or inconsistent.
-    That is: row counts that do not match the rows sent, a management field that is not a whole
-    number, a row field sent twice or under an index not written as the page writes it, a row
-    without its block, a first number other than the 1 every first slide takes, or a block named
-    twice. Such a form is never saved: a part of its rows could be left out unseen."""
-    indices, incomplete_rows = set(), False
+    """The posted whole-case rows, found by their fields, not by the form's row count. Returns
+    the count typed on each block whose row is plain (one block, one first number of 1 and one
+    count, under an index written as the page writes it, the block named by no other row), by
+    block id, as typed; every other row, as the values it carried, for the page to give back as
+    text, since its count cannot be put on a block without guessing; and whether the form came
+    incomplete or inconsistent (any such row, row counts that do not match the rows sent, or a
+    management field sent twice or not a whole number). Such a form is never saved."""
+    rows, incomplete_rows = {}, False
     for key in posted:
         if key.startswith("cut-") and key[4:] not in MANAGEMENT:
             found = ROW_FIELD.fullmatch(key)
-            if found is None or found[1] != str(int(found[1])) or len(posted.getlist(key)) > 1:
+            if found is None:
                 incomplete_rows = True
-            if found is not None:
-                indices.add(int(found[1]))
-    indices = sorted(indices)
+                continue
+            rows.setdefault(found[1], {})[found[2]] = posted.getlist(key)
+    canonical = sorted(int(index) for index in rows if index == str(int(index)))
     total = posted.get("cut-TOTAL_FORMS")
     incomplete_rows = incomplete_rows or (
-        total != str(len(indices))
+        len(canonical) != len(rows)
+        or total != str(len(rows))
         or posted.get("cut-INITIAL_FORMS") != total
-        or indices != list(range(len(indices)))
+        or canonical != list(range(len(canonical)))
         or any(
             len(posted.getlist(f"cut-{name}")) > 1
             or (
@@ -498,17 +508,51 @@ def _typed_rows(posted):
             for name in MANAGEMENT
         )
     )
-    typed, stray = {}, []
-    for index in indices:
-        block = whole_number(posted.get(f"cut-{index}-block"))
-        count = posted.get(f"cut-{index}-count")
-        if block is None or block in typed or posted.get(f"cut-{index}-first") != "1":
+    named = {}
+    for fields in rows.values():
+        for value in fields.get("block", []):
+            block = whole_number(value)
+            if block is not None:
+                named[block] = named.get(block, 0) + 1
+    typed, carried = {}, []
+    for index in sorted(rows, key=lambda raw: (int(raw), raw)):
+        fields = rows[index]
+        blocks = fields.get("block", [])
+        block = whole_number(blocks[0]) if len(blocks) == 1 else None
+        plain = (
+            index == str(int(index))
+            and block is not None
+            and named.get(block) == 1
+            and fields.get("first") == ["1"]
+            and len(fields.get("count", [])) == 1
+        )
+        if plain:
+            typed[block] = fields["count"][0]
+        else:
             incomplete_rows = True
-        if block is not None and block not in typed:
-            typed[block] = count
-        elif count not in (None, "") and not _is_zero(count):
-            stray.append((block, count))
-    return typed, stray, incomplete_rows
+            carried.append(([whole_number(value) for value in blocks], fields.get("count", [])))
+    return typed, carried, incomplete_rows
+
+
+def _carried_text(blocks, counts, codes):
+    """A row that was not kept, in words: the blocks it named and the counts it carried."""
+    named = [
+        "no block" if pk_ is None else codes.get(pk_, "a block of another case") for pk_ in blocks
+    ] or ["no block"]
+    given = [count if count != "" else "blank" for count in counts] or ["no count"]
+    return f"{', '.join(named)} ({', '.join(given)})"
+
+
+def _rank(value):
+    """The order rows are kept in when the form cannot list them all: a count of slides first,
+    then an entry to correct, then a block left for later."""
+    if _is_zero(value):
+        return 2
+    try:
+        count = BlockCountForm.base_fields["count"].to_python(value)
+    except ValidationError:
+        return 1
+    return 0 if count is not None and count > 0 else 1
 
 
 def _is_zero(value):
@@ -529,7 +573,7 @@ def _case_redraw(request, pk, refused):
     the form had no room for, with its count; a row naming a block of another case, or an
     incomplete row, is refused. With no block left, the form is retired. Returns the case's facts,
     the forms, the block codes and the blocks without slides, all from that reading."""
-    typed, stray, incomplete_rows = _typed_rows(request.POST)
+    typed, carried, incomplete_rows = _typed_rows(request.POST)
     with one_reading():
         reader, facts, _parts, blocks, slides = _reading(request, pk)
         require_cutter(reader)
@@ -537,11 +581,13 @@ def _case_redraw(request, pk, refused):
         codes = {block.pk: block.code for block in blocks}
         open_ids = {block.pk for block in uncut}
         listed = [block for block in uncut if block.pk in typed]
-        listed.sort(key=lambda block: _is_zero(typed[block.pk]))
+        listed.sort(key=lambda block: _rank(typed[block.pk]))
         kept, deferred = listed[:MAX_ROWS], listed[MAX_ROWS:]
         room = MAX_ROWS - len(kept)
-        added = [block for block in uncut if block.pk not in typed][:room]
-        chosen = {block.pk for block in [*kept, *added]}
+        mentioned = {pk_ for blocks_, _counts in carried for pk_ in blocks_ if pk_ is not None}
+        unlisted = [block for block in uncut if block.pk not in typed][:room]
+        added = [block for block in unlisted if block.pk not in mentioned]
+        chosen = {block.pk for block in [*kept, *unlisted]}
         offered = [block for block in uncut if block.pk in chosen]
         gone = sorted(codes[pk_] for pk_ in typed if pk_ in codes and pk_ not in open_ids)
         foreign = any(pk_ not in codes for pk_ in typed)
@@ -584,8 +630,9 @@ def _case_redraw(request, pk, refused):
     if left:
         form.add_error(
             None,
-            f"Left for a second save, as the form lists at most {MAX_ROWS} blocks, with the "
-            f"counts you gave: {', '.join(left)}.",
+            f"Left out, as the form lists at most {MAX_ROWS} blocks, with what you typed: "
+            f"{', '.join(left)}. Cut them from each block's Cut slides page (from the Slides "
+            "page), or record this form and open it again.",
         )
     if added and typed:
         form.add_error(
@@ -593,17 +640,16 @@ def _case_redraw(request, pk, refused):
             f"Not on the form you saved, now listed with no slide to cut until you give a "
             f"count: {', '.join(block.code for block in added)}.",
         )
-    if stray:
-        named = [
-            f"{codes[block]} again ({count})"
-            if block in codes
-            else f"a row with no block ({count})"
-            for block, count in stray
-        ]
+    if carried:
+        given = "; ".join(_carried_text(blocks_, counts_, codes) for blocks_, counts_ in carried)
+        then = (
+            "Give their counts again on the blocks they are for."
+            if offered
+            else "No block is left to cut them from."
+        )
         form.add_error(
             None,
-            f"Not kept, as these rows named no block or a block named already: {', '.join(named)}. "
-            "Give these counts again on the blocks they are for.",
+            f"Not kept, as these rows did not name one block each, plainly: {given}. {then}",
         )
     if not offered:
         form.add_error(None, NO_BLOCK_WAITING)
@@ -638,7 +684,7 @@ def cut_case(request, pk):
         posted = CaseCutForm(request.POST)
         posted_counts = BlockCounts(request.POST, prefix="cut")
         refused = None
-        _typed, _stray, incomplete_rows = _typed_rows(request.POST)
+        _typed, _carried, incomplete_rows = _typed_rows(request.POST)
         if (posted.is_valid() & posted_counts.is_valid()) and not incomplete_rows:
             rows = [row for row in posted_counts.cleaned_data if row]
             try:

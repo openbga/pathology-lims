@@ -59,7 +59,7 @@
         {"label": "Numbers moved", "description": "Slides were added to the block meanwhile: its next slide is now A1-3, not A1-2. Check the numbers written on your slides; nothing was saved. The form shows the new numbers."},
         {"label": "Stain", "description": "Choose the stain (not chosen for a stained kind). Choose an active stain from the list (retired or unknown stain)."},
         {"label": "Withdrawn block", "description": "Block A1 was withdrawn. No slide is cut from it. A block withdrawn while you fill in the form is refused on save."},
-        {"label": "Limits", "description": "At most 50 slides of one block at a time, and at most 32767 slides on a block, less one number kept for each of its rejected slides waiting to be cut again. A block with no number left is shown without the button or a number to write on a slide."},
+        {"label": "Limits", "description": "At most 50 slides of one block at a time, and at most 32767 slides on a block, less one number kept for each of its rejected slides waiting to be cut again. A block with no number left is shown without the button or a number to write on a slide, and says how many waiting slides can still be cut again."},
         {"label": "Role", "description": "Your role does not permit this action. Other staff roles are refused and see no buttons."},
         {"label": "Withdrawn meanwhile", "description": "When the block was withdrawn after you opened the form, the page says who withdrew it, keeps what you typed and no longer offers the button or a number to write on a slide: no slide is cut from a withdrawn block."},
         {"label": "Unstained", "description": "An unstained cut takes no stain, so a stain changed in the catalog meanwhile is not reported for it."},

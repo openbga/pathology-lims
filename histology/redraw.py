@@ -100,6 +100,9 @@ def stain_now(data, prefix="", *, retired=False):
     revision = current_revision(stain_id)
     if revision is None:
         return data, None if retired else "Choose a stain from the list."
+    if shown > revision.sequence:
+        # A revision the catalog never issued for this stain: not a choice the page offered.
+        return data, None if retired else "Choose a stain from the list."
     if not Stain.objects.filter(pk=stain_id, is_active=True).exists():
         frozen = stain_as_frozen(revision)
         if retired:
@@ -111,9 +114,6 @@ def stain_now(data, prefix="", *, retired=False):
             f"{frozen.name} ({frozen.code}) is no longer offered in the stain catalog. "
             f"{STAIN_NOT_OFFERED}"
         )
-    if shown > revision.sequence:
-        # A revision the catalog never issued for this stain: not a choice the page offered.
-        return data, None if retired else "Choose a stain from the list."
     if revision.sequence != shown:
         data = data.copy()
         data[name] = stain_choice(stain_id, revision.sequence)

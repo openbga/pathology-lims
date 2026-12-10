@@ -472,6 +472,9 @@ def cut_again_slide(request, pk, slide_pk):
     if request.method == "POST":
         posted = RecutForm(request.POST, **options)
         refused = None
+        # A valid post not attempted because the first reading had no number or no stain to
+        # offer: if the page can now take it, it says the records changed meanwhile.
+        skipped = posted.is_valid() and (full(first) or no_stain)
         if posted.is_valid() and not full(first) and not no_stain:
             try:
                 made = cut_again(
@@ -516,7 +519,7 @@ def cut_again_slide(request, pk, slide_pk):
             elif posted_first != str(first):
                 label = f"{_source_label(slide)} {where}"
                 form.add_error(None, numbers_moved(label, where, first, posted_first))
-            elif state and stain_said is None:
+            elif (state or skipped) and stain_said is None:
                 form.add_error(None, changed_while_saving("the slides or the stain catalog"))
     elif full(first):
         form = _retired_form(full_message(f"{_source_label(slide)} {where}"))
