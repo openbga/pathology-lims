@@ -378,7 +378,7 @@ def reject(request, pk, slide_pk):
         state = refused is not None and input_errors(form, refused)
         if slide.rejected:
             form.add_error(None, f"{_rejected_by(slide)}: it has no further step.")
-        elif not claim_given(posted):
+        elif not claim_given(RejectForm.base_fields["expected_revision"], posted):
             form.add_error(None, incomplete("the slide"))
         elif posted != str(slide.revision):
             form.add_error(
@@ -500,7 +500,7 @@ def cut_again_slide(request, pk, slide_pk):
             state = refused is not None and input_errors(form, refused)
             say_stain(form, stain_said)
             posted_first = request.POST.get("first")
-            if not claim_given(posted_first):
+            if not claim_given(RecutForm.base_fields["first"], posted_first):
                 form.add_error(None, incomplete("the slide"))
             elif posted_first != str(first):
                 label = f"{_source_label(slide)} {where}"
@@ -622,7 +622,7 @@ def send_back_case(request, pk):
                 "This case is not ready for review, so it is not sent back. It is "
                 f"{facts.status_label.lower()}.",
             )
-        elif not all(claim_given(value) for value in posted.values()):
+        elif not all(claim_given(SendBackForm.base_fields[n], v) for n, v in posted.items()):
             form.add_error(None, "This form is out of date: check the case, then send it back.")
         elif posted["seen_handoffs"] != now["seen_handoffs"]:
             form.add_error(
@@ -633,8 +633,8 @@ def send_back_case(request, pk):
         elif posted["seen_work"] != now["seen_work"]:
             form.add_error(
                 None,
-                "This case's grossing, blocks or slides changed after this page was drawn. Check "
-                "the case before you send it back.",
+                "This case's grossing, gross photographs, blocks or slides changed after this page "
+                "was drawn. Check the case before you send it back.",
             )
         elif state:
             form.add_error(

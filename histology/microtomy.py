@@ -60,6 +60,10 @@ NO_CASE = "This case is not available."
 NOTHING_TO_CUT = "Give how many slides to cut, at least one."
 TOO_MANY = f"Cut at most {MAX_SLIDES_AT_ONCE} slides of one block or part at a time."
 NUMBERS_FULL = f"A block or part has at most {MAX_SLIDE_NUMBER} slides."
+NUMBERS_KEPT = (
+    "A block or part has at most {most} slides, and the last {kept} of the numbers left are kept "
+    "for slides waiting to be cut again: cut at most {room} here."
+)
 BLOCK_NOT_IN_CASE = "This block is not in this case."
 PART_NOT_IN_CASE = "This part is not in this case."
 BLOCK_WITHDRAWN = "Block {block} was withdrawn. No slide is cut from it."
@@ -226,6 +230,29 @@ def _audited(slide, code):
     return state
 
 
+def waiting(part_id, block_id):
+    """How many rejected slides of a block (or of a part's own preparations, `block_id` None) wait
+    to be cut again: each will take one more number from the same block or part."""
+    return Slide.objects.filter(
+        part_id=part_id,
+        block_id=block_id,
+        to_cut_again=True,
+        rejected_at__isnull=False,
+        replacement__isnull=True,
+    ).count()
+
+
+def _keep_room(part_id, block_id, first, count):
+    """Refuse slides that would leave too few numbers for the slides waiting to be cut again from
+    the same block or part (read under the case lock, which every cut and rejection takes)."""
+    kept = waiting(part_id, block_id)
+    room = MAX_SLIDE_NUMBER - kept - first + 1
+    if kept and count > room:
+        raise ValidationError(
+            {"count": NUMBERS_KEPT.format(most=MAX_SLIDE_NUMBER, kept=kept, room=max(room, 0))}
+        )
+
+
 def _make(current, part, block, kind, revision, first, count, now, *, replaces=None):
     """`count` slides numbered from `first` (checked as the next by the caller); `replaces`, the
     rejected slide a single slide is cut again in place of."""
@@ -329,6 +356,7 @@ def cut_slides(*, actor, case_id, cuts, kind, stain=None, stain_seen=None):
             if not cut.count:
                 continue
             block = blocks[cut.block]
+            _keep_room(block.part_id, block.pk, cut.first, cut.count)
             made += _make(
                 current, parts[block.part_id], block, kind, revision, cut.first, cut.count, now
             )
@@ -364,6 +392,7 @@ def prepare_from_part(*, actor, case_id, part_id, first, count, kind, stain=None
                 )
             )
         revision = _revision(stain_id, stain_seen)
+        _keep_room(part.pk, None, first, count)
         return _make(current, part, None, kind, revision, first, count, timezone.now())
 
 

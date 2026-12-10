@@ -56,7 +56,7 @@
         {"label": "Block of another case", "description": "A row naming a block of another case is refused: This block is not in this case."},
         {"label": "Role", "description": "Your role does not permit this action. Other staff roles see no button."},
         {"label": "More than 500 blocks", "description": "When the form you saved listed more blocks than it can show again, the blocks left out with a count are named with their counts: give them on a second save."},
-        {"label": "Incomplete form", "description": "A row missing what the page wrote in it is not saved: This form is incomplete or out of date."}
+        {"label": "Incomplete form", "description": "A form whose rows are incomplete or do not match its row count, or that names a block twice, is not saved: This form is incomplete or out of date. The rows you typed are kept."}
       ]
     }
   ],

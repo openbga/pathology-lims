@@ -32,7 +32,7 @@
       "title": "Slide panel",
       "items": [
         {"label": "Rejected", "description": "Why the slide was rejected, who rejected it and when."},
-        {"label": "Stain", "description": "Choose the stain. A stain no longer offered in the catalog is named, with Choose an active stain from the list. A stain changed after the page was drawn is shown as it is now, said so."},
+        {"label": "Stain", "description": "Choose the stain. When the rejected slide's stain is no longer offered in the catalog, nothing is chosen for you: choose the stain for the new slide. A stain changed after the page was drawn is shown as it is now, said so."},
         {"label": "New slide", "description": "The number the new slide gets, such as A1-3, and its kind: a recut from a block, unstained for an unstained slide, the same preparation from a part."}
       ]
     },

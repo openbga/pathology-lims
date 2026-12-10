@@ -11,8 +11,10 @@ Each change holds the acting account, checks its role on that reading, locks wha
 and records an attributed audit event in the same transaction, at READ COMMITTED. Lock order
 (cases.services): the acting account; the case row FOR UPDATE and its parts in letter order
 (cases.services.lock_case_parts); the slides named, by id, FOR UPDATE; then the case's open
-send-back. Every change of a case's slides, from cutting to checking, takes the case row first, so
-whether a case is ready for review is read under the case lock from what is committed.
+send-back; a send-back then holds the case's gross photographs FOR SHARE (a photograph is
+withdrawn holding only its own row, attachments.services). Every change of a case's slides, from
+cutting to checking, takes the case row first, so whether a case is ready for review is read under
+the case lock from what is committed.
 
 The right record. Every change names the case and the slides within it; a slide of another case
 is refused before anything is changed, and so is a step a slide has already had, or one it cannot
@@ -30,11 +32,13 @@ from django.utils import timezone
 
 from accounts.acting import hold_actors, scope
 from accounts.roles import require_role
+from attachments.models import Attachment
 from cases.models import Case
 from cases.status import label_of
 from core.audit import record_event, snapshot
+from jobs.locks import share_lock
 
-from .microtomy import _hold, _lock_case, _pk, _read_committed
+from .microtomy import MAX_SLIDE_NUMBER, _hold, _lock_case, _pk, _read_committed, waiting
 from .models import Block, Grossing, SendBack, Slide, SlideKind, slide_code
 from .permissions import CUT_ROLES, SEND_BACK_ROLES
 from .status import READY_FOR_REVIEW, slides_complete
@@ -59,6 +63,10 @@ ALREADY_STAINED = "Slide {slide} was recorded stained already, by {person} at {t
 NOT_STAINED = "Slide {slide} is not recorded stained yet. Record it stained first."
 ALREADY_CHECKED = "Slide {slide} was recorded checked already, by {person} at {time}."
 ALREADY_REJECTED = "Slide {slide} was rejected already, by {person} at {time}."
+NO_ROOM = (
+    "Slide {slide} cannot be cut again: its block or part has no slide number left. Reject it "
+    "without cutting it again."
+)
 STALE = (
     "Slide {slide} was changed by someone else meanwhile: it is now {state}. Nothing was saved; "
     "check the slide and try again."
@@ -69,8 +77,8 @@ HANDOFF_MOVED = (
     "the case, then send it back again if it still needs it."
 )
 WORK_MOVED = (
-    "This case's grossing, blocks or slides changed after this page was drawn. Nothing was saved: "
-    "check the case, then send it back again if it still needs it."
+    "This case's grossing, gross photographs, blocks or slides changed after this page was drawn. "
+    "Nothing was saved: check the case, then send it back again if it still needs it."
 )
 ALREADY_SENT_BACK = "This case was sent back to histology already, by {person} at {time}."
 NOT_SENT_BACK = "This case is not sent back to histology."
@@ -292,6 +300,8 @@ def reject_slide(*, actor, case_id, slide_id, expected_revision, reason, to_cut_
             )
         if slide.revision != expected_revision:
             raise ValidationError(STALE.format(slide=code, state=_state(slide)))
+        if to_cut_again and not _room_to_cut_again(slide):
+            raise ValidationError({"to_cut_again": NO_ROOM.format(slide=code)})
         before = _audited(slide, code)
         slide.rejected_at = timezone.now()
         slide.rejected_by = current
@@ -316,6 +326,19 @@ def reject_slide(*, actor, case_id, slide_id, expected_revision, reason, to_cut_
             reason=reason,
         )
         return slide
+
+
+def _room_to_cut_again(slide):
+    """Whether the slide's block (or part, for a preparation) has a number left for one more
+    slide cut again, after the numbers kept for those already waiting (read under the case lock,
+    which every cut and rejection takes)."""
+    highest = (
+        Slide.objects.filter(part_id=slide.part_id, block_id=slide.block_id)
+        .order_by("-number")
+        .values_list("number", flat=True)
+        .first()
+    )
+    return highest + waiting(slide.part_id, slide.block_id) < MAX_SLIDE_NUMBER
 
 
 def _audited_send_back(send_back):
@@ -346,8 +369,8 @@ def _hold_any(actor):
     return current, readings
 
 
-def _count(name, value):
-    if type(value) is not int or not 0 <= value <= 2**31 - 1:
+def _count(name, value, high=2**31 - 1):
+    if type(value) is not int or not 0 <= value <= high:
         raise ValidationError({name: NOT_A_NUMBER})
     return value
 
@@ -362,19 +385,30 @@ def handoffs(case_id):
     return found["sent"] + found["resolved"]
 
 
-def histology_work(case_id):
+GROSS_PHOTOGRAPHS = "histology.grossing"
+
+
+def histology_work(case_id, *, lock=False):
     """A number that grows with every change of the case's histology: each part grossed or its
-    grossing corrected, each block added or withdrawn, each slide cut and each of its steps (rows
-    are never deleted and their revisions only grow). A send-back form carries the number it was
-    drawn with (`seen_work`): any of these changes since then changes it. Every such change takes
-    the case row first, so under that lock the number is what is committed."""
+    grossing corrected, each gross photograph added or withdrawn, each block added or withdrawn,
+    each slide cut and each of its steps (rows are never deleted and their revisions only grow). A
+    send-back form carries the number it was drawn with (`seen_work`): any of these changes since
+    then changes it. Every such change but a photograph's withdrawal takes the case row first;
+    with `lock` (under the case lock) the photographs are held FOR SHARE before they are counted,
+    so the number is what is committed."""
     total = 0
     for model in (Grossing, Block, Slide):
         found = model.objects.filter(part__case_id=case_id).aggregate(
             rows=Count("pk"), revisions=Sum("revision")
         )
         total += found["rows"] + (found["revisions"] or 0)
-    return total
+    grossed = Grossing.objects.filter(part__case_id=case_id).values_list("pk", flat=True)
+    grossings = [str(pk) for pk in grossed]
+    photographs = Attachment.objects.filter(owner_type=GROSS_PHOTOGRAPHS, owner_id__in=grossings)
+    if lock:
+        share_lock(Attachment, list(photographs.values_list("pk", flat=True)))
+    found = photographs.aggregate(rows=Count("pk"), withdrawn=Count("withdrawn_at"))
+    return total + found["rows"] + found["withdrawn"]
 
 
 def handoff_state(case_id):
@@ -408,7 +442,7 @@ def send_back(*, actor, case_id, reason, seen_handoffs, seen_work=None):
     case_id = _pk(case_id, Case, "case")
     reason = _text("reason", reason, required=True)
     seen_handoffs = _count("seen_handoffs", seen_handoffs)
-    seen_work = None if seen_work is None else _count("seen_work", seen_work)
+    seen_work = None if seen_work is None else _count("seen_work", seen_work, high=2**63 - 1)
     current, readings = _hold_with_role(actor, SEND_BACK_ROLES)
     with scope(readings):
         case, _parts = _lock_case(current, case_id, None)
@@ -426,7 +460,7 @@ def send_back(*, actor, case_id, reason, seen_handoffs, seen_work=None):
             )
         if handoffs(case.pk) != seen_handoffs:
             raise ValidationError(HANDOFF_MOVED.format(state=handoff_state(case.pk)))
-        if seen_work is not None and histology_work(case.pk) != seen_work:
+        if seen_work is not None and histology_work(case.pk, lock=True) != seen_work:
             raise ValidationError(WORK_MOVED)
         if case.status != READY_FOR_REVIEW:
             raise ValidationError(NOT_READY.format(status=label_of(case.status).lower()))

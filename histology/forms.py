@@ -400,6 +400,14 @@ class RecutForm(StainedForm):
             )
             if same is not None:
                 self.fields["stain"].initial = same
+            else:
+                # The rejected slide's stain is no longer offered: nothing is chosen for the
+                # person, so a different stain is recorded only when they choose it.
+                self.fields["stain"].initial = None
+                self.fields["stain"].help_text = (
+                    "The rejected slide's stain is no longer offered in the stain catalog: choose "
+                    "the stain for the new slide."
+                )
 
     def clean(self):
         cleaned = forms.Form.clean(self)
@@ -489,7 +497,7 @@ class SendBackForm(StyledForm, forms.Form):
     # The case's send-back steps when the form was drawn (histology.checking.handoffs).
     seen_handoffs = forms.IntegerField(widget=forms.HiddenInput, min_value=0, max_value=2**31 - 1)
     # The case's histology work when the form was drawn (histology.checking.histology_work).
-    seen_work = forms.IntegerField(widget=forms.HiddenInput, min_value=0, max_value=2**31 - 1)
+    seen_work = forms.IntegerField(widget=forms.HiddenInput, min_value=0, max_value=2**63 - 1)
     reason = forms.CharField(
         label="Reason for sending it back",
         max_length=1000,

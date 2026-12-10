@@ -58,7 +58,8 @@
         {"label": "Reason", "description": "A missing reason is refused (Give the reason)."},
         {"label": "Role", "description": "Other staff roles are refused. A slide of another case is not found."},
         {"label": "Rejected meanwhile", "description": "When someone else rejected the slide after you opened the form, the page says who and when, keeps your reason and no longer offers the button: the slide has no further step."},
-        {"label": "Incomplete form", "description": "A form missing the slide's revision the page wrote in it is not saved: This form is incomplete or out of date."}
+        {"label": "Incomplete form", "description": "A form missing the slide's revision the page wrote in it is not saved: This form is incomplete or out of date."},
+        {"label": "No number left", "description": "A slide whose block or part has no slide number left (32767, less those kept for slides already waiting) cannot be cut again: reject it without cutting it again."}
       ]
     }
   ],
