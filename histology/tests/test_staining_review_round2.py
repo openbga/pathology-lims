@@ -188,7 +188,7 @@ def test_redraw_of_an_invalid_block_cut_identifies_a_concurrent_withdrawal(
     monkeypatch.setattr(forms.CutForm, "is_valid", validate)
     response = client.post(address, data, follow=True)
     # This response either explains the withdrawal or it still offers the block with the new stain.
-    if response.context.get("submit_label") == "Record slides":
+    if response.context.get("submit_label") == "Record slides" and not response.context["retired"]:
         assert response.context["form"]["stain"].value() == f"{he.pk}.2"
     assert Block.objects.get(pk=blocks[0].pk).withdrawn_at
     assert not Slide.objects.filter(block=blocks[0]).exists()

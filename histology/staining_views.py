@@ -23,6 +23,7 @@ Every address names the case and the slide within it; a slide of another case an
 found, and the service refuses it again under its locks.
 """
 
+from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
@@ -52,11 +53,17 @@ from .forms import (
     SendBackForm,
     SlideStepForm,
     StainingFilter,
-    refresh_stain,
 )
-from .microtomy import cut_again, replacement_kind, stain_changed
+from .microtomy import cut_again, replacement_kind
 from .models import SlideKind
 from .permissions import CUT_ROLES, SEND_BACK_ROLES, require_cutter
+from .redraw import (
+    changed_while_saving,
+    fresh_stain,
+    input_errors,
+    numbers_moved,
+    say_stain_changed,
+)
 from .selectors import case_blocks, case_send_backs, case_slides, slide_by_identifier
 from .selectors import staining_queue as queue_rows
 from .status import IN_HISTOLOGY, READY_FOR_REVIEW
@@ -318,9 +325,9 @@ def _rejected_by(slide):
 @require_http_methods(["GET", "POST"])
 @login_required
 def reject(request, pk, slide_pk):
-    """Reject a slide. A form drawn again (a field to correct, or a refusal) shows the slide as it
-    is now and carries its revision; once the slide is rejected, by this save or someone else's,
-    the form is shown without its button, the reason as typed."""
+    """Reject a slide. A form posted and not saved is drawn again from one reading taken after the
+    attempt (histology.redraw): the slide as it is then, its revision on the form; once the slide
+    is rejected, by this save or someone else's, the form is drawn retired, the reason as typed."""
     with one_reading():
         reader, facts, slide, _slides = _slide(request, pk, slide_pk)
         require_cutter(reader)
@@ -342,22 +349,21 @@ def reject(request, pk, slide_pk):
                 )
             except ValidationError as exc:
                 refused = exc
-                with one_reading():
-                    _reader, facts, slide, _slides = _slide(request, pk, slide_pk)
             else:
                 again = form.cleaned_data["to_cut_again"] == "yes"
                 what = "to cut again" if again else "not cut again"
                 _notify(request, "success", facts, f"Slide {slide.code} rejected, {what}.")
                 return redirect(_page_url(pk))
+        with one_reading():
+            _reader, facts, slide, _slides = _slide(request, pk, slide_pk)
         moved = request.POST.get("expected_revision") != str(slide.revision)
-        if moved:
+        if moved and not slide.rejected:
             data = request.POST.copy()
             data["expected_revision"] = str(slide.revision)
             form = RejectForm(data)
             form.is_valid()
-        if refused is not None:
-            _errors(form, refused)
-        elif slide.rejected:
+        state = refused is not None and input_errors(form, refused)
+        if slide.rejected:
             form.add_error(None, f"{_rejected_by(slide)}: it has no further step.")
         elif moved:
             form.add_error(
@@ -365,6 +371,8 @@ def reject(request, pk, slide_pk):
                 f"Slide {slide.code} was changed by someone else meanwhile: it is now "
                 f"{slide.step.lower()}. Check it before you reject it.",
             )
+        elif state:
+            form.add_error(None, changed_while_saving("the slide", "it"))
     else:
         form = RejectForm(initial={"expected_revision": slide.revision})
     title = f"Reject slide {slide.code}"
@@ -406,13 +414,21 @@ def _not_waiting(slide):
     return f"Slide {slide.code} is not waiting to be cut again."
 
 
+def _retired_form(message):
+    """A retired form without fields: only why its step is no longer possible."""
+    form = forms.Form(data={})
+    form.is_valid()
+    form.add_error(None, message)
+    return form
+
+
 @require_http_methods(["GET", "POST"])
 @login_required
 def cut_again_slide(request, pk, slide_pk):
-    # The next number and the stain options the form shows come from one reading, before and
-    # after a refusal alike, so the page never shows a number and a stain that never coexisted.
-    # Once the slide is cut again, by this save or someone else's, the form is shown without its
-    # button or a number to write on a slide.
+    """Cut a rejected slide again. The next number and the stain options the form shows come from
+    one reading. A form posted and not saved is drawn again from one reading taken after the
+    attempt (histology.redraw); once the slide is cut again, by this save or someone else's, the
+    page names the new slide and has neither fields, a number to write on a slide nor a button."""
     with one_reading():
         reader, facts, slide, slides = _slide(request, pk, slide_pk)
         require_cutter(reader)
@@ -442,28 +458,30 @@ def cut_again_slide(request, pk, slide_pk):
                 code = f"{_source(slide)}-{made.number}"
                 _notify(request, "success", facts, f"Slide {slide.code} cut again as {code}.")
                 return redirect(_page_url(pk))
-        # Drawn again from what is there now: the next number as it is now, said when it moved,
-        # and a stain changed since the page was drawn shown as it is now, said so.
+        changed = None
         with one_reading():
             _reader, facts, slide, slides = _slide(request, pk, slide_pk)
             first = _next_number(slides, slide)
-            data = request.POST.copy()
-            moved = data.get("first") != str(first)
-            data["first"] = str(first)
-            changed = None
-            if not unstained:
-                data, changed = refresh_stain(data)
-            form = RecutForm(data, **options)
-            form.is_valid()
-        if refused is not None:
-            _errors(form, refused)
+            if slide.awaiting_cut_again:
+                data = request.POST.copy()
+                data["first"] = str(first)
+                if not unstained:
+                    data, changed = fresh_stain(data)
+                form = RecutForm(data, **options)
+                form.is_valid()
         if not slide.awaiting_cut_again:
-            if refused is None:
-                form.add_error(None, _not_waiting(slide))
-        elif changed is not None and "stain" not in form.errors:
-            form.add_error("stain", stain_changed(changed))
-        elif moved and refused is None:
-            form.add_error(None, f"Slides were cut from {_source(slide)} meanwhile.")
+            form = _retired_form(_not_waiting(slide))
+        else:
+            skip = ("stain",) if changed is not None else ()
+            state = refused is not None and input_errors(form, refused, skip=skip)
+            say_stain_changed(form, changed)
+            posted_first = request.POST.get("first")
+            if posted_first != str(first):
+                where = _source(slide)
+                label = f"block {where}" if slide.block_pk is not None else f"part {where}"
+                form.add_error(None, numbers_moved(label, where, first, posted_first))
+            elif state and changed is None:
+                form.add_error(None, changed_while_saving("the slide", "it"))
     title = f"Cut slide {slide.code} again"
     access.note(request, AccessKind.RECORD, target=Case(pk=pk))
     return render(
@@ -511,22 +529,14 @@ def _send_back_reading(request, pk):
     return facts, send_backs
 
 
-def _with_claim(data, seen):
-    """The posted form with the claim of the reading the page now shows."""
-    data = data.copy()
-    data["seen_handoffs"] = str(seen)
-    form = SendBackForm(data)
-    form.is_valid()
-    return form
-
-
 @require_http_methods(["GET", "POST"])
 @login_required
 def send_back_case(request, pk):
-    """Send a ready case back to histology. A form drawn again (a field to correct, or a refusal)
-    shows the case as it is now and carries the claim of that reading, saying what changed; while
-    the case is not ready for review, or already sent back, the form is shown without its button,
-    the reason as typed."""
+    """Send a ready case back to histology. The form carries the case's send-backs as the page
+    read them (`seen_handoffs`, histology.checking.handoffs). A form posted and not saved is drawn
+    again from one reading taken after the attempt (histology.redraw), saying what changed: ready
+    with no open send-back, it carries that reading's claim; otherwise it is drawn retired, the
+    reason as typed and no claim, so it is never saved, even once the case is ready again."""
     facts, send_backs = _send_back_reading(request, pk)
     if facts.status != READY_FOR_REVIEW and request.method == "GET":
         _notify(
@@ -546,28 +556,53 @@ def send_back_case(request, pk):
                 )
             except ValidationError as exc:
                 refused = exc
-                facts, send_backs = _send_back_reading(request, pk)
             else:
                 label = case_label(facts.number, facts.is_demonstration)
                 messages.success(request, f"{label} sent back to histology.")
                 return redirect(_page_url(pk))
+        facts, send_backs = _send_back_reading(request, pk)
+        open_now = next((row for row in send_backs if row.is_open), None)
+        retired = facts.status != READY_FOR_REVIEW or open_now is not None
         posted = request.POST.get("seen_handoffs")
-        seen = handoffs_of(send_backs)
-        if posted != str(seen):
-            form = _with_claim(request.POST, seen)
-        if refused is not None:
-            _errors(form, refused)
+        claim = "" if retired else str(handoffs_of(send_backs))
+        if posted != claim:
+            data = request.POST.copy()
+            data["seen_handoffs"] = claim
+            form = SendBackForm(data)
+            form.is_valid()
+        # The claim is the page's, never an entry to correct.
+        form.errors.pop("seen_handoffs", None)
+        state = refused is not None and input_errors(form, refused)
+        if open_now is not None:
+            when = timezone.localtime(open_now.sent_at).strftime("%Y-%m-%d %H:%M")
+            form.add_error(
+                None,
+                f"This case was sent back to histology by {open_now.sent_by} at {when} and is "
+                "still there: it is not sent back again.",
+            )
+        elif retired:
+            form.add_error(
+                None,
+                "This case is not ready for review, so it is not sent back. It is "
+                f"{facts.status_label.lower()}.",
+            )
         elif posted is None or whole_number(posted) is None:
             form.add_error(None, "This form is out of date: check the case, then send it back.")
-        elif posted != str(seen):
+        elif posted != claim:
             form.add_error(
                 None,
                 f"This case's send-backs changed after this page was drawn: "
                 f"{handoff_text(send_backs)}. Check the case before you send it back.",
             )
+        elif state:
+            form.add_error(
+                None,
+                "Nothing was saved: this case changed while you were saving. It is ready for "
+                "review now: check it, then send it back.",
+            )
     else:
-        form = SendBackForm(initial={"seen_handoffs": handoffs_of(send_backs)})
-    open_now = any(row.is_open for row in send_backs)
+        retired = any(row.is_open for row in send_backs)
+        form = SendBackForm(initial={"seen_handoffs": "" if retired else handoffs_of(send_backs)})
     title = f"Send {facts.number} back to histology"
     access.note(request, AccessKind.RECORD, target=Case(pk=pk))
     return render(
@@ -577,7 +612,7 @@ def send_back_case(request, pk):
             "page_title": title,
             "case": facts,
             "ready": facts.status == READY_FOR_REVIEW,
-            "retired": facts.status != READY_FOR_REVIEW or open_now,
+            "retired": retired,
             "form": form,
             "crumbs": _crumbs(facts, title),
             "cancel_url": _page_url(pk),

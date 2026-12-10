@@ -26,7 +26,7 @@
     "If anyone cuts one of these blocks before you save, the whole save is refused and nothing is recorded.",
     "A count of 0 leaves a block out. If every count is 0, nothing is saved.",
     "Each slide is recorded as cut by you, with the stain's catalog revision: record only the slides you cut.",
-    "Only blocks that are not withdrawn and have no slide are listed. When there are none, you return to the Slides page with a note."
+    "Only blocks that are not withdrawn and have no slide are listed, at most 500 at a time: open the form again for the rest. With none, you return to the Slides page."
   ],
   "sections": [
     {
@@ -47,9 +47,13 @@
     {
       "title": "Refusals",
       "items": [
-        {"label": "Numbers moved", "description": "Slides were cut from a block, or it was withdrawn, meanwhile: nothing was saved for any block. The form is shown again without that block, named in the message, and with your counts, kind and stain kept for the others; save again."},
+        {"label": "Numbers moved", "description": "Slides were cut from a block, or it was withdrawn, meanwhile: nothing was saved for any block. The form is shown again from the case as it is then, without that block, named in the message, and with your counts, kind and stain kept for the others; save again."},
         {"label": "Nothing to cut", "description": "Give how many slides to cut, at least one: every count was 0."},
         {"label": "Withdrawn block", "description": "A block withdrawn while you fill in the form is refused on save."},
+        {"label": "Block added meanwhile", "description": "A block added to the case after you opened the form is listed and named, with a count of 0: it is cut only if you give it a count."},
+        {"label": "Nothing left to cut", "description": "When every block has slides by the time you save, the page says so and no longer offers the button."},
+        {"label": "Stain changed", "description": "The stain was changed in the catalog meanwhile: the field shows it as it is now and says so. Check it, then save again. Not said for an unstained cut, which takes no stain."},
+        {"label": "Block of another case", "description": "A row naming a block of another case is refused: This block is not in this case."},
         {"label": "Role", "description": "Your role does not permit this action. Other staff roles see no button."}
       ]
     }

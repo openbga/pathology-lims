@@ -110,6 +110,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### Low impact
 
+- **Fixed:** Cutting forms show the case as it is after a save that did not go through (2026-12-09, Microtomy)
+
+  When a Cut slides, Make preparations or Cut the first slides form is not saved, because a field needs correcting or someone else changed the case meanwhile, the form is drawn again from the case as it is then. It shows the next slide numbers, the stain as the catalog now holds it, and the blocks still without slides with the counts you typed. Every message about what changed agrees with what the page shows. A block withdrawn before you save keeps what you typed, with no button and no number to write on a slide. A block added meanwhile is listed with no slide to cut until you give a count. Cut the first slides lists at most 500 blocks at a time and says so when a case has more. Each notice of these pages names its case.
+
 - **Changed:** Expand the synthetic demonstration data to 20 cases (2026-12-09, Cases)
 
   The demonstration seed now creates 16 synthetic patients and 20 cases spanning every client organization, case type, priority, grossing stage and slide kind.

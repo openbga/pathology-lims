@@ -37,7 +37,10 @@ the record, with what was typed and the reason it cannot be saved: nothing is wr
 last lock a change reads the acting account and its scope again before it writes. A page whose
 parts must agree is read and drawn in one snapshot of the database (`core.concurrency.one_reading`,
 the signed-in account included); what drawing writes is saved after the snapshot
-(`core.concurrency.after_reading`). The deployment's `TIME_ZONE` defines local input and display;
+(`core.concurrency.after_reading`). A form posted and not saved is drawn again from one reading
+taken after the attempt: what it shows, the claims it carries and its messages about the records
+come from that reading, the service's refusal adding only its errors about the entries; a form
+whose step is no longer possible is drawn without its button (`histology/redraw.py`). The deployment's `TIME_ZONE` defines local input and display;
 no request activates another zone. The laboratory profile records the zone selected at setup.
 
 Feature apps extend the frame through registries rather than by editing it: attachment owners
