@@ -676,7 +676,10 @@ def test_the_send_back_form_opens_and_sends_a_ready_case_back(client, users, cas
     assert opened.status_code == 200 and f"Send {case.number} back to histology" in (
         opened.content.decode()
     )
-    answer = client.post(address, {"reason": "A slide is broken.", "seen_handoffs": "0"})
+    # The claims the page wrote: the case's send-backs and histology work as it read them.
+    form = opened.context["form"]
+    claims = {name: str(form[name].value()) for name in ("seen_handoffs", "seen_work")}
+    answer = client.post(address, {"reason": "A slide is broken.", **claims})
     assert answer.status_code == 302 and answer["Location"] == url("staining-case", case.pk)
     found = SendBack.objects.get(case=case)
     assert found.sent_by_id == users[role].pk and found.reason == "A slide is broken."

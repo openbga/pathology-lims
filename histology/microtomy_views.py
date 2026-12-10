@@ -43,10 +43,15 @@ from .microtomy import BLOCK_NOT_IN_CASE, Cut, cut_slides, prepare_from_part
 from .permissions import CUT_ROLES, require_cutter
 from .redraw import (
     changed_while_saving,
-    fresh_stain,
+    claim_given,
+    full,
+    full_message,
+    incomplete,
     input_errors,
     numbers_moved,
-    say_stain_changed,
+    retire_drawn,
+    say_stain,
+    stain_now,
 )
 from .selectors import case_blocks, case_slides, microtomy_queue
 from .staining_views import case_note
@@ -176,8 +181,9 @@ def _crumbs(facts, current):
 def cut_block(request, pk, block_pk):
     """Cut slides from one block. The numbers and the stain options the form shows come from one
     reading. A form posted and not saved is drawn again from one reading taken after the attempt
-    (histology.redraw); a block withdrawn, before the save or during it, draws the form retired:
-    the entries as typed, the withdrawal said, and no number to write on a slide."""
+    (histology.redraw). A block withdrawn, before the save or during it, or one with the most
+    slides a block can have, draws the form retired: the entries as typed, why said, and no number
+    to write on a slide."""
     with one_reading():
         reader, facts, _parts, blocks, slides = _reading(request, pk)
         require_cutter(reader)
@@ -192,7 +198,7 @@ def cut_block(request, pk, block_pk):
         return redirect(_slides_url(pk))
     if request.method == "POST":
         refused = None
-        if not block.withdrawn:
+        if not block.withdrawn and not full(first):
             posted = CutForm(request.POST)
             if posted.is_valid():
                 try:
@@ -218,28 +224,36 @@ def cut_block(request, pk, block_pk):
                         f"Slides cut from block {block.code}: {codes}. {case_note(facts)}",
                     )
                     return redirect(_slides_url(pk))
-        changed = None
         with one_reading():
-            _reader, facts, _parts, blocks, slides = _reading(request, pk)
+            reader, facts, _parts, blocks, slides = _reading(request, pk)
+            require_cutter(reader)
             block = next(row for row in blocks if row.pk == block_pk)
             first = _next(slides, block=block.pk)
-            data = request.POST
-            if not block.withdrawn:
-                data = data.copy()
+            retired = block.withdrawn or full(first)
+            data = request.POST.copy()
+            if not retired:
                 data["first"] = str(first)
-                data, changed = fresh_stain(data)
+            data, stain_said = stain_now(data, say=not retired)
             form = CutForm(data)
             form.is_valid()
+        form.errors.pop("first", None)  # the page's claim, not an entry
+        if refused is not None:
+            state = input_errors(form, refused)
+        else:
+            state = False
         if block.withdrawn:
-            if refused is not None:
-                input_errors(form, refused, skip=("stain",))
             form.add_error(
                 None,
                 f"Block {block.code} was withdrawn by {block.withdrawn_by}: no slide is cut from "
                 "it.",
             )
+        elif full(first):
+            form.add_error(None, full_message(f"Block {block.code}"))
         else:
-            _said(form, refused, changed, request.POST.get("first"), first, block.code)
+            _said(form, state, stain_said, request.POST.get("first"), first, block.code)
+    elif full(first):
+        form = retire_drawn(form, full_message(f"Block {block.code}"))
+    retired = block.withdrawn or full(first)
     title = f"Cut slides from block {block.code}"
     access.note(request, AccessKind.RECORD, target=Case(pk=pk))
     return render(
@@ -254,9 +268,9 @@ def cut_block(request, pk, block_pk):
             "awaiting": [
                 slide for slide in slides if slide.block_pk == block.pk and slide.awaiting_cut_again
             ],
-            "note": None if block.withdrawn else _numbers_note(f"{block.code}-{first}"),
+            "note": None if retired else _numbers_note(f"{block.code}-{first}"),
             "form": form,
-            "retired": block.withdrawn,
+            "retired": retired,
             "crumbs": _crumbs(facts, title),
             "cancel_url": _slides_url(pk),
             "submit_label": "Record slides",
@@ -264,17 +278,17 @@ def cut_block(request, pk, block_pk):
     )
 
 
-def _said(form, refused, changed, posted_first, first, where, *, label=None):
-    """What a block's or a part's form drawn again says (histology.redraw): the refusal's errors
-    about the entries, a stain changed meanwhile, the next number moved, or that the records
-    changed while the save was made."""
-    skip = ("stain",) if changed is not None else ()
-    state = refused is not None and input_errors(form, refused, skip=skip)
-    say_stain_changed(form, changed)
-    if posted_first != str(first):
+def _said(form, state, stain_said, posted_first, first, where, *, label=None):
+    """What a block's or a part's form drawn again says (histology.redraw): the stain as the
+    catalog holds it, an incomplete claim, the next number moved, or that the records changed
+    while the save was made."""
+    say_stain(form, stain_said)
+    if not claim_given(posted_first):
+        form.add_error(None, incomplete("the form"))
+    elif posted_first != str(first):
         form.add_error(None, numbers_moved(label or f"block {where}", where, first, posted_first))
-    elif state and changed is None:
-        form.add_error(None, changed_while_saving("the case's slides", "them"))
+    elif state and stain_said is None:
+        form.add_error(None, changed_while_saving("the slides or the stain catalog"))
 
 
 @require_http_methods(["GET", "POST"])
@@ -282,7 +296,8 @@ def _said(form, refused, changed, posted_first, first, where, *, label=None):
 def prepare_part(request, pk, part_pk):
     """Make touch or smear preparations from a part. The numbers and the stain options the form
     shows come from one reading; a form posted and not saved is drawn again from one reading taken
-    after the attempt (histology.redraw)."""
+    after the attempt (histology.redraw). A part with the most slides it can have draws the form
+    retired."""
     with one_reading():
         reader, facts, parts, _blocks, slides = _reading(request, pk)
         require_cutter(reader)
@@ -291,10 +306,11 @@ def prepare_part(request, pk, part_pk):
             raise Http404("No such part in this case.")
         first = _next(slides, part=part.pk)
         form = PreparationForm(initial={"first": first})
+    where = part.designator
     if request.method == "POST":
         posted = PreparationForm(request.POST)
         refused = None
-        if posted.is_valid():
+        if posted.is_valid() and not full(first):
             try:
                 made = prepare_from_part(
                     actor=request.user,
@@ -308,25 +324,31 @@ def prepare_part(request, pk, part_pk):
             except ValidationError as exc:
                 refused = exc
             else:
-                codes = ", ".join(f"{part.designator}-{slide.number}" for slide in made)
+                codes = ", ".join(f"{where}-{slide.number}" for slide in made)
                 messages.success(
-                    request,
-                    f"Preparations of part {part.designator}: {codes}. {case_note(facts)}",
+                    request, f"Preparations of part {where}: {codes}. {case_note(facts)}"
                 )
                 return redirect(_slides_url(pk))
         with one_reading():
-            _reader, facts, _parts, _blocks, slides = _reading(request, pk)
+            reader, facts, _parts, _blocks, slides = _reading(request, pk)
+            require_cutter(reader)
             first = _next(slides, part=part.pk)
             data = request.POST.copy()
-            data["first"] = str(first)
-            data, changed = fresh_stain(data)
+            if not full(first):
+                data["first"] = str(first)
+            data, stain_said = stain_now(data, say=not full(first))
             form = PreparationForm(data)
             form.is_valid()
-        where = part.designator
-        _said(
-            form, refused, changed, request.POST.get("first"), first, where, label=f"part {where}"
-        )
-    title = f"Make preparations from part {part.designator}"
+        form.errors.pop("first", None)  # the page's claim, not an entry
+        state = refused is not None and input_errors(form, refused)
+        if full(first):
+            form.add_error(None, full_message(f"Part {where}"))
+        else:
+            posted_first = request.POST.get("first")
+            _said(form, state, stain_said, posted_first, first, where, label=f"part {where}")
+    elif full(first):
+        form = retire_drawn(form, full_message(f"Part {where}"))
+    title = f"Make preparations from part {where}"
     access.note(request, AccessKind.RECORD, target=Case(pk=pk))
     return render(
         request,
@@ -335,8 +357,9 @@ def prepare_part(request, pk, part_pk):
             "page_title": title,
             "case": facts,
             "target": part,
-            "note": _numbers_note(f"{part.designator}-{first}"),
+            "note": None if full(first) else _numbers_note(f"{where}-{first}"),
             "form": form,
+            "retired": full(first),
             "crumbs": _crumbs(facts, title),
             "cancel_url": _slides_url(pk),
             "submit_label": "Record preparations",
@@ -347,6 +370,9 @@ def prepare_part(request, pk, part_pk):
 # The most rows the whole-case form lists (histology.forms.BlockCounts); a case with more blocks
 # without slides has the rest cut on a second visit.
 MAX_ROWS = 500
+NO_BLOCK_WAITING = (
+    "No block of this case is waiting for its first slides: each has slides or was withdrawn."
+)
 CASE_NOTE = (
     "Each block's slides are numbered from 1. A block that someone cuts before you save makes the "
     "whole save refused."
@@ -357,8 +383,8 @@ def _case_note(uncut):
     if len(uncut) <= MAX_ROWS:
         return CASE_NOTE
     return (
-        f"{CASE_NOTE} This case has {len(uncut)} blocks without slides: the form lists the first "
-        f"{MAX_ROWS}. Record these, then open the form again for the rest."
+        f"{CASE_NOTE} This case has {len(uncut)} blocks without slides: the form lists "
+        f"{MAX_ROWS} of them. Record these, then open the form again for the rest."
     )
 
 
@@ -367,35 +393,52 @@ def _uncut(blocks, slides):
     return [block for block in blocks if not block.withdrawn and block.pk not in cut]
 
 
-def _typed_counts(posted):
-    """The count typed for each block of the posted whole-case form, by block id, as typed."""
+def _typed_rows(posted):
+    """The posted whole-case rows: the count typed for each block, by block id, as typed, and
+    whether a row came incomplete (no block, or a first number other than the 1 every first slide
+    takes)."""
     typed = {}
+    incomplete_rows = "cut-TOTAL_FORMS" not in posted
     total = whole_number(posted.get("cut-TOTAL_FORMS"), max_digits=4) or 0
     for index in range(total):
         block = whole_number(posted.get(f"cut-{index}-block"))
+        if block is None or posted.get(f"cut-{index}-first") != "1":
+            incomplete_rows = True
         if block is not None and block not in typed:
             typed[block] = posted.get(f"cut-{index}-count")
-    return typed
+    return typed, incomplete_rows
+
+
+def _counted(value):
+    count = whole_number(value or "")
+    return count is not None and count > 0
 
 
 def _case_redraw(request, pk, refused):
     """The whole-case form posted and not saved, drawn again from one reading taken after the
-    attempt (histology.redraw): a row for each block without slides in that reading, with the
-    count typed for it; a block cut or withdrawn meanwhile left out and named; a block the posted
-    form did not list (added meanwhile) listed and named, with no slide to cut until a count is
-    given; a row naming a block of another case refused; with no block left, the form is
-    retired. Returns the case's facts, the forms, the block codes and the blocks
-    without slides, all from that reading."""
-    typed = _typed_counts(request.POST)
+    attempt (histology.redraw). Its rows are the blocks without slides in that reading, at most
+    MAX_ROWS: first those the posted form listed, with the counts typed (a count given before one
+    left at 0), then blocks it did not list (added meanwhile) with no slide to cut until a count is
+    given. A block cut or withdrawn meanwhile is left out and named, and so is a block with a count
+    the form had no room for, with its count; a row naming a block of another case, or an
+    incomplete row, is refused. With no block left, the form is retired. Returns the case's facts,
+    the forms, the block codes and the blocks without slides, all from that reading."""
+    typed, incomplete_rows = _typed_rows(request.POST)
     with one_reading():
-        _reader, facts, _parts, blocks, slides = _reading(request, pk)
+        reader, facts, _parts, blocks, slides = _reading(request, pk)
+        require_cutter(reader)
         uncut = _uncut(blocks, slides)
-        offered = uncut[:MAX_ROWS]
         codes = {block.pk: block.code for block in blocks}
         open_ids = {block.pk for block in uncut}
+        listed = [block for block in uncut if block.pk in typed]
+        listed.sort(key=lambda block: not _counted(typed[block.pk]))
+        kept, deferred = listed[:MAX_ROWS], listed[MAX_ROWS:]
+        room = MAX_ROWS - len(kept)
+        added = [block for block in uncut if block.pk not in typed][:room]
+        chosen = {block.pk for block in [*kept, *added]}
+        offered = [block for block in uncut if block.pk in chosen]
         gone = sorted(codes[pk_] for pk_ in typed if pk_ in codes and pk_ not in open_ids)
         foreign = any(pk_ not in codes for pk_ in typed)
-        added = [block.code for block in offered if block.pk not in typed]
         data = request.POST.copy()
         for key in [key for key in data if key.startswith("cut-")]:
             del data[key]
@@ -406,14 +449,13 @@ def _case_redraw(request, pk, refused):
             data[f"cut-{index}-first"] = "1"
             count = typed.get(block.pk, "0")
             data[f"cut-{index}-count"] = "" if count is None else count
-        data, changed = fresh_stain(data)
+        data, stain_said = stain_now(data, say=bool(offered))
         form = CaseCutForm(data)
         form.is_valid()
         counts = BlockCounts(data, prefix="cut")
         counts.is_valid()
-    skip = ("stain",) if changed is not None else ()
-    state = refused is not None and input_errors(form, refused, skip=skip)
-    say_stain_changed(form, changed)
+    state = refused is not None and input_errors(form, refused)
+    say_stain(form, stain_said)
     if foreign:
         form.add_error(None, BLOCK_NOT_IN_CASE)
     if gone:
@@ -422,18 +464,25 @@ def _case_redraw(request, pk, refused):
             f"Left out, as slides were cut from them or they were withdrawn meanwhile: "
             f"{', '.join(gone)}. The other rows are kept as you typed them.",
         )
-    if added:
+    left = [f"{block.code} ({typed[block.pk]})" for block in deferred if _counted(typed[block.pk])]
+    if left:
+        form.add_error(
+            None,
+            f"Left for a second save, as the form lists at most {MAX_ROWS} blocks, with the "
+            f"counts you gave: {', '.join(left)}.",
+        )
+    if added and typed:
         form.add_error(
             None,
             f"Not on the form you saved, now listed with no slide to cut until you give a "
-            f"count: {', '.join(added)}.",
+            f"count: {', '.join(block.code for block in added)}.",
         )
     if not offered:
-        form.add_error(
-            None, "Every block of this case has slides now: nothing is left to cut here."
-        )
-    elif state and not (foreign or gone or added or changed):
-        form.add_error(None, changed_while_saving("the case's blocks", "them"))
+        form.add_error(None, NO_BLOCK_WAITING)
+    elif incomplete_rows:
+        form.add_error(None, incomplete("the rows"))
+    elif state and not (foreign or gone or left or added or stain_said):
+        form.add_error(None, changed_while_saving("the case's blocks or the stain catalog"))
     for error in counts.non_form_errors():
         form.add_error(None, error)
     return facts, form, counts, codes, uncut
@@ -453,7 +502,7 @@ def cut_case(request, pk):
         form = CaseCutForm()
         counts = BlockCounts(initial=initial, prefix="cut")
     if not uncut and request.method == "GET":
-        messages.info(request, f"Every block of this case has slides. {case_note(facts)}")
+        messages.info(request, f"{NO_BLOCK_WAITING} {case_note(facts)}")
         return redirect(_slides_url(pk))
     codes = {block.pk: block.code for block in blocks}
     if request.method == "POST":

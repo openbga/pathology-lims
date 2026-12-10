@@ -133,8 +133,9 @@ def _cuts(cuts):
                 count=_number("count", cut.count, low=0, high=MAX_SLIDES_AT_ONCE),
             )
         )
-    typed = [cut for cut in typed if cut.count]
-    if not typed:
+    # A count of 0 cuts nothing from that block, but its row is checked like the others (the
+    # block is of this case, not withdrawn, at the number the form showed): the form showed it.
+    if not any(cut.count for cut in typed):
         raise ValidationError({"count": NOTHING_TO_CUT})
     if len({cut.block for cut in typed}) != len(typed):
         raise ValidationError({"cuts": BLOCK_TWICE})
@@ -256,7 +257,8 @@ def _make(current, part, block, kind, revision, first, count, now, *, replaces=N
 @transaction.atomic
 def cut_slides(*, actor, case_id, cuts, kind, stain=None, stain_seen=None):
     """Cut slides from blocks of one case: `cuts` names each block, the first number the form
-    showed for it and how many slides (0 leaves the block out), all of one kind and stain. One
+    showed for it and how many slides (0 cuts none from that block, whose row is still
+    checked), all of one kind and stain. One
     block, or the first slides of every block of a case at once. `stain_seen`, the revision
     sequence the form showed for the stain, is checked under the stain's lock (a form always sends
     it). Returns the slides made."""
@@ -324,6 +326,8 @@ def cut_slides(*, actor, case_id, cuts, kind, stain=None, stain_seen=None):
                 blocks[item.block].number,
             ),
         ):
+            if not cut.count:
+                continue
             block = blocks[cut.block]
             made += _make(
                 current, parts[block.part_id], block, kind, revision, cut.first, cut.count, now

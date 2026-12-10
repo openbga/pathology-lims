@@ -488,6 +488,8 @@ class RejectForm(StyledForm, forms.Form):
 class SendBackForm(StyledForm, forms.Form):
     # The case's send-back steps when the form was drawn (histology.checking.handoffs).
     seen_handoffs = forms.IntegerField(widget=forms.HiddenInput, min_value=0, max_value=2**31 - 1)
+    # The case's histology work when the form was drawn (histology.checking.histology_work).
+    seen_work = forms.IntegerField(widget=forms.HiddenInput, min_value=0, max_value=2**31 - 1)
     reason = forms.CharField(
         label="Reason for sending it back",
         max_length=1000,

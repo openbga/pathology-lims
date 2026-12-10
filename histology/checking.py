@@ -25,7 +25,7 @@ audited as written; their help says not to repeat a patient's name or identifier
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Sum
 from django.utils import timezone
 
 from accounts.acting import hold_actors, scope
@@ -35,7 +35,7 @@ from cases.status import label_of
 from core.audit import record_event, snapshot
 
 from .microtomy import _hold, _lock_case, _pk, _read_committed
-from .models import SendBack, Slide, SlideKind, slide_code
+from .models import Block, Grossing, SendBack, Slide, SlideKind, slide_code
 from .permissions import CUT_ROLES, SEND_BACK_ROLES
 from .status import READY_FOR_REVIEW, slides_complete
 
@@ -67,6 +67,10 @@ NOT_READY = "This case is not ready for review, so it is not sent back. It is {s
 HANDOFF_MOVED = (
     "This case's send-backs changed after this page was drawn: {state}. Nothing was saved: check "
     "the case, then send it back again if it still needs it."
+)
+WORK_MOVED = (
+    "This case's grossing, blocks or slides changed after this page was drawn. Nothing was saved: "
+    "check the case, then send it back again if it still needs it."
 )
 ALREADY_SENT_BACK = "This case was sent back to histology already, by {person} at {time}."
 NOT_SENT_BACK = "This case is not sent back to histology."
@@ -358,6 +362,21 @@ def handoffs(case_id):
     return found["sent"] + found["resolved"]
 
 
+def histology_work(case_id):
+    """A number that grows with every change of the case's histology: each part grossed or its
+    grossing corrected, each block added or withdrawn, each slide cut and each of its steps (rows
+    are never deleted and their revisions only grow). A send-back form carries the number it was
+    drawn with (`seen_work`): any of these changes since then changes it. Every such change takes
+    the case row first, so under that lock the number is what is committed."""
+    total = 0
+    for model in (Grossing, Block, Slide):
+        found = model.objects.filter(part__case_id=case_id).aggregate(
+            rows=Count("pk"), revisions=Sum("revision")
+        )
+        total += found["rows"] + (found["revisions"] or 0)
+    return total
+
+
 def handoff_state(case_id):
     """The case's latest send-back in words, as it is now (for a message)."""
     latest = (
@@ -378,14 +397,18 @@ def handoff_state(case_id):
 
 
 @transaction.atomic
-def send_back(*, actor, case_id, reason, seen_handoffs):
+def send_back(*, actor, case_id, reason, seen_handoffs, seen_work=None):
     """Send a case that is ready for review back to histology, with a reason. It stays in
     histology, whatever its slides, until histology marks it ready again. `seen_handoffs` is the
     case's handoffs() when the form was drawn: a send-back or a ready again since then is a change
-    the person did not see, and the change is refused."""
+    the person did not see, and the change is refused. `seen_work` is the case's histology_work()
+    when the form was drawn (a form always sends it; a direct caller may leave it out): a change of
+    the case's grossing, blocks or slides since then is refused too, even when the case is ready
+    for review again, so a page the person last saw in histology never sends it back."""
     case_id = _pk(case_id, Case, "case")
     reason = _text("reason", reason, required=True)
     seen_handoffs = _count("seen_handoffs", seen_handoffs)
+    seen_work = None if seen_work is None else _count("seen_work", seen_work)
     current, readings = _hold_with_role(actor, SEND_BACK_ROLES)
     with scope(readings):
         case, _parts = _lock_case(current, case_id, None)
@@ -403,6 +426,8 @@ def send_back(*, actor, case_id, reason, seen_handoffs):
             )
         if handoffs(case.pk) != seen_handoffs:
             raise ValidationError(HANDOFF_MOVED.format(state=handoff_state(case.pk)))
+        if seen_work is not None and histology_work(case.pk) != seen_work:
+            raise ValidationError(WORK_MOVED)
         if case.status != READY_FOR_REVIEW:
             raise ValidationError(NOT_READY.format(status=label_of(case.status).lower()))
         made = SendBack.objects.create(

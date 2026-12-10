@@ -32,7 +32,7 @@
       "title": "Slide panel",
       "items": [
         {"label": "Rejected", "description": "Why the slide was rejected, who rejected it and when."},
-        {"label": "Stain", "description": "The rejected slide's stain (None for unstained) and kind."},
+        {"label": "Stain", "description": "Choose the stain. A stain no longer offered in the catalog is named, with Choose an active stain from the list. A stain changed after the page was drawn is shown as it is now, said so."},
         {"label": "New slide", "description": "The number the new slide gets, such as A1-3, and its kind: a recut from a block, unstained for an unstained slide, the same preparation from a part."}
       ]
     },
@@ -57,7 +57,8 @@
         {"label": "Numbers moved", "description": "Slides were added to the block or part meanwhile: its next slide is now A1-3, not A1-2. Nothing was saved and the page shows the new number."},
         {"label": "Stain", "description": "Choose the stain, or choose an active stain from the list. A stain changed after the page was drawn is shown as it is now."},
         {"label": "Role", "description": "Other staff roles are refused and see no buttons. A slide of another case is not found."},
-        {"label": "Cut again meanwhile", "description": "When someone else cut the slide again after you opened the form, the page names the new slide and no longer shows the fields, a number or the button. Check the number written on your slide."}
+        {"label": "Cut again meanwhile", "description": "When someone else cut the slide again after you opened the form, the page names the new slide and no longer shows the fields, a number or the button. Check the number written on your slide."},
+        {"label": "Full block or part", "description": "A block or part that has 32767 slides takes no further slide: the page says so, without fields, a number or the button."}
       ]
     }
   ],
