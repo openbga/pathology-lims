@@ -107,3 +107,15 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   Migrations clients.0003 and clients.0004 add the clinician, identifier, organization link and identifier scheme tables and their database rules. Directory writes require PostgreSQL READ COMMITTED or its equivalent READ UNCOMMITTED. Unapplying either refuses while any of those records or their history exist. setup_lab now also adds three starter identifier schemes (National provider number, Professional registration number, Client's own number) when the laboratory has none of those codes or names; on an existing installation run it again with --admin-username to add them, or add your own schemes under Setup, Identifier schemes. No scheme checks a national format: describe each in its own words.
 
   </details>
+
+### Low impact
+
+- **Changed:** Expand the synthetic demonstration data to 20 cases (2026-12-09, Cases)
+
+  The demonstration seed now creates 16 synthetic patients and 20 cases spanning every client organization, case type, priority, grossing stage and slide kind.
+
+  <details><summary>Technical notes</summary>
+
+  The expanded data takes effect on a fresh `seed_demo` or the next `reset_demo` run. The first three demonstration cases (`DEMO-REQ-001` through `DEMO-REQ-003`) keep their original shapes, and the grossing and microtomy queues stay under one page so existing workflows and journeys remain predictable.
+
+  </details>

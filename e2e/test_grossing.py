@@ -70,4 +70,5 @@ def test_gross_a_part_with_blocks(page, demo, view):
     expect(page.locator("#grossing-patient-name")).to_contain_text(case.patient.family_name)
     page.goto("/histology/grossing/")
     expect(page.get_by_role("link", name=case.number, exact=True)).to_have_count(0)
+    page.goto(f"/histology/grossing/?q={case.number}")
     expect(page.get_by_text(re.compile("Nothing to gross|No matching cases"))).to_be_visible()

@@ -1,13 +1,18 @@
-"""Synthetic histology for the demonstration. The first demonstration case (two skin parts) is
-grossed with its blocks and two slides cut from its first block, both stained and the first
-checked, so the grossing, slides and staining pages have something to show while its other blocks
-wait at microtomy; the second case stays in the grossing queue; the third (one skin part) is
-grossed, its slide rejected for a folded section and cut again, and every slide checked, so it is
-ready for review. Each step is taken in its own savepoint through the audited services, skipped
-when the laboratory's setup refuses it or an earlier run took it.
+"""Synthetic histology for the demonstration: grossing, blocks, slides and part preparations
+across the seeded cases so the grossing, microtomy, slides and staining pages show a realistic
+spread of stages, stains and slide kinds.
 
-The third case is accessioned only by a run that creates the demonstration's organizations
-(cases.seed), so it appears when a demonstration is seeded from empty, as the hosted
+Case DEMO-REQ-001 keeps two grossed skin parts with two initial H&E slides on A1, both stained and
+the first checked, and blocks B1-B2 waiting at microtomy; DEMO-REQ-002 and DEMO-REQ-004 through
+DEMO-REQ-008 wait in the grossing queue; DEMO-REQ-003 (one skin part) is grossed, its slide
+rejected for a folded section and cut again, and every slide checked, so it is ready for review;
+DEMO-REQ-009 through DEMO-REQ-011 are partially grossed (At grossing); and DEMO-REQ-012 through
+DEMO-REQ-020 are in histology with routine, level, deeper, recut, unstained, special, IHC, ISH and
+cytology touch/smear slides waiting to be stained. Each step runs in its own savepoint through the
+audited services, skipped when the laboratory's setup refuses it or an earlier run took it.
+
+The cases are accessioned only by a run that creates the demonstration's organizations
+(cases.seed), so they appear when a demonstration is seeded from empty, as the hosted
 demonstration's daily reset does; running seed_demo again on an older demonstration adds the
 first case's staining but no case."""
 
@@ -20,25 +25,283 @@ from cases.models import Case
 from .models import Grossing
 from .services import gross_part
 
-# What the demonstration's grossing says of each part, in letter order: invented text.
-EXAMPLES = (
-    {
-        "description": "Demonstration description. Received in formalin, one tan skin punch, "
-        "4 mm in diameter and 3 mm deep. Bisected and submitted entirely.",
-        "submission": "entire",
-        "tissue_kept": False,
-        "inking": "Deep margin inked black.",
-        "blocks": ["Bisected punch, both halves"],
+# Grossing examples keyed by submitter_reference -> tuple of per-part dicts in letter order.
+# Cases with fewer dicts than parts stay partially grossed (At grossing).
+DEMO_GROSSING = {
+    "DEMO-REQ-001": (
+        {
+            "description": "Demonstration description. Received in formalin, one tan skin punch, "
+            "4 mm in diameter and 3 mm deep. Bisected and submitted entirely.",
+            "submission": "entire",
+            "tissue_kept": False,
+            "inking": "Deep margin inked black.",
+            "blocks": ["Bisected punch, both halves"],
+        },
+        {
+            "description": "Demonstration description. Received in formalin, two tan skin punches, "
+            "each 3 mm in diameter. Each bisected and submitted entirely.",
+            "submission": "entire",
+            "tissue_kept": False,
+            "inking": "",
+            "blocks": ["First punch, bisected", "Second punch, bisected"],
+        },
+    ),
+    "DEMO-REQ-009": (
+        {
+            "description": "Demonstration description. Received in formalin, an opened gallbladder "
+            "measuring 7.5 by 3.2 cm with velvety green mucosa and multiple faceted yellow stones. "
+            "Representative sections submitted.",
+            "submission": "representative",
+            "tissue_kept": True,
+            "inking": "",
+            "blocks": ["Fundus and body mucosa", "Neck and thickened wall"],
+        },
+    ),
+    "DEMO-REQ-010": (
+        {
+            "description": "Demonstration description. Received in formalin, four tan mucosal "
+            "biopsy fragments measuring 2 to 4 mm. Submitted entirely in one cassette.",
+            "submission": "entire",
+            "tissue_kept": False,
+            "inking": "",
+            "blocks": ["Four mucosal fragments"],
+        },
+        {
+            "description": "Demonstration description. Received in formalin, three pink-tan "
+            "gastric mucosal fragments measuring 3 mm each. Submitted entirely.",
+            "submission": "entire",
+            "tissue_kept": False,
+            "inking": "",
+            "blocks": ["Three gastric fragments"],
+        },
+    ),
+    "DEMO-REQ-011": (
+        {
+            "description": "Demonstration description. Received in formalin, an oriented skin "
+            "ellipse measuring 1.4 by 0.8 by 0.4 cm with a central crusted papule. Bread-loafed "
+            "and submitted entirely.",
+            "submission": "entire",
+            "tissue_kept": False,
+            "inking": "Superior margin inked green, inferior black.",
+            "blocks": ["Tips and central sections", "Remaining central sections"],
+        },
+    ),
+    "DEMO-REQ-012": (
+        {
+            "description": "Demonstration description. Received in formalin, a tan shave biopsy "
+            "measuring 0.7 by 0.5 by 0.2 cm with a central pearly papule. Trisected and submitted "
+            "entirely.",
+            "submission": "entire",
+            "tissue_kept": False,
+            "inking": "Deep base inked black.",
+            "blocks": ["Trisected shave biopsy"],
+        },
+    ),
+    "DEMO-REQ-013": (
+        {
+            "description": "Demonstration description. Received in formalin, two pale tan mucosal "
+            "fragments measuring 3 mm each. Submitted entirely.",
+            "submission": "entire",
+            "tissue_kept": False,
+            "inking": "",
+            "blocks": ["Two cecal mucosal fragments"],
+        },
+        {
+            "description": "Demonstration description. Received in formalin, one sessile tan "
+            "polypoid fragment measuring 0.5 cm. Bisected and submitted entirely.",
+            "submission": "entire",
+            "tissue_kept": False,
+            "inking": "",
+            "blocks": ["Bisected rectal polyp"],
+        },
+    ),
+    "DEMO-REQ-014": (
+        {
+            "description": "Demonstration description. Received in formalin, abundant pink-tan "
+            "endometrial curettings aggregating 2.5 by 2.0 by 0.6 cm. Submitted entirely in two "
+            "cassettes.",
+            "submission": "entire",
+            "tissue_kept": False,
+            "inking": "",
+            "blocks": ["Endometrial curettings, cassette 1", "Endometrial curettings, cassette 2"],
+        },
+    ),
+    "DEMO-REQ-015": (
+        {
+            "description": "Demonstration description. Received fresh, three tan needle cores "
+            "measuring 1.0 to 1.4 cm in length. Touch imprint made prior to formalin fixation; "
+            "submitted entirely.",
+            "submission": "entire",
+            "tissue_kept": False,
+            "inking": "",
+            "blocks": ["Three axillary node cores"],
+        },
+    ),
+    "DEMO-REQ-016": (
+        {
+            "description": "Demonstration description. Received in formalin, two brown-tan liver "
+            "needle cores measuring 1.6 and 1.2 cm in length. Submitted entirely.",
+            "submission": "entire",
+            "tissue_kept": False,
+            "inking": "",
+            "blocks": ["Two liver cores"],
+        },
+    ),
+    "DEMO-REQ-017": (
+        {
+            "description": "Demonstration description. Received in formalin, four tan cylindrical "
+            "needle cores measuring 0.8 to 1.3 cm. Submitted entirely in two cassettes.",
+            "submission": "entire",
+            "tissue_kept": False,
+            "inking": "",
+            "blocks": ["Two longer lung cores", "Two shorter lung cores"],
+        },
+    ),
+    "DEMO-REQ-018": (
+        {
+            "description": "Demonstration description. Received in liquid preservative, 45 mL of "
+            "straw-colored fluid with small fibrin pellet. Smear made and pellet submitted as one "
+            "cell block.",
+            "submission": "representative",
+            "tissue_kept": True,
+            "inking": "",
+            "blocks": ["Cell block pellet"],
+        },
+    ),
+    "DEMO-REQ-019": (
+        {
+            "description": "Demonstration description. Received in formalin, a red-tan trephine "
+            "bone core measuring 1.5 by 0.3 cm. Decalcified and submitted entirely in two "
+            "cassettes.",
+            "submission": "entire",
+            "tissue_kept": False,
+            "inking": "",
+            "decalcification": "Demonstration note: 10% formic acid for 4 hours.",
+            "blocks": ["Proximal bone core", "Distal bone core"],
+        },
+    ),
+    "DEMO-REQ-020": (
+        {
+            "description": "Demonstration description. Received in formalin, an oriented skin "
+            "excision measuring 2.8 by 1.6 by 0.8 cm with a central firm scar. Representative "
+            "sections of margins and center submitted.",
+            "submission": "representative",
+            "tissue_kept": True,
+            "inking": "Deep margin inked black, lateral margins blue.",
+            "blocks": ["Central scar and deep margin", "Lateral and polar margins"],
+        },
+        {
+            "description": "Demonstration description. Received in formalin, one tan ovoid lymph "
+            "node measuring 1.1 cm. Serially sectioned and submitted entirely.",
+            "submission": "entire",
+            "tissue_kept": False,
+            "inking": "",
+            "blocks": ["Sentinel node, serially sectioned"],
+        },
+    ),
+}
+
+# Backwards-compatible alias for the first case's grossing examples.
+EXAMPLES = DEMO_GROSSING["DEMO-REQ-001"]
+
+# Slides cut per case: submitter_reference -> {
+#   "blocks": { (part_sequence, block_number): ((kind, stain_code_or_None, count), ...), ... },
+#   "preparations": { part_sequence: ((kind, stain_code, count), ...), ... },
+# }
+# A stain_code of "DEFAULT" uses the laboratory's default stain; None is used for unstained slides.
+DEMO_SLIDES = {
+    "DEMO-REQ-001": {
+        "blocks": {
+            (1, 1): (("initial", "DEFAULT", 2),),
+        },
     },
-    {
-        "description": "Demonstration description. Received in formalin, two tan skin punches, "
-        "each 3 mm in diameter. Each bisected and submitted entirely.",
-        "submission": "entire",
-        "tissue_kept": False,
-        "inking": "",
-        "blocks": ["First punch, bisected", "Second punch, bisected"],
+    "DEMO-REQ-010": {
+        "blocks": {
+            (2, 1): (("initial", "DEFAULT", 1), ("initial", "PAS", 1)),
+        },
     },
-)
+    "DEMO-REQ-011": {
+        "blocks": {
+            (1, 1): (("initial", "DEFAULT", 2),),
+        },
+    },
+    "DEMO-REQ-012": {
+        "blocks": {
+            (1, 1): (
+                ("initial", "DEFAULT", 1),
+                ("level", "DEFAULT", 2),
+                ("initial", "PAS", 1),
+            ),
+        },
+    },
+    "DEMO-REQ-013": {
+        "blocks": {
+            (1, 1): (("initial", "DEFAULT", 1), ("initial", "PASD", 1)),
+            (2, 1): (("initial", "DEFAULT", 1), ("initial", "IRON", 1)),
+        },
+    },
+    "DEMO-REQ-014": {
+        "blocks": {
+            (1, 1): (
+                ("initial", "DEFAULT", 1),
+                ("initial", "P16", 1),
+                ("initial", "KI67", 1),
+            ),
+        },
+    },
+    "DEMO-REQ-015": {
+        "preparations": {
+            1: (("touch", "DEFAULT", 1),),
+        },
+        "blocks": {
+            (1, 1): (
+                ("initial", "DEFAULT", 1),
+                ("initial", "KI67", 1),
+                ("initial", "KAPPA-ISH", 1),
+                ("unstained", None, 1),
+            ),
+        },
+    },
+    "DEMO-REQ-016": {
+        "blocks": {
+            (1, 1): (
+                ("initial", "DEFAULT", 1),
+                ("initial", "TRI", 1),
+                ("initial", "RETIC", 1),
+                ("initial", "IRON", 1),
+            ),
+        },
+    },
+    "DEMO-REQ-017": {
+        "blocks": {
+            (1, 1): (
+                ("initial", "DEFAULT", 1),
+                ("initial", "CK7", 1),
+                ("initial", "CK20", 1),
+                ("initial", "GMS", 1),
+                ("initial", "AFB", 1),
+            ),
+        },
+    },
+    "DEMO-REQ-018": {
+        "preparations": {
+            1: (("smear", "DEFAULT", 1),),
+        },
+        "blocks": {
+            (1, 1): (("initial", "DEFAULT", 1), ("initial", "CK7", 1)),
+        },
+    },
+    "DEMO-REQ-019": {
+        "blocks": {
+            (1, 1): (("initial", "DEFAULT", 1), ("deeper", "DEFAULT", 1)),
+        },
+    },
+    "DEMO-REQ-020": {
+        "blocks": {
+            (1, 1): (("initial", "DEFAULT", 1), ("recut", "DEFAULT", 1)),
+        },
+    },
+}
 
 
 def seed_setup(ctx):
@@ -49,74 +312,130 @@ def seed_records(ctx):
     actor = User.objects.filter(username="demo_pathologists_assistant", is_active=True).first()
     if actor is None:
         return
-    case = (
-        Case.objects.filter(is_demonstration=True, submitter_reference="DEMO-REQ-001")
-        .order_by("pk")
-        .first()
-    )
-    if case is None:
+    cases = {
+        case.submitter_reference: case
+        for case in Case.objects.filter(
+            is_demonstration=True, submitter_reference__in=DEMO_GROSSING
+        ).order_by("pk")
+    }
+    if not cases:
         return
     skipped = 0
-    for part, example in zip(case.parts.order_by("sequence"), EXAMPLES, strict=False):
-        if Grossing.objects.filter(part=part).exists():
-            continue  # grossed by an earlier run, or by someone since: nothing to add
-        try:
-            with transaction.atomic():
-                gross_part(
-                    actor=actor,
-                    case_id=case.pk,
-                    part_id=part.pk,
-                    description=example["description"],
-                    submission=example["submission"],
-                    tissue_kept=example["tissue_kept"],
-                    inking=example["inking"],
-                    blocks=example["blocks"],
-                )
-        except PermissionDenied, ValidationError:
-            skipped += 1
+    for ref, part_examples in DEMO_GROSSING.items():
+        case = cases.get(ref)
+        if case is None:
+            continue
+        for part, example in zip(case.parts.order_by("sequence"), part_examples, strict=False):
+            if Grossing.objects.filter(part=part).exists():
+                continue  # grossed by an earlier run, or by someone since: nothing to add
+            try:
+                with transaction.atomic():
+                    gross_part(
+                        actor=actor,
+                        case_id=case.pk,
+                        part_id=part.pk,
+                        description=example["description"],
+                        submission=example["submission"],
+                        tissue_kept=example["tissue_kept"],
+                        inking=example.get("inking", ""),
+                        decalcification=example.get("decalcification", ""),
+                        blocks=example["blocks"],
+                    )
+            except PermissionDenied, ValidationError:
+                skipped += 1
     if skipped and ctx.stdout:
         ctx.stdout.write(
             f"Skipped {skipped} demonstration grossing records: the setup refused them."
         )
-    _seed_slides(ctx, case)
-    _seed_staining(ctx, case)
+    _seed_slides(ctx, cases)
+    first = cases.get("DEMO-REQ-001")
+    if first is not None:
+        _seed_staining(ctx, first)
     _seed_ready_case(ctx)
 
 
-def _seed_slides(ctx, case):
-    """The first block of the grossed demonstration case cut with the laboratory's default stain,
-    so the slides page has slides to show; the case's other blocks stay in the microtomy queue."""
+def _seed_slides(ctx, cases):
+    """Cut demonstration slides and part preparations across the grossed cases; leave the other
+    blocks uncut so the microtomy queue has blocks waiting."""
+    from catalog.models import Stain
     from catalog.selectors import default_stain
 
-    from .microtomy import Cut, cut_slides
-    from .models import Block
+    from .microtomy import Cut, cut_slides, prepare_from_part
+    from .models import Block, Slide
 
     cutter = User.objects.filter(username="demo_histotechnologist", is_active=True).first()
-    stain = default_stain()
-    block = (
-        Block.objects.filter(part__case_id=case.pk, withdrawn_at__isnull=True)
-        .order_by("part__sequence", "number")
-        .first()
-    )
-    if block is None or block.slides.exists():
-        return  # nothing grossed to cut, or cut by an earlier run or by someone since
-    if cutter is None or stain is None:
+    routine = default_stain()
+    if cutter is None or routine is None:
         if ctx.stdout:
             missing = "no active demo_histotechnologist" if cutter is None else "no default stain"
             ctx.stdout.write(f"Skipped the demonstration slides: {missing}.")
         return
-    try:
-        with transaction.atomic():
-            cut_slides(
-                actor=cutter,
-                case_id=case.pk,
-                cuts=[Cut(block.pk, 1, 2)],
-                kind="initial",
-                stain=stain.pk,
-            )
-    except PermissionDenied, ValidationError:
-        if ctx.stdout:
-            ctx.stdout.write("Skipped the demonstration slides: the setup refused them.")
+    stains = {stain.code: stain.pk for stain in Stain.objects.filter(is_active=True)}
+    skipped = 0
+    for ref, plan in DEMO_SLIDES.items():
+        case = cases.get(ref)
+        if case is None:
+            continue
+        parts = {part.sequence: part for part in case.parts.order_by("sequence")}
+        for seq, orders in plan.get("preparations", {}).items():
+            part = parts.get(seq)
+            if part is None or Slide.objects.filter(part=part, block__isnull=True).exists():
+                continue
+            first = 1
+            for kind, stain_code, count in orders:
+                stain_id = routine.pk if stain_code == "DEFAULT" else stains.get(stain_code)
+                if stain_id is None:
+                    skipped += 1
+                    continue
+                try:
+                    with transaction.atomic():
+                        prepare_from_part(
+                            actor=cutter,
+                            case_id=case.pk,
+                            part_id=part.pk,
+                            first=first,
+                            count=count,
+                            kind=kind,
+                            stain=stain_id,
+                        )
+                    first += count
+                except PermissionDenied, ValidationError:
+                    skipped += 1
+        blocks = {
+            (block.part.sequence, block.number): block
+            for block in Block.objects.filter(
+                part__case_id=case.pk, withdrawn_at__isnull=True
+            ).select_related("part")
+        }
+        for key, orders in plan.get("blocks", {}).items():
+            block = blocks.get(key)
+            if block is None or block.slides.exists():
+                continue
+            first = 1
+            for kind, stain_code, count in orders:
+                if stain_code is None:
+                    stain_id = None
+                elif stain_code == "DEFAULT":
+                    stain_id = routine.pk
+                else:
+                    stain_id = stains.get(stain_code)
+                    if stain_id is None:
+                        skipped += 1
+                        continue
+                try:
+                    with transaction.atomic():
+                        cut_slides(
+                            actor=cutter,
+                            case_id=case.pk,
+                            cuts=[Cut(block.pk, first, count)],
+                            kind=kind,
+                            stain=stain_id,
+                        )
+                    first += count
+                except PermissionDenied, ValidationError:
+                    skipped += 1
+    if skipped and ctx.stdout:
+        ctx.stdout.write(f"Skipped {skipped} demonstration slide orders: the setup refused them.")
 
 
 def _cutter_and_stain(ctx, what):
