@@ -1,5 +1,7 @@
-"""Forms of the grossing bench: grossing a part with its blocks, adding blocks later, correcting a
-gross description, withdrawing a block, adding gross photographs and filtering the queue."""
+"""Forms of the grossing bench (grossing a part with its blocks, adding blocks later, correcting a
+gross description, withdrawing a block, adding gross photographs, filtering the queue), of
+microtomy (cutting slides, cutting a rejected slide again) and of staining and checking (slides
+ticked for a step, a slide by its identifier, rejecting a slide, sending a case back)."""
 
 import re
 
@@ -9,6 +11,7 @@ from django.db.models import Max
 from cases.uploads import RequisitionFiles
 from catalog.models import CaseType, Priority
 from core.forms import REASON_HELP, SearchFilter, StyledForm
+from core.ids import whole_number
 
 from .models import Block, Grossing, Submission
 from .services import MAX_BLOCKS_AT_ONCE
@@ -367,3 +370,152 @@ class MicrotomyFilter(SearchFilter):
         self.fields["priority"].queryset = Priority.objects.order_by(
             "-is_active", "position", "name", "pk"
         )
+
+
+class RecutForm(StainedForm):
+    """One slide cut again in place of a rejected slide: from the same block or part, as a recut
+    (or the same preparation), with a stain, the rejected slide's offered. `first` is the number
+    the form showed for it (histology.microtomy.cut_again refuses when it has moved). An unstained
+    slide is cut again unstained, with no stain to choose."""
+
+    first = forms.IntegerField(widget=forms.HiddenInput, min_value=1, max_value=32767)
+
+    def __init__(self, data=None, *args, unstained=False, stain_id=None, **kwargs):
+        super().__init__(data, *args, **kwargs)
+        self.unstained = unstained
+        self.no_stain_offered = False
+        if unstained:
+            del self.fields["stain"]
+            return
+        # Only the "Choose a stain" placeholder: the catalog offers no stain to choose.
+        self.no_stain_offered = len(self.fields["stain"].choices) <= 1
+        self.fields[
+            "stain"
+        ].help_text = "From the laboratory's stain catalog; the rejected slide's stain is offered."
+        if stain_id is not None:
+            same = next(
+                (
+                    value
+                    for value, _label in self.fields["stain"].choices
+                    if value.startswith(f"{stain_id}.")
+                ),
+                None,
+            )
+            if same is not None:
+                self.fields["stain"].initial = same
+            else:
+                # The rejected slide's stain is no longer offered: nothing is chosen for the
+                # person, so a different stain is recorded only when they choose it.
+                self.fields["stain"].initial = None
+                self.fields["stain"].help_text = (
+                    "The rejected slide's stain is no longer offered in the stain catalog: choose "
+                    "the stain for the new slide."
+                )
+
+    def clean(self):
+        cleaned = forms.Form.clean(self)
+        if not self.unstained and "stain" in cleaned and cleaned["stain"] is None:
+            self.add_error("stain", "Choose the stain.")
+        return cleaned
+
+    def stain_arguments(self):
+        if self.unstained:
+            return {"stain": None, "stain_seen": None}
+        return super().stain_arguments()
+
+
+# --- Staining and checking ----------------------------------------------------------------------
+
+
+class SlideIdsField(forms.Field):
+    """The slides ticked on the page, as ids. Whether each is a slide of the case and ready for the
+    step is decided under the case lock (histology.checking), with a message naming the slide."""
+
+    widget = forms.MultipleHiddenInput
+
+    def to_python(self, value):
+        if value in self.empty_values:
+            return []
+        if isinstance(value, str):
+            value = [value]
+        ids = []
+        for raw in value:
+            number = whole_number(raw)
+            if number is None:
+                raise forms.ValidationError("Choose slides from the list.", code="invalid")
+            ids.append(number)
+        return ids
+
+    def validate(self, value):
+        if self.required and not value:
+            raise forms.ValidationError("Choose at least one slide.", code="required")
+
+
+class SlideStepForm(StyledForm, forms.Form):
+    """Slides ticked for one step (recorded stained, or checked)."""
+
+    slides = SlideIdsField()
+
+
+class ScanForm(StyledForm, forms.Form):
+    """One slide checked by its identifier, typed or read by a barcode scanner acting as a
+    keyboard (it types the label and presses Enter)."""
+
+    identifier = forms.CharField(
+        label="Slide identifier",
+        max_length=60,
+        widget=forms.TextInput(
+            attrs={"autocomplete": "off", "autocapitalize": "characters", "spellcheck": "false"}
+        ),
+        help_text="Type or scan the slide's label, for example S26-000123-A1-1 or A1-1, then "
+        "press Enter. The slide is recorded checked against its block.",
+    )
+
+
+CUT_AGAIN = (("yes", "Yes, cut it again"), ("no", "No, do not cut it again"))
+
+
+class RejectForm(StyledForm, forms.Form):
+    expected_revision = forms.IntegerField(
+        widget=forms.HiddenInput, min_value=1, max_value=2**31 - 1
+    )
+    reason = forms.CharField(
+        label="Reason for rejecting",
+        max_length=1000,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="What is wrong with the slide, for example a folded or torn section, the wrong "
+        f"label, or a broken slide. {REASON_HELP} Do not repeat the patient's name or "
+        "identifiers here.",
+    )
+    to_cut_again = forms.ChoiceField(
+        label="Cut it again",
+        choices=CUT_AGAIN,
+        initial="yes",
+        widget=forms.RadioSelect,
+        help_text="A slide to cut again holds the case in histology until it is cut again. "
+        "Choose no when it is not to be replaced, for example when the block is exhausted, and "
+        "say why in the reason.",
+    )
+
+
+class SendBackForm(StyledForm, forms.Form):
+    # The case's send-back steps when the form was drawn (histology.checking.handoffs).
+    seen_handoffs = forms.IntegerField(widget=forms.HiddenInput, min_value=0, max_value=2**31 - 1)
+    # The case's histology work when the form was drawn (histology.checking.histology_work).
+    seen_work = forms.IntegerField(widget=forms.HiddenInput, min_value=0, max_value=2**63 - 1)
+    reason = forms.CharField(
+        label="Reason for sending it back",
+        max_length=1000,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="What histology is to do, for example a missing or broken slide, or slides "
+        f"that do not match their block. {REASON_HELP} Do not repeat the patient's name or "
+        "identifiers here.",
+    )
+
+
+class ReadyAgainForm(StyledForm, forms.Form):
+    send_back = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+
+
+class StainingFilter(MicrotomyFilter):
+    pass

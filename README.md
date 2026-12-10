@@ -13,7 +13,8 @@ versioned report that the client reads in a portal. Each deployment serves one l
 The project has its frame and the first records of a pathology laboratory: client organizations,
 the clinicians who order work for them, and patients with their identifiers, whose identifying
 details only staff with an explicit permission reveal, one at a time and each recorded. Staff can
-accession a case with its requisition and specimen parts. Blocks, slides, stains, sign-out and reports are planned. See the
+accession a case with its requisition and specimen parts, gross it into blocks, cut slides, stain
+and check them, and see the case become ready for review. Sign-out and reports are planned. See the
 [product scope](docs/product.md), the [roadmap](docs/roadmap.md) and the
 [safeguards](docs/safeguards.md).
 

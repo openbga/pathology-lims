@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{% if ready %}{% status label=case.status_label tone="success" plain=True %}{% else %}{% status label=case.status_label tone="info" plain=True %}{% endif %}</li><li>{{ case.priority }}</li>{% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=retired note="The case returns to the histology queues and stays there until histology marks it ready again." %}
+  <fieldset class="vr-form-section">{{ form.seen_handoffs }}{{ form.seen_work }}{% field field=form.reason %}</fieldset>
+{% endform_page %}
+{% endblock %}

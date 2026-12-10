@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% if case.is_demonstration %}{% page_meta %}<li>Demonstration record</li>{% endpage_meta %}{% endif %}{% endblock %}
+{% block content %}
+{% panel title="Slide "|add:target.label class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="Rejected" %}{{ target.rejected_reason }} · {{ target.rejected_by }} · <time datetime="{{ target.rejected_at|date:'c' }}">{{ target.rejected_at|date:"Y-m-d H:i" }}</time>{% endfact %}
+    {% fact label="Stain" %}{% if target.stain %}{{ target.stain }}{% else %}None{% endif %} · {{ target.kind_label }}{% endfact %}
+    {% if not retired %}{% fact label="New slide" %}<span class="vr-id">{{ new_code }}</span> · {{ kind_label }}{% endfact %}{% endif %}
+  </dl>
+{% endpanel %}
+{% if retired %}{% form_errors form=form formset=None %}{% form_actions cancel_url=cancel_url no_submit=True %}{% endform_actions %}{% else %}{% form_page form=form cancel_url=cancel_url submit_label=submit_label note="The new slide is numbered "|add:new_code|add:" and recorded in place of the rejected slide. If someone records slides there before you save, nothing is saved and the page shows the new number." %}
+  <fieldset class="vr-form-section">{{ form.first }}{% if form.stain %}{% field field=form.stain %}{% else %}<p class="mb-0">An unstained slide is cut again unstained.</p>{% endif %}</fieldset>
+{% endform_page %}{% endif %}
+{% endblock %}

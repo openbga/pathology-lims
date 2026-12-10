@@ -1,0 +1,128 @@
+{
+  "id": "histology-staining-case",
+  "routes": ["histology:staining-case", "histology:stained", "histology:checked", "histology:scan", "histology:ready-again"],
+  "title": "Staining and checking",
+  "purpose": "Record a case's slides stained and checked, reject a slide, send a case ready for review back, and mark it ready again.",
+  "summary": "One case's slides and the step each has reached. Histotechnologists and supervisors record slides stained and checked and reject slides; pathologists, assistants and supervisors can send a ready case back. Every staff role can read.",
+  "tasks": [
+    {
+      "title": "Record slides stained",
+      "steps": [
+        "In To stain, tick the slides that came off the stainer.",
+        "Select [[Record stained]]."
+      ]
+    },
+    {
+      "title": "Check slides against their block",
+      "steps": [
+        "Click [[Slide identifier]] and type or scan the slide's label, such as S26-000123-A1-1 or A1-1, then press Enter.",
+        "The page comes back with the field ready for the next slide.",
+        "Or tick several slides in To check and select [[Record checked]]."
+      ]
+    },
+    {
+      "title": "Reject a slide",
+      "steps": [
+        "In Slides, select [[Reject]] on the slide.",
+        "Give the reason, choose whether to cut it again, and select [[Reject slide]]."
+      ]
+    },
+    {
+      "title": "Cut a rejected slide again",
+      "steps": [
+        "In Slides, select [[Cut again]] on the rejected slide.",
+        "Check the new number and the stain, then select [[Record the slide]]."
+      ]
+    },
+    {
+      "title": "Send a case back or mark it ready again",
+      "steps": [
+        "On a case that is Ready for review, select [[Send back to histology]] and give the reason.",
+        "When the slides are complete again, select [[Mark ready again]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A step is recorded once, with who and when, and is never undone. A rejected slide has no further step.",
+    "Ticked slides are recorded all or none. If one was already recorded, rejected or is not of this case, nothing is saved, a message says why and your ticks are kept.",
+    "Ready for review is worked out from the slides: nobody sets it. A slide to cut again holds the case, and its block returns to the Microtomy queue.",
+    "A case sent back stays in histology until it is marked ready again, which is refused while its slides are incomplete.",
+    "An unstained slide is neither stained nor checked and does not hold the case. This page shows no patient details."
+  ],
+  "sections": [
+    {
+      "title": "Header",
+      "items": [
+        {"label": "Status and priority", "description": "The case's current status label (Ready for review is shown in green) and its priority."},
+        {"label": "N of M slides checked", "description": "Slides checked out of the slides the case expects: those that are not unstained and not rejected."},
+        {"label": "Demonstration record", "description": "Shown for demonstration cases."},
+        {"label": "Send back to histology", "description": "Shown only while the case is Ready for review, to pathologists, pathologists' assistants and supervisors. Opens the form that sends it back."},
+        {"label": "Slides page", "description": "Opens the case's Slides page, where slides are cut. The breadcrumb Staining and checking returns to the queue."}
+      ]
+    },
+    {
+      "title": "Notices",
+      "items": [
+        {"label": "Sent back", "description": "Shown while the case is sent back: who sent it, when and why. With the slides complete, histotechnologists and supervisors see Mark ready again. Otherwise it says the case stays in histology until it is marked ready again, and for cutters to first stain, check or cut again the slides listed."},
+        {"label": "Ready for review", "description": "Shown when every expected slide is checked. The case has left the histology queues."},
+        {"label": "To cut", "description": "Lists blocks without slides and links to the Slides page. Such a block holds the case."}
+      ]
+    },
+    {
+      "title": "To stain",
+      "items": [
+        {"label": "Table", "description": "Slides cut and neither stained nor rejected, with their stain, kind, who cut them and when. Unstained slides are not listed. Without a slide it says No slides to stain."},
+        {"label": "Tick boxes", "description": "Shown to histotechnologists and supervisors only. The select-all box ticks every slide; the count of ticked slides is shown."},
+        {"label": "Record stained", "description": "Records every ticked slide stained, with who and when, then lists them in a message. Choosing no slide is refused (Choose at least one slide); at most 200 slides at a time."}
+      ]
+    },
+    {
+      "title": "To check",
+      "items": [
+        {"label": "Slide identifier", "description": "Type or scan the slide's label, such as S26-000123-A1-1 or A1-1, then press Enter. Upper or lower case both work. A barcode scanner that types the label and presses Enter works too. Up to 60 characters."},
+        {"label": "Check slide", "description": "Records the one slide checked against its block. The page comes back with the field focused for the next slide. A label that names no slide of this case, or a slide that cannot be checked yet, is refused in the field."},
+        {"label": "Table", "description": "Slides recorded stained and neither checked nor rejected, with who stained them and when. It says No slides to check when none."},
+        {"label": "Record checked", "description": "Records every ticked slide checked, once stained, all or none. A slide not stained yet is refused with Record it stained first."}
+      ]
+    },
+    {
+      "title": "Slides",
+      "items": [
+        {"label": "Slide", "description": "The slide's code within the case, such as A1-2, with In place of the rejected slide it replaces."},
+        {"label": "Step", "description": "Cut, to stain; Stained, to check; Checked; Unstained, kept in histology; Rejected, to cut again; Rejected, cut again as the new slide; or Rejected, not cut again. A rejected slide also shows its reason, who and when."},
+        {"label": "Stain", "description": "The stain as the catalog held it when the slide was cut (None for an unstained slide), with the kind."},
+        {"label": "Cut, Stained, Checked", "description": "Who and when for each step. Not stained and Not checked show a step not yet recorded."},
+        {"label": "Reject", "description": "Histotechnologists and supervisors only. Opens the reject form. Not offered on a rejected slide."},
+        {"label": "Cut again", "description": "Histotechnologists and supervisors only, on a slide rejected to be cut again that has not been cut again. Opens the cut again form."}
+      ]
+    },
+    {
+      "title": "Sent back to histology",
+      "items": [
+        {"label": "History", "description": "Shown once the case was sent back: when and by whom, the reason, and when and by whom it was marked ready again (Open until then). Earlier send-backs stay."},
+        {"label": "Mark ready again", "description": "Histotechnologists and supervisors, only while the slides are complete. Records who and when and returns the case to Ready for review. Refused if the slides are incomplete or someone already marked it."}
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {"label": "Once only", "description": "A slide is stained once, then checked once. Steps are never undone or deleted. An unstained slide takes no step; a rejected slide has no further step."},
+        {"label": "All or none", "description": "Ticked slides are recorded together or not at all. A slide already recorded, rejected or of another case refuses the whole batch with a message naming the slide, and the ticks stay."},
+        {"label": "Ready for review", "description": "Worked out: every part grossed, every block that is not withdrawn has a slide, every stained slide checked or rejected, every slide to cut again cut again, and the case not sent back. Nobody sets it."},
+        {"label": "Changed meanwhile", "description": "When someone changed a slide since the page was drawn, the save is refused with its current state and nothing is saved. Reload and try again."},
+        {"label": "Who can do what", "description": "Reading: every staff role. Recording steps, rejecting, cutting again and marking ready again: histotechnologists and supervisors. Sending back: pathologists, pathologists' assistants and supervisors. An administrator holds every role. The buttons are not shown to other roles, and the server refuses their requests."},
+        {"label": "Access note", "description": "Each visit to the page is noted as an access to the case. The page shows no patient details."}
+      ]
+    }
+  ],
+  "sources": [
+    "histology/urls.py",
+    "histology/staining_views.py",
+    "histology/checking.py",
+    "histology/selectors.py",
+    "histology/status.py",
+    "histology/forms.py",
+    "histology/permissions.py",
+    "histology/templates/histology/case_staining.html"
+  ]
+}

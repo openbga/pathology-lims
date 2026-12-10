@@ -64,6 +64,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Record stained slides and mark the case ready (2026-12-09, Staining and checking)
+
+  Histotechnologists and supervisors record slides stained and checked against their block on a case's Staining and checking page, several at a time or one slide by its label typed or scanned. A slide can be rejected with a reason and cut again from the same block in its place. A case becomes Ready for review by itself once every block has a slide and every stained slide is checked, and it leaves the histology queues. Pathologists, pathologists' assistants and supervisors can send a ready case back to histology with a reason; histology marks it ready again.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before serving requests. Slides gain who stained, checked and rejected them, and when; each step is kept once recorded, a rejected slide has no further step, and a slide cut again names the rejected slide it replaces. A new table records cases sent back to histology; it refuses deletion and keeps who sent a case back, when and why. Unapplying the two migrations is refused while any of these records exist. The demonstration shows the case ready for review once it is seeded from empty (the hosted demonstration's daily reset); seeding an existing demonstration again adds the staining of its first case only.
+
+  </details>
+
 - **Added:** Stain and procedure catalog with revisions (2026-12-09)
 
   A **Stains** tab under **Reference data** holds the stains and procedures the laboratory performs: routine stains, special stains, immunohistochemistry, in situ hybridization and other procedures, each with whether every run needs a control slide and a note for staff. One stain is the default for new blocks, normally the routine stain. The list filters by kind and status and searches by code or name. Every saved change of what a stain is becomes a numbered revision that never changes, shown on the stain's page with who saved it, when, why and its checksum, so slides and orders made later keep what they were made against. Stains are retired, not deleted, and every staff role can read the catalog; a Laboratory supervisor or an Administrator keeps it.
@@ -99,6 +109,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   </details>
 
 ### Low impact
+
+- **Fixed:** Cutting forms show the case as it is after a save that did not go through (2026-12-09, Microtomy)
+
+  When a Cut slides, Make preparations or Cut the first slides form is not saved, because a field needs correcting or someone else changed the case meanwhile, the form is drawn again from the case as it is then. It shows the next slide numbers, the stain as the catalog now holds it, and the blocks still without slides with the counts you typed. Every message about what changed agrees with what the page shows. A block withdrawn before you save keeps what you typed, with no button and no number to write on a slide. A block added meanwhile is listed with no slide to cut until you give a count, and a block left at 0 is still checked, so a save is refused when that block was cut or withdrawn meanwhile. Cut the first slides lists at most 500 blocks at a time and says so when a case has more. A stain no longer offered in the catalog is named on the stain field. A block or part keeps a slide number for each of its slides waiting to be cut again, and one with no number left is shown without the button. A Cut the first slides form whose rows are incomplete is not saved. Each notice of these pages names its case.
 
 - **Changed:** Expand the synthetic demonstration data to 20 cases (2026-12-09, Cases)
 

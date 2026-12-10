@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+{% panel title="Staining and checking queue" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter the staining and checking queue" grid="histology.staining" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="cases" filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_title="No matching cases" empty_title="No slides to stain or check" empty_body="Cases appear here while they have slides to stain, to check or to cut again, or when they are sent back to histology. A case whose slides are all checked is ready for review and leaves this queue." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="histology.staining" data-vr-grid-version="1" aria-label="Staining and checking queue">
+      <thead><tr>
+        {% sort_header label="Case" asc="number" desc="-number" col="number" locked=True %}
+        {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
+        {% sort_header label="Received" asc="received" desc="-received" col="received" %}
+        <th scope="col" data-vr-col="to_stain" data-vr-col-label="To stain" class="text-end">To stain</th>
+        <th scope="col" data-vr-col="to_check" data-vr-col-label="To check" class="text-end">To check</th>
+        <th scope="col" data-vr-col="to_cut_again" data-vr-col-label="To cut again" class="text-end">To cut again</th>
+        <th scope="col" data-vr-col="sent_back" data-vr-col-label="Sent back">Sent back</th>
+      </tr></thead>
+      <tbody>{% for row in page_obj %}<tr>
+        <th scope="row" class="vr-id vr-nowrap"><a class="vr-row-link" href="{% url 'histology:staining-case' row.case_pk %}">{{ row.case_number }}</a>{% if row.case_is_demonstration %} (demonstration){% endif %}</th>
+        <td>{{ row.priority_name }}</td>
+        <td class="vr-nowrap"><time datetime="{{ row.received|date:'c' }}">{{ row.received|date:"Y-m-d H:i" }}</time> · {{ row.received|timesince }}</td>
+        <td class="text-end">{{ row.to_stain }}</td>
+        <td class="text-end">{{ row.to_check }}</td>
+        <td class="text-end">{{ row.to_cut_again }}</td>
+        <td>{% if row.sent_back %}{% status label="Sent back" tone="hold" plain=True %}{% else %}<span class="vr-muted">No</span>{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

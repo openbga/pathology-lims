@@ -16,8 +16,20 @@ class HistologyConfig(AppConfig):
         # A block with a slide cut from it is in use: it cannot be withdrawn.
         register_block_use(_blocks_with_slides)
 
-        # At grossing, then In histology once every part has its grossing record.
+        # At grossing, In histology once every part has its grossing record, then Ready for review.
         status.register()
+
+        # Links from a case's page to its histology pages, for every staff role that reads the
+        # case (each page checks its own permissions): Grossing always, Slides and Staining and
+        # checking once a part is grossed. A pathologist reaches a ready case's Send back to
+        # histology from there.
+        from cases.actions import register_case_action
+
+        register_case_action("histology:case", "Grossing", visible_to=_always)
+        register_case_action("histology:slides", "Slides", visible_to=_grossed)
+        register_case_action(
+            "histology:staining-case", "Staining and checking", visible_to=_grossed
+        )
 
         # Gross photographs: on a part's grossing record. A photograph may show a container's
         # label, so downloading one needs the patient-information capability like a requisition.
@@ -28,6 +40,14 @@ class HistologyConfig(AppConfig):
             attachable=lambda user, grossing: can_gross(user),
             page_url=_page,
         )
+
+
+def _always(user, facts):
+    return True
+
+
+def _grossed(user, facts):
+    return facts.status != "accessioned"
 
 
 def _blocks_with_slides(block_ids):

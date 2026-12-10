@@ -24,9 +24,9 @@
   "good_to_know": [
     "Each block's slides are numbered from 1.",
     "If anyone cuts one of these blocks before you save, the whole save is refused and nothing is recorded.",
-    "A count of 0 leaves a block out. If every count is 0, nothing is saved.",
+    "A count of 0 leaves a block out, but its row is still checked: if it was cut or withdrawn meanwhile, nothing is saved. If every count is 0, nothing is saved.",
     "Each slide is recorded as cut by you, with the stain's catalog revision: record only the slides you cut.",
-    "Only blocks that are not withdrawn and have no slide are listed. When there are none, you return to the Slides page with a note."
+    "Only blocks that are not withdrawn and have no slide are listed, at most 500 at a time: open the form again for the rest. With none, you return to the Slides page."
   ],
   "sections": [
     {
@@ -47,10 +47,16 @@
     {
       "title": "Refusals",
       "items": [
-        {"label": "Numbers moved", "description": "Slides were cut from a block, or it was withdrawn, meanwhile: nothing was saved for any block. The form is shown again without that block, named in the message, and with your counts, kind and stain kept for the others; save again."},
+        {"label": "Numbers moved", "description": "Slides were cut from a block, or it was withdrawn, meanwhile: nothing was saved for any block. The form is shown again from the case as it is then, without that block, named in the message, and with your counts, kind and stain kept for the others; save again."},
         {"label": "Nothing to cut", "description": "Give how many slides to cut, at least one: every count was 0."},
         {"label": "Withdrawn block", "description": "A block withdrawn while you fill in the form is refused on save."},
-        {"label": "Role", "description": "Your role does not permit this action. Other staff roles see no button."}
+        {"label": "Block added meanwhile", "description": "A block added to the case after you opened the form is listed and named, with a count of 0: it is cut only if you give it a count."},
+        {"label": "Nothing left to cut", "description": "When no block is waiting for its first slides by the time you save (each has slides or was withdrawn), the page says so and no longer offers the button."},
+        {"label": "Stain changed", "description": "The stain was changed in the catalog meanwhile, or is no longer offered: the field says so, with the stain as it is now. Not said for an unstained cut, which takes no stain."},
+        {"label": "Block of another case", "description": "A row naming a block of another case is refused: This block is not in this case."},
+        {"label": "Role", "description": "Your role does not permit this action. Other staff roles see no button."},
+        {"label": "More than 500 blocks", "description": "When the form you saved listed more blocks than it can show again, those left out with a count or an entry to correct are named with what you typed: cut them from each block's Cut slides page, or record the form and open it again."},
+        {"label": "Incomplete form", "description": "A form whose rows are incomplete or do not match its row count, or that sends a row twice or names a block twice, is not saved: This form is incomplete or out of date. Rows that name one block plainly keep what you typed; any other row is given back as text with what it carried, and its block starts at 0."}
       ]
     }
   ],

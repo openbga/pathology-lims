@@ -1,5 +1,6 @@
-"""Cutting slides from blocks and making slides from a part directly (touch and smear
-preparations). Each change holds the acting account, checks its role on that reading, locks what
+"""Cutting slides from blocks, making slides from a part directly (touch and smear
+preparations), and cutting a rejected slide again in its place (cut_again; histology.checking
+rejects it). Each change holds the acting account, checks its role on that reading, locks what
 it decides from, and records an attributed audit event in the same transaction, at READ COMMITTED.
 
 Lock order (cases.services, for every app working on a case):
@@ -59,10 +60,15 @@ NO_CASE = "This case is not available."
 NOTHING_TO_CUT = "Give how many slides to cut, at least one."
 TOO_MANY = f"Cut at most {MAX_SLIDES_AT_ONCE} slides of one block or part at a time."
 NUMBERS_FULL = f"A block or part has at most {MAX_SLIDE_NUMBER} slides."
+NUMBERS_KEPT = (
+    "A block or part has at most {most} slides, and the last {kept} of the numbers left are kept "
+    "for slides waiting to be cut again: cut at most {room} here."
+)
 BLOCK_NOT_IN_CASE = "This block is not in this case."
 PART_NOT_IN_CASE = "This part is not in this case."
 BLOCK_WITHDRAWN = "Block {block} was withdrawn. No slide is cut from it."
 BLOCK_TWICE = "Name each block once."
+SLIDE_NOT_IN_CASE = "This slide is not in this case."
 KIND_NOT_OFFERED = "Choose the kind of slide from the list."
 NUMBERS_MOVED = (
     "Slides were added to {source} meanwhile: its next slide is now {next}, not {shown}. Check "
@@ -131,8 +137,9 @@ def _cuts(cuts):
                 count=_number("count", cut.count, low=0, high=MAX_SLIDES_AT_ONCE),
             )
         )
-    typed = [cut for cut in typed if cut.count]
-    if not typed:
+    # A count of 0 cuts nothing from that block, but its row is checked like the others (the
+    # block is of this case, not withdrawn, at the number the form showed): the form showed it.
+    if not any(cut.count for cut in typed):
         raise ValidationError({"count": NOTHING_TO_CUT})
     if len({cut.block for cut in typed}) != len(typed):
         raise ValidationError({"cuts": BLOCK_TWICE})
@@ -223,8 +230,32 @@ def _audited(slide, code):
     return state
 
 
-def _make(current, part, block, kind, revision, first, count, now):
-    """`count` slides numbered from `first` (checked as the next by the caller)."""
+def waiting(part_id, block_id):
+    """How many rejected slides of a block (or of a part's own preparations, `block_id` None) wait
+    to be cut again: each will take one more number from the same block or part."""
+    return Slide.objects.filter(
+        part_id=part_id,
+        block_id=block_id,
+        to_cut_again=True,
+        rejected_at__isnull=False,
+        replacement__isnull=True,
+    ).count()
+
+
+def _keep_room(part_id, block_id, first, count):
+    """Refuse slides that would leave too few numbers for the slides waiting to be cut again from
+    the same block or part (read under the case lock, which every cut and rejection takes)."""
+    kept = waiting(part_id, block_id)
+    room = MAX_SLIDE_NUMBER - kept - first + 1
+    if kept and count > room:
+        raise ValidationError(
+            {"count": NUMBERS_KEPT.format(most=MAX_SLIDE_NUMBER, kept=kept, room=max(room, 0))}
+        )
+
+
+def _make(current, part, block, kind, revision, first, count, now, *, replaces=None):
+    """`count` slides numbered from `first` (checked as the next by the caller); `replaces`, the
+    rejected slide a single slide is cut again in place of."""
     if first + count - 1 > MAX_SLIDE_NUMBER:
         raise ValidationError({"count": NUMBERS_FULL})
     made = []
@@ -237,9 +268,15 @@ def _make(current, part, block, kind, revision, first, count, now):
             kind=kind,
             cut_at=now,
             cut_by=current,
+            replaces=replaces,
         )
         code = slide_code(part.designator, block.number if block else None, number)
-        record_event(actor=current, action="slide.cut", obj=slide, after=_audited(slide, code))
+        after = _audited(slide, code)
+        action = "slide.cut"
+        if replaces is not None:
+            action = "slide.cut_again"
+            after["replaces"] = replaces.pk
+        record_event(actor=current, action=action, obj=slide, after=after)
         made.append(slide)
     return made
 
@@ -247,7 +284,8 @@ def _make(current, part, block, kind, revision, first, count, now):
 @transaction.atomic
 def cut_slides(*, actor, case_id, cuts, kind, stain=None, stain_seen=None):
     """Cut slides from blocks of one case: `cuts` names each block, the first number the form
-    showed for it and how many slides (0 leaves the block out), all of one kind and stain. One
+    showed for it and how many slides (0 cuts none from that block, whose row is still
+    checked), all of one kind and stain. One
     block, or the first slides of every block of a case at once. `stain_seen`, the revision
     sequence the form showed for the stain, is checked under the stain's lock (a form always sends
     it). Returns the slides made."""
@@ -315,7 +353,10 @@ def cut_slides(*, actor, case_id, cuts, kind, stain=None, stain_seen=None):
                 blocks[item.block].number,
             ),
         ):
+            if not cut.count:
+                continue
             block = blocks[cut.block]
+            _keep_room(block.part_id, block.pk, cut.first, cut.count)
             made += _make(
                 current, parts[block.part_id], block, kind, revision, cut.first, cut.count, now
             )
@@ -351,4 +392,89 @@ def prepare_from_part(*, actor, case_id, part_id, first, count, kind, stain=None
                 )
             )
         revision = _revision(stain_id, stain_seen)
+        _keep_room(part.pk, None, first, count)
         return _make(current, part, None, kind, revision, first, count, timezone.now())
+
+
+NOT_TO_CUT_AGAIN = "Slide {slide} is not a rejected slide to be cut again."
+ALREADY_CUT_AGAIN = "Slide {slide} was cut again already, as {replacement}."
+
+
+def replacement_kind(kind, from_block):
+    """The kind of a slide cut again in place of a rejected slide of `kind`: a recut from a block
+    (an unstained slide stays unstained), the same preparation from a part."""
+    if not from_block:
+        return kind
+    return SlideKind.UNSTAINED if kind == SlideKind.UNSTAINED else SlideKind.RECUT
+
+
+@transaction.atomic
+def cut_again(*, actor, case_id, slide_id, first, stain=None, stain_seen=None):
+    """Cut one slide again in place of a rejected slide to be cut again (histology.checking): from
+    the same block, or the same part for a preparation, numbered next (`first`, the number the
+    form showed), as a recut (or the same preparation), with the stain given (the form offers the
+    rejected slide's). Returns the slide made."""
+    case_id = _pk(case_id, Case, "case")
+    slide_id = _pk(slide_id, Slide, "slide")
+    first = _number("first", first)
+    stain_seen = None if stain_seen is None else _number("stain_seen", stain_seen, high=2**31 - 1)
+    current, readings = _hold(actor)
+    with scope(readings):
+        # The rejected slide's part, block and kind never change (migration 0004): read before
+        # the locks to know what to lock, and read again under them.
+        source = (
+            Slide.objects.filter(pk=slide_id, part__case_id=case_id)
+            .values("part_id", "block_id", "kind")
+            .first()
+        )
+        if source is None:
+            if not readable_cases(current).filter(pk=case_id).exists():
+                raise ValidationError(NO_CASE)
+            raise ValidationError(SLIDE_NOT_IN_CASE)
+        kind = replacement_kind(source["kind"], source["block_id"] is not None)
+        stain_id = _stain(kind, stain)
+        _hold_stains([stain_id])
+        _case, parts = _lock_case(current, case_id, [source["part_id"]])
+        part = parts[0]
+        block = None
+        if source["block_id"] is not None:
+            share_lock(Block, [source["block_id"]])
+            block = Block.objects.get(pk=source["block_id"])
+            if block.withdrawn_at is not None:
+                raise ValidationError(
+                    BLOCK_WITHDRAWN.format(block=block_code(part.designator, block.number))
+                )
+        rejected = Slide.objects.select_for_update().get(pk=slide_id)
+        code = slide_code(part.designator, block.number if block else None, rejected.number)
+        if rejected.rejected_at is None or not rejected.to_cut_again:
+            raise ValidationError(NOT_TO_CUT_AGAIN.format(slide=code))
+        made = Slide.objects.filter(replaces_id=rejected.pk).values_list("number", flat=True)
+        made = made.first()
+        if made is not None:
+            raise ValidationError(
+                ALREADY_CUT_AGAIN.format(
+                    slide=code,
+                    replacement=slide_code(part.designator, block.number if block else None, made),
+                )
+            )
+        if block is not None:
+            highest = Slide.objects.filter(block_id=block.pk).aggregate(highest=Max("number"))
+            where = block_code(part.designator, block.number)
+            label = f"block {where}"
+        else:
+            highest = Slide.objects.filter(part_id=part.pk, block__isnull=True).aggregate(
+                highest=Max("number")
+            )
+            where = part.designator
+            label = f"part {where}"
+        following = (highest["highest"] or 0) + 1
+        if following != first:
+            raise ValidationError(
+                NUMBERS_MOVED.format(
+                    source=label, next=f"{where}-{following}", shown=f"{where}-{first}"
+                )
+            )
+        revision = _revision(stain_id, stain_seen)
+        return _make(
+            current, part, block, kind, revision, first, 1, timezone.now(), replaces=rejected
+        )[0]

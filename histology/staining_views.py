@@ -1,0 +1,707 @@
+"""Staff pages of staining and checking: the Staining and checking queue, a case's Staining and
+checking page with its slides and their steps, and the forms that record slides stained and
+checked (ticked, or one slide by its identifier typed or scanned), reject a slide, cut a rejected
+slide again, send a case ready for review back to histology and mark it ready again. No portal
+page.
+
+Every staff role reads the queue and a case's page, as it reads the case
+(cases.selectors.readable_cases). Histotechnologists and supervisors record the steps, reject and
+cut again, and mark a case ready again; pathologists, pathologists' assistants and supervisors send
+a case back (histology.permissions; histology.checking and histology.microtomy check again on the
+account as they hold it).
+
+Each page is drawn from one reading (core.concurrency.one_reading): what it offers, and the
+revision or number a form carries, come from that reading, and the service decides again under
+its locks. A refused save draws the page again from a fresh reading, with what the person ticked
+or typed kept where it still applies.
+
+Patient information. These pages name the case by number and its blocks and slides by their
+identifiers, with the case's priority and receipt; they show no patient detail. Opening a case's
+page or one of its forms is noted (core.access, kind "record") like the case's other pages.
+
+Every address names the case and the slide within it; a slide of another case answers as not
+found, and the service refuses it again under its locks.
+"""
+
+from django import forms
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.http import Http404
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_http_methods, require_POST
+
+from accounts.roles import require_role
+from cases.models import Case, case_label
+from cases.selectors import case_facts, readable_cases
+from core import access
+from core.concurrency import one_reading, reading_account
+from core.lab_profile_views import menu_reading
+from core.lists import list_response
+from core.models import AccessKind
+
+from .checking import (
+    histology_work,
+    mark_ready_again,
+    record_checked,
+    record_stained,
+    reject_slide,
+    send_back,
+)
+from .forms import (
+    ReadyAgainForm,
+    RecutForm,
+    RejectForm,
+    ScanForm,
+    SendBackForm,
+    SlideStepForm,
+    StainingFilter,
+)
+from .microtomy import cut_again, replacement_kind
+from .models import SlideKind
+from .permissions import CUT_ROLES, SEND_BACK_ROLES, require_cutter
+from .redraw import (
+    changed_while_saving,
+    claim_given,
+    full,
+    full_message,
+    incomplete,
+    input_errors,
+    numbers_moved,
+    say_stain,
+    stain_now,
+)
+from .selectors import case_blocks, case_send_backs, case_slides, slide_by_identifier
+from .selectors import staining_queue as queue_rows
+from .status import IN_HISTOLOGY, READY_FOR_REVIEW
+
+QUEUE_COLUMNS = {
+    "priority": "queue_rank",
+    "number": "case_number",
+    "received": "received",
+}
+
+
+def _page_url(pk):
+    return reverse("histology:staining-case", kwargs={"pk": pk})
+
+
+def _errors(form, exc):
+    """The refusal's messages on the form, each once."""
+    if hasattr(exc, "message_dict"):
+        for name, errors in exc.message_dict.items():
+            field = name if name in form.fields else None
+            shown = form.errors.get(field or "__all__", [])
+            for error in errors:
+                if error not in shown:
+                    form.add_error(field, error)
+    else:
+        for error in exc.messages:
+            form.add_error(None, error)
+
+
+def _refine(queryset, cleaned):
+    text = (cleaned.get("q") or "").strip()
+    if text:
+        queryset = queryset.filter(number__icontains=text)
+    return queryset
+
+
+@transaction.non_atomic_requests  # one_reading opens its own transaction
+@login_required
+def queue(request):
+    with one_reading():
+        reader = reading_account(request)
+        readable_cases(reader)  # a portal or role-less account is refused here
+        return list_response(
+            request,
+            queryset=queue_rows(reader),
+            columns=QUEUE_COLUMNS,
+            default_sort="priority",
+            form_class=StainingFilter,
+            search_fields=(),  # in _refine: the case number
+            filter_fields={"priority": "priority"},
+            template="histology/staining_queue.html",
+            title="Staining and checking",
+            placeholder="Case number",
+            inline=("priority",),
+            extra=menu_reading(request, reader),
+            refine=_refine,
+        )
+
+
+def _reading(request, pk):
+    """The case's facts, blocks, slides and send-backs, read together (inside one_reading)."""
+    reader = reading_account(request)
+    facts = case_facts(reader, pk)
+    if facts is None:
+        raise Http404("No such case.")
+    return (
+        reader,
+        facts,
+        case_blocks(reader, pk),
+        case_slides(reader, pk),
+        case_send_backs(reader, pk),
+    )
+
+
+def _summary(facts, blocks, slides, send_backs):
+    """What the page says of the case's slides, from one reading."""
+    uncut = [
+        block
+        for block in blocks
+        if not block.withdrawn and not any(slide.block_pk == block.pk for slide in slides)
+    ]
+    expected = [slide for slide in slides if not slide.unstained and not slide.rejected]
+    to_stain = [slide for slide in slides if slide.to_stain]
+    to_check = [slide for slide in slides if slide.to_check]
+    to_cut_again = [slide for slide in slides if slide.awaiting_cut_again]
+    open_send_back = next((row for row in send_backs if row.is_open), None)
+    complete = (
+        facts.status in (IN_HISTOLOGY, READY_FOR_REVIEW)
+        and not uncut
+        and not to_stain
+        and not to_check
+        and not to_cut_again
+    )
+    return {
+        "uncut": uncut,
+        "expected": expected,
+        "checked_count": sum(1 for slide in expected if slide.checked_at is not None),
+        "to_stain": to_stain,
+        "to_check": to_check,
+        "to_cut_again": to_cut_again,
+        "open_send_back": open_send_back,
+        "complete": complete,
+    }
+
+
+def _context(request, reader, facts, blocks, slides, send_backs, **forms):
+    roles = menu_reading(request, reader)
+    held = roles["user_roles"]
+    summary = _summary(facts, blocks, slides, send_backs)
+    can_check = bool(held.intersection(CUT_ROLES))
+    ready = facts.status == READY_FOR_REVIEW
+    open_send_back = summary["open_send_back"]
+    selected = forms.pop("selected", {})
+    scan_form = forms.get("scan_form") or ScanForm()
+    if forms.get("focus_scan"):
+        # Back from checking a slide by its identifier: the field is ready for the next one.
+        scan_form.fields["identifier"].widget.attrs["autofocus"] = True
+    return {
+        "page_title": f"Staining and checking · {facts.number}",
+        "list_url": reverse("histology:staining"),
+        "case": facts,
+        "slides": slides,
+        "send_backs": send_backs,
+        "can_check": can_check,
+        "can_send_back": ready and bool(held.intersection(SEND_BACK_ROLES)),
+        "can_ready_again": can_check and open_send_back is not None and summary["complete"],
+        "ready_again_form": ReadyAgainForm(
+            initial={"send_back": open_send_back.pk if open_send_back else None}
+        ),
+        "stained_form": forms.get("stained_form") or SlideStepForm(prefix="stained"),
+        "checked_form": forms.get("checked_form") or SlideStepForm(prefix="checked"),
+        "scan_form": scan_form,
+        "stained_selected": selected.get("stained", []),
+        "checked_selected": selected.get("checked", []),
+        "focus_scan": bool(forms.get("focus_scan")),
+        **summary,
+        **roles,
+    }
+
+
+def _render_page(request, pk, **forms):
+    """The case's page drawn from one reading, its access noted."""
+    with one_reading():
+        reader, facts, blocks, slides, send_backs = _reading(request, pk)
+        context = _context(request, reader, facts, blocks, slides, send_backs, **forms)
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    return render(request, "histology/case_staining.html", context)
+
+
+@transaction.non_atomic_requests
+@login_required
+def case_page(request, pk):
+    return _render_page(request, pk, focus_scan=request.GET.get("scan") == "1")
+
+
+def case_note(facts):
+    """The case a notice is about, marked when it is a demonstration: a notice is shown on the next
+    page of the session, which may be another case's (rule: demonstration values are marked
+    wherever they are shown, messages included)."""
+    return f"Case {case_label(facts.number, facts.is_demonstration)}."
+
+
+def _notify(request, level, facts, text):
+    getattr(messages, level)(request, f"{text} {case_note(facts)}")
+
+
+def _step(request, pk, *, prefix, service, done):
+    """Record the ticked slides stained or checked; a refusal draws the page again from a fresh
+    reading, the ticks kept, with the reason in the step's panel."""
+    with one_reading():
+        reader = reading_account(request)
+        facts = case_facts(reader, pk)
+        if facts is None:
+            raise Http404("No such case.")
+        require_cutter(reader)
+    form = SlideStepForm(request.POST, prefix=prefix)
+    if form.is_valid():
+        try:
+            made = service(actor=request.user, case_id=pk, slides=form.cleaned_data["slides"])
+        except ValidationError as exc:
+            _errors(form, exc)
+        else:
+            count = len(made)
+            with one_reading():
+                rows = case_slides(reading_account(request), pk)
+            codes = {slide.pk: slide.code for slide in rows}
+            names = ", ".join(codes.get(slide.pk, "") for slide in made)
+            _notify(
+                request, "success", facts, f"{count} slide{'s' * (count != 1)} {done}: {names}."
+            )
+            return redirect(_page_url(pk))
+    ticked = [str(value) for value in request.POST.getlist(f"{prefix}-slides")]
+    return _render_page(request, pk, **{f"{prefix}_form": form, "selected": {prefix: ticked}})
+
+
+@require_POST
+@transaction.non_atomic_requests
+@login_required
+def stained(request, pk):
+    return _step(request, pk, prefix="stained", service=record_stained, done="recorded stained")
+
+
+@require_POST
+@transaction.non_atomic_requests
+@login_required
+def checked(request, pk):
+    return _step(request, pk, prefix="checked", service=record_checked, done="recorded checked")
+
+
+@require_POST
+@transaction.non_atomic_requests
+@login_required
+def scan(request, pk):
+    """One slide checked by its identifier; the page comes back with the identifier field ready
+    for the next slide."""
+    with one_reading():
+        reader, facts, _blocks, slides, _send_backs = _reading(request, pk)
+        require_cutter(reader)
+    form = ScanForm(request.POST)
+    if form.is_valid():
+        row, problem = slide_by_identifier(slides, facts.number, form.cleaned_data["identifier"])
+        if problem:
+            form.add_error("identifier", problem)
+        else:
+            try:
+                record_checked(actor=request.user, case_id=pk, slides=[row.pk])
+            except ValidationError as exc:
+                for error in exc.messages:
+                    form.add_error("identifier", error)
+            else:
+                _notify(request, "success", facts, f"Slide {row.code} recorded checked.")
+                return redirect(f"{_page_url(pk)}?scan=1")
+    return _render_page(request, pk, scan_form=form, focus_scan=True)
+
+
+def _crumbs(facts, current):
+    return [
+        ("Staining and checking", reverse("histology:staining")),
+        (facts.number, _page_url(facts.pk)),
+        (current, None),
+    ]
+
+
+def _slide(request, pk, slide_pk):
+    """The case's facts and the slide `slide_pk` of it, with the case's slides, from one reading."""
+    reader, facts, _blocks, slides, _send_backs = _reading(request, pk)
+    slide = next((row for row in slides if row.pk == slide_pk), None)
+    if slide is None:
+        raise Http404("No such slide in this case.")
+    return reader, facts, slide, slides
+
+
+def _rejected_by(slide):
+    return f"Slide {slide.code} was rejected by {slide.rejected_by} at " + timezone.localtime(
+        slide.rejected_at
+    ).strftime("%Y-%m-%d %H:%M")
+
+
+@require_http_methods(["GET", "POST"])
+@login_required
+def reject(request, pk, slide_pk):
+    """Reject a slide. A form posted and not saved is drawn again from one reading taken after the
+    attempt (histology.redraw): the slide as it is then and its revision on the form; once the
+    slide is rejected, by this save or someone else's, the form is drawn retired, the reason as
+    typed."""
+    with one_reading():
+        reader, facts, slide, _slides = _slide(request, pk, slide_pk)
+        require_cutter(reader)
+    if slide.rejected and request.method == "GET":
+        _notify(request, "info", facts, f"Slide {slide.code} was rejected already.")
+        return redirect(_page_url(pk))
+    if request.method == "POST":
+        form = RejectForm(request.POST)
+        refused = None
+        if form.is_valid():
+            try:
+                reject_slide(
+                    actor=request.user,
+                    case_id=pk,
+                    slide_id=slide.pk,
+                    expected_revision=form.cleaned_data["expected_revision"],
+                    reason=form.cleaned_data["reason"],
+                    to_cut_again=form.cleaned_data["to_cut_again"] == "yes",
+                )
+            except ValidationError as exc:
+                refused = exc
+            else:
+                again = form.cleaned_data["to_cut_again"] == "yes"
+                what = "to cut again" if again else "not cut again"
+                _notify(request, "success", facts, f"Slide {slide.code} rejected, {what}.")
+                return redirect(_page_url(pk))
+        with one_reading():
+            reader, facts, slide, _slides = _slide(request, pk, slide_pk)
+            require_cutter(reader)
+        posted = request.POST.get("expected_revision")
+        if posted != str(slide.revision):
+            data = request.POST.copy()
+            data["expected_revision"] = str(slide.revision)
+            form = RejectForm(data)
+            form.is_valid()
+        form.errors.pop("expected_revision", None)  # the page's claim, not an entry
+        # A retired form takes no step: the refusal's account of the entries no longer applies.
+        state = refused is not None and not slide.rejected and input_errors(form, refused)
+        if slide.rejected:
+            form.add_error(None, f"{_rejected_by(slide)}: it has no further step.")
+        elif not claim_given(RejectForm.base_fields["expected_revision"], posted):
+            form.add_error(None, incomplete("the slide"))
+        elif posted != str(slide.revision):
+            form.add_error(
+                None,
+                f"Slide {slide.code} was changed by someone else meanwhile: it is now "
+                f"{slide.step.lower()}. Check it before you reject it.",
+            )
+        elif state:
+            form.add_error(None, changed_while_saving("the slide"))
+    else:
+        form = RejectForm(initial={"expected_revision": slide.revision})
+    title = f"Reject slide {slide.code}"
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    return render(
+        request,
+        "histology/reject_form.html",
+        {
+            "page_title": title,
+            "case": facts,
+            "target": slide,
+            "form": form,
+            "retired": slide.rejected,
+            "crumbs": _crumbs(facts, title),
+            "cancel_url": _page_url(pk),
+            "submit_label": "Reject slide",
+        },
+    )
+
+
+def _next_number(slides, slide):
+    if slide.block_pk is not None:
+        taken = [row.number for row in slides if row.block_pk == slide.block_pk]
+    else:
+        taken = [
+            row.number for row in slides if row.part_pk == slide.part_pk and row.block_pk is None
+        ]
+    return max(taken, default=0) + 1
+
+
+def _source(slide):
+    """Where a slide is cut again from: its block's code (A1) or its part's letter (A)."""
+    return slide.code.rsplit("-", 1)[0]
+
+
+NO_STAIN_OFFERED = (
+    "The stain catalog offers no stain to choose for the new slide: it can be cut again once a "
+    "supervisor makes a stain available."
+)
+
+
+def _source_label(slide):
+    return "Block" if slide.block_pk is not None else "Part"
+
+
+def _not_waiting(slide):
+    if slide.replaced_by:
+        return f"Slide {slide.code} was cut again already, as {slide.replaced_by}."
+    return f"Slide {slide.code} is not waiting to be cut again."
+
+
+def _retired_form(message):
+    """A retired form without fields: only why its step is no longer possible."""
+    form = forms.Form(data={})
+    form.is_valid()
+    form.add_error(None, message)
+    return form
+
+
+@require_http_methods(["GET", "POST"])
+@login_required
+def cut_again_slide(request, pk, slide_pk):
+    """Cut a rejected slide again. The next number and the stain options the form shows come from
+    one reading. A form posted and not saved is drawn again from one reading taken after the
+    attempt (histology.redraw). Once the slide is cut again, by this save or someone else's, or
+    its block or part has the most slides it can have, the page says so and has neither fields, a
+    number to write on a slide nor a button."""
+    with one_reading():
+        reader, facts, slide, slides = _slide(request, pk, slide_pk)
+        require_cutter(reader)
+        kind = replacement_kind(slide.kind, slide.block_pk is not None)
+        unstained = kind == SlideKind.UNSTAINED
+        options = {"unstained": unstained, "stain_id": slide.stain_id}
+        first = _next_number(slides, slide)
+        form = RecutForm(initial={"first": first}, **options)
+        no_stain = form.no_stain_offered
+    if not slide.awaiting_cut_again:
+        _notify(request, "info", facts, _not_waiting(slide))
+        return redirect(_page_url(pk))
+    where = _source(slide)
+    if request.method == "POST":
+        posted = RecutForm(request.POST, **options)
+        refused = None
+        # A valid post not attempted because the first reading had no number or no stain to
+        # offer: if the page can now take it, it says the records changed meanwhile.
+        skipped = posted.is_valid() and (full(first) or no_stain)
+        if posted.is_valid() and not full(first) and not no_stain:
+            try:
+                made = cut_again(
+                    actor=request.user,
+                    case_id=pk,
+                    slide_id=slide.pk,
+                    first=posted.cleaned_data["first"],
+                    **posted.stain_arguments(),
+                )
+            except ValidationError as exc:
+                refused = exc
+            else:
+                code = f"{where}-{made.number}"
+                _notify(request, "success", facts, f"Slide {slide.code} cut again as {code}.")
+                return redirect(_page_url(pk))
+        stain_said = None
+        with one_reading():
+            reader, facts, slide, slides = _slide(request, pk, slide_pk)
+            require_cutter(reader)
+            first = _next_number(slides, slide)
+            no_stain = RecutForm(**options).no_stain_offered
+            if slide.awaiting_cut_again and not full(first) and not no_stain:
+                data = request.POST.copy()
+                data["first"] = str(first)
+                if not unstained:
+                    data, stain_said = stain_now(data)
+                form = RecutForm(data, **options)
+                form.is_valid()
+        if not slide.awaiting_cut_again:
+            form = _retired_form(_not_waiting(slide))
+        elif full(first):
+            form = _retired_form(full_message(f"{_source_label(slide)} {where}"))
+        elif no_stain:
+            form = _retired_form(NO_STAIN_OFFERED)
+        else:
+            form.errors.pop("first", None)  # the page's claim, not an entry
+            state = refused is not None and input_errors(form, refused)
+            say_stain(form, stain_said)
+            posted_first = request.POST.get("first")
+            if not claim_given(RecutForm.base_fields["first"], posted_first):
+                form.add_error(None, incomplete("the slide"))
+            elif posted_first != str(first):
+                label = f"{_source_label(slide)} {where}"
+                form.add_error(None, numbers_moved(label, where, first, posted_first))
+            elif (state or skipped) and stain_said is None:
+                form.add_error(None, changed_while_saving("the slides or the stain catalog"))
+    elif full(first):
+        form = _retired_form(full_message(f"{_source_label(slide)} {where}"))
+    elif no_stain:
+        form = _retired_form(NO_STAIN_OFFERED)
+    retired = not slide.awaiting_cut_again or full(first) or no_stain
+    title = f"Cut slide {slide.code} again"
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    return render(
+        request,
+        "histology/cut_again_form.html",
+        {
+            "page_title": title,
+            "case": facts,
+            "target": slide,
+            "kind_label": SlideKind(kind).label,
+            "new_code": f"{where}-{first}",
+            "retired": retired,
+            "form": form,
+            "crumbs": _crumbs(facts, title),
+            "cancel_url": _page_url(pk),
+            "submit_label": "Record the slide",
+        },
+    )
+
+
+def handoffs_of(send_backs):
+    """The case's send-back steps from its rows (histology.checking.handoffs): each send-back and
+    each ready again."""
+    return len(send_backs) + sum(1 for row in send_backs if row.resolved_at is not None)
+
+
+def handoff_text(send_backs):
+    """The case's latest send-back in words, from the rows the page shows."""
+    if not send_backs:
+        return "it has never been sent back to histology"
+    latest = send_backs[-1]
+    when = timezone.localtime(latest.sent_at).strftime("%Y-%m-%d %H:%M")
+    sent = f"it was sent back to histology by {latest.sent_by} at {when}"
+    if latest.resolved_at is None:
+        return f"{sent} and is still there"
+    ready = timezone.localtime(latest.resolved_at).strftime("%Y-%m-%d %H:%M")
+    return f"{sent} and marked ready again by {latest.resolved_by} at {ready}"
+
+
+def _send_back_reading(request, pk):
+    """The case's facts, its send-backs and its histology work (histology.checking.histology_work),
+    read together, the reader's role checked on that reading."""
+    with one_reading():
+        reader, facts, _blocks, _slides, send_backs = _reading(request, pk)
+        require_role(reader, *SEND_BACK_ROLES)
+        work = histology_work(pk)
+    return facts, send_backs, work
+
+
+@require_http_methods(["GET", "POST"])
+@login_required
+def send_back_case(request, pk):
+    """Send a ready case back to histology. The form carries the case's send-backs and its
+    histology work as the page read them (`seen_handoffs`, `seen_work`, histology.checking). A form
+    posted and not saved is drawn again from one reading taken after the attempt
+    (histology.redraw), saying what changed: ready with no open send-back, it carries that
+    reading's claims; otherwise it is drawn retired, the reason as typed and no claim, so it is
+    never saved. Posting a page again (a reload) whose case has changed since is refused too: its
+    claims no longer match."""
+    facts, send_backs, work = _send_back_reading(request, pk)
+    if facts.status != READY_FOR_REVIEW and request.method == "GET":
+        _notify(
+            request, "info", facts, "This case is not ready for review, so it is not sent back."
+        )
+        return redirect(_page_url(pk))
+    claims = ("seen_handoffs", "seen_work")
+    if request.method == "POST":
+        form = SendBackForm(request.POST)
+        refused = None
+        if form.is_valid():
+            try:
+                send_back(
+                    actor=request.user,
+                    case_id=pk,
+                    reason=form.cleaned_data["reason"],
+                    seen_handoffs=form.cleaned_data["seen_handoffs"],
+                    seen_work=form.cleaned_data["seen_work"],
+                )
+            except ValidationError as exc:
+                refused = exc
+            else:
+                label = case_label(facts.number, facts.is_demonstration)
+                messages.success(request, f"{label} sent back to histology.")
+                return redirect(_page_url(pk))
+        facts, send_backs, work = _send_back_reading(request, pk)
+        open_now = next((row for row in send_backs if row.is_open), None)
+        retired = facts.status != READY_FOR_REVIEW or open_now is not None
+        now = {"seen_handoffs": str(handoffs_of(send_backs)), "seen_work": str(work)}
+        drawn = {name: "" if retired else now[name] for name in claims}
+        posted = {name: request.POST.get(name) for name in claims}
+        if posted != drawn:
+            data = request.POST.copy()
+            for name, value in drawn.items():
+                data[name] = value
+            form = SendBackForm(data)
+            form.is_valid()
+        for name in claims:
+            form.errors.pop(name, None)  # the page's claims, never entries to correct
+        state = refused is not None and input_errors(form, refused)
+        if open_now is not None:
+            when = timezone.localtime(open_now.sent_at).strftime("%Y-%m-%d %H:%M")
+            form.add_error(
+                None,
+                f"This case was sent back to histology by {open_now.sent_by} at {when} and is "
+                "still there: it is not sent back again.",
+            )
+        elif retired:
+            form.add_error(
+                None,
+                "This case is not ready for review, so it is not sent back. It is "
+                f"{facts.status_label.lower()}.",
+            )
+        elif not all(claim_given(SendBackForm.base_fields[n], v) for n, v in posted.items()):
+            form.add_error(None, "This form is out of date: check the case, then send it back.")
+        elif posted["seen_handoffs"] != now["seen_handoffs"]:
+            form.add_error(
+                None,
+                f"This case's send-backs changed after this page was drawn: "
+                f"{handoff_text(send_backs)}. Check the case before you send it back.",
+            )
+        elif posted["seen_work"] != now["seen_work"]:
+            form.add_error(
+                None,
+                "This case's grossing, gross photographs, blocks or slides changed after this page "
+                "was drawn. Check the case before you send it back.",
+            )
+        elif state:
+            form.add_error(
+                None,
+                "Nothing was saved: this case changed while you were saving. It is ready for "
+                "review now: check it, then send it back.",
+            )
+    else:
+        retired = False
+        form = SendBackForm(initial={"seen_handoffs": handoffs_of(send_backs), "seen_work": work})
+    title = f"Send {facts.number} back to histology"
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    return render(
+        request,
+        "histology/send_back_form.html",
+        {
+            "page_title": title,
+            "case": facts,
+            "ready": facts.status == READY_FOR_REVIEW,
+            "retired": retired,
+            "form": form,
+            "crumbs": _crumbs(facts, title),
+            "cancel_url": _page_url(pk),
+            "submit_label": "Send back to histology",
+        },
+    )
+
+
+@require_POST
+@transaction.non_atomic_requests
+@login_required
+def ready_again(request, pk):
+    with one_reading():
+        reader = reading_account(request)
+        facts = case_facts(reader, pk)
+        if facts is None:
+            raise Http404("No such case.")
+        require_cutter(reader)
+    form = ReadyAgainForm(request.POST)
+    if not form.is_valid():
+        _notify(
+            request, "error", facts, "Reopen the page and try again: the request was incomplete."
+        )
+        return redirect(_page_url(pk))
+    try:
+        mark_ready_again(
+            actor=request.user, case_id=pk, send_back_id=form.cleaned_data["send_back"]
+        )
+    except ValidationError as exc:
+        for error in exc.messages:
+            _notify(request, "error", facts, error)
+    else:
+        _notify(request, "success", facts, "The case is ready for review again.")
+    return redirect(_page_url(pk))

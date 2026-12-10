@@ -26,3 +26,17 @@ def can_cut(user):
 
 def require_cutter(user):
     require_role(user, *CUT_ROLES)
+
+
+# Who records slides stained and checked, rejects a slide, and marks a case sent back ready again:
+# the people who cut them (CUT_ROLES). Who sends a case ready for review back to histology: the
+# people who receive it for review.
+SEND_BACK_ROLES = ("pathologist", "pathologists_assistant", "supervisor")
+
+
+def can_check(user):
+    return can_cut(user)
+
+
+def can_send_back(user):
+    return has_role(user, *SEND_BACK_ROLES)

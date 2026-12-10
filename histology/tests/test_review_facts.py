@@ -121,19 +121,33 @@ def test_queue_order_and_stages_with_a_retired_priority_and_parts_grossed_out_of
     client, assistant, supervisor, accessioner, accession_args, routine, stat, punch, formalin
 ):
     now = timezone.now()
+    # Collected on the laboratory day of the earliest receipt, so no hour of the day puts the
+    # collection after a receipt (rule: no test depends on the hour it runs).
+    collected = timezone.localdate(now - timedelta(hours=3))
     two = [
         {"site_text": "Skin a", "procedure": punch, "fixative": formalin},
         {"site_text": "Skin b", "procedure": punch, "fixative": formalin},
     ]
     routine_old = accession_case(
         actor=accessioner,
-        **accession_args(priority=routine, received_at=now - timedelta(hours=3), parts=two),
+        **accession_args(
+            priority=routine,
+            received_at=now - timedelta(hours=3),
+            collected_on=collected,
+            parts=two,
+        ),
     )
     stat_new = accession_case(
-        actor=accessioner, **accession_args(priority=stat, received_at=now - timedelta(hours=1))
+        actor=accessioner,
+        **accession_args(
+            priority=stat, received_at=now - timedelta(hours=1), collected_on=collected
+        ),
     )
     stat_old = accession_case(
-        actor=accessioner, **accession_args(priority=stat, received_at=now - timedelta(hours=2))
+        actor=accessioner,
+        **accession_args(
+            priority=stat, received_at=now - timedelta(hours=2), collected_on=collected
+        ),
     )
     found = type(stat).objects.get(pk=stat.pk)
     catalog.update_priority(
@@ -299,7 +313,8 @@ def test_a_second_seed_run_reports_no_refusal_of_grossing_it_already_made(monkey
 
     monkeypatch.setenv("DEMO_PASSWORD", SHARED)
     monkeypatch.delenv("DEMO_ADMIN_PASSWORD", raising=False)
-    expected_grossing = sum(len(parts) for parts in DEMO_GROSSING.values())
+    # One part of each DEMO_GROSSING case listed, and the case ready for review (DEMO-REQ-003).
+    expected_grossing = sum(len(parts) for parts in DEMO_GROSSING.values()) + 1
     first = StringIO()
     call_command("seed_demo", stdout=first)
     assert Grossing.objects.count() == expected_grossing and "Skipped" not in first.getvalue()
@@ -330,7 +345,11 @@ def test_a_second_seed_run_reports_no_refusal_of_grossing_it_already_made(monkey
         "accessioned",
         "at_grossing",
         "in_histology",
+        "ready_for_review",
     }
+    assert [case.submitter_reference for case in annotated.filter(status="ready_for_review")] == [
+        "DEMO-REQ-003"
+    ]
     # Both queues stay under a single page (25 rows) so journeys find rows on page 1.
     assert annotated.filter(status__in=["accessioned", "at_grossing"]).count() < 25
     assert Block.objects.filter(withdrawn_at__isnull=True, slides__isnull=True).count() < 25
