@@ -57,6 +57,7 @@ MARKED = (
     "qqgiven",
     "xxother",
     "1961",
+    "19610417",  # the whole birth date as basic ISO (Ymd) digits
     "zzstreet",
     "zzcity",
     "zzregion",
