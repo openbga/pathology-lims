@@ -47,6 +47,75 @@ patient information follows these rules, and its **Patient information** line sa
    capability; search by an identifier matches its exact value only.
 6. Demonstration patients are invented and marked as demonstration records wherever they appear.
 
+## Dashboards
+
+Each staff role and the client portal has a start page of its own. A dashboard item names the role
+as the code does, the decisions its page supports, and a table of its figures with the item that
+adds each one, so a page grows as the workflow is built and its whole design is decided now. A
+step that adds figures to a page says so in its Delivers line and defines nothing again: the
+dashboard item's table holds the definition. Every dashboard follows these rules.
+
+1. A page answers, in this order: what is waiting for this person (Work), what is about to go
+   wrong (At risk), and, only for roles that manage the laboratory's work, how the laboratory is
+   doing (Performance). A section with no figures is left out. A page holds about seven figures,
+   queues grouped by area as the built dashboard groups them; a role that needs more gets a
+   dashboard and a separate page.
+2. One page per role. A person with several roles sees the page of the first role they hold, in
+   the order of `accounts.roles.ROLES`, that has a page, and can switch to another of theirs; the
+   choice is kept as a preference (`core.preferences`) and never widens what they may see.
+3. A work figure counts the rows of an existing list, read through the same selector with the
+   same filter, and links to that list with the filter applied, so the count on the page equals
+   the rows on the list at the moment of reading; a test opens every link and compares. Where the
+   list lacks the filter, the dashboard item adds it to the list. Beside the count it shows how
+   many rows are at a priority placed before the laboratory's default priority in its order (a
+   filter the item adds to the list where missing) and how long the oldest has waited, from the
+   stored time its definition names.
+4. A figure counts only records the person may open, through the scope helpers the lists use
+   (`cases.selectors.readable_cases` and the selectors built on it; `clients.portal.client_scope`
+   and `current_access` in the portal). A role's page holds only the work that role does; the
+   lists still authorize every request.
+5. No patient identifier appears on a dashboard: no name, date of birth, patient number or
+   identifier, and no narrative field (clinical history, notes, reasons), which can hold one in
+   spite of its help. A list of the oldest items shows case numbers, part, block and slide
+   identifiers and times. No figure is broken down by a patient's sex, age or diagnosis. Small
+   counts are shown as they are: every count is over records the reader may already open, and no
+   figure leaves the application by export, email or notice. A later figure that would leave the
+   application, or count records the reader may not open, states its own rule for small counts
+   first.
+6. Figures come from stored times and events (received, grossed, created, cut, stained, checked,
+   rejected, sent back, assigned, signed), never from when a record was last saved. A figure that
+   needs a time the product does not store waits for the item that stores it.
+7. Days are laboratory dates in the laboratory's time zone (`cases.days`). Working days and
+   holidays arrive with Turnaround targets and overdue cases; until then ages are shown in hours
+   and calendar days. Thresholds (time in fixative, days before a case counts as delayed) are
+   laboratory settings with no default: a figure whose setting is empty is absent, and the
+   demonstration's values are marked as demonstration values.
+8. A performance figure states its numerator, denominator, clock, calendar and period, shows the
+   previous period beside the current one, and leaves out cancelled cases and, outside the
+   demonstration (a database `core.demo` recognizes as sealed), demonstration records. Work and
+   risk figures count demonstration records like any other, marked as on the lists. The software
+   counts; the laboratory judges what a figure means, and no figure is presented as compliance.
+9. The page is calculated on each request and shows when. Its answer is `no-store` like every
+   signed-in page, and no figure is kept in a server cache. Each figure is one aggregate query, and
+   a test holds each role's page to a fixed number of queries with 1 case and with 40. Period
+   figures are calculated on request over indexed stored times; storing monthly counts is a later
+   change if a test shows the need.
+10. States: a section with nothing waiting says so plainly, as good news; a section whose reading
+    fails shows an error notice in its place while the others still draw, and the failure is logged
+    without record content; a section whose step is not built, or whose setting is empty, is
+    absent rather than empty. Pages are drawn by the server.
+11. Presentation follows the [interface standards](ui-standards.md): both themes, phone and
+    desktop, keyboard, a tone always with its words, and each figure's definition in the Queue
+    definitions sheet. A trend is a small table of periods with the previous period beside each;
+    the interface standards draw no charts and a dashboard adds none.
+12. Left out of every dashboard: a dashboard builder, per-person arrangement of figures, real-time
+    push or automatic refresh, export to business-intelligence tools, comparison between
+    laboratories and forecasts.
+13. A dashboard item is done when, besides what
+    [How work is taken](#how-work-is-taken-from-this-list) asks, the demonstration seed makes every section of each page it touches show something, the
+    count and query tests pass, a browser journey opens each role's page and one link from each
+    section, and the dashboard's page help (`docs/pages/core/dashboard.json`) defines every figure.
+
 ## How work is taken from this list
 
 Each item is one journey a person can complete. It says what it delivers, what it depends on, what
@@ -103,6 +172,13 @@ pathologist, the diagnosis, sign-out, a versioned report, the client reading it 
 a notice that it is there. Each item adds one step of that journey, so the demonstration shows a
 working surgical pathology laboratory after the last of them.
 
+The [dashboards](#dashboards) come early, once a case can be handed to its pathologist, because
+each role starts its day from its own page. The first dashboard items count the work that is
+built (grossing, microtomy, staining and checking, accessioning, the installation's upkeep), and
+each dashboard that needs a later step sits after it. Every later step that adds figures to a
+page says so, and the dashboard's table names them all, so no page waits for the end of the list
+and none is designed twice.
+
 Later widens the journey in the order the research found laboratories need it. First the
 safeguards and corrections that real patient records need (emergency access, deficiencies,
 corrections, merging, access review), then labels and barcode tracking at each station with runs
@@ -141,6 +217,150 @@ clinical pathology sections.
   patient's name for holders of the capability (rule 5).
 - **Leaves out:** assignment rules by specialty or client; workload counts; second review
   (Exploring).
+
+### Dashboards by role, starting with the histology bench
+
+- **Delivers:** the frame the [dashboard rules](#dashboards) describe (a page per role, the role
+  switch, the Work, At risk and Performance sections, the time of calculation, the error and absent
+  states, and the count and query tests for every figure), with the pages of the Pathologists'
+  assistant (`pathologists_assistant`) and the Histotechnologist (`histotechnologist`). The
+  Pathologists' assistant's page answers which case to gross next and which specimens have waited
+  in fixative too long; the Histotechnologist's page answers what to cut, stain or check next and
+  which slides or cases came back. The Pathologist (`pathologist`) page shows the grossing figures
+  until [Pathologist's dashboard](#pathologists-dashboard). The queue Active organizations without
+  an active contact and the Recently added organizations panel stay on the pages of the roles that
+  see them today. A role with no figures yet sees the announcements and a line saying that no work
+  is counted for its role on this page. The lists gain the filters the figures open: a priority
+  choice for any priority before the default on the grossing, microtomy and staining queues;
+  Waiting for (staining, checking, cutting again, sent back) on the staining queue; and In fixative
+  longer than the limit on the grossing queue, with the setting Longest time in fixative before
+  grossing, in hours, kept by an administrator on the laboratory profile, empty by default.
+- **Depends on:** Record stained slides and mark the case ready; Gross description and blocks
+  submitted (built); Cut slides and order stains on them (built).
+- **Port from:** the built dashboard (`core/views.py` `_queue` and `_work_queues`,
+  `templates/core/dashboard.html`, `tests/test_dashboard.py`), which already counts through the
+  list's own queryset; OpenBGA Environmental LIMS `core/views.py` (queues by area with overdue
+  counts).
+- **Patient information:** none: counts, case numbers and block and slide identifiers (dashboard
+  rule 5).
+- **Leaves out:** due dates and overdue counts (Turnaround targets and overdue cases); counts per
+  person; what dashboard rule 12 leaves out.
+
+| Figure | Page and section | What it counts | Opens | Added by |
+| --- | --- | --- | --- | --- |
+| Cases to gross | Pathologists' assistant and Pathologist: Work | Cases with a part that has no grossing record; how many are before the default priority; the oldest by the case's received time | Grossing | This item |
+| Specimens in fixative too long | Pathologists' assistant and Pathologist: At risk | Cases with a part not yet grossed whose recorded time placed in fixative is longer ago than the laboratory's limit; parts without that time are not counted, and the definition says so; absent while the limit is empty | Grossing, In fixative longer than the limit | This item |
+| Blocks to cut | Histotechnologist: Work | Blocks not withdrawn with no slide; how many are before the default priority; the oldest by the block's created time | Microtomy | This item |
+| Cases with slides to stain | Histotechnologist: Work | Cases with a slide neither stained nor rejected, unstained slides aside; the oldest by that slide's cut time | Staining and checking, Waiting for staining | This item |
+| Cases with slides to check | Histotechnologist: Work | Cases with a stained slide neither checked nor rejected; the oldest by its stained time | Staining and checking, Waiting for checking | This item |
+| Cases with slides to cut again | Histotechnologist: At risk | Cases with a slide rejected to be cut again and not yet cut again; the oldest by its rejected time | Staining and checking, Waiting for cutting again | This item |
+| Cases sent back to histology | Histotechnologist: At risk | Cases with a send-back not yet marked ready again; the oldest by its sent-back time | Staining and checking, Sent back | This item |
+| Further work to cut and stain | Histotechnologist: Work | Open further-work orders by kind (levels and recuts, special stains, immunohistochemistry and in situ hybridization); the oldest by its ordered time | The further-work queue, by kind | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
+| Slides to stain again after a control | Histotechnologist: At risk | Patient slides on a stain run whose control was not acceptable or missing and that are not yet on a new run; the oldest by the run's end | Stain runs, Control not acceptable | [Stain runs with control slides](#stain-runs-with-control-slides) |
+| Retrieval requests and overdue loans | Histotechnologist: Work | Open retrieval requests, the oldest by the date asked for; loans past their due date, the oldest by due date | Loans and retrievals, with that filter | [Loans and retrievals](#loans-and-retrievals) |
+| Unassigned cases ready for review | Pathologists' assistant: Work | As on the [Pathologist's dashboard](#pathologists-dashboard) | Unassigned cases | [Pathologist's dashboard](#pathologists-dashboard) |
+
+### Laboratory supervisor's dashboard
+
+- **Delivers:** the Laboratory supervisor (`supervisor`) page on the [dashboard rules](#dashboards),
+  for three decisions: where work is piling up and where to move people, which cases are stuck or
+  came back, and whether slide rework is rising. Adds a Rejected slides list under Staining and
+  checking, for supervisors and histotechnologists: each rejected slide with its case number, its
+  stain, who rejected it when and the reason, filtered by dates; and an Open choice (any status
+  before sign-out) on the case list's status filter.
+- **Basis:** ISO 15189:2022, clauses 5.5 d) and 8.8.2 (quality indicators across the examination
+  process, their monitoring planned; international). Read the cited text again before building.
+- **Depends on:** Dashboards by role, starting with the histology bench.
+- **Patient information:** none: counts and case numbers (dashboard rule 5). The rejection reason
+  appears on the Rejected slides list, not on the dashboard.
+- **Leaves out:** counts per person; staffing figures; the monthly indicators (Quality indicators
+  for supervisors).
+
+| Figure | Section | What it counts | Opens | Added by |
+| --- | --- | --- | --- | --- |
+| Work in progress by stage | Work | A table with a row for each case status before sign-out (Accessioned, At grossing, In histology, Ready for review, and the stages later items register): the cases, how many are before the default priority, and the oldest by received time | Cases, with that status | This item |
+| Cases sent back to histology | At risk | As on the Histotechnologist's page | Staining and checking, Sent back | This item |
+| Slides rejected | Performance | Slides rejected in the last 28 laboratory days as a share of slides checked or rejected in those days, with both counts and the 28 days before; unstained slides, cancelled cases and demonstration records outside the demonstration left out | Rejected slides, for those dates | This item |
+| Unassigned cases ready for review | Work | As on the [Pathologist's dashboard](#pathologists-dashboard) | Unassigned cases | [Pathologist's dashboard](#pathologists-dashboard) |
+| Requisition holds | At risk | Cases with an open deficiency that holds the case or a part; the oldest by when the deficiency was raised | Deficiencies, open and holding | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
+| Delayed cases | Work in progress by stage, a column | Open cases received more than the laboratory's delayed-case days ago, by stage | Cases, with that status, received before that day | [Quality indicators for supervisors](#quality-indicators-for-supervisors) |
+| Significant findings without a call | At risk | Cases flagged with a significant finding and no call recorded; the oldest by flag time | The call log's list of flagged cases | [Significant findings and the call log](#significant-findings-and-the-call-log) |
+| Overdue and due today | Work in progress by stage, columns | Cases past their due date, and due today, by stage | Cases, with that status and due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
+| Turnaround within target | Performance | The last complete month and the one before, as on [Quality indicators for supervisors](#quality-indicators-for-supervisors) | Quality indicators | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
+
+### Accessioning and client services dashboard
+
+- **Delivers:** the Accessioning and client services (`client_services`) page on the [dashboard
+  rules](#dashboards), for two decisions: which open cases lack what their report and its
+  delivery need, and whose details to complete so that urgent findings and reports reach someone.
+  The built queue Active organizations without an active contact and the Recently added
+  organizations panel move to this page and leave the other roles' pages. The case list gains
+  the filters Files (none) and Ordering clinician (none), and the clinician list Urgent contact
+  (not recorded).
+- **Depends on:** Dashboards by role, starting with the histology bench; Laboratory supervisor's
+  dashboard (the case list's Open choice).
+- **Patient information:** none: counts and case numbers (dashboard rule 5).
+- **Leaves out:** counts of cases accessioned per person or per day; notices to clients.
+
+| Figure | Section | What it counts | Opens | Added by |
+| --- | --- | --- | --- | --- |
+| Cases without a requisition file | Work | Open cases with no file attached that is not withdrawn; how many are before the default priority; the oldest by received time | Cases, Open, Files none | This item |
+| Cases without an ordering clinician | Work | Open cases with no ordering clinician; how many are before the default priority; the oldest by received time | Cases, Open, Ordering clinician none | This item |
+| Clinicians without an urgent-findings contact | Work | Active clinicians with no preferred contact for urgent findings | Clinicians, Urgent contact not recorded | This item |
+| Active organizations without an active contact | Work | As built | Client organizations, as built | Built |
+| Open deficiencies | Work | Deficiencies not resolved, how many hold a case or part; the oldest by when raised | Deficiencies, open | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
+| Oral requests past the laboratory's limit | At risk | Cases from an oral request without the written authorization attached, older than the laboratory's limit; the oldest by received time | The item's list of oral requests | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
+| Report versions not delivered | Work | Signed versions with a print or fax recipient and no delivery record; the oldest by signed time | Versions not yet delivered by hand | [Copy-to clinicians and report delivery records](#copy-to-clinicians-and-report-delivery-records) |
+| Amended reports without a client notice | At risk | Amended versions with no record of who at the client was told; the oldest by signed time | Amended reports, client not told | [Amended reports](#amended-reports) |
+
+### Administrator's dashboard
+
+- **Delivers:** the Administrator (`admin`) page on the [dashboard rules](#dashboards), opened
+  first by an Administrator, who switches to the page of any operational role. It answers what in
+  the installation needs fixing today, which accounts do not meet the laboratory's second-factor
+  rule, and which of the laboratory's certificates to renew.
+- **Depends on:** Dashboards by role, starting with the histology bench.
+- **Port from:** the built Scheduled jobs page (`jobs/selectors.py` `scheduler_status` and
+  `notices_needing_attention`), `core/second_factor.py` `counts`, and `core/due.py`.
+- **Patient information:** none.
+- **Leaves out:** grants and portal access ending soon, which the admin console shows its owners;
+  server health beyond the scheduler, which belongs to whoever deploys.
+
+| Figure | Section | What it counts | Opens | Added by |
+| --- | --- | --- | --- | --- |
+| Scheduled jobs needing attention | At risk | Jobs whose last run failed, and the scheduler when it has not started a run in its expected interval, as the Scheduled jobs page judges them | Scheduled jobs | This item |
+| Email notices needing attention | At risk | The notices the Scheduled jobs page lists as needing attention | Scheduled jobs, notices | This item |
+| Accounts without a required second factor | At risk | Active accounts the second-factor rule covers that have no second factor | Security settings | This item |
+| Laboratory certificates to renew | At risk | Certificates on the laboratory profile past their valid-until date or within 30 days of it, by the product's due rule | Laboratory profile | This item |
+| Emergency access uses awaiting review | Work | Uses of emergency access not yet reviewed, shown to the people who may review them; the oldest by start | The list of uses, not reviewed | [Emergency access to a case's patient information](#emergency-access-to-a-cases-patient-information) |
+| Outbound messages that failed | At risk | Outbox messages in a failed state; the oldest by first attempt | The outbox page, failed | [Outbound message outbox and resend](#outbound-message-outbox-and-resend) |
+
+### Pathologist's dashboard
+
+- **Delivers:** the Pathologist (`pathologist`) page on the [dashboard rules](#dashboards), for
+  three decisions: which case to review next, what still holds the pathologist's cases, and what
+  they owe clinicians (calls and amendments). Adds Unassigned cases ready for review to the
+  Pathologists' assistant's and the Laboratory supervisor's pages. "My" means assigned to the
+  signed-in pathologist. Waiting times run from receipt, because the product works out when a case
+  became ready rather than storing it.
+- **Depends on:** Pathologist assignment and worklist; Dashboards by role, starting with the
+  histology bench.
+- **Patient information:** none: counts and case numbers (dashboard rule 5).
+- **Leaves out:** each pathologist's workload or turnaround compared with colleagues (turnaround by
+  pathologist is a supervisor's report in Turnaround targets and overdue cases); time since a case
+  became ready.
+
+| Figure | Section | What it counts | Opens | Added by |
+| --- | --- | --- | --- | --- |
+| My cases ready for review | Work | My cases with the status Ready for review; how many are before the default priority; the oldest by received time | Worklist, ready for review | This item |
+| My cases in histology | Work | My cases not yet ready for review; the oldest by received time | Worklist, still in histology | This item |
+| Unassigned cases ready for review | Work | Cases ready for review with no pathologist assigned; the oldest by received time | Unassigned cases | This item |
+| Cases to gross | Work | As on the Pathologists' assistant's page | Grossing | [Dashboards by role, starting with the histology bench](#dashboards-by-role-starting-with-the-histology-bench) |
+| My cases waiting for further work | Work | My cases with an open further-work order; the oldest by ordered time | Worklist, further work | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
+| My amendments not signed | Work | Amendments I opened and have not signed; the oldest by opened time | Worklist, amendments | [Amended reports](#amended-reports) |
+| My significant findings without a call | At risk | My cases flagged with a significant finding and no call recorded; the oldest by flag time | The call log's list, mine | [Significant findings and the call log](#significant-findings-and-the-call-log) |
+| Overdue and due today | Columns of my work figures | My cases past their due date, and due today | Worklist, with that due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
+| Cytology supervision | Work, for holders of Can supervise cytology | As on the [Cytotechnologist's dashboard](#cytotechnologists-dashboard) | As there | [Gynecologic screening and release](#gynecologic-screening-and-release) and the items after it |
 
 ### Diagnosis by part
 
@@ -208,6 +428,27 @@ clinical pathology sections.
 - **Leaves out:** copy-to organizations; results shown as data on the page; ordering from the
   portal; patient accounts ([open decision](#open-decisions) 8).
 
+### Client portal home with its cases and reports
+
+- **Delivers:** on the portal home, above the organization's sites and contacts, the figures below
+  on the [dashboard rules](#dashboards), for two decisions: which reports to read now, and which
+  cases are still with the laboratory. The portal case list gains the filters the figures open. An
+  account without a portal grant in force sees no figures, as it sees no cases.
+- **Depends on:** Reports in the client portal.
+- **Port from:** the built `clients/portal.py` (`client_scope`, `current_access`); the built access
+  records (`core.access`), which say which versions an account has opened.
+- **Patient information:** none on the home page: counts and case numbers. Every query starts from
+  the signed-in account's organization and its sites in force (rule 2).
+- **Leaves out:** turnaround figures for the client; counts across organizations; notices beyond
+  Report-ready notices.
+
+| Figure | Section | What it counts | Opens | Added by |
+| --- | --- | --- | --- | --- |
+| New reports | Work | Signed versions of cases the account may see, signed in the last 30 days, that this account has not opened: no access record of this account for the case's page or the version's download made after the version was signed | Cases, Not opened by me | This item |
+| Cases in progress | Work | Cases the account may see that are received and not signed out; the oldest by received time | Cases, In progress | This item |
+| Addenda and amended reports | Work | Addendum and amended versions signed in the last 30 days for cases the account may see | Cases, Addendum or amended | [Addenda](#addenda) and [Amended reports](#amended-reports) |
+| Cases held for a requisition problem | At risk | Cases the account may see with an open deficiency that holds them, each with the reason from the laboratory's list and never its note; the page asks the client to contact the laboratory | Cases, On hold | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
+
 ### Report-ready notices
 
 - **Delivers:** when a version is signed, an email notice through the outbox to each portal account
@@ -230,7 +471,9 @@ clinical pathology sections.
   whose patient information is hidden from them, its holder starts emergency access with a reason
   from a list and in their own words, confirms it is them, and for a limited time the laboratory
   sets can reveal that case's patient information. Each use is recorded, sends a notice to the
-  people the laboratory names, and waits for another person's review on a list of uses.
+  people the laboratory names, and waits for another person's review on a list of uses. Adds
+  Emergency access uses awaiting review to the [Administrator's
+  dashboard](#administrators-dashboard).
 - **Basis:** 45 CFR §164.312(a)(2)(ii) (emergency access procedure, Required; the laboratory writes
   the procedure, the application supplies the means; United States).
 - **Depends on:** Accession a case with its specimen parts (built).
@@ -252,7 +495,10 @@ clinical pathology sections.
   recorded (whom, by whom, when, how). An oral request is flagged until the written authorization is
   attached, and a list shows oral requests older than the laboratory's limit. A rejected part takes
   no blocks. The report states the condition and disposition of each part that did not meet the
-  laboratory's criteria. A deficiency queue on the dashboard.
+  laboratory's criteria. Adds the figures the [Accessioning and client services
+  dashboard](#accessioning-and-client-services-dashboard), the [Laboratory supervisor's
+  dashboard](#laboratory-supervisors-dashboard) and the [client portal
+  home](#client-portal-home-with-its-cases-and-reports) name for this item.
 - **Basis:** 42 CFR §493.1241(b) (oral requests and written authorization within 30 days),
   §493.1283(a)(3) and §493.1291(c)(7) (condition and disposition of unacceptable specimens)
   (United States).
@@ -262,6 +508,39 @@ clinical pathology sections.
   the contact, kept out of audit payloads (rule 3).
 - **Leaves out:** notices to clients about a deficiency; the client's confirmation through the
   portal.
+
+### Quality indicators for supervisors
+
+- **Delivers:** a Quality indicators page for supervisors and administrators, on the [dashboard
+  rules](#dashboards) for performance figures: each indicator below for the current month so far
+  and each of the 12 months before, as a table with its numerator and denominator, every number
+  opening the records behind it. It supports deciding which process to look into and whether a
+  change helped; the laboratory sets its objectives and limits and judges the figures, which feed
+  its own management review. Adds the setting Days before a case counts as delayed (calendar days,
+  empty by default; the demonstration uses 20, marked as a demonstration value), and the Delayed
+  cases column of the [Laboratory supervisor's dashboard](#laboratory-supervisors-dashboard).
+- **Basis:** ISO 15189:2022, clauses 5.5 d) (quality indicators across pre-examination,
+  examination and post-examination; its note names unacceptable samples, registration and receipt
+  errors, corrected reports and turnaround) and 8.8.2 (monitoring planned and indicators reviewed)
+  (international); The Royal College of Pathologists, Key performance indicators, proposals for
+  implementation (July 2013), KPI 6.4 and 6.5 (reporting within calendar days of the procedure;
+  cases unreported after 20 calendar days; a recommendation since replaced; United Kingdom). Read
+  the cited text again before building.
+- **Depends on:** Requisition deficiencies and acceptance; Laboratory supervisor's dashboard.
+- **Patient information:** none: counts, and case numbers on the lists they open.
+- **Leaves out:** shipped objectives or benchmarks; per-person figures, except turnaround by
+  pathologist in Turnaround targets and overdue cases; cytology program statistics (Annual cytology
+  statistics); export.
+
+| Indicator | What it counts | Clock and period | Added by |
+| --- | --- | --- | --- |
+| Delayed cases | Cases whose first report version was signed more than the laboratory's delayed-case days after receipt, as a share of cases whose first version was signed in the month; and open cases past those days at the month's end | Calendar days in the laboratory's time zone from received to first version signed; month of signing | This item |
+| Requisition deficiencies | Deficiencies raised in the month for every 100 cases received in the month, by reason | Month of raising and of receipt | This item |
+| Slides rejected | As on the Laboratory supervisor's dashboard, by month | Month of checking or rejection | This item |
+| Turnaround within target | Cases whose first version was signed within the target for their case type and priority, as a share of cases signed in the month that have a target; cases without a target counted apart | Working days on the laboratory's calendar, from receipt or collection as the laboratory sets each target; month of signing | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
+| Amended reports | Amended versions signed in the month for every 1,000 cases whose first version was signed in the month, by reason kind | Month of signing | [Amended reports](#amended-reports) |
+| Significant findings communicated | Flags raised in the month with a call recorded, the median hours from flag to call, and flags with no call at the month's end | Hours from flag to the call's recorded time; month of flagging | [Significant findings and the call log](#significant-findings-and-the-call-log) |
+| Intraoperative consultations | Consultations reported within the laboratory's minutes, as a share of consultations in the month; and the correlation outcomes with the final diagnosis (agree, deferred, minor or major discrepancy) | Minutes from received to reported; month of receipt | [Intraoperative consultations](#intraoperative-consultations) |
 
 ### Correct, move or cancel a case
 
@@ -369,7 +648,9 @@ clinical pathology sections.
   acceptable or not, positive and negative for immunohistochemical and fluorescent stains. A run
   whose control is not acceptable, or that has no control where one is needed, cannot have its
   patient slides marked checked; its slides are stained again on a new run. The control and its
-  result are shown on each patient slide.
+  result are shown on each patient slide. Adds Slides to stain again after a control to the
+  Histotechnologist's page ([Dashboards by role, starting with the histology
+  bench](#dashboards-by-role-starting-with-the-histology-bench)).
 - **Basis:** 42 CFR §493.1273(a) and (f) (controls each time of use and with each special stain
   slide or group, reactions documented; United States).
 - **Depends on:** Scanning at the stations; Stain and procedure catalog.
@@ -383,7 +664,8 @@ clinical pathology sections.
   delivery method (portal, print, fax, interface later); organizations named for portal delivery
   see the case in their portal and get the notice; a delivery record per version and recipient,
   where staff record a printed or faxed report sent by hand with who and when; a list of versions
-  not yet delivered by hand.
+  not yet delivered by hand, also counted on the [Accessioning and client services
+  dashboard](#accessioning-and-client-services-dashboard).
 - **Depends on:** Report-ready notices.
 - **Patient information:** rule 2 for each copy-to organization's portal; rule 3 for clinician
   names in the delivery record's audit.
@@ -396,7 +678,8 @@ clinical pathology sections.
   where further work was done, the results it reports; signed with the password and issued as the
   next version, headed as an addendum to the version it supplements, which stays current for what
   it reported. The portal and staff show both, marked. The report-ready notice says an addendum was
-  issued.
+  issued. Adds addenda to the figure Addenda and amended reports on the [client portal
+  home](#client-portal-home-with-its-cases-and-reports).
 - **Depends on:** Copy-to clinicians and report delivery records.
 - **Port from:** OpenBGA Environmental LIMS `reporting/models.py` (versions with a reason and a
   change list, a check that only later versions carry one).
@@ -409,7 +692,13 @@ clinical pathology sections.
   reason: diagnoses, comments, part sites and the case's accessioning details can be corrected, each
   keeping the original; signed and issued as the next version headed "Amended report" with the
   reason and the version it replaces, which stays readable and is marked as replaced. Who at the
-  client was told, by whom, when and how is recorded. The notice says a report was amended.
+  client was told, by whom, when and how is recorded. The notice says a report was amended. The
+  reason also has a kind from a list a supervisor keeps (none shipped; the demonstration's
+  invented kinds include patient identification, diagnosis, and other information that matters
+  for care). Adds the figures the [Pathologist's dashboard](#pathologists-dashboard), the
+  [Accessioning and client services dashboard](#accessioning-and-client-services-dashboard), the
+  [client portal home](#client-portal-home-with-its-cases-and-reports) and [Quality indicators for
+  supervisors](#quality-indicators-for-supervisors) name for this item.
 - **Basis:** 42 CFR §493.1291(k) (notify promptly, issue corrected reports promptly, keep duplicates
   of the original and the corrected report; United States).
 - **Depends on:** Addenda.
@@ -423,7 +712,9 @@ clinical pathology sections.
 - **Delivers:** a call log on a case for findings given by telephone or in person: to whom, by
   whom, when, what was given, and whether it was read back; a significant finding flagged by the
   pathologist lists the case until a call is recorded; the log prints in the report where the
-  laboratory chooses.
+  laboratory chooses. Adds the figures the [Pathologist's dashboard](#pathologists-dashboard), the
+  [Laboratory supervisor's dashboard](#laboratory-supervisors-dashboard) and [Quality indicators
+  for supervisors](#quality-indicators-for-supervisors) name for this item.
 - **Basis:** 42 CFR §493.1291(g) (immediate alert for imminently life-threatening findings) and
   (h) (notifying delays; United States).
 - **Depends on:** Amended reports.
@@ -459,7 +750,10 @@ clinical pathology sections.
   histology queue, are cut and stained like the first slides, and the case returns to the
   pathologist's ready list when they are done; while any is open the case shows further work and
   cannot be signed out. Work ordered after sign-out is reported in an addendum. Cancelled with a
-  reason.
+  reason. The case statuses gain Further work, so the supervisor's Work in progress by stage shows
+  it. Adds the figures the [Pathologist's dashboard](#pathologists-dashboard) and the
+  Histotechnologist's page ([Dashboards by role, starting with the histology
+  bench](#dashboards-by-role-starting-with-the-histology-bench)) name for this item.
 - **Depends on:** Addenda; Stain runs with control slides.
 - **Patient information:** queue rows show identifiers only (rule 1).
 - **Leaves out:** immunohistochemistry results by marker (next item); send-outs.
@@ -506,6 +800,34 @@ clinical pathology sections.
 - **Leaves out:** rapid on-site evaluation (Exploring); workload records (Screening workload limits
   and records).
 
+### Cytotechnologist's dashboard
+
+- **Delivers:** the Cytotechnologist (`cytotechnologist`) page on the [dashboard
+  rules](#dashboards), for three decisions: which cytology case to screen next, how close the
+  screener is to their workload limit, and which negative cases wait for a rescreen. Holders of Can
+  supervise cytology see a Cytology supervision group on the page of each role they hold, for
+  deciding which cases to confirm and which screeners' limits to reassess. "My" means the signed-in
+  screener's own records. The screening list gains the filters the figures open.
+- **Basis:** 42 CFR §493.1274(c), (d) and (e) (rescreening before reporting, workload limits and
+  records, supervisory confirmation; United States), as cited by the items that add each figure.
+- **Depends on:** Non-gynecologic cytology cases and preparations; Dashboards by role, starting
+  with the histology bench.
+- **Patient information:** none: counts and case numbers (dashboard rule 5).
+- **Leaves out:** comparisons between screeners, which belong to Annual cytology statistics; a
+  limit shipped as a default.
+
+| Figure | Section | What it counts | Opens | Added by |
+| --- | --- | --- | --- | --- |
+| Non-gynecologic cases to screen | Work | Non-gynecologic cytology cases with a preparation not yet screened; how many are before the default priority; the oldest by received time | Screening, non-gynecologic | This item |
+| Gynecologic cases to screen | Work | Gynecologic cytology cases with no primary screening recorded; the oldest by received time | Screening, gynecologic | [Gynecologic screening and release](#gynecologic-screening-and-release) |
+| Negative cases to rescreen | Work, for holders of Can rescreen gynecologic cytology | Negative gynecologic cases selected for rescreening and not yet rescreened; the oldest by selection time | Rescreening, waiting | [Rescreening of negative gynecologic cases](#rescreening-of-negative-gynecologic-cases) |
+| My slides in the current 24 hours | At risk | My slides counted from my screening records over the 24 hours the workload item defines, shown with my limit prorated by the hours entered | My workload page for today | [Screening workload limits and records](#screening-workload-limits-and-records) |
+| My days without hours entered | At risk | Days in the last 14 laboratory days with my screening records and no hours entered | My workload page, those days | [Screening workload limits and records](#screening-workload-limits-and-records) |
+| Gynecologic cases to confirm | Cytology supervision | Gynecologic cases screened with a category a cytotechnologist may not release, not yet confirmed; the oldest by screening time | Screening, awaiting confirmation | [Gynecologic screening and release](#gynecologic-screening-and-release) |
+| Workload limits due for reassessment | Cytology supervision | Screeners whose limit was set longer ago than the laboratory's reassessment period, or is due within 14 days | Workload limits, due | [Screening workload limits and records](#screening-workload-limits-and-records) |
+| Rescreens that changed the category | Cytology supervision | Rescreened cases whose category changed and that a holder has not yet decided; the oldest by rescreen time | Rescreening, changed | [Rescreening of negative gynecologic cases](#rescreening-of-negative-gynecologic-cases) |
+| Correlations and look-back reviews open | Cytology supervision | Correlation records and look-back reviews not yet recorded; the oldest by the signing of the case that opened them | Correlation, open | [Correlation with histology and the five-year look-back](#correlation-with-histology-and-the-five-year-look-back) |
+
 ### Gynecologic cytology cases with their history
 
 - **Delivers:** cases of a gynecologic cytology type: the requisition adds the last menstrual
@@ -527,7 +849,8 @@ clinical pathology sections.
   with adequacy and category; cases a cytotechnologist may release are signed by them with their
   password; other cases go to holders of **Can supervise cytology** (`supervise_cytology`, with
   its migration), who confirm and sign. The
-  report prints the screener and the confirming pathologist.
+  report prints the screener and the confirming pathologist. Adds the figures the
+  [Cytotechnologist's dashboard](#cytotechnologists-dashboard) names for this item.
 - **Basis:** 42 CFR §493.1274(e) (a technical supervisor confirms gynecologic preparations with
   reactive or reparative changes or the listed epithelial cell abnormalities, and the report is
   signed to reflect that review; all non-gynecologic preparations reviewed by a technical
@@ -544,7 +867,8 @@ clinical pathology sections.
   demonstration value); each screener's slides counted per 24 hours from their screening records,
   with hours worked entered per day and the limit prorated for shorter days by the formula in the
   rule; a screening record beyond the screener's limit is refused; a workload page per screener and
-  day.
+  day. Adds the figures the [Cytotechnologist's dashboard](#cytotechnologists-dashboard) names for
+  this item.
 - **Basis:** 42 CFR §493.1274(d) (workload limit per individual reassessed at least every 6 months;
   100 slides in 24 hours as an absolute maximum in no less than an 8-hour workday, prorated; records
   of slides and hours per individual; United States).
@@ -560,6 +884,8 @@ clinical pathology sections.
   gynecologic cases screened negative selected at random, plus those the screener marks as higher
   risk, held from release until a holder records the rescreen; a rescreen that changes the category
   sends the case to a holder of Can supervise cytology; selection and results recorded per screener.
+  Adds the figures the [Cytotechnologist's dashboard](#cytotechnologists-dashboard) names for this
+  item.
 - **Basis:** 42 CFR §493.1274(c)(1) and (4) (review of at least 10 percent of negative gynecologic
   cases, randomly selected, completed before reporting; records of rescreening; United States).
 - **Depends on:** Screening workload limits and records.
@@ -572,7 +898,8 @@ clinical pathology sections.
   malignant, a correlation record against the patient's histology cases at the laboratory, with the
   outcome (agree, minor, major discrepancy) and cause; and a look-back list of that patient's
   negative gynecologic cases from the previous five years, each reviewed and recorded, with an
-  amendment opened where a significant discrepancy affects care.
+  amendment opened where a significant discrepancy affects care. Adds the figures the
+  [Cytotechnologist's dashboard](#cytotechnologists-dashboard) names for this item.
 - **Basis:** 42 CFR §493.1274(c)(2) and (3) (comparison with histology; review of the previous 5
   years of negative specimens; notify and amend; United States).
 - **Depends on:** Rescreening of negative gynecologic cases; Previous cases of the patient.
@@ -611,7 +938,9 @@ clinical pathology sections.
   preparation, gross only), received at, the frozen-section blocks and slides (blocks flagged frozen
   in the part's sequence), the preliminary diagnosis, who reported it to whom and when, with read
   back; printed in the final report; and correlation with the final diagnosis (agree, deferred,
-  minor or major discrepancy) recorded by the signing pathologist before sign-out.
+  minor or major discrepancy) recorded by the signing pathologist before sign-out. Adds the
+  setting Minutes for an intraoperative report (empty by default) and the indicator the [Quality
+  indicators for supervisors](#quality-indicators-for-supervisors) page names for this item.
 - **Basis:** read the cited text again before building: accreditation checklist requirements on
   intraoperative consultation were read only in secondary copies. 42 CFR §493.1291(g) for urgent
   communication (United States).
@@ -701,7 +1030,9 @@ clinical pathology sections.
 - **Delivers:** a retrieval request for blocks or slides (who asks, for what purpose, by when); a
   loan recorded with the borrower (a pathologist, clinician or laboratory), the authorization as
   text, the due date and the items scanned out; overdue loans listed; the return scanned in with
-  the condition.
+  the condition. Adds Retrieval requests and overdue loans to the Histotechnologist's page
+  ([Dashboards by role, starting with the histology
+  bench](#dashboards-by-role-starting-with-the-histology-bench)).
 - **Depends on:** Storage locations and filing.
 - **Patient information:** the borrower is a person or organization (rule 3).
 - **Leaves out:** patient requests for material, recorded as a loan with the purpose.
@@ -722,7 +1053,9 @@ clinical pathology sections.
 
 - **Delivers:** the laboratory's working days and holidays; targets in working days by case type
   and priority, measured from receipt or collection as the laboratory chooses; due dates on cases;
-  overdue and due-today lists on the dashboard and worklists; turnaround counts by case type,
+  Overdue and Due today as parts of the dashboard figures whose rows belong to a case with a due
+  date, and on worklists, as each dashboard's table names; turnaround within target on [Quality
+  indicators for supervisors](#quality-indicators-for-supervisors); turnaround counts by case type,
   pathologist and month, with time at each stage (accessioning, grossing, histology, review).
 - **Basis:** 42 CFR §493.1291(h) (deciding whether to notify when results are delayed; United
   States).
@@ -736,7 +1069,11 @@ clinical pathology sections.
 - **Delivers:** the bill-to party on a case (the client, the patient, a payer, or the laboratory's
   own options), and coverage details as entered from the requisition: payer name, member and group
   numbers, subscriber and relationship, effective dates, secondary coverage and an authorization
-  reference; none required. Billing records them; every staff role sees that they exist.
+  reference; none required. Billing records them; every staff role sees that they exist. Adds the
+  Billing (`billing`) page on the [dashboard rules](#dashboards), which answers which cases still
+  need their bill-to details: Cases without a bill-to party (Work: open cases with no bill-to
+  party; how many are before the default priority; the oldest by received time; opens Cases,
+  Open, Bill-to none).
 - **Depends on:** Accession a case with its specimen parts (built).
 - **Patient information:** member numbers and subscriber details are marked fields (rule 1);
   billing staff need Can view patient information to see them.
@@ -749,7 +1086,13 @@ clinical pathology sections.
   laboratory's charge code and description as entered, units, a component where the laboratory uses
   one, and the date of service; charge lines on the case for billing to review, add to with a
   reason or void with a reason; and an export of ready lines for a period as CSV for the billing
-  system, each export recorded.
+  system, each export recorded. Adds to the Billing page, which then answers what to review and
+  export and which signed cases may have missed a charge: Charge lines to review (Work: lines
+  not yet reviewed; the oldest by date of service; opens Charge lines, To review), Ready lines not
+  exported (Work: reviewed lines in no export; the oldest by date of service; opens Charge lines,
+  Ready) and Signed-out cases without a charge line (At risk: cases signed out more than one
+  laboratory day ago with no charge line that is not voided; the oldest by signed time; opens
+  Cases, Signed out, No charge line).
 - **Depends on:** Bill-to and coverage details on a case; Sign out a case and issue the report.
 - **Port from:** OpenBGA Environmental LIMS `commercial/pricing.py` (charge lines from a rule at the
   price then in effect, as a pattern); OpenBGA Lab Ops `dataimport/importing.py` for loading the
@@ -799,7 +1142,8 @@ clinical pathology sections.
 - **Delivers:** an outbox written in the same transaction as a signed version, for each export
   target an administrator sets up: message kind, target, the version it is built from, the payload's
   checksum, state, attempts, next attempt, last error class; resend with a reason; and a page of what
-  was sent and what failed.
+  was sent and what failed. Adds Outbound messages that failed to the [Administrator's
+  dashboard](#administrators-dashboard).
 - **Depends on:** Machine-readable copy of each report version.
 - **Port from:** the built outbox (`jobs/outbox.py`, `jobs/models.py`) for its states.
 - **Patient information:** outbox rows hold identifiers and checksums, never content (rule 3).
@@ -987,5 +1331,7 @@ the rules, accreditation and contracts that apply to it.
 | [College of American Pathologists, cancer protocol templates](https://www.cap.org/protocols-and-guidelines/cancer-reporting-tools/cancer-protocol-templates) | 2026-12-08 | Terms of use: computerized use only as a single text document, not as discrete data fields; any use in pathology information systems needs a written licence |
 | [Commission on Cancer, Optimal Resources for Cancer Care, 2020 Standards](https://accreditation.facs.org/accreditationdocuments/CoC/Standards/Optimal_Resources_for_Cancer_Care.pdf) | 2026-12-08 | Effective January 2020, updated March 2026. Standard 5.1: each diagnostic parameter pair listed on its own line; binds accredited cancer programs |
 | [NAACCR, Laboratory Electronic Pathology Reporting Guidelines, version 5.1](https://www.naaccr.org/wp-content/uploads/2024/04/NAACCR-EPath-Reporting-guide_v51_Revised_20240328.pdf) (United States and Canada) | 2026-12-08 | January 2024, revised March 2024. HL7 v2.5.1 |
+| ISO 15189:2022, Medical laboratories: requirements for quality and competence (international) | 2026-12-09 | Read in the final draft (ISO/FDIS 15189, August 2022) only; the published text is sold by ISO. Clauses 3.30 (turnaround time), 5.5 d) and its note (quality indicators), 7.4.1.3 (critical result reports), 7.4.1.8 (amended results), 8.8.2 (monitoring quality indicators), 8.9.2 c) (indicators as management review input) |
+| [The Royal College of Pathologists, Key performance indicators: proposals for implementation](https://www.rcpath.org/static/a428b2af-7ae9-42da-bf9343e184ee05cf/Key-Performance-Indicators-Proposals-for-implementation-Current-version.pdf) (United Kingdom) | 2026-12-09 | July 2013. KPI 6.4: share of cellular pathology cases reported within 7 and 10 calendar days of the procedure, published monthly; KPI 6.5: cases unreported after 20 calendar days. Later replaced by key assurance indicators; a recommendation, not law |
 | [28 CFR §35.200](https://www.law.cornell.edu/cfr/text/28/35.200), web and mobile accessibility of state and local governments | 2026-12-08 | Cornell LII copy. WCAG 2.1 Level AA from 2027-04-26 for public entities of 50,000 people or more, from 2028-04-26 for smaller ones and special districts |
 | Published requisition forms, specimen handling guides and user guides of pathology laboratories in the United States, Canada and the United Kingdom | 2026-12-08 | Read for the fields a requisition carries, labelling practice and bench steps. Not named here, since this page describes no particular laboratory; the maintainers' research notes list them |

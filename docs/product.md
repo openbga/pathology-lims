@@ -467,6 +467,14 @@ requirement below is built by exactly one roadmap item.
 | 50 | Turnaround targets and overdue cases | [Turnaround targets and overdue cases](roadmap.md#turnaround-targets-and-overdue-cases) |
 | 51 | Bill-to and coverage details as entered | [Bill-to and coverage details on a case](roadmap.md#bill-to-and-coverage-details-on-a-case) |
 | 52 | Charge lines captured from the work, and their export | [Charge lines and their export](roadmap.md#charge-lines-and-their-export) |
+| 53 | A dashboard per role, first for the histology bench, on rules shared by every dashboard | [Dashboards by role, starting with the histology bench](roadmap.md#dashboards-by-role-starting-with-the-histology-bench) |
+| 54 | The supervisor's view of work by stage, cases sent back and slide rework | [Laboratory supervisor's dashboard](roadmap.md#laboratory-supervisors-dashboard) |
+| 55 | Accessioning's view of open cases missing a requisition file or clinician, and contacts to complete | [Accessioning and client services dashboard](roadmap.md#accessioning-and-client-services-dashboard) |
+| 56 | The administrator's view of jobs, notices, second factors and certificates | [Administrator's dashboard](roadmap.md#administrators-dashboard) |
+| 57 | The pathologist's view of their cases ready for review and unassigned cases | [Pathologist's dashboard](roadmap.md#pathologists-dashboard) |
+| 58 | New reports and cases in progress on the client portal home | [Client portal home with its cases and reports](roadmap.md#client-portal-home-with-its-cases-and-reports) |
+| 59 | Monthly quality indicators with their numerators and denominators | [Quality indicators for supervisors](roadmap.md#quality-indicators-for-supervisors) |
+| 60 | The cytotechnologist's view of cases to screen, workload and rescreens | [Cytotechnologist's dashboard](roadmap.md#cytotechnologists-dashboard) |
 
 Already in place for the first version: accounts with roles, capabilities and second factors,
 client organizations, sites, contacts and portal access, the patient-information safeguards of the
