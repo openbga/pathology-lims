@@ -1,7 +1,6 @@
 """The identity library's admin pages: no factor secrets, audited removal, superusers only."""
 
 import re
-from html.parser import HTMLParser
 
 import pytest
 from allauth.account.models import EmailAddress
@@ -211,68 +210,14 @@ def test_email_addresses_are_read_only_for_superusers(owner, make_user, client):
 
 
 CSRF = re.compile(r"(?<=X-CSRFToken\": \")[^\"]+|(?<=csrfmiddlewaretoken\" value=\")[^\"]+")
-# The session's remaining seconds count down between two requests made across a second's
-# boundary. The pages are compared as parsed HTML, the two countdowns masked on the session
-# component only (the element with the data-vr-session attribute,
-# templates/includes/session_warning.html): text, other elements and other attributes, a tag
-# written as text in a textarea included, still count.
-SESSION_COUNTDOWNS = ("data-inactivity-seconds", "data-maximum-seconds")
-
-
-class _Parts(HTMLParser):
-    def __init__(self):
-        super().__init__(convert_charrefs=False)
-        self.parts = []
-
-    def _attrs(self, attrs):
-        if any(name == "data-vr-session" for name, _value in attrs):
-            return tuple((name, "S" if name in SESSION_COUNTDOWNS else v) for name, v in attrs)
-        return tuple(attrs)
-
-    def handle_starttag(self, tag, attrs):
-        self.parts.append(("start", tag, self._attrs(attrs)))
-
-    def handle_startendtag(self, tag, attrs):
-        self.parts.append(("startend", tag, self._attrs(attrs)))
-
-    def handle_endtag(self, tag):
-        self.parts.append(("end", tag))
-
-    def handle_data(self, data):
-        self.parts.append(("data", data))
-
-    def handle_entityref(self, name):
-        self.parts.append(("entity", name))
-
-    def handle_charref(self, name):
-        self.parts.append(("char", name))
-
-    def handle_comment(self, data):
-        self.parts.append(("comment", data))
-
-    def handle_decl(self, decl):
-        self.parts.append(("decl", decl))
-
-    def handle_pi(self, data):
-        self.parts.append(("pi", data))
-
-    def unknown_decl(self, data):
-        self.parts.append(("unknown", data))
-
-
-def _session_masked(body):
-    parser = _Parts()
-    parser.feed(body)
-    parser.close()
-    return parser.parts
 
 
 def _refused_alike(client, url, params, right, wrong):
     """A lookup on a secret is refused, and the reply is the same for a right or wrong prefix."""
     replies = [client.get(url, {**params, name: value}) for name, value in (right, wrong)]
     assert [r.status_code for r in replies] == [400, 400], (url, right[0])
-    # Only Django's per-response masked CSRF token and the session's remaining seconds may differ.
-    bodies = [_session_masked(CSRF.sub("CSRF", r.content.decode())) for r in replies]
+    # Only Django's per-response masked CSRF token may differ.
+    bodies = [CSRF.sub("CSRF", r.content.decode()) for r in replies]
     assert bodies[0] == bodies[1], (url, right[0])
 
 
