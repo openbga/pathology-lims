@@ -205,10 +205,10 @@ def _room(slides, first, *, block=None, part=None):
     return MAX_SLIDE_NUMBER - kept - first + 1, kept
 
 
-def _no_room(where, kept, first):
+def _no_room(where, kept, first, unavailable=0):
     """Why a block or part takes no further ordinary slide: it has the most slides a block or part
     can have (`first` beyond the last number), or its numbers left are kept for its rejected slides
-    waiting to be cut again."""
+    waiting to be cut again, of which `unavailable` need a stain the catalog does not offer now."""
     if first > MAX_SLIDE_NUMBER:
         message = full_message(where)
         if kept:
@@ -223,10 +223,35 @@ def _no_room(where, kept, first):
             f"{where} has {left} slide number{'s' * (left != 1)} left and {kept} rejected slides "
             f"waiting to be cut again: only {left} of them can be cut again from it."
         )
-    return (
+    kept_text = (
         f"{where} has no slide number left but those kept for its {kept} rejected "
-        f"slide{'s' * (kept != 1)} waiting to be cut again: cut {'them' if kept != 1 else 'it'} "
-        "again from Staining and checking."
+        f"slide{'s' * (kept != 1)} waiting to be cut again"
+    )
+    possible = kept - unavailable
+    if not unavailable:
+        return f"{kept_text}: cut {'them' if kept != 1 else 'it'} again from Staining and checking."
+    if not possible:
+        return f"{kept_text}: none can be cut again now, as the stain catalog offers no stain."
+    return (
+        f"{kept_text}: {possible} can be cut again now from Staining and checking; the others "
+        "need a stain the catalog does not offer now."
+    )
+
+
+def _needing_stain(slides, stain_offered, *, block=None, part=None):
+    """How many of a block's (or a part's own) rejected slides waiting to be cut again cannot be
+    cut again now: their replacement takes a stain and the catalog offers none."""
+    if stain_offered:
+        return 0
+    if block is not None:
+        waiting = [slide for slide in slides if slide.block_pk == block]
+    else:
+        waiting = [slide for slide in slides if slide.part_pk == part and slide.block_pk is None]
+    return sum(
+        1
+        for slide in waiting
+        if slide.awaiting_cut_again
+        and replacement_kind(slide.kind, block is not None) != SlideKind.UNSTAINED
     )
 
 
@@ -258,7 +283,8 @@ def cut_block(request, pk, block_pk):
         stain_offered = bool(stain_choices())
         form = CutForm(initial={"first": first})
         if room < 1 and request.method == "GET":
-            form = retire_drawn(form, _no_room(f"Block {block.code}", kept, first))
+            unavailable = _needing_stain(slides, stain_offered, block=block.pk)
+            form = retire_drawn(form, _no_room(f"Block {block.code}", kept, first, unavailable))
     if block.withdrawn and request.method == "GET":
         note = case_note(facts)
         messages.info(request, f"Block {block.code} was withdrawn. No slide is cut from it. {note}")
@@ -310,7 +336,8 @@ def cut_block(request, pk, block_pk):
             withdrawn = f"Block {block.code} was withdrawn by {by}: no slide is cut from it."
             _retire(form, stain_said, withdrawn)
         elif room < 1:
-            _retire(form, stain_said, _no_room(f"Block {block.code}", kept, first))
+            unavailable = _needing_stain(slides, stain_offered, block=block.pk)
+            _retire(form, stain_said, _no_room(f"Block {block.code}", kept, first, unavailable))
         else:
             state = refused is not None and input_errors(form, refused)
             posted_first = request.POST.get("first")
@@ -361,12 +388,14 @@ def _said(form, state, stain_said, posted_first, first, where, *, room, kept, la
     except ValidationError:
         count = None
     over = count is not None and count > room
+    # What one save can take: the numbers left, and at most the count field's own maximum.
+    allowed = min(room, CutForm.base_fields["count"].max_value)
     if over and kept:
-        form.add_error("count", NUMBERS_KEPT.format(most=MAX_SLIDE_NUMBER, kept=kept, room=room))
+        form.add_error("count", NUMBERS_KEPT.format(most=MAX_SLIDE_NUMBER, kept=kept, room=allowed))
     elif over:
         form.add_error(
             "count",
-            f"{NUMBERS_FULL} {room} more can be cut here: cut at most {room}.",
+            f"{NUMBERS_FULL} {room} more can be cut here: cut at most {allowed} in one save.",
         )
     if not claim_given(CutForm.base_fields["first"], posted_first):
         form.add_error(None, incomplete("the form"))
@@ -393,7 +422,9 @@ def prepare_part(request, pk, part_pk):
         room, kept = _room(slides, first, part=part.pk)
         form = PreparationForm(initial={"first": first})
         if room < 1 and request.method == "GET":
-            form = retire_drawn(form, _no_room(f"Part {part.designator}", kept, first))
+            unavailable = _needing_stain(slides, bool(stain_choices()), part=part.pk)
+            where = f"Part {part.designator}"
+            form = retire_drawn(form, _no_room(where, kept, first, unavailable))
     where = part.designator
     if request.method == "POST":
         posted = PreparationForm(request.POST)
@@ -422,6 +453,7 @@ def prepare_part(request, pk, part_pk):
             require_cutter(reader)
             first = _next(slides, part=part.pk)
             room, kept = _room(slides, first, part=part.pk)
+            stain_offered = bool(stain_choices())
             data = request.POST.copy()
             data["first"] = "" if room < 1 else str(first)
             data, stain_said = stain_now(data, retired=room < 1)
@@ -429,7 +461,8 @@ def prepare_part(request, pk, part_pk):
             form.is_valid()
         form.errors.pop("first", None)  # the page's claim, not an entry
         if room < 1:
-            _retire(form, stain_said, _no_room(f"Part {where}", kept, first))
+            unavailable = _needing_stain(slides, stain_offered, part=part.pk)
+            _retire(form, stain_said, _no_room(f"Part {where}", kept, first, unavailable))
         else:
             state = refused is not None and input_errors(form, refused)
             posted_first = request.POST.get("first")
@@ -489,7 +522,7 @@ def _uncut(blocks, slides):
     return [block for block in blocks if not block.withdrawn and block.pk not in cut]
 
 
-ROW_FIELD = re.compile(r"cut-([^-]+)-(block|first|count)")
+ROW_FIELD = re.compile(r"cut-(.*)-(block|first|count)")
 # A row index as the page writes it: 0, 1, 2, ... (at most MAX_ROWS rows).
 CANONICAL_INDEX = re.compile(r"0|[1-9][0-9]{0,3}")
 MANAGEMENT = ("TOTAL_FORMS", "INITIAL_FORMS", "MIN_NUM_FORMS", "MAX_NUM_FORMS")
@@ -664,20 +697,33 @@ def _case_redraw(request, pk, refused):
             f"{', '.join(left)}. Cut them from each block's Cut slides page (from the Slides "
             "page), or record this form and open it again.",
         )
-    if added and (typed or mentioned):
+    if added and (typed or mentioned or carried):
         form.add_error(
             None,
-            f"Not on the form you saved, now listed with no slide to cut until you give a "
+            f"Not named by the form you saved, now listed with no slide to cut until you give a "
             f"count: {', '.join(block.code for block in added)}.",
         )
     if carried:
         given = "; ".join(_carried_text(blocks_, counts_, codes) for blocks_, counts_ in carried)
-        then = (
-            "Give their counts again on the blocks still listed, or cut them from each block's "
-            "own Cut slides page."
-            if offered
-            else "No block is left to cut them from."
+        offered_ids = {block.pk for block in offered}
+        named_open = sorted(
+            {pk_ for blocks_, _counts in carried for pk_ in blocks_ if pk_ in open_ids},
+            key=lambda pk_: codes[pk_],
         )
+        listed_here = [codes[pk_] for pk_ in named_open if pk_ in offered_ids]
+        elsewhere = [codes[pk_] for pk_ in named_open if pk_ not in offered_ids]
+        steps = []
+        if listed_here:
+            steps.append(f"Give their counts again on {', '.join(listed_here)} below.")
+        if elsewhere:
+            steps.append(f"Cut {', '.join(elsewhere)} from each block's own Cut slides page.")
+        if not steps:
+            steps.append(
+                "None of the blocks they name is waiting for its first slides now."
+                if offered
+                else "No block is left to cut them from."
+            )
+        then = " ".join(steps)
         form.add_error(
             None,
             f"Not kept, as these rows did not name one block each, plainly: {given}. {then}",

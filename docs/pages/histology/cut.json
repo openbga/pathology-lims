@@ -33,7 +33,7 @@
     "A retired stain is refused, and so is one changed in the catalog while the form is open: the form then shows the stain as it is now. Check it, then save again.",
     "The slide keeps the stain's catalog revision as the form showed it. A later change of the stain does not change the slide.",
     "Each slide is recorded as cut by you: record only the slides you cut.",
-    "A warning lists rejected slides of this block waiting to be cut again, with links. Slides cut on this form are not recorded in place of them."
+    "A warning lists rejected slides of this block waiting to be cut again, with a link for each that can be cut again now. Slides cut on this form are not recorded in place of them."
   ],
   "sections": [
     {
