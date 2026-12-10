@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="OpenBGA Pathology LIMS is a free, open-source laboratory information management system for pathology laboratories, starting with anatomic pathology. Its frame is built: sign-in, roles, client organizations with a portal and the safeguards for patient information. Cases, slides, sign-out and reports are planned on a public roadmap.">
+  <meta name="description" content="A free, open-source LIMS for anatomic pathology laboratories. Staff can accession cases, record grossing and cut, stain and check slides. Sign-out and reports are planned.">
   <meta name="theme-color" content="#eceef3" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#16171d" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
@@ -11,13 +11,13 @@
   <link rel="canonical" href="https://openbga.github.io/pathology-lims/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="OpenBGA Pathology LIMS">
-  <meta property="og:title" content="OpenBGA Pathology LIMS: a laboratory system for pathology">
-  <meta property="og:description" content="A free, open-source LIMS for pathology laboratories, starting with anatomic pathology. Staff can accession cases, gross them into blocks and cut, stain and check slides. Sign-out and reports are planned on a public roadmap.">
+  <meta property="og:title" content="OpenBGA Pathology LIMS for anatomic pathology">
+  <meta property="og:description" content="A free, open-source LIMS for anatomic pathology laboratories. Staff can accession cases, record grossing and cut, stain and check slides. Sign-out and reports are planned.">
   <meta property="og:url" content="https://openbga.github.io/pathology-lims/">
   <meta property="og:image" content="https://openbga.github.io/pathology-lims/assets/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="The OpenBGA Pathology LIMS mark, a glass slide with a stained section, beside the name OpenBGA Pathology LIMS and the line: cases, specimens, blocks, slides and reports for pathology laboratories. Free and open source.">
+  <meta property="og:image:alt" content="A glass slide with a stained section beside the name OpenBGA Pathology LIMS. The image lists cases, specimens, blocks, slides and reports for pathology laboratories and reads Free and open source.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/overpass-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -27,7 +27,7 @@
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       "name": "OpenBGA Pathology LIMS",
-      "description": "Free, open-source laboratory information management system for pathology laboratories, starting with anatomic pathology. The frame is built: sign-in, roles, client organizations with a portal and the safeguards for patient information. Staff can accession cases, gross them into blocks and cut, stain and check slides. Sign-out and reports are planned.",
+      "description": "A free, open-source LIMS for anatomic pathology laboratories. Staff can accession cases, record grossing and cut, stain and check slides. Sign-out and reports are planned.",
       "url": "https://openbga.github.io/pathology-lims/",
       "applicationCategory": "BusinessApplication",
       "applicationSubCategory": "Laboratory information management system for pathology laboratories",
@@ -68,15 +68,15 @@
       <div class="wrap">
         <div class="hero-inner">
           <div class="hero-description">
-            <h1 id="intro-title">A laboratory system for pathology.</h1>
-            <p>Being built to trace cases, parts, blocks and slides from accessioning to sign-out, with versioned reports your clients read in a portal. Open source and self-hosted.</p>
-            <p>Anatomic pathology comes first. One installation serves one laboratory and the practices, clinics, hospitals and laboratories that send it cases.</p>
+            <h1 id="intro-title">Laboratory software for anatomic pathology</h1>
+            <p>Laboratory staff can accession cases, record gross descriptions, submit blocks, and cut, stain and check slides. The next work takes a case through pathologist review, sign-out and a report the client can read in the portal.</p>
+            <p>OpenBGA Pathology LIMS is a free, open-source laboratory information management system you can host yourself. One installation serves a pathology laboratory and the practices, clinics, hospitals and other laboratories that send it cases.</p>
             <div class="actions">
               <a class="button" href="https://openbga-pathology-lims.onrender.com/">Try the demo</a>
               <a class="button button-quiet" href="#start">Run it yourself</a>
               <a class="button button-quiet" href="https://github.com/openbga/pathology-lims">View on GitHub</a>
             </div>
-            <p class="demo-note">The demo's records are invented and erased daily.</p>
+            <p class="demo-note">The demo resets daily. Use invented records only.</p>
             <p class="project-status">AGPL-3.0-only · Free to use</p>
           </div>
           <picture class="scene">
@@ -93,18 +93,18 @@
                srcset="assets/shots/dashboard-1440.webp 1440w, assets/shots/dashboard-2880.webp 2880w"
                sizes="(min-width: 1280px) 1184px, 92vw"
                width="1440" height="800"
-               alt="The dashboard of an accessioning and client services account: a work queue of active organizations without an active contact, beside the recently added client organizations of the demo laboratory, such as a dermatology practice, a digestive health practice, a women's health clinic and a community hospital, with their account codes, locations and status."></picture></div>
-          <figcaption>The dashboard in the public demo. Every screen on this page shows invented records and no patient information.</figcaption>
+               alt="The accessioning and client services dashboard shows organizations missing an active contact and recently added organizations with their account codes, cities and status."></picture></div>
+          <figcaption>All screenshots use invented records and contain no patient information.</figcaption>
         </figure>
       </div>
     </section>
 
     <section class="section" id="status" aria-labelledby="status-title">
       <div class="wrap standing">
-        <h2 id="status-title">Where the<br>project stands.</h2>
+        <h2 id="status-title">Project status</h2>
         <div class="prose">
-          <p>OpenBGA Pathology LIMS is at an early stage. The frame is built and running on the public demonstration: sign-in, roles, client organizations and their ordering clinicians, the client portal, patients with their identifiers and the patient-information safeguards, audit records and page help. Staff can accession cases with their specimen parts, gross them into blocks, and cut, stain and check slides until the case is ready for review. Sign-out and reports are planned; the <a href="roadmap/">roadmap</a> lists them in the order they will be added.</p>
-          <p>The software records what people do and refuses steps taken out of order. It does not interpret slides or suggest diagnoses, and it does not make a laboratory accredited or compliant. The demonstration holds synthetic data only.</p>
+          <p>The public demo shows the early-stage software, including staff work queues, the client portal and patient-information safeguards. Staff can take a case as far as Ready for review. See the <a href="roadmap/">roadmap</a> for the order of the planned work.</p>
+          <p>The software records staff actions and blocks steps taken out of order. Slide interpretation and diagnosis stay with the pathologist. The laboratory remains responsible for its accreditation, compliance, certification and validation. The project makes no medical-device claim.</p>
         </div>
       </div>
     </section>
@@ -112,79 +112,79 @@
     <section class="section band" id="capabilities" aria-labelledby="capabilities-title">
       <div class="wrap">
         <div class="section-intro">
-          <h2 id="capabilities-title">Built and<br>planned.</h2>
-          <p>Each capability carries its status. A planned one links to its items on the roadmap.</p>
+          <h2 id="capabilities-title">Current and planned capabilities</h2>
         </div>
         <ul class="capabilities">
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Accounts, roles and sign-in</h3>
-            <p>Staff roles for accessioning, grossing, histology, cytology, pathology and billing, checked on the server. Authenticator sign-in, session limits and a rule that can require a second factor.</p>
+            <p>Assign staff roles for work such as accessioning, grossing and billing. The server checks role permissions. Administrators can set session limits and require an authenticator app as a second factor.</p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Clients, clinicians and portal access</h3>
-            <p>Practices, clinics, surgery centers, hospitals and referring laboratories with their sites and contacts, and the clinicians who order work, with identifiers under the laboratory's own schemes. Portal accounts see their own organization, or only listed sites, until an optional last day.</p>
+            <p>Keep sites and contacts for referring organizations. Record ordering clinicians under the laboratory's own identifier schemes. Grant portal access to an entire client organization or selected sites, with an optional end date.</p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
-            <h3>The laboratory's reference lists and stain catalog</h3>
-            <p>Case types with the prefix of their case numbers, procedures, fixatives, priorities, patient sex values and the stains the laboratory performs are its own lists. Each record keeps a code that never changes and is retired instead of deleted, and every change is kept with its reason. Each change of what a stain is (its name, kind, control slide or note) is kept as a numbered revision, so slides and orders keep what they were made against.</p>
+            <h3>Reference lists and stain catalog</h3>
+            <p>Set your own case types and number prefixes, procedures, fixatives, priorities, patient sex values and stains. Codes stay fixed. Staff retire entries and record a reason for changes. Slides and orders keep the numbered stain revision they used, including its control slide requirement.</p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
-            <h3>Patients and their safeguards</h3>
-            <p>Patients are numbered and carry identifiers under the laboratory's own schemes. The capability to view patient information goes only to staff the laboratory names; no role implies it, and its holders can be required to use a second factor. They reveal each name, date of birth or identifier on its own, and each reveal is an access record that cannot be changed or deleted. Everyone else sees the patient number, sex and age. Patient details are kept out of email, logs and change histories, and browsers keep no copy of signed-in pages.</p>
+            <h3>Patient records and access</h3>
+            <p>Patient records have a patient number and can carry identifiers from the laboratory's own schemes. Staff see the patient number, sex and age range. To reveal a name, date of birth or identifier, staff need the explicit Can view patient information permission. The laboratory can require a second factor, and each individual reveal leaves a permanent access record.</p>
+            <p>Marked patient details stay out of email, logs, saved form entries and change histories. Signed-in pages tell browsers to discard their copies.</p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Case accession and specimen parts</h3>
-            <p>Staff record the requisition and receipt, identify the patient and give each specimen part a permanent letter under its case number.</p>
+            <p>Record the requisition and receipt, link the patient and assign a permanent letter to each specimen part under the case number.</p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Grossing and blocks</h3>
-            <p>The grossing bench records each part's gross description and who grossed it, and numbers its blocks in order. A block keeps its number for good.</p>
+            <p>Record each part's gross description and who grossed it. The system gives each block a permanent number in sequence.</p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Slides, staining and checking</h3>
-            <p>Slides cut from each block keep their own identifiers, their stain's catalog revision and who cut, stained and checked them. A rejected slide is cut again, and a case is ready for review once every slide is checked.</p>
+            <p>Record who cut, stained and checked each slide. Each slide keeps its identifier and stain revision. Staff can request a recut when they reject a slide. The case record shows when histology is complete and review can start.</p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
             <h3>Labels and scanning at each station</h3>
-            <p>Labels print at the point of use with a barcode that holds only the item's identifier. A scan that does not match the expected item is refused.</p>
+            <p>Print labels at the bench and check that a scanned item matches the one expected. The barcode contains only the item identifier.</p>
             <p class="more"><a href="roadmap/#labels-for-containers-cassettes-and-slides">Labels</a> · <a href="roadmap/#scanning-at-the-stations">Scanning</a></p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
             <h3>Diagnosis and sign-out</h3>
-            <p>The pathologist records a diagnosis for each part and signs the case with their password. Signed reports are kept in numbered versions that never change.</p>
+            <p>Record diagnoses by specimen part and sign out with password confirmation. Each signed report stays as issued.</p>
             <p class="more"><a href="roadmap/#diagnosis-by-part">Diagnosis</a> · <a href="roadmap/#sign-out-a-case-and-issue-the-report">Sign-out</a></p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
             <h3>Addenda and amendments</h3>
-            <p>Later findings are issued as addenda, and corrections as amendments with a reason. Every earlier version stays readable, marked as supplemented or replaced.</p>
+            <p>Add later findings or correct a report. Clients and staff can still read earlier versions.</p>
             <p class="more"><a href="roadmap/#addenda">Addenda</a> · <a href="roadmap/#amended-reports">Amendments</a></p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
             <h3>Cytology screening records</h3>
-            <p>Screening, workload counts per screener and rescreening of negative cases are recorded. Limits and interpretation categories are the laboratory's settings.</p>
+            <p>Keep screening, workload and rescreening records. The laboratory sets limits and interpretation categories.</p>
             <p class="more"><a href="roadmap/#gynecologic-screening-and-release">Screening</a> · <a href="roadmap/#screening-workload-limits-and-records">Workload</a> · <a href="roadmap/#rescreening-of-negative-gynecologic-cases">Rescreening</a></p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
             <h3>Structured reports and archive</h3>
-            <p>Laboratories build their own structured report templates; no licensed protocol content is included. Blocks and slides are filed, lent and disposed of against the retention periods the laboratory sets.</p>
+            <p>Build your own report templates. File, lend and dispose of blocks and slides using the laboratory's retention rules. The software ships without licensed protocol content.</p>
             <p class="more"><a href="roadmap/#structured-report-templates">Templates</a> · <a href="roadmap/#storage-locations-and-filing">Filing</a> · <a href="roadmap/#retention-rules-and-retain-until-dates">Retention</a></p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
             <h3>A dashboard for each role</h3>
-            <p>Each role starts from its own work: what waits, what is at risk and, for supervisors, monthly indicators with their numerators and denominators. Every number opens the list behind it, and no dashboard shows a patient's name or identifiers.</p>
+            <p>See pending work and risks by role, with monthly indicators for supervisors. Counts link to their records. Patient names and identifiers stay off dashboards.</p>
             <p class="more"><a href="roadmap/#dashboards">Dashboards</a> · <a href="roadmap/#dashboards-by-role-starting-with-the-histology-bench">Bench</a> · <a href="roadmap/#laboratory-supervisors-dashboard">Supervisor</a> · <a href="roadmap/#quality-indicators-for-supervisors">Indicators</a></p>
           </li>
         </ul>
@@ -194,78 +194,78 @@
     <section class="section" id="next" aria-labelledby="next-title">
       <div class="wrap">
         <div class="section-intro">
-          <h2 id="next-title">Built next: from<br>a case to its report.</h2>
-          <p>The roadmap builds one complete journey before anything is widened, from a case arriving to a report the client reads in the portal. Each item adds one step, in this order.</p>
+          <h2 id="next-title">Next on the roadmap</h2>
+          <p>The first priority is a case the laboratory can take from receipt to a signed report in the client portal.</p>
         </div>
         <!-- roadmap:next -->
-        <p class="journey-note">After the last step, the demo shows a working surgical pathology laboratory with invented records. <a href="roadmap/#next">Each step on the roadmap</a></p>
+        <p class="journey-note">These steps will let you try the full surgical pathology workflow with invented records. <a href="roadmap/#next">Read the next steps in detail</a></p>
       </div>
     </section>
 
     <section class="section band" id="screens" aria-labelledby="screens-title">
       <div class="wrap">
         <div class="section-intro">
-          <h2 id="screens-title">The frame,<br>as it runs today.</h2>
-          <p>Four screens from the public demo, in the light or dark theme your system uses.</p>
+          <h2 id="screens-title">Screens from the demo</h2>
+          <p>The screenshots follow your system's light or dark theme.</p>
         </div>
 
         <div class="features">
         <div class="feature">
           <div class="feature-text">
             <p class="eyebrow">Sign-in</p>
-            <h3>Accounts the laboratory issues.</h3>
-            <p>There is no open sign-up: an administrator creates each staff and portal account. The laboratory can require an authenticator app, and failed sign-ins are limited.</p>
+            <h3>Staff and client accounts</h3>
+            <p>An administrator creates every account. The application limits failed sign-in attempts.</p>
           </div>
           <figure class="shot">
             <div class="window"><picture>
               <source media="(prefers-color-scheme: dark)" srcset="assets/shots/sign-in-dark-1440.webp">
               <img src="assets/shots/sign-in-1440.webp" width="1440" height="900" loading="lazy" decoding="async"
-                   alt="The sign-in page: an illustrated street of a hospital, clinics and a laboratory with delivery vans beside the headline Every case, in good order, and a form asking for a login and password, with a choice to email a sign-in code instead."></picture></div>
-            <figcaption>The sign-in page of the demo laboratory.</figcaption>
+                   alt="The demo sign-in form asks for a login and password and also offers a sign-in code by email."></picture></div>
+            <figcaption>Sign-in page for staff and clients.</figcaption>
           </figure>
         </div>
 
         <div class="feature">
           <div class="feature-text">
             <p class="eyebrow">Client organizations</p>
-            <h3>Know who sends the cases.</h3>
-            <p>An organization keeps its kind, specialty, account number, parent organization, sites, contacts with their responsibilities, portal accounts and a timeline of every change.</p>
+            <h3>Referring practice records</h3>
+            <p>Staff can see the client's specialty, account number and parent organization, who is responsible for each contact role, and a history of changes.</p>
           </div>
           <figure class="shot">
             <div class="window"><picture>
               <source media="(prefers-color-scheme: dark)" srcset="assets/shots/organization-dark-1440.webp">
               <img src="assets/shots/organization-1440.webp" width="1440" height="900" loading="lazy" decoding="async"
-                   alt="The record of an example dermatology practice: active, account EXDERM, a physician or specialty practice in dermatology, with its account owner, email, phone and mailing address, two sites with codes and phones, and two contacts with their responsibilities."></picture></div>
-            <figcaption>An example practice with its sites and contacts.</figcaption>
+                   alt="The active dermatology practice EXDERM has an account owner, contact details, two sites with codes and phone numbers, and two contacts with listed responsibilities."></picture></div>
+            <figcaption>A client organization in the staff view.</figcaption>
           </figure>
         </div>
 
         <div class="feature">
           <div class="feature-text">
             <p class="eyebrow">Client portal</p>
-            <h3>A portal for each client.</h3>
-            <p>A portal account belongs to one organization and sees the whole of it or only listed sites, until an optional last day. Its home shows what the laboratory has on file for the organization and how to reach the laboratory.</p>
+            <h3>What clients see</h3>
+            <p>The portal home shows clients what the laboratory has on file for them and how to contact it.</p>
           </div>
           <figure class="shot">
             <div class="window"><picture>
               <source media="(prefers-color-scheme: dark)" srcset="assets/shots/portal-dark-1440.webp">
               <img src="assets/shots/portal-1440.webp" width="1440" height="900" loading="lazy" decoding="async"
-                   alt="The portal home of the example dermatology practice with access to the whole organization: its details, two sites and two contacts on file, and the demo laboratory's logo, phone, email and address."></picture></div>
-            <figcaption>The portal home of an example practice.</figcaption>
+                   alt="The practice's portal home lists two sites, two contacts and the demo laboratory's phone, email and address."></picture></div>
+            <figcaption>Portal home with access to the whole practice.</figcaption>
           </figure>
         </div>
 
         <div class="feature">
           <div class="feature-text">
             <p class="eyebrow">On a phone</p>
-            <h3>Made for one hand.</h3>
-            <p>Pages work at phone width in light and dark, with the main actions in a bar within reach of the thumb and targets of at least 44 pixels.</p>
+            <h3>Portal on a phone</h3>
+            <p>On a phone, the main actions sit in a bar at the bottom. Tap targets are at least 44 pixels.</p>
           </div>
           <figure class="shot shot-phone">
             <div class="window"><picture>
               <source media="(prefers-color-scheme: dark)" srcset="assets/shots/phone-portal-dark-780.webp">
               <img src="assets/shots/phone-portal-780.webp" width="780" height="1688" loading="lazy" decoding="async"
-                   alt="The same portal home on a phone: the practice's name and details stacked in one column, its first site below, and a Home button in the bar at the bottom of the screen."></picture></div>
+                   alt="The practice's details and first site stack in one column above a bottom bar with a Home button."></picture></div>
             <figcaption>The portal home at 390 pixels wide.</figcaption>
           </figure>
         </div>
@@ -276,7 +276,7 @@
     <section class="section" id="free" aria-labelledby="free-title">
       <div class="wrap">
         <div class="section-intro">
-          <h2 id="free-title">Free to use.<br>Open to change.</h2>
+          <h2 id="free-title">Licence and support</h2>
           <div>
             <p>OpenBGA Pathology LIMS is licensed under the GNU Affero General Public License, version 3 only. There is no licence fee and no per-user pricing.</p>
             <p>If you offer a modified version to others over a network, set <code>SOURCE_CODE_URL</code> so the application's footer leads them to its source.</p>
@@ -285,12 +285,12 @@
         <div class="support" id="support">
           <div>
             <h3>Community</h3>
-            <p>The software is provided as is, without a support commitment. Issues and pull requests are welcome and are answered on a best-effort basis.</p>
+            <p>The software is provided as is. You can open issues and pull requests on GitHub. The project responds on a best-effort basis and makes no support commitment.</p>
             <p><a href="https://github.com/openbga/pathology-lims/issues">Open an issue</a></p>
           </div>
           <div class="support-paid">
             <h3>Hosting and support</h3>
-            <p>BGASoft, the laboratory software company behind OpenBGA, offers paid hosting, support and implementation to laboratories that run this software.</p>
+            <p>BGASoft offers paid hosting, support and implementation for laboratories.</p>
             <p><a href="https://bgasoft.com/openbga/">Hosting</a> · <a href="https://bgasoft.com/services/open-source-support/">Support and implementation</a></p>
           </div>
         </div>
@@ -306,9 +306,9 @@
       <div class="wrap">
       <div class="start-inner">
         <div>
-          <h2 id="start-title">Try it in<br>a few minutes.</h2>
-          <p>The <a href="https://openbga-pathology-lims.onrender.com/">public demo</a> has example records for an invented pathology laboratory. Its sign-in page lists shared accounts and a password. Its records are invented and erased daily, its patients included, each marked as a demonstration record.</p>
-          <p>To run it on your own machine with Docker Compose, use the commands here. The trial listens only on your machine and is meant for evaluation. Use synthetic data in both.</p>
+          <h2 id="start-title">Try the demo or run it locally</h2>
+          <p>Use a shared account and password from the <a href="https://openbga-pathology-lims.onrender.com/">public demo</a> sign-in page. The demo erases its records daily and marks each invented patient as a demonstration record.</p>
+          <p>Run the commands for a local trial with Docker Compose. The trial listens only on your machine and is for evaluation. Use synthetic data in both the demo and the local trial.</p>
           <ul class="next-steps">
             <li><a href="https://github.com/openbga/pathology-lims/blob/main/README.md#local-development">Develop locally without Docker<svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-arrow-right"></use></svg></a></li>
             <li><a href="https://github.com/openbga/pathology-lims/blob/main/README.md#set-up-your-laboratory">Set up your laboratory<svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-arrow-right"></use></svg></a></li>
@@ -316,7 +316,7 @@
           </ul>
         </div>
         <div class="terminal">
-          <div class="commands" role="region" aria-label="Commands for the Docker trial" tabindex="0">
+          <div class="commands" role="region" aria-label="Commands to run the local trial with Docker" tabindex="0">
           <pre><code>git clone https://github.com/openbga/pathology-lims.git
 cd pathology-lims
 docker compose --profile app up --build --wait
@@ -335,8 +335,9 @@ unset DEMO_PASSWORD</code></pre>
 
     <section class="section" id="project" aria-labelledby="project-title">
       <div class="wrap project">
-        <h2 id="project-title">Meet the project.</h2>
-        <p>OpenBGA Pathology LIMS is maintained in <a href="https://github.com/openbga/pathology-lims">openbga/pathology-lims</a>. It uses Django and PostgreSQL, with pages in the browser for laboratory staff and a portal for clients. It is part of <a href="https://github.com/openbga">OpenBGA</a>, the open-source projects of <a href="https://bgasoft.com">BGASoft</a>, beside <a href="https://openbga.github.io/lab-ops/">OpenBGA Lab Ops</a>, <a href="https://openbga.github.io/qm-lims/">OpenBGA QM LIMS</a>, <a href="https://openbga.github.io/environmental-lims/">OpenBGA Environmental LIMS</a> and <a href="https://openbga.github.io/veterinary-lims/">OpenBGA Veterinary LIMS</a>.</p>
+        <h2 id="project-title">Project and documentation</h2>
+        <p>The browser application uses Django and PostgreSQL. Its source is in <a href="https://github.com/openbga/pathology-lims">openbga/pathology-lims</a>.</p>
+        <p><a href="https://github.com/openbga">OpenBGA</a> is a group of open-source projects from <a href="https://bgasoft.com">BGASoft</a>. Other projects include <a href="https://openbga.github.io/lab-ops/">OpenBGA Lab Ops</a>, <a href="https://openbga.github.io/qm-lims/">OpenBGA QM LIMS</a>, <a href="https://openbga.github.io/environmental-lims/">OpenBGA Environmental LIMS</a> and <a href="https://openbga.github.io/veterinary-lims/">OpenBGA Veterinary LIMS</a>.</p>
         <p class="links">
           <a class="text-link" href="roadmap/">See the roadmap</a>
           <a class="text-link" href="https://github.com/openbga/pathology-lims/blob/main/docs/product.md">Product scope</a>
