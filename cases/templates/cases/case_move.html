@@ -11,7 +11,9 @@ nothing typed goes into the address:
    name and date of birth that post to the patients app's reveal (patients/_reveal_button.html),
    never read here. Then the reason, the check, and the claims (the case's revision, both
    patients' revisions).
-Context also: case (CaseFacts), case_label, crumbs, cancel_url, restart_url.
+Context also: case (CaseFacts), case_label, crumbs, cancel_url, restart_url (clears the
+comparison the session remembers), refusal (why the chosen patient is no longer offered) and
+kept_reason (the reason typed before, carried through the finder to the next comparison).
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}<li>{{ case_label }}</li>{% endpage_meta %}{% endblock %}
@@ -62,10 +64,12 @@ Context also: case (CaseFacts), case_label, crumbs, cancel_url, restart_url.
     {% fact label="Age" value=current.age_text %}
   </dl>
 {% endpanel %}
+{% if refusal %}<div class="alert alert-warning" role="alert">{{ refusal }}</div>{% endif %}
 {% form_page form=find_form cancel_url=cancel_url submit_label="Continue" %}
   <fieldset class="vr-form-section">
     <legend>The patient the case belongs to</legend>
     <input type="hidden" name="step" value="choose">
+    {% if kept_reason %}<input type="hidden" name="reason" value="{{ kept_reason }}"><p class="vr-muted small">Your reason for the move is kept: {{ kept_reason }}</p>{% endif %}
     {% field field=find_form.patient_lookup %}
     <button class="btn btn-outline-secondary" type="submit" name="find" value="1" formnovalidate>Find patient</button>
     {% if more_patients %}<p role="status">More patients matched. Use the laboratory patient number to narrow the search.</p>{% endif %}

@@ -1,0 +1,15 @@
+{% comment %}
+What a correction page drawn again after a refusal says about the case or part as it is now
+(cases.views._changed_page). Context: conflicts (details somebody else changed too: label, now,
+typed; the field shows the detail as it is now), unapplied (what was typed on a page whose record of
+what it showed could not be trusted, such as a kept draft against an older revision: label, typed;
+nothing of it is in the form).
+{% endcomment %}{% load ui %}
+{% if conflicts %}{% notice tone="warning" label="Changed by someone else too" %}
+<p class="mb-2">Somebody else changed these details after you opened the page. The form shows them as they are now. Type your value again if it is still right.</p>
+<ul class="mb-0">{% for item in conflicts %}<li><strong>{{ item.label }}</strong>: now {{ item.now }}; you typed {{ item.typed }}</li>{% endfor %}</ul>
+{% endnotice %}{% endif %}
+{% if unapplied %}{% notice tone="warning" label="Your changes were not applied" %}
+<p class="mb-2">This page could not tell what you changed from what you saw. The form shows the record as it is now; nothing you typed below is in it. Enter what is still right and save again.</p>
+<ul class="mb-0">{% for item in unapplied %}<li><strong>{{ item.label }}</strong>: you typed {{ item.typed }}</li>{% endfor %}</ul>
+{% endnotice %}{% endif %}

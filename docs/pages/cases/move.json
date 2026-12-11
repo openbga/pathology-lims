@@ -42,7 +42,7 @@
     {"title": "What a move records", "items": [
       {"label": "The case", "description": "Takes the chosen patient and copies that patient's sex and age on its collection date. Its history shows Case moved to another patient with the reason and the patient numbers before and after."},
       {"label": "Both patients' histories", "description": "The patient left shows Case moved to another patient, and the patient joined shows Case moved from another patient. Each names the case number and both patient numbers, with the reason, never a name."},
-      {"label": "Changed after you opened the page", "description": "If the case or either patient was changed, or the case moved to another patient meanwhile, the move is refused, what you typed stays. Review the page and start again."}
+      {"label": "Changed after you opened the page", "description": "If the case or either patient changed, or the case moved meanwhile, nothing is moved: the page shows them as they are now, keeps your reason and asks you to check again. If the patient you chose is no longer active, the page says so, keeps your reason and asks you to find the patient again. After Confirm it is you, the page opens again on the patients you were comparing."}
     ]}
   ],
   "sources": ["cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "patients/history.py", "patients/services.py", "cases/templates/cases/case_move.html"]

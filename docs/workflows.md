@@ -475,7 +475,9 @@ history lists it with the values before and after.
    their numbers, never a name. Any emergency access in force on the case ends: it was started for
    the other patient.
 
-A case's page opened before someone else's change refuses to save over it and keeps what was typed.
+A page opened before someone else's change saves nothing: it is drawn again with the case as it is
+now and the details you changed applied, and a detail someone else changed too is shown with both
+values for you to decide.
 Once sign-out arrives, a signed-out case is corrected only by an amendment. Write no patient name or
 identifier in a reason: it is kept as written.
 

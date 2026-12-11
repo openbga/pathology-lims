@@ -38,7 +38,7 @@
     {"title": "Reason and saving", "items": [
       {"label": "Reason for the correction", "description": "Required. Kept as written and shown in the case's history. Do not repeat the patient's name or identifiers."},
       {"label": "Save correction", "description": "Records the correction and returns to the case. Refused when nothing changed."},
-      {"label": "Changed after you opened the page", "description": "A part changed by someone else after this page was drawn refuses your save with This part changed after you opened this page. What you typed is kept, except that a container label is never kept as typing."},
+      {"label": "Changed after you opened the page", "description": "If someone changed the part, changed or moved its case after this page was drawn, nothing is saved. The page shows the part as it is now, with the details you changed applied; a detail someone else changed too shows its current value and both values are listed. Check it and save again."},
       {"label": "Case history", "description": "A correction appears as Part corrected: part A, with who, when, the reason and each changed field before and after. A changed container label is said to have changed, without its value; the label it replaced is kept apart from the history."}
     ]}
   ],

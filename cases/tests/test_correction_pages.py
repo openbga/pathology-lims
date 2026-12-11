@@ -56,6 +56,7 @@ def details(case, **changes):
         "requisition_codes": case.requisition_codes,
         "reason": REASON,
         "expected_revision": case.revision,
+        "expected_patient": case.patient_id,
     }
     data.update(changes)
     return data
@@ -73,6 +74,8 @@ def part_details(part, **changes):
         "fixed_at": "",
         "reason": REASON,
         "expected_revision": part.revision,
+        "case_revision": Case.objects.values_list("revision", flat=True).get(pk=part.case_id),
+        "expected_patient": Case.objects.values_list("patient_id", flat=True).get(pk=part.case_id),
     }
     data.update(changes)
     return data
@@ -152,6 +155,7 @@ def test_a_stale_correction_keeps_what_was_typed(client, case, accessioner):
         actor=accessioner,
         case_id=case.pk,
         expected_revision=case.revision,
+        expected_patient=Case.objects.values_list("patient_id", flat=True).get(pk=case.pk),
         reason=REASON,
         site=None,
         ordering_clinician=None,
@@ -199,8 +203,9 @@ def test_cancel_case_and_the_cancelled_page(
     page = client.get(path)
     assert page.status_code == 200 and b"cannot be undone" in page.content
     assert b"btn-outline-danger" in page.content
-    assert client.post(path, {"reason": "", "expected_revision": case.revision}).status_code == 200
-    saved = client.post(path, {"reason": REASON, "expected_revision": case.revision}, follow=True)
+    claims = {"expected_revision": case.revision, "expected_patient": case.patient_id}
+    assert client.post(path, {"reason": "", **claims}).status_code == 200
+    saved = client.post(path, {"reason": REASON, **claims}, follow=True)
     assert saved.redirect_chain[-1][0] == reverse("cases:detail", args=[case.pk])
     content = saved.content.decode()
     assert f"Case {case.number} cancelled." in content

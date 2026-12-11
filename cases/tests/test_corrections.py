@@ -50,6 +50,7 @@ def test_correcting_details_keeps_what_they_replaced(accessioner, case, stat):
         actor=accessioner,
         case_id=case.pk,
         expected_revision=case.revision,
+        expected_patient=Case.objects.values_list("patient_id", flat=True).get(pk=case.pk),
         reason=REASON,
         **details_of(case, priority=stat.pk, submitter_reference="REQ-2"),
     )
@@ -65,6 +66,7 @@ def test_correcting_details_keeps_what_they_replaced(accessioner, case, stat):
             actor=accessioner,
             case_id=case.pk,
             expected_revision=1,
+            expected_patient=Case.objects.values_list("patient_id", flat=True).get(pk=case.pk),
             reason=REASON,
             **details_of(case, submitter_reference="REQ-3"),
         )
@@ -73,6 +75,7 @@ def test_correcting_details_keeps_what_they_replaced(accessioner, case, stat):
             actor=accessioner,
             case_id=case.pk,
             expected_revision=case.revision,
+            expected_patient=Case.objects.values_list("patient_id", flat=True).get(pk=case.pk),
             reason=REASON,
             **details_of(case),
         )
@@ -84,6 +87,7 @@ def test_a_new_collection_day_copies_the_age_again(accessioner, case):
         actor=accessioner,
         case_id=case.pk,
         expected_revision=case.revision,
+        expected_patient=Case.objects.values_list("patient_id", flat=True).get(pk=case.pk),
         reason=REASON,
         **details_of(case, collected_on=earlier),
     )
@@ -117,6 +121,8 @@ def test_correcting_a_part_keeps_the_label_it_replaced_out_of_the_history(
             case_id=case.pk,
             part_id=part.pk,
             expected_revision=part.revision,
+            expected_patient=Case.objects.values_list("patient_id", flat=True).get(pk=case.pk),
+            expected_case_revision=Case.objects.values_list("revision", flat=True).get(pk=case.pk),
             reason=REASON,
             container_label="Invented Label Two",
         )
@@ -125,6 +131,8 @@ def test_correcting_a_part_keeps_the_label_it_replaced_out_of_the_history(
         case_id=case.pk,
         part_id=part.pk,
         expected_revision=part.revision,
+        expected_patient=Case.objects.values_list("patient_id", flat=True).get(pk=case.pk),
+        expected_case_revision=Case.objects.values_list("revision", flat=True).get(pk=case.pk),
         reason=REASON,
         container_label="Invented Label Two",
         procedure=excision.pk,
@@ -195,7 +203,11 @@ def test_moving_a_case_to_another_patient(supervisor, accessioner, case, female,
 
 def test_cancelling_takes_the_case_out_of_work(accessioner, supervisor, case):
     record = corrections.cancel_case(
-        actor=accessioner, case_id=case.pk, expected_revision=case.revision, reason=REASON
+        actor=accessioner,
+        case_id=case.pk,
+        expected_revision=case.revision,
+        expected_patient=Case.objects.values_list("patient_id", flat=True).get(pk=case.pk),
+        reason=REASON,
     )
     assert record.kind == CorrectionKind.CANCEL
     assert not readable_cases(accessioner).filter(pk=case.pk).exists()
@@ -205,7 +217,11 @@ def test_cancelling_takes_the_case_out_of_work(accessioner, supervisor, case):
         lock_case_parts(actor=supervisor, case_id=case.pk)
     with pytest.raises(ValidationError):
         corrections.cancel_case(
-            actor=accessioner, case_id=case.pk, expected_revision=case.revision + 1, reason=REASON
+            actor=accessioner,
+            case_id=case.pk,
+            expected_revision=case.revision + 1,
+            expected_patient=Case.objects.values_list("patient_id", flat=True).get(pk=case.pk),
+            reason=REASON,
         )
     with pytest.raises(IntegrityError), transaction.atomic():
         Case.objects.filter(pk=case.pk).update(cancelled_at=None)
@@ -216,6 +232,7 @@ def test_a_correction_is_never_changed(accessioner, case, stat):
         actor=accessioner,
         case_id=case.pk,
         expected_revision=case.revision,
+        expected_patient=Case.objects.values_list("patient_id", flat=True).get(pk=case.pk),
         reason=REASON,
         **details_of(case, priority=stat.pk),
     )

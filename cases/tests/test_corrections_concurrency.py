@@ -102,6 +102,7 @@ def test_work_that_waits_for_a_cancellation_is_refused(accessioner, supervisor, 
                 actor=fresh(accessioner),
                 case_id=case.pk,
                 expected_revision=case.revision,
+                expected_patient=Case.objects.values_list("patient_id", flat=True).get(pk=case.pk),
                 reason=REASON,
             )
             working = worker.submit(in_thread(work))
@@ -121,6 +122,7 @@ def test_a_cancellation_waits_for_work_under_way(accessioner, supervisor, case):
                     actor=fresh(accessioner),
                     case_id=case.pk,
                     expected_revision=case.revision,
+                    expected_patient=case.patient_id,
                     reason=REASON,
                 )
             )
@@ -149,6 +151,7 @@ def test_a_move_and_a_new_collection_day_at_once(
                 actor=fresh(accessioner),
                 case_id=case.pk,
                 expected_revision=case.revision,
+                expected_patient=Case.objects.values_list("patient_id", flat=True).get(pk=case.pk),
                 reason=REASON,
                 **details_of(case, collected_on=case.collected_on - timedelta(days=30)),
             )

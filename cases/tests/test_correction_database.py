@@ -182,7 +182,13 @@ def test_a_case_is_not_cancelled_without_its_cancellation_recorded(case):
 
 
 def test_a_cancelled_case_stays_cancelled(accessioner, case):
-    corrections.cancel_case(actor=accessioner, case_id=case.pk, expected_revision=1, reason=REASON)
+    corrections.cancel_case(
+        actor=accessioner,
+        case_id=case.pk,
+        expected_revision=1,
+        expected_patient=Case.objects.values_list("patient_id", flat=True).get(pk=case.pk),
+        reason=REASON,
+    )
     cancelled_at = Case.objects.get(pk=case.pk).cancelled_at
     assert cancelled_at is not None
     refused(
@@ -292,6 +298,7 @@ def test_the_migration_is_not_reversed_while_a_correction_exists(
         actor=accessioner,
         case_id=case.pk,
         expected_revision=1,
+        expected_patient=Case.objects.values_list("patient_id", flat=True).get(pk=case.pk),
         reason=REASON,
         **details_of(Case.objects.get(pk=case.pk), priority=stat.pk),
     )

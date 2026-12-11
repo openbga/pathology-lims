@@ -405,13 +405,18 @@ def _seed_corrections(ctx, actor):
             with transaction.atomic():
                 if what == "cancel":
                     cancel_case(
-                        actor=actor, case_id=case.pk, expected_revision=case.revision, reason=reason
+                        actor=actor,
+                        case_id=case.pk,
+                        expected_revision=case.revision,
+                        expected_patient=case.patient_id,
+                        reason=reason,
                     )
                 else:
                     correct_case(
                         actor=actor,
                         case_id=case.pk,
                         expected_revision=case.revision,
+                        expected_patient=case.patient_id,
                         reason=reason,
                         site=case.site_id,
                         ordering_clinician=case.ordering_clinician_id,

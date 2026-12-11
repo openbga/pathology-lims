@@ -64,6 +64,7 @@ def correct(actor, case, *, details=None, **service):
         "actor": actor,
         "case_id": now.pk,
         "expected_revision": now.revision,
+        "expected_patient": now.patient_id,
         "reason": REASON,
     }
     args.update(service)
@@ -73,14 +74,24 @@ def correct(actor, case, *, details=None, **service):
 def correct_part(actor, case, part, **details):
     service = {
         key: details.pop(key)
-        for key in ("case_id", "part_id", "expected_revision", "reason")
+        for key in (
+            "case_id",
+            "part_id",
+            "expected_revision",
+            "expected_case_revision",
+            "expected_patient",
+            "reason",
+        )
         if key in details
     }
+    now = fresh(case)
     args = {
         "actor": actor,
         "case_id": case.pk,
         "part_id": part.pk,
         "expected_revision": Part.objects.get(pk=part.pk).revision,
+        "expected_case_revision": now.revision,
+        "expected_patient": now.patient_id,
         "reason": REASON,
     }
     args.update(service)
@@ -92,6 +103,7 @@ def cancel(actor, case, **service):
         "actor": actor,
         "case_id": case.pk,
         "expected_revision": fresh(case).revision,
+        "expected_patient": fresh(case).patient_id,
         "reason": REASON,
     }
     args.update(service)

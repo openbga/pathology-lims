@@ -85,13 +85,22 @@ REASON_LIMIT = 2000
 
 REASON_REQUIRED = "Give the reason for the correction."
 CHANGED_MEANWHILE = (
-    "This case changed after you opened this page. What you typed is kept; review the case and "
-    "save again."
+    "This case changed after you opened this page. Nothing was saved. The page shows the case as "
+    "it is now, with the changes you made applied where nobody else changed the same detail; "
+    "check it and save again."
 )
 PART_CHANGED_MEANWHILE = (
-    "This part changed after you opened this page. What you typed is kept; review the part and "
-    "save again."
+    "This part or its case changed after you opened this page. Nothing was saved. The page shows "
+    "the part as it is now, with the changes you made applied where nobody else changed the same "
+    "detail; check it and save again."
 )
+TARGET_GONE = (
+    "The patient you chose is no longer active or recorded, so nothing was moved. Find the patient "
+    "again; your reason is kept."
+)
+# A refusal because what the page showed changed since (the views draw the page again from a new
+# reading): the code they look for.
+CHANGED = "changed"
 NOTHING_CHANGED = "Change at least one detail before saving."
 CLOSED = (
     "This case was signed out. Its details are no longer corrected here: an amendment corrects a "
@@ -100,8 +109,8 @@ CLOSED = (
 ALREADY_CANCELLED = "This case was cancelled already."
 LABEL_NEEDS_PERMISSION = "Only staff who can view patient information correct a container label."
 PATIENT_MOVED_MEANWHILE = (
-    "This case was moved to another patient after you opened this page. Review the case and start "
-    "the move again."
+    "This case was moved to another patient after you opened this page. Nothing was saved. Review "
+    "the case as it is now."
 )
 
 # What the history shows of each corrected field, as its label reads.
@@ -166,7 +175,7 @@ def _reason(reason):
 
 def _revision(value, name="revision"):
     if type(value) is not int or value < 1:
-        raise ValidationError({"__all__": CHANGED_MEANWHILE})
+        raise _changed(CHANGED_MEANWHILE)
     return value
 
 
@@ -280,14 +289,16 @@ def _labels(values):
 
 
 @transaction.atomic
-def correct_case(*, actor, case_id, expected_revision, reason, **details):
+def correct_case(*, actor, case_id, expected_revision, expected_patient, reason, **details):
     """Correct the accessioning details of case `case_id` (every one of DETAIL_FIELDS given, as
-    the correction form gives them). `expected_revision` is the case's revision the form showed.
-    Returns the CaseCorrection."""
+    the correction form gives them). What the form showed: the case's revision
+    (`expected_revision`) and the patient the case named (`expected_patient`, an id); compared
+    under the case's lock, a change refused (code CHANGED). Returns the CaseCorrection."""
     require_accessioner(actor)  # who asks, before anything is read or locked
     _read_committed()
     case_id = _pk(case_id, Case, "case")
     expected_revision = _revision(expected_revision)
+    expected_patient = _patient_id(expected_patient, "patient")
     reason = _reason(reason)
     typed = _details(details)
     if typed["received_at"] is None:  # the case was received: a correction keeps a receipt time
@@ -313,10 +324,19 @@ def correct_case(*, actor, case_id, expected_revision, reason, **details):
         raise PermissionDenied("Your role does not permit this action.")
     require_accessioner(current)
     with scope(list(readings.values())):
-        return _correct_case(current, readings, case_id, stored, expected_revision, reason, typed)
+        return _correct_case(
+            current, readings, case_id, stored, expected_revision, expected_patient, reason, typed
+        )
 
 
-def _correct_case(current, readings, case_id, stored, expected_revision, reason, typed):
+def _changed(message):
+    """A refusal because what the page showed changed since (code CHANGED)."""
+    return ValidationError({"__all__": ValidationError(message, code=CHANGED)})
+
+
+def _correct_case(
+    current, readings, case_id, stored, expected_revision, expected_patient, reason, typed
+):
     errors = {}
     before_case = Case.objects.filter(pk=case_id).first()
     day_changes = before_case.collected_on != typed["collected_on"]
@@ -342,10 +362,10 @@ def _correct_case(current, readings, case_id, stored, expected_revision, reason,
     share_lock(Priority, [typed["priority_id"]])
     # 5. The case, read under its lock.
     case = _held_case(current, case_id)
-    if case.revision != expected_revision:
-        raise ValidationError({"__all__": CHANGED_MEANWHILE})
-    if case.client_id != stored["client_id"] or case.patient_id != stored["patient_id"]:
-        raise ValidationError({"__all__": PATIENT_MOVED_MEANWHILE})
+    if case.patient_id != expected_patient or case.patient_id != stored["patient_id"]:
+        raise _changed(PATIENT_MOVED_MEANWHILE)
+    if case.revision != expected_revision or case.client_id != stored["client_id"]:
+        raise _changed(CHANGED_MEANWHILE)
     before = _case_values(case)
     previous_age = (case.age_value, case.age_unit)
     previous_copy = (case.sex_label, age_range(case.age_range_upper_years, case.age_estimated))
@@ -494,11 +514,23 @@ def _part_labels(values):
 
 
 @transaction.atomic
-def correct_part(*, actor, case_id, part_id, expected_revision, reason, **details):
+def correct_part(
+    *,
+    actor,
+    case_id,
+    part_id,
+    expected_revision,
+    expected_case_revision,
+    expected_patient,
+    reason,
+    **details,
+):
     """Correct the details of part `part_id` of case `case_id` (PART_FIELDS; those not given stay
-    as they are). `expected_revision` is the part's revision the form showed. A container label is
-    given only by a keeper who holds "Can view patient information". Returns the
-    CaseCorrection."""
+    as they are). What the form showed: the part's revision (`expected_revision`), its case's
+    revision (`expected_case_revision`) and the patient the case named (`expected_patient`, an
+    id); compared under the case's and the part's locks, a change refused (code CHANGED), so a
+    part form opened before the case moved saves nothing. A container label is given only by a
+    keeper who holds "Can view patient information". Returns the CaseCorrection."""
     from core.patient_information import may_view
 
     require_accessioner(actor)
@@ -506,6 +538,8 @@ def correct_part(*, actor, case_id, part_id, expected_revision, reason, **detail
     case_id = _pk(case_id, Case, "case")
     part_id = _pk(part_id, Part, "part")
     expected_revision = _revision(expected_revision)
+    expected_case_revision = _revision(expected_case_revision)
+    expected_patient = _patient_id(expected_patient, "patient")
     reason = _reason(reason)
     typed = _part_details(details)
     # 1. The acting account.
@@ -522,14 +556,18 @@ def correct_part(*, actor, case_id, part_id, expected_revision, reason, **detail
             share_lock(Procedure, [typed["procedure_id"]])
         if "fixative_id" in typed:
             share_lock(Fixative, [typed["fixative_id"]])
-        # 5. The case, then the part.
-        _held_case(current, case_id)
+        # 5. The case, then the part, each still what the form showed.
+        held = _held_case(current, case_id)
+        if held.patient_id != expected_patient:
+            raise _changed(PATIENT_MOVED_MEANWHILE)
+        if held.revision != expected_case_revision:
+            raise _changed(PART_CHANGED_MEANWHILE)
         _locked, locked_parts = lock_case_parts(actor=current, case_id=case_id, part_ids=[part_id])
         if not locked_parts:
             raise ValidationError({"part": NOT_A_RECORD})
         part = Part.objects.get(pk=part_id)
         if part.revision != expected_revision:
-            raise ValidationError({"__all__": PART_CHANGED_MEANWHILE})
+            raise _changed(PART_CHANGED_MEANWHILE)
         case = Case.objects.get(pk=case_id)
         before = _part_values(part)
         previous_label = part.container_label
@@ -604,14 +642,16 @@ def correct_part(*, actor, case_id, part_id, expected_revision, reason, **detail
 
 
 @transaction.atomic
-def cancel_case(*, actor, case_id, expected_revision, reason):
+def cancel_case(*, actor, case_id, expected_revision, expected_patient, reason):
     """Cancel case `case_id`, with a reason: it keeps its number and records, leaves every list of
-    work and stays cancelled. `expected_revision` is the case's revision the page showed. Returns
-    the CaseCorrection."""
+    work and stays cancelled. What the page showed: the case's revision (`expected_revision`) and
+    the patient it named (`expected_patient`, an id); compared under the case's lock, a change
+    refused (code CHANGED). Returns the CaseCorrection."""
     require_accessioner(actor)
     _read_committed()
     case_id = _pk(case_id, Case, "case")
     expected_revision = _revision(expected_revision)
+    expected_patient = _patient_id(expected_patient, "patient")
     reason = _reason(reason)
     readings = hold_actors([actor])
     current = readings[0] if readings else None
@@ -620,8 +660,10 @@ def cancel_case(*, actor, case_id, expected_revision, reason):
     require_accessioner(current)
     with scope(readings):
         case = _held_case(current, case_id)
+        if case.patient_id != expected_patient:
+            raise _changed(PATIENT_MOVED_MEANWHILE)
         if case.revision != expected_revision:
-            raise ValidationError({"__all__": CHANGED_MEANWHILE})
+            raise _changed(CHANGED_MEANWHILE)
         correction = _record(
             actor=current,
             case=case,
@@ -680,7 +722,7 @@ def move_case(
     to_id = _patient_id(to_patient, "to_patient")
     expected_revision = _revision(expected_revision)
     if type(from_revision) is not int or type(to_revision) is not int:
-        raise ValidationError({"__all__": CHANGED_MEANWHILE})
+        raise _changed(CHANGED_MEANWHILE)
     reason = _reason(reason)
     from .selectors import case_records
 
@@ -693,7 +735,7 @@ def move_case(
     if stored is None:
         raise ValidationError({"case": NOT_A_RECORD})
     if stored["patient_id"] != from_id:
-        raise ValidationError({"__all__": PATIENT_MOVED_MEANWHILE})
+        raise _changed(PATIENT_MOVED_MEANWHILE)
     # 1. The acting account.
     readings = hold_actors([actor])
     current = readings[0] if readings else None
@@ -714,11 +756,11 @@ def move_case(
         # 5. The case, read under its lock: still the patient the page showed, at its revision.
         case = _held_case(current, case_id)
         if case.patient_id != from_id:
-            raise ValidationError({"__all__": PATIENT_MOVED_MEANWHILE})
+            raise _changed(PATIENT_MOVED_MEANWHILE)
         if case.revision != expected_revision:
-            raise ValidationError({"__all__": CHANGED_MEANWHILE})
+            raise _changed(CHANGED_MEANWHILE)
         if case.collected_on != stored["collected_on"]:
-            raise ValidationError({"__all__": CHANGED_MEANWHILE})
+            raise _changed(CHANGED_MEANWHILE)
         previous_age = (case.age_value, case.age_unit)
         before = {
             "patient": left.number,

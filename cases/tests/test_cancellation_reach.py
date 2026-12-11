@@ -8,6 +8,7 @@ from django.urls import reverse
 from accounts.roles import ROLES
 from cases import status
 from cases.corrections import cancel_case
+from cases.models import Case
 from core import dashboards
 from core.models import Lab
 from histology.microtomy import Cut, cut_slides
@@ -80,7 +81,13 @@ def numbers(rows):
 
 def cancel(actor, case):
     case.refresh_from_db()
-    cancel_case(actor=actor, case_id=case.pk, expected_revision=case.revision, reason=REASON)
+    cancel_case(
+        actor=actor,
+        case_id=case.pk,
+        expected_revision=case.revision,
+        expected_patient=Case.objects.values_list("patient_id", flat=True).get(pk=case.pk),
+        reason=REASON,
+    )
 
 
 def listed(client, user, **params):

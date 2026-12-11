@@ -3,12 +3,14 @@
 {% comment %}
 Correct details: a case's accessioning details, with a reason (cases.views.case_correct,
 cases.forms.CaseCorrectionForm). Context: page_title, case_label, client_name, case_pk, form,
-crumbs, cancel_url. The client organization is not corrected here.
+conflicts and unapplied (cases/_changed_meanwhile.html), crumbs, cancel_url. The client
+organization is not corrected here.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}<li>{{ case_label }}</li><li>{{ client_name }}</li>{% endpage_meta %}{% endblock %}
 {% block page_intro %}<p class="vr-page-intro">A case accessioned for the wrong client organization is cancelled and accessioned again.</p>{% endblock %}
 {% block content %}
+{% include "cases/_changed_meanwhile.html" %}
 {% form_page form=form cancel_url=cancel_url submit_label="Save correction" keep="case-correct" keep_id=case_pk %}
   {% include "includes/grouped_fields.html" %}
 {% endform_page %}

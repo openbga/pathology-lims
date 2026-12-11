@@ -617,6 +617,18 @@ def _revision_field():
     return forms.IntegerField(widget=forms.HiddenInput, min_value=1, max_value=2**31 - 1)
 
 
+def _patient_field():
+    """The patient the case named when the page was drawn (its id): a correction, a cancellation
+    or a part correction saves nothing once the case was moved since (cases.corrections)."""
+    return forms.IntegerField(widget=forms.HiddenInput, min_value=1, max_value=2**63 - 1)
+
+
+def _shown_field():
+    """What the page showed, signed (cases.views._shown_token): which details the person changed
+    from what they saw, so a page drawn again after someone else's change applies only those."""
+    return forms.CharField(widget=forms.HiddenInput, required=False, strip=False)
+
+
 def _with_current(queryset, model, current_id):
     """`queryset`, plus the record `current_id` the case names now (one retired meanwhile stays
     selectable: the service checks only a record newly chosen)."""
@@ -675,6 +687,8 @@ class CaseCorrectionForm(GroupedForm, StyledForm, forms.Form):
     received_via = CaseForm.base_fields["received_via"]
     reason = _reason_field("Reason for the correction")
     expected_revision = _revision_field()
+    expected_patient = _patient_field()
+    shown = _shown_field()
 
     def __init__(self, *args, client_id, current, **kwargs):
         """`current`: the ids the case names now (site_id, ordering_clinician_id, priority_id,
@@ -740,6 +754,7 @@ def initial_correction(row):
         "clinical_diagnosis": row["clinical_diagnosis"],
         "requisition_codes": row["requisition_codes"],
         "expected_revision": row["revision"],
+        "expected_patient": row["patient_id"],
     }
 
 
@@ -753,6 +768,9 @@ class PartCorrectionForm(PartForm):
     fixed_shown = forms.CharField(widget=forms.HiddenInput, required=False)
     reason = _reason_field("Reason for the correction")
     expected_revision = _revision_field()
+    case_revision = _revision_field()
+    expected_patient = _patient_field()
+    shown = _shown_field()
 
     def __init__(self, *args, holder, current, **kwargs):
         """`current`: the part's procedure_id and fixative_id now (a retired one stays
@@ -798,6 +816,8 @@ def initial_part(row, label=None):
         "containers": row["containers"],
         "pieces": row["pieces"],
         "expected_revision": row["revision"],
+        "case_revision": row["case__revision"],
+        "expected_patient": row["case__patient_id"],
     }
     for name in ("removed", "fixed"):
         moment = row[f"{name}_at"]
@@ -811,8 +831,14 @@ def initial_part(row, label=None):
 
 
 class CancelForm(StyledForm, forms.Form):
+    """Cancel case: the reason, and what the page showed (the case's revision and the patient it
+    named). A kept draft is given back with the revision it was typed against (accounts.kept), so
+    a case changed since is shown for review, never cancelled unseen."""
+
+    kept_revision = "expected_revision"
     reason = _reason_field("Reason for cancelling")
     expected_revision = _revision_field()
+    expected_patient = _patient_field()
 
 
 class MoveFindForm(StyledForm, forms.Form):

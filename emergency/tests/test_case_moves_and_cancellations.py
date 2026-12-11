@@ -62,7 +62,11 @@ def move(supervisor, case_id, target):
 def cancel(accessioner, case_id):
     case = Case.objects.get(pk=case_id)
     return corrections.cancel_case(
-        actor=accessioner, case_id=case.pk, expected_revision=case.revision, reason=REASON
+        actor=accessioner,
+        case_id=case.pk,
+        expected_revision=case.revision,
+        expected_patient=Case.objects.values_list("patient_id", flat=True).get(pk=case.pk),
+        reason=REASON,
     )
 
 

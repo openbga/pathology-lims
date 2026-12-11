@@ -46,7 +46,7 @@
     {"title": "Reason and saving", "items": [
       {"label": "Reason for the correction", "description": "Required. Kept with the correction as written, and shown in the case's history. Do not repeat the patient's name or identifiers. Up to 2000 characters."},
       {"label": "Save correction", "description": "Records the correction and returns to the case. Refused when nothing changed (Change at least one detail before saving)."},
-      {"label": "Changed after you opened the page", "description": "A case changed by someone else after this page was drawn refuses your save and shows This case changed after you opened this page. What you typed is kept; the page is drawn again from the case as it is now."},
+      {"label": "Changed after you opened the page", "description": "If someone changed or moved the case after this page was drawn, nothing is saved. The page shows This case changed after you opened this page and the case as it is now, with the details you changed applied. A detail someone else changed too shows its current value, and both values are listed under Changed by someone else too: type yours again if it is still right. Then save again."},
       {"label": "Case history", "description": "Each correction appears as Case details corrected with who, when, the reason and each changed field before and after. A clinician is shown by name as it reads now."}
     ]}
   ],
