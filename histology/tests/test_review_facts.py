@@ -347,6 +347,8 @@ def test_a_second_seed_run_reports_no_refusal_of_grossing_it_already_made(monkey
         "at_grossing",
         "in_histology",
         "ready_for_review",
+        # DEMO-REQ-008, which the cases seed cancels (cases.seed).
+        "cancelled",
     }
     # DEMO-REQ-003, and DEMO-REQ-016, which the seed stains and checks and leaves unassigned (the
     # dashboards' Unassigned cases ready for review).
