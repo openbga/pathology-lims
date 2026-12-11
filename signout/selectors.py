@@ -64,7 +64,7 @@ from django.utils import timezone
 
 from accounts.roles import require_role
 from cases.days import laboratory_date
-from cases.selectors import readable_cases
+from cases.selectors import case_records, readable_cases
 from cases.status import STAGES, label_of, status_expression
 from histology.status import READY_FOR_REVIEW
 from patients.ages import age_range
@@ -289,11 +289,13 @@ class AssignmentFacts:
     current: bool
 
 
-def assignment_history(user, case_id):
-    """The assignments of case `case_id` (one the reader may open), oldest first."""
+def assignment_history(user, case_id, records=False):
+    """The assignments of case `case_id` (one the reader may open), oldest first; of a cancelled
+    case too with `records` (cases.selectors.case_records)."""
     able = pathologists().filter(pk=OuterRef("pathologist_id"))
+    scope = case_records(user) if records else readable_cases(user)
     rows = (
-        Assignment.objects.filter(case__in=readable_cases(user).filter(pk=case_id))
+        Assignment.objects.filter(case__in=scope.filter(pk=case_id))
         .annotate(
             able=Exists(able), current=~Exists(Assignment.objects.filter(replaces=OuterRef("pk")))
         )

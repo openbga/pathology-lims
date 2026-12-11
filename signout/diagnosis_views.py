@@ -48,6 +48,8 @@ from django.views.decorators.http import require_http_methods
 
 from cases.models import Case, Laterality, case_label
 from cases.selectors import case_facts, part_rows
+from cases.services import CANCELLED
+from cases.status import CANCELLED as CANCELLED_STAGE
 from core import access
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
@@ -122,10 +124,10 @@ def _note(facts):
     return f"Case {case_label(facts.number, facts.is_demonstration)}."
 
 
-def _crumbs(facts, current):
+def _crumbs(facts, current, back=None):
     return [
         ("Worklist", reverse("signout:worklist")),
-        (facts.number, _page_url(facts.pk)),
+        (facts.number, back or _page_url(facts.pk)),
         (current, None),
     ]
 
@@ -159,6 +161,7 @@ class Reading:
     drafts: list  # DraftRow for a draft reader, DraftCover otherwise
     draft: object = None  # the draft asked for, in force
     removal: object = None  # its removal, when it was removed
+    cancelled: bool = False  # the case was cancelled (only a posted form reads it)
     parts: list = field(default_factory=list)
     work: list = field(default_factory=list)  # each part with its grossing, blocks and slides
 
@@ -169,13 +172,18 @@ class Reading:
         return self.may_draft or (self.may_read and self.was_pathologist)
 
 
-def _read(request, pk, draft_pk=None, *, work=True):
+def _read(request, pk, draft_pk=None, *, work=True, posted=False):
     """The reader, the case, its assignment, its drafts and, with `work`, each part's gross
-    description, blocks and slides, read together. A case the reader may not open answers 404."""
+    description, blocks and slides, read together. A case the reader may not open answers 404,
+    and so does a cancelled case, except to a posted form (`posted`): what was typed is given back
+    (_cancelled)."""
     reader = reading_account(request)
     facts = case_facts(reader, pk)
     if facts is None:
-        raise Http404("No such case.")
+        cancelled = case_facts(reader, pk, records=True) if posted else None
+        if cancelled is None or cancelled.status != CANCELLED_STAGE:
+            raise Http404("No such case.")
+        return _cancelled(request, reader, cancelled)
     roles = menu_reading(request, reader)
     history = assignment_history(reader, pk)
     current = current_of(history)
@@ -236,6 +244,8 @@ def _claim(value):
 
 def _not_drafting(seen):
     """Why the reader may not draft now, in the page's reading."""
+    if seen.cancelled:
+        return CANCELLED
     if not seen.pathologist:
         return NOT_ALLOWED
     if not seen.open_case:
@@ -245,10 +255,13 @@ def _not_drafting(seen):
     return REASSIGNED.format(person=seen.current.pathologist)
 
 
-def _form_context(seen, form, *, draft, saved_now=None, adding_after_removal=False):
-    """What the editor shows, all from reading `seen`."""
+def _form_context(seen, form, *, draft, saved_now=None, adding_after_removal=False, changing=False):
+    """What the editor shows, all from reading `seen`. `changing`: a Change posted on a case
+    cancelled since, whose draft the reading no longer offers."""
     facts = seen.facts
-    adding = draft is None
+    adding = draft is None and not changing
+    # A cancelled case has no review page to go back to: its own page (cases.actions).
+    back = reverse("cases:detail", args=[facts.pk]) if seen.cancelled else _page_url(facts.pk)
     title = (
         f"Add a diagnosis to {facts.number}"
         if adding
@@ -256,19 +269,20 @@ def _form_context(seen, form, *, draft, saved_now=None, adding_after_removal=Fal
     )
     return {
         "page_title": title,
-        "crumbs": _crumbs(facts, "Add a diagnosis" if adding else "Change the diagnosis"),
+        "crumbs": _crumbs(facts, "Add a diagnosis" if adding else "Change the diagnosis", back),
         "case": facts,
         "ready": facts.status == READY_FOR_REVIEW,
         "form": form,
         "draft": draft,
         "saved_now": saved_now,
         "work_parts": seen.work,
-        "cancel_url": _page_url(facts.pk),
+        "cancel_url": back,
         "action": reverse("signout:diagnosis-new", args=[facts.pk])
         if adding_after_removal
         else None,
         "submit_label": "Save the diagnosis",
         "no_choice": not form.fields["parts"].choices,
+        "cancelled": seen.cancelled,
         "no_submit": not seen.may_draft or not form.fields["parts"].choices,
         **seen.roles,
     }
@@ -283,8 +297,13 @@ def _draft_page(request, pk, draft_pk=None):
     posted = request.method == "POST"
     notice = context = None
     with one_reading():
-        seen = _read(request, pk, draft_pk, work=not posted)
-        if draft_pk is not None and seen.draft is None and seen.removal is None:
+        seen = _read(request, pk, draft_pk, work=not posted, posted=posted)
+        if (
+            draft_pk is not None
+            and seen.draft is None
+            and seen.removal is None
+            and not seen.cancelled
+        ):
             raise Http404("No such draft.")
         if posted:
             pass
@@ -368,6 +387,27 @@ def _unchanged(form, draft):
     )
 
 
+def _cancelled(request, reader, facts):
+    """The reading of a case cancelled after its form was drawn (cases.corrections.cancel_case):
+    nothing is drafted on it any more, so it offers no part and no draft; whether the reader was
+    its pathologist decides, as on any case, whether a refused form gives back what was typed."""
+    roles = menu_reading(request, reader)
+    history = assignment_history(reader, facts.pk, records=True)
+    return Reading(
+        reader=reader,
+        facts=facts,
+        roles=roles,
+        current=None,
+        open_case=False,
+        pathologist=is_pathologist(own_roles(reader)),
+        was_pathologist=any(row.pathologist_pk == reader.pk for row in history),
+        may_draft=False,
+        may_read=can_read_drafts(roles["user_roles"]),
+        drafts=[],
+        cancelled=True,
+    )
+
+
 def _redraw(request, pk, draft_pk, *, refused_by_database=False):
     """A refused form drawn again from one reading taken now, and from nothing else: the typing
     kept and validated against this reading's choices, the claim set to the draft as this reading
@@ -375,11 +415,11 @@ def _redraw(request, pk, draft_pk, *, refused_by_database=False):
     (the service's refusal, the posted form's errors) is carried over: what changed since may have
     changed back."""
     with one_reading():
-        seen = _read(request, pk, draft_pk)
+        seen = _read(request, pk, draft_pk, posted=True)
         if not seen.keeps_typing:
             raise PermissionDenied(NOT_YOURS)
         draft = seen.draft  # in force, or None (a new draft, or the draft was removed)
-        removed = draft_pk is not None and draft is None
+        removed = draft_pk is not None and draft is None and not seen.cancelled
         choices = _choices(seen.parts, seen.drafts, draft)
         data = request.POST.copy()
         data["revision"] = str(draft.revision if draft else 0)
@@ -389,6 +429,8 @@ def _redraw(request, pk, draft_pk, *, refused_by_database=False):
             data.setlist("parts", [value for value in data.getlist("parts") if value not in gone])
         form = DiagnosisForm(data, part_choices=choices)
         valid = form.is_valid()
+        if seen.cancelled:
+            form.errors.pop("parts", None)  # it offers no part: the message says why
         said = []
         saved_now = None
         claim = _claim(request.POST.get("revision"))
@@ -430,6 +472,7 @@ def _redraw(request, pk, draft_pk, *, refused_by_database=False):
             draft=None if removed else draft,
             saved_now=saved_now,
             adding_after_removal=removed,
+            changing=seen.cancelled and draft_pk is not None,
         )
     return _form_page(request, pk, context)
 

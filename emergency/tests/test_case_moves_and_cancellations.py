@@ -147,6 +147,29 @@ def test_a_cancellation_ends_the_use_and_no_use_starts_on_a_cancelled_case(
         )
 
 
+def test_a_use_a_cancellation_ended_still_awaits_review_on_the_administrators_figure(
+    accessioner, reviewer, user_with_emergency, a_case, make_use
+):
+    """Cancelling a case ends a use in force on it, not the use's review: the Administrator's
+    dashboard figure "Emergency access uses awaiting review" keeps counting it, as the list it
+    opens keeps showing it, until someone reviews it."""
+    from django.utils import timezone
+
+    from core import dashboards
+    from core.models import Lab
+
+    use = make_use(user_with_emergency, a_case)
+    figure = next(f for f in dashboards.figures() if f.key == "emergency_uses_awaiting_review")
+    reading = dashboards.Reading(
+        reader=reviewer, roles=frozenset({"admin"}), now=timezone.now(), lab=Lab.objects.first()
+    )
+    assert dashboards.measure(figure, reading)["count"] == 1
+    cancel(accessioner, a_case.pk)
+    assert EmergencyUseEnd.objects.get(use=use).cause == EndCause.CASE
+    assert dashboards.measure(figure, reading)["count"] == 1
+    assert list(selectors.awaiting_review(reviewer).values_list("pk", flat=True)) == [use.pk]
+
+
 @pytest.mark.parametrize("route", ["name", "age", "label", "download"])
 def test_on_a_cancelled_case_the_capability_reveals_and_a_use_never_does(
     route, client, accessioner, accession_args, user_with_emergency, make_user, make_use

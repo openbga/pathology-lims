@@ -38,7 +38,7 @@
   "good_to_know": [
     "[[Take]] works in one step and asks for no reason. If someone assigns or takes the case first, nothing is saved and you see a message.",
     "Only pathologists see the actions column. Supervisors and assistants assign from the case's review page.",
-    "A case leaves this list when it is assigned to an active pathologist, and when it goes past review.",
+    "A case leaves this list when it is assigned to an active pathologist, when it goes past review, and when it is cancelled.",
     "The list shows the patient's number. Holders of Can view patient information reveal a name one row at a time with [[Reveal]]; each reveal is recorded."
   ],
   "sections": [

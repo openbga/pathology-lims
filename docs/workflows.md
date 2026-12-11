@@ -445,8 +445,8 @@ drafted, and their pages read nothing of its wording.
 A refused save keeps what you typed. If the draft was saved from another page after you opened
 it, nothing is saved: the page shows the draft as saved now, under **Saved meanwhile**, and saving
 again saves over it. If it was removed meanwhile, it stays removed, and what you typed can be saved
-as a new diagnosis of the parts that are free. If the case was reassigned or passed review
-meanwhile, nothing can be saved, and the page shows what you typed so you can copy it.
+as a new diagnosis of the parts that are free. If the case was reassigned, passed review or was
+cancelled meanwhile, nothing can be saved, and the page shows what you typed so you can copy it.
 
 Write no patient name or identifier in a diagnosis, description or comment: they are kept as
 written in the history.
@@ -466,8 +466,9 @@ history lists it with the values before and after.
    pieces or times. Its container label is shown and corrected only by staff who hold **Can view
    patient information**, and opening the form with it is a recorded reveal.
 3. **Cancel case**, with a reason, keeps the case's number, parts and history and takes it out of
-   the grossing, microtomy and staining queues and every other list of work. Its page says
-   Cancelled; it is not reopened. Any emergency access in force on it ends.
+   the grossing, microtomy and staining queues, the worklists and every other list of work; no
+   diagnosis is drafted on it any more. Its page says Cancelled; it is not reopened. Any emergency
+   access in force on it ends, and the use still awaits its review.
 4. A supervisor selects **Move to another patient**, finds the patient by number or identifier,
    checks both patients (holders of Can view patient information reveal each name and date of birth,
    each reveal recorded), gives a reason and confirms. The case takes the new patient's sex and age
