@@ -5090,6 +5090,13 @@ details.card:not([open]) > summary.card-header {
   margin: 0 0 var(--vr-space-3);
 }
 
+/* The title of a figure shown as a small table (templates/core/_dashboard_table.html). */
+.vr-dashboard-table-title {
+  margin: var(--vr-space-2) var(--vr-space-3) var(--vr-space-1);
+  font-size: var(--vr-font-size-3);
+  font-weight: var(--vr-font-weight-bold);
+}
+
 .vr-dashboard-panels .card-header {
   flex-wrap: nowrap;
 }

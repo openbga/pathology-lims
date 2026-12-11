@@ -9,7 +9,7 @@ from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 
-from accounts.roles import ROLE_LABELS, ROLES, has_role, require_staff
+from accounts.roles import ROLE_LABELS, has_role, require_staff
 from cases.days import laboratory_zone
 from catalog.selectors import default_priority
 from clients.models import Client
@@ -21,8 +21,8 @@ from .models import AuditEvent, Lab
 from .templatetags.navigation import ITEMS, ROUTE_ITEMS, visible_staff_items
 
 RECENT_CLIENTS = 8
-# The roles that see Recently added organizations: every staff role, as before role pages.
-RECENT_CLIENT_ROLES = ROLES
+# The role page that lists Recently added organizations: Accessioning and client services.
+RECENT_CLIENT_ROLES = ("client_services",)
 
 
 @transaction.non_atomic_requests  # one_reading opens its own transaction

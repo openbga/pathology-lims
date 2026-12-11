@@ -21,6 +21,13 @@
       ]
     },
     {
+      "title": "Find open cases missing a requisition file or clinician",
+      "steps": [
+        "Open [[More filters]]. Set [[Requisition files]] or [[Ordering clinician]] to None.",
+        "Set [[Status]] to Open (before sign-out) to leave out signed-out cases, then select [[Apply]]."
+      ]
+    },
+    {
       "title": "Accession specimens",
       "steps": [
         "Select [[Accession a case]]. Choose the organization that sent the specimens."
@@ -29,6 +36,7 @@
   ],
   "good_to_know": [
     "The received dates include both days in the laboratory time zone.",
+    "Open (before sign-out) in Status includes every status before sign-out. The dashboard counts open cases the same way.",
     "An invalid filter shows an error and no rows. Clear the filters to see all cases again.",
     "Case numbers and part letters stay with their records."
   ],
@@ -42,11 +50,19 @@
         },
         {
           "label": "Status and case type",
-          "description": "Filter by the stage reached by the parts and by the laboratory’s case type."
+          "description": "Filter by the stage reached by the parts and by the laboratory’s case type. Open (before sign-out) keeps every case at a status before sign-out; choose one status to see only that stage."
         },
         {
           "label": "Client organization and priority",
           "description": "Limit cases to an organization or priority. Older cases remain searchable when their type or priority is retired."
+        },
+        {
+          "label": "Requisition files",
+          "description": "More filters: None keeps cases with no requisition file attached that is not withdrawn. Any removes the filter."
+        },
+        {
+          "label": "Ordering clinician",
+          "description": "More filters: None keeps cases with no ordering clinician recorded. Any removes the filter."
         },
         {
           "label": "Received from and Received to",
@@ -82,6 +98,7 @@
     "cases/forms.py",
     "cases/selectors.py",
     "cases/status.py",
-    "cases/templates/cases/case_list.html"
+    "cases/templates/cases/case_list.html",
+    "cases/dashboard.py"
   ]
 }

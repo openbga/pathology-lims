@@ -130,6 +130,7 @@ STAFF_NAV = (
         "eyedropper",
         (
             "histology:staining-case",
+            "histology:rejected",
             "histology:stained",
             "histology:checked",
             "histology:scan",
@@ -332,6 +333,13 @@ SECTION_TABS = {
             Tab("Priorities", "catalog:priority-list"),
             Tab("Sex values", "catalog:sex-value-list"),
             Tab("Stains", "catalog:stain-list"),
+        ),
+    ),
+    "staining": TabSet(
+        "Staining and checking lists",
+        (
+            Tab("Queue", "histology:staining"),
+            Tab("Rejected slides", "histology:rejected"),
         ),
     ),
 }

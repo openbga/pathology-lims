@@ -101,8 +101,7 @@ and names the work that adds it. As workflows go live, add their figures to the 
     through each role's page and one link from each section, and define every figure in
     `docs/pages/core/dashboard.json`.
 
-Later items add these figures to the bench pages that are built (Pathologists' assistant,
-Pathologist and Histotechnologist):
+Later items add these figures to the dashboard pages that are built:
 
 | Figure | Page and section | What it counts | Opens | Added by |
 | --- | --- | --- | --- | --- |
@@ -110,6 +109,18 @@ Pathologist and Histotechnologist):
 | Slides to stain again after a control | Histotechnologist: At risk | Patient slides on a stain run whose control was not acceptable or missing and that are not yet on a new run; the oldest by the run's end | Stain runs, Control not acceptable | [Stain runs with control slides](#stain-runs-with-control-slides) |
 | Retrieval requests and overdue loans | Histotechnologist: Work | Open retrieval requests, the oldest by the date asked for; loans past their due date, the oldest by due date | Loans and retrievals, with that filter | [Loans and retrievals](#loans-and-retrievals) |
 | Unassigned cases ready for review | Pathologists' assistant: Work | As on the [Pathologist's dashboard](#pathologists-dashboard) | Unassigned cases | [Pathologist's dashboard](#pathologists-dashboard) |
+| Unassigned cases ready for review | Laboratory supervisor: Work | As on the [Pathologist's dashboard](#pathologists-dashboard) | Unassigned cases | [Pathologist's dashboard](#pathologists-dashboard) |
+| Requisition holds | Laboratory supervisor: At risk | Cases with an open deficiency that holds the case or a part; the oldest by when the deficiency was raised | Deficiencies, open and holding | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
+| Delayed cases | Laboratory supervisor: Work in progress by stage, a column | Open cases received more than the laboratory's delayed-case days ago, by stage | Cases, with that status, received before that day | [Quality indicators for supervisors](#quality-indicators-for-supervisors) |
+| Significant findings without a call | Laboratory supervisor: At risk | Cases flagged with a significant finding and no call recorded; the oldest by flag time | The call log's list of flagged cases | [Significant findings and the call log](#significant-findings-and-the-call-log) |
+| Overdue and due today | Laboratory supervisor: Work in progress by stage, columns | Cases past their due date, and due today, by stage | Cases, with that status and due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
+| Turnaround within target | Laboratory supervisor: Performance | The last complete month and the one before, as on [Quality indicators for supervisors](#quality-indicators-for-supervisors) | Quality indicators | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
+| Open deficiencies | Accessioning and client services: Work | Deficiencies not resolved, how many hold a case or part; the oldest by when raised | Deficiencies, open | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
+| Oral requests past the laboratory's limit | Accessioning and client services: At risk | Cases from an oral request without the written authorization attached, older than the laboratory's limit; the oldest by received time | The item's list of oral requests | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
+| Report versions not delivered | Accessioning and client services: Work | Signed versions with a print or fax recipient and no delivery record; the oldest by signed time | Versions not yet delivered by hand | [Copy-to clinicians and report delivery records](#copy-to-clinicians-and-report-delivery-records) |
+| Amended reports without a client notice | Accessioning and client services: At risk | Amended versions with no record of who at the client was told; the oldest by signed time | Amended reports, client not told | [Amended reports](#amended-reports) |
+| Emergency access uses awaiting review | Administrator: Work | Uses of emergency access not yet reviewed, shown to the people who may review them; the oldest by start | The list of uses, not reviewed | [Emergency access to a case's patient information](#emergency-access-to-a-cases-patient-information) |
+| Outbound messages that failed | Administrator: At risk | Outbox messages in a failed state; the oldest by first attempt | The outbox page, failed | [Outbound message outbox and resend](#outbound-message-outbox-and-resend) |
 
 ## How work is taken from this list
 
@@ -151,6 +162,7 @@ When an item ships, move it to Built and update [product scope](product.md) and
 | Slides and their stains | The microtomy queue lists blocks without slides by priority and receipt. Number slides from a block (`A1-1`, `A1-2`) or directly from a part for touch and smear preparations (`A-1`). Keep the slide kind, stain and catalog revision, who cut it and when. The system fills in the default stain. Cut slides for a block or the first slides for the whole case. A block with slides cannot be withdrawn. [Microtomy workflow](workflows.md#cut-slides-and-order-stains-on-them) |
 | Staining and checking | The queue sorts by priority and receipt. Staff mark slides stained and checked against their block in bulk or one at a time by typing or scanning an identifier. Each step records who and when once. Reject with a reason and request a recut from the same block if needed. Ready for review applies once every part is grossed, every block has a slide and every stained slide is checked. The case leaves the histology queues. Staff can send it back with a reason and mark it ready again. [Staining and checking workflow](workflows.md#record-stained-slides-and-mark-the-case-ready) |
 | Dashboards by role | Each staff role has its own start page with Work and At risk sections, and staff with several roles switch between their own pages. Pathologists' assistants and pathologists see cases to gross and specimens in fixative too long. Histotechnologists see blocks to cut, cases with slides to stain, check or cut again, and cases sent back. Each figure shows how many are ahead of the default priority and how long the oldest has waited, and it opens its list filtered to the same count. Administrators set the longest time in fixative before grossing on the laboratory profile. |
+| Staff dashboards | The Laboratory supervisor sees work in progress by stage, cases sent back to histology and the share of slides rejected over the last 28 laboratory days beside the 28 days before. Accessioning and client services sees open cases without a requisition file or an ordering clinician, clinicians without an urgent-findings contact, organizations without an active contact and recently added organizations. The Administrator sees scheduled jobs and email notices that need attention, accounts without a required second factor and certificates to renew. Supervisors and histotechnologists list rejected slides by date, and the case list has an Open choice and filters for cases without files or an ordering clinician. |
 | Client portal | Each account belongs to one organization. Give it access to the organization or listed sites, with an optional end date. |
 | Reference data | Supervisors maintain case types and number prefixes, procedures, fixatives, ordered priorities with a default, and patient sex values including unknown. Keep codes fixed and retire entries while retaining them. The audit records each change and its reason. `setup_lab` loads a small starter list for each. |
 | Stain and procedure catalog | Keep routine and special stains, immunohistochemistry, in situ hybridization and other procedures. Record whether each needs a control slide and add a staff note. Choose one default stain for new blocks. Changes to name, kind, required control and note create permanent numbered revisions with checksums. Slides and orders keep the revision they used. Retire entries while retaining them. |
@@ -194,81 +206,6 @@ Give supervisors an unassigned list. Use stacked rows on phones.
   patient's name for holders of the capability (rule 5).
 - **Leaves out:** assignment rules by specialty or client; workload counts; second review
   (Exploring).
-
-### Laboratory supervisor's dashboard
-
-Give the Laboratory supervisor (`supervisor`) a [dashboard](#dashboards) that shows where work is
-piling up, which cases stalled or came back, and whether slide rework is rising. Add a Rejected
-slides list under Staining and checking for supervisors and histotechnologists. Filter by date and
-show each slide's case number, stain, who rejected it, when and why. Add Open to the case status
-filter to include every status before sign-out.
-
-- **Basis:** ISO 15189:2022, clauses 5.5 d) and 8.8.2 (quality indicators across the examination
-  process, their monitoring planned; international). Read the cited text again before building.
-- **Depends on:** Dashboards by role, starting with the histology bench (built).
-- **Patient information:** none: counts and case numbers (dashboard rule 5). The rejection reason
-  appears on the Rejected slides list, not on the dashboard.
-- **Leaves out:** counts per person; staffing figures; the monthly indicators (Quality indicators
-  for supervisors).
-
-| Figure | Section | What it counts | Opens | Added by |
-| --- | --- | --- | --- | --- |
-| Work in progress by stage | Work | A table with a row for each case status before sign-out (Accessioned, At grossing, In histology, Ready for review, and the stages later items register): the cases, how many are before the default priority, and the oldest by received time | Cases, with that status | This item |
-| Cases sent back to histology | At risk | As on the Histotechnologist's page | Staining and checking, Sent back | This item |
-| Slides rejected | Performance | Slides rejected in the last 28 laboratory days as a share of slides checked or rejected in those days, with both counts and the 28 days before; unstained slides, cancelled cases and demonstration records outside the demonstration left out | Rejected slides, for those dates | This item |
-| Unassigned cases ready for review | Work | As on the [Pathologist's dashboard](#pathologists-dashboard) | Unassigned cases | [Pathologist's dashboard](#pathologists-dashboard) |
-| Requisition holds | At risk | Cases with an open deficiency that holds the case or a part; the oldest by when the deficiency was raised | Deficiencies, open and holding | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
-| Delayed cases | Work in progress by stage, a column | Open cases received more than the laboratory's delayed-case days ago, by stage | Cases, with that status, received before that day | [Quality indicators for supervisors](#quality-indicators-for-supervisors) |
-| Significant findings without a call | At risk | Cases flagged with a significant finding and no call recorded; the oldest by flag time | The call log's list of flagged cases | [Significant findings and the call log](#significant-findings-and-the-call-log) |
-| Overdue and due today | Work in progress by stage, columns | Cases past their due date, and due today, by stage | Cases, with that status and due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
-| Turnaround within target | Performance | The last complete month and the one before, as on [Quality indicators for supervisors](#quality-indicators-for-supervisors) | Quality indicators | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
-
-### Accessioning and client services dashboard
-
-Give Accessioning and client services (`client_services`) a [dashboard](#dashboards) for cases
-missing requisition files or an ordering clinician and clinicians missing an urgent contact. Move
-Active organizations without an active contact and Recently added organizations to this page
-alone. Add Files (none) and Ordering clinician (none) to the case list and Urgent contact (not
-recorded) to the clinician list.
-
-- **Depends on:** Dashboards by role, starting with the histology bench (built); Laboratory
-  supervisor's
-  dashboard (the case list's Open choice).
-- **Patient information:** none: counts and case numbers (dashboard rule 5).
-- **Leaves out:** counts of cases accessioned per person or per day; notices to clients.
-
-| Figure | Section | What it counts | Opens | Added by |
-| --- | --- | --- | --- | --- |
-| Cases without a requisition file | Work | Open cases with no file attached that is not withdrawn; how many are before the default priority; the oldest by received time | Cases, Open, Files none | This item |
-| Cases without an ordering clinician | Work | Open cases with no ordering clinician; how many are before the default priority; the oldest by received time | Cases, Open, Ordering clinician none | This item |
-| Clinicians without an urgent-findings contact | Work | Active clinicians with no preferred contact for urgent findings | Clinicians, Urgent contact not recorded | This item |
-| Active organizations without an active contact | Work | As built | Client organizations, as built | Built |
-| Open deficiencies | Work | Deficiencies not resolved, how many hold a case or part; the oldest by when raised | Deficiencies, open | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
-| Oral requests past the laboratory's limit | At risk | Cases from an oral request without the written authorization attached, older than the laboratory's limit; the oldest by received time | The item's list of oral requests | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
-| Report versions not delivered | Work | Signed versions with a print or fax recipient and no delivery record; the oldest by signed time | Versions not yet delivered by hand | [Copy-to clinicians and report delivery records](#copy-to-clinicians-and-report-delivery-records) |
-| Amended reports without a client notice | At risk | Amended versions with no record of who at the client was told; the oldest by signed time | Amended reports, client not told | [Amended reports](#amended-reports) |
-
-### Administrator's dashboard
-
-Open the Administrator (`admin`) [dashboard](#dashboards) first for administrators. Let them
-switch to any operational role's page. Show jobs and notices that need attention, accounts missing
-a required second factor and laboratory certificates due for renewal.
-
-- **Depends on:** Dashboards by role, starting with the histology bench (built).
-- **Port from:** the built Scheduled jobs page (`jobs/selectors.py` `scheduler_status` and
-  `notices_needing_attention`), `core/second_factor.py` `counts`, and `core/due.py`.
-- **Patient information:** none.
-- **Leaves out:** grants and portal access ending soon, which the admin console shows its owners;
-  server health beyond the scheduler, which belongs to whoever deploys.
-
-| Figure | Section | What it counts | Opens | Added by |
-| --- | --- | --- | --- | --- |
-| Scheduled jobs needing attention | At risk | Jobs whose last run failed, and the scheduler when it has not started a run in its expected interval, as the Scheduled jobs page judges them | Scheduled jobs | This item |
-| Email notices needing attention | At risk | The notices the Scheduled jobs page lists as needing attention | Scheduled jobs, notices | This item |
-| Accounts without a required second factor | At risk | Active accounts the second-factor rule covers that have no second factor | Security settings | This item |
-| Laboratory certificates to renew | At risk | Certificates on the laboratory profile past their valid-until date or within 30 days of it, by the product's due rule | Laboratory profile | This item |
-| Emergency access uses awaiting review | Work | Uses of emergency access not yet reviewed, shown to the people who may review them; the oldest by start | The list of uses, not reviewed | [Emergency access to a case's patient information](#emergency-access-to-a-cases-patient-information) |
-| Outbound messages that failed | At risk | Outbox messages in a failed state; the oldest by first attempt | The outbox page, failed | [Outbound message outbox and resend](#outbound-message-outbox-and-resend) |
 
 ### Pathologist's dashboard
 
@@ -409,7 +346,7 @@ Let holders of **Can use emergency access** (`use_emergency_access`) confirm the
 temporarily reveal information for a case they cannot otherwise see. Require a reason from a list
 and in their own words. The laboratory sets the time limit and recipients of a notice. Record each
 use and send it to a list for review by another person. Add Emergency access uses awaiting review
-to the [Administrator's dashboard](#administrators-dashboard).
+to the [Administrator's dashboard](#dashboards).
 
 - **Basis:** 45 CFR §164.312(a)(2)(ii) (emergency access procedure, Required; the laboratory writes
   the procedure, the application supplies the means; United States).
@@ -435,8 +372,8 @@ condition and disposition of each part that failed the laboratory's criteria. Fl
 until written authorization is attached and list requests beyond the laboratory's time limit.
 
 Add the figures defined by the [Accessioning and client services
-dashboard](#accessioning-and-client-services-dashboard), [Laboratory supervisor's
-dashboard](#laboratory-supervisors-dashboard) and [client portal
+dashboard](#dashboards), [Laboratory supervisor's
+dashboard](#dashboards) and [client portal
 home](#client-portal-home-with-its-cases-and-reports).
 
 - **Basis:** 42 CFR §493.1241(b) (oral requests and written authorization within 30 days),
@@ -458,7 +395,7 @@ laboratory sets objectives and limits and interprets the figures.
 
 Add Days before a case counts as delayed in calendar days. Leave it unset by default and mark 20
 as a demonstration value in the demo. Add Delayed cases to the [Laboratory supervisor's
-dashboard](#laboratory-supervisors-dashboard).
+dashboard](#dashboards).
 
 - **Basis:** ISO 15189:2022, clauses 5.5 d) (quality indicators across pre-examination,
   examination and post-examination; its note names unacceptable samples, registration and receipt
@@ -467,7 +404,7 @@ dashboard](#laboratory-supervisors-dashboard).
   implementation (July 2013), KPI 6.4 and 6.5 (reporting within calendar days of the procedure;
   cases unreported after 20 calendar days; a recommendation since replaced; United Kingdom). Read
   the cited text again before building.
-- **Depends on:** Requisition deficiencies and acceptance; Laboratory supervisor's dashboard.
+- **Depends on:** Requisition deficiencies and acceptance; Laboratory supervisor's dashboard (built).
 - **Patient information:** none: counts, and case numbers on the lists they open.
 - **Leaves out:** shipped objectives or benchmarks; per-person figures, except turnaround by
   pathologist in Turnaround targets and overdue cases; cytology program statistics (Annual cytology
@@ -607,7 +544,7 @@ Let staff add copy-to clinicians, their organizations and delivery methods (port
 later, interface). Give organizations designated for portal delivery access to the case and send
 them the notice. Staff record each printed or faxed version they deliver, the recipient, who sent
 it and when. List versions awaiting manual delivery and count them on the [Accessioning and client
-services dashboard](#accessioning-and-client-services-dashboard).
+services dashboard](#dashboards).
 
 - **Depends on:** Report-ready notices.
 - **Patient information:** rule 2 for each copy-to organization's portal; rule 3 for clinician
@@ -640,7 +577,7 @@ Record who told the client, whom they told, when and how. The notice says a repo
 Supervisors maintain amendment reason categories. The software ships none. The demo uses invented
 categories such as patient identification, diagnosis and other information that matters for care.
 Add the figures defined by the [Pathologist's dashboard](#pathologists-dashboard), [Accessioning
-and client services dashboard](#accessioning-and-client-services-dashboard), [client portal
+and client services dashboard](#dashboards), [client portal
 home](#client-portal-home-with-its-cases-and-reports) and [Quality indicators for
 supervisors](#quality-indicators-for-supervisors).
 
@@ -658,7 +595,7 @@ Record findings given by phone or in person, including what was communicated, wh
 received it, when and whether it was read back. A pathologist's significant-finding flag keeps the
 case on a list until someone records a call. The laboratory chooses where the log prints in the
 report. Add the figures defined by the [Pathologist's dashboard](#pathologists-dashboard),
-[Laboratory supervisor's dashboard](#laboratory-supervisors-dashboard) and [Quality indicators for
+[Laboratory supervisor's dashboard](#dashboards) and [Quality indicators for
 supervisors](#quality-indicators-for-supervisors).
 
 - **Basis:** 42 CFR §493.1291(g) (immediate alert for imminently life-threatening findings) and
@@ -1110,7 +1047,7 @@ Write an outbox entry for each administrator-configured export target in the sam
 the signed report version. Keep the kind, target, source version, payload checksum, state,
 attempts, next attempt and last error class. Show sent and failed messages and require a reason to
 resend. Add Outbound messages that failed to the [Administrator's
-dashboard](#administrators-dashboard).
+dashboard](#dashboards).
 
 - **Depends on:** Machine-readable copy of each report version.
 - **Port from:** the built outbox (`jobs/outbox.py`, `jobs/models.py`) for its states.

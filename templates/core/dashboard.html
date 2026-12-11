@@ -26,7 +26,8 @@ Counts, case numbers and times only: never a patient's details.
         {% else %}
           {% for area in section.areas %}
             <h3 class="vr-dashboard-area" data-family="{{ area.family }}">{{ area.name }}</h3>
-            <ul class="vr-queue-list" aria-label="{{ section.label }}: {{ area.name }}">
+            {% for figure in area.tables %}{% include "core/_dashboard_table.html" %}{% endfor %}
+            {% if area.figures %}<ul class="vr-queue-list" aria-label="{{ section.label }}: {{ area.name }}">
               {% for figure in area.figures %}
               <li>
                 <a class="vr-queue-link" data-figure="{{ figure.key }}" data-tone="{% if figure.count %}{{ figure.tone }}{% else %}neutral{% endif %}" href="{{ figure.url }}">
@@ -40,9 +41,9 @@ Counts, case numbers and times only: never a patient's details.
                 </a>
               </li>
               {% endfor %}
-            </ul>
+            </ul>{% endif %}
           {% endfor %}
-          {% if section.clear %}<p class="vr-form-note" role="status">{% if section.key == "work" %}No work is waiting right now.{% else %}Nothing is at risk right now.{% endif %}</p>{% endif %}
+          {% if section.clear and section.key != "performance" %}<p class="vr-form-note" role="status">{% if section.key == "work" %}No work is waiting right now.{% else %}Nothing is at risk right now.{% endif %}</p>{% endif %}
         {% endif %}
         </div>
       {% endpanel %}

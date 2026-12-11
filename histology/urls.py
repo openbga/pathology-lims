@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import microtomy_views, staining_views, views
+from . import microtomy_views, rejected_views, staining_views, views
 
 app_name = "histology"
 urlpatterns = [
@@ -26,6 +26,7 @@ urlpatterns = [
         name="cut-again",
     ),
     path("staining/", staining_views.queue, name="staining"),
+    path("rejected/", rejected_views.rejected_list, name="rejected"),
     path("cases/<int:pk>/staining/", staining_views.case_page, name="staining-case"),
     path("cases/<int:pk>/staining/stained/", staining_views.stained, name="stained"),
     path("cases/<int:pk>/staining/checked/", staining_views.checked, name="checked"),

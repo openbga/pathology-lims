@@ -62,15 +62,20 @@ def notice_counts(now=None):
     )
 
 
+def needs_attention():
+    """The condition on a notice that needs attention: it failed, or it waits to be retried after
+    an attempt. The one rule behind the page's list and the Administrator's dashboard figure
+    (core.admin_dashboard), which counts them all."""
+    return Q(status=NoticeStatus.FAILED) | Q(status=NoticeStatus.WAITING, attempts__gt=0)
+
+
 def notices_needing_attention(viewer):
-    """Failed notices and those waiting to be retried, newest first, at most ATTENTION_LIMIT.
-    Each gets `.url`: the page of the record it is about when the topic's link function
-    (jobs.registry.NOTICE_LINKS) gives it for `viewer`, else None, so the page names a record, and
-    whom the notice was for, only to someone who may open that record."""
+    """Failed notices and those waiting to be retried (needs_attention), newest first, at most
+    ATTENTION_LIMIT. Each gets `.url`: the page of the record it is about when the topic's link
+    function (jobs.registry.NOTICE_LINKS) gives it for `viewer`, else None, so the page names a
+    record, and whom the notice was for, only to someone who may open that record."""
     notices = list(
-        Notice.objects.filter(
-            Q(status=NoticeStatus.FAILED) | Q(status=NoticeStatus.WAITING, attempts__gt=0)
-        )
+        Notice.objects.filter(needs_attention())
         .select_related("recipient")
         .order_by("-created_at", "-pk")[:ATTENTION_LIMIT]
     )

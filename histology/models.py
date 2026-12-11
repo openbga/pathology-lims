@@ -292,6 +292,12 @@ class Slide(models.Model):
 
     class Meta:
         ordering = ["part", "block", "number"]
+        # The supervisor's Slides rejected counts slides by when they were rejected or checked
+        # over a period (core.dashboards rule 9: period figures over indexed stored times).
+        indexes = [
+            models.Index(fields=["rejected_at"], name="slide_rejected_at"),
+            models.Index(fields=["checked_at"], name="slide_checked_at"),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=["block", "number"],

@@ -54,10 +54,19 @@ SECTIONS = ((WORK, "Work"), (AT_RISK, "At risk"), (PERFORMANCE, "Performance"))
 # Areas group a section's figures as the sidebar groups its items: (key, label, sidebar family).
 AREAS = (
     ("clients", "Clients", "clients"),
+    ("clinicians", "Clinicians", "clients"),
+    ("cases", "Cases", "records"),
     ("grossing", "Grossing", "records"),
     ("microtomy", "Microtomy", "records"),
     ("staining", "Staining and checking", "records"),
+    ("laboratory", "Laboratory profile", "setup"),
+    ("security", "Security settings", "setup"),
+    ("jobs", "Scheduled jobs", "setup"),
 )
+# What a figure shows: a count of a list's rows (COUNT); a small table of counts by case stage,
+# each opening the list with its stage (STAGES); a share of a period with the period before
+# beside it (RATE).
+COUNT, STAGES, RATE = "count", "stages", "rate"
 AREA_ORDER = {key: index for index, (key, _, _) in enumerate(AREAS)}
 
 TONES = {
@@ -81,9 +90,16 @@ class Figure:
     icon: str  # a Bootstrap Icons name in static/img/icons.svg
     unit: str  # what is counted, singular, for screen readers ("case")
     definition: str  # what it counts, as Queue definitions says it
-    rows: Any  # rows(reading) -> the list's queryset for `params`
-    url: str  # the list's route name
+    rows: Any  # rows(reading) -> the list's queryset for `params`; None with `values`
+    url: str  # the list's (or page's) route name
     params: dict = field(default_factory=dict)  # the list's filters this figure opens
+    fragment: str = ""  # a section of the page it opens ("notices"), without "#"
+    kind: str = COUNT  # COUNT, STAGES or RATE
+    # values(reading) -> the figure's numbers, for a figure that is not one aggregate of `rows`
+    # (a stage table, a rate, or a count a page other than a list shows): a dict with "count"
+    # and, by kind, "rows" (STAGES: label, count, ahead, oldest, url) or "denominator",
+    # "previous", "previous_denominator", "period" and "previous_period" (RATE). One query.
+    values: Any = None
     oldest: Any = None  # oldest() -> an expression on rows: the time the oldest has waited from
     oldest_word: str = ""  # what that time is, after "Oldest": "received", "cut"
     ahead: str = ""  # ORM path from rows to the priority, for the count ahead of the default
@@ -155,14 +171,19 @@ def chosen_page(pages, asked, saved):
     return default_page(pages)
 
 
-def figure_url(figure):
+def figure_url(figure, params=None):
     url = reverse(figure.url)
-    return f"{url}?{urlencode(figure.params)}" if figure.params else url
+    params = figure.params if params is None else params
+    url = f"{url}?{urlencode(params)}" if params else url
+    return f"{url}#{figure.fragment}" if figure.fragment else url
 
 
 def measure(figure, reading):
     """The figure's count, the count ahead of the default priority, the oldest time and the
-    count of demonstration records, in one aggregate query over the list's own rows."""
+    count of demonstration records, in one aggregate query over the list's own rows; or what
+    the figure's own `values` gives."""
+    if figure.values is not None:
+        return figure.values(reading)
     totals = {"count": Count("pk")}
     if figure.ahead:
         from catalog.selectors import ahead_of_default
@@ -204,18 +225,55 @@ def laboratory_time(moment):
     return timezone.localtime(moment, laboratory_zone()).strftime("%Y-%m-%d %H:%M %Z")
 
 
+def share(count, denominator):
+    """`count` of `denominator` as a percentage with one decimal, or None when there is none."""
+    if not denominator:
+        return None
+    return f"{100 * count / denominator:.1f}%"
+
+
+def _stage_rows(rows, reading):
+    return [
+        {
+            **row,
+            "oldest_text": laboratory_time(row.get("oldest") if row["count"] else None),
+            "waited": waited(row.get("oldest") if row["count"] else None, reading.now),
+        }
+        for row in rows
+    ]
+
+
 def _shown_figure(figure, reading):
     values = measure(figure, reading)
     count = values["count"]
     oldest = values.get("oldest") if count else None
+    extra = {}
+    if figure.kind == STAGES:
+        extra["rows"] = _stage_rows(values["rows"], reading)
+    elif figure.kind == RATE:
+        extra["rate"] = {
+            "count": count,
+            "denominator": values["denominator"],
+            "share": share(count, values["denominator"]),
+            "period": values["period"],
+            "previous": values["previous"],
+            "previous_denominator": values["previous_denominator"],
+            "previous_share": share(values["previous"], values["previous_denominator"]),
+            "previous_period": values["previous_period"],
+            "previous_url": values.get("previous_url", ""),
+            "numerator_label": values["numerator_label"],
+            "denominator_label": values["denominator_label"],
+        }
     return {
+        **extra,
+        "kind": figure.kind,
         "key": figure.key,
         "label": figure.label,
         "area": figure.area,
         "icon": figure.icon,
         "unit": figure.unit,
         "definition": figure.definition,
-        "url": figure_url(figure),
+        "url": values.get("url") or figure_url(figure),
         "count": count,
         "ahead": values.get("ahead") if figure.ahead else None,
         "oldest_at": oldest,
@@ -234,7 +292,15 @@ def _areas(rows):
     for key, name, family in AREAS:
         items = [row for row in rows if row["area"] == key]
         if items:
-            groups.append({"key": key, "name": name, "family": family, "figures": items})
+            groups.append(
+                {
+                    "key": key,
+                    "name": name,
+                    "family": family,
+                    "figures": [row for row in items if row["kind"] == COUNT],
+                    "tables": [row for row in items if row["kind"] != COUNT],
+                }
+            )
     return groups
 
 

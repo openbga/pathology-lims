@@ -21,7 +21,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import CharField, Exists, OuterRef, Q
+from django.db.models.functions import Cast
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -44,6 +45,7 @@ from patients.permissions import reading_may_see, require_viewer
 from patients.selectors import find_patients
 from patients.services import DuplicateIdentifier
 
+from . import status
 from .actions import case_actions
 from .days import laboratory_zone
 from .forms import (
@@ -110,10 +112,18 @@ def _refine(queryset, cleaned):
     zone (a day starts at its midnight there, whatever zone the request runs in)."""
     import datetime
 
-    if cleaned.get("status"):
+    if cleaned.get("status") == status.OPEN:
+        queryset = queryset.alias(case_status=status_expression()).filter(
+            case_status__in=status.open_codes()
+        )
+    elif cleaned.get("status"):
         queryset = queryset.alias(case_status=status_expression()).filter(
             case_status=cleaned["status"]
         )
+    if cleaned.get("files") == "none":
+        queryset = queryset.filter(~Exists(requisition_files()))
+    if cleaned.get("clinician") == "none":
+        queryset = queryset.filter(ordering_clinician__isnull=True)
     zone = laboratory_zone()
     if cleaned.get("received_from") and cleaned["received_from"] != datetime.date.min:
         start = datetime.datetime.combine(cleaned["received_from"], datetime.time(), tzinfo=zone)
@@ -137,23 +147,40 @@ def case_list(request):
         return _list(request, reader)
 
 
+def requisition_files():
+    """On Case (OuterRef("pk")): the case's requisition files that are not withdrawn."""
+    from attachments.models import Attachment
+
+    return Attachment.objects.filter(
+        owner_type="cases.case",
+        owner_id=Cast(OuterRef("pk"), CharField()),
+        withdrawn_at__isnull=True,
+    )
+
+
+# The list's filters, for the list and for a count of it with the same filters (cases.dashboard).
+LIST_FILTERS = {
+    "form_class": CaseFilter,
+    "search_fields": (),  # in _refine: the case number, or the submitter's reference exactly
+    "filter_fields": {"case_type": "case_type", "client": "client", "priority": "priority"},
+    "refine": _refine,
+}
+
+
 def _list(request, reader):
     return list_response(
         request,
         queryset=list_rows(reader),
         columns=CASE_COLUMNS,
         default_sort="-received",
-        form_class=CaseFilter,
-        search_fields=(),  # in _refine: the case number, or the submitter's reference exactly
-        filter_fields={"case_type": "case_type", "client": "client", "priority": "priority"},
         template="cases/case_list.html",
         title="Cases",
         placeholder="Case number or submitter's reference",
         inline=("status", "case_type"),
-        more=("client", "priority", "received_from", "received_to"),
+        more=("client", "priority", "received_from", "received_to", "files", "clinician"),
         extra={"can_accession": can_accession(reader), **menu_reading(request, reader)},
-        refine=_refine,
         present=present_rows,
+        **LIST_FILTERS,
     )
 
 
