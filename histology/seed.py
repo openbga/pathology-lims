@@ -324,6 +324,10 @@ def seed_records(ctx):
     }
     if not cases:
         return
+    # Whether DEMO-REQ-016 had no histology at all when this run began (no grossing, block, slide
+    # of any kind or send-back): read once, before this seed makes anything. Only such a case may
+    # be finished below.
+    untouched = _without_histology(cases.get(SECOND_READY_CASE))
     skipped = 0
     grossed_now = set()  # cases whose every planned part this run grossed itself
     for ref, part_examples in DEMO_GROSSING.items():
@@ -356,13 +360,14 @@ def seed_records(ctx):
         ctx.stdout.write(
             f"Skipped {skipped} demonstration grossing records: the setup refused them."
         )
-    cut_now = _seed_slides(ctx, cases)
+    cut_now = _seed_slides(ctx, cases) or {}
     if (to_cut_again := cases.get("DEMO-REQ-019")) is not None:
         _seed_slide_to_cut_again(ctx, to_cut_again)
-    # DEMO-REQ-016 is finished only by the run that made its histology: its grossing, blocks and
-    # every planned slide made by this run, never a case found already made (whoever made it).
+    # DEMO-REQ-016 is finished only by the run that made its histology: the case had none when
+    # this run began, and this run made its grossing, blocks and every planned slide; never a case
+    # found already with any histology (whoever made it).
     second_ready = cases.get(SECOND_READY_CASE)
-    if second_ready is not None and SECOND_READY_CASE in grossed_now:
+    if second_ready is not None and untouched and SECOND_READY_CASE in grossed_now:
         made_slides = cut_now.get(SECOND_READY_CASE)
         if made_slides is not None:
             _seed_second_ready_case(ctx, second_ready, made_slides)
@@ -370,6 +375,21 @@ def seed_records(ctx):
     if first is not None:
         _seed_staining(ctx, first)
     _seed_ready_case(ctx)
+
+
+def _without_histology(case):
+    """Whether `case` (or None) has no histology record at all: no grossing record of a part, no
+    block, no slide of any kind (a preparation from the part included) and no send-back."""
+    from .models import Block, SendBack, Slide
+
+    if case is None:
+        return False
+    return not (
+        Grossing.objects.filter(part__case=case).exists()
+        or Block.objects.filter(part__case=case).exists()
+        or Slide.objects.filter(part__case=case).exists()
+        or SendBack.objects.filter(case=case).exists()
+    )
 
 
 def _seed_slides(ctx, cases):
@@ -387,7 +407,7 @@ def _seed_slides(ctx, cases):
         if ctx.stdout:
             missing = "no active demo_histotechnologist" if cutter is None else "no default stain"
             ctx.stdout.write(f"Skipped the demonstration slides: {missing}.")
-        return
+        return {}  # nothing cut: the caller carries on
     stains = {stain.code: stain.pk for stain in Stain.objects.filter(is_active=True)}
     skipped = 0
     made_whole = {}  # ref: the ids of every slide of its plan, when this run made all of them
