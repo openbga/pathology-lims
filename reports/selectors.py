@@ -47,7 +47,7 @@ from signout.models import Assignment, DiagnosisPart
 from signout.permissions import can_read_drafts, own_roles
 
 from . import content as document
-from .models import ReportFile, ReportVersion, VersionKind
+from .models import ReportFile, ReportVersion, VersionKind, version_number
 from .rules import message_of, refusals
 
 NOT_A_READER = "Reading a report version's content needs Can view patient information."
@@ -273,6 +273,8 @@ def preview_content(user, case_id, *, reveal=False):
     names, identifier value and clinical age: the caller has decided the reveal (may_reveal) and
     notes it. Raises Case.DoesNotExist for a case the reader may not open, PermissionDenied for a
     reader without the role (or, revealing, the capability)."""
+    if type(reveal) is not bool:
+        raise TypeError("reveal is True or False.")
     with one_reading():
         case, assignment, uncovered, signed_number = _reading(user, case_id)
         if not can_read_drafts(effective_roles(user)):
@@ -299,7 +301,7 @@ def preview_content(user, case_id, *, reveal=False):
     )
     if body is None:
         return Preview(
-            number=f"{case['number']}-R1",
+            number=version_number(case["number"], 1),
             sha256="",
             content=None,
             revealed=False,

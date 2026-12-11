@@ -121,6 +121,21 @@ def test_a_demonstration_record_is_marked_on_every_page(renderer):
     assert "(demonstration)" in texts[0].split("Patient number")[0]
 
 
+def _boxes(box, found):
+    found.append(box)
+    for child in getattr(box, "children", ()):
+        _boxes(child, found)
+    return found
+
+
+def test_a_long_unbroken_word_stays_on_the_page(renderer):
+    document = pdf.layout(render_html(content(text="Z" * 600, identifier=None)))
+    for page in document.pages:
+        width = page._page_box.margin_width()
+        for box in _boxes(page._page_box, []):
+            assert box.position_x + box.margin_width() <= width + 0.5, type(box).__name__
+
+
 def test_values_are_text_never_markup():
     hostile = '<b>bold</b></style><img src="https://example.invalid/x.png">'
     html = render_html(content(text=hostile))

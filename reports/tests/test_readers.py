@@ -249,6 +249,9 @@ def test_a_holder_reveals_the_patient_in_the_preview(viewer_signer, supervisor, 
 def test_revealing_needs_the_capability(signer, drafted):
     with pytest.raises(PermissionDenied):
         selectors.preview_content(signer, drafted.pk, reveal=True)
+    for flag in ("yes", 1, None):
+        with pytest.raises(TypeError):
+            selectors.preview_content(signer, drafted.pk, reveal=flag)
 
 
 @pytest.mark.parametrize("role", ["histotechnologist", "client_services", "billing"])
