@@ -10,7 +10,7 @@ it opens judges, through that page's own rule, in one query:
 - accounts without a required second factor: core.second_factor.counts, as Security settings;
 - certificates to renew: core.due.due_state on each certificate's valid-until date, on the
   laboratory's date (cases.days);
-- emergency access uses awaiting review: emergency.selectors.awaiting_review_figure, the uses the
+- emergency access uses awaiting review: emergency.selectors.awaiting_review_totals, the uses the
   Emergency access list shows with Status "Awaiting review" and Used by "Someone else", for those
   who may review them (none for anyone else): an administrator's own uses are another's work.
 
@@ -74,11 +74,11 @@ def _lab_set_up(reading):
 def _emergency(reading):
     """The uses of emergency access not yet reviewed that the reader may review (someone else's),
     and the oldest one's start: what the Emergency access list shows filtered to Awaiting review
-    and used by someone else."""
-    from emergency.selectors import awaiting_review_figure
+    and used by someone else, with its demonstration records as the list marks them."""
+    from emergency.selectors import awaiting_review_totals
 
-    count, oldest = awaiting_review_figure(reading.reader)
-    return {"count": count, "oldest": oldest}
+    # The roles the page read in this reading decide who may review: one query, the aggregate.
+    return awaiting_review_totals(reading.reader, reading.roles)
 
 
 def register_figures():

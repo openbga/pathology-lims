@@ -80,7 +80,7 @@
         "Most figures are a link showing the label and a count. Under the label it shows its status (Waiting or Needs attention), then Oldest followed by what the oldest is measured from and how long ago, then the number ahead of the laboratory's default priority (for example, 3 ahead of Routine; in Queue definitions the same count is a link that opens the list with only those cases), then the number of demonstration cases. A figure at zero is neutral and says None waiting. Parts of that line are left out when they do not apply. Some figures have no oldest or ahead count; their entries below say so.",
         "Two figures are small tables instead: Work in progress by stage and Slides rejected. Their columns are described under Work and Performance.",
         "A figure and the list it opens count the same records with the same filters, among the records you may open. A record can be in more than one figure. Ahead of the default priority counts records whose priority is listed before the laboratory's default priority; it is left out when no priority is marked default or none is ahead. Demonstration counts demonstration cases and is left out when there are none.",
-        "Figures for the Administrator count what the page they open judges (Scheduled jobs, Security settings, Laboratory profile). They show a count and no oldest, ahead or demonstration line.",
+        "Figures for the Administrator count what the page they open judges (Scheduled jobs, Security settings, Laboratory profile, Emergency access). They show a count and no ahead line. Only Emergency access uses awaiting review also shows its oldest start and its demonstration records; the others show no oldest or demonstration line.",
         "Ages are written as under 1 hour, then hours while under a day, then calendar days in the laboratory's time zone.",
         "When every figure in a section is zero, the section says No work is waiting right now (Work) or Nothing is at risk right now (At risk). Performance has no such message.",
         "If a section cannot be worked out, it shows Not calculated with a message that the other sections are shown and you can reload to try again. The other sections are not affected.",
@@ -137,6 +137,10 @@
         {
           "label": "Active organizations without an active contact",
           "description": "Counts active client organizations that have no active contact; an organization with no contacts at all counts. Seen on the Accessioning and client services page. It has no oldest time, no ahead count and no demonstration count. Opens the client list with Status set to Active and Contacts set to No active contact. Add the people the laboratory deals with there."
+        },
+        {
+          "label": "Emergency access uses awaiting review",
+          "description": "Administrators, under Work. Counts the uses of emergency access by someone else, in force or ended, that nobody has reviewed yet, as the Emergency access list shows them with Status Awaiting review and Used by Someone else, and says how long ago the oldest started. Your own uses are reviewed by another administrator and do not count here. It counts only for those who may review uses. Demonstration uses are counted as the list marks them. Opens the Emergency access list with those two filters. No person or case is named."
         }
       ]
     },
@@ -170,10 +174,6 @@
         {
           "label": "Laboratory certificates to renew",
           "description": "Administrators. Counts certificates on the laboratory profile whose valid-until date has passed or falls within the next 30 days, by the laboratory's date. A certificate without a valid-until date is not counted. Not shown until the laboratory is set up. Opens the Laboratory profile at its certificates section."
-        },
-        {
-          "label": "Emergency access uses awaiting review",
-          "description": "Administrators, under Work. Counts the uses of emergency access by someone else, in force or ended, that nobody has reviewed yet, as the Emergency access list shows them with Status Awaiting review and Used by Someone else, and says how long ago the oldest started. Your own uses are reviewed by another administrator and do not count here. It counts only for those who may review uses. Opens the Emergency access list with those two filters. No person or case is named."
         }
       ]
     },

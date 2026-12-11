@@ -5,15 +5,20 @@ shows them with Status Awaiting review and Used by Someone else, the oldest by s
 role's page alone; zero for anyone who may not review; the same number of queries for one use as
 for forty. Synthetic data."""
 
+import json
+from dataclasses import replace
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
+from django.conf import settings
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils.html import escape
 
 from accounts.roles import ROLES
+from core import dashboards
 from emergency import selectors, services
 from emergency.tests.conftest import shown as evidence
 from emergency.tests.test_pages import four_uses  # noqa: F401 - fixture
@@ -182,3 +187,62 @@ def test_used_by_someone_else_leaves_out_only_the_readers_own_uses(
     others = client.get(f"{base}{LINK}")
     assert {row["pk"] for row in others.context["page_obj"]} == {theirs.pk}
     assert "Someone else" in str(others.context["active_filters"])
+
+
+def test_demonstration_uses_are_counted_as_the_list_marks_them(
+    client, reviewer, user_with_emergency, make_use, a_case, lab_settings
+):
+    demo = make_use(user_with_emergency, a_case, over=True, is_demonstration=True)
+    make_use(user_with_emergency, a_case, over=True, started_ago=timedelta(hours=1))
+    shown, response = figures(client, reviewer)
+    figure = shown[KEY]
+    page = client.get(figure["url"])
+    marked = [row["pk"] for row in page.context["page_obj"] if row["is_demonstration"]]
+    assert (figure["count"], figure["demonstration"], marked) == (2, 1, [demo.pk])
+    tile = response.content.decode().split(f'data-figure="{KEY}"', 1)[1].split("</a>", 1)[0]
+    assert "1 demonstration record" in tile
+
+
+def _help():
+    return json.loads((Path(settings.BASE_DIR) / "docs/pages/core/dashboard.json").read_text())
+
+
+def test_the_help_files_the_figure_under_its_live_section_and_allows_its_oldest(
+    client, reviewer, user_with_emergency, make_use, a_case, lab_settings
+):
+    make_use(user_with_emergency, a_case, over=True)
+    _, response = figures(client, reviewer)
+    live = next(
+        section["label"]
+        for section in response.context["sections"]
+        if any(figure["key"] == KEY for figure in section["figures"])
+    )
+    label = next(figure["label"] for figure in response.context["figures"] if figure["key"] == KEY)
+    filed = [
+        section["title"]
+        for section in _help()["sections"]
+        if any(item["label"] == label for item in section.get("items", []))
+    ]
+    assert filed == [live] == ["Work"]
+    assert "Oldest started" in response.content.decode()
+    summary = next(s for s in _help()["sections"] if s["title"] == "Sections and figures")
+    administrator = next(p for p in summary["paragraphs"] if "Figures for the Administrator" in p)
+    assert "Emergency access uses awaiting review also shows its oldest start" in administrator
+
+
+def test_the_figure_is_one_query_once_the_page_has_read_the_roles(
+    client, reviewer, user_with_emergency, make_use, a_case, lab_settings, monkeypatch
+):
+    registered = next(f for f in dashboards.figures_for("admin") if f.key == KEY)
+    measured = []
+
+    def measure(reading):
+        with CaptureQueriesContext(connection) as captured:
+            values = registered.values(reading)
+        measured.append(len(captured.captured_queries))
+        return values
+
+    monkeypatch.setitem(dashboards._FIGURES, KEY, replace(registered, values=measure))
+    make_use(user_with_emergency, a_case, over=True)
+    shown, _ = figures(client, reviewer)
+    assert shown[KEY]["count"] == 1 and measured == [1]
