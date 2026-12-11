@@ -86,6 +86,10 @@ def _refine(queryset, cleaned):
     text = (cleaned.get("q") or "").strip()
     if text:
         queryset = queryset.filter(number__icontains=text)
+    if cleaned.get("ahead") == "yes":
+        from catalog.selectors import ahead_of_default
+
+        queryset = queryset.filter(ahead_of_default("priority"))
     return queryset
 
 
@@ -164,7 +168,7 @@ def worklist(request):
             title="Worklist",
             placeholder="Case number",
             inline=("pathologist", "group") if assigner else ("group",),
-            more=("case_type", "priority"),
+            more=("case_type", "priority", "ahead"),
             extra={
                 **context,
                 "whose": pathologist_label(whose) if whose else "",
@@ -197,7 +201,7 @@ def unassigned(request):
             title="Unassigned cases",
             placeholder="Case number",
             inline=("group",),
-            more=("case_type", "priority"),
+            more=("case_type", "priority", "ahead"),
             extra=context,
             present=present_rows,
         )

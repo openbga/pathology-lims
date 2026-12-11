@@ -56,6 +56,7 @@ AREAS = (
     ("clients", "Clients", "clients"),
     ("clinicians", "Clinicians", "clients"),
     ("cases", "Cases", "records"),
+    ("review", "Review", "records"),
     ("grossing", "Grossing", "records"),
     ("microtomy", "Microtomy", "records"),
     ("staining", "Staining and checking", "records"),

@@ -12,20 +12,21 @@
       "steps": [
         "In [[Work]], select a figure, such as [[Cases to gross]]. The list opens already filtered, with the same count.",
         "Read the line under the label for the oldest wait and how many cases are ahead of the default priority.",
-        "Select the information button ([[Queue definitions]]) to read what each figure counts."
+        "Select the information button ([[Queue definitions]]) to read what each figure counts, or its ahead count (for example, 3 ahead of Routine) to list only those cases."
+      ]
+    },
+    {
+      "title": "Review your cases as a pathologist",
+      "steps": [
+        "In [[Work]], select [[My cases ready for review]] to open your worklist at Ready for review.",
+        "Select [[My cases in histology]] to see your cases not ready yet.",
+        "Select [[Unassigned cases ready for review]] to open the cases that still need a pathologist."
       ]
     },
     {
       "title": "See what needs attention",
       "steps": [
         "Look at [[At risk]] and select a figure to open the list or page behind it."
-      ]
-    },
-    {
-      "title": "See where open cases are",
-      "steps": [
-        "As a Laboratory supervisor, find [[Work in progress by stage]] in [[Work]].",
-        "Select a status to open the case list with that status."
       ]
     },
     {
@@ -36,16 +37,17 @@
       ]
     },
     {
-      "title": "Open a recently added organization",
+      "title": "See where open cases are",
       "steps": [
-        "On the Accessioning and client services page, select the organization's name in [[Recently added organizations]], or select [[All organizations]] for the full list."
+        "As a Laboratory supervisor, find [[Work in progress by stage]] in [[Work]].",
+        "Select a status to open the case list, or an Ahead number to open only the cases ahead of the default priority."
       ]
     }
   ],
   "good_to_know": [
     "Each staff role has its own page. You can open only the pages of roles you hold, and an administrator can open every role's page. The page shows only records you may open.",
     "A figure and the list it opens show the same count.",
-    "Slides rejected is a measure the laboratory interprets. It makes no compliance claim.",
+    "\"My\" means assigned to you. Waiting time on the review figures counts from receipt, because no time a case became ready is stored.",
     "Specimens in fixative too long and Laboratory certificates to renew are not shown until the laboratory profile is set up for them.",
     "The page shows counts, case numbers and times only, never patient details. Client portal accounts do not see this page."
   ],
@@ -75,14 +77,14 @@
       "title": "Sections and figures",
       "paragraphs": [
         "A page has the sections Work, At risk and Performance. A section with no figure for your role is left out. Figures are grouped by area under the section heading: Clients, Clinicians, Cases, Grossing, Microtomy, Staining and checking, Laboratory profile, Security settings and Scheduled jobs.",
-        "Most figures are a link showing the label and a count. Under the label it shows its status (Waiting or Needs attention), then Oldest followed by what the oldest is measured from and how long ago, then the number ahead of the laboratory's default priority (for example, 3 ahead of Routine), then the number of demonstration cases. A figure at zero is neutral and says None waiting. Parts of that line are left out when they do not apply. Some figures have no oldest or ahead count; their entries below say so.",
+        "Most figures are a link showing the label and a count. Under the label it shows its status (Waiting or Needs attention), then Oldest followed by what the oldest is measured from and how long ago, then the number ahead of the laboratory's default priority (for example, 3 ahead of Routine; in Queue definitions the same count is a link that opens the list with only those cases), then the number of demonstration cases. A figure at zero is neutral and says None waiting. Parts of that line are left out when they do not apply. Some figures have no oldest or ahead count; their entries below say so.",
         "Two figures are small tables instead: Work in progress by stage and Slides rejected. Their columns are described under Work and Performance.",
         "A figure and the list it opens count the same records with the same filters, among the records you may open. A record can be in more than one figure. Ahead of the default priority counts records whose priority is listed before the laboratory's default priority; it is left out when no priority is marked default or none is ahead. Demonstration counts demonstration cases and is left out when there are none.",
         "Figures for the Administrator count what the page they open judges (Scheduled jobs, Security settings, Laboratory profile). They show a count and no oldest, ahead or demonstration line.",
         "Ages are written as under 1 hour, then hours while under a day, then calendar days in the laboratory's time zone.",
         "When every figure in a section is zero, the section says No work is waiting right now (Work) or Nothing is at risk right now (At risk). Performance has no such message.",
         "If a section cannot be worked out, it shows Not calculated with a message that the other sections are shown and you can reload to try again. The other sections are not affected.",
-        "A role with no figures sees Work with a message that the page counts no work for the role yet. Announcements and the lists in the menu are still available. The Pathologist sees the grossing figures for now."
+        "A role with no figures sees Work with a message that the page counts no work for the role yet. Announcements and the lists in the menu are still available."
       ]
     },
     {
@@ -90,11 +92,23 @@
       "items": [
         {
           "label": "Work in progress by stage",
-          "description": "Laboratory supervisors. A table of open cases, meaning every status before sign-out, with a row for each open status. Columns: Stage (the status, which opens the case list with that status), Cases, Ahead of the default priority (shown only when a default priority is set) and Oldest received (how long ago the oldest case in that status was received, or a dash). A status with no cases stays in the table at zero. The count is the cases in the table's rows; the list a row opens shows the same count for that status."
+          "description": "Laboratory supervisors. A table of open cases, meaning every status before sign-out, with a row for each open status. Columns: Stage (the status, which opens the case list with that status), Cases, Ahead of the default priority (shown only when a default priority is set) and Oldest received (how long ago the oldest case in that status was received, or a dash). A status with no cases stays in the table at zero. The Ahead number is a link that opens the case list for that status with Priority order set to Ahead of the default priority. The count is the cases in the table's rows; the list a row opens shows the same count for that status."
+        },
+        {
+          "label": "My cases ready for review",
+          "description": "Pathologists. Counts cases assigned to you with the status Ready for review. The oldest is by when the case was received, because no time a case became ready is stored. Shows how many are ahead of the default priority. Opens your Worklist with Stage set to Ready for review."
+        },
+        {
+          "label": "My cases in histology",
+          "description": "Pathologists. Counts cases assigned to you that are not ready for review yet (Accessioned, At grossing or In histology). The oldest is by when the case was received. Shows how many are ahead of the default priority. Opens your Worklist with Stage set to Still in histology."
+        },
+        {
+          "label": "Unassigned cases ready for review",
+          "description": "Pathologists, Pathologists' assistants and Laboratory supervisors. Counts cases ready for review that need a pathologist: none is assigned, or the one assigned can no longer take cases. The oldest is by when the case was received. Shows how many are ahead of the default priority and is marked as needing attention. Opens Unassigned cases with Stage set to Ready for review."
         },
         {
           "label": "Cases to gross",
-          "description": "Counts cases with a part that has no grossing record. Seen by Pathologists' assistants and Pathologists. The oldest is by when the case was received. Opens the Grossing queue."
+          "description": "Counts cases with a part that has no grossing record. Seen by Pathologists' assistants and Pathologists, who also see the review figures above. The oldest is by when the case was received. Opens the Grossing queue."
         },
         {
           "label": "Blocks to cut",
@@ -231,6 +245,9 @@
     "docs/pages/core/lab-profile.json",
     "templates/includes/dateline.html",
     "templates/includes/announcements.html",
-    "templates/includes/list_results.html"
+    "templates/includes/list_results.html",
+    "signout/dashboard.py",
+    "signout/forms.py",
+    "signout/views.py"
   ]
 }

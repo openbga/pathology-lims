@@ -23,6 +23,13 @@ class ListFilter(SearchFilter):
     priority = forms.ModelChoiceField(
         queryset=Priority.objects.none(), required=False, empty_label="Any priority"
     )
+    # As on the case list and the histology queues: the cases whose priority comes before the
+    # default priority (catalog.selectors.ahead_of_default); the dashboards' ahead counts open it.
+    ahead = forms.ChoiceField(
+        required=False,
+        choices=[("", "Any priority order"), ("yes", "Ahead of the default priority")],
+        label="Priority order",
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

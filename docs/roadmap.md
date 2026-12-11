@@ -105,11 +105,14 @@ Later items add these figures to the dashboard pages that are built:
 
 | Figure | Page and section | What it counts | Opens | Added by |
 | --- | --- | --- | --- | --- |
+| My cases waiting for further work | Pathologist: Work | My cases with an open further-work order; the oldest by ordered time | Worklist, further work | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
+| My amendments not signed | Pathologist: Work | Amendments I opened and have not signed; the oldest by opened time | Worklist, amendments | [Amended reports](#amended-reports) |
+| My significant findings without a call | Pathologist: At risk | My cases flagged with a significant finding and no call recorded; the oldest by flag time | The call log's list, mine | [Significant findings and the call log](#significant-findings-and-the-call-log) |
+| Overdue and due today | Pathologist: Columns of my work figures | My cases past their due date, and due today | Worklist, with that due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
+| Cytology supervision | Pathologist: Work, for holders of Can supervise cytology | As on the [Cytotechnologist's dashboard](#cytotechnologists-dashboard) | As there | [Gynecologic screening and release](#gynecologic-screening-and-release) and the items after it |
 | Further work to cut and stain | Histotechnologist: Work | Open further-work orders by kind (levels and recuts, special stains, immunohistochemistry and in situ hybridization); the oldest by its ordered time | The further-work queue, by kind | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
 | Slides to stain again after a control | Histotechnologist: At risk | Patient slides on a stain run whose control was not acceptable or missing and that are not yet on a new run; the oldest by the run's end | Stain runs, Control not acceptable | [Stain runs with control slides](#stain-runs-with-control-slides) |
 | Retrieval requests and overdue loans | Histotechnologist: Work | Open retrieval requests, the oldest by the date asked for; loans past their due date, the oldest by due date | Loans and retrievals, with that filter | [Loans and retrievals](#loans-and-retrievals) |
-| Unassigned cases ready for review | Pathologists' assistant: Work | As on the [Pathologist's dashboard](#pathologists-dashboard) | Unassigned cases | [Pathologist's dashboard](#pathologists-dashboard) |
-| Unassigned cases ready for review | Laboratory supervisor: Work | As on the [Pathologist's dashboard](#pathologists-dashboard) | Unassigned cases | [Pathologist's dashboard](#pathologists-dashboard) |
 | Requisition holds | Laboratory supervisor: At risk | Cases with an open deficiency that holds the case or a part; the oldest by when the deficiency was raised | Deficiencies, open and holding | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
 | Delayed cases | Laboratory supervisor: Work in progress by stage, a column | Open cases received more than the laboratory's delayed-case days ago, by stage | Cases, with that status, received before that day | [Quality indicators for supervisors](#quality-indicators-for-supervisors) |
 | Significant findings without a call | Laboratory supervisor: At risk | Cases flagged with a significant finding and no call recorded; the oldest by flag time | The call log's list of flagged cases | [Significant findings and the call log](#significant-findings-and-the-call-log) |
@@ -164,6 +167,7 @@ When an item ships, move it to Built and update [product scope](product.md) and
 | Staining and checking | The queue sorts by priority and receipt. Staff mark slides stained and checked against their block in bulk or one at a time by typing or scanning an identifier. Each step records who and when once. Reject with a reason and request a recut from the same block if needed. Ready for review applies once every part is grossed, every block has a slide and every stained slide is checked. The case leaves the histology queues. Staff can send it back with a reason and mark it ready again. [Staining and checking workflow](workflows.md#record-stained-slides-and-mark-the-case-ready) |
 | Dashboards by role | Each staff role has its own start page with Work and At risk sections, and staff with several roles switch between their own pages. Pathologists' assistants and pathologists see cases to gross and specimens in fixative too long. Histotechnologists see blocks to cut, cases with slides to stain, check or cut again, and cases sent back. Each figure shows how many are ahead of the default priority and how long the oldest has waited, and it opens its list filtered to the same count. Administrators set the longest time in fixative before grossing on the laboratory profile. |
 | Staff dashboards | The Laboratory supervisor sees work in progress by stage, cases sent back to histology and the share of slides rejected over the last 28 laboratory days beside the 28 days before. Accessioning and client services sees open cases without a requisition file or an ordering clinician, clinicians without an urgent-findings contact, organizations without an active contact and recently added organizations. The Administrator sees scheduled jobs and email notices that need attention, accounts without a required second factor and certificates to renew. Supervisors and histotechnologists list rejected slides by date, and the case list has an Open choice and filters for cases without files or an ordering clinician. |
+| Pathologist's dashboard | The Pathologist sees their own cases ready for review and still in histology, and unassigned cases ready for review, with the grossing figures. Pathologists' assistants and supervisors see unassigned cases ready for review too. Each count opens the worklist or the unassigned list with the same cases, and the worklist and unassigned list filter to priorities ahead of the default. |
 | Pathologist assignment and worklist | Supervisors and pathologists' assistants assign a case to a pathologist; pathologists take a case, or take over a colleague's with a reason. Each assignment keeps who, by whom and when; a reassignment gives a reason and keeps the earlier ones. Each pathologist's worklist shows cases ready for review before those still in histology, by priority and receipt, with case type, client, parts and days since receipt. Unassigned cases lists open cases with no pathologist, or whose pathologist is inactive or no longer holds the role. Rows show the patient number, sex and age range; holders of Can view patient information reveal the name one row at a time. [Assignment workflow](workflows.md#assign-a-case-to-a-pathologist) |
 | Diagnosis by part | The case's pathologist drafts a diagnosis for each part, or one covering several parts, with an optional microscopic description and comment, beside the clinical history, gross descriptions, blocks and slides. A part is covered by one draft at a time. Drafts can be changed and removed until sign-out; each save is kept as a revision in the draft history. Preview the report as it would read. A pathologist who will not sign prepares the drafts of a case assigned to them, which is then reassigned to the signer. Pathologists, pathologists' assistants and supervisors read drafts. The wording is the laboratory's (42 CFR §493.1273(e), United States). [Diagnosis workflow](workflows.md#draft-the-diagnosis-by-part) |
 | Client portal | Each account belongs to one organization. Give it access to the organization or listed sites, with an optional end date. |
@@ -195,33 +199,6 @@ markets, and clinical pathology in that order. Registry and clinician messages w
 partners.
 
 ## Next
-
-### Pathologist's dashboard
-
-Give the Pathologist (`pathologist`) a [dashboard](#dashboards) for cases to review, cases still
-held up and outstanding calls and amendments. Add Unassigned cases ready for review to the
-Pathologists' assistant and Laboratory supervisor pages. “My” means assigned to the signed-in
-pathologist. Calculate waiting time from receipt. The system determines readiness from the current
-case state and stores no ready time.
-
-- **Depends on:** Pathologist assignment and worklist (built); Dashboards by role, starting with
-  the histology bench (built).
-- **Patient information:** none: counts and case numbers (dashboard rule 5).
-- **Leaves out:** each pathologist's workload or turnaround compared with colleagues (turnaround by
-  pathologist is a supervisor's report in Turnaround targets and overdue cases); time since a case
-  became ready.
-
-| Figure | Section | What it counts | Opens | Added by |
-| --- | --- | --- | --- | --- |
-| My cases ready for review | Work | My cases with the status Ready for review; how many are before the default priority; the oldest by received time | Worklist, ready for review | This item |
-| My cases in histology | Work | My cases not yet ready for review; the oldest by received time | Worklist, still in histology | This item |
-| Unassigned cases ready for review | Work | Cases ready for review with no pathologist assigned; the oldest by received time | Unassigned cases | This item |
-| Cases to gross | Work | As on the Pathologists' assistant's page | Grossing | Built |
-| My cases waiting for further work | Work | My cases with an open further-work order; the oldest by ordered time | Worklist, further work | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
-| My amendments not signed | Work | Amendments I opened and have not signed; the oldest by opened time | Worklist, amendments | [Amended reports](#amended-reports) |
-| My significant findings without a call | At risk | My cases flagged with a significant finding and no call recorded; the oldest by flag time | The call log's list, mine | [Significant findings and the call log](#significant-findings-and-the-call-log) |
-| Overdue and due today | Columns of my work figures | My cases past their due date, and due today | Worklist, with that due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
-| Cytology supervision | Work, for holders of Can supervise cytology | As on the [Cytotechnologist's dashboard](#cytotechnologists-dashboard) | As there | [Gynecologic screening and release](#gynecologic-screening-and-release) and the items after it |
 
 ### Sign out a case and issue the report
 
@@ -529,7 +506,7 @@ readable and mark it replaced.
 Record who told the client, whom they told, when and how. The notice says a report was amended.
 Supervisors maintain amendment reason categories. The software ships none. The demo uses invented
 categories such as patient identification, diagnosis and other information that matters for care.
-Add the figures defined by the [Pathologist's dashboard](#pathologists-dashboard), [Accessioning
+Add the figures defined by the [Pathologist's dashboard](#dashboards), [Accessioning
 and client services dashboard](#dashboards), [client portal
 home](#client-portal-home-with-its-cases-and-reports) and [Quality indicators for
 supervisors](#quality-indicators-for-supervisors).
@@ -547,7 +524,7 @@ supervisors](#quality-indicators-for-supervisors).
 Record findings given by phone or in person, including what was communicated, who gave it, who
 received it, when and whether it was read back. A pathologist's significant-finding flag keeps the
 case on a list until someone records a call. The laboratory chooses where the log prints in the
-report. Add the figures defined by the [Pathologist's dashboard](#pathologists-dashboard),
+report. Add the figures defined by the [Pathologist's dashboard](#dashboards),
 [Laboratory supervisor's dashboard](#dashboards) and [Quality indicators for
 supervisors](#quality-indicators-for-supervisors).
 
@@ -589,7 +566,7 @@ Block sign-out while orders are open and return the case to the ready list once 
 Report work requested after sign-out in an addendum. Require a reason for cancellation.
 
 Add Further work as a case status and show it in the supervisor's Work in progress by stage. Add
-the figures defined by the [Pathologist's dashboard](#pathologists-dashboard) and the
+the figures defined by the [Pathologist's dashboard](#dashboards) and the
 Histotechnologist's [dashboard](#dashboards) page.
 
 - **Depends on:** Addenda; Stain runs with control slides.

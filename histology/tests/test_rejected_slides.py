@@ -52,10 +52,11 @@ def upcoming(hour, minute=30):
     return moment if moment >= base else moment + datetime.timedelta(days=1)
 
 
-# The clock pinned in the evening of the laboratory's day, after midnight UTC and before it,
-# derived from the clock the tests run at (sibling rule 15): never earlier than a receipt time a
-# fixture takes from that clock.
-PINS = [upcoming(1), upcoming(23)]
+# The clock pinned in the evening of the laboratory's day, after midnight UTC (01:30) and before
+# it (23:30). Tests take the hour and work the instant out when they start (upcoming), never at
+# import: a test that starts long after collection still gets a pin later than every receipt time
+# a fixture takes from the clock (sibling rule 15).
+PIN_HOURS = [1, 23]
 LIST = reverse("histology:rejected")
 
 
@@ -257,10 +258,11 @@ def test_the_queue_and_the_list_share_the_tabs_for_their_readers(client, make_us
 # --- Filters ------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("moment", PINS)
+@pytest.mark.parametrize("hour", PIN_HOURS)
 def test_date_filters_turn_at_the_laboratorys_midnight(
-    client, monkeypatch, case, blocks, he, histo, moment
+    client, monkeypatch, case, blocks, he, histo, hour
 ):
+    moment = upcoming(hour)
     monkeypatch.setattr(timezone, "now", lambda: moment)
     today = periods(moment)[0][1]
     yesterday = today - datetime.timedelta(days=1)
@@ -370,8 +372,9 @@ def spread(
     request,
 ):
     """Slides checked and rejected across both periods and their boundary days, with the clock
-    pinned at `request.param`, plus an unstained slide and a demonstration case's slides."""
-    moment = request.param
+    pinned at the next `request.param` o'clock (an hour, UTC; upcoming), worked out as the test
+    starts, plus an unstained slide and a demonstration case's slides."""
+    moment = upcoming(request.param)
     monkeypatch.setattr(timezone, "now", lambda: moment)
     (first, _last), (previous_first, _previous_last) = periods(moment)
     start, previous_start = day_start(first), day_start(previous_first)
@@ -397,7 +400,7 @@ def spread(
     return moment
 
 
-@pytest.mark.parametrize("spread", PINS, indirect=True)
+@pytest.mark.parametrize("spread", PIN_HOURS, indirect=True)
 def test_the_figure_counts_both_periods_and_their_boundary_days(client, supervisor, spread):
     shown, _ = figure(client, supervisor)
     rate = shown["rate"]
@@ -413,7 +416,7 @@ def test_the_figure_counts_both_periods_and_their_boundary_days(client, supervis
     )
 
 
-@pytest.mark.parametrize("spread", PINS, indirect=True)
+@pytest.mark.parametrize("spread", PIN_HOURS, indirect=True)
 def test_the_figure_opens_the_list_with_the_numerators_count(client, supervisor, spread):
     shown, response = figure(client, supervisor)
     (first, last), (previous_first, previous_last) = periods(spread)
@@ -429,7 +432,7 @@ def test_the_figure_opens_the_list_with_the_numerators_count(client, supervisor,
     assert count(listed(client, shown["rate"]["previous_url"])) == shown["rate"]["previous"] == 1
 
 
-@pytest.mark.parametrize("spread", PINS[:1], indirect=True)
+@pytest.mark.parametrize("spread", PIN_HOURS[:1], indirect=True)
 def test_a_sealed_demonstration_keeps_its_demonstration_records(client, supervisor, lab, spread):
     seal(lab, supervisor)
     shown, _ = figure(client, supervisor)

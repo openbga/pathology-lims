@@ -11,15 +11,28 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 # role -> (the sections, in order, and the figure labels each shows).
 PAGES = {
+    "pathologist": {
+        "Work": [
+            "My cases ready for review",
+            "My cases in histology",
+            "Unassigned cases ready for review",
+            "Cases to gross",
+        ],
+        "At risk": ["Specimens in fixative too long"],
+    },
     "pathologists_assistant": {
-        "Work": ["Cases to gross"],
+        "Work": ["Unassigned cases ready for review", "Cases to gross"],
         "At risk": ["Specimens in fixative too long"],
     },
     "histotechnologist": {
         "Work": ["Blocks to cut", "Cases with slides to stain", "Cases with slides to check"],
         "At risk": ["Cases with slides to cut again", "Cases sent back to histology"],
     },
-    "supervisor": {"Work": [], "At risk": ["Cases sent back to histology"], "Performance": []},
+    "supervisor": {
+        "Work": ["Unassigned cases ready for review"],
+        "At risk": ["Cases sent back to histology"],
+        "Performance": [],
+    },
     "client_services": {
         "Work": [
             "Cases without a requisition file",
@@ -270,4 +283,16 @@ def test_grossing_filter_matches_specimens_in_fixative_too_long(page: Page, demo
     pick(field(page, "Time in fixative"), value="over")  # its label names the limit
     page.get_by_role("button", name="Apply").click()
     expect(page).to_have_url(re.compile(r"fixative=over"))
+    assert list_total(page) == count
+
+
+def test_unassigned_ready_for_review_from_the_seed(page: Page, demo):
+    """The histology seed leaves one case ready for review that nobody is assigned: the figure is
+    not empty on the demonstration, and it opens the unassigned list with the same count."""
+    sign_in(page, "demo_pathologists_assistant", demo.password)
+    row = page.locator("[data-figure=unassigned_ready_for_review]")
+    count = figure_count(row)
+    assert count >= 1
+    row.click()
+    expect(page).to_have_url(re.compile(r"group=ready"))
     assert list_total(page) == count

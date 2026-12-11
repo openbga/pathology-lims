@@ -8,10 +8,11 @@ DEMO-REQ-008 wait in the grossing queue; DEMO-REQ-003 (one skin part) is grossed
 rejected for a folded section and cut again, and every slide checked, so it is ready for review;
 DEMO-REQ-009 through DEMO-REQ-011 are partially grossed (At grossing); and DEMO-REQ-012 through
 DEMO-REQ-020 are in histology with routine, level, deeper, recut, unstained, special, IHC, ISH and
-cytology touch/smear slides waiting to be stained, except DEMO-REQ-019, whose slides are stained
-and whose deeper section is rejected to be cut again. Each step runs in its own savepoint
-through the audited services, skipped when the laboratory's setup refuses it or an earlier run
-took it.
+cytology touch/smear slides waiting to be stained, except DEMO-REQ-019, whose slides are
+stained and whose deeper section is rejected to be cut again, and DEMO-REQ-016, whose slides are
+stained and checked so that it is ready for review (and left unassigned). Each step runs in its
+own savepoint through the audited services, skipped when the laboratory's setup refuses it or an
+earlier run took it.
 
 The cases are accessioned only by a run that creates the demonstration's organizations
 (cases.seed), so they appear when a demonstration is seeded from empty, as the hosted
@@ -352,6 +353,8 @@ def seed_records(ctx):
     _seed_slides(ctx, cases)
     if (to_cut_again := cases.get("DEMO-REQ-019")) is not None:
         _seed_slide_to_cut_again(ctx, to_cut_again)
+    if (second_ready := cases.get(SECOND_READY_CASE)) is not None:
+        _seed_second_ready_case(ctx, second_ready)
     first = cases.get("DEMO-REQ-001")
     if first is not None:
         _seed_staining(ctx, first)
@@ -604,3 +607,31 @@ def _seed_slide_to_cut_again(ctx, case):
         )
 
     _step(ctx, "the demonstration slide to cut again", steps)
+
+
+# A second case taken to Ready for review by histology alone, and left unassigned: the signout
+# seed assigns DEMO-REQ-003 (ready) and DEMO-REQ-013 and DEMO-REQ-014 (in histology), so without
+# it no demonstration case is both ready for review and unassigned (the dashboards' Unassigned
+# cases ready for review).
+SECOND_READY_CASE = "DEMO-REQ-016"
+
+
+def _seed_second_ready_case(ctx, case):
+    """DEMO-REQ-016's slides stained and checked: with every part grossed and every block cut, the
+    case is Ready for review."""
+    from .checking import record_checked, record_stained
+    from .models import Slide, SlideKind
+
+    slides = list(Slide.objects.filter(part__case=case).order_by("pk"))
+    if not slides or any(slide.stained_at or slide.rejected_at for slide in slides):
+        return  # nothing cut yet, or stained or rejected by an earlier run or since
+    to_stain = [slide.pk for slide in slides if slide.kind != SlideKind.UNSTAINED]
+    cutter, _stain = _cutter_and_stain(ctx, "the demonstration case made ready for review")
+    if cutter is None or not to_stain:
+        return
+
+    def steps():
+        record_stained(actor=cutter, case_id=case.pk, slides=to_stain)
+        record_checked(actor=cutter, case_id=case.pk, slides=to_stain)
+
+    _step(ctx, "the demonstration case made ready for review", steps)
