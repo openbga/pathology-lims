@@ -442,3 +442,32 @@ def test_move_is_a_page_of_its_own_and_the_other_corrections_open_in_the_dialog(
 
     assert {"cases:correct", "cases:correct-part", "cases:cancel"} <= set(FORM_SURFACES)
     assert "cases:move" not in FORM_SURFACES
+
+
+@pytest.mark.parametrize("route", ["cases:correct", "cases:cancel", "cases:correct-part"])
+def test_a_page_drawn_again_after_a_move_names_the_new_patient_by_number_only(
+    client, case, accessioner, supervisor, other, route
+):
+    """Review CC-01: the retry names the patient the case now belongs to, by number and mark,
+    never by name (patients' lookup inventory: cases/views.py)."""
+    part = case.parts.get()
+    args = [case.pk, part.pk] if route == "cases:correct-part" else [case.pk]
+    url = reverse(route, args=args)
+    client.force_login(accessioner)
+    from cases.tests.test_forms_write_only_what_was_reviewed import hidden
+
+    drawn = hidden(client.get(url))
+    issued.move_case(actor=supervisor, case_id=case.pk, to_patient=other.pk, reason=REASON)
+    if route == "cases:correct":
+        posted = {**details(case, clinical_history="Typed before the move"), **drawn}
+    elif route == "cases:correct-part":
+        posted = {**part_details(part, containers=3), **drawn}
+    else:
+        posted = {"reason": REASON, **drawn}
+    page = client.post(url, posted)
+    assert page.status_code == 200 and page.context["patient_now"]["moved"] is True
+    content = page.content.decode()
+    assert f'This case was moved to patient <span class="vr-id">{other.number}</span>' in content
+    assert "(demonstration)" not in content
+    assert not any(name in content for name in ("Zzmovefamily", "Qqmovegiven", "Zzcasefamily"))
+    assert not CaseCorrection.objects.filter(case=case).exclude(kind="move").exists()

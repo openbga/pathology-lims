@@ -160,7 +160,15 @@ def test_new_public_helpers_and_methods_are_classified():
 # fields may traverse that relation. Any other consumer needs its own receiving-side test.
 PATIENT_LOOKUPS = {
     "cases/selectors.py": {"patient__number", "patient__is_demonstration"},
-    "cases/views.py": {"patient__number"},
+    # cases/tests/test_correction_pages.py
+    # test_a_page_drawn_again_after_a_move_names_the_new_patient_by_number_only (a correction page
+    # drawn again after the case moved names the new patient's number and demonstration mark).
+    "cases/views.py": {
+        "patient__number",
+        "patient__is_demonstration",
+        "case__patient__number",
+        "case__patient__is_demonstration",
+    },
     # signout/tests/test_pages.py (worklist and unassigned rows show the number and the
     # demonstration mark; the name only through the per-row reveal).
     "signout/selectors.py": {"patient__number", "patient__is_demonstration"},
