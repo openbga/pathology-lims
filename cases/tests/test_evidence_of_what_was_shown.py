@@ -8,20 +8,24 @@ then would carry. Synthetic data only."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from unittest.mock import patch
+from urllib.parse import urlsplit
 
 import pytest
 from django.core import signing
 from django.db import connection, connections
+from django.test import Client
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
 from cases import views
-from cases.models import CaseCorrection
+from cases.models import Case, CaseCorrection
+from cases.services import accession_case
 from cases.tests import issued
 from cases.tests.test_correction_pages import case, details  # noqa: F401 - fixtures
 from cases.tests.test_forms_write_only_what_was_reviewed import hidden
-from core.models import AccessKind, AccessRecord
+from cases.tests.test_rendered_forms_across_staff_actions import controls
+from core.models import AccessKind, AccessRecord, RevealConfirmationRule
 
 pytestmark = pytest.mark.django_db
 
@@ -266,3 +270,59 @@ def test_reconciled_form_records_only_the_stored_label_served(
     assert mine.encode() in page.content
     assert (committed.encode() in page.content) == colleague_changed_label
     assert reads.count() == 1 + int(colleague_changed_label)
+
+
+# The review's reproduction of CC-24's last branch (fix-verification-2.md), adopted: a person who
+# must confirm first opens a part with no label while another keeper adds the first one.
+@pytest.mark.confirmation
+@pytest.mark.django_db(transaction=True)
+def test_first_label_added_during_unconfirmed_open_yields_one_committed_part_version(
+    client, accessioner, accession_args, viewer_accessioner, supervisor, monkeypatch
+):
+    record = Case.objects.get(pk=accession_case(actor=accessioner, **accession_args()).pk)
+    part = record.parts.get()
+    assert part.container_label == ""
+    original_revision = part.revision
+    path = reverse("cases:correct-part", args=[record.pk, part.pk])
+    RevealConfirmationRule.objects.update_or_create(
+        pk=1, defaults={"first_reveal": True, "revision": 1}
+    )
+    writer = Client()
+    writer.force_login(supervisor)
+    data = controls(writer.get(path))
+    replacement = "Invented label transcribed at accession"
+    data.update(container_label=replacement, reason="Synthetic container text was rechecked.")
+    client.force_login(viewer_accessioner)
+    read = views._part_row
+    commits = []
+
+    def add_label():
+        try:
+            return writer.post(path, data).status_code
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+
+        def between_reads(reader, pk, part_pk, label=False):
+            row = read(reader, pk, part_pk, label)
+            if reader.pk == viewer_accessioner.pk and not label and not commits:
+                assert not row["has_label"]
+                commits.append(pool.submit(add_label).result(timeout=15))
+            return row
+
+        monkeypatch.setattr(views, "_part_row", between_reads)
+        shown = client.get(path)
+    assert commits == [302]
+    part.refresh_from_db()
+    assert (part.revision, part.container_label) == (original_revision + 1, replacement)
+    assert not AccessRecord.objects.filter(account=viewer_accessioner, kind=AccessKind.REVEALED)
+    if shown.status_code == 302:
+        assert urlsplit(shown.url).path == reverse("account-confirm-reveal")
+    else:
+        form = controls(shown)
+        assert replacement.encode() not in shown.content
+        assert (int(form["expected_revision"]), form["container_label"]) == (
+            original_revision,
+            "",
+        ), "The page showed the prior blank label with the later labelled revision."

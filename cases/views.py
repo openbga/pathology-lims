@@ -1342,14 +1342,18 @@ def _part_page(request, reader, roles, pk, part_pk, posted, refused, shown, *, h
     conflicts, unapplied, relabelled, patient_now = [], [], [], None
     # The stored label is read, and its reveal recorded, only when the page serves it: drawn for
     # the first time, or drawn again from a new reading. A form drawn again as posted shows what
-    # was typed, not the stored label (no read). It is read with the part's other columns, in one
-    # statement, so the label and the revision the form claims are of one version of the part.
+    # was typed, not the stored label (no read). Every branch reads the part once, the label (when
+    # served) in the same statement, so the label and the revision the form claims are of one
+    # version of the part: a person who must confirm first is asked when that reading has a label,
+    # and is otherwise drawn the part as that reading has it, with none.
     wants_label = holder and (posted is None or changed)
     if wants_label and not reveal_confirmation.may_reveal(request):
-        if _part_row(reader, pk, part_pk)["has_label"]:
+        row = _part_row(reader, pk, part_pk)
+        if row["has_label"]:
             return reveal_confirmation_views.ask(request)
-        wants_label = False  # nothing to reveal; a label added since is refused on saving
-    row = _part_row(reader, pk, part_pk, wants_label)
+        wants_label = False
+    else:
+        row = _part_row(reader, pk, part_pk, wants_label)
     serves_label = wants_label and row["has_label"]
     stored_label = row["container_label"] if serves_label else ""
     choices, offered = corrections.part_choices(
