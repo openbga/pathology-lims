@@ -34,8 +34,10 @@ def _parts_heading(letters, by_letter):
 
 @sensitive_variables()
 def presentation(content):
-    """The template's context: the content's values as the report shows them."""
-    case, patient, signature = content["case"], content["patient"], content["signature"]
+    """The template's context: the content's values as the report shows them. A body not yet
+    signed (the sign page's preview) has no signer or signing time."""
+    case, patient = content["case"], content["patient"]
+    signature = content.get("signature")
     by_letter = {part["designator"]: part for part in content["parts"]}
     name = ", ".join(part for part in (patient["family_name"], patient["given_names"]) if part)
     identifier = patient["identifier"]
@@ -72,8 +74,8 @@ def presentation(content):
             {**part, "heading": _parts_heading([part["designator"]], by_letter)}
             for part in content["parts"]
         ],
-        "signer": signature["signer"]["name"],
-        "signed_at": laboratory_display(signature["signed_at"]),
+        "signer": signature["signer"]["name"] if signature else "",
+        "signed_at": laboratory_display(signature["signed_at"]) if signature else "",
     }
 
 

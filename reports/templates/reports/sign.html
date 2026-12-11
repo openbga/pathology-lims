@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{% if ready %}{% status label=case.status_label tone="success" plain=True %}{% else %}{% status label=case.status_label tone="info" plain=True %}{% endif %}</li><li>Report {{ preview.number }}</li>{% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Read the report as it will be issued, then sign it out with your password at the end of the page.</p>{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% if refusal %}{% notice tone="danger" label="Not signed" blocking=True %}{% for message in refusal %}<p{% if forloop.last %} class="mb-0"{% endif %}>{{ message }}</p>{% endfor %}{% endnotice %}{% endif %}
+  {% if changed %}{% notice tone="warning" label="Changed" %}The report below is the case as it stands now. Read it again before you sign.{% endnotice %}{% endif %}
+  {% if preview.blockers %}{% notice tone="warning" label="Cannot sign yet" blocking=True %}{% for blocker in preview.blockers %}<p{% if forloop.last %} class="mb-0"{% endif %}>{{ blocker }}</p>{% endfor %}{% endnotice %}{% endif %}
+  {% if doc %}{% include "reports/_document.html" with doc=doc revealed=False case=case viewer=viewer csrf_token=csrf_token only %}{% endif %}
+  {% panel title="Sign out" heading_id="sign-heading" %}
+    <dl class="vr-facts">
+      {% fact label="Report version" value=preview.number class="vr-nowrap" %}{% fact label="Meaning" value="Signed out" %}
+      {% fact label="Signer" %}{{ signer }} (you){% endfact %}
+    </dl>
+    {% if preview.blockers %}<p class="mb-0">Signing out is not possible until the points above are resolved.</p>
+    {% else %}
+    <p>Signing out issues report {{ preview.number }} at once, exactly as shown above, under your name and with the meaning Signed out. A signed version is never changed.</p>
+    {% form_page form=form cancel_url=cancel_url submit_label="Sign out" %}
+      <fieldset class="vr-form-section">{{ form.seen }}{% field field=form.password_field %}{% if form.code_field %}{% field field=form.code_field %}{% endif %}</fieldset>
+    {% endform_page %}
+    {% endif %}
+  {% endpanel %}
+{% endrecord_layout %}
+{% endblock %}

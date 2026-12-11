@@ -157,6 +157,8 @@ STAFF_NAV = (
             "signout:diagnosis-edit",
             "signout:diagnosis-remove",
             "signout:preview",
+            "reports:sign",
+            "reports:version",
         ),
     ),
     NavItem("unassigned", "Unassigned cases", "signout:unassigned", "inbox", ("signout:take-now",)),

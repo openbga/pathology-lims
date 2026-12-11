@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{% status label="Signed out" tone="success" plain=True %}</li><li>{{ version.kind_label }}</li><li>Case {{ version.case_number }}</li>{% if version.case_is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
+{% block page_actions %}{% if reader %}<a class="btn btn-primary" href="{% url 'reports:download' version.number %}">{% icon name="download" %} Download PDF</a>{% endif %}{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}{% panel title="Report version" heading_id="version-heading" %}
+    <dl class="vr-facts">
+      {% fact label="Version" value=version.number class="vr-nowrap" %}{% fact label="Kind" value=version.kind_label %}
+      {% fact label="Case" %}<a href="{% url 'signout:case' version.case_pk %}">{{ version.case_label }}</a>{% endfact %}
+      {% fact label="Meaning" value="Signed out" %}{% fact label="Signed by" value=version.signer %}
+      {% fact label="Signed" class="vr-nowrap" %}<time datetime="{{ version.signed_at|date:'c' }}">{{ version.signed_at|date:"Y-m-d H:i:s T" }}</time>{% endfact %}
+      {% if version.checksums_shown %}
+      {% fact label="Content SHA-256" value=version.content_sha256 class="vr-id vr-id-wrap" wide=True %}
+      {% fact label="PDF SHA-256" value=version.pdf_sha256 class="vr-id vr-id-wrap" wide=True %}
+      {% fact label="PDF size" value=version.size|filesizeformat %}
+      {% else %}{% fact label="Checksums" value="Checksum recorded" %}{% endif %}
+    </dl>
+  {% endpanel %}{% endfill %}
+  {% if damaged %}{% notice tone="danger" label="Not shown" blocking=True %}This version's content does not match the checksum it was signed with, so it is not shown. Tell your administrator.{% endnotice %}
+  {% elif confirm_url %}{% notice tone="info" label="Confirm it is you" %}The laboratory asks you to confirm it is you before patient information is shown. <a href="{{ confirm_url }}">Confirm it is you</a> to read the report as signed.{% endnotice %}
+  {% elif doc %}{% notice tone="info" label="As signed" %}This is the report exactly as it was signed, not the case as it stands now.{% endnotice %}
+  {% include "reports/_document.html" with doc=doc revealed=True only %}
+  {% elif not reader %}{% notice tone="neutral" label="Content not shown" %}The report's content holds the patient's details: reading it needs Can view patient information.{% endnotice %}{% endif %}
+{% endrecord_layout %}
+{% endblock %}
