@@ -27,9 +27,11 @@ def figure_by_key(key):
 
 @pytest.mark.parametrize("route", ("correct", "correct-part", "cancel", "move"))
 def test_edit_route_uses_shared_form_dialog(route):
+    """Review CC-18; Move to another patient is the documented exception, a page with reveals in it
+    (review CC-25, core.form_surfaces)."""
     path = reverse("cases:" + route, args=[1, 2] if route == "correct-part" else [1])
     request = SimpleNamespace(resolver_match=resolve(path))
-    assert surface_for_request(request) is not None
+    assert (surface_for_request(request) is not None) == (route != "move")
 
 
 @pytest.mark.django_db
