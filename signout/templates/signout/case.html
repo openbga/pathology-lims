@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if ready %}{% status label=case.status_label tone="success" plain=True %}{% else %}{% status label=case.status_label tone="info" plain=True %}{% endif %}</li><li>{{ case.priority }}</li>
+  {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% comment %}One primary action, by this order: Take this case (a case nobody has, for a pathologist), Assign or Reassign (for those who assign), Take over (a colleague's case, for a pathologist).{% endcomment %}
+  {% if can_take and not current %}{% url 'signout:take' case.pk as take_url %}{% post_button action=take_url label="Take this case" variant="primary" name="seen" value="0" %}{% if can_assign %}<a class="btn btn-outline-secondary" href="{% url 'signout:assign' case.pk %}">Assign</a>{% endif %}
+  {% elif can_assign %}<a class="btn btn-primary" href="{% url 'signout:assign' case.pk %}">{% if current %}Reassign{% else %}Assign{% endif %}</a>{% if can_take and current %}<a class="btn btn-outline-secondary" href="{% url 'signout:take' case.pk %}">Take over</a>{% endif %}
+  {% elif can_take and current %}<a class="btn btn-primary" href="{% url 'signout:take' case.pk %}">Take over</a>
+  {% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'cases:detail' case.pk %}">Case</a>
+  {% if case.status != "accessioned" %}<a class="btn btn-outline-secondary" href="{% url 'histology:slides' case.pk %}">Slides</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}{% panel title="Case" %}
+    <dl class="vr-facts">
+      {% fact label="Case type" value=case.case_type %}
+      {% fact label="Patient" %}<a href="{% url 'patients:detail' case.patient_pk %}">{{ case.patient_number }}</a>{% if case.patient_is_demonstration %} (demonstration){% endif %}{% endfact %}
+      {% if viewer %}{% fact label="Patient name" %}{% url 'patients:reveal' case.patient_pk 'name' as name_url %}{% include "patients/_reveal_button.html" with url=name_url cell="review-patient-name" what="the patient name" masked="" csrf_token=csrf_token only %}{% endfact %}{% endif %}
+      {% fact label="Sex at collection" value=case.sex %}{% fact label="Age at collection" value=case.age|default:"Unknown" %}
+      {% fact label="Client organization" value=case.client %}{% fact label="Ordering clinician" value=case.clinician %}
+      {% fact label="Received" %}<time datetime="{{ case.received_at|date:'c' }}">{{ case.received_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+    </dl>
+  {% endpanel %}{% endfill %}
+  {% fill aside %}{% panel title="Pathologist" %}
+    {% if current %}
+    <dl class="vr-facts">
+      {% fact label="Assigned to" %}{{ current.pathologist }}{% if mine %} (you){% endif %}{% endfact %}
+      {% fact label="Assigned" %}<time datetime="{{ current.assigned_at|date:'c' }}">{{ current.assigned_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+      {% fact label="Assigned by" %}{% if current.taken %}Taken by the pathologist{% else %}{{ current.assigned_by }}{% endif %}{% endfact %}
+    </dl>
+    {% if open_case and not current.pathologist_able %}{% notice tone="warning" label="Needs a pathologist" %}{% if current.pathologist_active %}{{ current.pathologist }} no longer holds the Pathologist role.{% else %}{{ current.pathologist }}'s account is inactive.{% endif %} The case is on the unassigned list until it is reassigned.{% endnotice %}{% endif %}
+    {% else %}
+    <p>No pathologist is assigned yet.{% if open_case %} The case is on the unassigned list.{% endif %}</p>
+    {% endif %}
+  {% endpanel %}{% endfill %}
+  {% panel title="Clinical information" %}
+    <dl class="vr-facts">{% fact label="Clinical history" value=case.clinical_history %}{% fact label="Clinical diagnosis" value=case.clinical_diagnosis %}</dl>
+  {% endpanel %}
+  {% history_panel title="Assignment history" events=history %}{% for row in history %}{% if row.taken %}{% if row.sequence == 1 %}{% history_item title="Taken by "|add:row.pathologist at=row.assigned_at reason=row.reason %}{% else %}{% history_item title="Taken over by "|add:row.pathologist at=row.assigned_at reason=row.reason %}{% endif %}{% else %}{% if row.sequence == 1 %}{% history_item title="Assigned to "|add:row.pathologist at=row.assigned_at reason=row.reason detail="By "|add:row.assigned_by %}{% else %}{% history_item title="Reassigned to "|add:row.pathologist at=row.assigned_at reason=row.reason detail="By "|add:row.assigned_by %}{% endif %}{% endif %}{% endfor %}{% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}

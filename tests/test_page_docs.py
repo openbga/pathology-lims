@@ -54,6 +54,7 @@ NON_PAGE_ROUTES = {
     "help explains it)",
     "patients:correction-reveal": "POST-only reveal of what a correction replaced, from a "
     "patient's history (its help explains it)",
+    "signout:take-now": "POST-only Take from the unassigned list (its help explains it)",
 }
 
 

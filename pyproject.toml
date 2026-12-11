@@ -44,6 +44,7 @@ testpaths = [
     "patients/tests",
     "cases/tests",
     "histology/tests",
+    "signout/tests",
 ]
 markers = [
     "confirmation: runs Confirm it is you (accounts.confirmation) for real instead of as confirmed",

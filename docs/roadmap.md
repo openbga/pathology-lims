@@ -1,7 +1,7 @@
 # OpenBGA Pathology LIMS roadmap
 
-Staff can take an anatomic pathology case from accessioning through slide checks. Next adds
-pathologist review, sign-out and reports in the client portal.
+Staff can take an anatomic pathology case from accessioning through slide checks and assign it to
+a pathologist. Next adds diagnosis, sign-out and reports in the client portal.
 
 Later lists work in order. Exploring items need evidence or a decision. Priorities can change
 with laboratory feedback. No release dates are committed. Reviewed 2026-12-08.
@@ -163,6 +163,7 @@ When an item ships, move it to Built and update [product scope](product.md) and
 | Staining and checking | The queue sorts by priority and receipt. Staff mark slides stained and checked against their block in bulk or one at a time by typing or scanning an identifier. Each step records who and when once. Reject with a reason and request a recut from the same block if needed. Ready for review applies once every part is grossed, every block has a slide and every stained slide is checked. The case leaves the histology queues. Staff can send it back with a reason and mark it ready again. [Staining and checking workflow](workflows.md#record-stained-slides-and-mark-the-case-ready) |
 | Dashboards by role | Each staff role has its own start page with Work and At risk sections, and staff with several roles switch between their own pages. Pathologists' assistants and pathologists see cases to gross and specimens in fixative too long. Histotechnologists see blocks to cut, cases with slides to stain, check or cut again, and cases sent back. Each figure shows how many are ahead of the default priority and how long the oldest has waited, and it opens its list filtered to the same count. Administrators set the longest time in fixative before grossing on the laboratory profile. |
 | Staff dashboards | The Laboratory supervisor sees work in progress by stage, cases sent back to histology and the share of slides rejected over the last 28 laboratory days beside the 28 days before. Accessioning and client services sees open cases without a requisition file or an ordering clinician, clinicians without an urgent-findings contact, organizations without an active contact and recently added organizations. The Administrator sees scheduled jobs and email notices that need attention, accounts without a required second factor and certificates to renew. Supervisors and histotechnologists list rejected slides by date, and the case list has an Open choice and filters for cases without files or an ordering clinician. |
+| Pathologist assignment and worklist | Supervisors and pathologists' assistants assign a case to a pathologist; pathologists take a case, or take over a colleague's with a reason. Each assignment keeps who, by whom and when; a reassignment gives a reason and keeps the earlier ones. Each pathologist's worklist shows cases ready for review before those still in histology, by priority and receipt, with case type, client, parts and days since receipt. Unassigned cases lists open cases with no pathologist, or whose pathologist is inactive or no longer holds the role. Rows show the patient number, sex and age range; holders of Can view patient information reveal the name one row at a time. [Assignment workflow](workflows.md#assign-a-case-to-a-pathologist) |
 | Client portal | Each account belongs to one organization. Give it access to the organization or listed sites, with an optional end date. |
 | Reference data | Supervisors maintain case types and number prefixes, procedures, fixatives, ordered priorities with a default, and patient sex values including unknown. Keep codes fixed and retire entries while retaining them. The audit records each change and its reason. `setup_lab` loads a small starter list for each. |
 | Stain and procedure catalog | Keep routine and special stains, immunohistochemistry, in situ hybridization and other procedures. Record whether each needs a control slide and add a staff note. Choose one default stain for new blocks. Changes to name, kind, required control and note create permanent numbered revisions with checksums. Slides and orders keep the revision they used. Retire entries while retaining them. |
@@ -174,7 +175,7 @@ When an item ships, move it to Built and update [product scope](product.md) and
 
 Next completes a surgical pathology workflow in the demo. The earlier steps already cover
 clients, ordering clinicians, patients, accessioning, grossing, blocks and slides. The next
-items add case assignment, diagnosis, sign-out, report versions, portal access and email
+items add diagnosis, sign-out, report versions, portal access and email
 notices for newly signed reports.
 
 The first [dashboards](#dashboards) cover work the laboratory can already do, including
@@ -193,20 +194,6 @@ partners.
 
 ## Next
 
-### Pathologist assignment and worklist
-
-Let supervisors and pathologists' assistants assign a case, and let pathologists take a case
-themselves. Record who assigned it and when, and require a reason for reassignment. Each
-pathologist's worklist shows cases ready for review before those still in histology. Within each
-group, sort by priority and receipt time and show case type, client, parts and days since receipt.
-Give supervisors an unassigned list. Use stacked rows on phones.
-
-- **Depends on:** Record stained slides and mark the case ready (built).
-- **Patient information:** worklist rows show the case number, patient number, sex and age; the
-  patient's name for holders of the capability (rule 5).
-- **Leaves out:** assignment rules by specialty or client; workload counts; second review
-  (Exploring).
-
 ### Pathologist's dashboard
 
 Give the Pathologist (`pathologist`) a [dashboard](#dashboards) for cases to review, cases still
@@ -215,8 +202,8 @@ Pathologists' assistant and Laboratory supervisor pages. “My” means assigned
 pathologist. Calculate waiting time from receipt. The system determines readiness from the current
 case state and stores no ready time.
 
-- **Depends on:** Pathologist assignment and worklist; Dashboards by role, starting with the
-  histology bench (built).
+- **Depends on:** Pathologist assignment and worklist (built); Dashboards by role, starting with
+  the histology bench (built).
 - **Patient information:** none: counts and case numbers (dashboard rule 5).
 - **Leaves out:** each pathologist's workload or turnaround compared with colleagues (turnaround by
   pathologist is a supervisor's report in Turnaround targets and overdue cases); time since a case
@@ -244,7 +231,7 @@ holder.
 
 - **Basis:** 42 CFR §493.1273(e) (acceptable terminology of a recognized system of disease
   nomenclature; the wording is the laboratory's; United States).
-- **Depends on:** Pathologist assignment and worklist.
+- **Depends on:** Pathologist assignment and worklist (built).
 - **Patient information:** the page reveals the patient's identity to holders of the capability
   for identification at review (rule 1); rule 4 for diagnoses and comments.
 - **Leaves out:** coded diagnoses (Code systems the laboratory loads); structured findings
@@ -959,7 +946,7 @@ month, with time in accessioning, grossing, histology and review.
 
 - **Basis:** 42 CFR §493.1291(h) (deciding whether to notify when results are delayed; United
   States).
-- **Depends on:** Pathologist assignment and worklist.
+- **Depends on:** Pathologist assignment and worklist (built).
 - **Port from:** OpenBGA Environmental LIMS `receipt/scheduling.py`.
 - **Patient information:** none: counts and case numbers.
 - **Leaves out:** notices to clients about delays; shipped targets.

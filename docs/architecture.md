@@ -26,6 +26,7 @@ safeguards ([safeguards](safeguards.md)).
 | `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, format `pl.stain-revision/1`), the starter for `setup_lab`, and the selectors the records that use them read |
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
+| `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases and a case's review page; later the diagnosis and sign-out |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, and the starter patient identifier schemes |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
@@ -320,6 +321,15 @@ under the case lock then the slides by id; `histology.microtomy.cut_again` cuts 
 again in its place. Every change of a case's slides takes the case row first, so the Ready for
 review stage (`histology.status`) is decided under that lock from what is committed. Read blocks
 and slides through `histology.selectors` (`readable_blocks`, `case_blocks`, `case_slides`).
+
+`signout.services` assigns, reassigns and takes a case: it holds the acting account and the named
+pathologist (`accounts.acting.hold_actors`), so a role removal or a deactivation waits for it, then
+locks the case (`lock_case_parts` with no parts) and the case's assignments, and compares the
+assignment the form showed with the current one under that lock. Assignments are never changed:
+a reassignment is a new row that replaces the one before. The lists read through
+`signout.selectors` (`worklist_cases`, `unassigned_cases`), built on `readable_cases` and the
+status stages; a figure that counts them uses the same selectors and links to the list with the
+same filter (`group`, and `pathologist` for another pathologist's worklist).
 
 ## Patient information
 

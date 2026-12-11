@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_meta %}{% if whose %}{% page_meta %}<li>{% if own %}Your cases{% else %}Cases assigned to {{ whose }}{% if whose_inactive %} (inactive){% endif %}{% endif %}</li>{% endpage_meta %}{% endif %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'signout:unassigned' %}">Unassigned cases</a>{% endblock %}
+{% block content %}
+{% panel title="Worklist" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter the worklist" grid="signout.worklist" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% if whose %}{% if own %}{% list_results items=page_obj noun="cases" filtered=narrowed invalid=filter_form.errors clear_url=whose_url no_results_title="No matching cases" empty_title="No cases assigned to you" empty_body="Cases appear here when someone assigns them to you or you take one from the unassigned list." %}{% include "signout/_worklist_table.html" %}{% endlist_results %}{% else %}{% list_results items=page_obj noun="cases" filtered=narrowed invalid=filter_form.errors clear_url=whose_url no_results_title="No matching cases" empty_title="No cases assigned" empty_body="This pathologist has no open case." %}{% include "signout/_worklist_table.html" %}{% endlist_results %}{% endif %}
+  {% else %}{% list_results items=page_obj noun="cases" filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_title="Choose a pathologist" empty_title="Choose a pathologist" empty_body="Choose whose worklist to see in Filter and sort." %}{% endlist_results %}{% endif %}
+{% endpanel %}
+{% endblock %}

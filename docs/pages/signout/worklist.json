@@ -1,0 +1,101 @@
+{
+  "id": "signout-worklist",
+  "routes": ["signout:worklist"],
+  "title": "Worklist",
+  "purpose": "See the open cases assigned to a pathologist, ready for review first, and open one to review or reassign it.",
+  "summary": "The open cases assigned to one pathologist: those ready for review first, then those still in histology. Pathologists see their own; supervisors and pathologists' assistants choose whose list to read.",
+  "tasks": [
+    {
+      "title": "Work through your cases",
+      "steps": [
+        "Read the list from the top: cases ready for review come first, then by priority, then oldest receipt.",
+        "Select a case number to open its review page."
+      ]
+    },
+    {
+      "title": "Read another pathologist's worklist",
+      "steps": [
+        "Choose a name in [[Pathologist]] and select [[Apply]]. Only supervisors and pathologists' assistants see this filter.",
+        "Open a case to reassign it."
+      ]
+    },
+    {
+      "title": "Show only the cases ready for review",
+      "steps": [
+        "Set [[Stage]] to Ready for review and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Find cases that need a pathologist",
+      "steps": [
+        "Select [[Unassigned cases]] at the top of the page."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only open cases appear: Ready for review or earlier. A case past review leaves the list.",
+    "The list shows the patient's number, not the name. Holders of Can view patient information reveal a name one row at a time with [[Reveal]]; each reveal is recorded.",
+    "A case stays on its pathologist's list even if that account is deactivated or loses the Pathologist role. It is also on the unassigned list until someone reassigns it.",
+    "Supervisors and pathologists' assistants who do not hold the Pathologist role start with no list and must choose a pathologist."
+  ],
+  "sections": [
+    {
+      "title": "Search and filters",
+      "items": [
+        {"label": "Case number", "description": "Matches part of a case number. It does not search names, identifiers or clinical text."},
+        {"label": "Stage", "description": "Ready for review, Still in histology, or both (the default). Still in histology means Accessioned, At grossing or In histology."},
+        {"label": "Pathologist", "description": "Shown only to supervisors and pathologists' assistants (administrators hold these roles). Lists today's pathologists and anyone who is still the current pathologist of an open case, with inactive accounts marked (inactive). Pathologists have no such filter and always read their own list."},
+        {"label": "Case type", "description": "Under More filters. Limits the list to one case type; retired types stay listed because older cases name them."},
+        {"label": "Priority", "description": "Under More filters. Limits the list to one priority; retired priorities stay listed for the same reason."},
+        {"label": "Clear filters", "description": "Shown when a search or filter matches nothing; it returns to the unfiltered list."},
+        {"label": "Names and clearing", "description": "The Pathologist list shows each name with its username and marks an inactive account. Clearing the other filters keeps the pathologist you chose; their empty list says No cases assigned."}
+      ]
+    },
+    {
+      "title": "Whose list is shown",
+      "items": [
+        {"label": "Your cases", "description": "A pathologist sees the cases assigned to them. A supervisor or assistant who also holds the Pathologist role sees their own list until they choose another pathologist."},
+        {"label": "Cases assigned to a pathologist", "description": "Shown beside the title when another pathologist's list is open, with (inactive) when that account is inactive."},
+        {"label": "Choose a pathologist", "description": "Shown to a supervisor or assistant who is not a pathologist until they pick one in Filter and sort. A chosen pathologist with no open case shows No cases assigned."},
+        {"label": "No cases assigned to you", "description": "Shown when you have no open case. Cases arrive when someone assigns them to you or you take one from the unassigned list."}
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {"label": "Case number", "description": "Opens the case's review page. Demonstration cases carry a (demonstration) mark."},
+        {"label": "Status", "description": "Ready for review, or the stage before it. Sortable."},
+        {"label": "Priority", "description": "The priority given at accessioning. Sorting by it, the default, puts cases ready for review first, then orders by priority, then oldest receipt."},
+        {"label": "Received", "description": "When the laboratory received the case, to the minute. Sortable."},
+        {"label": "Days since receipt", "description": "Whole laboratory days from receipt to today. Worked out, not recorded."},
+        {"label": "Patient", "description": "The patient's number, linking to the patient. Demonstration patients carry a (demonstration) mark."},
+        {"label": "Sex at collection", "description": "The sex the case copied from the patient when it was accessioned, or Not recorded."},
+        {"label": "Age at collection", "description": "The collection-year age range the case copied, or Unknown."},
+        {"label": "Patient name", "description": "Shown only to holders of Can view patient information. Select [[Reveal]] to show the name for that row. Each reveal is recorded. Leaving the page hides it again."},
+        {"label": "Case type", "description": "The laboratory's case type. Sortable."},
+        {"label": "Client organization", "description": "The sending organization. Sortable."},
+        {"label": "Parts", "description": "How many specimen parts the case has. Sortable."},
+        {"label": "Sorting", "description": "Sorting by a column keeps the pathologist, stage, search and page size you chose; select the column again to reverse the order."}
+      ]
+    },
+    {
+      "title": "Who can do what",
+      "items": [
+        {"label": "Reading", "description": "Supervisors, pathologists' assistants and pathologists read this page. Other staff roles and portal accounts are refused, and the menu item is hidden from them."},
+        {"label": "Assigning", "description": "Done from a case's review page, not from this list."}
+      ]
+    }
+  ],
+  "sources": [
+    "signout/urls.py",
+    "signout/views.py",
+    "signout/selectors.py",
+    "signout/permissions.py",
+    "signout/forms.py",
+    "signout/templates/signout/worklist.html",
+    "signout/templates/signout/_worklist_table.html",
+    "signout/templates/signout/_row_cells.html",
+    "signout/templates/signout/_head_cells.html",
+    "core/templatetags/navigation.py"
+  ]
+}

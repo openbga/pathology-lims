@@ -1,0 +1,75 @@
+{
+  "id": "signout-assign",
+  "routes": ["signout:assign"],
+  "title": "Assign or reassign a case",
+  "purpose": "Give an open case to a pathologist, or move it to another with a reason.",
+  "summary": "Give an open case to a pathologist, or move it to a different one with a reason. Only supervisors and pathologists' assistants can use it.",
+  "tasks": [
+    {
+      "title": "Assign a case nobody has",
+      "steps": [
+        "Choose the pathologist in [[Pathologist]].",
+        "Select [[Assign]]."
+      ]
+    },
+    {
+      "title": "Reassign a case",
+      "steps": [
+        "Choose the new pathologist in [[Pathologist]].",
+        "Say why in [[Reason for reassigning]], then select [[Reassign]]."
+      ]
+    },
+    {
+      "title": "Leave the case as it is",
+      "steps": [
+        "Select [[Cancel]] to return to the case."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The first assignment takes no reason. Every later one does, and it stays in the case's history.",
+    "Do not put the patient's name or identifiers in the reason; it is shown in the history as written.",
+    "Choosing the pathologist who already has the case is refused as no change.",
+    "If the case changed hands after you opened the page, nothing is saved. The page shows who has it now and keeps what you typed."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {"label": "Pathologist", "description": "Required. Active accounts that hold the Pathologist role. An administrator who does not hold that role is not offered."},
+        {"label": "Reason for reassigning", "description": "Shown and required (up to 1000 characters) only when the case already has a pathologist, for example leave, a specialty or a balanced workload. Kept as written. Do not repeat the patient's name or identifiers."},
+        {"label": "Names in the list", "description": "Each pathologist is shown with their username, so two people of the same name can be told apart."}
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {"label": "Assign", "description": "Records the pathologist, who assigned and when, then returns to the case with a confirmation. Shown when the case had none."},
+        {"label": "Reassign", "description": "Replaces the current assignment with the new pathologist and the reason; the earlier one stays in the history."},
+        {"label": "Cancel", "description": "Returns to the case and saves nothing."}
+      ]
+    },
+    {
+      "title": "Refusals",
+      "items": [
+        {"label": "Past review", "description": "A case past Ready for review is not changed here. Opening the page returns to the case with a note."},
+        {"label": "No reason", "description": "Reassigning without a reason is refused (Give the reason for reassigning the case)."},
+        {"label": "Reason not needed", "description": "A reason on a case with no pathologist is refused."},
+        {"label": "Not a pathologist", "description": "The chosen account must be active and hold the Pathologist role now; otherwise it is refused naming the person."},
+        {"label": "Same pathologist", "description": "Refused: the case is assigned to that person already. Nothing was changed."},
+        {"label": "Changed meanwhile", "description": "Someone assigned, reassigned or took the case after this page was drawn. Nothing is saved; the message says who has it now, and the page redraws with your entries."},
+        {"label": "Role", "description": "Other roles are refused, and the page's buttons are not shown to them."},
+        {"label": "Who has it now", "description": "If the case's assignment changed after you opened the form, nothing is saved: the message and the note both name who has the case now, the form shows a reason field when the case now has a pathologist, and what you typed is kept."}
+      ]
+    }
+  ],
+  "sources": [
+    "signout/urls.py",
+    "signout/views.py",
+    "signout/services.py",
+    "signout/forms.py",
+    "signout/permissions.py",
+    "signout/models.py",
+    "signout/templates/signout/assignment_form.html"
+  ]
+}

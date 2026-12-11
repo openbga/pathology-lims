@@ -5626,7 +5626,9 @@ details.card:not([open]) > summary.card-header {
     padding-bottom: calc(var(--vr-thumbbar-height) + env(safe-area-inset-bottom) + var(--vr-space-6));
   }
 
-  .vr-app:has(> .vr-thumbbar) .vr-page-actions > .btn-primary {
+  /* The page's primary action, a link or a one-button form (includes/post_button.html). */
+  .vr-app:has(> .vr-thumbbar) .vr-page-actions > .btn-primary,
+  .vr-app:has(> .vr-thumbbar) .vr-page-actions > form > .btn-primary {
     position: fixed;
     right: var(--vr-space-3);
     bottom: calc(var(--vr-space-2) + (var(--vr-thumbbar-height) - var(--vr-space-4) - var(--vr-touch-target)) / 2 + env(safe-area-inset-bottom));

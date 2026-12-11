@@ -25,7 +25,7 @@ an earlier waiter, so two orders can deadlock even with FOR SHARE):
 6. the case row: FOR UPDATE to change the case or to add a part, a block or a slide to it, FOR
    SHARE to decide from it alone or to add a file to it;
 7. its parts in letter order (by sequence), then blocks by id, slides by id, work orders by id,
-   then report rows;
+   then the case's assignments by sequence (signout.services), then report rows;
 8. the number counters last, in the order of their tables' names (core.numbering): the case
    number counter, then the patient number counter.
 
