@@ -475,7 +475,8 @@ clinician, the laboratory's profile) or the signer's name, nothing is signed, ev
 was undone: the page is drawn again from the case as it is now, marked **Changed**, to read again
 before signing. The laboratory's profile and its address must be recorded first: the report names
 where the work was done. A character the PDF cannot print refuses the signing with a message that
-names the field holding it.
+names the field holding it: the report prints Latin with its accented letters, Greek and Cyrillic,
+and other scripts (Chinese, Japanese and Korean among them) are not supported yet.
 
 Signing issues the report at once; nothing holds it back. In one step the application freezes the
 report's content, renders its PDF, keeps both with SHA-256 checksums, records the sign-off with the

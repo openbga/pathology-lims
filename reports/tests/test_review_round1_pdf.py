@@ -146,9 +146,16 @@ def test_a_required_vendored_face_with_no_font_data_fails_closed(renderer):
 
 
 def test_renderer_refuses_output_when_a_character_could_only_be_drawn_as_a_box(renderer):
-    # The diagnostic is emitted by the pinned renderer while writing, after successful layout.
-    # Use its documented outcome independent of the system's installed fallback fonts.
+    # Round 2 (SO01): what the document holds decides, never the renderer's message. A written
+    # document whose face drew a box for a character (WeasyPrint keeps it on the face) fails,
+    # whatever the renderer said or whether a log heard it.
+    class Face:
+        family = "Report DejaVu Sans"
+        missing = {ord("X"): 9000}
+
     class DocumentWithMissingGlyph:
+        fonts = {1: Face()}
+
         def write_pdf(self):
             logging.getLogger("weasyprint").warning(
                 '.notdef glyph rendered for Unicode string unsupported by fonts: "%s" (U+%04X)',

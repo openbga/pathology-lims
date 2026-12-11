@@ -7,13 +7,16 @@ online access. Python dependencies are pinned in [uv.lock](../uv.lock) and brows
 served locally. [Browser dependency versions and licenses](../static/vendor/README.md)
 
 PDFs are rendered on the server by WeasyPrint through one helper, `core.pdf`: a feature passes in
-the HTML of its document, and the renderer loads only the vendored fonts and the resources the
-feature hands it under private URL schemes. It refuses every other URL (network, `file:` and
-`data:`) and fails instead of printing without a resource or in a fallback face, so rendering makes
-no outbound request. Any message of the renderer about a font, a glyph or a resource fails the
-render, and a character no font can draw is reported by its code point to the feature, which names
-the field that holds it. The renderer's own log messages can repeat the document's text, so they
-never reach the application's log: a render logs codes and counts only. [PDF rendering](../core/pdf.py)
+the HTML of its document, and the renderer loads only the vendored fonts (Overpass, and DejaVu Sans
+for what it lacks, under family names of their own: the same files on every host) and the
+resources the feature hands it under private URL schemes. It refuses every other URL (network,
+`file:` and `data:`), so rendering makes no outbound request. What can be printed is decided from
+those fonts before rendering: the feature passes every value it prints by field, each character
+is looked up in the fonts' character maps, and one none of them holds is refused with the field's
+name, never the value. After rendering, a PDF that embeds any other face, or drew a character as a
+box, fails. The renderer's own log messages can repeat the document's text, so a log record factory
+makes them harmless as they are created: no handler, wherever it is attached, receives their text,
+and a render logs codes and counts only. [PDF rendering](../core/pdf.py)
 
 This repository holds the frame: what every laboratory workflow needs before it has records of its
 own. The domain (blocks, slides, stains, pathologist sign-out and versioned

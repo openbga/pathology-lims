@@ -28,6 +28,7 @@ files in the image. Do not strip those files or the notices in bundled browser a
 | Popper (bundled in the Bootstrap JavaScript) | MIT. [Popper license and copyright](static/vendor/bootstrap-5.3.8/popper.LICENSE) |
 | Bootstrap Icons 1.13.2 (subset in static/img/icons.svg, symbols copied verbatim) | MIT; https://github.com/twbs/icons/blob/v1.13.2/LICENSE; retain static/img/icons.LICENSE |
 | Overpass (variable, latin and latin-ext subsets, via @fontsource-variable/overpass 5.3.0) | SIL Open Font License 1.1; Copyright 2021 The Overpass Project Authors (https://github.com/RedHatOfficial/Overpass); retain static/vendor/overpass-5.3.0/OFL.txt |
+| DejaVu Sans 2.37 (regular and bold, static/vendor/dejavu-2.37, embedded subset in rendered PDFs) | Bitstream Vera Fonts licence (Copyright 2003 Bitstream, Inc.), Arev Fonts licence (Copyright 2006 Tavmjong Bah) and public domain DejaVu changes; https://github.com/dejavu-fonts/dejavu-fonts/blob/version_2_37/LICENSE; retain static/vendor/dejavu-2.37/LICENSE |
 | HTMX 2.0.11 | 0BSD; https://github.com/bigskysoftware/htmx/blob/v2.0.11/LICENSE; retain bundled LICENSE under static/vendor/htmx-2.0.11/ |
 | Tom Select 2.7.0 (including Sifter, Unicode Variants and microplugin) | Apache-2.0; https://github.com/orchidjs/tom-select/blob/v2.7.0/LICENSE; retain bundled license and headers under static/vendor/tom-select/ |
 | Vanilla Calendar Pro 3.4.0 | MIT; https://github.com/uvarov-frontend/vanilla-calendar-pro/blob/v3.4.0/LICENSE; retain bundled LICENSE and the header under static/vendor/vanilla-calendar-pro-3.4.0/ |
@@ -45,7 +46,8 @@ Pango, HarfBuzz and DejaVu font packages (`libpango-1.0-0`, `libpangoft2-1.0-0`,
 `libharfbuzz-subset0`, `fonts-dejavu-core`) with their dependencies for PDF rendering, plus the
 `uv` binary from `ghcr.io/astral-sh/uv`. Debian packages keep the licences and notices recorded
 under `/usr/share/doc/<package>/copyright`; Debian publishes the corresponding source for its
-packages. The vendored Overpass fonts are embedded, subset, in the PDFs the application renders.
+packages. The vendored Overpass and DejaVu Sans fonts are embedded, subset, in the PDFs the application
+renders.
 Python wheels for Linux bundle native libraries whose notices ship in each package's metadata.
 A redistributed binary/container release must include applicable corresponding
 source and relinking materials required by its copyleft dependencies. Check the license files in the image when redistributing it.

@@ -23,6 +23,18 @@ so that the dependency audit and the software bill of materials include them (se
 | datatables.net-colreorder-bs5 | 3.1.2 | `colReorder.bootstrap5.min.css` | MIT | `4uBj32P0wHDsCW8+9Goy8fD7HPDUQNANeJqU+2nTkVESDrgU7I4R7PBHi+W9TG84cBixpUptPg8wtzL4t3I0EQ==` |
 | @fontsource-variable/overpass | 5.3.0 (Overpass v19, variable weight 100–900) | `files/overpass-latin-wght-normal.woff2`, `files/overpass-latin-ext-wght-normal.woff2`, `LICENSE` kept as `OFL.txt`; loaded by `@font-face` in `static/css/app.css` | OFL-1.1 | `HviVvVvKCwhXjxM61GjnCW2cKoeEWFkoBANaArzIHliC+7mV4lmKKIBAa0O7E5ISHnkV3sihgOHXxzpnsbP3Xg==` |
 
+DejaVu Sans 2.37 (`dejavu-2.37/`) is not an npm package. `DejaVuSans.ttf` and `DejaVuSans-Bold.ttf`
+and the release's `LICENSE` are copied unmodified from `ttf/` and the root of the DejaVu fonts
+project's release archive `dejavu-fonts-ttf-2.37.tar.bz2` (https://github.com/dejavu-fonts/dejavu-fonts,
+release `version_2_37`; archive SHA-256
+`fa9ca4d13871dd122f61258a80d01751d603b4d3ee14095d65453b4e846e17d7`, 5,429,777 bytes, the checksum
+FreeBSD ports record for it). File SHA-256: `DejaVuSans.ttf`
+`7da195a74c55bef988d0d48f9508bd5d849425c1770dba5d7bfc6ce9ed848954`, `DejaVuSans-Bold.ttf`
+`e6476c1b80502924294eed40894c5b18e06c181444ca953e5334262df9c27724`. The PDF renderer (`core/pdf.py`)
+serves them with the two Overpass subsets as the only faces a PDF may use; the web pages do not
+load them. To upgrade, take both faces and the licence from a new release archive whose checksum
+you have checked, and update this paragraph and the notices.
+
 `static/img/icons.svg` is a subset of Bootstrap Icons 1.13.2 (MIT); its licence is
 `static/img/icons.LICENSE`. Each `<symbol id="i-NAME">` holds the inner markup of
 `icons/NAME.svg` from the `bootstrap-icons@1.13.2` npm tarball, copied verbatim; add a symbol the

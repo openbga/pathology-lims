@@ -161,15 +161,17 @@ def test_the_application_starts_without_importing_weasyprint():
     subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, check=True)
 
 
-# --- The renderer's messages (review round 1 of sign-out, SO01) ---------------------------------
+# --- The renderer's messages and the faces (review rounds 1 and 2 of sign-out, SO01) -----------
 
 
 class Listening:
     """A document whose write emits the given records on the renderer's loggers, as WeasyPrint and
-    fontTools do while they write, then returns a PDF."""
+    fontTools do while they write, then returns a PDF; it embeds `fonts` (WeasyPrint's
+    Document.fonts)."""
 
-    def __init__(self, *records):
+    def __init__(self, *records, fonts=None):
         self.records = records
+        self.fonts = fonts or {}
 
     def write_pdf(self):
         import logging
@@ -177,6 +179,14 @@ class Listening:
         for name, level, template, args in self.records:
             logging.getLogger(name).log(level, template, *args)
         return b"%PDF-1.7\n"
+
+
+class Face:
+    """A face as WeasyPrint keeps it on the document it wrote."""
+
+    def __init__(self, family, missing=None):
+        self.family = family
+        self.missing = missing or {}
 
 
 @pytest.fixture
@@ -198,7 +208,25 @@ def application_log():
         root.setLevel(previous)
 
 
+@pytest.fixture
+def library_handler():
+    """A handler an application attaches to the renderer's own logger, at every level."""
+    import logging
+
+    stream = io.StringIO()
+    handler = logging.StreamHandler(stream)
+    handler.setLevel(logging.DEBUG)
+    handler.setFormatter(logging.Formatter("%(name)s %(message)s %(exc_text)s"))
+    library = logging.getLogger("weasyprint")
+    library.addHandler(handler)
+    try:
+        yield stream
+    finally:
+        library.removeHandler(handler)
+
+
 PRIVATE = "Zz-synthetic-private-text"
+GLYPH = '.notdef glyph rendered for Unicode string unsupported by fonts: "%s" (U+%04X)'
 
 
 @pytest.mark.parametrize(
@@ -206,33 +234,74 @@ PRIVATE = "Zz-synthetic-private-text"
     [
         ("weasyprint", 10, "Failed to load font at %r"),
         ("weasyprint", 30, "Font-face %r cannot be loaded"),
-        ("weasyprint", 30, "Unknown subglyph in %r: %s"),
-        ("weasyprint", 40, "Failed to load stylesheet at %s"),
-        ("weasyprint", 30, "Failed to load image at %r"),
+        ("weasyprint.layout", 30, "Unknown %s"),
         ("fontTools.subset", 30, "glyph %r not in the font"),
-        ("fontTools.ttLib", 40, "Could not read %r"),
     ],
-    ids=["font-debug", "font-face", "subglyph", "stylesheet-error", "image", "subset", "table"],
+    ids=["font-debug", "font-face", "child-logger", "fonttools"],
 )
-def test_a_message_about_a_font_a_glyph_or_a_resource_fails_at_any_level(
-    renderer, application_log, name, level, template
+def test_a_library_message_decides_nothing_and_no_handler_receives_its_text(
+    renderer, application_log, library_handler, name, level, template
 ):
     args = (PRIVATE,) * template.count("%")
-    with pytest.raises(pdf.RenderError) as refused:
-        pdf.write_pdf(Listening((name, level, template, args)))
-    assert PRIVATE not in str(refused.value)
+    assert pdf.write_pdf(Listening((name, level, template, args))).startswith(b"%PDF-")
     assert PRIVATE not in application_log.getvalue()
+    assert PRIVATE not in library_handler.getvalue()
     assert "pdf.renderer_messages" in application_log.getvalue()
 
 
-def test_a_missing_glyph_names_its_code_point_only_on_the_exception(renderer, application_log):
-    template = '.notdef glyph rendered for Unicode string unsupported by fonts: "%s" (U+%04X)'
-    with pytest.raises(pdf.UnprintableText) as refused:
-        pdf.write_pdf(Listening(("weasyprint", 30, template, ("山", 0x5C71))))
-    assert refused.value.codepoints == {0x5C71}
-    assert "山" not in str(refused.value) and "5C71" not in str(refused.value)
-    assert "山" not in application_log.getvalue()
+def test_a_message_about_a_resource_fails_the_render_without_its_text(
+    renderer, application_log, library_handler
+):
+    document = Listening(("weasyprint", 40, "Failed to load stylesheet at %s", (PRIVATE,)))
+    with pytest.raises(pdf.RenderError, match="a resource it names") as refused:
+        pdf.write_pdf(document)
+    for heard in (str(refused.value), application_log.getvalue(), library_handler.getvalue()):
+        assert PRIVATE not in heard
+
+
+def test_a_missing_glyph_message_names_no_character_anywhere(
+    renderer, application_log, library_handler
+):
+    document = Listening(("weasyprint", 30, GLYPH, ("山", 0x5C71)))
+    assert pdf.write_pdf(document).startswith(b"%PDF-")  # the faces decide, not the message
+    for heard in (application_log.getvalue(), library_handler.getvalue()):
+        assert "山" not in heard and "5C71" not in heard
     assert "pdf.renderer_messages glyph=1" in application_log.getvalue()
+    assert "renderer message: glyph" in library_handler.getvalue()
+
+
+def test_a_record_is_harmless_whatever_the_logging_configuration(renderer, library_handler):
+    import logging
+    import logging.config
+
+    from config.logging import LOGGING
+
+    logging.config.dictConfig(LOGGING)  # a configuration loaded again after the first render
+    previous = logging.getLogRecordFactory()
+    logging.setLogRecordFactory(logging.LogRecord)  # another factory installed meanwhile
+    try:
+        logging.getLogger("weasyprint").warning(GLYPH, "山", 0x5C71)  # before any render
+        assert "山" in library_handler.getvalue()  # nothing holds it without the helper
+        library_handler.truncate(0)
+        library_handler.seek(0)
+        pdf.write_pdf(Listening(("weasyprint", 30, GLYPH, ("森", 0x68EE))))
+        try:
+            raise ValueError(PRIVATE)
+        except ValueError:
+            logging.getLogger("weasyprint.text").exception("Failed %s", PRIVATE)
+        heard = library_handler.getvalue()
+        assert "森" not in heard and PRIVATE not in heard
+    finally:
+        logging.setLogRecordFactory(previous)
+
+
+def test_a_python_warning_from_the_renderer_carries_no_text(renderer):
+    import logging
+
+    record = logging.getLogRecordFactory()(
+        "py.warnings", 30, "x.py", 1, "%s", (f"/site-packages/weasyprint/x.py:1: {PRIVATE}",), None
+    )
+    assert PRIVATE not in record.getMessage()
 
 
 def test_another_warning_is_counted_but_not_a_failure(renderer, application_log):
@@ -259,38 +328,14 @@ def test_a_library_message_outside_a_render_never_reaches_the_log(renderer, appl
     import logging
     import threading
 
-    pdf.render_document("<p>Example</p>")  # the loggers are held from the first render on
+    pdf.render_document("<p>Example</p>")
     logging.getLogger("weasyprint").warning("Font-face %r cannot be loaded", PRIVATE)
     worker = threading.Thread(
         target=lambda: logging.getLogger("fontTools").error("Could not read %r", PRIVATE)
     )
     worker.start()
     worker.join()
-    assert application_log.getvalue() == ""
-
-
-def test_a_message_on_another_threads_render_is_not_this_renders(renderer):
-    import logging
-    import threading
-
-    heard = threading.Event()
-    done = threading.Event()
-
-    class Waiting:
-        def write_pdf(self):
-            heard.wait(5)
-            return b"%PDF-1.7\n"
-
-    def other():
-        logging.getLogger("weasyprint").warning("Font-face %r cannot be loaded", PRIVATE)
-        heard.set()
-        done.set()
-
-    worker = threading.Thread(target=other)
-    worker.start()
-    assert pdf.write_pdf(Waiting()).startswith(b"%PDF-")
-    worker.join()
-    assert done.is_set()
+    assert PRIVATE not in application_log.getvalue()
 
 
 def test_a_renderer_exception_says_nothing_of_its_text(renderer):
@@ -304,6 +349,88 @@ def test_a_renderer_exception_says_nothing_of_its_text(renderer):
     assert refused.value.__suppress_context__
 
 
+@pytest.mark.parametrize(
+    ("fonts", "said"),
+    [
+        ({1: Face("Report Overpass"), 2: Face(".LastResort")}, "a face it was not given"),
+        ({1: Face("Verdana")}, "a face it was not given"),
+        ({1: Face("Report DejaVu Sans", missing={0x5C71: 9000})}, "as a box"),
+    ],
+    ids=["placeholder", "host-face", "box"],
+)
+def test_a_pdf_that_embeds_another_face_or_a_box_fails(renderer, fonts, said):
+    with pytest.raises(pdf.RenderError, match=said) as refused:
+        pdf.write_pdf(Listening(fonts=fonts))
+    assert "5C71" not in str(refused.value)
+
+
+def test_a_real_render_embeds_only_the_served_families(renderer):
+    document = pdf.layout(
+        "<p>Example &middot; <b>Ελληνικά</b> Кириллица Žluť</p>"
+        "<p style='font-weight: 700'>Bold Ж</p>"
+    )
+    pdf.write_pdf(document)
+    assert {font.family for font in document.fonts.values()} <= set(pdf.FAMILIES)
+
+
+def test_the_document_names_only_the_served_families():
+    assert "sans-serif" not in pdf.BASE_STYLESHEET and "serif" not in pdf.BASE_STYLESHEET
+    assert pdf.BASE_STYLESHEET.endswith(
+        'html { font-family: "Report Overpass", "Report DejaVu Sans"; }\n'
+    )
+    urls = {face.url for face in pdf.FACES}
+    assert urls == set(pdf.resources())
+
+
+@pytest.mark.parametrize(
+    ("text", "printable"),
+    [
+        ("Žluťoučký kůň, façade, Øre, Œuvre", True),
+        ("Ελληνικά", True),
+        ("Кириллица", True),
+        ("5 µm · 2 °C – ±3", True),
+        ("line one\nline two\ttabbed", True),
+        ("森山", False),
+        ("한숲", False),
+        ("\U00031350", False),
+        ("\ue000", False),
+    ],
+)
+def test_what_prints_is_decided_from_the_faces(text, printable):
+    covered = pdf.printable()
+    assert all(ord(char) in covered or char in "\n\t" for char in text) is printable
+    if printable:
+        pdf.check_printable([("the field", text)])
+    else:
+        with pytest.raises(pdf.UnprintableText) as refused:
+            pdf.check_printable([("the field", text)])
+        assert refused.value.fields == ("the field",)
+        assert text not in str(refused.value)
+
+
+def test_a_refusal_names_each_field_once_in_order_and_logs_a_count(caplog):
+    import logging
+
+    with caplog.at_level(logging.WARNING, logger="core.pdf"):
+        with pytest.raises(pdf.UnprintableText) as refused:
+            pdf.check_printable(
+                [("first", "Example"), ("second", "森"), ("third", "Fine"), ("fourth", "山森")]
+            )
+    assert refused.value.fields == ("second", "fourth")
+    assert caplog.messages == ["pdf.renderer_messages glyph=2"]
+
+
+def test_a_character_of_one_weight_only_does_not_print():
+    """A family of several weights prints a character only where every weight holds it."""
+    from fontTools.ttLib import TTFont
+
+    regular, bold = (
+        set(TTFont(pdf.WIDE_FONT_DIR / name, lazy=True).getBestCmap()) for name in pdf.WIDE_FONTS
+    )
+    only_one = sorted((regular ^ bold) - pdf.printable())
+    assert only_one and not set(only_one) & pdf.printable()
+
+
 def test_an_empty_font_file_fails_before_anything_is_rendered(monkeypatch, tmp_path):
     for name in pdf.FONTS:
         (tmp_path / name).write_bytes(b"" if name == pdf.FONTS[-1] else b"wOF2")
@@ -315,5 +442,14 @@ def test_an_empty_font_file_fails_before_anything_is_rendered(monkeypatch, tmp_p
 def test_a_served_font_that_is_not_a_font_fails(renderer):
     allowed = pdf.resources()
     allowed[pdf.FONT_URL_PREFIX + pdf.FONTS[0]] = (b"not a font at all", "font/woff2")
-    with pytest.raises(pdf.RenderError, match="about a font"):
+    with pytest.raises(pdf.RenderError, match="cannot be read"):
         pdf.render_document("<p>Example</p>", allowed=allowed)
+
+
+def test_the_faces_are_the_vendored_files():
+    """The same files on a workstation, in CI and in the image: static/vendor, with their
+    licences beside them."""
+    for face in pdf.FACES:
+        assert face.path().is_file() and face.path().stat().st_size > 10_000
+    assert (pdf.FONT_DIR / "OFL.txt").is_file()
+    assert "Bitstream Vera" in (pdf.WIDE_FONT_DIR / "LICENSE").read_text()

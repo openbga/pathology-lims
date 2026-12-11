@@ -63,13 +63,16 @@ FIELDS = [
 
 @pytest.mark.parametrize("field", FIELDS)
 def test_a_character_no_font_draws_is_named_by_its_field(monkeypatch, field):
-    def unprintable(html, **kwargs):
-        assert MARK in html  # the template prints this field
-        raise pdf.UnprintableText({ord(MARK)})
+    """Decided from the served faces before rendering (round 2): nothing is rendered."""
 
-    monkeypatch.setattr(render, "render_document", unprintable)
+    def never(html, **kwargs):
+        raise AssertionError("rendered a document with a character no face holds")
+
+    monkeypatch.setattr(render, "render_document", never)
+    source = placed(field)
+    assert MARK in render_html(source)  # the template prints this field
     with pytest.raises(Unprintable) as refused:
-        render_pdf(placed(field))
+        render_pdf(source)
     assert refused.value.fields == (field,)
     assert MARK not in str(refused.value)
 
@@ -86,10 +89,10 @@ def test_every_printed_value_is_a_named_field():
 
 @pytest.mark.django_db
 def test_the_sign_out_refuses_naming_the_field_and_signs_nothing(signer, drafted, monkeypatch):
-    def unprintable(html, **kwargs):
-        raise pdf.UnprintableText({ord("Z")})
+    def unprintable(fields, **kwargs):
+        raise pdf.UnprintableText(["the patient's name"])
 
-    monkeypatch.setattr(render, "render_document", unprintable)
+    monkeypatch.setattr(render, "check_printable", unprintable)
     with pytest.raises(ValidationError) as refused:
         sign(signer, drafted)
     assert refused.value.code == "unprintable"
@@ -101,10 +104,10 @@ def test_the_sign_out_refuses_naming_the_field_and_signs_nothing(signer, drafted
 
 @pytest.mark.django_db
 def test_the_redrawn_sign_page_keeps_the_field_named(client, signer, drafted, monkeypatch):
-    def unprintable(html, **kwargs):
-        raise pdf.UnprintableText({ord("Z")})
+    def unprintable(fields, **kwargs):
+        raise pdf.UnprintableText(["the patient's name"])
 
-    monkeypatch.setattr(render, "render_document", unprintable)
+    monkeypatch.setattr(render, "check_printable", unprintable)
     client.force_login(signer)
     response = client.post(
         reverse("reports:sign", args=[drafted.pk]),

@@ -7,16 +7,16 @@ number and the version number in its running header and "Page N of M" in its foo
 report ends with an end-of-report line; the signature and the end line are kept together, and
 every value wraps rather than run beyond the paper. `render_pdf(content)` prints it through
 core.pdf, which loads only the vendored fonts, fetches nothing from outside and fails
-(RenderError) rather than print something else. A character no font can draw fails it as
-`Unprintable`, which names the fields that hold one (`printed_fields`: "the patient's name", say),
-never a value.
+(RenderError) rather than print something else. Before it renders, every value the report prints
+(`printed_fields`: "the patient's name", say) is checked against the faces core.pdf serves; a
+character none of them holds fails it as `Unprintable`, which names the fields, never a value.
 """
 
 from django.template.loader import render_to_string
 from django.views.decorators.debug import sensitive_variables
 
 from cases.models import case_label
-from core.pdf import RenderError, UnprintableText, render_document
+from core.pdf import UnprintableText, check_printable, render_document
 from patients.ages import Age
 
 from .content import laboratory_display
@@ -88,13 +88,8 @@ def render_html(content):
     return render_to_string(TEMPLATE, presentation(content))
 
 
-class Unprintable(RenderError):
-    """The report holds a character no font can draw. `fields` names where, in the report's
-    order ("the patient's name"), never what; the message says neither."""
-
-    def __init__(self, fields):
-        self.fields = tuple(fields)
-        super().__init__("The report holds a character no font of the renderer can draw.")
+# A character no served face holds, named by the fields that hold one (core.pdf.check_printable).
+Unprintable = UnprintableText
 
 
 def _joined(*values):
@@ -144,13 +139,8 @@ def printed_fields(content):
 
 @sensitive_variables()
 def render_pdf(content):
-    """The PDF bytes of the signed document `content`. Raises core.pdf.RenderError when it cannot
-    be printed as asked: Unprintable, naming the fields, for a character no font can draw."""
-    try:
-        return render_document(render_html(content))
-    except UnprintableText as exc:
-        characters = {chr(point) for point in exc.codepoints}
-        fields = [
-            label for label, text in printed_fields(content) if not characters.isdisjoint(text)
-        ]
-        raise Unprintable(dict.fromkeys(fields)) from None
+    """The PDF bytes of the signed document `content`. Every value it prints is checked against
+    the served faces first (core.pdf.check_printable): Unprintable names the fields that hold a
+    character none of them has. Raises core.pdf.RenderError when it cannot be printed as asked."""
+    check_printable(printed_fields(content))
+    return render_document(render_html(content))

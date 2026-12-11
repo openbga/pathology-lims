@@ -408,6 +408,9 @@ VENDOR_DIRS = {
         "datatables.net-colreorder",
         "datatables.net-colreorder-bs5",
     },
+    # DejaVu Sans, the PDF renderer's second face: no npm package; its release archive and file
+    # checksums are in the README.
+    "dejavu-2.37": set(),
     "htmx-2.0.11": {"htmx.org"},
     "overpass-5.3.0": {"@fontsource-variable/overpass"},
     "tom-select": {"tom-select"},
