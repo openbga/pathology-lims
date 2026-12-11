@@ -257,6 +257,14 @@ def test_roles_that_do_not_read_drafts_have_no_preview(make_user, drafted, role)
         selectors.preview_content(make_user(f"no-drafts-{role}", role), drafted.pk)
 
 
+@pytest.mark.parametrize("case_id", ["1", 1.0, True, None, 0, 2**63])
+def test_an_id_that_is_not_one_names_no_case(signer, drafted, case_id):
+    with pytest.raises(Case.DoesNotExist):
+        selectors.preview_content(signer, case_id)
+    with pytest.raises(Case.DoesNotExist):
+        selectors.case_versions(signer, case_id)
+
+
 def test_a_case_that_cannot_be_opened_has_no_preview(signer, drafted, make_user, clinic):
     with pytest.raises(Case.DoesNotExist):
         selectors.preview_content(signer, drafted.pk + 1000)

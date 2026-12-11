@@ -127,9 +127,18 @@ def _versions(user):
     return ReportVersion.objects.filter(report__case__in=readable_cases(user))
 
 
+def _case_id(value):
+    """A case's id as a page passes it: a whole number, or no such case."""
+    if type(value) is not int or not 1 <= value <= 2**63 - 1:
+        raise Case.DoesNotExist
+    return value
+
+
 def case_versions(user, case_id):
-    """The versions of case `case_id` (one `user` may open), first first: VersionFacts."""
-    rows = _versions(user).filter(report__case_id=case_id).order_by("sequence")
+    """The versions of case `case_id` (one `user` may open), first first: VersionFacts. Raises
+    Case.DoesNotExist for an id that names no case, PermissionDenied for an account that is not
+    laboratory staff."""
+    rows = _versions(user).filter(report__case_id=_case_id(case_id)).order_by("sequence")
     return [_facts(row) for row in rows.values_list(*_COLUMNS)]
 
 
@@ -220,6 +229,7 @@ class Preview:
 
 def _reading(user, case_id):
     """The facts the rules decide from, for case `case_id`, read now."""
+    case_id = _case_id(case_id)
     case = (
         with_status(Case.objects.filter(pk__in=readable_cases(user), pk=case_id))
         .values("pk", "number", "status")
