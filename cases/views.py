@@ -463,7 +463,10 @@ def _history(case_pk, parts):
             }
         )
     history.extend(_corrections(case_pk, parts))
-    history.sort(key=lambda item: item["occurred_at"])  # stable: equal times keep their order
+    # By time, a correction after the case's events of the same time, corrections by their place
+    # in the history (a correction's time is read after the case's lock and never before the case's
+    # last event: cases.corrections._next_in_history).
+    history.sort(key=lambda item: (item["occurred_at"], item.get("order", (0, 0))))
     return history
 
 
@@ -525,7 +528,7 @@ def _corrections(case_pk, parts):
         CaseCorrection.objects.filter(case_id=case_pk)
         .defer("previous_container_label", "previous_age_value", "previous_age_unit")
         .select_related("recorded_by")
-        .order_by("recorded_at", "pk")
+        .order_by("sequence")
     )
     clinician_ids = {
         values.get("ordering_clinician")
@@ -563,6 +566,8 @@ def _corrections(case_pk, parts):
             {
                 "title": title,
                 "occurred_at": record.recorded_at,
+                # After the case's own events at the same time, in the order of its history.
+                "order": (1, record.sequence),
                 "actor": record.recorded_by,
                 "reason": record.reason,
                 "changes": changes,

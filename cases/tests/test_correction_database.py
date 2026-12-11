@@ -41,12 +41,17 @@ def other(supervisor, female):
 
 def record(case, **fields):
     """A correction row written directly (the database allows inserting one)."""
+    from cases.corrections import _next_in_history
+
+    recorded_at, sequence = _next_in_history(case.pk)
     values = {
         "case": case,
         "kind": CorrectionKind.DETAILS,
         "fields": ["collected_on"],
         "reason": REASON,
         "recorded_by": case.created_by,
+        "recorded_at": recorded_at,
+        "sequence": sequence,
     }
     values.update(fields)
     return CaseCorrection.objects.create(**values)

@@ -262,7 +262,7 @@ def test_part_form_for_a_keeper_without_the_permission(
     # A stale form is refused with what was typed kept.
     stale = client.post(path, part_details(part, site_text="Skin, typed", expected_revision=1))
     assert stale.status_code == 200 and b"Skin, typed" in stale.content
-    assert b"This part changed after you opened this page" in stale.content
+    assert b"This part or its case changed after you opened this page" in stale.content
     detail = client.get(reverse("cases:detail", args=[case.pk])).content.decode()
     assert "Part corrected: part A" in detail and "Skin, right forearm" in detail
 

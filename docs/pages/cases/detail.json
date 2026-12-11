@@ -91,7 +91,7 @@
         },
         {
           "label": "History",
-          "description": "Case, part and file events in time order, with their date and actor. A correction shows as Case details corrected, Part corrected: part A, Case cancelled or Case moved to another patient, with the reason and each changed field before and after. A moved case shows the patient numbers. An ordering clinician is shown by name as it reads now."
+          "description": "Case, part and file events in the order they happened, with their date and actor. A correction or a cancellation is dated when it was made, after any change it waited for, and never shows before the case was accessioned. A correction shows as Case details corrected, Part corrected: part A, Case cancelled or Case moved to another patient, with the reason and each changed field before and after. A moved case shows the patient numbers. An ordering clinician is shown by name as it reads now."
         }
       ]
     },

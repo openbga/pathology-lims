@@ -44,7 +44,7 @@ Each refuses to run at an isolation stricter than READ COMMITTED.
 import datetime
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import transaction
+from django.db import connection, transaction
 from django.utils import timezone
 
 from accounts.acting import hold_actors, scope
@@ -243,7 +243,33 @@ def _case_left(actor, case_id):
         hook(actor=actor, case_id=case_id)
 
 
+def _next_in_history(case_id):
+    """(when, the number) of the next change in case `case_id`'s history, read once, after the
+    case's lock (every change of a case takes it first, so the order is the lock's): the
+    database's clock, never before the case's last recorded event (its accession included) or
+    correction, whose clock may run a little ahead; and the number after its last correction's. A
+    change waiting for the lock is thus never dated or shown before the change it followed."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT GREATEST(
+                statement_timestamp(),
+                (SELECT max(e.occurred_at) FROM core_auditevent e
+                 WHERE e.object_type = 'cases.case' AND e.object_id = %s),
+                (SELECT max(c.recorded_at) FROM cases_casecorrection c WHERE c.case_id = %s)
+            ),
+            COALESCE(
+                (SELECT max(c.sequence) FROM cases_casecorrection c WHERE c.case_id = %s), 0
+            ) + 1
+            """,
+            [str(case_id), case_id, case_id],
+        )
+        return cursor.fetchone()
+
+
 def _record(*, actor, case, kind, fields, before, after, reason, part=None, **extra):
+    """The correction's record, under the case's lock: dated and numbered by _next_in_history."""
+    recorded_at, sequence = _next_in_history(case.pk)
     return CaseCorrection.objects.create(
         case=case,
         part=part,
@@ -253,6 +279,8 @@ def _record(*, actor, case, kind, fields, before, after, reason, part=None, **ex
         after=after,
         reason=reason,
         recorded_by=actor,
+        recorded_at=recorded_at,
+        sequence=sequence,
         request_ref=current_request_id(),
         **extra,
     )

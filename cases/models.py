@@ -30,8 +30,17 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
-from accounts.grant_ends import TransactionTime
 from core.numbering import Counter
+
+
+class TransactionId(models.Func):
+    """The id of the database transaction that writes a row (txid_current(): the top-level
+    transaction's, savepoints included): what the database's rules match a correction to the case
+    change it allows by (migration 0003)."""
+
+    template = "txid_current()"
+    output_field = models.BigIntegerField()
+
 
 # A case number: the case type's prefix (one to three capital letters), two digits of the year, a
 # hyphen and at least six digits of sequence.
@@ -376,17 +385,24 @@ class CaseCorrection(models.Model):
     recorded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
     )
-    # The database's clock at the start of the transaction that recorded it: the case's own change
-    # in that transaction is allowed by it (migration 0003).
-    recorded_at = models.DateTimeField(db_default=TransactionTime())
+    # When the change was made: one reading of the database's clock after the case's lock, never
+    # before the case's last recorded event or correction (cases.corrections._next_in_history).
+    recorded_at = models.DateTimeField()
+    # Its place in its case's history (1, 2, ...): the order the case's lock gave the changes.
+    sequence = models.PositiveIntegerField(editable=False)
+    # The transaction that recorded it: the case's own change in that transaction is allowed by it
+    # (migration 0003).
+    transaction_id = models.BigIntegerField(db_default=TransactionId(), editable=False)
     request_ref = models.CharField("request ID", max_length=32, blank=True)
 
     class Meta:
         # Written only by cases.corrections: no model permission to grant, and no admin.
         default_permissions = ()
-        ordering = ["recorded_at", "pk"]
-        indexes = [models.Index(fields=["case", "recorded_at"], name="case_correction_recent")]
+        ordering = ["case", "sequence"]
         constraints = [
+            models.UniqueConstraint(
+                fields=["case", "sequence"], name="case_correction_sequence_once"
+            ),
             models.CheckConstraint(
                 condition=Q(kind__in=CorrectionKind.values), name="case_correction_kind"
             ),

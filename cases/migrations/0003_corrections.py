@@ -6,8 +6,10 @@ goes to, and its collection day only with a details correction recorded in the s
 that names it; the copied sex and age change only with one of the two, and are then copied again
 from the patient on the collection day, as accessioning copies them (cases_case_copies_patient,
 0002). A case is accessioned open, is cancelled once with a cancel correction recorded in the same
-transaction, and stays cancelled. "The same transaction" is a correction recorded at the database's
-clock of the transaction (transaction_timestamp(), which a correction's recorded_at takes).
+transaction, and stays cancelled. "The same transaction" is a correction whose transaction_id is the
+id of the transaction making the change (txid_current()). A case's corrections take the next number
+of its history (`sequence`, 1, 2, ...) and are dated at or after the one before
+(cases_correction_in_order): the order the case's lock gave them.
 
 cases.corrections refuses these earlier, with a message; the database refuses them whatever path
 makes the change. Unapplying this migration is refused while a correction or a cancelled case, or
@@ -19,7 +21,7 @@ import django.db.models.deletion
 from django.conf import settings
 from django.db import migrations, models
 
-import accounts.grant_ends
+import cases.models
 
 FIXED_COLUMNS = (
     "id, submission_id, number, case_type_id, year, sequence, is_demonstration, created_at, "
@@ -50,7 +52,7 @@ BEGIN
         SELECT 1 FROM cases_casecorrection c
         WHERE c.case_id = NEW.id AND c.kind = 'move'
           AND c.from_patient_id = OLD.patient_id AND c.to_patient_id = NEW.patient_id
-          AND c.recorded_at = transaction_timestamp()
+          AND c.transaction_id = txid_current()
     ) THEN
         RAISE EXCEPTION 'A case moves to another patient only with the record of the move.'
             USING ERRCODE = 'check_violation';
@@ -58,7 +60,7 @@ BEGIN
     IF NEW.collected_on IS DISTINCT FROM OLD.collected_on AND NOT EXISTS (
         SELECT 1 FROM cases_casecorrection c
         WHERE c.case_id = NEW.id AND c.kind = 'details' AND c.fields ? 'collected_on'
-          AND c.recorded_at = transaction_timestamp()
+          AND c.transaction_id = txid_current()
     ) THEN
         RAISE EXCEPTION 'A case''s collection day changes only with the record of its correction.'
             USING ERRCODE = 'check_violation';
@@ -80,7 +82,7 @@ BEGIN
     END IF;
     IF OLD.cancelled_at IS NULL AND NEW.cancelled_at IS NOT NULL AND NOT EXISTS (
         SELECT 1 FROM cases_casecorrection c
-        WHERE c.case_id = NEW.id AND c.kind = 'cancel' AND c.recorded_at = transaction_timestamp()
+        WHERE c.case_id = NEW.id AND c.kind = 'cancel' AND c.transaction_id = txid_current()
     ) THEN
         RAISE EXCEPTION 'A case is cancelled only with the record of its cancellation.'
             USING ERRCODE = 'check_violation';
@@ -111,10 +113,38 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER cases_case_born_open
     BEFORE INSERT ON cases_case
     FOR EACH ROW EXECUTE FUNCTION cases_case_born_open();
+
+CREATE FUNCTION cases_correction_in_order() RETURNS trigger AS $$
+DECLARE
+    last_sequence integer;
+    last_at timestamptz;
+BEGIN
+    SELECT max(c.sequence), max(c.recorded_at) INTO last_sequence, last_at
+    FROM cases_casecorrection c WHERE c.case_id = NEW.case_id;
+    IF NEW.sequence IS DISTINCT FROM COALESCE(last_sequence, 0) + 1 THEN
+        RAISE EXCEPTION 'A correction takes the next number in its case''s history.'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    IF last_at IS NOT NULL AND NEW.recorded_at < last_at THEN
+        RAISE EXCEPTION 'A correction is dated at or after the one before it in its case''s history.'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    IF NEW.transaction_id IS DISTINCT FROM txid_current() THEN
+        RAISE EXCEPTION 'A correction names the transaction that records it.'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER cases_correction_in_order
+    BEFORE INSERT ON cases_casecorrection
+    FOR EACH ROW EXECUTE FUNCTION cases_correction_in_order();
 """
 
 # The rule of 0002, as it was.
 RULES_REVERSE = f"""
+DROP TRIGGER cases_correction_in_order ON cases_casecorrection;
+DROP FUNCTION cases_correction_in_order();
 DROP TRIGGER cases_case_born_open ON cases_case;
 DROP FUNCTION cases_case_born_open();
 DROP TRIGGER cases_case_recopies_patient ON cases_case;
@@ -224,9 +254,11 @@ class Migration(migrations.Migration):
                         max_length=2000,
                     ),
                 ),
+                ("recorded_at", models.DateTimeField()),
+                ("sequence", models.PositiveIntegerField(editable=False)),
                 (
-                    "recorded_at",
-                    models.DateTimeField(db_default=accounts.grant_ends.TransactionTime()),
+                    "transaction_id",
+                    models.BigIntegerField(db_default=cases.models.TransactionId(), editable=False),
                 ),
                 (
                     "request_ref",
@@ -280,12 +312,12 @@ class Migration(migrations.Migration):
                 ),
             ],
             options={
-                "ordering": ["recorded_at", "pk"],
+                "ordering": ["case", "sequence"],
                 "default_permissions": (),
-                "indexes": [
-                    models.Index(fields=["case", "recorded_at"], name="case_correction_recent")
-                ],
                 "constraints": [
+                    models.UniqueConstraint(
+                        fields=("case", "sequence"), name="case_correction_sequence_once"
+                    ),
                     models.CheckConstraint(
                         condition=models.Q(("kind__in", ["details", "part", "cancel", "move"])),
                         name="case_correction_kind",
