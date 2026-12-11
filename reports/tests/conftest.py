@@ -23,8 +23,8 @@ from signout.tests.conftest import *  # noqa: F403 - the case, histology and acc
 IDENTIFIER_VALUE = "ZZ-ID-90417"
 
 
-@pytest.fixture(autouse=True)
-def fresh_limits():
+@pytest.fixture
+def fresh_limits(db):
     """The failed sign-in limit counts in the shared cache: start and end each test afresh."""
     cache.clear()
     yield
@@ -69,7 +69,7 @@ def grant_sign_out(user):
 
 
 @pytest.fixture
-def signer(make_user):  # noqa: F405
+def signer(make_user, fresh_limits):  # noqa: F405
     """A pathologist who may sign out cases, without Can view patient information."""
     return grant_sign_out(make_user("signer", "pathologist"))
 
