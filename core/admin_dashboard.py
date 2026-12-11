@@ -9,12 +9,15 @@ it opens judges, through that page's own rule, in one query:
   most ATTENTION_LIMIT; the figure counts them all);
 - accounts without a required second factor: core.second_factor.counts, as Security settings;
 - certificates to renew: core.due.due_state on each certificate's valid-until date, on the
-  laboratory's date (cases.days).
+  laboratory's date (cases.days);
+- emergency access uses awaiting review: emergency.selectors.awaiting_review_figure, the uses the
+  Emergency access list shows with Status "Awaiting review", for those who may review them (none
+  for anyone else).
 
 Counts only: no notice's recipient, account or certificate is named.
 """
 
-from core.dashboards import AT_RISK, Figure, register
+from core.dashboards import AT_RISK, WORK, Figure, register
 
 ROLES = ("admin",)
 # The due rule's window for a certificate to renew (core.due.due_state, soon_days).
@@ -66,6 +69,15 @@ def _certificates(reading):
 
 def _lab_set_up(reading):
     return reading.lab is not None
+
+
+def _emergency(reading):
+    """The uses of emergency access the reader may review and has not reviewed, and the oldest
+    one's start: what the Emergency access list shows filtered to Awaiting review."""
+    from emergency.selectors import awaiting_review_figure
+
+    count, oldest = awaiting_review_figure(reading.reader)
+    return {"count": count, "oldest": oldest}
 
 
 def register_figures():
@@ -145,6 +157,26 @@ def register_figures():
             fragment="certificates-heading",
             shown=_lab_set_up,
             absent="Shown once the laboratory is set up.",
+            tone="warning",
+        )
+    )
+    register(
+        Figure(
+            key="emergency_uses_awaiting_review",
+            label="Emergency access uses awaiting review",
+            roles=ROLES,
+            section=WORK,
+            area="emergency",
+            icon="shield-lock",
+            unit="use",
+            definition="Uses of emergency access not yet reviewed, in force or ended, as the "
+            "Emergency access list shows them with Status Awaiting review; counted for those who "
+            "may review them. The oldest is by when the use started.",
+            rows=None,
+            values=_emergency,
+            url="emergency:list",
+            params={"status": "awaiting"},
+            oldest_word="started",
             tone="warning",
         )
     )
