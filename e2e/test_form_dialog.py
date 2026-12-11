@@ -6,7 +6,7 @@ import re
 import pytest
 from conftest import NARROW
 from django.urls import reverse
-from helpers import field
+from helpers import field, sign_in
 from PIL import Image
 from playwright.sync_api import Locator, Page, expect
 
@@ -341,8 +341,19 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         # Pathologist role as well (given here: the demonstration's administrator does not).
         "signout:assign": reverse("signout:assign", args=[open_case.pk]),
         "signout:take": reverse("signout:take", args=[open_case.pk]),
+        "emergency:settings": reverse("emergency:settings"),
     }
-    assert set(paths) == set(FORM_SURFACES), "A form route was added or removed: update this test."
+    # Starting emergency access is for an account that may use it: the demonstration's billing
+    # account, on a demonstration case (after the administrator's loop below).
+    from cases.models import Case
+
+    start = reverse(
+        "emergency:start",
+        args=[Case.objects.filter(is_demonstration=True).order_by("pk").first().pk],
+    )
+    assert set(paths) | {"emergency:start"} == set(FORM_SURFACES), (
+        "A form route was added or removed: update this test."
+    )
     dialog = page.locator("#vr-form-dialog")
     for name, path in paths.items():
         page.goto(path)
@@ -351,4 +362,12 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         dialog.get_by_role("link", name="Cancel", exact=True).click()
         expect(dialog, name).to_be_hidden()
         expect(page, name).not_to_have_url(re.compile(re.escape(path) + r"$"))
+    page.context.clear_cookies()
+    sign_in(page, "demo_billing", demo.password)
+    page.goto(start)
+    expect(dialog, "emergency:start").to_be_visible()
+    expect(dialog.get_by_role("heading", level=1), "emergency:start").to_have_count(1)
+    dialog.get_by_role("link", name="Cancel", exact=True).click()
+    expect(dialog, "emergency:start").to_be_hidden()
+    expect(page, "emergency:start").not_to_have_url(re.compile(re.escape(start) + r"$"))
     assert page.console_errors == []

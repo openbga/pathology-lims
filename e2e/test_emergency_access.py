@@ -43,16 +43,17 @@ def test_emergency_access_from_start_to_review(page: Page, demo, view: View):
     expect(page.get_by_role("button", name=re.compile("Reveal the patient name"))).to_have_count(0)
     page.get_by_role("link", name="Use emergency access").first.click()
 
-    expect(
-        page.get_by_role("heading", level=1, name=re.compile("Emergency access"))
-    ).to_be_visible()
-    expect(main).to_contain_text("60 minutes")
-    expect(main).to_contain_text("demonstration value")
-    page.get_by_role("radio", name="Reporting a critical or urgent finding").check()
-    page.get_by_label("In your own words").fill(EXPLANATION)
+    # The start opens in the shared form dialog over the case's page.
+    dialog = page.locator("#vr-form-dialog")
+    expect(page.get_by_role("dialog", name=re.compile("Emergency access"))).to_be_visible()
+    expect(dialog).to_contain_text("60 minutes")
+    expect(dialog).to_contain_text("demonstration value")
+    dialog.get_by_role("radio", name="Reporting a critical or urgent finding").check()
+    dialog.get_by_label("In your own words").fill(EXPLANATION)
     phone_check(page, view, "start emergency access", problems)
     no_sideways_scroll(page, view)
-    page.get_by_role("button", name="Start emergency access").click()
+    dialog.get_by_role("button", name="Start emergency access").click()
+    expect(dialog).to_be_hidden()
 
     expect(page.get_by_text(re.compile("^Emergency access started"))).to_be_visible()
     expect(page.get_by_role("heading", level=1, name=case.number)).to_be_visible()
