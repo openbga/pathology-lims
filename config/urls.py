@@ -152,6 +152,7 @@ urlpatterns = [
     path("cases/", include("cases.urls")),
     path("histology/", include("histology.urls")),
     path("review/", include("signout.urls")),
+    path("emergency-access/", include("emergency.urls")),
     path("portal/", include("clients.portal_urls")),
     path("attachments/", include("attachments.urls")),
     path("reference-data/", include("catalog.urls")),

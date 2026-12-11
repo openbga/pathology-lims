@@ -99,11 +99,32 @@ def attach(*, actor, owner, files):
     return stored
 
 
-def _owner_readable(user, attachment):
+def patient_grant(user, attachment, *, locked=False):
+    """What lets `user` see the patient information of `attachment`'s record: True for the
+    capability (may_view), else the kind's own `patient_grant` (attachments.owners), else None.
+    With `locked`, decided inside the download's transaction with the account held."""
     kind = kind_of(attachment.owner_type)
-    if kind.patient_information and not may_view(user):
-        return False
-    return kind.readable(user).filter(pk=attachment.owner_id).exists()
+    if may_view(user):
+        return True
+    if kind.patient_grant is None:
+        return None
+    return kind.patient_grant(user, attachment.owner_id, locked) or None
+
+
+def _owner_readable(user, attachment, *, download=False, locked=False):
+    """What lets `user` reach `attachment`'s record: None when nothing does. A kind holding
+    patient information also needs the capability or, for a download, the kind's own grant
+    (patient_grant); withdrawing a file needs the capability."""
+    kind = kind_of(attachment.owner_type)
+    grant = True
+    if kind.patient_information:
+        if download:
+            grant = patient_grant(user, attachment, locked=locked)
+        elif not may_view(user):
+            grant = None
+        if not grant:
+            return None
+    return grant if kind.readable(user).filter(pk=attachment.owner_id).exists() else None
 
 
 @acting_change
@@ -141,24 +162,39 @@ def readable_attachment(user, attachment_id):
 
     Its owner must be among the records the owner kind's `readable` gives `user`. A portal account
     never reaches a withdrawn file (indistinguishable from a missing one); other staff than
-    supervisors are refused one (PermissionDenied: they can see that it exists)."""
+    supervisors are refused one (PermissionDenied: they can see that it exists). For a record
+    holding patient information, only "Can view patient information" counts (the withdrawal page);
+    a download also takes the kind's own grant (downloadable_attachment)."""
+    return _readable(user, attachment_id, download=False, locked=False)[0]
+
+
+def downloadable_attachment(user, attachment_id, *, locked=False):
+    """(the attachment `user` may download, what lets it), or ObjectDoesNotExist: as
+    readable_attachment, with a kind's own patient grant (attachments.owners) counting for a
+    download. The grant is True for anything but a grant the kind gave (an emergency access use,
+    which marks the download's access record). With `locked`, decided inside the download's
+    transaction with the account held."""
+    return _readable(user, attachment_id, download=True, locked=locked)
+
+
+def _readable(user, attachment_id, *, download, locked):
     if not is_portal_account(user):
         # The role check comes before any lookup, so an account without a role learns nothing
         # about which files exist.
         require_staff(user)
     attachment = Attachment.objects.get(pk=attachment_id)
     try:
-        readable = _owner_readable(user, attachment)
+        grant = _owner_readable(user, attachment, download=download, locked=locked)
     except LookupError as error:  # its kind is no longer registered
         raise Attachment.DoesNotExist from error
-    if not readable:
+    if not grant:
         raise Attachment.DoesNotExist
     if attachment.withdrawn_at is not None:
         if is_portal_account(user):
             raise Attachment.DoesNotExist
         if not may_withdraw(user):
             raise PermissionDenied("This file was withdrawn; only a supervisor can download it.")
-    return attachment
+    return attachment, grant
 
 
 def file_bytes(attachment):

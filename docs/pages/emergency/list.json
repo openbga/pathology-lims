@@ -1,0 +1,102 @@
+{
+  "id": "emergency-list",
+  "routes": ["emergency:list"],
+  "title": "Emergency access",
+  "purpose": "Review every use of emergency access to a case's patient information: who used it, on which case, why, and whether it has been reviewed.",
+  "summary": "Every use of emergency access, who used it and why, and whether someone has reviewed it. Only the Administrator role can open this list.",
+  "tasks": [
+    {
+      "title": "Find uses waiting for review",
+      "steps": [
+        "Set [[Status]] to Awaiting review and select [[Apply]].",
+        "Select a use number to open it."
+      ]
+    },
+    {
+      "title": "Find the uses on a case or by a person",
+      "steps": [
+        "Type a case number or a username in [[Search]] and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "See uses in force now",
+      "steps": [
+        "Set [[Status]] to In force and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Awaiting review includes uses still in force. A use can be reviewed only after it has ended.",
+    "You cannot review a use you made yourself. Another administrator does.",
+    "The list shows the case number, the person and the reason chosen. It never shows a patient's details.",
+    "Search matches part of a case number, or a username exactly. It does not search the person's name or the words they wrote."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only the Administrator role opens this page. Other staff roles and client portal accounts are refused. Uses are shown newest first by default."
+      ]
+    },
+    {
+      "title": "Search and filters",
+      "items": [
+        {
+          "label": "Search",
+          "description": "A case number (part of it matches, letter case ignored) or a person's username (the whole username, letter case ignored)."
+        },
+        {
+          "label": "Status",
+          "description": "Any status, In force (the time limit has not passed, the person has not ended it and the account can still use emergency access), Awaiting review (every use without a review, in force ones included) or Reviewed. The filter shows as a chip you can clear."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Use",
+          "description": "The use's number. It opens the use. A demonstration record is marked (demonstration)."
+        },
+        {
+          "label": "Started",
+          "description": "When the person started the use. Sortable."
+        },
+        {
+          "label": "Case",
+          "description": "The case number, marked for a demonstration record. Sortable."
+        },
+        {
+          "label": "Person",
+          "description": "The person's name and username as they stood when the use started. Sortable."
+        },
+        {
+          "label": "Reason",
+          "description": "The reason chosen from the laboratory's list."
+        },
+        {
+          "label": "Ends or ended",
+          "description": "Until the time limit, for a use in force. Ended and a time, when the person ended it early. Gives nothing and the time limit still to come, while the person's account cannot use emergency access: it awaits review, and the review records that end. Otherwise the time the limit was reached."
+        },
+        {
+          "label": "Status",
+          "description": "In force, Awaiting review, or Reviewed with the outcome."
+        }
+      ]
+    },
+    {
+      "title": "Empty states",
+      "paragraphs": [
+        "No uses of emergency access: nobody has started one yet; each use is listed here for review. No matching uses: the search or status matches none; clear the filter to see all."
+      ]
+    }
+  ],
+  "sources": [
+    "emergency/urls.py",
+    "emergency/views.py",
+    "emergency/forms.py",
+    "emergency/selectors.py",
+    "emergency/services.py",
+    "emergency/templates/emergency/use_list.html"
+  ]
+}

@@ -47,8 +47,13 @@ CAPABILITIES = {
     # confirm it is them before the first reveal in a session (core.reveal_confirmation). No
     # role implies it, the admin role included: the laboratory names who holds it.
     "view_patient_information": "Can view patient information",
+    # Emergency access (emergency.access): for a limited time, the patient information on one
+    # case for a person who does not hold view_patient_information, with a reason, each use
+    # recorded and reviewed by another person. No role implies it, the admin role included.
+    "use_emergency_access": "Can use emergency access",
 }
 PATIENT_CAPABILITY = "view_patient_information"
+EMERGENCY_CAPABILITY = "use_emergency_access"
 
 
 def effective_roles(user):

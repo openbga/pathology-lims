@@ -29,7 +29,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db.models import Count, Exists, OuterRef, Q
 
-from accounts.roles import CAPABILITIES, PATIENT_CAPABILITY, ROLES
+from accounts.roles import CAPABILITIES, EMERGENCY_CAPABILITY, PATIENT_CAPABILITY, ROLES
 
 from .security_headers import DEFAULT_CONTENT_SECURITY_POLICY
 
@@ -46,6 +46,7 @@ SOURCES = {
     "session-limits": "Session limits, above",
     "second-factor": "Second sign-in factor, above",
     "reveal-confirmation": "Revealing patient information, above",
+    "emergency-access": "Emergency access, above",
 }
 CHANGED = "Changed in the application configuration"
 SETTINGS_MODULE = "config.settings"
@@ -54,7 +55,7 @@ SETTINGS_MODULE = "config.settings"
 # says so and names the file. Whoever changes either file in this repository checks each fact
 # against it and updates the value (tests/test_security_settings.py prints it).
 RELEASE_FILES = ("config/settings.py", "config/logging.py")
-RELEASE_SETTINGS_SHA256 = "639dc391e3f3aa70c0492b43e9ed7ae1dbfd9351ee2849d66c74f3f3c3711aff"
+RELEASE_SETTINGS_SHA256 = "6a4894edb8b8ff1888190ab7d27854f636e3044b1124c5ddd2aa5354f85a9bb0"
 RELEASE_LOGGING_SHA256 = "ca4aaff0aa4cc877d50260cad2bbd5918b5cfbf88d26cbaa5b50e4e888e99fe0"
 MODULE = "settings module"
 FILES = (MODULE, *RELEASE_FILES)
@@ -939,13 +940,14 @@ def _reauthentication_window():
     return window()
 
 
-def patient_capability_holders():
-    """Active staff accounts that can view patient information: a laboratory role and the
-    explicit grant, directly (while the grant has not ended: accounts.roles.direct_grants) or
-    through a group. A grant to an account without a role is not counted: it opens nothing."""
+def patient_capability_holders(codename=PATIENT_CAPABILITY):
+    """Active staff accounts that hold capability `codename` (by default Can view patient
+    information): a laboratory role and the explicit grant, directly (while the grant has not
+    ended: accounts.roles.direct_grants) or through a group. A grant to an account without a role
+    is not counted: it opens nothing."""
     from accounts.roles import direct_grants
 
-    grant = {"codename": PATIENT_CAPABILITY, "content_type__app_label": "accounts"}
+    grant = {"codename": codename, "content_type__app_label": "accounts"}
     direct = direct_grants(**{f"permission__{key}": value for key, value in grant.items()})
     return (
         get_user_model()
@@ -987,6 +989,46 @@ def _reveal_confirmation():
     )
 
 
+def _emergency_access():
+    """Emergency access (emergency.access): who may use it and whether it can be started."""
+    from emergency.access import is_set_up, settings_row
+    from emergency.services import roles_text
+    from jobs.outbox import mail_enabled
+
+    row = settings_row()
+    if is_set_up(row):
+        value = f"{row.minutes} minutes" + (
+            " (demonstration value)" if row.is_demonstration else ""
+        )
+        note = (
+            f"A use opens one case's patient information for at most {row.minutes} minutes, with "
+            "a reason from the laboratory's list and in the person's own words and Confirm it is "
+            f"you. Told by email, with the case number only: {roles_text(row.notify_roles)}"
+            f"{' (demonstration values)' if row.is_demonstration else ''}"
+            f"{'' if mail_enabled() else ', but this deployment sends no email'}. Each "
+            "reveal is an access record marked as emergency access, and each use waits for review "
+            "by an administrator other than the person who used it."
+        )
+    else:
+        value = "Cannot be started"
+        note = (
+            "No time limit is set, so nobody can start emergency access, whoever holds the "
+            "permission. The admin role sets the time limit, who is told and the reasons above."
+        )
+    return [
+        Fact(
+            "emergency-capability",
+            CAPABILITIES[EMERGENCY_CAPABILITY],
+            _count(patient_capability_holders(EMERGENCY_CAPABILITY), "active staff account"),
+            "accounts",
+            "A superuser grants it to a person or to a role group, with an optional last day; no "
+            "role has it otherwise, the admin role included. Counted: active staff accounts with "
+            "a laboratory role that hold it. Holders of Can view patient information need none.",
+        ),
+        Fact("emergency-access", "Emergency access", value, "emergency-access", note),
+    ]
+
+
 def _patient(facts):
     from .patient_information import marked_pairs
 
@@ -1016,6 +1058,7 @@ def _patient(facts):
             "time. Each reveal leaves an access record.",
         ),
         _reveal_confirmation(),
+        *_emergency_access(),
         Fact(
             "patient-kept-out",
             "Kept out of",

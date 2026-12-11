@@ -34,11 +34,12 @@ sign-out) is planned.
 
 Capabilities are explicit permissions for steps that need a named person rather than a role. They
 can be given to a person (with a last day) or to a role group in the admin console, and no role
-implies one. This release defines one, **Can view patient information**, which the frame's
+implies one. This release defines two. **Can view patient information** is the one the frame's
 [patient-information safeguards](safeguards.md) rest on: a second-factor rule for its holders, an
 optional confirmation before the first reveal in a session, and access records. Its holders reveal
 a patient's identifying details one at a time; without it a page shows the patient number, sex and
-age. Staff and Superuser status open only the admin console, which is
+age. **Can use emergency access** lets a person without it open one case's patient information for
+a limited time ([below](#emergency-access-to-a-cases-patient-information)). Staff and Superuser status open only the admin console, which is
 deployment-owner work, and give no role.
 
 ## Signing in and accounts
@@ -390,6 +391,32 @@ case after you opened the form, nothing is saved: the page says who has it now a
 typed.
 
 Write no patient name or identifier in a reason: it is kept as written in the history.
+
+## Emergency access to a case's patient information
+
+Your laboratory writes its emergency access procedure: when staff who cannot see patient
+information may still need it, and how each use is checked afterwards. The application supplies the
+means. An administrator sets it up on **Security settings**, **Emergency access**, with a reason:
+the time limit of a use (5 to 480 minutes), the roles whose staff are told by email, and the list
+of reasons to choose from. Until a time limit is set, emergency access cannot be started. A
+superuser gives **Can use emergency access** to the people the procedure names, in the admin
+console.
+
+1. On the case's page the holder selects **Use emergency access**. The page says what it gives, for
+   how long and who is told. Choose a reason from the list, explain in your own words without the
+   patient's name, identifiers or date of birth, confirm it is you, and select **Start emergency
+   access**.
+2. Back on the case, reveal what is needed: the patient's name, the age at collection, a container
+   label, or download a requisition file. Each reveal is recorded as emergency access. Nothing else
+   opens: not the patient's page, not another case, and no change.
+3. Select **End emergency access** when done. Otherwise it ends at the time limit, and it stops at
+   once if the permission is taken away or the account is deactivated.
+4. An administrator other than the person opens **Emergency access** (under Setup), filters
+   **Awaiting review**, reads who used it, why, and what each reveal was, and records the outcome
+   and what they checked once the use has ended. Uses and reviews cannot be changed.
+
+The notice names the case number only. Holders of Can view patient information need no emergency
+access and cannot start it.
 
 ## What a portal account sees
 

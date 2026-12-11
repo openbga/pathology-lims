@@ -62,7 +62,7 @@ from .forms import (
     StatusForm,
 )
 from .history import CORRECTION_DETAILS, _earlier_detail, patient_history
-from .models import NUMBER_PREFIX, Patient, PatientCorrection, PatientIdentifier
+from .models import ADDRESS_FIELDS, NUMBER_PREFIX, Patient, PatientCorrection, PatientIdentifier
 from .permissions import (
     KEEPER_ROLES,
     NEEDS_PERMISSION,
@@ -420,6 +420,14 @@ def _birth_date_lines(patient):
     ]
 
 
+# detail in the address: the columns of a patient it reads, and nothing else.
+DETAIL_COLUMNS = {
+    "name": ("given_names", "family_name"),
+    "other-names": ("other_names",),
+    "birth-date": ("birth_date", "birth_date_estimated"),
+    "address": ADDRESS_FIELDS,
+    "phone": ("phone",),
+}
 # detail in the address: (label, the lines it shows). Each is one reveal.
 DETAILS = {
     "name": ("Name", _name_lines),
@@ -460,21 +468,64 @@ def _deciding_reveal(request):
     return actor, None
 
 
+def _case_of(request):
+    """The case a name reveal was sent from (`?case=` on the case's page), as an id, or None."""
+    from core.ids import whole_number
+
+    return whole_number(request.GET.get("case", ""))
+
+
+def _deciding_case_reveal(request, pk, case_id):
+    """The name of patient `pk` revealed from case `case_id`'s page, inside the reveal's
+    transaction: the acting account held, then what lets it see that case's patient information
+    (emergency.access.locked_grant: "Can view patient information", or its use of emergency access
+    in force on that case, held and read again under its lock), refused before anything is looked
+    up; then the case, which must be one it may open and name this patient; then the laboratory's
+    confirmation. Returns (the use as decided, or None for the capability, None) to go on and
+    read, or (None, the confirmation page)."""
+    from cases.selectors import readable_cases
+    from emergency import access as emergency
+
+    actor = hold_actor(request.user)  # before the rule's lock (accounts.acting)
+    grant = emergency.locked_grant(actor, case_id) if actor is not None else None
+    if grant is None:
+        raise PermissionDenied(NEEDS_PERMISSION)
+    if not readable_cases(actor).filter(pk=case_id, patient_id=pk).exists():
+        raise Http404("No such case of this patient.")
+    if not reveal_confirmation.may_reveal(request):
+        return None, reveal_confirmation_views.ask(request)
+    return emergency.use_of(grant), None
+
+
 @patient_view
 @login_required
 @require_POST
 def patient_reveal(request, pk, detail):
-    """One identifying detail of a patient, for staff who may see patient information."""
+    """One identifying detail of a patient, for staff who may see patient information. The name
+    sent from a case's page (`?case=`) is decided for that case: also by a use of emergency
+    access in force on it, the read then noted marked with the use (emergency.access)."""
     if detail not in DETAILS:
         raise Http404("No such detail.")
     require_staff(request.user)
     label, read = DETAILS[detail]
+    case_id = _case_of(request) if detail == "name" else None
+    use = None
     with transaction.atomic():
-        _actor, asked = _deciding_reveal(request)
+        if case_id is None:
+            _actor, asked = _deciding_reveal(request)
+        else:
+            use, asked = _deciding_case_reveal(request, pk, case_id)
         if asked is not None:
             return asked
-        lines = read(get_object_or_404(Patient, pk=pk))
+        # Only the columns the detail shows are read (DETAIL_COLUMNS).
+        lines = read(get_object_or_404(Patient.objects.only(*DETAIL_COLUMNS[detail]), pk=pk))
         shown = _facts_of(pk)
+        if use is not None:
+            # A read a use gave is recorded while the use is held, dated by its decision, and
+            # answered in the same transaction: a failure producing the answer rolls the record
+            # back (core.access.record_now).
+            access.note_read(request, AccessKind.REVEALED, target=Patient(pk=pk), emergency_use=use)
+            return _revealed(request, label=label, lines=lines, patient=shown)
     access.note(request, AccessKind.REVEALED, target=Patient(pk=pk))
     return _revealed(request, label=label, lines=lines, patient=shown)
 

@@ -90,7 +90,7 @@ person can have a last day.
 | Capability | Code name | Status | What it permits |
 | --- | --- | --- | --- |
 | Can view patient information | `view_patient_information` | Built | See a patient's identifying details (names, date of birth, identifiers, address and phone), one reveal at a time, each recorded; search patients by name; correct a patient's details with a keeping role. Its holders can be required to have a second factor |
-| Can use emergency access | `use_emergency_access` | Planned ([Emergency access to a case's patient information](roadmap.md#emergency-access-to-a-cases-patient-information)) | Reveal one case's patient information for a limited time with a reason, each use reviewed by another person |
+| Can use emergency access | `use_emergency_access` | Built | Reveal one case's patient information for the laboratory's time limit, with a reason from its list and in the person's own words and Confirm it is you; each reveal recorded as emergency access and each use reviewed by an administrator other than the person. Holders of Can view patient information need none |
 | Can review access records | `review_access_records` | Planned ([Access review](roadmap.md#access-review)) | Examine access records, emergency access uses and change events across records, and record a signed review |
 | Can sign out cases | `sign_out_cases` | Planned ([Sign out a case and issue the report](roadmap.md#sign-out-a-case-and-issue-the-report)) | Sign out cases, addenda and amendments with the password entered again. Held with the Pathologist role |
 | Can supervise cytology | `supervise_cytology` | Planned ([Gynecologic screening and release](roadmap.md#gynecologic-screening-and-release)) | Confirm and sign gynecologic cases a cytotechnologist may not release, and set each screener's workload limit |
@@ -344,6 +344,12 @@ information out of kept typing, email notices, logs and audit payloads
   posted so it never goes into an address; each patient found that way is an access record. Only
   holders of the capability search by name and date of birth, and each patient shown is recorded.
 - A change history says that a marked field changed, never what it held.
+- Emergency access: a holder of Can use emergency access, without the patient capability, opens one
+  case's patient information for the laboratory's time limit, with a reason from its list and in
+  their own words and Confirm it is you. Each reveal is an access record marked as emergency access,
+  a notice naming the case number only tells the roles the laboratory chose, and an administrator
+  other than the person reviews each use once it has ended. With no time limit set, it cannot be
+  started.
 
 **Planned** (every item that shows a patient):
 
@@ -352,9 +358,6 @@ information out of kept typing, email notices, logs and audit payloads
   only.
 - Clinical history, gross descriptions and diagnoses are narrative and are audited as written;
   their help says not to repeat a patient's name or identifiers there.
-- Emergency access opens one case's patient information for a limited time with a reason, and each
-  use waits for another person's review
-  ([Emergency access to a case's patient information](roadmap.md#emergency-access-to-a-cases-patient-information)).
 - Holders of Can review access records examine access records and record reviews
   ([Access review](roadmap.md#access-review)).
 - Reports and patient details never travel by email.
@@ -431,7 +434,7 @@ requirement below is built by exactly one roadmap item.
 | 11 | Sign-out by a designated pathologist, a frozen report version with a PDF and checksum | [Sign out a case and issue the report](roadmap.md#sign-out-a-case-and-issue-the-report) |
 | 12 | Signed reports in the client portal, scoped to the ordering organization | [Reports in the client portal](roadmap.md#reports-in-the-client-portal) |
 | 13 | Report-ready notices naming a case number only | [Report-ready notices](roadmap.md#report-ready-notices) |
-| 14 | Emergency access with a reason and a review | [Emergency access to a case's patient information](roadmap.md#emergency-access-to-a-cases-patient-information) |
+| 14 | Emergency access with a reason and a review | [Built — emergency access to a case's patient information](workflows.md#emergency-access-to-a-cases-patient-information) |
 | 15 | Deficiencies, holds, client contacts and oral requests awaiting authorization | [Requisition deficiencies and acceptance](roadmap.md#requisition-deficiencies-and-acceptance) |
 | 16 | Corrections, moving a case to another patient and cancellation | [Correct, move or cancel a case](roadmap.md#correct-move-or-cancel-a-case) |
 | 17 | Duplicate patients found and merged | [Duplicate patients and merging](roadmap.md#duplicate-patients-and-merging) |

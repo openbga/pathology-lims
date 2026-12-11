@@ -17,7 +17,9 @@
       "title": "Read protected information",
       "steps": [
         "Select [[Reveal]] beside [[Age at collection]] or [[Patient name]]. Open the patient number for other patient details, or select [[Reveal container label]] for a specimen label.",
-        "When prompted, confirm your identity and repeat the action."
+        "When prompted, confirm your identity and repeat the action.",
+        "With Can use emergency access instead, select [[Use emergency access]], choose a reason, explain it in your own words, confirm it is you and select [[Start emergency access]].",
+        "Then reveal what you need as above. To stop early, select [[End emergency access]] in the Emergency access notice."
       ]
     },
     {
@@ -44,8 +46,9 @@
   "good_to_know": [
     "Every visit to a case and every successful scan download is an access record.",
     "Everyone sees an age range. With Can view patient information, reveal the clinical age as recorded at collection. The reveal leaves an access record for the patient.",
-    "Available case actions depend on your role and the work recorded for this case.",
-    "Part letters and the case number stay fixed. History names the person who recorded each change."
+    "Emergency access opens only this case's patient name, age at collection, container labels and requisition files, for a limited time. Each reveal is recorded as emergency access and reviewed.",
+    "It stops at once when the time limit passes, you end it, or your permission or roles are taken away. The next reveal is refused, whatever page is open.",
+    "Available case actions depend on your role and the work recorded for this case. Part letters and the case number stay fixed."
   ],
   "sections": [
     {
@@ -56,8 +59,12 @@
           "description": "Case type, patient number, sex and age at collection, submitting organization, site, ordering clinician, reference and collection date and time."
         },
         {
+          "label": "Patient name",
+          "description": "Shown only to a reader who can reveal on this case. Select Reveal to show the name. The request goes through the case, so it works only for this case's patient, and is an access record for the patient. Marked as emergency access when your emergency access gave it. It asks you to confirm it is you first when the laboratory requires that before the first reveal in a session."
+        },
+        {
           "label": "Age at collection",
-          "description": "The range applies to the collection year. Unknown means the birth year was missing or later than the collection year. Beside a range, staff with Can view patient information can reveal the stored age in days, months or years. If the reveal says the age is unavailable, check the requisition and patient record."
+          "description": "The range applies to the collection year. Unknown means the birth year was missing or later than the collection year. Beside a range, staff with Can view patient information can reveal the stored age in days, months or years. If the reveal says the age is unavailable, check the requisition and patient record. Reveals are offered by Can view patient information or by your emergency access in force on this case."
         },
         {
           "label": "Receipt",
@@ -73,15 +80,36 @@
         },
         {
           "label": "Container label",
-          "description": "Staff with Can view patient information can reveal one label at a time. Each reveal is recorded. Check the full part identifier and any demonstration mark in the heading."
+          "description": "Staff who can reveal on this case (Can view patient information, or emergency access in force on it) can reveal one label at a time. Each reveal is recorded. Check the full part identifier and any demonstration mark in the heading."
         },
         {
           "label": "Requisition files",
-          "description": "Files are numbered. A permitted reader can download an active file. A withdrawn file needs supervisor access as well. Download names do not contain patient details."
+          "description": "Files are numbered. A permitted reader can download an active file. A withdrawn file needs supervisor access as well. Download names do not contain patient details. A download during emergency access is recorded as emergency access; withdrawn files still need the supervisor capability."
         },
         {
           "label": "History",
           "description": "Case, part and file events in time order, with their date and actor."
+        }
+      ]
+    },
+    {
+      "title": "Emergency access",
+      "items": [
+        {
+          "label": "Use emergency access",
+          "description": "A button in the page actions, for an active staff account that holds Can use emergency access, does not hold Can view patient information and has no use in force on this case. It opens the start page. It is never shown to others. Nobody holds the capability until a superuser grants it in the admin console; no role implies it, the Administrator role included."
+        },
+        {
+          "label": "Emergency access (notice)",
+          "description": "Shown while your use is in force on this case: the time it ends, and that each reveal is recorded as emergency access and reviewed by someone else. Reveal buttons are offered while it shows."
+        },
+        {
+          "label": "End emergency access",
+          "description": "In the notice. Ends your use now. You return to this case and its reveals stay recorded for review. If it has already ended, a message says so. While you have a laboratory role (this page needs one), you can end your own open use here, also when it gives nothing any more or you have since been given Can view patient information; your reveals are then not recorded as emergency access. Without a role the page does not open, and the use ends at its time limit or when it is reviewed."
+        },
+        {
+          "label": "What a use gives",
+          "description": "This case's patient name, age at collection, container labels and requisition files, for the laboratory's time limit or until you end it. Not the patient's page, other cases or any change. The next reveal is refused once the time limit passes, you end it, the capability is taken away (or its last day passes), or your account loses its laboratory roles or is deactivated, even if this page is still open."
         }
       ]
     }
@@ -96,6 +124,10 @@
     "cases/templates/cases/container_label.html",
     "cases/templates/cases/collection_age.html",
     "attachments/views.py",
-    "signout/apps.py"
+    "signout/apps.py",
+    "emergency/access.py",
+    "emergency/views.py",
+    "emergency/services.py",
+    "emergency/templates/emergency/start.html"
   ]
 }

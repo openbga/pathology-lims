@@ -77,6 +77,8 @@ NON_PAGE_ROUTES = {
     "patients:reveal",
     "patients:identifier-reveal",
     "patients:correction-reveal",
+    # Emergency access: ending a use is a POST that returns to the case
+    "emergency:end",
 }
 
 # Items whose label is not the title (h1) of the page they open, with the title expected. The

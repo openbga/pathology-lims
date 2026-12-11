@@ -28,7 +28,19 @@ meanwhile still leaves the record.
 
 `keep` hands the same two middlewares a row of another append-only history table, written with the
 answer on the same terms.
+
+One exception: a read that a use of emergency access let a staff account make. Its record is the
+record of the decision (record_now, note_read): written in the transaction that decided it, while
+the use is held, so ending or reviewing the use waits for it and the review sees it; dated by the
+decision's own clock (the one reading taken after the use's lock, emergency.access.locked_grant),
+not by the insert; and the view produces its answer inside that same transaction, so a failure in
+producing it rolls the record back with it. A write that fails still fails the answer. What remains:
+a failure after the view has returned its answer (the session or the transport replacing it, an
+HTTP 400 when the session cannot be saved, say) leaves the read recorded. The history may then show
+a read the browser did not receive, never the reverse.
 """
+
+from datetime import datetime
 
 from django.db import transaction
 
@@ -74,7 +86,8 @@ def note(request, kind, *, target, account=None):
     """Note that the request read `kind` of `target`, a saved model instance (for a file, the
     Attachment). The record names the account that made the request (ACCOUNT), or `account`
     where a caller without the middleware gives one. Written with the answer the view returns (see
-    the module's docstring). The same read noted twice in one request is recorded once."""
+    the module's docstring). The same read noted twice in one request is recorded once. A read an
+    emergency access use gave is never noted: it is recorded at once (record_now)."""
     if kind not in AccessKind.values:
         raise ValueError(f"Unknown access kind {kind!r}.")
     if target is None or target.pk is None:
@@ -97,6 +110,57 @@ def note(request, kind, *, target, account=None):
         object_id=object_id,
         request_ref=getattr(request, "request_id", "") or "",
     )
+
+
+def record_now(request, kind, *, target, emergency_use, decided_at):
+    """Write the record of a read that an emergency access use let a staff account make: the
+    record of the decision, written now, in the transaction that decided it, while the use is held
+    FOR SHARE (emergency.access.locked_grant), instead of with the answer (note). Whatever waits
+    for the use (ending it, reviewing it) then finds the record. Dated `decided_at`, the decision's
+    own clock (read after the use's lock), never the insert's. The view produces its answer inside
+    the same transaction, so a failure producing it rolls the record back; a write that fails fails
+    the transaction, and with it the answer. A failure after the view returned leaves the record
+    (see the module's docstring). Only a staff read, marked with its use (by id)."""
+    if not transaction.get_connection().in_atomic_block:
+        raise RuntimeError("Record the read in the transaction that decided it.")
+    if kind not in AccessKind.values:
+        raise ValueError(f"Unknown access kind {kind!r}.")
+    if target is None or target.pk is None:
+        raise ValueError("An access record names a saved record.")
+    if isinstance(emergency_use, bool) or not isinstance(emergency_use, int):
+        raise TypeError("An emergency access use is named by its id.")
+    if not isinstance(decided_at, datetime) or decided_at.tzinfo is None:
+        raise TypeError("A read is dated by its decision's own clock.")
+    account = request_account(request)
+    if account is None or account.client_id is not None:
+        raise ValueError("Only a staff read is marked with an emergency access use.")
+    AccessRecord.objects.create(
+        account_id=account.pk,
+        capacity=AccessCapacity.LABORATORY,
+        kind=kind,
+        object_type=target._meta.label_lower,
+        object_id=str(target.pk),
+        request_ref=getattr(request, "request_id", "") or "",
+        emergency_use_id=emergency_use,
+        occurred_at=decided_at,
+    )
+
+
+def note_read(request, kind, *, target, emergency_use=None):
+    """A sensitive read. `emergency_use` is the use as its locked decision gave it (emergency.
+    access.locked_grant: its `pk`, and `decided_at`, the decision's clock) when one let the read:
+    recorded now, in its transaction, dated by that decision (record_now). Otherwise noted to be
+    written with the answer (note)."""
+    if emergency_use is None:
+        note(request, kind, target=target)
+    else:
+        record_now(
+            request,
+            kind,
+            target=target,
+            emergency_use=emergency_use.pk,
+            decided_at=emergency_use.decided_at,
+        )
 
 
 def request_account(request):

@@ -241,8 +241,13 @@ def test_new_patient_consumers_and_modules_require_review():
         },
         # test_accession_find_add_and_save, test_collection_age_reveal: access record targets.
         ("cases/views.py", "patients.models"): {"Patient"},
-        # test_private_labels_files_and_direct_access: menu visibility and the reveal decision.
-        ("cases/views.py", "patients.permissions"): {"reading_may_see", "require_viewer"},
+        # test_private_labels_files_and_direct_access: menu visibility, and the refusal's message
+        # of a reveal decided by emergency.access.locked_grant (emergency/tests/test_pages.py,
+        # test_the_reveals_are_refused_without_a_grant).
+        ("cases/views.py", "patients.permissions"): {"NEEDS_PERMISSION", "reading_may_see"},
+        # emergency/tests/test_pages.py, test_the_start_page_of_a_person_who_holds_the_capability_
+        # for_patient_information: whether the reader needs emergency access at all.
+        ("emergency/views.py", "patients.permissions"): {"reading_may_see"},
         # test_finder_has_the_same_age_boundary: the picker's facts for this reader.
         ("cases/views.py", "patients.selectors"): {"find_patients"},
         # test_duplicate_patient_confirmation_is_bound_to_the_received_identifier:

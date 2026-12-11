@@ -364,8 +364,33 @@ under way and a reveal that starts during a save reads the rule as saved. Client
 are never asked: what they see is shown without a reveal. The reveal then notes its read as an
 access record (below) and answers `no-store`.
 
-Arriving with their own roadmap items: emergency access (`use_emergency_access`) and access review.
-The [safeguards reference](safeguards.md) names what each brings over.
+Emergency access (`emergency/`) is the one other way to a case's patient information. A staff
+account holding **Can use emergency access** (`use_emergency_access`) and not the patient capability
+starts a use on one case (`emergency.services.start`: held account, the person's start lock, the
+settings lock shared, the case FOR SHARE), with a reason from the laboratory's list, its own words
+and Confirm it is you, for the laboratory's time limit (`EmergencySettings`; none set means none can
+start). Every reveal on a case's page decides through `emergency.access.locked_grant`, inside its
+transaction after the acting account is held: the capability, or the person's use in force on that
+case, held FOR SHARE and read again under that lock, while the account may still use emergency
+access (active, a laboratory role, the capability). Ending a use takes it FOR UPDATE, so reveals
+under way finish first. Pages decide what they offer from their one reading
+(`emergency.access.page_grant`). The record of a read a use gives is the record of the decision
+(`core.access.record_now`, through `note_read`): written in the deciding transaction while the use
+is held, marked with the use (`AccessRecord.emergency_use_id`, staff capacity only), dated by the
+decision's own clock (`decided_at`, the one reading of the clock after the use's lock, not the
+insert's), and the view produces its answer inside that same transaction on all four routes (the
+name, the age at collection, a container label, a requisition file), so a failure producing it
+rolls the record back. What remains, by design: a failure after the view returned its answer (the
+session or the transport replacing it) leaves the read recorded, so the history may show a read
+the browser did not receive, never the reverse. Uses, early ends and reviews are append-only rows
+the database guards; an administrator other than the person reviews each once it has ended. The
+review form carries what its page showed that reviewer, as the service issued it
+(`emergency.services.review_evidence`: signed with `django.core.signing` under its own salt, valid
+for 8 hours, holding the use's id, the reviewer's id, a digest of the listed reads' access-record ids
+and whether and how the use had ended); `emergency.services.record_review` verifies it (signature,
+age, this use, this reviewer), then compares it with the use under the use's lock at the review's
+clock, and records nothing, an authority end included, when it does not verify or changed. Access review arrives with its own roadmap item. The
+[safeguards reference](safeguards.md) describes both.
 
 ## Access records
 
@@ -385,7 +410,10 @@ inside the request log middleware and outside the session middleware, writes in 
 the answer it is about to send carries, so a page drawn in `one_reading` writes after its reading
 has ended, and an answer another layer put in the view's place carries nothing. A HEAD request and
 an answer of 500 or more record nothing; when the write fails, the middleware raises and the answer
-becomes a server error, so nothing read is sent without its record. `access.keep` hands the same
+becomes a server error, so nothing read is sent without its record. One exception, a read that a
+use of emergency access gave: its record is the record of the decision, written in the deciding
+transaction with the answer produced inside it (described above), so a failure after the
+view returned leaves it recorded. `access.keep` hands the same
 middleware a row of another append-only table, written on the same terms. The table is kept apart
 from `AuditEvent`, so a record's history lists its changes only; a trigger
 (`prevent_record_mutation`, core migration 0002) refuses `UPDATE` and `DELETE`, and the model has

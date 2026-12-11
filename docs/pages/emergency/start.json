@@ -1,0 +1,136 @@
+{
+  "id": "emergency-start",
+  "routes": [
+    "emergency:start"
+  ],
+  "title": "Emergency access",
+  "purpose": "Open one case's patient information for a limited time when you hold Can use emergency access and need it urgently, with a reason and confirmation that it is you.",
+  "summary": "Start emergency access to one case's patient information when you do not hold Can view patient information. It lasts for the laboratory's time limit, and each reveal is recorded for review.",
+  "tasks": [
+    {
+      "title": "Start emergency access on a case",
+      "steps": [
+        "Choose the reason that fits under [[Why you need it]].",
+        "In [[In your own words]], say who needs the information and why it cannot wait. Leave out patient names, identifiers and dates of birth.",
+        "Under Confirm it is you, enter what is asked: [[Your password]], a code in [[Authenticator or recovery code]], or both.",
+        "Select [[Start emergency access]]. You return to the case, where you can reveal its patient information."
+      ]
+    },
+    {
+      "title": "Go back without starting",
+      "steps": [
+        "Select [[Cancel]]. Nothing is started and nothing is recorded."
+      ]
+    },
+    {
+      "title": "End it before the time limit",
+      "steps": [
+        "On the case, select [[End emergency access]] in the Emergency access notice."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A use opens only this case's patient name, age at collection, container labels and requisition files. It does not open the patient's page or any other case, and it changes nothing.",
+    "It stops at once when the time limit passes or you end it. It also stops when Can use emergency access is taken away, or your account loses its roles or is deactivated. The next reveal is refused.",
+    "Staff with Can view patient information need none and cannot start it. Nobody holds Can use emergency access until a superuser grants it in the admin console; no role has it, Administrator included.",
+    "The notice by email names the case number only: no patient, no person and no reason. It goes to staff with the roles the laboratory chose, not to you.",
+    "If the settings change while this page is open, the start is refused and what you typed is kept. Read the time limit again and start again."
+  ],
+  "sections": [
+    {
+      "title": "Purpose and access",
+      "paragraphs": [
+        "Emergency access is a means for your laboratory's own emergency access procedure, which the laboratory writes and decides. The application does not make a laboratory compliant with any rule. Its basis is the emergency access procedure in 45 CFR §164.312(a)(2)(ii) (United States, Required), which the laboratory establishes itself; the application supplies the reason, time limit, record and review.",
+        "The page is for active staff accounts that hold Can use emergency access and have a laboratory role. A superuser grants that capability in the admin console to a person or a role group, with an optional last day. No role implies it, the Administrator role included. A case the account may not open shows Not found; an account that may not use emergency access is refused.",
+        "The page is reached from Use emergency access on the case's page, which is offered only to holders of the capability who do not already have a use in force there and do not hold Can view patient information."
+      ]
+    },
+    {
+      "title": "What a use gives",
+      "paragraphs": [
+        "A use opens only that one case's patient information for the laboratory's time limit or until the person ends it: the patient's name, the age at collection, the container labels and the requisition files, as the case's own page offers them. It does not open the patient's page, other cases, search by name or any change.",
+        "Each reveal during a use is an access record marked as emergency access. A use is in force from its start until the time limit passes, by the database's clock, or until the person ends it. It also stops when the account loses Can use emergency access (taken away directly or from a role group, or its last day passes), loses its laboratory roles or is deactivated. The next reveal is refused whatever page is still open.",
+        "The time limit in minutes and the roles told are shown in the What emergency access gives panel as the settings stand when the page opened. A demonstration value is marked as such."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Why you need it",
+          "description": "Required. One choice from the laboratory's list of reasons, set on Emergency access settings. The reason chosen is kept with the use. Left unchosen: Choose why you need it."
+        },
+        {
+          "label": "In your own words",
+          "description": "Required, up to 1,000 characters. Say who needs the information and why it cannot wait, for example who called and what they asked. Leave out patient names, identifiers and dates of birth. Reviewers read it and it is kept as written in the history. Left empty: Say why you need it, without patient information."
+        },
+        {
+          "label": "Your password",
+          "description": "Under Confirm it is you, shown when your account has a password: your own current password. Left empty: Enter your password to save this change. Not accepted: Incorrect password."
+        },
+        {
+          "label": "Authenticator or recovery code",
+          "description": "Under Confirm it is you, shown when your account has an authenticator app: a code from it, or one of your unused recovery codes, which is then used up. Not accepted: Incorrect code. What you type there is never stored."
+        },
+        {
+          "label": "Start emergency access",
+          "description": "Checks that you may use emergency access and that the form still matches the settings, then your confirmation, and starts the use. It records who you are, your roles at that moment, the case, the reason, your own words and the time limit, and tells the roles the laboratory chose by email. You return to the case with a message giving the time the use ends."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the case without starting."
+        }
+      ]
+    },
+    {
+      "title": "States",
+      "items": [
+        {
+          "label": "Not needed",
+          "description": "You hold Can view patient information, so you reveal on the case's page and no form is offered. Nothing is started."
+        },
+        {
+          "label": "Already in force",
+          "description": "You already have a use in force on this case. The page shows when it ends and links to the case. A second start on the same case is not made; you return to the case with a message."
+        },
+        {
+          "label": "Not set up",
+          "description": "The laboratory has not set a time limit, so emergency access cannot be started by anyone, whoever holds the capability. An administrator sets it on Security settings. A use also needs at least one role to tell and one reason, which the settings form requires together with a time limit."
+        },
+        {
+          "label": "Not started",
+          "description": "The laboratory changed its settings after the page was opened. Nothing was started, what you typed is kept and no password was checked. The form is drawn again with the current reasons, so read the time limit and start again if you still need it."
+        },
+        {
+          "label": "Emergency access started",
+          "description": "Shown on the case after the start: you can reveal its patient information until the time shown."
+        }
+      ]
+    },
+    {
+      "title": "Confirm it is you",
+      "paragraphs": [
+        "Starting asks you to confirm it is you, unless you already confirmed in this browser recently. The section follows the reason fields. The password or code is checked after access, and only for a start that can be made: a request refused for access, a case you already hold, no capability or settings not set up checks no password. Nothing is started until what you type is accepted, and your reason and words are kept in the form, though never your password or code.",
+        "An account with neither a password nor an authenticator app cannot confirm, so it cannot start emergency access."
+      ]
+    },
+    {
+      "title": "Notices, records and refused forms",
+      "paragraphs": [
+        "Each reveal is recorded before its answer leaves, while your use is held: ending the use or reviewing it waits for a reveal under way.",
+        "Where the deployment sends no email, the page says so: nobody gets a notice, and the use is listed for review all the same.",
+        "If nothing can be started when you send the form (the settings changed, a use started in another tab, or you were given Can view patient information), the page shows what you wrote once, so you can copy it. It is not saved."
+      ]
+    }
+  ],
+  "sources": [
+    "emergency/urls.py",
+    "emergency/views.py",
+    "emergency/forms.py",
+    "emergency/services.py",
+    "emergency/access.py",
+    "emergency/notices.py",
+    "emergency/templates/emergency/start.html",
+    "accounts/confirmation.py"
+  ]
+}

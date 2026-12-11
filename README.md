@@ -31,7 +31,7 @@ and check them, and see the case become ready for review. Sign-out and reports a
 | Client portal | Give a client's people portal accounts that see the whole organization or only listed sites, until an optional last day. The portal home shows the organization, the sites and contacts the account may see, and the laboratory. |
 | Laboratory setup | Keep the laboratory profile: address, logo, certificates as recorded, laboratory director, and security and privacy contacts. Publish announcements for staff, clients and the sign-in page. State the laboratory's record retention. |
 | Accounts and security | Staff roles (Administrator, Laboratory supervisor, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist, Accessioning and client services, Billing) and explicit capabilities with end dates. Authenticator apps and recovery codes, a laboratory rule for who must have a second factor, session limits, sign-in history, a list of where an account is signed in, deactivation records, and a password rule that refuses common passwords and any password a superuser marked as compromised. |
-| Patient information safeguards | The capability **Can view patient information**, a second-factor rule for the staff who hold it, an optional confirmation before the first reveal in a session, access records for sensitive reads, answers to signed-in sessions that browsers never store, and patient fields kept out of kept typing, email, logs and audit payloads. [Safeguards](docs/safeguards.md) lists what exists and what arrives later. |
+| Patient information safeguards | The capability **Can view patient information**, a second-factor rule for the staff who hold it, an optional confirmation before the first reveal in a session, access records for sensitive reads, answers to signed-in sessions that browsers never store, and patient fields kept out of kept typing, email, logs and audit payloads. Emergency access: holders of **Can use emergency access** open one case's patient information for the laboratory's time limit, with a reason and Confirm it is you, each reveal recorded and each use reviewed by an administrator. [Safeguards](docs/safeguards.md) lists what exists and what arrives later. |
 | Records and history | Attributed change history that the database refuses to alter, and files stored in the database with content inspection. |
 | Operation | Scheduled jobs and an email outbox with retries, per-page help in the application, What's new, phone layouts in light and dark themes, and a resettable public demonstration with synthetic data. |
 
@@ -122,7 +122,8 @@ The eight roles are listed in **Workflows**, with what each does.
 prefixes, procedures, fixatives, priorities and patient sex values). Under **Setup**, review them in
 **Reference data**, enter your laboratory profile and set the security settings. The capability **Can
 view patient information** is granted to a person or a role group in the admin console, and no
-role has it. Add client organizations, sites and contacts, then grant portal access to the
+role has it; so is **Can use emergency access**, which can be used only once Security settings has
+an emergency access time limit, the roles told and your reasons. Add client organizations, sites and contacts, then grant portal access to the
 appropriate organization or sites. Review the starter **Identifier schemes** and record the
 clinicians who order work, then the patients. The help icon on each page explains its fields and permissions.
 
