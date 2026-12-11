@@ -33,6 +33,7 @@ EXPECTED = {
         "accounts_without_second_factor",
         "jobs_needing_attention",
         "notices_needing_attention",
+        "emergency_uses_awaiting_review",
     ],
     "supervisor": [
         "work_by_stage",

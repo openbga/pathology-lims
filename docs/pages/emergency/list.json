@@ -8,8 +8,9 @@
     {
       "title": "Find uses waiting for review",
       "steps": [
-        "Set [[Status]] to Awaiting review and select [[Apply]].",
-        "Select a use number to open it."
+        "Set [[Status]] to Awaiting review.",
+        "To leave out your own uses, which another administrator reviews, set [[Used by]] to Someone else.",
+        "Select [[Apply]], then select a use number to open it."
       ]
     },
     {
@@ -48,6 +49,10 @@
         {
           "label": "Status",
           "description": "Any status, In force (the time limit has not passed, the person has not ended it and the account can still use emergency access), Awaiting review (every use without a review, in force ones included) or Reviewed. The filter shows as a chip you can clear."
+        },
+        {
+          "label": "Used by",
+          "description": "Anyone, or Someone else to leave out your own uses, which another administrator reviews. The Administrator's dashboard opens this list with Status Awaiting review and Used by Someone else. The filter shows as a chip you can clear."
         }
       ]
     },
@@ -87,7 +92,7 @@
     {
       "title": "Empty states",
       "paragraphs": [
-        "No uses of emergency access: nobody has started one yet; each use is listed here for review. No matching uses: the search or status matches none; clear the filter to see all."
+        "No uses of emergency access: nobody has started one yet; each use is listed here for review. No matching uses: the search or filters match none; clear the filter to see all."
       ]
     }
   ],

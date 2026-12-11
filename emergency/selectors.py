@@ -6,11 +6,14 @@ statement that reads the use, against the database's clock at the start of that 
 
 For the dashboard (Administrator's dashboard, "Emergency access uses awaiting review"):
 
-- awaiting_review(user): the uses not yet reviewed, in force or ended, that `user` may review
-  (none for anyone else), oldest start first;
-- awaiting_review_figure(user): (count, oldest start or None) in one aggregate query;
-- the list it opens: reverse("emergency:list") + "?status=awaiting", whose rows are exactly
-  awaiting_review(user).
+- awaiting_review(user): the uses not yet reviewed, in force or ended, that `user` may review:
+  someone else's (another administrator reviews one's own), none for an account that may not
+  review; oldest start first;
+- awaiting_review_totals(user, roles): their count, oldest start and demonstration count in one
+  aggregate query; `roles`, the reader's effective roles as the page already read them, spares
+  reading them again (awaiting_review_figure(user): (count, oldest start or None));
+- the list it opens: reverse("emergency:list") + "?status=awaiting&used_by=others", whose rows
+  are exactly awaiting_review(user).
 """
 
 from django.db.models import (
@@ -22,6 +25,7 @@ from django.db.models import (
     F,
     Min,
     OuterRef,
+    Q,
     Subquery,
     Value,
     When,
@@ -47,6 +51,11 @@ STATUS_CHOICES = [
     (Status.AWAITING, "Awaiting review"),
     (Status.REVIEWED, "Reviewed"),
 ]
+
+# The list's second filter, by who used it: "Someone else" leaves out the reader's own uses, which
+# another administrator reviews.
+OTHERS = "others"
+USED_BY_CHOICES = [("", "Anyone"), (OTHERS, "Someone else")]
 
 
 def may_read(user):
@@ -87,6 +96,11 @@ def uses():
     )
 
 
+def used_by(rows, used_by, reader):
+    """`rows` without `reader`'s own uses when `used_by` is OTHERS; otherwise `rows`."""
+    return rows.exclude(user_id=reader.pk) if used_by == OTHERS else rows
+
+
 def filtered(rows, status):
     if status == Status.IN_FORCE:
         return rows.filter(access.in_force() & access.eligible())
@@ -97,20 +111,38 @@ def filtered(rows, status):
     return rows
 
 
-def awaiting_review(user):
-    """The uses not yet reviewed (in force or ended) that `user` may review, oldest start first;
-    none for an account that may not review."""
-    if not may_read(user):
+def awaiting_review(user, roles=None):
+    """The uses not yet reviewed (in force or ended) that `user` may review, oldest start first:
+    someone else's, as the list shows them with Status Awaiting review and Used by Someone else;
+    none for an account that may not review. `roles`: `user`'s effective roles when already read
+    (accounts.roles.effective_roles, as the dashboard reads them); otherwise they are read here."""
+    if roles is None:
+        permitted = may_read(user)
+    else:
+        from .services import REVIEW_ROLES
+
+        permitted = bool(set(roles).intersection(REVIEW_ROLES))
+    if not permitted:
         return EmergencyUse.objects.none()
-    return filtered(EmergencyUse.objects.all(), Status.AWAITING).order_by("started_at", "pk")
+    rows = used_by(filtered(EmergencyUse.objects.all(), Status.AWAITING), OTHERS, user)
+    return rows.order_by("started_at", "pk")
+
+
+def awaiting_review_totals(user, roles=None):
+    """{"count", "oldest" (a start, or None), "demonstration"} of awaiting_review(user, roles), in
+    one aggregate query: the Administrator's dashboard figure, its demonstration records counted as
+    the list marks them (the use's own mark)."""
+    return awaiting_review(user, roles).aggregate(
+        count=Count("pk"),
+        oldest=Min("started_at", output_field=DateTimeField()),
+        demonstration=Count("pk", filter=Q(is_demonstration=True)),
+    )
 
 
 def awaiting_review_figure(user):
     """(how many uses await review, the oldest one's start or None) for `user`, in one query."""
-    figures = awaiting_review(user).aggregate(
-        count=Count("pk"), oldest=Min("started_at", output_field=DateTimeField())
-    )
-    return figures["count"], figures["oldest"]
+    totals = awaiting_review_totals(user)
+    return totals["count"], totals["oldest"]
 
 
 def status_label(use):

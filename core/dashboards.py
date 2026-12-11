@@ -62,6 +62,7 @@ AREAS = (
     ("staining", "Staining and checking", "records"),
     ("laboratory", "Laboratory profile", "setup"),
     ("security", "Security settings", "setup"),
+    ("emergency", "Emergency access", "setup"),
     ("jobs", "Scheduled jobs", "setup"),
 )
 # What a figure shows: a count of a list's rows (COUNT); a small table of counts by case stage,

@@ -82,7 +82,7 @@ patient details: counts and times only.
 | Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check | Cases with slides to cut again; Cases sent back to histology |
 | Laboratory supervisor | Work in progress by stage: open cases at each status, each opening the case list with that status; Unassigned cases ready for review | Cases sent back to histology |
 | Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact | |
-| Administrator | | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
+| Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
 
 The supervisor's page also has **Performance**: the share of slides rejected in the last 28
 laboratory days among the slides checked or rejected in those days, beside the 28 days before,
@@ -413,8 +413,10 @@ console.
 3. Select **End emergency access** when done. Otherwise it ends at the time limit, and it stops at
    once if the permission is taken away or the account is deactivated.
 4. An administrator other than the person opens **Emergency access** (under Setup), filters
-   **Awaiting review**, reads who used it, why, and what each reveal was, and records the outcome
-   and what they checked once the use has ended. Uses and reviews cannot be changed.
+   **Awaiting review** and **Used by** Someone else (the Administrator's dashboard opens it so,
+   leaving out the administrator's own uses), reads who used it, why, and what each reveal was,
+   and records the outcome and what they checked once the use has ended. Uses and reviews cannot
+   be changed.
 
 The notice names the case number only. Holders of Can view patient information need no emergency
 access and cannot start it.

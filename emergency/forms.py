@@ -9,7 +9,7 @@ from core.forms import SearchFilter
 from core.lab_profile_forms import GroupedForm
 
 from .models import MAX_MINUTES, MAX_REASONS, MIN_MINUTES, REASON_MAX, EmergencyOutcome
-from .selectors import STATUS_CHOICES
+from .selectors import STATUS_CHOICES, USED_BY_CHOICES
 from .services import (
     EXPLANATION_LIMIT,
     EXPLANATION_REQUIRED,
@@ -173,6 +173,8 @@ class SettingsForm(ConfirmIdentity, GroupedForm, forms.Form):
 
 
 class UseFilter(SearchFilter):
-    """The list's filter: the status, and a case number or a person's username in the search."""
+    """The list's filter: the status, who used it (Someone else leaves out the reader's own uses),
+    and a case number or a person's username in the search."""
 
     status = forms.ChoiceField(required=False, label="Status", choices=STATUS_CHOICES)
+    used_by = forms.ChoiceField(required=False, label="Used by", choices=USED_BY_CHOICES)
