@@ -13,6 +13,7 @@ dependencies = [
   "whitenoise>=6.12,<7",
   "pillow>=13,<14",
   "dj-database-url>=3,<4",
+  "weasyprint>=70,<71",
 ]
 
 [project.urls]

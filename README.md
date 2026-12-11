@@ -80,6 +80,13 @@ whose family names begin "Demo-". Stop the trial with `docker compose --profile 
 ## Local development
 
 Install Python 3.14, uv and PostgreSQL 17, or run PostgreSQL with the included Compose file.
+PDFs are rendered by WeasyPrint, which needs Pango and HarfBuzz from the operating system:
+`brew install pango` on macOS, or `apt-get install libpango-1.0-0 libpangoft2-1.0-0
+libharfbuzz-subset0 fonts-dejavu-core` on Debian or Ubuntu. Without them the application still
+runs, and asking for a PDF fails with a message saying so. With Homebrew on macOS, start Python
+directly so that it finds the libraries (`uv run` drops the variable):
+`DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib .venv/bin/python manage.py runserver 127.0.0.1:8000`.
+
 From a clone of the repository:
 
 ```sh

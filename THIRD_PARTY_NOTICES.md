@@ -16,6 +16,13 @@ files in the image. Do not strip those files or the notices in bundled browser a
 | Gunicorn | MIT; https://github.com/benoitc/gunicorn/blob/master/LICENSE |
 | WhiteNoise | MIT; https://github.com/evansd/whitenoise/blob/main/LICENSE |
 | Pillow | MIT-CMU; wheels bundle third-party libraries whose notices are in the installed LICENSE file |
+| WeasyPrint (PDF rendering, core/pdf.py) | BSD-3-Clause; https://github.com/Kozea/WeasyPrint/blob/main/LICENSE |
+| pydyf, tinycss2, cssselect2, webencodings (via WeasyPrint) | BSD-3-Clause; retain each package's LICENSE |
+| tinyhtml5 (via WeasyPrint) | MIT; retain LICENSE |
+| fontTools (via WeasyPrint) | MIT; retain LICENSE and LICENSE.external (the font projects its test data includes) |
+| Brotli / brotlicffi (via fontTools) | MIT; retain LICENSE. brotlicffi is locked for Python implementations other than CPython and is not installed in the image |
+| zopfli (via fontTools) | Apache-2.0; retain COPYING |
+| Pyphen (with its dictionaries, via WeasyPrint) | GPL-2.0-or-later OR LGPL-2.1-or-later OR MPL-1.1; retain LICENSE and the per-dictionary README_hyph_*.txt files |
 | dj-database-url | BSD-3-Clause; https://github.com/jazzband/dj-database-url/blob/master/LICENSE |
 | Bootstrap 5.3.8 | MIT; https://github.com/twbs/bootstrap/blob/v5.3.8/LICENSE; retain bundled license header/file under static/vendor/bootstrap-5.3.8/ |
 | Popper (bundled in the Bootstrap JavaScript) | MIT. [Popper license and copyright](static/vendor/bootstrap-5.3.8/popper.LICENSE) |
@@ -27,9 +34,18 @@ files in the image. Do not strip those files or the notices in bundled browser a
 | DataTables 3.1.5 / ColReorder 3.1.2 (with Bootstrap 5 integrations) | MIT; https://datatables.net/license/mit; retain bundled License.txt under static/vendor/datatables/ |
 | Playwright / pytest-playwright (optional test tools) | Apache-2.0; https://github.com/microsoft/playwright-python/blob/main/LICENSE |
 
-The container image is built on `python:3.14.10-slim-bookworm` (Debian 12) plus the `uv` binary
-from `ghcr.io/astral-sh/uv`. The base image keeps the licences and notices recorded under
-`/usr/share/doc/<package>/copyright`; Debian publishes the corresponding source for its packages.
+Pyphen's code is GPL-2.0-or-later, LGPL-2.1-or-later or MPL-1.1, at the recipient's choice; the
+GPL-2.0-or-later option, used as GPLv3, is compatible with AGPL-3.0 ([GNU license compatibility
+list](https://www.gnu.org/licenses/license-list.html)). Its bundled hyphenation dictionaries carry
+their own notices (mostly GPL, LGPL or MPL; the Icelandic one is CC BY 4.0 and the Belarusian one
+CC BY-SA 4.0 or LGPLv3), which must also be retained.
+
+The container image is built on `python:3.14.10-slim-bookworm` (Debian 12) and adds Debian's
+Pango, HarfBuzz and DejaVu font packages (`libpango-1.0-0`, `libpangoft2-1.0-0`,
+`libharfbuzz-subset0`, `fonts-dejavu-core`) with their dependencies for PDF rendering, plus the
+`uv` binary from `ghcr.io/astral-sh/uv`. Debian packages keep the licences and notices recorded
+under `/usr/share/doc/<package>/copyright`; Debian publishes the corresponding source for its
+packages. The vendored Overpass fonts are embedded, subset, in the PDFs the application renders.
 Python wheels for Linux bundle native libraries whose notices ship in each package's metadata.
 A redistributed binary/container release must include applicable corresponding
 source and relinking materials required by its copyleft dependencies. Check the license files in the image when redistributing it.

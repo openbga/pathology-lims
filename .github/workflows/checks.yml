@@ -31,6 +31,7 @@ jobs:
         options: --health-cmd "pg_isready -U pathology_lims" --health-interval 5s --health-retries 10
     env:
       DEBUG: "true"
+      REQUIRE_WEASYPRINT: "1"
       DATABASE_URL: postgresql://pathology_lims:pathology_lims@127.0.0.1:5432/pathology_lims
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,6 +40,10 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.7"
+      - name: Retry package downloads on transient mirror errors
+        run: printf '%s\n' 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries
+      - name: Install PDF runtime libraries
+        run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core
       - run: uv sync --frozen
       - run: uv run ruff check . && uv run ruff format --check .
       - run: uv run python manage.py check
@@ -79,6 +84,7 @@ jobs:
         options: --health-cmd "pg_isready -U pathology_lims" --health-interval 5s --health-retries 10
     env:
       DEBUG: "true"
+      REQUIRE_WEASYPRINT: "1"
       DATABASE_URL: postgresql://pathology_lims:pathology_lims@127.0.0.1:5432/pathology_lims_browser
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -89,6 +95,8 @@ jobs:
           version: "0.13.7"
       - name: Retry package downloads on transient mirror errors
         run: printf '%s\n' 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries
+      - name: Install PDF runtime libraries
+        run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core
       - run: uv sync --frozen --group e2e
       - name: Install Chromium (full browser and headless shell) and system dependencies
         run: uv run --group e2e playwright install --with-deps chromium
@@ -129,10 +137,11 @@ jobs:
           PORT=8000
           WEB_CONCURRENCY=1
           ENV
-      - name: Migrate the empty smoke database and check the deployment
+      - name: Migrate the empty smoke database, check the deployment and render a PDF
         run: |
           docker run --rm --network host --env-file "$RUNNER_TEMP/pathology-lims-smoke.env" pathology-lims:ci python manage.py migrate --noinput
           docker run --rm --network host --env-file "$RUNNER_TEMP/pathology-lims-smoke.env" pathology-lims:ci python manage.py check
+          docker run --rm --env-file "$RUNNER_TEMP/pathology-lims-smoke.env" pathology-lims:ci python -c 'from weasyprint import HTML; pdf=HTML(string="<h1>Synthetic container smoke</h1>").write_pdf(); assert pdf.startswith(b"%PDF-")'
       - name: Seed the local trial from the packaged application
         run: |
           DEMO_PASSWORD=$(openssl rand -hex 24)

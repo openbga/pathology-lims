@@ -170,6 +170,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### Medium impact
 
+- **Changed:** The application can render PDF documents (2026-12-10)
+
+  The application can now render PDF documents on the server, for the signed-out case reports and the labels that are planned. Nothing in the workspace changes yet.
+
+  <details><summary>Technical notes</summary>
+
+  The container image gains Debian's Pango, HarfBuzz and DejaVu font packages (`libpango-1.0-0`, `libpangoft2-1.0-0`, `libharfbuzz-subset0`, `fonts-dejavu-core`), which the new WeasyPrint dependency needs, so the image is larger. An installation built from the Dockerfile needs nothing more. One that runs the application outside that image must install these libraries before PDFs are used: without them the application starts, and a PDF fails with a message saying so. The renderer loads only the fonts and images the application hands it and makes no outbound request.
+
+  </details>
+
 - **Added:** The Pathologist's dashboard (2026-12-10, Dashboard)
 
   Pathologists now open their own dashboard page. It shows their cases ready for review and their cases still in histology, the cases ready for review that need a pathologist (none is assigned, or the one assigned can no longer take cases), and the grossing figures. Pathologists' assistants and supervisors see the unassigned cases ready for review too. Each count opens the worklist or the unassigned list with the same cases, and both lists can be filtered to priorities ahead of the default. Waiting time is counted from receipt.

@@ -6,6 +6,12 @@ browser uses ordinary URLs and forms, with HTMX for partial updates. The applica
 online access. Python dependencies are pinned in [uv.lock](../uv.lock) and browser assets are
 served locally. [Browser dependency versions and licenses](../static/vendor/README.md)
 
+PDFs are rendered on the server by WeasyPrint through one helper, `core.pdf`: a feature passes in
+the HTML of its document, and the renderer loads only the vendored fonts and the resources the
+feature hands it under private URL schemes. It refuses every other URL (network, `file:` and
+`data:`) and fails instead of printing without a resource or in a fallback face, so rendering makes
+no outbound request. [PDF rendering](../core/pdf.py)
+
 This repository holds the frame: what every laboratory workflow needs before it has records of its
 own. The domain (blocks, slides, stains, pathologist sign-out and versioned
 reports) is planned work that registers its pieces with the frame ([roadmap](roadmap.md)); this
@@ -19,7 +25,7 @@ safeguards ([safeguards](safeguards.md)).
 | --- | --- |
 | `config` | Runtime settings, URL configuration, logging and the digests the security settings compare |
 | `accounts` | User identities, roles, explicit capabilities and their end dates, authentication and its limits, sessions, sign-in history, the second-factor rule's enforcement, compromised passwords, Confirm it is you (before a change to access or security settings), deactivation records, kept typing, the account administration console and the initial setup command |
-| `core` | Laboratory profile (logo, certificates, privacy, security and laboratory director contacts), the security settings facts (patient information among them), session limits, the second-factor rule and the rule for confirming before the first reveal of patient information, the marking of fields that hold patient information, audit events, access records, sign-offs, record retention statement, navigation, preferences, page help, lists and grids, announcements, What's new and the changelog, shared controls, request logging and limits, security headers, error pages and the demonstration commands |
+| `core` | Laboratory profile (logo, certificates, privacy, security and laboratory director contacts), the security settings facts (patient information among them), session limits, the second-factor rule and the rule for confirming before the first reveal of patient information, the marking of fields that hold patient information, audit events, access records, sign-offs, record retention statement, navigation, preferences, page help, lists and grids, announcements, What's new and the changelog, PDF rendering, shared controls, request logging and limits, security headers, error pages and the demonstration commands |
 | `clients` | Client organizations with parent organizations, sites, contacts, portal accounts and portal access, the staff timeline of an organization's changes, the portal home page, ordering clinicians with their identifiers and organization links, and the laboratory's identifier schemes |
 | `attachments` | Upload inspection, file metadata and bytes, withdrawal, authorized downloads and the download answer every file download uses, for the record kinds that feature work registers |
 | `jobs` | The notification outbox, the scheduled jobs command and its registry, and the account the jobs act as |
@@ -758,8 +764,9 @@ changelog read the same entries from `changelog.d/`. [Release notes](../CHANGELO
 
 ## Deployment and recovery
 
-The Docker image runs Gunicorn and serves static assets through WhiteNoise. PostgreSQL holds the
-persistent data. Migrate once before serving a new release, and keep migrations compatible with any
+The Docker image runs Gunicorn and serves static assets through WhiteNoise. It adds Debian's Pango,
+HarfBuzz and DejaVu font packages, the system libraries WeasyPrint renders PDFs with. PostgreSQL
+holds the persistent data. Migrate once before serving a new release, and keep migrations compatible with any
 older instances still serving traffic. Publish subsequent schema changes as new migrations. A code
 rollback does not reverse a migration.
 

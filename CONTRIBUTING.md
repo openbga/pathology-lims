@@ -80,6 +80,11 @@ PostgreSQL must allow the configured user to create a separate test database. To
 test sessions, set `TEST_DATABASE_NAME` to a unique disposable database name beginning with
 `test_`. Collect static assets again after changing templates' assets.
 
+Tests that render a PDF skip where WeasyPrint's system libraries are missing
+([Local development](README.md#local-development)); CI sets `REQUIRE_WEASYPRINT=1` so that they
+fail instead. Set it too when you change PDF output. With Homebrew on macOS, run
+`DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib REQUIRE_WEASYPRINT=1 .venv/bin/python -m pytest`.
+
 ### Browser journeys
 
 The headless browser suite starts its own server on an ephemeral port and uses a separate
