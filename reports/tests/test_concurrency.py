@@ -511,3 +511,55 @@ def _closing(job):
             connections.close_all()
 
     return run
+
+
+# --- A draft written by any path waits for a signature, then is refused -------------------------
+
+
+def raw_draft_write(case, what):
+    """A change of the case's drafts that no service makes (migration 0003 refuses it once the
+    case is signed out), in a transaction of its own."""
+    from django.utils import timezone
+
+    def job():
+        now = timezone.now()
+        first = Diagnosis.objects.filter(case=case).order_by("pk").first()
+        with transaction.atomic():
+            if what == "a draft changed":
+                Diagnosis.objects.filter(pk=first.pk).update(
+                    text="Changed by another path.", revision=first.revision + 1, updated_at=now
+                )
+            else:
+                Diagnosis.objects.create(
+                    case_id=case.pk,
+                    text="Added by another path.",
+                    created_at=now,
+                    created_by_id=first.created_by_id,
+                    updated_at=now,
+                    updated_by_id=first.created_by_id,
+                )
+
+    return job
+
+
+@pytest.mark.parametrize("what", ["a draft changed", "a draft added"])
+def test_a_draft_written_by_another_path_waits_for_a_signature_and_is_refused(
+    what, signer, drafted, held_render
+):
+    from django.db import IntegrityError
+
+    rendering, release = held_render
+    seen = seen_of(signer, drafted)
+    before = list(Diagnosis.objects.filter(case=drafted).order_by("pk").values())
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        signature = in_thread(workers, signing(signer, drafted, seen))
+        assert rendering.wait(timeout=WAIT)
+        write = in_thread(workers, raw_draft_write(drafted, what))
+        time.sleep(1.5)
+        assert not write.done(), f"{what} did not wait for the signature"
+        release.set()
+        signature.result(timeout=WAIT)
+        with pytest.raises(IntegrityError, match="kept as they were signed"):
+            write.result(timeout=WAIT)
+    signed_once_by(signer)
+    assert list(Diagnosis.objects.filter(case=drafted).order_by("pk").values()) == before
