@@ -137,10 +137,10 @@ class SettingsForm(ConfirmIdentity, GroupedForm, forms.Form):
         required=False,
         widget=forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}),
         help_text=(
-            "Each active staff account with one of these roles and an email address gets a notice "
-            "naming the case number only, whenever someone starts emergency access (not the person "
-            "who started it). Only the roles chosen: choosing Laboratory supervisor does not tell "
-            "the Administrator role."
+            "Where the deployment sends email, each active staff account with one of these roles "
+            "and an email address gets a notice naming the case number only, whenever someone "
+            "starts emergency access (not the person who started it). Only the roles chosen: "
+            "choosing Laboratory supervisor does not tell the Administrator role."
         ),
     )
     reasons = ReasonsField(

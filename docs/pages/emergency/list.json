@@ -76,7 +76,7 @@
         },
         {
           "label": "Ends or ended",
-          "description": "Until the time limit, for a use in force. Ended and a time, when the person ended it early. Otherwise the time the limit was reached."
+          "description": "Until the time limit, for a use in force. Ended and a time, when the person ended it early. Gives nothing and the time limit still to come, while the person's account cannot use emergency access: it awaits review, and the review records that end. Otherwise the time the limit was reached."
         },
         {
           "label": "Status",

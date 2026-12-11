@@ -105,7 +105,7 @@
         },
         {
           "label": "End emergency access",
-          "description": "In the notice. Ends your use now. You return to this case and its reveals stay recorded for review. If it has already ended, a message says so. You can always end your own open use here, also when it gives nothing any more or you have since been given Can view patient information; your reveals are then not recorded as emergency access."
+          "description": "In the notice. Ends your use now. You return to this case and its reveals stay recorded for review. If it has already ended, a message says so. While you have a laboratory role (this page needs one), you can end your own open use here, also when it gives nothing any more or you have since been given Can view patient information; your reveals are then not recorded as emergency access. Without a role the page does not open, and the use ends at its time limit or when it is reviewed."
         },
         {
           "label": "What a use gives",

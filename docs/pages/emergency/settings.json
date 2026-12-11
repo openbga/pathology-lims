@@ -50,7 +50,7 @@
         },
         {
           "label": "Tell the staff with these roles",
-          "description": "Each active staff account with one of these roles and an email address gets a notice when someone starts emergency access, except the person who started it. The notice names the case number only: no patient, no person, no reason. Required when a time limit is set: Choose at least one role to tell, or leave the time limit empty."
+          "description": "Where the deployment sends email, each active staff account with one of these roles and an email address gets a notice when someone starts emergency access, except the person who started it. A deployment that sends no email tells nobody, and the editor says so. The notice names the case number only: no patient, no person, no reason. Required when a time limit is set: Choose at least one role to tell, or leave the time limit empty."
         },
         {
           "label": "Reasons to choose from",

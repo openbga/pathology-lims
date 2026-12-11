@@ -28,7 +28,7 @@ is_demonstration), filter_form, active_filters, sort.
         <td class="vr-id">{{ row.case }}</td>
         <td>{{ row.person }} <span class="vr-muted">({{ row.username }})</span></td>
         <td class="vr-wrap">{{ row.reason }}</td>
-        <td class="vr-nowrap">{% if row.in_force %}Until {% elif row.ended_early %}Ended {% endif %}<time datetime="{{ row.ended_at|date:'c' }}">{{ row.ended_at|date:"Y-m-d H:i" }}</time></td>
+        <td class="vr-nowrap">{% if row.in_force %}Until {% elif row.ended_early %}Ended {% elif row.authority_lost %}Gives nothing, limit {% endif %}<time datetime="{{ row.ended_at|date:'c' }}">{{ row.ended_at|date:"Y-m-d H:i" }}</time></td>
         <td>{% if row.in_force %}{% status label=row.status tone="warning" plain=True %}{% else %}{{ row.status }}{% endif %}</td>
       </tr>{% endfor %}</tbody>
     </table></div>

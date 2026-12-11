@@ -222,16 +222,17 @@ def start(*, actor, case_id, reason, explanation, settings_revision):
         raise ValidationError(ALREADY_HOLDS)
     if not share_lock(Case, [case_id]) or not readable_cases(current).filter(pk=case_id).exists():
         raise Case.DoesNotExist("No such case.")
+    # The clock read after the locks names the start (emergency.access.decision_time), and the
+    # previous use is checked against it: one that ran out meanwhile no longer stops this one.
+    now = access.decision_time()
     existing = (
-        EmergencyUse.objects.filter(access.not_over(), user_id=current.pk, case_id=case_id)
+        EmergencyUse.objects.filter(access.not_over(now), user_id=current.pk, case_id=case_id)
         .order_by("-ends_at", "-pk")
         .first()
     )
     if existing is not None:
         raise AlreadyInForce(existing)
     case = Case.objects.only("number", "is_demonstration").get(pk=case_id)
-    # The clock read after the locks names the start (emergency.access.decision_time).
-    now = access.decision_time()
     use = EmergencyUse.objects.create(
         user=current,
         user_name=name_of(current),

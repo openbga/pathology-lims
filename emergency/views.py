@@ -177,7 +177,9 @@ def start(request, case_pk):
         except Case.DoesNotExist:
             raise Http404("No such case.") from None
         except services.AlreadyInForce:
-            return _draw_start(request, case_pk)
+            # Drawn again with the person's words: as a form should the other use have ended
+            # meanwhile, or shown back once when none is offered (EA-20).
+            return _draw_start(request, case_pk, initial=_typed(request))
         except ValidationError as exc:
             _service_errors(form, exc)
         else:
@@ -246,6 +248,7 @@ def _present(rows):
                 "ended_at": use.ended_at,
                 "in_force": use.in_force,
                 "ended_early": use.ended_early,
+                "authority_lost": use.authority_lost,
                 "status": selectors.status_label(use),
                 "is_demonstration": use.is_demonstration,
             }
@@ -360,6 +363,8 @@ def settings_edit(request):
     """Set the time limit, who is told and the reasons to choose from, with a reason. The initial
     values and the revision the form carries come from one reading of the settings; a change saved
     in between is refused with the input kept."""
+    from jobs import outbox
+
     require_role(request.user, *services.SETTINGS_ROLES)
     row = access.settings_row()
     form = SettingsForm(
@@ -394,5 +399,7 @@ def settings_edit(request):
             "form": form,
             "demonstration": bool(row and row.is_demonstration),
             "cancel_url": reverse("security-settings"),
+            # The roles chosen are told only where the deployment sends email (jobs.outbox).
+            "mail_on": outbox.mail_enabled(),
         },
     )

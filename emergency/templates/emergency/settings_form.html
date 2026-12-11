@@ -6,12 +6,13 @@ the roles told when a use starts and the reasons a person chooses from. A form i
 dialog, a full page without script. The form carries the settings' revision the page showed; a
 change saved in between is refused with the input kept. Context: page_title, form
 (emergency.forms.SettingsForm), demonstration (the values in force are the demonstration seed's),
-cancel_url (Security settings). Saving returns to Security settings.
+cancel_url (Security settings), mail_on (the deployment sends email: the roles chosen are told).
+Saving returns to Security settings.
 {% endcomment %}
 {% block breadcrumbs %}{% url 'security-settings' as security_url %}{% breadcrumbs section="Security settings" section_url=security_url %}{% endblock %}
 {% block content %}
 {% form_page form=form cancel_url=cancel_url submit_label="Save changes" note="Changes are audited with before and after values." %}
-  <p class="vr-form-note">Nothing is set until your laboratory sets it: with no time limit, emergency access cannot be started.{% if demonstration %} The values shown are demonstration values; saving them makes them your laboratory's.{% endif %} A use already in force keeps the end and the reason it was given.</p>
+  <p class="vr-form-note">Nothing is set until your laboratory sets it: with no time limit, emergency access cannot be started.{% if demonstration %} The values shown are demonstration values; saving them makes them your laboratory's.{% endif %} A use already in force keeps the end and the reason it was given.{% if not mail_on %} This deployment sends no email, so nobody is told when a use starts, whatever roles you choose; each use is listed for review all the same.{% endif %}</p>
   {% form_sections form=form %}
 {% endform_page %}
 {% endblock %}
