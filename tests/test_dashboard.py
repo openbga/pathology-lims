@@ -24,7 +24,7 @@ pytestmark = pytest.mark.django_db
 
 KEY = "organizations_without_contact"
 LABEL = "Active organizations without an active contact"
-CLIENT_PAGES = ("admin", "supervisor", "client_services")
+CLIENT_PAGES = ("client_services",)
 
 
 @pytest.fixture(autouse=True)
@@ -176,12 +176,13 @@ def test_the_page_is_never_stored_and_says_when_it_was_calculated(client, staff)
     assert b"Calculated <time" in response.content
 
 
-def test_a_role_without_figures_says_so_and_keeps_the_recent_organizations(client, staff):
+def test_a_role_without_figures_says_so(client, staff):
     response = page(client, staff("nofig", "billing"))
     assert response.context["sections"] == []
     body = response.content.decode()
     assert "This page counts no work for the Billing role yet." in body
-    assert "Recently added organizations" in body
+    assert response.context["recent_clients"] is None
+    assert 'id="recent-heading"' not in body
 
 
 # --- The client organizations' figure ---
@@ -191,7 +192,8 @@ def test_a_role_without_figures_says_so_and_keeps_the_recent_organizations(clien
 def test_the_organizations_figure_is_on_the_pages_that_had_it(client, staff, organizations, role):
     response = page(client, staff(f"scope-{role}", role))
     assert (KEY in keys(response)) == (role in CLIENT_PAGES)
-    assert response.context["recent_clients"]  # every role page keeps the recent panel
+    # Recently added organizations is on the Accessioning and client services page alone.
+    assert bool(response.context["recent_clients"]) == (role in CLIENT_PAGES)
 
 
 def test_count_matches_the_list_it_links_to(client, staff, organizations):
@@ -228,7 +230,7 @@ def test_recent_organizations_panel_shows_the_newest_first_and_links_to_each(cli
     for number in range(10):
         Client.objects.create(name=f"Example Clinic {number:02}", account_number=f"EX{number:02}")
     newest = Client.objects.get(name="Example Clinic 09")
-    response = page(client, staff("dash-recent", "histotechnologist"))
+    response = page(client, staff("dash-recent", "client_services"))
     recent = list(response.context["recent_clients"])
     assert len(recent) == 8 and recent[0] == newest
     assert [c.name for c in recent] == [f"Example Clinic {n:02}" for n in range(9, 1, -1)]
@@ -236,7 +238,9 @@ def test_recent_organizations_panel_shows_the_newest_first_and_links_to_each(cli
     assert f'href="{reverse("clients:client-detail", args=[newest.pk])}"' in html
     assert "Example Clinic 01" not in html and "Example Clinic 00" not in html
     create = f'href="{reverse("clients:client-create")}"'.encode()
-    assert create not in response.content  # a technologist cannot add one
+    assert create in response.content
+    technologist = page(client, staff("dash-recent-tech", "histotechnologist"))
+    assert create not in technologist.content  # neither the panel nor the button there
 
 
 def test_recent_panel_offers_creation_to_managers_and_an_empty_state(client, staff, db):

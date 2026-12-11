@@ -25,6 +25,9 @@ def test_new_client_organization_and_its_portal_user(page: Page, demo, view: Vie
 
     sign_in(page, "e2e_owner", demo.password)
     expect(page.get_by_role("heading", level=1, name="Dashboard")).to_be_visible()
+    # New organization is the Accessioning and client services page's primary action; the
+    # administrator opens that page from the role menu (and the choice is kept).
+    page.goto("/?role=client_services")
     # The primary navigation; on a phone it is a drawer, which Bootstrap gives the dialog role.
     nav = page.locator("#vr-nav")
     if phone:

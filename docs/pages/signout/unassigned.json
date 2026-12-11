@@ -1,0 +1,108 @@
+{
+  "id": "signout-unassigned",
+  "routes": ["signout:unassigned"],
+  "title": "Unassigned cases",
+  "purpose": "See the open cases that need a pathologist, and take one or open it to assign it.",
+  "summary": "The open cases that need a pathologist: none assigned, or one who can no longer take cases. Pathologists can take a case here; supervisors and assistants open it to assign.",
+  "tasks": [
+    {
+      "title": "Take a case nobody has",
+      "steps": [
+        "Find the row whose [[Pathologist]] column says Not assigned.",
+        "Select [[Take]] on that row. The case joins your worklist."
+      ]
+    },
+    {
+      "title": "Assign a case to a pathologist",
+      "steps": [
+        "Select the case number to open its review page.",
+        "Select [[Assign]] and choose the pathologist."
+      ]
+    },
+    {
+      "title": "Deal with a case whose pathologist cannot take it",
+      "steps": [
+        "Read the [[Pathologist]] column: it says the account is inactive or no longer holds the Pathologist role.",
+        "Open the case and select [[Reassign]], or as a pathologist select [[Take over]] on the row and give a reason."
+      ]
+    },
+    {
+      "title": "Narrow the list",
+      "steps": [
+        "Type part of a case number in [[Case number]], or set [[Stage]], then select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "[[Take]] works in one step and asks for no reason. If someone assigns or takes the case first, nothing is saved and you see a message.",
+    "Only pathologists see the actions column. Supervisors and assistants assign from the case's review page.",
+    "A case leaves this list when it is assigned to an active pathologist, and when it goes past review.",
+    "The list shows the patient's number. Holders of Can view patient information reveal a name one row at a time with [[Reveal]]; each reveal is recorded."
+  ],
+  "sections": [
+    {
+      "title": "Which cases appear",
+      "items": [
+        {"label": "Not assigned", "description": "An open case (Ready for review or earlier) with no pathologist."},
+        {"label": "Account inactive", "description": "The case's current pathologist has been deactivated. They remain the recorded pathologist and keep the case on their own worklist, but it also waits here until reassigned."},
+        {"label": "No longer holds the Pathologist role", "description": "The same for a pathologist whose role was removed."},
+        {"label": "Every open case has a pathologist", "description": "Shown when no case needs one. A search or filter with no match says No matching cases and offers Clear filters."}
+      ]
+    },
+    {
+      "title": "Search and filters",
+      "items": [
+        {"label": "Case number", "description": "Matches part of a case number. It does not search names, identifiers or clinical text."},
+        {"label": "Stage", "description": "Ready for review, Still in histology, or both (the default)."},
+        {"label": "Case type", "description": "Under More filters. Retired types stay listed because older cases name them."},
+        {"label": "Priority", "description": "Under More filters. Retired priorities stay listed for the same reason."}
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {"label": "Case number", "description": "Opens the case's review page. Demonstration cases carry a (demonstration) mark."},
+        {"label": "Status", "description": "Ready for review, or the stage before it. Sortable."},
+        {"label": "Priority", "description": "The priority given at accessioning. The default sort puts cases ready for review first, then priority, then oldest receipt."},
+        {"label": "Received", "description": "When the laboratory received the case. Sortable."},
+        {"label": "Days since receipt", "description": "Whole laboratory days from receipt to today, worked out."},
+        {"label": "Patient", "description": "The patient's number, linking to the patient."},
+        {"label": "Sex at collection", "description": "As the case copied it, or Not recorded."},
+        {"label": "Age at collection", "description": "The collection-year age range the case copied, or Unknown."},
+        {"label": "Patient name", "description": "Only for holders of Can view patient information. Select [[Reveal]] to show the name for that row; each reveal is recorded and leaving the page hides it again."},
+        {"label": "Case type", "description": "The case type. Sortable."},
+        {"label": "Client organization", "description": "The sending organization. Sortable."},
+        {"label": "Parts", "description": "The number of specimen parts. Sortable."},
+        {"label": "Pathologist", "description": "Not assigned, or the current pathologist's name with why the case is here (account inactive, or no longer holds the Pathologist role)."},
+        {"label": "Sorting", "description": "Sorting by a column keeps the stage, search and page size you chose; select the column again to reverse the order. The Actions column stays last."}
+      ]
+    },
+    {
+      "title": "Row actions",
+      "items": [
+        {"label": "Take", "description": "Shown to pathologists on rows marked Not assigned. Posts straight away: the case is assigned to you with no reason, and you return to this list with a confirmation. The row carries the assignment it showed (none), so if the case was assigned or taken meanwhile, nothing is saved and the message says who has it now."},
+        {"label": "Take over", "description": "Shown to pathologists on rows whose pathologist can no longer take cases. Opens the Take over page, where a reason is required."},
+        {"label": "Actions", "description": "A column with no visible heading, shown only to pathologists. Supervisors and assistants do not see it; they assign from the case page."}
+      ]
+    },
+    {
+      "title": "Who can do what",
+      "items": [
+        {"label": "Reading", "description": "Supervisors, pathologists' assistants and pathologists. Other roles are refused and do not see the menu item."},
+        {"label": "Taking", "description": "Only accounts that hold the Pathologist role themselves. An administrator who does not hold it cannot take cases."}
+      ]
+    }
+  ],
+  "sources": [
+    "signout/urls.py",
+    "signout/views.py",
+    "signout/selectors.py",
+    "signout/services.py",
+    "signout/permissions.py",
+    "signout/forms.py",
+    "signout/templates/signout/unassigned.html",
+    "signout/templates/signout/_row_cells.html",
+    "signout/templates/signout/_head_cells.html",
+    "core/templatetags/navigation.py"
+  ]
+}

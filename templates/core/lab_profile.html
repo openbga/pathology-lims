@@ -74,7 +74,7 @@ carry detail).
           <td class="vr-wrap">{% if c.program %}{{ c.program }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td><span class="vr-id">{{ c.number }}</span></td>
           <td class="vr-nowrap">{% if c.valid_from %}<time datetime="{{ c.valid_from|date:'Y-m-d' }}">{{ c.valid_from|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
-          <td class="vr-nowrap">{% if c.valid_until %}<time datetime="{{ c.valid_until|date:'Y-m-d' }}">{{ c.valid_until|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+          <td class="vr-nowrap" data-renew="{{ c.renew|yesno:'yes,no' }}">{% if c.valid_until %}<time datetime="{{ c.valid_until|date:'Y-m-d' }}">{{ c.valid_until|date:"Y-m-d" }}</time> {% due_pill due=c.valid_until today=today soon_days=renew_within plain=True %}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td>{% status label=c.state_label tone=c.state_tone plain=True %}</td>
           {% if can_manage %}<td class="text-end vr-nowrap"><button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#remove-certificate-{{ c.pk }}">Remove<span class="visually-hidden"> {{ c.label }}</span></button></td>{% endif %}
         </tr>

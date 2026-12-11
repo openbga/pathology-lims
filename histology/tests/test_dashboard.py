@@ -28,13 +28,23 @@ GROSSING = ["cases_to_gross", "fixative_too_long"]
 BENCH = ["blocks_to_cut", "slides_to_stain", "slides_to_check", "slides_to_cut_again", "sent_back"]
 CLIENTS = ["organizations_without_contact"]
 EXPECTED = {
-    "admin": CLIENTS,
-    "supervisor": CLIENTS,
+    "admin": [
+        "certificates_to_renew",
+        "accounts_without_second_factor",
+        "jobs_needing_attention",
+        "notices_needing_attention",
+    ],
+    "supervisor": ["work_by_stage", "sent_back", "slides_rejected"],
     "pathologist": GROSSING,
     "pathologists_assistant": GROSSING,
     "histotechnologist": BENCH,
     "cytotechnologist": [],
-    "client_services": CLIENTS,
+    "client_services": [
+        "organizations_without_contact",
+        "clinicians_without_urgent_contact",
+        "cases_without_files",
+        "cases_without_clinician",
+    ],
     "billing": [],
 }
 PATIENT_NAMES = ("Zzcasefamily", "Qqcasegiven")
@@ -190,7 +200,7 @@ def listed(client, url):
 def test_each_role_page_shows_the_figures_of_that_role(client, make_user, role, limit):
     response = dashboard(client, make_user(f"dash-{role}", role))
     assert response.context["role"] == role
-    assert list(figures(response)) == EXPECTED[role]
+    assert sorted(figures(response)) == sorted(EXPECTED[role])
     if not EXPECTED[role]:
         assert b"This page counts no work for the" in response.content
 
@@ -206,6 +216,7 @@ def test_every_figure_opens_a_list_with_the_same_count(client, make_user, bench,
         # The count ahead of the default priority is that list with Priority order added.
         joiner = "&" if "?" in figure["url"] else "?"
         assert listed(client, f"{figure['url']}{joiner}ahead=yes") == figure["ahead"], key
+        assert listed(client, figure["ahead_url"]) == figure["ahead"], key
 
 
 def test_the_bench_counts_and_oldest_times(client, histo, make_user, bench):

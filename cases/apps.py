@@ -18,6 +18,11 @@ class CasesConfig(AppConfig):
         mark(Case, "age_value", "age_unit")
         mark(Part, "container_label")
 
+        # The case figures of the supervisor's and accessioning's dashboards.
+        from .dashboard import register_figures
+
+        register_figures()
+
         # A case type's prefix is on its case numbers: it never changes once a case uses it.
         register_prefix_use(_prefix_in_use)
 

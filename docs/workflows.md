@@ -19,16 +19,18 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Role | Group name | What it does today |
 | --- | --- | --- |
 | Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and does the work of every other role |
-| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, and sends a case ready for review back to histology |
+| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, and assigns cases to pathologists |
 | Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, and accessions cases with their parts |
-| Pathologist | `pathologist` | Grosses parts with their blocks and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Pathologist | `pathologist` | Grosses parts with their blocks, takes cases and works from a worklist, and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records them stained and checked, rejects a slide and cuts it again; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Billing | `billing` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 
 Pathologists, pathologists' assistants and supervisors gross; histotechnologists and supervisors
-cut, stain and check slides. The other clinical work (screening and sign-out) is planned.
+cut, stain and check slides. Supervisors and pathologists' assistants assign cases to
+pathologists, and pathologists take cases. The other clinical work (screening, diagnosis and
+sign-out) is planned.
 
 Capabilities are explicit permissions for steps that need a named person rather than a role. They
 can be given to a person (with a last day) or to a role group in the admin console, and no role
@@ -76,11 +78,19 @@ patient details: counts and times only.
 | --- | --- | --- |
 | Pathologists' assistant, Pathologist | Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
 | Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check | Cases with slides to cut again; Cases sent back to histology |
-| Laboratory supervisor, Accessioning and client services, Administrator | Active organizations without an active contact | |
+| Laboratory supervisor | Work in progress by stage: open cases at each status, each opening the case list with that status | Cases sent back to histology |
+| Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact | |
+| Administrator | | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
 
-Other roles see a message that their page counts no work yet. Every page also lists the most
-recently added client organizations. If a section cannot be calculated, it says so and the others
-are still shown. Client portal accounts are sent to the portal home instead.
+The supervisor's page also has **Performance**: the share of slides rejected in the last 28
+laboratory days among the slides checked or rejected in those days, beside the 28 days before,
+leaving out unstained slides. Each period opens **Rejected slides**, a list under **Staining and
+checking** for supervisors and histotechnologists with each rejected slide's case, stain, who
+rejected it, when and why. The laboratory decides what the share means; the page makes no
+compliance claim. Accessioning and client services also lists the most recently added client
+organizations. An administrator can open every role's page. Other roles see a message that their
+page counts no work yet. If a section cannot be calculated, it says so and the others are still
+shown. Client portal accounts are sent to the portal home instead.
 
 ## Setting up a laboratory
 
@@ -263,7 +273,9 @@ organization that sent the specimens. Find an active patient by laboratory numbe
 identifier, or record a new patient on the requisition. Enter the receipt, collection details and
 parts in order. Saving gives the case its number and each part a permanent letter.
 
-Every laboratory role can search **Cases** and read the receipt and specimen parts. The case shows
+Every laboratory role can search **Cases** and read the receipt and specimen parts. Filter the
+list by status, including **Open (before sign-out)**, and to cases with no requisition file or no
+ordering clinician; the clinician list filters to clinicians without an urgent-findings contact. The case shows
 the patient number, sex and collection-year age range. With **Can view patient information**,
 select **Reveal** beside **Age at collection** to see the stored clinical age. Confirm your identity
 if prompted, then select **Reveal** again. The read is recorded against the patient.
@@ -349,6 +361,33 @@ been cut again. Nobody sets the status: it leaves the histology queues by itself
 pathologists' assistant or a supervisor can **Send back to histology** a case that is ready, with a
 reason; it stays in histology, whatever its slides, until a histotechnologist or a supervisor
 selects **Mark ready again**, which is refused while its slides are incomplete.
+
+Write no patient name or identifier in a reason: it is kept as written in the history.
+
+## Assign a case to a pathologist
+
+**Unassigned cases** lists the open cases (Ready for review, or a stage before it) that need a
+pathologist: those with none assigned yet, and those whose pathologist can no longer take cases
+because their account is inactive or no longer holds the Pathologist role. **Worklist** lists one
+pathologist's open cases. Both put the cases ready for review first and those still in histology
+after them, each group by priority and then by the oldest receipt, with the case type, the client,
+the parts and the days since receipt. **Stage** narrows either list to one group. Rows show the
+case number, the patient's number, sex and age range; holders of Can view patient information
+reveal a patient's name one row at a time, and each reveal is recorded.
+
+A laboratory supervisor or a pathologists' assistant opens a case's **Pathologist** page (from the
+lists or the case page) and selects **Assign** to give it to a pathologist: an active account that
+holds the Pathologist role. **Reassign** gives it to another pathologist and needs a reason. A
+pathologist selects **Take this case** on a case nobody has (or **Take** on the unassigned list),
+or **Take over** a colleague's case with a reason. A pathologist sees their own worklist; a
+supervisor or pathologists' assistant chooses whose worklist to see.
+
+Each assignment records who has the case, who assigned it and when, and the reason for a change.
+Nothing is overwritten: the case's **Assignment history** keeps every assignment. A pathologist
+who is later deactivated or loses the role keeps the cases assigned to them, and those cases also
+appear on Unassigned cases, marked, until someone reassigns them. If someone assigned or took the
+case after you opened the form, nothing is saved: the page says who has it now and keeps what you
+typed.
 
 Write no patient name or identifier in a reason: it is kept as written in the history.
 

@@ -20,6 +20,7 @@
 !histology/**/*.py
 !jobs/**/*.py
 !patients/**/*.py
+!signout/**/*.py
 !changelog.d/*.md
 !docs/pages/**/*.json
 !static/**

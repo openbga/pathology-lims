@@ -19,10 +19,12 @@ from django.utils.cache import add_never_cache_headers
 from django.views.decorators.http import require_GET, require_POST
 
 from accounts.roles import require_role, require_staff, roles_and_capabilities
+from cases.days import laboratory_date
 from clients.permissions import MANAGE_ROLES as CLIENT_ROLES
 
 from . import lab_profile as service
 from .concurrency import one_reading, protect_form, reading_account, record_token
+from .due import due_state
 from .lab_profile_forms import (
     FixativeLimitForm,
     LabCertificateForm,
@@ -146,12 +148,23 @@ def lab_profile(request):
         roles = menu_reading(request, reader)
         lab = _lab()
         can_manage = lab is not None and service.can_manage(reader)
-        certificates = service.certificates_with_state(timezone.localdate()) if lab else []
+        from .admin_dashboard import RENEW_WITHIN_DAYS, TO_RENEW
+
+        # The laboratory's date, in its own zone, whatever zone is active (cases.days).
+        today = laboratory_date(timezone.now())
+        certificates = service.certificates_with_state(today) if lab else []
         for row in certificates:
             row.state_label, row.state_tone = service.CERTIFICATE_STATES[row.state]
+            # Renew: past its valid-until date or within the window, as the Administrator's
+            # dashboard counts it (core.admin_dashboard, core.due.due_state).
+            row.renew = row.valid_until is not None and (
+                due_state(row.valid_until, today=today, soon_days=RENEW_WITHIN_DAYS)[0] in TO_RENEW
+            )
             row.label = f"{row.authority} {row.number}"
             row.token = record_token(row) if can_manage else ""
         context = {
+            "today": today,
+            "renew_within": RENEW_WITHIN_DAYS,
             "page_title": "Laboratory profile",
             "lab": lab,
             "logo": service.logo_facts(lab),

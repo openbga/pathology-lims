@@ -565,10 +565,27 @@ class CaseFilter(SearchFilter):
     )
     received_from = forms.DateField(required=False, label="Received from", widget=DATE)
     received_to = forms.DateField(required=False, label="Received to", widget=DATE)
+    files = forms.ChoiceField(
+        required=False, choices=[("", "Any"), ("none", "None")], label="Requisition files"
+    )
+    clinician = forms.ChoiceField(
+        required=False, choices=[("", "Any"), ("none", "None")], label="Ordering clinician"
+    )
+    # As on the histology queues: the cases whose priority comes before the default priority
+    # (catalog.selectors.ahead_of_default), the count a dashboard figure gives beside its own.
+    ahead = forms.ChoiceField(
+        required=False,
+        choices=[("", "Any priority order"), ("yes", "Ahead of the default priority")],
+        label="Priority order",
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["status"].choices = [("", "Any status"), *status.choices()]
+        self.fields["status"].choices = [
+            ("", "Any status"),
+            (status.OPEN, status.OPEN_LABEL),
+            *status.choices(),
+        ]
         # Every type and priority, retired ones too: older cases name them.
         from catalog.models import CaseType, Priority
 

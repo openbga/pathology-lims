@@ -32,6 +32,13 @@
         "Select Grossing at the top of the page. Once a part is grossed, Slides and Staining and checking appear beside it.",
         "To send a case that is ready for review back to histology, open Staining and checking."
       ]
+    },
+    {
+      "title": "See or change who reviews the case",
+      "steps": [
+        "Select Pathologist at the top of the page to open the case's Pathologist page: who the case is assigned to, by whom and when, and its assignment history.",
+        "Supervisors and pathologists' assistants assign or reassign it there; a pathologist takes it there."
+      ]
     }
   ],
   "good_to_know": [
@@ -88,6 +95,7 @@
     "cases/templates/cases/case_detail.html",
     "cases/templates/cases/container_label.html",
     "cases/templates/cases/collection_age.html",
-    "attachments/views.py"
+    "attachments/views.py",
+    "signout/apps.py"
   ]
 }

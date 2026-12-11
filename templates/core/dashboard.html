@@ -26,7 +26,8 @@ Counts, case numbers and times only: never a patient's details.
         {% else %}
           {% for area in section.areas %}
             <h3 class="vr-dashboard-area" data-family="{{ area.family }}">{{ area.name }}</h3>
-            <ul class="vr-queue-list" aria-label="{{ section.label }}: {{ area.name }}">
+            {% for figure in area.tables %}{% include "core/_dashboard_table.html" %}{% endfor %}
+            {% if area.figures %}<ul class="vr-queue-list" aria-label="{{ section.label }}: {{ area.name }}">
               {% for figure in area.figures %}
               <li>
                 <a class="vr-queue-link" data-figure="{{ figure.key }}" data-tone="{% if figure.count %}{{ figure.tone }}{% else %}neutral{% endif %}" href="{{ figure.url }}">
@@ -40,9 +41,9 @@ Counts, case numbers and times only: never a patient's details.
                 </a>
               </li>
               {% endfor %}
-            </ul>
+            </ul>{% endif %}
           {% endfor %}
-          {% if section.clear %}<p class="vr-form-note" role="status">{% if section.key == "work" %}No work is waiting right now.{% else %}Nothing is at risk right now.{% endif %}</p>{% endif %}
+          {% if section.clear and section.key != "performance" %}<p class="vr-form-note" role="status">{% if section.key == "work" %}No work is waiting right now.{% else %}Nothing is at risk right now.{% endif %}</p>{% endif %}
         {% endif %}
         </div>
       {% endpanel %}
@@ -81,7 +82,7 @@ Counts, case numbers and times only: never a patient's details.
 {% sheet id="queue-definitions" title="Queue definitions" %}
   <p>Each figure counts the rows of the list it opens, with the same filters, among the records you can open. A record can appear in more than one figure. Ages are in hours under a day, then in calendar days in the laboratory's time zone.{% if default_priority %} "Ahead of {{ default_priority }}" counts those with a priority before the laboratory's default.{% endif %}</p>
   <dl class="vr-dashboard-definitions">
-    {% for figure in figures %}{% fact label=figure.label %}{{ figure.definition }}{% if figure.setting %} The laboratory's limit is {{ figure.setting }}.{% endif %}{% if figure.oldest_at %} Oldest {{ figure.oldest_word }} <time datetime="{{ figure.oldest_at|date:'c' }}">{{ figure.oldest_text }}</time>.{% endif %}{% endfact %}{% endfor %}
+    {% for figure in figures %}{% fact label=figure.label %}{{ figure.definition }}{% if figure.ahead_url and default_priority and figure.kind == "count" %} <a href="{{ figure.ahead_url }}">{{ figure.ahead|floatformat:"0g" }} ahead of {{ default_priority }}</a>.{% endif %}{% if figure.setting %} The laboratory's limit is {{ figure.setting }}.{% endif %}{% if figure.oldest_at %} Oldest {{ figure.oldest_word }} <time datetime="{{ figure.oldest_at|date:'c' }}">{{ figure.oldest_text }}</time>.{% endif %}{% endfact %}{% endfor %}
     {% for figure in absent %}{% fact label=figure.label %}Not shown. {{ figure.absent }}{% endfact %}{% endfor %}
   </dl>
 {% endsheet %}

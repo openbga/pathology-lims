@@ -25,6 +25,8 @@ FORM_SURFACES = {
     "session-limits-edit": "lg",
     "second-factor-edit": "lg",
     "reveal-confirmation-edit": "lg",
+    "signout:assign": "lg",
+    "signout:take": "lg",
 }
 
 

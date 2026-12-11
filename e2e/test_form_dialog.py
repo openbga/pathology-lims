@@ -311,6 +311,12 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     certificate = LabCertificate.objects.first()
     site = client.sites.first()
     portal_account = User.objects.get(username="demo_client")
+    from django.contrib.auth.models import Group
+
+    from cases.models import Case
+
+    User.objects.get(username="demo_admin").groups.add(Group.objects.get(name="pathologist"))
+    open_case = Case.objects.get(submitter_reference="DEMO-REQ-012", is_demonstration=True)
     paths = {
         "clients:client-create": reverse("clients:client-create"),
         "clients:client-edit": reverse("clients:client-edit", args=[client.pk]),
@@ -331,6 +337,10 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "session-limits-edit": reverse("session-limits-edit", args=["portal"]),
         "second-factor-edit": reverse("second-factor-edit"),
         "reveal-confirmation-edit": reverse("reveal-confirmation-edit"),
+        # A case nobody has: the administrator assigns it, and takes it while holding the
+        # Pathologist role as well (given here: the demonstration's administrator does not).
+        "signout:assign": reverse("signout:assign", args=[open_case.pk]),
+        "signout:take": reverse("signout:take", args=[open_case.pk]),
     }
     assert set(paths) == set(FORM_SURFACES), "A form route was added or removed: update this test."
     dialog = page.locator("#vr-form-dialog")

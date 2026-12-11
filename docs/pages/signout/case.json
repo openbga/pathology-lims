@@ -1,0 +1,102 @@
+{
+  "id": "signout-case",
+  "routes": ["signout:case"],
+  "title": "Case review",
+  "purpose": "See a case's details and its pathologist, and assign, reassign or take it.",
+  "summary": "One case as the pathologist sees it: the case facts, clinical information, who the case is assigned to and the history of its assignments. Every staff role can read it.",
+  "tasks": [
+    {
+      "title": "Take a case nobody has",
+      "steps": [
+        "Select [[Take this case]]. You become the case's pathologist; only pathologists see the button."
+      ]
+    },
+    {
+      "title": "Assign or reassign a case",
+      "steps": [
+        "Select [[Assign]], or [[Reassign]] when the case has a pathologist. Supervisors and pathologists' assistants see these.",
+        "Choose the pathologist, give a reason when reassigning, and submit."
+      ]
+    },
+    {
+      "title": "Take over a colleague's case",
+      "steps": [
+        "Select [[Take over]], give the reason and submit. Only pathologists see it, and only on a case someone else has."
+      ]
+    },
+    {
+      "title": "Check who had the case",
+      "steps": [
+        "Read [[Assignment history]] at the bottom of the page: each entry shows who, when, by whom and the reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The buttons appear only while the case is open (Ready for review or earlier). Past review, the page still reads but its pathologist is no longer changed here.",
+    "A warning, Needs a pathologist, means the assigned pathologist is inactive or lost the Pathologist role. The case is also on the unassigned list.",
+    "The page shows the patient's number. Holders of Can view patient information reveal the name with [[Reveal]], one at a time; each reveal is recorded.",
+    "Opening this page is recorded. The assignment history is never edited: each change adds an entry."
+  ],
+  "sections": [
+    {
+      "title": "Actions",
+      "items": [
+        {"label": "Take this case", "description": "Shown to pathologists when the case has no pathologist. Posts at once to take it, with no reason."},
+        {"label": "Assign", "description": "Shown to supervisors and pathologists' assistants (administrators hold these roles) when the case has no pathologist. Opens the assignment page."},
+        {"label": "Reassign", "description": "The same page when the case already has a pathologist; a reason is required."},
+        {"label": "Take over", "description": "Shown to pathologists when someone else has the case. Opens the Take over page, which needs a reason."},
+        {"label": "Case", "description": "Opens the case's own page."},
+        {"label": "Slides", "description": "Opens the case's Slides page. Hidden while the case is only Accessioned."},
+        {"label": "Missing buttons", "description": "Assign, Reassign, Take this case and Take over are not rendered for roles that cannot use them, nor once the case is past review. A pathologist whose case it already is does not see a take button."},
+        {"label": "On a phone", "description": "The page's main action sits in the bottom bar: Take this case on a case nobody has, Assign or Reassign for supervisors and pathologists' assistants, Take over for a pathologist on a colleague's case. Reassign and Take over open in a form dialog on wider screens."},
+        {"label": "Breadcrumb", "description": "Leads to the Worklist for those who use it, and to Cases for other staff roles."}
+      ]
+    },
+    {
+      "title": "Case",
+      "items": [
+        {"label": "Case type", "description": "The laboratory's case type."},
+        {"label": "Patient", "description": "The patient's number, linking to the patient. Demonstration patients carry a mark."},
+        {"label": "Patient name", "description": "Shown only to holders of Can view patient information. Select Reveal to show it; each reveal is recorded and leaving the page hides it again."},
+        {"label": "Sex at collection", "description": "As the case copied it when accessioned."},
+        {"label": "Age at collection", "description": "The collection-year age range the case copied, or Unknown."},
+        {"label": "Client organization", "description": "The sending organization."},
+        {"label": "Ordering clinician", "description": "The clinician who ordered the work."},
+        {"label": "Received", "description": "When the laboratory received the case."},
+        {"label": "Clinical history and Clinical diagnosis", "description": "As recorded at accessioning."}
+      ]
+    },
+    {
+      "title": "Pathologist",
+      "items": [
+        {"label": "Assigned to", "description": "The current pathologist, with (you) when it is you. Without one the panel says No pathologist is assigned yet, and adds that the case is on the unassigned list while the case is open."},
+        {"label": "Assigned", "description": "When the current assignment was made."},
+        {"label": "Assigned by", "description": "Who assigned it, or Taken by the pathologist when the pathologist took it themselves."},
+        {"label": "Needs a pathologist", "description": "A warning when the current pathologist's account is inactive or no longer holds the Pathologist role. They stay the recorded pathologist and the case stays on their worklist, until it is reassigned."}
+      ]
+    },
+    {
+      "title": "Assignment history",
+      "items": [
+        {"label": "Entries", "description": "Oldest first. Titles read Assigned to, Taken by, Reassigned to or Taken over by, with the time, who assigned it where someone else did, and the reason for any change after the first."},
+        {"label": "Never changed", "description": "An earlier entry is not edited or removed; a person who is later deactivated stays named. Reasons are shown as written, so do not repeat the patient's name or identifiers in them."}
+      ]
+    },
+    {
+      "title": "Who can do what",
+      "items": [
+        {"label": "Reading", "description": "Every staff role can open a case it may read. A case you may not open answers not found."},
+        {"label": "Assigning", "description": "Supervisors and pathologists' assistants, and administrators who hold those roles."},
+        {"label": "Taking", "description": "Accounts that hold the Pathologist role themselves."}
+      ]
+    }
+  ],
+  "sources": [
+    "signout/urls.py",
+    "signout/views.py",
+    "signout/selectors.py",
+    "signout/permissions.py",
+    "signout/models.py",
+    "signout/templates/signout/case.html"
+  ]
+}

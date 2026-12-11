@@ -22,16 +22,21 @@ class Stage:
     code: str
     label: str
     reached: Q  # on Case: the case has reached this stage
+    closed: bool = False  # a case at this stage is no longer open (signed out, say)
 
 
 ACCESSIONED = "accessioned"
 STAGES = [Stage(ACCESSIONED, "Accessioned", Q())]
+# The case list's choice of every stage before sign-out: the stages not registered as closed.
+OPEN = "open"
+OPEN_LABEL = "Open (before sign-out)"
 
 
-def register_stage(code, label, reached):
+def register_stage(code, label, reached, *, closed=False):
     """Add a stage after those registered so far (an app's AppConfig.ready()). Registering the same
-    code again replaces it in place."""
-    stage = Stage(code, label, reached)
+    code again replaces it in place. `closed` marks a stage after which a case is no longer open
+    (signed out): the Open choice and the dashboards' work in progress leave such cases out."""
+    stage = Stage(code, label, reached, closed)
     for index, existing in enumerate(STAGES):
         if existing.code == code:
             STAGES[index] = stage
@@ -41,6 +46,15 @@ def register_stage(code, label, reached):
 
 def choices():
     return [(stage.code, stage.label) for stage in STAGES]
+
+
+def open_codes():
+    """The codes of the stages a case is open at, in order."""
+    return [stage.code for stage in STAGES if not stage.closed]
+
+
+def open_stages():
+    return [stage for stage in STAGES if not stage.closed]
 
 
 def label_of(code):

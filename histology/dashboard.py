@@ -14,9 +14,10 @@ and checking. Counts, case numbers and times only: no patient.
 
 from django.db.models import F, OuterRef, Subquery
 
-from core.dashboards import AT_RISK, WORK, Figure, register
+from core.dashboards import AT_RISK, PERFORMANCE, RATE, WORK, Figure, register
 
 from .forms import CHECKING, CUTTING_AGAIN, FIRST_SLIDES, OVER_LIMIT, SENT_BACK, STAINING
+from .rejections import SLIDES_REJECTED_DEFINITION, slides_rejected
 
 GROSSING_ROLES = ("pathologists_assistant", "pathologist")
 BENCH_ROLES = ("histotechnologist",)
@@ -258,7 +259,7 @@ def register_figures():
         Figure(
             key="sent_back",
             label="Cases sent back to histology",
-            roles=BENCH_ROLES,
+            roles=(*BENCH_ROLES, "supervisor"),
             section=AT_RISK,
             area="staining",
             icon="reply",
@@ -273,5 +274,21 @@ def register_figures():
             ahead="priority",
             demonstration="is_demonstration",
             tone="warning",
+        )
+    )
+    register(
+        Figure(
+            key="slides_rejected",
+            label="Slides rejected",
+            roles=("supervisor",),
+            section=PERFORMANCE,
+            area="staining",
+            icon="x-lg",
+            unit="slide",
+            definition=SLIDES_REJECTED_DEFINITION,
+            rows=None,
+            url="histology:rejected",
+            kind=RATE,
+            values=slides_rejected,
         )
     )

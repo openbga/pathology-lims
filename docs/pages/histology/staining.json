@@ -33,7 +33,8 @@
     "A case leaves this list when every slide it waits for is checked or cut again and it is not sent back. It is then Ready for review.",
     "A case sent back stays listed, even with no slide left to stain or check, until histology marks it ready again.",
     "An unstained slide is not stained or checked, so it never puts a case in this list.",
-    "The list shows no patient information, only the case number, priority, receipt and the counts of slides."
+    "The list shows no patient information, only the case number, priority, receipt and the counts of slides.",
+    "Histotechnologists, supervisors and administrators also see a [[Rejected slides]] tab: every slide rejected, with who rejected it, when and why."
   ],
   "sections": [
     {

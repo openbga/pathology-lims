@@ -1,0 +1,14 @@
+{% comment %}
+The column headers of signout/_row_cells.html, in its order. Included without `only`: the sort
+headers read the page's `sort` and request (their links keep the chosen filters). Reads: viewer.
+{% endcomment %}{% load ui %}{% sort_header label="Status" asc="status" desc="-status" col="status" %}
+{% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
+{% sort_header label="Received" asc="received" desc="-received" col="received" %}
+<th scope="col" data-vr-col="days" data-vr-col-label="Days since receipt">Days since receipt</th>
+<th scope="col" data-vr-col="patient" data-vr-col-label="Patient">Patient</th>
+<th scope="col" data-vr-col="sex" data-vr-col-label="Sex at collection" data-vr-col-priority="low">Sex at collection</th>
+<th scope="col" data-vr-col="age" data-vr-col-label="Age at collection" data-vr-col-priority="low">Age at collection</th>
+{% if viewer %}<th scope="col" data-vr-col="name" data-vr-col-label="Patient name" data-vr-col-priority="low">Patient name</th>{% endif %}
+{% sort_header label="Case type" asc="type" desc="-type" col="type" priority="low" %}
+{% sort_header label="Client organization" asc="client" desc="-client" col="client" priority="low" %}
+{% sort_header label="Parts" asc="parts" desc="-parts" col="parts" priority="low" %}

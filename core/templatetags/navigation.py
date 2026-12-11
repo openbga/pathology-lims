@@ -130,6 +130,7 @@ STAFF_NAV = (
         "eyedropper",
         (
             "histology:staining-case",
+            "histology:rejected",
             "histology:stained",
             "histology:checked",
             "histology:scan",
@@ -138,6 +139,14 @@ STAFF_NAV = (
             "histology:ready-again",
         ),
     ),
+    NavItem(
+        "worklist",
+        "Worklist",
+        "signout:worklist",
+        "list-check",
+        ("signout:case", "signout:assign", "signout:take"),
+    ),
+    NavItem("unassigned", "Unassigned cases", "signout:unassigned", "inbox", ("signout:take-now",)),
     NavItem(
         "patients",
         "Patients",
@@ -218,7 +227,11 @@ PORTAL_NAV = (NavItem("portal-home", "Home", "portal:home"),)
 STAFF_SECTIONS = (
     ("home", "", ("dashboard",)),
     ("clients", "Clients", ("clients", "clinicians")),
-    ("records", "Records", ("cases", "grossing", "microtomy", "staining", "patients")),
+    (
+        "records",
+        "Records",
+        ("cases", "grossing", "microtomy", "staining", "worklist", "unassigned", "patients"),
+    ),
     (
         "setup",
         "Setup",
@@ -246,6 +259,9 @@ STAFF_MENU_ROLES = {
     # histology.permissions.CUT_ROLES stain and check; every staff role reads a case's page, and
     # SEND_BACK_ROLES send a ready case back from it.
     "staining": ("supervisor", "histotechnologist"),
+    # signout.permissions.LIST_ROLES: those who assign cases and those who take them.
+    "worklist": ("supervisor", "pathologists_assistant", "pathologist"),
+    "unassigned": ("supervisor", "pathologists_assistant", "pathologist"),
     "patients": ROLES,  # every staff role reads patients; KEEPER_ROLES (patients.permissions) keep
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
@@ -332,6 +348,13 @@ SECTION_TABS = {
             Tab("Priorities", "catalog:priority-list"),
             Tab("Sex values", "catalog:sex-value-list"),
             Tab("Stains", "catalog:stain-list"),
+        ),
+    ),
+    "staining": TabSet(
+        "Staining and checking lists",
+        (
+            Tab("Queue", "histology:staining"),
+            Tab("Rejected slides", "histology:rejected"),
         ),
     ),
 }

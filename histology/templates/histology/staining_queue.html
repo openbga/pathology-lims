@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load ui %}
 {% block content %}
+{% load navigation %}{% if "supervisor" in user_roles or "histotechnologist" in user_roles %}{% section_tabs "staining" %}{% endif %}{# the Rejected slides tab's readers: histology.rejections.READ_ROLES #}
 {% panel title="Staining and checking queue" table=True hidden_title=True %}
   {% grid_toolbar label="Filter the staining and checking queue" grid="histology.staining" invalid=filter_form.errors chips=active_filters sort=sort %}
   {% list_results items=page_obj noun="cases" filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_title="No matching cases" empty_title="No slides to stain or check" empty_body="Cases appear here while they have slides to stain, to check or to cut again, or when they are sent back to histology. A case whose slides are all checked is ready for review and leaves this queue." %}
