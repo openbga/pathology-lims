@@ -13,13 +13,13 @@ jobs:
     # The unit test files are split by name order into jobs (tools/ci/unit_test_files.py lists
     # the files `pytest` collects), each with its own database and the static checks. Raise the
     # number of jobs when one takes longer than about half its limit.
-    name: application (${{ matrix.shard }} of 2)
+    name: application (${{ matrix.shard }} of 4)
     timeout-minutes: 60
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     services:
       postgres:
         image: postgres:17
@@ -53,7 +53,7 @@ jobs:
         # share is refused: pytest given no files would run the whole suite.
         run: |
           uv run python tools/ci/unit_test_files.py > "$RUNNER_TEMP/unit-test-files"
-          mapfile -t files < <(awk -v s=${{ matrix.shard }} 'NR % 2 == s % 2' "$RUNNER_TEMP/unit-test-files")
+          mapfile -t files < <(awk -v s=${{ matrix.shard }} 'NR % 4 == s % 4' "$RUNNER_TEMP/unit-test-files")
           test ${#files[@]} -gt 0
           uv run pytest "${files[@]}"
 
