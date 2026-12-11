@@ -48,7 +48,7 @@ not a time: the version's place is its own sequence in the report (1 for the ori
 under the case lock, after the whole draft history (signout's per-case `case_sequence`), which no
 longer changes once the case has a version. The database checks both (migration 0003).
 
-The database keeps the same rules (reports migrations 0002 and 0003) and checks some at commit. The
+The database keeps the same rules (reports migrations 0002 to 0004) and checks some at commit. The
 writes run in a savepoint of their own and those deferred rules are checked before it ends
 (REPORT_RULES, by name); a refusal by any rule (SQLSTATE class 23) undoes the writes and is said as
 an ordinary refusal (REFUSED), never a server error, and the log names the rule by its SQLSTATE and
@@ -356,9 +356,9 @@ FUNCTION_IN_CONTEXT = re.compile(r"PL/pgSQL function (\w+)\(")
 
 
 def _rule_of(exc, checking):
-    """The rule that refused: the error's constraint (a constraint, or a trigger of 0003 that names
-    itself), the trigger function the error came from, or the deferred rule being checked. Never
-    the database's message."""
+    """The rule that refused: the error's constraint (a constraint, or a trigger of 0003 or 0004
+    that names itself), the trigger function the error came from, or the deferred rule being
+    checked. Never the database's message."""
     diag = getattr(exc.__cause__, "diag", None)
     named = getattr(diag, "constraint_name", None)
     if named:

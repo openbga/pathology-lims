@@ -669,7 +669,10 @@ transaction; a rule of the database that refuses them is an ordinary refusal. Ne
 sign-off's facts nor the audit event holds the patient or the content; the audit event holds no
 checksum either. Versions are immutable: the database refuses to change or delete a version, its
 content or its PDF, a version dated before its case's latest draft change, and any draft change of
-a signed-out case. The case stage Signed out (`reports.stage`) is registered with
+a signed-out case. Whatever path writes a release, the database also checks that the version's
+sign-off is intact as `core.signoffs.intact()` defines it (decided in SQL, at least as strictly)
+and that the content names its own version, its case's and patient's numbers and the sign-off's
+signer, time and meaning. The case stage Signed out (`reports.stage`) is registered with
 `cases.status` and closes the case to the services of open cases. The content and the PDF hold the
 patient's identity, so `reports.selectors` is the only reader: staff with Can view patient
 information read them, after the first-reveal confirmation and each against its checksum, with an

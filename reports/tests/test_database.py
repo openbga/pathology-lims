@@ -1,4 +1,4 @@
-"""The database rules of reports (migrations 0001 to 0003), with raw SQL: what a signature writes
+"""The database rules of reports (migrations 0001 to 0004), with raw SQL: what a signature writes
 is kept as signed; a version or file written by any path must be consistent with its case, its
 report's last version, its content and its sign-off, and follow its case's history in time; a
 report, a version and a sign-off of one are written together; and a signed-out case's drafts are
@@ -125,14 +125,43 @@ def _next_id():
         return cursor.fetchone()[0]
 
 
-def insert_version(case, signer, *, report_id=None, row=None, signoff=None, facts=None, at=None):
+def document_of(case, signer, *, number, sequence=1, kind="original", at):
+    """The least content a version of `case` is written with (reports 0004): its format, its
+    version, its case's and patient's numbers and its signature."""
+    return {
+        "format": "pl.report/1",
+        "version": {"number": number, "sequence": sequence, "kind": kind},
+        "case": {"number": case.number},
+        "patient": {"number": case.patient.number},
+        "signature": {
+            "meaning": "Signed out",
+            "signer": {"id": signer.pk, "name": signoffs.name_of(signer)},
+            "signed_at": at.isoformat(timespec="microseconds"),
+        },
+    }
+
+
+def insert_version(
+    case, signer, *, report_id=None, row=None, signoff=None, facts=None, at=None, document=None
+):
     """Insert a version of `case`'s report with raw SQL, consistent unless `row` (columns),
-    `signoff` (the sign-off's own fields) or `facts` (its signed facts) say otherwise, signed
-    `at` (five seconds ago by default). Returns (version id, report id)."""
+    `signoff` (the sign-off's own fields), `facts` (its signed facts) or `document` (a change of
+    the content's keys) say otherwise, signed `at` (five seconds ago by default). Returns (version
+    id, report id)."""
     report_id = _report(case) if report_id is None else report_id
     version_id = _next_id()
-    content = json.dumps({"case": case.number}, separators=(",", ":"))
     at = timezone.now() - timedelta(seconds=5) if at is None else at
+    number = (row or {}).get("number", f"{case.number}-R1")
+    sequence = (row or {}).get("sequence", 1)
+    kind = (row or {}).get("kind", "original")
+    content = json.dumps(
+        {
+            **document_of(case, signer, number=number, sequence=sequence, kind=kind, at=at),
+            **(document or {}),
+        },
+        separators=(",", ":"),
+        sort_keys=True,
+    )
     columns = {
         "id": version_id,
         "report_id": report_id,
@@ -353,7 +382,12 @@ def test_one_file_per_version(raw):
 
 # --- Unapplying the migrations ------------------------------------------------------------------
 
-MIGRATIONS = ["0001_initial", "0002_report_database_rules", "0003_report_history_rules"]
+MIGRATIONS = [
+    "0001_initial",
+    "0002_report_database_rules",
+    "0003_report_history_rules",
+    "0004_release_agreement",
+]
 
 
 def guard(app, name):

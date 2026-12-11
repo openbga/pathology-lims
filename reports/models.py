@@ -19,8 +19,10 @@ PDF match their checksums, and that the version's sign-off signed this version; 
 0003) that a version is signed at or after the latest time of its case's history and not after the
 database's clock unless it ties that time, that a report is written with its original version, a
 version with its PDF and a sign-off of a version with that version, and that a signed-out case's
-diagnosis drafts no longer change. A version's place in the case's history is its sequence, after
-the whole draft history.
+diagnosis drafts no longer change; and (migration 0004) that a version's sign-off is intact as
+core.signoffs.intact() defines it, and its content names its own version, its case's and patient's
+numbers, and the sign-off's signer, time and meaning. A version's place in the case's history is
+its sequence, after the whole draft history.
 
 The content and the PDF hold the patient's identity: both are marked as patient information
 (reports.apps). Lists read neither: ReportVersion's and ReportFile's default managers leave them
