@@ -176,7 +176,7 @@
       "items": [
         {
           "label": "Queue definitions",
-          "description": "The information button in the first section's header. Opens a side sheet that explains how figures count, how ages are written and what Ahead of the default priority means, then defines each figure on your page by its label, with the date and time of its oldest record. A figure that is not shown is listed there as Not shown, with what makes it appear."
+          "description": "The information button in the first section's header. Opens a side sheet that explains how figures count, how ages are written and what Ahead of the default priority means, then defines each figure on your page by its label, with a link on the count ahead of the default priority (for example, 3 ahead of Routine) that opens those cases, and the date and time of its oldest record. A figure that is not shown is listed there as Not shown, with what makes it appear."
         }
       ]
     },
