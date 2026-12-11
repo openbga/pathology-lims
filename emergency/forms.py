@@ -71,7 +71,8 @@ class StartForm(ConfirmIdentity, GroupedForm, forms.Form):
 
 
 class ReviewForm(GroupedForm, forms.Form):
-    """Record the review of an ended use (emergency.services.record_review)."""
+    """Record the review of an ended use (emergency.services.record_review). `shown` is what the
+    page showed: drawn from the page's reading each time the form is drawn, sent back with it."""
 
     outcome = forms.ChoiceField(
         label="Outcome",
@@ -89,6 +90,9 @@ class ReviewForm(GroupedForm, forms.Form):
         ),
         error_messages={"required": NOTE_REQUIRED},
     )
+    # What the page showed the reviewer (selectors.shown_to_reviewer): the reads it listed and how
+    # the use had ended. The review is refused when that changed meanwhile.
+    shown = forms.CharField(widget=forms.HiddenInput, required=False, strip=False)
     groups = (("Your review", ["outcome", "note"]),)
 
 

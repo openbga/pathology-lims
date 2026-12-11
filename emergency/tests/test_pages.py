@@ -23,7 +23,7 @@ from emergency import selectors, services
 from emergency.models import EmergencyReview, EmergencySettings, EmergencyUse
 from patients.services import add_identifier
 
-from .conftest import REASONS, name_reveal
+from .conftest import REASONS, name_reveal, shown
 from .test_services import PATIENT_TEXT
 
 PASSWORD = "test-password-729!"
@@ -484,6 +484,7 @@ def four_uses(
         use_id=reviewed.pk,
         outcome="not_appropriate",
         note="Asked; it did not hold.",
+        shown=shown(reviewed),
     )
     return {"in_force": in_force, "early": early, "over": over, "reviewed": reviewed}
 
@@ -552,7 +553,11 @@ def test_the_list_query_count_is_bounded(
         use = make_use(person, a_case, over=True, started_ago=timedelta(hours=3, minutes=number))
         if number % 3 == 0:
             services.record_review(
-                actor=reviewer, use_id=use.pk, outcome="appropriate", note="Asked; it held."
+                actor=reviewer,
+                use_id=use.pk,
+                outcome="appropriate",
+                note="Asked; it held.",
+                shown=shown(use),
             )
     with django_assert_max_num_queries(len(few) + 2):
         response = client.get(reverse("emergency:list"))
@@ -618,13 +623,17 @@ def test_a_review_is_recorded_from_the_page_and_shown(
     client.force_login(reviewer)
     address = reverse("emergency:use", args=[use.pk])
     assert 'name="outcome"' in client.get(address).content.decode()
-    response = client.post(address, {"outcome": "appropriate", "note": "Asked <i>the ward</i>."})
+    response = client.post(
+        address, {"outcome": "appropriate", "note": "Asked <i>the ward</i>.", "shown": shown(use)}
+    )
     assert response.status_code == 302
     text = client.get(address).content.decode()
     assert "Reviewed" in text and "<i>the ward</i>" not in text and "&lt;i&gt;" in text
     assert 'name="outcome"' not in text
     # A second review is refused and shows the first.
-    response = client.post(address, {"outcome": "not_appropriate", "note": "Again."})
+    response = client.post(
+        address, {"outcome": "not_appropriate", "note": "Again.", "shown": shown(use)}
+    )
     assert response.status_code == 200 and EmergencyReview.objects.get().outcome == "appropriate"
 
 
@@ -636,7 +645,7 @@ def test_the_administrator_cannot_review_their_own_use_from_the_page(
     client.force_login(person)
     address = reverse("emergency:use", args=[use.pk])
     assert 'name="outcome"' not in client.get(address).content.decode()
-    client.post(address, {"outcome": "appropriate", "note": "Fine."})
+    client.post(address, {"outcome": "appropriate", "note": "Fine.", "shown": shown(use)})
     assert not EmergencyReview.objects.exists()
 
 

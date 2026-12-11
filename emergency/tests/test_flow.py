@@ -13,7 +13,7 @@ from core.models import AccessKind, AccessRecord, AuditEvent
 from emergency.models import EmergencyReview, EmergencyUse, EmergencyUseEnd
 from emergency.services import STARTED
 
-from .conftest import REASONS, name_reveal
+from .conftest import REASONS, name_reveal, shown
 
 PASSWORD = "test-password-729!"
 EXPLANATION = "The ward called about an urgent finding; the usual holder is away."
@@ -91,7 +91,10 @@ def test_the_whole_journey(client, user_with_emergency, reviewer, lab_settings, 
     assert use.number in listed
     page = client.get(use_page).content.decode()
     assert "Record review" in page and "A container label" in page
-    response = client.post(use_page, {"outcome": "appropriate", "note": "Asked the ward; it held."})
+    response = client.post(
+        use_page,
+        {"outcome": "appropriate", "note": "Asked the ward; it held.", "shown": shown(use)},
+    )
     assert response.status_code == 302
     assert EmergencyReview.objects.get(use=use).reviewed_by_id == reviewer.pk
     assert (

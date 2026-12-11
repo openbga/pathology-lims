@@ -353,7 +353,9 @@ class AccessRecord(models.Model):
     Capacity = AccessCapacity
 
     id = models.BigAutoField(primary_key=True)
-    # By the database's clock, when the record is written, just after the page was drawn.
+    # By the database's clock, when the record is written, just after the page was drawn; for a
+    # read an emergency access use gave, the clock its decision read after the use's lock
+    # (core.access.record_now).
     occurred_at = models.DateTimeField(db_default=Now())
     # The account, by id. Not a constraint in the database, as for the sign-in history: a record
     # outlives its account, and nothing about writing one waits for the account's row. Read

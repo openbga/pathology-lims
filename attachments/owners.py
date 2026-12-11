@@ -18,8 +18,8 @@ Patient-information access is "Can view patient information" (core.patient_infor
 unless the kind gives `patient_grant(user, owner_id, locked)`: what lets `user` see the patient
 information of that record, a truthy grant or None, decided from the page's reading or, with
 `locked`, inside the download's transaction with the account held (cases registers emergency
-access this way). A grant that is an emergency access use (it has a `pk`) marks the download's
-access record with it. Withdrawing a file always needs the capability: emergency access changes
+access this way). A grant that is an emergency access use (it has a `pk`, and with `locked` the
+`decided_at` of its decision) marks the download's access record with it, dated by that decision. Withdrawing a file always needs the capability: emergency access changes
 nothing.
 """
 

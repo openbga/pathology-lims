@@ -59,14 +59,21 @@ def download(request, pk):
                 if not reveal_confirmation.may_reveal(request):
                     return reveal_confirmation_views.ask(request)
                 data = file_bytes(attachment)
-                use = getattr(grant, "pk", None)
-                if use is not None:
-                    # A download a use gave is recorded while the use is held (core.access).
-                    access.note_read(request, AccessKind.FILE, target=attachment, emergency_use=use)
+                if getattr(grant, "pk", None) is not None:
+                    # A download a use gave is recorded while the use is held, dated by its
+                    # decision, and answered in the same transaction: a failure producing the
+                    # answer rolls the record back (core.access.record_now).
+                    access.note_read(
+                        request, AccessKind.FILE, target=attachment, emergency_use=grant
+                    )
+                    return _answer(attachment, data)
     except ObjectDoesNotExist as error:
         raise Http404 from error
-    if getattr(grant, "pk", None) is None:
-        access.note(request, AccessKind.FILE, target=attachment)
+    access.note(request, AccessKind.FILE, target=attachment)
+    return _answer(attachment, data)
+
+
+def _answer(attachment, data):
     return file_response(
         data,
         content_type=attachment.content_type,

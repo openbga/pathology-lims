@@ -540,9 +540,10 @@ def case_files(request, pk):
 
 
 def _reveal_grant(request, reader, pk):
-    """Inside a reveal's transaction, with the acting account held (`reader`): the id of the use of
-    emergency access that lets it reveal the patient information of case `pk`, None when "Can view
-    patient information" does (emergency.access.locked_grant), or PermissionDenied. Refused before
+    """Inside a reveal's transaction, with the acting account held (`reader`): the use of
+    emergency access that lets it reveal the patient information of case `pk`, as its decision gave
+    it, None when "Can view patient information" does (emergency.access.locked_grant), or
+    PermissionDenied. Refused before
     the case is looked up, so a reader without a grant learns nothing more; then a case it may not
     open is a 404."""
     from emergency import access as emergency
@@ -554,7 +555,7 @@ def _reveal_grant(request, reader, pk):
         raise PermissionDenied(NEEDS_PERMISSION)
     if not readable_cases(reader).filter(pk=pk).exists():
         raise Http404("No such case.")
-    return emergency.use_id(grant)
+    return emergency.use_of(grant)
 
 
 @handles_patient_information

@@ -88,7 +88,7 @@ def test_four_write_services_reject_an_unsupported_isolation(
             (services.end, dict(actor=user_with_emergency, use_id=1)),
             (
                 services.record_review,
-                dict(actor=reviewer, use_id=1, outcome="appropriate", note="Checked."),
+                dict(actor=reviewer, use_id=1, outcome="appropriate", note="Checked.", shown=""),
             ),
             (
                 services.save_settings,

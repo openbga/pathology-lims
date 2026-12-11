@@ -97,6 +97,10 @@ ALREADY_REVIEWED = (
     "Someone recorded a review of this use after this page was opened. Their review is shown below."
 )
 NOT_A_REVIEWER = "Only the Administrator role reviews emergency access."
+EVIDENCE_CHANGED = (
+    "What this use gave, or how it ended, changed after this page was opened. Nothing was "
+    "recorded. Check the reads listed now and record your review again; your note is kept."
+)
 NOTE_REQUIRED = "Say what you checked and found, without patient information."
 OUTCOME_REQUIRED = "Choose the outcome."
 MINUTES_RANGE = f"Choose from {MIN_MINUTES} to {MAX_MINUTES} minutes, or leave it empty."
@@ -322,10 +326,14 @@ def clean_note(note):
 
 
 @transaction.atomic
-def record_review(*, actor, use_id, outcome, note):
-    """Record the review of use `use_id` by `actor`. Raises EmergencyUse.DoesNotExist,
-    PermissionDenied when the account may not review, and ValidationError when the use is the
-    account's own, still in force or reviewed already, or the outcome or note is refused."""
+def record_review(*, actor, use_id, outcome, note, shown):
+    """Record the review of use `use_id` by `actor`, who was shown `shown` (selectors.
+    shown_to_reviewer, carried by the review form): the reads listed and whether and how the use
+    had ended. Under the use's lock, at the review's own clock, that is compared with what the use
+    shows now; when anything changed, nothing is recorded (EVIDENCE_CHANGED). Raises
+    EmergencyUse.DoesNotExist, PermissionDenied when the account may not review, and
+    ValidationError when the use is the account's own, still in force, reviewed already or changed
+    since it was shown, or the outcome or note is refused."""
     _read_committed()
     outcome = clean_outcome(outcome)
     note = clean_note(note)
@@ -346,11 +354,17 @@ def record_review(*, actor, use_id, outcome, note):
     # seen and comes before it (emergency.access.decision_time).
     at = access.decision_time()
     over = EmergencyUse.objects.filter(access.has_ended(at), pk=use.pk).exists()
+    if not over and EmergencyUse.objects.filter(access.eligible(), pk=use.pk).exists():
+        raise ValidationError(STILL_IN_FORCE)
+    # The reads that use's lock let finish are all committed: what the reviewer was shown must be
+    # what the use shows now.
+    from .selectors import shown_to_reviewer
+
+    if not isinstance(shown, str) or shown != shown_to_reviewer(use, at):
+        raise ValidationError(EVIDENCE_CHANGED, code="changed")
     if not over:
         # A use whose account can no longer use emergency access gives nothing: it has ended. The
         # review records that end, at its own time, so the use cannot give again afterwards.
-        if EmergencyUse.objects.filter(access.eligible(), pk=use.pk).exists():
-            raise ValidationError(STILL_IN_FORCE)
         EmergencyUseEnd.objects.create(
             use=use, ended_at=at, cause=EndCause.AUTHORITY, request_ref=current_request_id()
         )

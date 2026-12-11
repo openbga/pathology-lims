@@ -481,8 +481,8 @@ def _deciding_case_reveal(request, pk, case_id):
     (emergency.access.locked_grant: "Can view patient information", or its use of emergency access
     in force on that case, held and read again under its lock), refused before anything is looked
     up; then the case, which must be one it may open and name this patient; then the laboratory's
-    confirmation. Returns (the use's id or None, None) to go on and read, or (None, the
-    confirmation page)."""
+    confirmation. Returns (the use as decided, or None for the capability, None) to go on and
+    read, or (None, the confirmation page)."""
     from cases.selectors import readable_cases
     from emergency import access as emergency
 
@@ -494,7 +494,7 @@ def _deciding_case_reveal(request, pk, case_id):
         raise Http404("No such case of this patient.")
     if not reveal_confirmation.may_reveal(request):
         return None, reveal_confirmation_views.ask(request)
-    return emergency.use_id(grant), None
+    return emergency.use_of(grant), None
 
 
 @patient_view
@@ -521,10 +521,12 @@ def patient_reveal(request, pk, detail):
         lines = read(get_object_or_404(Patient.objects.only(*DETAIL_COLUMNS[detail]), pk=pk))
         shown = _facts_of(pk)
         if use is not None:
-            # A read a use gave is recorded while the use is held (core.access.note_read).
+            # A read a use gave is recorded while the use is held, dated by its decision, and
+            # answered in the same transaction: a failure producing the answer rolls the record
+            # back (core.access.record_now).
             access.note_read(request, AccessKind.REVEALED, target=Patient(pk=pk), emergency_use=use)
-    if use is None:
-        access.note(request, AccessKind.REVEALED, target=Patient(pk=pk))
+            return _revealed(request, label=label, lines=lines, patient=shown)
+    access.note(request, AccessKind.REVEALED, target=Patient(pk=pk))
     return _revealed(request, label=label, lines=lines, patient=shown)
 
 

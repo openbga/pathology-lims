@@ -105,3 +105,12 @@ def name_reveal(case):
 
     patient_id = Case.objects.values_list("patient_id", flat=True).get(pk=case.pk)
     return reverse("patients:reveal", args=[patient_id, "name"]) + f"?case={case.pk}"
+
+
+def shown(use):
+    """What the use's page shows its reviewer now (emergency.selectors.shown_to_reviewer), as the
+    review form carries it to emergency.services.record_review."""
+    from emergency.models import EmergencyUse
+    from emergency.selectors import shown_to_reviewer
+
+    return shown_to_reviewer(EmergencyUse.objects.get(pk=getattr(use, "pk", use)))

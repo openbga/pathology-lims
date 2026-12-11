@@ -29,11 +29,18 @@ meanwhile still leaves the record.
 `keep` hands the same two middlewares a row of another append-only history table, written with the
 answer on the same terms.
 
-One exception: a read that a use of emergency access let a staff account make is written at once,
-in the transaction that decided it, while the use is held (record_now, note_read): ending or
-reviewing the use waits for that lock, so the review always sees the read's record. A write that
-fails still fails the answer.
+One exception: a read that a use of emergency access let a staff account make. Its record is the
+record of the decision (record_now, note_read): written in the transaction that decided it, while
+the use is held, so ending or reviewing the use waits for it and the review sees it; dated by the
+decision's own clock (the one reading taken after the use's lock, emergency.access.locked_grant),
+not by the insert; and the view produces its answer inside that same transaction, so a failure in
+producing it rolls the record back with it. A write that fails still fails the answer. What remains:
+a failure after the view has returned its answer (the session or the transport replacing it, an
+HTTP 400 when the session cannot be saved, say) leaves the read recorded. The history may then show
+a read the browser did not receive, never the reverse.
 """
+
+from datetime import datetime
 
 from django.db import transaction
 
@@ -75,21 +82,16 @@ def capacity_of(account):
     return AccessCapacity.CLIENT if account.client_id is not None else AccessCapacity.LABORATORY
 
 
-def note(request, kind, *, target, account=None, emergency_use=None):
+def note(request, kind, *, target, account=None):
     """Note that the request read `kind` of `target`, a saved model instance (for a file, the
     Attachment). The record names the account that made the request (ACCOUNT), or `account`
-    where a caller without the middleware gives one. `emergency_use` is the id of the emergency
-    access use (emergency.access) that let a staff account read it, when one did: the record is
-    marked as emergency access. Written with the answer the view returns (see the module's
-    docstring). The same read noted twice in one request is recorded once."""
+    where a caller without the middleware gives one. Written with the answer the view returns (see
+    the module's docstring). The same read noted twice in one request is recorded once. A read an
+    emergency access use gave is never noted: it is recorded at once (record_now)."""
     if kind not in AccessKind.values:
         raise ValueError(f"Unknown access kind {kind!r}.")
     if target is None or target.pk is None:
         raise ValueError("An access record names a saved record.")
-    if emergency_use is not None and (
-        isinstance(emergency_use, bool) or not isinstance(emergency_use, int)
-    ):
-        raise TypeError("An emergency access use is named by its id.")
     # The account captured when the view was called wins; `account` only stands in for it where
     # no middleware captured one (no shipped view passes it).
     account = request.__dict__.get(ACCOUNT) or account or getattr(request, "user", None)
@@ -97,7 +99,7 @@ def note(request, kind, *, target, account=None, emergency_use=None):
         return  # nobody was signed in: nothing of the record was drawn
     object_type, object_id = target._meta.label_lower, str(target.pk)
     pending = request.__dict__.setdefault(PENDING, {})
-    key = (account.pk, kind, object_type, object_id, emergency_use)
+    key = (account.pk, kind, object_type, object_id)
     if key in pending:
         return
     pending[key] = AccessRecord(
@@ -107,17 +109,18 @@ def note(request, kind, *, target, account=None, emergency_use=None):
         object_type=object_type,
         object_id=object_id,
         request_ref=getattr(request, "request_id", "") or "",
-        emergency_use_id=emergency_use,
     )
 
 
-def record_now(request, kind, *, target, emergency_use):
-    """Write the access record of a read now, in the read's own transaction, instead of with the
-    answer (note): for a read that an emergency access use let a staff account make, whose use is
-    held FOR SHARE until that transaction ends (emergency.access.locked_grant). Whatever waits for
-    the use (ending it, reviewing it) then finds the record. The value is still never sent without
-    its record: a write that fails fails the transaction, and with it the answer; a transaction
-    that rolls back takes the record with it. Only a staff read, marked with its use."""
+def record_now(request, kind, *, target, emergency_use, decided_at):
+    """Write the record of a read that an emergency access use let a staff account make: the
+    record of the decision, written now, in the transaction that decided it, while the use is held
+    FOR SHARE (emergency.access.locked_grant), instead of with the answer (note). Whatever waits
+    for the use (ending it, reviewing it) then finds the record. Dated `decided_at`, the decision's
+    own clock (read after the use's lock), never the insert's. The view produces its answer inside
+    the same transaction, so a failure producing it rolls the record back; a write that fails fails
+    the transaction, and with it the answer. A failure after the view returned leaves the record
+    (see the module's docstring). Only a staff read, marked with its use (by id)."""
     if not transaction.get_connection().in_atomic_block:
         raise RuntimeError("Record the read in the transaction that decided it.")
     if kind not in AccessKind.values:
@@ -126,6 +129,8 @@ def record_now(request, kind, *, target, emergency_use):
         raise ValueError("An access record names a saved record.")
     if isinstance(emergency_use, bool) or not isinstance(emergency_use, int):
         raise TypeError("An emergency access use is named by its id.")
+    if not isinstance(decided_at, datetime) or decided_at.tzinfo is None:
+        raise TypeError("A read is dated by its decision's own clock.")
     account = request_account(request)
     if account is None or account.client_id is not None:
         raise ValueError("Only a staff read is marked with an emergency access use.")
@@ -137,16 +142,25 @@ def record_now(request, kind, *, target, emergency_use):
         object_id=str(target.pk),
         request_ref=getattr(request, "request_id", "") or "",
         emergency_use_id=emergency_use,
+        occurred_at=decided_at,
     )
 
 
 def note_read(request, kind, *, target, emergency_use=None):
-    """A sensitive read: written now, in its transaction, when an emergency access use let it
-    (record_now); otherwise noted to be written with the answer (note)."""
+    """A sensitive read. `emergency_use` is the use as its locked decision gave it (emergency.
+    access.locked_grant: its `pk`, and `decided_at`, the decision's clock) when one let the read:
+    recorded now, in its transaction, dated by that decision (record_now). Otherwise noted to be
+    written with the answer (note)."""
     if emergency_use is None:
         note(request, kind, target=target)
     else:
-        record_now(request, kind, target=target, emergency_use=emergency_use)
+        record_now(
+            request,
+            kind,
+            target=target,
+            emergency_use=emergency_use.pk,
+            decided_at=emergency_use.decided_at,
+        )
 
 
 def request_account(request):

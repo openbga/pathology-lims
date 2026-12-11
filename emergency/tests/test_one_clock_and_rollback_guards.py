@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.db import DatabaseError, connection, transaction
 
 from emergency import services
+from emergency.tests.conftest import shown
 
 
 def test_end_at_the_time_limit_returns_the_ordinary_expiry_message(
@@ -33,7 +34,11 @@ def test_a_review_is_dated_at_or_after_the_end_it_reviews(
     use = make_use(user_with_emergency, a_case)
     ended = services.end(actor=user_with_emergency, use_id=use.pk)
     review = services.record_review(
-        actor=reviewer, use_id=use.pk, outcome="appropriate", note="Checked the synthetic exercise."
+        actor=reviewer,
+        use_id=use.pk,
+        outcome="appropriate",
+        note="Checked the synthetic exercise.",
+        shown=shown(use),
     )
     assert review.reviewed_at >= ended.ended_at
 
@@ -62,6 +67,7 @@ def test_overlapping_end_and_review_preserve_chronology(
             use_id=use.pk,
             outcome="appropriate",
             note="The simulated exercise was reviewed after it ended.",
+            shown=shown(use),
         )
     assert request_began < ended_at
     assert ended_at <= review.reviewed_at

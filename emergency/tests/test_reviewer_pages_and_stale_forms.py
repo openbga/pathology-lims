@@ -8,7 +8,7 @@ from django.urls import reverse
 from cases.models import Case
 from core.patient_information import fields_of
 from emergency import services
-from emergency.tests.conftest import name_reveal
+from emergency.tests.conftest import name_reveal, shown
 from patients.models import Patient
 
 
@@ -79,6 +79,7 @@ def test_losing_a_simultaneous_review_keeps_the_reviewers_own_words(
         use_id=use.pk,
         outcome="appropriate",
         note="The first reviewer checked the procedure.",
+        shown=shown(use),
     )
     own_note = "The second reviewer also checked the call register."
     response = client.post(url, {"outcome": "appropriate", "note": own_note})

@@ -23,8 +23,8 @@
   "good_to_know": [
     "Only the Administrator role reviews, never the person who used it, and only once the use has ended. A use in force is reviewed later.",
     "A review cannot be changed once recorded. Leave patient information out of what you write.",
-    "What it gave lists each read by time and kind, never what was shown. Each is an access record marked as emergency access.",
-    "If someone else recorded a review while your page was open, yours is refused and their review is shown."
+    "What it gave lists each read by kind, dated when the use gave it, never what was shown. Each is an access record marked as emergency access.",
+    "If a read, the end or a review changed while your page was open, nothing is recorded. The page shows the use as it now stands, with your note kept."
   ],
   "sections": [
     {
@@ -77,7 +77,7 @@
         },
         {
           "label": "Gives nothing",
-          "description": "Shown while the account cannot use emergency access: the use gives nothing, counts as ended and can be reviewed; recording the review records the end. Given back before the time limit and before a review, the use gives again until its time limit."
+          "description": "Shown while the account cannot use emergency access: the use gives nothing, counts as ended and can be reviewed; recording the review records the end. Given back before the time limit and before a review, the use gives again until its time limit, and a review form opened meanwhile is refused."
         },
         {
           "label": "Time limit reached",
@@ -92,7 +92,9 @@
     {
       "title": "What it gave",
       "paragraphs": [
-        "A table of the reads recorded under this use, oldest first: When, Read (the kind of access record) and What. What names the kind of information: the patient's name or age at collection, a container label, or a requisition file. It never shows the information itself. No reveal was recorded under this use means the person revealed nothing."
+        "A table of the reads recorded under this use, oldest first: When, Read (the kind of access record) and What. What names the kind of information: the patient's name or age at collection, a container label, or a requisition file. It never shows the information itself. No reveal was recorded under this use means the person revealed nothing.",
+        "When is the moment the use gave the read, checked against its time limit, so a read given before the limit is never dated after it. A read is recorded in the same step that produces the answer: if producing the answer fails, the read is not recorded.",
+        "One case remains: if the answer fails after it was produced (the session ended in another tab, or the connection dropped), the read stays recorded. This list may show a read the person did not receive, never the reverse."
       ]
     },
     {
@@ -130,6 +132,10 @@
         {
           "label": "Not recorded",
           "description": "A review refused because the use was reviewed or changed after the page was opened, with the reason."
+        },
+        {
+          "label": "What this use gave, or how it ended, changed",
+          "description": "A read was recorded, the use ended or it gives again since you opened the page. Nothing was recorded: check the reads listed now and record your review again. Your note is kept."
         }
       ]
     }

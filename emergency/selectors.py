@@ -120,6 +120,42 @@ def status_label(use):
     return "In force" if use.in_force else "Awaiting review"
 
 
+def shown_to_reviewer(use, at=None):
+    """What a use's page shows its reviewer, as the review form carries it (forms.ReviewForm's
+    `shown`) and the review compares under the use's lock (services.record_review): the reads it
+    lists (their access records, by id, as reveals() lists them) and whether and how the use had
+    ended, at `at` (default: this reading's clock, as uses() reads it): its recorded end (cause and
+    id), its time limit reached, its account no longer able to use emergency access with no end
+    recorded yet, or in force. Ids and states only, never what was read."""
+    reads = AccessRecord.objects.filter(emergency_use_id=use.pk, account_id=use.user_id).order_by(
+        "pk"
+    )
+    end = EmergencyUseEnd.objects.filter(use_id=use.pk).values_list("cause", "pk").first()
+    if end is not None:
+        state = f"{end[0]}-{end[1]}"
+    else:
+        within, able = (
+            EmergencyUse.objects.filter(pk=use.pk)
+            .annotate(
+                within=Case(
+                    When(access.in_force(at), then=Value(True)),
+                    default=Value(False),
+                    output_field=BooleanField(),
+                ),
+                able=Case(
+                    When(access.eligible(), then=Value(True)),
+                    default=Value(False),
+                    output_field=BooleanField(),
+                ),
+            )
+            .values_list("within", "able")
+            .get()
+        )
+        state = "limit" if not within else "in-force" if able else "authority"
+    listed = ",".join(str(pk) for pk in reads.values_list("pk", flat=True))
+    return f"reads:{listed};end:{state}"
+
+
 REVEALED_WHAT = {
     "patients.patient": "The patient's name or age at collection",
     "cases.part": "A container label",

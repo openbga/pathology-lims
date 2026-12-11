@@ -193,7 +193,8 @@ def locked_grant(actor, case_id):
     or None. The use is held FOR SHARE until the transaction ends and read once more under that
     lock, at the clock read after it (decision_time): an end saved meanwhile is seen, and an end or
     a review asked later waits for this reveal, its access record included (core.access.record_now
-    in the same transaction). Refused (RuntimeError) at an isolation stricter than READ COMMITTED,
+    in the same transaction). The use returned carries that clock as `decided_at`: the read's
+    record is dated by it. Refused (RuntimeError) at an isolation stricter than READ COMMITTED,
     where the reading under the lock would come from a snapshot taken before it."""
     from core.concurrency import at_read_committed
     from core.patient_information import may_view
@@ -217,9 +218,12 @@ def locked_grant(actor, case_id):
         return None
     # Read again under the lock, in new statements: an end committed while this waited counts.
     at = decision_time()
-    return (
-        EmergencyUse.objects.filter(in_force(at), pk__in=held).order_by("-ends_at", "-pk").first()
-    )
+    use = EmergencyUse.objects.filter(in_force(at), pk__in=held).order_by("-ends_at", "-pk").first()
+    if use is not None:
+        # The decision's own clock: the read's access record is dated by it (core.access.
+        # record_now), so a read given before the time limit is never dated after it.
+        use.decided_at = at
+    return use
 
 
 def use_of(grant):

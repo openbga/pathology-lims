@@ -15,7 +15,7 @@ from accounts.models import User
 from emergency import access, services
 from emergency.models import EmergencySettings, EmergencyUse, EmergencyUseEnd
 
-from .conftest import REASONS, emergency_permission
+from .conftest import REASONS, emergency_permission, shown
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -236,6 +236,7 @@ def test_ordinary_work_at_once_never_deadlocks(
                         use_id=use.pk,
                         outcome="appropriate",
                         note="Synthetic stress review.",
+                        shown=shown(use),
                     )
                 except ValidationError:
                     continue

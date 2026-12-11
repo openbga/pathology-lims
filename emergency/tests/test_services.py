@@ -27,7 +27,7 @@ from emergency.models import (
 from jobs.models import Notice
 from patients.permissions import reading_may_see
 
-from .conftest import REASONS, emergency_permission
+from .conftest import REASONS, emergency_permission, shown
 
 EXPLANATION = "The ward called about an urgent finding; the usual holder is away."
 # The invented patient of the case fixtures (cases/tests/conftest.py).
@@ -509,6 +509,7 @@ def review(person, use, **changes):
         "use_id": use.pk,
         "outcome": "appropriate",
         "note": "Asked the ward; the reason held.",
+        "shown": shown(use),
     }
     arguments.update(changes)
     return services.record_review(**arguments)
@@ -603,7 +604,9 @@ def test_the_note_has_a_limit(reviewer, over_use):
 @pytest.mark.parametrize("use_id", [987654321, True, "1", None])
 def test_reviewing_a_use_that_is_not_there(reviewer, use_id):
     with pytest.raises(EmergencyUse.DoesNotExist):
-        services.record_review(actor=reviewer, use_id=use_id, outcome="appropriate", note="Seen.")
+        services.record_review(
+            actor=reviewer, use_id=use_id, outcome="appropriate", note="Seen.", shown=""
+        )
 
 
 # The laboratory's settings ----------------------------------------------------------------------

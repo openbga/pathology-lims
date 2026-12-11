@@ -294,6 +294,15 @@ def _draw_use(request, pk, form):
         unsaved_note = (
             str(form.data.get("note", "")).strip() if form.is_bound and not reviewable else ""
         )
+        if reviewable:
+            # What this page shows, carried by the form (a refused form, drawn again, carries what
+            # it shows now, with the reviewer's words kept).
+            shown = selectors.shown_to_reviewer(use)
+            if form.is_bound:
+                form.data = form.data.copy()
+                form.data["shown"] = shown
+            else:
+                form.initial["shown"] = shown
         number = case_label(use.case_number, use.case_is_demonstration)
         context = {
             "page_title": f"Emergency access {use.number}",
@@ -329,6 +338,7 @@ def use_detail(request, pk):
                     use_id=pk,
                     outcome=form.cleaned_data["outcome"],
                     note=form.cleaned_data["note"],
+                    shown=form.cleaned_data["shown"],
                 )
             except EmergencyUse.DoesNotExist:
                 raise Http404("No such use of emergency access.") from None

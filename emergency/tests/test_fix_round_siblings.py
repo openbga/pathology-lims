@@ -22,7 +22,7 @@ from emergency import access, selectors, services
 from emergency.models import EmergencyReview, EmergencyUseEnd, EndCause
 from patients.views import DETAIL_COLUMNS
 
-from .conftest import REASONS, name_reveal
+from .conftest import REASONS, name_reveal, shown
 from .test_services import _deactivate, _lapse, _remove_direct, _remove_role
 
 EXPLANATION = "The ward called about an urgent finding."
@@ -176,7 +176,11 @@ def test_a_review_of_a_use_whose_account_lost_its_authority_records_the_end_firs
     use = make_use(user_with_emergency, a_case)
     _remove_direct(user_with_emergency)
     review = services.record_review(
-        actor=reviewer, use_id=use.pk, outcome="appropriate", note="Checked with the ward."
+        actor=reviewer,
+        use_id=use.pk,
+        outcome="appropriate",
+        note="Checked with the ward.",
+        shown=shown(use),
     )
     ending = EmergencyUseEnd.objects.get(use=use)
     assert ending.cause == EndCause.AUTHORITY
@@ -268,7 +272,9 @@ def test_authority_given_back_before_a_review_gives_again_and_not_after_one(
     with transaction.atomic():
         assert access.locked_grant(user_with_emergency, a_case.pk) == use
     _remove_direct(user_with_emergency)
-    services.record_review(actor=reviewer, use_id=use.pk, outcome="appropriate", note="Checked.")
+    services.record_review(
+        actor=reviewer, use_id=use.pk, outcome="appropriate", note="Checked.", shown=shown(use)
+    )
     user_with_emergency.user_permissions.add(emergency_permission())
     with transaction.atomic():
         assert access.locked_grant(user_with_emergency, a_case.pk) is None
