@@ -616,15 +616,39 @@ def _seed_slide_to_cut_again(ctx, case):
 SECOND_READY_CASE = "DEMO-REQ-016"
 
 
+def _as_seeded(case, slides):
+    """Whether `case` is exactly as this seed left it before staining: its grossing plan's blocks,
+    its slide plan's slides (by kind, no more and no fewer), none stained, rejected or cut again,
+    and never sent back. Anything a visitor did since (a level cut, a block added, a rejection, a
+    send-back) leaves it as it is: a seed finishes only what it made."""
+    from collections import Counter
+
+    from .models import Block, SendBack
+
+    ref = SECOND_READY_CASE
+    planned_blocks = sum(len(example["blocks"]) for example in DEMO_GROSSING.get(ref, ()))
+    plan = DEMO_SLIDES.get(ref, {})
+    planned = Counter()
+    for orders in (*plan.get("preparations", {}).values(), *plan.get("blocks", {}).values()):
+        for kind, _stain, count in orders:
+            planned[kind] += count
+    return (
+        Block.objects.filter(part__case=case).count() == planned_blocks
+        and Counter(slide.kind for slide in slides) == planned
+        and not any(slide.stained_at or slide.rejected_at or slide.replaces_id for slide in slides)
+        and not SendBack.objects.filter(case=case).exists()
+    )
+
+
 def _seed_second_ready_case(ctx, case):
-    """DEMO-REQ-016's slides stained and checked: with every part grossed and every block cut, the
-    case is Ready for review."""
+    """DEMO-REQ-016's slides stained and checked, while the case is as this seed made it
+    (_as_seeded): with every part grossed and every block cut, the case is Ready for review."""
     from .checking import record_checked, record_stained
     from .models import Slide, SlideKind
 
     slides = list(Slide.objects.filter(part__case=case).order_by("pk"))
-    if not slides or any(slide.stained_at or slide.rejected_at for slide in slides):
-        return  # nothing cut yet, or stained or rejected by an earlier run or since
+    if not slides or not _as_seeded(case, slides):
+        return  # not cut yet, or changed by an earlier run or by a visitor since: left as it is
     to_stain = [slide.pk for slide in slides if slide.kind != SlideKind.UNSTAINED]
     cutter, _stain = _cutter_and_stain(ctx, "the demonstration case made ready for review")
     if cutter is None or not to_stain:
