@@ -409,8 +409,10 @@ def test_removing_a_diagnosis(client, pathologist, mine, made):
 
 
 def test_removing_needs_post(client, pathologist, mine, made):
+    """A GET is the confirmation page (round 2, D17), which removes nothing; only a POST removes."""
     client.force_login(pathologist)
-    assert client.get(remove_url(mine, made)).status_code == 405
+    assert client.get(remove_url(mine, made)).status_code == 200
+    assert client.put(remove_url(mine, made)).status_code == 405
     assert Diagnosis.objects.get().removed_at is None
 
 

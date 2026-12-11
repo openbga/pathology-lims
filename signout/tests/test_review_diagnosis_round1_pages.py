@@ -131,8 +131,9 @@ def test_wording_selectors_refuse_a_status_only_reader_and_coverage_reads_none(
     with CaptureQueriesContext(connection) as captured:
         (row,) = draft_coverage(billing, mine.pk)
     assert not narrative_columns(captured)
-    assert (row.pk, row.part_pks, row.parts, row.revision) == (saved.pk, tuple(ids), "A, B", 1)
-    assert not hasattr(row, "text")
+    assert (row.pk, row.part_pks, row.parts) == (saved.pk, tuple(ids), "A, B")
+    # Round 2 (D05): a status-only reader learns which parts are covered, not the revision.
+    assert not hasattr(row, "text") and not hasattr(row, "revision")
 
 
 # --- D08: one reading for everything the editor shows ---------------------------------------------

@@ -56,8 +56,11 @@ def test_a_destructive_action_names_the_draft_for_each_part(
     response = client.get(reverse("signout:case", args=[ready_case.pk]))
     assert response.status_code == 200
     page = parse_html(response.content.decode())
-    buttons = [node for node in elements(page) if node.name == "button" and "Remove" in str(node)]
-    # Each Remove opens a confirmation (which has its own Remove button) instead of posting.
+    # Each Remove opens a confirmation (which has its own Remove button) instead of posting. Since
+    # round 2 (D17) the opener is a link to the confirmation page, which the dialog opens over.
+    buttons = [
+        node for node in elements(page) if node.name in ("button", "a") and "Remove" in str(node)
+    ]
     openers = [node for node in buttons if dict(node.attributes).get("data-bs-toggle") == "modal"]
     assert len(openers) == 2
     labels = [dict(node.attributes).get("aria-label") or str(node) for node in openers]

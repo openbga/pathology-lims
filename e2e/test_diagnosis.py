@@ -452,3 +452,148 @@ def test_the_diagnosis_pages_fit_the_screen(page: Page, demo, layout):
     check(page, "Report preview", problems)
     assert not problems, "\n".join(problems)
     assert page.console_errors == []
+
+
+# --- 7. Many parts, the parts filter, and Remove without scripts ---------------------------------
+
+
+def many_part_case(reference: str, count: int):
+    """A synthetic case of `count` ungrossed parts, accessioned through the same service."""
+    from django.utils import timezone
+
+    from accounts.models import User
+    from cases.models import Case
+    from cases.services import accession_case
+    from catalog.models import CaseType, Fixative, Priority, Procedure
+    from clients.models import Client
+    from patients.models import Patient
+
+    received = timezone.now() - timedelta(hours=2)
+    created = accession_case(
+        actor=User.objects.get(username="demo_client_services"),
+        client=Client.objects.get(account_number="EXDERM"),
+        case_type=CaseType.objects.get(code="SURG"),
+        priority=Priority.objects.get(code="ROUTINE"),
+        patient=Patient.objects.order_by("pk").first(),
+        submitter_reference=reference,
+        collected_on=timezone.localdate(received),
+        received_at=received,
+        received_via="courier",
+        parts=[
+            {
+                "site_text": f"Example tissue {n:02}",
+                "procedure": Procedure.objects.get(code="PUNCH"),
+                "fixative": Fixative.objects.get(code="NBF"),
+            }
+            for n in range(count)
+        ],
+    )
+    return Case.objects.get(pk=created.pk)
+
+
+def many_part_draft(reference: str, person, count: int):
+    case = many_part_case(reference, count)
+    give(case, person)
+    letters = list(case.parts.order_by("sequence").values_list("designator", flat=True))
+    return case, draft(case, person, letters, "One finding for every part.")
+
+
+@pytest.mark.parametrize("width", [360, 1280])
+def test_the_confirmation_for_a_draft_of_many_parts_fits_its_dialog(page: Page, demo, width):
+    person = pathologist(f"e2e_diagnosis_many_{width}")
+    case, saved = many_part_draft(f"E2E-DIAGNOSIS-MANY-{width}", person, 26)
+
+    page.set_viewport_size({"width": width, "height": 850})
+    sign_in(page, person.username, PASSWORD)
+    page.goto(f"/review/cases/{case.pk}/")
+    confirm = page.locator(f"#remove-diagnosis-{saved.pk}")
+    page.get_by_role("button", name=re.compile(r"^Remove the diagnosis of parts A")).click()
+    expect(confirm).to_be_visible()
+    frame = confirm.locator(".modal-content").bounding_box()
+    footer = confirm.locator(".modal-footer")
+    buttons = footer.get_by_role("button")
+    assert buttons.count() >= 2
+    for index in range(buttons.count()):
+        button = buttons.nth(index)
+        expect(button).to_be_visible()
+        box = button.bounding_box()
+        assert box["x"] >= frame["x"] - 1, (width, index, box, frame)
+        assert box["x"] + box["width"] <= frame["x"] + frame["width"] + 1, (
+            width,
+            index,
+            box,
+            frame,
+        )
+    assert page.evaluate(OVERFLOW) <= 0
+    assert page.console_errors == []
+
+
+def test_filtering_the_parts_alone_leaves_a_clean_editor_that_closes_normally(page: Page, demo):
+    person = pathologist("e2e_diagnosis_filter")
+    case = many_part_case("E2E-DIAGNOSIS-FILTER", 11)
+    give(case, person)
+
+    sign_in(page, person.username, PASSWORD)
+    page.goto(f"/review/cases/{case.pk}/")
+    discard = page.locator("#vr-form-discard")
+
+    def open_form():
+        page.get_by_role("link", name="Add a diagnosis", exact=True).first.click()
+        form = editor(page, f"Add a diagnosis to {case.number}")
+        expect(form.locator("#vr-form-content")).to_have_attribute("aria-busy", "false")
+        return form
+
+    # Typing in the parts filter only: Cancel closes without the discard prompt.
+    form = open_form()
+    form.get_by_role("searchbox", name="Filter parts").fill("tissue 10")
+    expect(form.get_by_role("checkbox")).to_have_count(1)
+    form.get_by_role("link", name="Cancel", exact=True).click()
+    expect(form).to_be_hidden()
+    expect(discard).to_be_hidden()
+
+    # Typing in the diagnosis itself still asks first.
+    form = open_form()
+    form.get_by_role("searchbox", name="Filter parts").fill("tissue 10")
+    fill_diagnosis(form, "Typed and not saved.")
+    form.get_by_role("link", name="Cancel", exact=True).click()
+    expect(discard).to_be_visible()
+    assert drafts_of(case).count() == 0
+    assert page.console_errors == []
+
+
+def test_remove_has_a_confirmation_page_when_scripts_are_disabled(page: Page, demo):
+    person = pathologist("e2e_diagnosis_noscript")
+    case = assigned_case("E2E-DIAGNOSIS-NOSCRIPT", person)
+    saved = draft(case, person, "A", "Kept until confirmed.")
+    case_url = f"/review/cases/{case.pk}/"
+    remove_link = f"a[href='{case_url}diagnoses/{saved.pk}/remove/']"
+
+    sign_in(page, person.username, PASSWORD)
+    # With scripts, the same link opens the dialog on the case page.
+    page.goto(case_url)
+    page.locator(remove_link).click()
+    expect(page.locator(f"#remove-diagnosis-{saved.pk}")).to_be_visible()
+    expect(page).to_have_url(re.compile(rf"{re.escape(case_url)}$"))
+
+    plain = page.context.browser.new_context(
+        java_script_enabled=False,
+        storage_state=page.context.storage_state(),
+        base_url=page.url.split("/review/")[0],
+        reduced_motion="reduce",
+    )
+    try:
+        bare = plain.new_page()
+        bare.set_default_timeout(10_000)
+        bare.goto(case_url)
+        bare.locator(remove_link).click()
+        expect(bare).to_have_url(re.compile(r"/diagnoses/\d+/remove/$"))
+        expect(bare.get_by_role("heading", name="Remove the diagnosis of part A?")).to_be_visible()
+        saved.refresh_from_db()
+        assert saved.removed_at is None
+        bare.get_by_role("button", name="Remove the diagnosis of part A", exact=True).click()
+        expect(bare).to_have_url(re.compile(rf"{re.escape(case_url)}$"))
+        expect(bare.get_by_text("Diagnosis removed.")).to_be_visible()
+    finally:
+        plain.close()
+    saved.refresh_from_db()
+    assert saved.removed_at is not None

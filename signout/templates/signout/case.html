@@ -54,7 +54,8 @@
           {% fact label="Draft" %}Revision {{ draft.revision }}, saved by {{ draft.updated_by }} at <time datetime="{{ draft.updated_at|date:'c' }}">{{ draft.updated_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
         </dl>
         {% if can_draft %}<p class="mb-0"><a class="btn btn-sm btn-outline-secondary" href="{% url 'signout:diagnosis-edit' case.pk draft.pk %}">Change<span class="visually-hidden"> the diagnosis of {{ draft.parts_phrase }}</span></a>
-          <button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#remove-diagnosis-{{ draft.pk }}">Remove<span class="visually-hidden"> the diagnosis of {{ draft.parts_phrase }}</span></button></p>{% endif %}
+          {# A link to its own confirmation page; with JavaScript it opens the dialog instead (D17). #}
+          <a class="btn btn-sm btn-outline-danger" role="button" href="{% url 'signout:diagnosis-remove' case.pk draft.pk %}" data-bs-toggle="modal" data-bs-target="#remove-diagnosis-{{ draft.pk }}">Remove<span class="visually-hidden"> the diagnosis of {{ draft.parts_phrase }}</span></a></p>{% endif %}
       {% endpanel_section %}
       {% empty %}<p>No diagnosis is drafted yet.{% if can_draft %} Select Add a diagnosis to draft one for a part or for several parts together.{% endif %}</p>
       {% endfor %}

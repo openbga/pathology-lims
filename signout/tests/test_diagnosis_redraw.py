@@ -16,6 +16,7 @@ from signout.diagnosis_views import (
     KEPT,
     REASSIGNED,
     REMOVED_MEANWHILE,
+    REMOVED_NONE_FREE,
     _taken_message,
     _when,
 )
@@ -194,7 +195,8 @@ def test_a_removal_then_a_new_draft_of_every_part_names_them_with_nothing_to_sav
     )
     response = client.post(edit_url(saved), {"revision": 1, "parts": ids, "text": TYPED})
     gone = fresh(saved)
-    removal = REMOVED_MEANWHILE.format(
+    # No part is free: the recovery is to copy the text (round 2, D06), not a new diagnosis.
+    removal = REMOVED_NONE_FREE.format(
         person=pathologist_label(gone.removed_by), time=_when(gone.removed_at)
     )
     parts = list(mine.parts.order_by("sequence"))

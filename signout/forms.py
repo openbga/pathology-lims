@@ -217,3 +217,10 @@ class DiagnosisForm(StyledForm, forms.Form):
         self.fields["parts"].choices = list(part_choices)
         self.fields["parts"].widget.attrs.pop("class", None)
         self.fields["parts"].widget.attrs["class"] = "form-check-input"
+
+
+class RemoveConfirmForm(StyledForm, forms.Form):
+    """The confirmation page of a draft's removal (where the dialog cannot open): it carries the
+    revision the page showed, which signout.diagnosis compares under the case lock."""
+
+    revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)

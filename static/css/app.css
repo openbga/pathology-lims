@@ -1308,6 +1308,18 @@ html:hover::-webkit-scrollbar-thumb,
   font-size: var(--vr-font-size-7);
 }
 
+/* A confirmation names its object ("Remove the diagnosis of parts A, B, ..."): its buttons wrap
+   inside the dialog instead of running past its edge. */
+.vr-confirm-dialog .modal-footer {
+  flex-wrap: wrap;
+}
+
+.vr-confirm-dialog .modal-footer .btn {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .offcanvas {
   --bs-offcanvas-bg: var(--vr-topbar-bg);
   --bs-offcanvas-color: var(--vr-topbar-text);

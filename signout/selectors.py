@@ -383,13 +383,12 @@ def worklist_pathologists():
 @dataclass(frozen=True)
 class DraftCover:
     """A diagnosis draft in force as every reader of the case may learn of it: which parts it
-    covers, and its revision. Nothing of its wording."""
+    covers. Nothing of its wording, nor how often or when it was saved (DraftRow adds those)."""
 
     pk: int
     part_pks: tuple
     parts: str  # "A, B"
     first_sequence: int
-    revision: int
 
     @property
     def parts_phrase(self):
@@ -402,6 +401,7 @@ class DraftRow(DraftCover):
     """A diagnosis draft in force, as the review page, the editor and the report preview show it
     to those who read drafts."""
 
+    revision: int
     text: str
     microscopic: str
     comment: str
@@ -431,7 +431,7 @@ def _drafts(user, case_id, wording):
     drafts = list(
         Diagnosis.objects.filter(
             case__in=readable_cases(user).filter(pk=case_id), removed_at__isnull=True
-        ).values("pk", "revision", *(WORDING if wording else ()))
+        ).values("pk", *(("revision", *WORDING) if wording else ()))
     )
     links = {}
     for link in (
@@ -450,7 +450,6 @@ def _drafts(user, case_id, wording):
             "part_pks": tuple(link["part_id"] for link in covered),
             "parts": ", ".join(link["part__designator"] for link in covered),
             "first_sequence": min((link["part__sequence"] for link in covered), default=10**6),
-            "revision": row["revision"],
         }
         if not wording:
             rows.append(DraftCover(**cover))
@@ -458,6 +457,7 @@ def _drafts(user, case_id, wording):
         rows.append(
             DraftRow(
                 **cover,
+                revision=row["revision"],
                 text=row["text"],
                 microscopic=row["microscopic"],
                 comment=row["comment"],

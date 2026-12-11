@@ -77,8 +77,9 @@ def test_all_diagnosis_addresses_and_services(
                     assert "A diagnosis is being drafted" in body
             elif route in {"diagnosis-new", "diagnosis-edit"} and audience == "writer":
                 assert response.status_code == 200
-            elif route == "diagnosis-remove" and method == "get":
-                assert response.status_code in {302, 405}
+            elif route == "diagnosis-remove" and method == "get" and audience == "writer":
+                # Round 2 (D17): a GET is the confirmation page, for the case's pathologist only.
+                assert response.status_code == 200
             else:
                 assert response.status_code in {302, 403, 404}, (audience, route, method)
             if audience not in READERS or response.status_code != 200:

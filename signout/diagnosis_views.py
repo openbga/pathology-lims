@@ -44,7 +44,7 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_http_methods
 
 from cases.models import Case, Laterality, case_label
 from cases.selectors import case_facts, part_rows
@@ -65,7 +65,7 @@ from .diagnosis import (
     remove_diagnosis,
     save_diagnosis,
 )
-from .forms import DiagnosisForm
+from .forms import DiagnosisForm, RemoveConfirmForm
 from .permissions import can_read_drafts, is_pathologist, own_roles
 from .selectors import (
     assignment_history,
@@ -86,6 +86,12 @@ OUT_OF_DATE = "This form is out of date: check the diagnosis and save again."
 REMOVED_MEANWHILE = (
     "This diagnosis was removed meanwhile (by {person} at {time}): it stays removed and nothing "
     "was saved. What you typed is kept: save it as a new diagnosis of the parts that are free."
+)
+# The same when no part is free: every part is covered by another diagnosis now.
+REMOVED_NONE_FREE = (
+    "This diagnosis was removed meanwhile (by {person} at {time}): it stays removed and nothing "
+    "was saved. Every part is covered by another diagnosis now, so it cannot be saved here: copy "
+    "what you typed below if you need it, and change the diagnosis that covers the part."
 )
 REMOVED_NOTICE = "This diagnosis was removed: it is no longer changed."
 CHANGED_BACK = (
@@ -389,10 +395,10 @@ def _redraw(request, pk, draft_pk, *, refused_by_database=False):
         if not seen.may_draft:
             said.append(f"{_not_drafting(seen)} {KEPT}")
         elif removed:
+            # The recovery the reading allows: a new diagnosis only while some part is free.
+            wording = REMOVED_MEANWHILE if choices else REMOVED_NONE_FREE
             said.append(
-                REMOVED_MEANWHILE.format(
-                    person=seen.removal.removed_by, time=_when(seen.removal.removed_at)
-                )
+                wording.format(person=seen.removal.removed_by, time=_when(seen.removal.removed_at))
             )
         elif draft is not None:
             if claim is None or not 1 <= claim <= draft.revision:
@@ -442,18 +448,37 @@ def diagnosis_edit(request, pk, draft_pk):
     return _draft_page(request, pk, draft_pk)
 
 
-@require_POST
+@require_http_methods(["GET", "POST"])
 @transaction.non_atomic_requests
 @login_required
 def diagnosis_remove(request, pk, draft_pk):
+    """Remove a draft (POST, from the case page's confirmation), or, on GET, the confirmation on a
+    page of its own: where the dialog cannot open (no JavaScript), the Remove link leads here."""
     with one_reading():
         seen = _read(request, pk, work=False)
     if not seen.may_draft:
         raise PermissionDenied(NOT_YOURS)
     facts = seen.facts
-    if not any(row.pk == draft_pk for row in seen.drafts):
+    shown = next((row for row in seen.drafts if row.pk == draft_pk), None)
+    if shown is None:
         messages.error(request, f"This diagnosis is no longer a draft of the case. {_note(facts)}")
         return redirect(_page_url(pk))
+    if request.method == "GET":
+        # A page of the case's record, as the editor is: its read is noted.
+        access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+        return render(
+            request,
+            "signout/diagnosis_remove.html",
+            {
+                "page_title": f"Remove the diagnosis of {shown.parts_phrase}",
+                "crumbs": _crumbs(facts, "Remove the diagnosis"),
+                "case": facts,
+                "draft": shown,
+                "form": RemoveConfirmForm(initial={"revision": shown.revision}),
+                "action": reverse("signout:diagnosis-remove", args=[pk, draft_pk]),
+                "cancel_url": _page_url(pk),
+            },
+        )
     revision = _claim(request.POST.get("revision", ""))
     if revision is None or not 1 <= revision <= 10**9 - 1:
         messages.error(request, f"Reopen the page and try again. {_note(facts)}")
