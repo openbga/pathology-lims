@@ -19,6 +19,7 @@ from core.models import AccessRecord, RevealConfirmationRule
 from reports import rules, selectors
 from reports.content import build, canonical, checksum, seen_claim
 from reports.models import ReportFile, ReportVersion
+from reports.seen import read as read_claim
 from reports.tests.conftest import *  # noqa: F403
 from reports.tests.conftest import IDENTIFIER_VALUE, grant_sign_out, part_ids, sign
 from signout.diagnosis import save_diagnosis
@@ -63,8 +64,8 @@ def test_every_staff_role_sees_that_the_version_exists(make_user, signed, drafte
         "Original",
     )
     assert facts.signer == "signer" and facts.signed_at == ReportVersion.objects.get().signed_at
-    # That the checksums are recorded, never their values.
-    assert (facts.content_sha256, facts.pdf_sha256) == (None, None)
+    # That the checksums are recorded, never their values, nor the PDF's size.
+    assert (facts.content_sha256, facts.pdf_sha256, facts.size) == (None, None, None)
     assert not facts.checksums_shown
     assert selectors.version_facts(reader, facts.number) == facts
     # The facts hold no content.
@@ -197,7 +198,7 @@ def test_a_holder_downloads_it_and_the_download_is_recorded(client, holder, sign
     assert response.content == bytes(ReportFile.objects.with_pdf().get().pdf)
     assert response["Content-Type"] == "application/pdf"
     assert response["Content-Disposition"] == f'attachment; filename="{signed.number}.pdf"'
-    assert response["Content-Length"] == str(signed.size)
+    assert response["Content-Length"] == str(ReportFile.objects.get().size)
     assert "no-store" in response["Cache-Control"] and "private" in response["Cache-Control"]
     assert response["X-Content-Type-Options"] == "nosniff"
     record = AccessRecord.objects.get()
@@ -269,8 +270,10 @@ def test_the_preview_withholds_the_patient_and_checksums_everything(signer, draf
     assert patient["number"] and patient["sex"] == "Female"
     assert not preview.revealed and preview.blockers == ()
     assert preview.number == f"{drafted.number}-R1"
-    assert preview.seen == seen_claim(build(drafted.pk))
-    assert preview.seen != checksum(canonical(build(drafted.pk)))
+    claim = read_claim(preview.seen)
+    assert claim.content == seen_claim(build(drafted.pk))
+    assert claim.content != checksum(canonical(build(drafted.pk)))
+    assert checksum(canonical(build(drafted.pk))) not in preview.seen
     assert IDENTIFIER_VALUE not in json.dumps(preview.content)
 
 

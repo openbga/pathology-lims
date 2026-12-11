@@ -17,15 +17,26 @@ The sign page (`sign`, reached from the case's Pathologist page) and a version's
 
 The sign page is drawn from one reading (core.concurrency.one_reading): the account, the case and
 the preview of what a sign-out would sign now (reports.selectors.preview_content: its blockers,
-the version number it would issue, whether a code is asked, and the claim `seen`). The patient's
-names, identifier value and age are withheld; holders of Can view patient information reveal the
-name and the clinical age one at a time through the existing Reveal (patients:reveal,
-cases:collection-age), which checks and notes each. Opening it is a case access (core.access,
-"Opened the record"). A post calls reports.services.sign_out, which decides everything: on success
-the version's page, with a message naming the case and the version; on a refusal the page is drawn
-again from one new reading with the refusal named, a new preview and a new claim (so "changed
-since you opened it" shows what the case is now). The password and the code are never drawn back,
-kept or put in a message.
+the version number it would issue, whether a code is asked, and the claim `seen` of what the page
+shows, reports.seen). The patient's names, identifier value and age are withheld; holders of Can
+view patient information reveal the name and the clinical age one at a time through the existing
+Reveal (patients:reveal, cases:collection-age), which checks and notes each. Opening it is a case
+access (core.access, "Opened the record"), noted once for each page drawn. A post calls
+reports.services.sign_out, which decides everything: on success the version's page, with a message
+naming the case and the version.
+
+A refused post is drawn again from one reading taken after the attempt, and from nothing else:
+a new preview, a new claim, and every message about the case said from that reading, since what
+refused the attempt may have changed back by then. The posted claim is compared with that reading
+(reports.seen.Seen.differences) and each difference named under Changed (reassigned, a diagnosis
+saved or removed, sent back or ready again, the histology work, the case's record, the content);
+the reading's own blockers say why it cannot be signed now. Only what the attempt itself was told
+and no reading can see is kept: a password or code not accepted (under its field), the failed
+sign-in limit, the factors changed while signing, a PDF that could not be made, and a refusal by
+the database's own rules (reports.services.REFUSED). A refusal that none of these explains (a
+permission removed and given back, say) is said as such: nothing was signed, sign again. The page
+has no other typed field; the password and the code are never drawn back, kept or put in a
+message.
 
 A version's page shows its facts to every staff role that may open the case (no checksum values
 without the capability: reports.selectors). A reader of the content also gets the frozen content as
@@ -64,10 +75,10 @@ from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
 from signout.permissions import LIST_ROLES, can_read_drafts
 
+from . import seen as claims
 from .forms import SignForm
 from .models import ReportVersion
 from .render import presentation
-from .rules import message_of
 from .selectors import (
     Damaged,
     may_read_content,
@@ -77,7 +88,7 @@ from .selectors import (
     version_facts,
     version_pdf,
 )
-from .services import sign_out
+from .services import CHANGED, sign_out
 
 logger = logging.getLogger(__name__)
 
@@ -165,28 +176,66 @@ def _sign_context(request, pk):
     }
 
 
-def _refused_form(context, refusal):
+# What changed since the page was drawn, by reports.seen aspect, as the redrawn page names it.
+CHANGES = {
+    "revision": "The case's record was corrected.",
+    "assignment": "The case was reassigned.",
+    "history": "A diagnosis was saved or removed.",
+    "handoffs": "The case was sent back to histology, or marked ready again.",
+    "work": "The case's grossing, blocks or slides changed (a slide rejected or cut, say).",
+    "content": "The report's details changed.",
+}
+OUT_OF_DATE = "This page is out of date. Nothing was signed: read the report again, then sign."
+CHANGED_BACK = (
+    "Nothing was signed: the case or your permissions changed while you were signing. Read the "
+    "report again, then sign."
+)
+# Refusals no reading can see again: said as the attempt was told them.
+ATTEMPT_CODES = {"limit", "factors", "not_rendered", "refused"}
+
+
+def _changes(posted, preview):
+    """What differs between the claim the refused post carried and this reading's preview, in
+    words: [] when nothing, [OUT_OF_DATE] when the post carried no claim this page issued for this
+    reader and case."""
+    shown, now = claims.read(posted), claims.read(preview.seen)
+    if now is None:
+        return []  # nothing to sign in this reading (no content): its blockers say why
+    if shown is None or shown.reader != now.reader or shown.case != now.case:
+        return [OUT_OF_DATE]
+    found = shown.differences(now)
+    named = [CHANGES[name] for name in found if name != "content"]
+    if not named and "content" in found:
+        named.append(CHANGES["content"])
+    return named
+
+
+def _redrawn_form(context, refusal):
     """A new form for the page drawn after a refusal: the claim of this reading's preview, no
-    password and no code, and the refusal's factor errors under their fields. Returns (form, the
-    refusal's other messages)."""
+    password and no code, and what the attempt itself was told that no reading sees again (its
+    factors under their fields; the limit, a changed factor, a PDF not made, a refusal by the
+    database). Returns (form, those other messages)."""
     preview = context["preview"]
     form = SignForm({"seen": preview.seen}, asks_code=preview.asks_code)
     form.is_valid()
     form._errors = ErrorDict()
-    others = []
-    if isinstance(refusal, ValidationError) and hasattr(refusal, "error_dict"):
-        for name, errors in refusal.message_dict.items():
-            field = FACTOR_FIELDS.get(name)
-            for error in errors:
-                if field in form.fields:
-                    form.add_error(field, error)
-                else:
-                    others.append(error)
-    else:
-        others.extend(
-            refusal.messages if isinstance(refusal, ValidationError) else [message_of(refusal)]
-        )
-    return form, others
+    kept = []
+    if isinstance(refusal, ValidationError):
+        if hasattr(refusal, "error_dict"):
+            for name, errors in refusal.message_dict.items():
+                field = FACTOR_FIELDS.get(name)
+                for error in errors:
+                    if field in form.fields:
+                        form.add_error(field, error)
+                    else:
+                        kept.append(error)
+        else:
+            kept.extend(
+                error.message % (error.params or {})
+                for error in refusal.error_list
+                if error.code in ATTEMPT_CODES
+            )
+    return form, kept
 
 
 @handles_patient_information
@@ -213,13 +262,22 @@ def sign(request, pk):
                 request, f"Case {made.case_label} signed out. Report {made.number} is issued."
             )
             return redirect("reports:version", number=made.number)
+        # Drawn again from one reading taken now, which says why (the module docstring).
         with one_reading():
             context = _sign_context(request, pk)
-        form, others = _refused_form(context, refusal)
-        changed = isinstance(refusal, ValidationError) and any(
-            error.code == "changed" for error in getattr(refusal, "error_list", [])
-        )
-        context |= {"form": form, "refusal": others, "changed": changed}
+            form, said = _redrawn_form(context, refusal)
+            changes = _changes(request.POST.get("seen", ""), context["preview"])
+            stale = changes == [OUT_OF_DATE]
+            if changes:
+                said.insert(0, OUT_OF_DATE if stale else CHANGED)
+            if not (said or form.errors or context["preview"].blockers):
+                said.append(CHANGED_BACK)
+        context |= {
+            "form": form,
+            "refusal": said,
+            "changed": bool(changes),
+            "changes": [] if stale else changes,
+        }
     else:
         with one_reading():
             context = _sign_context(request, pk)

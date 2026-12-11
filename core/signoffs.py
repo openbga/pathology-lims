@@ -60,10 +60,12 @@ def sign(*, signer, meaning, record_type, record_id, facts, request_ref="", sign
     """Write `signer`'s sign-off of the record (`record_type`, `record_id`) whose facts are
     `facts` (a JSON-serializable dict: what the signer was shown and signs), with `meaning`
     (SignOffMeaning). `signer` is the account as the caller's transaction holds it; the caller
-    has decided that it may sign and checked its password. `signed_at` is the moment of signing
-    by the application's clock: now, unless the caller read the clock already for a record that
-    states the same moment (a report version that prints its signing time). Returns the
-    SignOff."""
+    has decided that it may sign and checked its password. `signed_at` is the moment of signing:
+    the application's clock now, unless the caller read the one time of the change it signs
+    already and the record states the same moment (reports.services: the database's clock after
+    its locks, or the case history's latest time where that clock reads earlier, a tie; the
+    database checks a report version's time against both). It is taken as given, an aware
+    instant. Returns the SignOff."""
     if not connection.in_atomic_block:
         raise RuntimeError("A sign-off is written in the transaction of the change it signs.")
     if meaning not in SignOffMeaning.values:
@@ -72,8 +74,6 @@ def sign(*, signer, meaning, record_type, record_id, facts, request_ref="", sign
         signed_at = timezone.now()
     elif not isinstance(signed_at, datetime) or timezone.is_naive(signed_at):
         raise ValueError("A sign-off's time is an aware date and time.")
-    elif signed_at > timezone.now():
-        raise ValueError("A sign-off is not dated in the future.")
     who = {
         "id": signer.pk,
         "name": name_of(signer),

@@ -19,6 +19,7 @@ from accounts.confirmation import (
 )
 from core.forms import StyledForm
 
+from .seen import MAX_LENGTH
 from .services import CODE_REQUIRED, PASSWORD_REQUIRED
 
 PASSWORD_HELP = "Signing asks for your password each time. It is not kept."
@@ -26,11 +27,11 @@ CODE_HELP = "Your account has an authenticator app, so signing asks for a code f
 
 
 class SignForm(StyledForm, forms.Form):
-    """`seen`: the claim of the content the page showed (reports.selectors.Preview.seen). The
-    password field always, and the code field when `asks_code` (the account has an authenticator
-    app)."""
+    """`seen`: the claim of what the page showed (reports.selectors.Preview.seen, reports.seen,
+    signed by the server). The password field always, and the code field when `asks_code` (the
+    account has an authenticator app)."""
 
-    seen = forms.CharField(widget=forms.HiddenInput, required=False, max_length=64)
+    seen = forms.CharField(widget=forms.HiddenInput, required=False, max_length=MAX_LENGTH)
 
     def __init__(self, *args, asks_code=False, **kwargs):
         super().__init__(*args, **kwargs)

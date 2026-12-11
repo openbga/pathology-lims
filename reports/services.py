@@ -8,23 +8,47 @@ out) and an audit event, in one transaction: if any step fails, none of them is 
 is the signing: the version is the released report from its commit on (roadmap open decision 7:
 no hold). The case is then Signed out (reports.stage), a closed stage.
 
-Who signs, and when. Only the case's pathologist, for themselves: the case's current assignment
-(signout.models) is the signer; the signer holds the Pathologist role itself and the capability
-Can sign out cases (accounts.roles, `sign_out_cases`) as the account is held; the signer is the
-account signed in on the request (allauth's request context), so nobody signs for another account.
-The case is Ready for review (histology.status: every slide checked, not sent back), every part is
-covered by a diagnosis draft in force (signout.diagnosis), and the case has no report version yet.
-Each is decided from readings taken under the locks below, and refused with a message.
+Who signs, and when (reports.rules). Only the case's pathologist, for themselves: the case's
+current assignment (signout.models) is the signer; the signer holds the Pathologist role itself
+and the capability Can sign out cases (accounts.roles, `sign_out_cases`) as the account is held;
+the signer is the account signed in on the request (allauth's request context), so nobody signs
+for another account. The case's status is exactly Ready for review (histology.status: every slide
+checked, not sent back): a case at any other stage is refused, whether before it, Signed out, or a
+stage another app registers, such as Cancelled (a closed stage tested before the others, pull
+request #19), so a cancelled case is never signed out. Every part is covered by a diagnosis draft
+in force (signout.diagnosis), and the case has no report version yet. Each is decided from
+readings taken under the locks below, and refused with a message.
 
-What was signed. `seen` is the sign page's claim of the content it previewed
-(reports.selectors.preview_content: reports.content.seen_claim of the same builder, a keyed digest,
-never the bare checksum, which would let someone who knows a patient confirm a guess). The content
-is built again from the rows the sign-out holds; if its claim differs, the case changed since the
-page was drawn and nothing is signed. The signed content adds the signer and the moment of
-signing; the PDF is rendered from it alone (reports.render). The sign-off's signed facts name the
-case number, the version number and the checksums of the content and the PDF; the audit event the
-version's number, sequence and kind, the checksums, the PDF's size, the sign-off and the time.
-Neither names the patient or carries any of the content.
+What was signed. `seen` is the sign page's claim of what it showed (reports.seen, signed by the
+server: the reader, the case and its revision, its assignment, its draft history's latest case
+sequence, its histology handoffs and work, and a keyed digest of the content,
+reports.content.seen_claim). Each is read again under the locks and the content built again from
+the rows the sign-out holds; if any differs, the case changed since the page was drawn and nothing
+is signed (CHANGED). The signed content adds the signer and the moment of signing; the PDF is
+rendered from it alone (reports.render). The sign-off's signed facts name the case number, the
+version number and the checksums of the content and the PDF; the audit event the version's number,
+sequence and kind, the sign-off and the time. Neither names the patient or carries any of the
+content, and the audit event carries no checksum or size: an audit history page may show its
+details to staff without Can view patient information, and a plain checksum of a document that
+holds the patient's name would let them confirm a guess. The checksums stay with the version, its
+file and its sign-off, which only reports.selectors hands out.
+
+One clock per change. The version's `signed_at`, the signed content (and so the PDF that prints
+it), the sign-off and the audit event's `signed_at` carry one time, read once after the locks below
+(_moment): the database's clock (statement_timestamp(), as signout.diagnosis and
+emergency.access.decision_time read it), or, where that clock reads earlier than the latest time of
+the case's history (its draft revisions' `saved_at`, its report's earlier versions), that time: a
+tie, never a moment later made up. The audit event's own `occurred_at` is the server's clock when
+it is written (core.audit), within the transaction. The order of the case's history is a sequence,
+not a time: the version's place is its own sequence in the report (1 for the original), issued
+under the case lock, after the whole draft history (signout's per-case `case_sequence`), which no
+longer changes once the case has a version. The database checks both (migration 0003).
+
+The database keeps the same rules (reports migrations 0002 and 0003) and checks some at commit. The
+writes run in a savepoint of their own and those deferred rules are checked before it ends
+(REPORT_RULES, by name); a refusal by any rule (SQLSTATE class 23) undoes the writes and is said as
+an ordinary refusal (REFUSED), never a server error, and the log names the rule by its SQLSTATE and
+name only, never the database's message, which may repeat a value.
 
 Two transactions. The password and the code are checked first, in a transaction of their own that
 commits whatever the answer (accounts.confirmation.verify, the checks Confirm it is you makes): a
@@ -43,8 +67,9 @@ Lock order (cases.services), each held until the signing commits:
    the patient's identifier schemes by id, the patient, its active identifiers by id, the client
    organization, its site, the ordering clinician, then the laboratory;
 3. the case row FOR UPDATE, then its parts in letter order (cases.services.lock_case_parts): every
-   change of a case's slides, assignments and drafts takes the case row first, so what the
-   sign-out reads of them under it is what is committed;
+   change of a case's slides, send-backs, assignments and drafts takes the case row first, so what
+   the sign-out reads of them under it is what is committed; then the gross photographs of its
+   parts FOR SHARE by id (histology.checking.histology_work: their withdrawal takes no case row);
 4. the case's assignments by sequence, its diagnosis drafts by id, then their part links in force
    by id, FOR SHARE;
 5. the case's report row, FOR UPDATE, when it has one (none until it is signed out).
@@ -55,18 +80,20 @@ or clinician by then is refused as changed.
 Patient information. The content and the PDF hold the patient's identity (a medical record, marked
 as patient information, reports.apps). What leaves this module is the version's facts
 (reports.selectors.VersionFacts): number, signer and time, never content, and the checksums only to
-a signer who holds Can view patient information. Every function
-here that holds the password, the code or the content keeps its variables out of error reports.
+a signer who holds Can view patient information. Every function here that holds the password, the
+code or the content keeps its variables out of error reports.
 """
 
 import hashlib
 import hmac
+import logging
 import re
+from contextlib import contextmanager
 
 from allauth.core import context
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import connection, transaction
-from django.utils import timezone
+from django.db import IntegrityError, connection, transaction
+from django.db.models import Max
 from django.views.decorators.debug import sensitive_variables
 
 from accounts import confirmation
@@ -81,15 +108,19 @@ from core.concurrency import at_read_committed
 from core.models import Lab, SignOffMeaning
 from core.pdf import RenderError
 from core.request_logging import current_request_id
+from histology.checking import handoffs, histology_work
 from jobs.locks import hold_group_names, share_lock
-from signout.models import Assignment, Diagnosis, DiagnosisPart
+from signout.models import Assignment, Diagnosis, DiagnosisPart, DiagnosisRevision
 from signout.permissions import is_pathologist
 
 from . import content as document
+from . import seen as claims
 from .models import Report, ReportFile, ReportVersion, VersionKind
 from .render import render_pdf
 from .rules import NOT_ALLOWED, refusals
-from .selectors import facts_by_pk
+from .selectors import draft_history, facts_by_pk
+
+logger = logging.getLogger(__name__)
 
 ISOLATION = "Reports are signed only at READ COMMITTED isolation."
 NOT_A_RECORD = "Choose a record from the list."
@@ -120,9 +151,21 @@ NOT_RENDERED = (
     "The report's PDF could not be made, so nothing was signed. Try again; if it fails again, "
     "tell your administrator."
 )
-CHECKSUM = re.compile(r"[0-9a-f]{64}")
+REFUSED = (
+    "Nothing was signed: the report does not agree with the case's saved history, and the "
+    "database refused it. Open the case again; if it is refused again, tell your administrator."
+)
 AUDIT_ACTION = "report.signed_out"
 RECORD_TYPE = "reports.reportversion"
+
+# The database's rules of a sign-out checked once the transaction is written (migration 0003), by
+# name: a report has its original version, a version its PDF, a sign-off of a version is its own.
+REPORT_RULES = (
+    "reports_report_has_its_original",
+    "reports_reportversion_has_its_file",
+    "reports_signoff_signs_its_version",
+)
+DEFER_REPORT_RULES = f"SET CONSTRAINTS {', '.join(REPORT_RULES)} DEFERRED"
 
 
 # --- Boundaries ---------------------------------------------------------------------------------
@@ -154,11 +197,13 @@ def _typed(name, value, *, required):
 
 
 def _seen(value):
-    """The claim the sign page carried: 64 lower-case hexadecimal digits. Anything else cannot
-    say what the signer read, so it is refused as a change."""
-    if not isinstance(value, str) or not CHECKSUM.fullmatch(value):
+    """The claim the sign page carried (reports.seen), read: a Seen, or None for text the server
+    did not issue, which cannot say what the signer read and is refused as a change under the
+    locks, once the case's own refusals are said. Anything but text of a claim's length is
+    refused here."""
+    if not isinstance(value, str) or len(value) > claims.MAX_LENGTH:
         raise ValidationError(CHANGED, code="changed")
-    return value
+    return claims.read(value)
 
 
 def _signer(actor):
@@ -274,6 +319,83 @@ def _hold_tree(case):
     return (chain[-1] if chain else None), {part_id for _, part_id in links}
 
 
+def _database_clock():
+    """The database's clock now: statement_timestamp() of its own statement."""
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT statement_timestamp()")
+        return cursor.fetchone()[0]
+
+
+def _moment(case_id):
+    """The one time of a sign-out of case `case_id`, read once under its locks: the database's
+    clock, or the latest time of the case's history (its draft revisions, its report's versions)
+    where the clock reads earlier: a tie."""
+    now = _database_clock()
+    times = [
+        DiagnosisRevision.objects.filter(case_id=case_id).aggregate(at=Max("saved_at"))["at"],
+        ReportVersion.objects.filter(report__case_id=case_id).aggregate(at=Max("signed_at"))["at"],
+    ]
+    latest = max((at for at in times if at is not None), default=None)
+    return latest if latest is not None and now < latest else now
+
+
+def _sqlstate(exc):
+    return getattr(exc.__cause__, "sqlstate", None) or ""
+
+
+FUNCTION_IN_CONTEXT = re.compile(r"PL/pgSQL function (\w+)\(")
+
+
+def _rule_of(exc, checking):
+    """The rule that refused: the error's constraint (a constraint, or a trigger of 0003 that names
+    itself), the trigger function the error came from, or the deferred rule being checked. Never
+    the database's message."""
+    diag = getattr(exc.__cause__, "diag", None)
+    named = getattr(diag, "constraint_name", None)
+    if named:
+        return named
+    found = FUNCTION_IN_CONTEXT.search(getattr(diag, "context", None) or "")
+    return found.group(1) if found else checking
+
+
+@contextmanager
+def _checked():
+    """The writes of one sign-out, in a savepoint, with the database's deferred rules of a report
+    (REPORT_RULES) checked one by one at its end (SET CONSTRAINTS <rule> IMMEDIATE), then deferred
+    again. A rule the database refuses (SQLSTATE class 23, integrity), as a row is written or at
+    that check, undoes the writes and is said as an ordinary refusal (REFUSED). The log names the
+    rule by its SQLSTATE and name, never by the database's message."""
+    checking = None
+    try:
+        with transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute(DEFER_REPORT_RULES)
+            yield
+            with connection.cursor() as cursor:
+                for checking in REPORT_RULES:
+                    cursor.execute(f"SET CONSTRAINTS {checking} IMMEDIATE")
+                checking = None
+                cursor.execute(DEFER_REPORT_RULES)
+    except IntegrityError as exc:
+        sqlstate = _sqlstate(exc)
+        if not sqlstate.startswith("23"):
+            raise
+        rule = _rule_of(exc, checking)
+        logger.warning("report.refused_by_database sqlstate=%s rule=%s", sqlstate, rule)
+        raise ValidationError(REFUSED, code="refused") from exc
+
+
+def _compare(seen, now):
+    """Refuse as changed when the page's claim `seen` (reports.seen.Seen, or None for one the
+    server did not issue) differs from `now`, read under the locks."""
+    if (
+        seen is None
+        or [name for name in seen.differences(now) if name != "content"]
+        or not hmac.compare_digest(seen.content, now.content)
+    ):
+        raise ValidationError(CHANGED, code="changed")
+
+
 @sensitive_variables()
 def _sign(actor, case_id, seen, verified):
     if not at_read_committed():
@@ -293,6 +415,7 @@ def _sign(actor, case_id, seen, verified):
             case, parts = lock_case_parts(actor=current, case_id=case_id)
         except ValidationError as exc:
             raise ValidationError(NO_CASE) from exc
+        work = histology_work(case.pk, lock=True)
         assignment, covered = _hold_tree(case)
         report = Report.objects.filter(case_id=case.pk).select_for_update().first()
         signed_number = (
@@ -323,16 +446,28 @@ def _sign(actor, case_id, seen, verified):
             )
         except Lab.DoesNotExist as exc:
             raise ValidationError(NO_LABORATORY) from exc
-        if not hmac.compare_digest(document.seen_claim(body), seen):
-            raise ValidationError(CHANGED, code="changed")
+        # What the page showed, against the same facts read under the locks (reports.seen).
+        _compare(
+            seen,
+            claims.Seen(
+                reader=current.pk,
+                case=case.pk,
+                revision=case.revision,
+                assignment=assignment.pk if assignment is not None else None,
+                history=draft_history(case.pk),
+                handoffs=handoffs(case.pk),
+                work=work,
+                content=document.seen_claim(body),
+            ),
+        )
         return _write(current, case.pk, body)
 
 
 @sensitive_variables()
 def _write(current, case_pk, body):
-    """Sign `body` as `current` now, render it, and write the report, the sign-off, the version,
-    its file and the audit event."""
-    signed_at = timezone.now()
+    """Sign `body` as `current` at the change's one time, render it, and write the report, the
+    sign-off, the version, its file and the audit event."""
+    signed_at = _moment(case_pk)
     content = document.signed(
         body, signer_id=current.pk, signer_name=signoffs.name_of(current), signed_at=signed_at
     )
@@ -345,53 +480,53 @@ def _write(current, case_pk, body):
     pdf_sha256 = hashlib.sha256(pdf).hexdigest()
     number = body["version"]["number"]
     case_number = body["case"]["number"]
-    report = Report.objects.create(case_id=case_pk)
-    version_id = _reserve_version_id()
-    # The sign-off first: the version keeps it and is never updated, and the sign-off names the
-    # version by the id it is about to have.
-    sign_off = signoffs.sign(
-        signer=current,
-        meaning=SignOffMeaning.SIGNED_OUT,
-        record_type=RECORD_TYPE,
-        record_id=version_id,
-        facts={
-            "case": case_number,
-            "version": number,
-            "content_sha256": content_sha256,
-            "pdf_sha256": pdf_sha256,
-        },
-        request_ref=current_request_id() or "",
-        signed_at=signed_at,
-    )
-    version = ReportVersion.objects.create(
-        id=version_id,
-        report=report,
-        sequence=body["version"]["sequence"],
-        number=number,
-        kind=body["version"]["kind"],
-        content=text,
-        content_sha256=content_sha256,
-        signoff=sign_off,
-        signed_by=current,
-        signed_at=signed_at,
-    )
-    ReportFile.objects.create(version=version, pdf=pdf, pdf_sha256=pdf_sha256, size=len(pdf))
-    record_event(
-        actor=current,
-        action=AUDIT_ACTION,
-        obj=version,
-        after={
-            "case": case_number,
-            "number": number,
-            "sequence": version.sequence,
-            "kind": version.kind,
-            "content_sha256": content_sha256,
-            "pdf_sha256": pdf_sha256,
-            "size": len(pdf),
-            "signoff": sign_off.pk,
-            "signed_at": document.iso_instant(signed_at),
-        },
-    )
+    with _checked():
+        report = Report.objects.create(case_id=case_pk)
+        version_id = _reserve_version_id()
+        # The sign-off first: the version keeps it and is never updated, and the sign-off names
+        # the version by the id it is about to have.
+        sign_off = signoffs.sign(
+            signer=current,
+            meaning=SignOffMeaning.SIGNED_OUT,
+            record_type=RECORD_TYPE,
+            record_id=version_id,
+            facts={
+                "case": case_number,
+                "version": number,
+                "content_sha256": content_sha256,
+                "pdf_sha256": pdf_sha256,
+            },
+            request_ref=current_request_id() or "",
+            signed_at=signed_at,
+        )
+        version = ReportVersion.objects.create(
+            id=version_id,
+            report=report,
+            sequence=body["version"]["sequence"],
+            number=number,
+            kind=body["version"]["kind"],
+            content=text,
+            content_sha256=content_sha256,
+            signoff=sign_off,
+            signed_by=current,
+            signed_at=signed_at,
+        )
+        ReportFile.objects.create(version=version, pdf=pdf, pdf_sha256=pdf_sha256, size=len(pdf))
+        # No checksum or size: who reads an audit history need not hold Can view patient
+        # information (the module docstring).
+        record_event(
+            actor=current,
+            action=AUDIT_ACTION,
+            obj=version,
+            after={
+                "case": case_number,
+                "number": number,
+                "sequence": version.sequence,
+                "kind": version.kind,
+                "signoff": sign_off.pk,
+                "signed_at": document.iso_instant(signed_at),
+            },
+        )
     return facts_by_pk(version.pk, current)
 
 
@@ -399,10 +534,11 @@ def _write(current, case_pk, body):
 def sign_out(*, actor, case_id, password, otp=None, seen):
     """Sign out case `case_id` as `actor`, the account signed in on the request, with `password`
     (and `otp`, an authenticator or recovery code, where the account has an authenticator app),
-    signing the content the sign page showed (`seen`, its reports.content.seen_claim). Returns the
-    new version's reports.selectors.VersionFacts, as `actor` may read them (checksums only with Can
-    view patient information); raises ValidationError (keyed "password" or "otp" for a
-    factor) or PermissionDenied, having signed nothing."""
+    signing what the sign page showed (`seen`, its reports.seen claim). Returns the new version's
+    reports.selectors.VersionFacts, as `actor` may read them (checksums only with Can view patient
+    information); raises ValidationError (keyed "password" or "otp" for a factor; code "changed"
+    when the case changed since the page was drawn, "refused" when the database refused it) or
+    PermissionDenied, having signed nothing."""
     case_id = _pk(case_id, Case, "case")
     password = _typed("password", password, required=True)
     otp = _typed("otp", otp, required=False)

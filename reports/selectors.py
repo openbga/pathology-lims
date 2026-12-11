@@ -12,12 +12,25 @@ patient's identity, so:
   version as its target; reports.views.download);
 - every other staff role sees that the version exists: its number, kind, signer and time, and
   that its checksums are recorded (`case_versions`, `version_facts`: VersionFacts, which holds no
-  content). The checksum values go only to readers who may read the content: a plain SHA-256 of
-  a document that holds the patient's name, identifier and age lets someone who already knows a
-  patient confirm a guess, so for everyone else the facts carry None in their place
-  (VersionFacts.restricted);
+  content). The checksum values and the PDF's size go only to readers who may read the content: a
+  plain SHA-256 of a document that holds the patient's name, identifier and age lets someone who
+  already knows a patient confirm a guess, so for everyone else the facts carry None in their
+  place (VersionFacts.restricted). The audit event of a sign-out carries neither
+  (reports.services);
 - a client portal account reads nothing here yet (Reports in the client portal is a later item):
   every read starts from cases.selectors.readable_cases, which refuses it.
+
+Emergency access (decided for this item). A use of emergency access on a case (the emergency app,
+emergency.access.locked_grant and page_grant) gives its holder what Can view patient information
+gives on that one case's own page, and nothing else: the patient's name, the clinical age at
+collection, the parts' container labels and the requisition files. A report version is not one of
+them. A person with a use in force on the case who does not hold Can view patient information sees
+only the version's facts, as any other staff role does (no content, no checksum, no PDF), and is
+refused the content and the download: `may_read_content` asks for the capability alone and never
+for a use, so no read here goes through emergency.access or writes an access record marked with a
+use. Downloading a version's PDF under a use would be a deliberate later change, routed through
+emergency.access with its record. (The emergency app is on main, not on the branch this was built
+on; reports/tests/test_emergency.py checks the decision once both are present.)
 
 Each read of the stored bytes checks them against their checksum first and refuses (Damaged) on a
 mismatch, so a version whose content or PDF changed outside the application is never shown as
@@ -25,12 +38,14 @@ signed. A version is named by its number alone (S26-000123-R1): it is the file's
 download's address.
 
 The preview (`preview_content`) is the content a sign-out of the case would sign now, built by the
-same builder from one reading (reports.content.build), with its claim (`seen`: the keyed digest
-reports.content.seen_claim, which a sign-out builds again under its locks and compares) and the
-refusals a sign-out would make now (reports.rules). It shows the patient's names, identifier value
-and clinical age only when asked to reveal them, to a reader who may (the caller decides the reveal
-and notes it); the claim always covers them, and without the deployment's key it confirms
-nothing about them.
+same builder from one reading (reports.content.build), with the page's claim (`seen`: reports.seen,
+signed by the server: the reader, the case's revision, its assignment, its draft history's latest
+case sequence, its histology handoffs and work, and the keyed digest reports.content.seen_claim of
+the content, which a sign-out reads again under its locks and compares) and the refusals a
+sign-out would make now (reports.rules). It shows the patient's names, identifier value and
+clinical age only when asked to reveal them, to a reader who may (the caller decides the reveal
+and notes it); the claim always covers them, and without the deployment's key it confirms nothing
+about them.
 """
 
 import hashlib
@@ -39,6 +54,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 
 from django.core.exceptions import PermissionDenied
+from django.db.models import Max
 from django.views.decorators.debug import sensitive_variables
 
 from accounts import confirmation
@@ -49,10 +65,12 @@ from cases.status import with_status
 from core.concurrency import one_reading
 from core.models import Lab
 from core.patient_information import may_view
-from signout.models import Assignment, DiagnosisPart
+from histology.checking import handoffs, histology_work
+from signout.models import Assignment, DiagnosisPart, DiagnosisRevision
 from signout.permissions import can_read_drafts, own_roles
 
 from . import content as document
+from . import seen as claims
 from .models import ReportFile, ReportVersion, VersionKind, version_number
 from .rules import message_of, refusals
 
@@ -87,7 +105,7 @@ class VersionFacts:
     signed_at: datetime
     content_sha256: str | None
     pdf_sha256: str | None
-    size: int
+    size: int | None
 
     @property
     def kind_label(self):
@@ -108,9 +126,10 @@ class VersionFacts:
         return self.content_sha256 is not None
 
     def restricted(self):
-        """These facts without the checksum values: that they are recorded (every version's
-        are, the database checks it) is all a reader without the capability is told."""
-        return replace(self, content_sha256=None, pdf_sha256=None)
+        """These facts without the checksum values and the PDF's size: that the checksums are
+        recorded (every version's are, the database checks it) is all a reader without the
+        capability is told."""
+        return replace(self, content_sha256=None, pdf_sha256=None, size=None)
 
 
 _COLUMNS = (
@@ -178,7 +197,8 @@ def version_facts(user, number):
 
 def may_read_content(user):
     """Whether `user` may open a version's content and download its PDF: a laboratory role and
-    Can view patient information, as the account stands (core.patient_information.may_view)."""
+    Can view patient information, as the account stands (core.patient_information.may_view). Never
+    a use of emergency access (the module docstring)."""
     return may_view(user)
 
 
@@ -237,8 +257,9 @@ class Preview:
 
     # The version it would be (S26-000123-R1).
     number: str
-    # The claim of the content (reports.content.seen_claim, a keyed digest, never the bare
-    # checksum): what the sign page posts back as `seen`. "" with no content.
+    # The page's claim of what it shows (reports.seen: signed by the server, with the keyed digest
+    # of the content, never the bare checksum): what the sign page posts back as `seen`. "" with
+    # no content.
     seen: str
     # The content (reports.content), the patient's names, identifier value and clinical age left
     # out (None) unless `revealed`. None when the laboratory's profile is not recorded.
@@ -250,12 +271,20 @@ class Preview:
     asks_code: bool
 
 
+def draft_history(case_id):
+    """The case sequence of the latest revision of case `case_id`'s draft history (0 for none):
+    every draft added, changed or removed takes the next (signout.diagnosis), so a change undone
+    is a later number still."""
+    found = DiagnosisRevision.objects.filter(case_id=case_id).aggregate(at=Max("case_sequence"))
+    return found["at"] or 0
+
+
 def _reading(user, case_id):
     """The facts the rules decide from, for case `case_id`, read now."""
     case_id = _case_id(case_id)
     case = (
         with_status(Case.objects.filter(pk__in=readable_cases(user), pk=case_id))
-        .values("pk", "number", "status")
+        .values("pk", "number", "status", "revision")
         .first()
     )
     if case is None:
@@ -333,6 +362,18 @@ def preview_content(user, case_id, *, reveal=False):
             body = None
             problems.append(NO_LABORATORY)
         asks_code = confirmation.read(user).app
+        shown = None
+        if body is not None:
+            shown = claims.Seen(
+                reader=user.pk,
+                case=case["pk"],
+                revision=case["revision"],
+                assignment=assignment.pk if assignment is not None else None,
+                history=draft_history(case["pk"]),
+                handoffs=handoffs(case["pk"]),
+                work=histology_work(case["pk"]),
+                content=document.seen_claim(body),
+            )
     blockers = tuple(problems)
     if body is None:
         return Preview(
@@ -345,7 +386,7 @@ def preview_content(user, case_id, *, reveal=False):
         )
     return Preview(
         number=body["version"]["number"],
-        seen=document.seen_claim(body),
+        seen=claims.issue(shown),
         content=body if reveal else document.withheld(body),
         revealed=reveal,
         blockers=blockers,

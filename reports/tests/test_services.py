@@ -22,6 +22,7 @@ from patients.services import update_patient
 from reports import rules, services
 from reports.content import build, canonical, checksum, seen_claim
 from reports.models import Report, ReportFile, ReportVersion
+from reports.seen import read as read_claim
 from reports.selectors import preview_content
 from reports.stage import SIGNED_OUT
 from reports.tests.conftest import *  # noqa: F403
@@ -70,13 +71,13 @@ def test_the_case_pathologist_signs_out_and_the_report_is_released(signer, draft
     assert (version.sequence, version.kind) == (1, "original")
     assert version.content_sha256 == checksum(version.content)
     # The signer does not hold Can view patient information: told that checksums are recorded,
-    # never their values.
-    assert (facts.content_sha256, facts.pdf_sha256) == (None, None)
+    # never their values nor the PDF's size.
+    assert (facts.content_sha256, facts.pdf_sha256, facts.size) == (None, None, None)
     assert not facts.checksums_shown
     assert version.signed_by_id == signer.pk
     stored = ReportFile.objects.with_pdf().get(version=version)
     data = bytes(stored.pdf)
-    assert data.startswith(b"%PDF-") and stored.size == len(data) == facts.size
+    assert data.startswith(b"%PDF-") and stored.size == len(data)
     assert len(stored.pdf_sha256) == 64
     # The sign-off: Signed out, of this version, by the signer, at the version's moment.
     sign_off = SignOff.objects.get()
@@ -160,19 +161,12 @@ def test_the_audit_event_and_the_sign_off_carry_no_patient_value(signer, drafted
     event = AuditEvent.objects.get(object_type="reports.reportversion")
     assert event.action == "report.signed_out" and event.actor_id == signer.pk
     assert event.object_id == str(version.pk)
-    assert set(event.after) == {
-        "case",
-        "number",
-        "sequence",
-        "kind",
-        "content_sha256",
-        "pdf_sha256",
-        "size",
-        "signoff",
-        "signed_at",
-    }
+    assert set(event.after) == {"case", "number", "sequence", "kind", "signoff", "signed_at"}
     assert event.after["number"] == version.number
-    assert event.after["content_sha256"] == version.content_sha256
+    # No checksum or size: an audit history may be read without Can view patient information.
+    stored = ReportFile.objects.get()
+    for value in (version.content_sha256, stored.pdf_sha256):
+        assert value not in json.dumps(event.after) and value not in json.dumps(event.before)
     sign_off = SignOff.objects.get()
     carried = json.dumps(event.after) + json.dumps(event.before) + sign_off.content
     content = json.loads(version.content)
@@ -188,18 +182,22 @@ def test_the_version_signs_what_the_preview_showed(signer, drafted):
     seen = seen_by(signer, drafted)
     sign(signer, drafted, seen=seen)
     content = json.loads(ReportVersion.objects.with_content().get().content)
-    assert seen_claim(content) == seen
+    assert seen_claim(content) == read_claim(seen).content
     assert checksum(canonical(content)) == ReportVersion.objects.get().content_sha256
 
 
 def test_the_claim_is_keyed_and_not_the_checksum(signer, drafted, settings):
     seen = seen_by(signer, drafted)
     body = build(drafted.pk)
-    # Not the bare checksum of the content, with or without the signature's absence.
-    assert seen != checksum(canonical(body)) and len(seen) == 64
-    # Keyed by the deployment's secret: without the key the same content gives another claim.
+    claim = read_claim(seen)
+    # The content's part is not the bare checksum of the content, and the bare one is not carried.
+    assert claim.content != checksum(canonical(body)) and len(claim.content) == 64
+    assert checksum(canonical(body)) not in seen
+    # Keyed by the deployment's secret: without the key the same content gives another digest,
+    # and the claim itself no longer reads as one the server issued.
     settings.SECRET_KEY = f"{settings.SECRET_KEY}-another"
-    assert seen_claim(body) != seen
+    assert seen_claim(body) != claim.content
+    assert read_claim(seen) is None
 
 
 def test_a_signer_who_holds_the_capability_is_given_the_checksums(
@@ -535,9 +533,10 @@ def test_a_case_id_that_is_not_one_is_refused(signer, drafted, case_id):
 
 
 def test_a_case_that_does_not_exist_is_refused(signer, drafted):
+    seen = seen_by(signer, drafted)
     with signed_in(signer):
         call = lambda: services.sign_out(  # noqa: E731
-            actor=signer, case_id=drafted.pk + 1000, password=PASSWORD, seen="0" * 64
+            actor=signer, case_id=drafted.pk + 1000, password=PASSWORD, seen=seen
         )
         refused(call, "Choose a case you may open")
     assert nothing_signed()

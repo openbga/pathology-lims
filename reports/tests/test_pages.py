@@ -23,6 +23,7 @@ from reports.selectors import preview_content
 from reports.services import CHANGED
 from reports.tests.conftest import *  # noqa: F403
 from reports.tests.conftest import IDENTIFIER_VALUE, grant_sign_out, nothing_signed, part_ids, sign
+from reports.views import OUT_OF_DATE
 from signout.diagnosis import save_diagnosis
 from signout.models import Diagnosis
 from signout.permissions import can_read_drafts
@@ -66,7 +67,7 @@ def case_url(case):
 
 
 def seen_on(response):
-    return re.search(r'name="seen" value="([0-9a-f]*)"', response.content.decode()).group(1)
+    return re.search(r'name="seen" value="([^"]*)"', response.content.decode()).group(1)
 
 
 def no_patient_value(text):
@@ -232,10 +233,12 @@ def test_a_case_changed_since_the_page_was_drawn_shows_the_new_report(
 
 
 @pytest.mark.parametrize("seen", ["", "0" * 64, "not-a-claim", "A" * 64])
-def test_a_claim_the_page_did_not_make_is_refused_as_changed(client, signer, drafted, seen):
+def test_a_claim_the_page_did_not_make_is_refused_as_out_of_date(client, signer, drafted, seen):
     client.force_login(signer)
-    text = html(post(client, drafted, seen=seen))
-    assert CHANGED in text
+    response = post(client, drafted, seen=seen)
+    text = html(response)
+    assert OUT_OF_DATE in text and CHANGED not in text
+    assert seen_on(response) == preview_content(signer, drafted.pk).seen
     assert nothing_signed()
 
 

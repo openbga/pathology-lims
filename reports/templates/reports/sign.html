@@ -6,7 +6,7 @@
 {% block content %}
 {% record_layout %}
   {% if refusal %}{% notice tone="danger" label="Not signed" blocking=True %}{% for message in refusal %}<p{% if forloop.last %} class="mb-0"{% endif %}>{{ message }}</p>{% endfor %}{% endnotice %}{% endif %}
-  {% if changed %}{% notice tone="warning" label="Changed" %}The report below is the case as it stands now. Read it again before you sign.{% endnotice %}{% endif %}
+  {% if changed %}{% notice tone="warning" label="Changed" %}{% if changes %}<p>Since you opened this page:</p><ul>{% for change in changes %}<li>{{ change }}</li>{% endfor %}</ul>{% endif %}<p class="mb-0">The report below is the case as it stands now. Read it again before you sign.</p>{% endnotice %}{% endif %}
   {% if preview.blockers %}{% notice tone="warning" label="Cannot sign yet" blocking=True %}{% for blocker in preview.blockers %}<p{% if forloop.last %} class="mb-0"{% endif %}>{{ blocker }}</p>{% endfor %}{% endnotice %}{% endif %}
   {% if doc %}{% include "reports/_document.html" with doc=doc revealed=False case=case viewer=viewer csrf_token=csrf_token only %}{% endif %}
   {% panel title="Sign out" heading_id="sign-heading" %}
