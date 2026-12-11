@@ -131,7 +131,10 @@ def document_of(case, signer, *, number, sequence=1, kind="original", at):
     return {
         "format": "pl.report/1",
         "version": {"number": number, "sequence": sequence, "kind": kind},
-        "case": {"number": case.number},
+        "case": {
+            "number": case.number,
+            "received_at": case.received_at.isoformat(timespec="microseconds"),
+        },
         "patient": {"number": case.patient.number},
         "signature": {
             "meaning": "Signed out",

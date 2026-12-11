@@ -18,6 +18,13 @@ facts; this migration checks what those leave to the writer, as each version is 
   sequence and kind) as the columns, its case number the report's case's, its patient number the
   case's patient's, and its signature the sign-off's (the signer's id and name, the time, the
   meaning Signed out).
+- Every instant the content stores (the signing time, the receipt) is written in the one form the
+  application writes and its pages read (reports.content.local_instant): the date, `T`, the time
+  with six decimals of a second, and a numeric offset with a colon
+  (2026-12-10T09:05:00.000000-05:00), checked by pattern, and it is the instant it stands for (the
+  version's signing time, the case's receipt). A space or a lower-case `t` between date and time, `Z`, no offset, an offset without a
+  colon, or another precision is refused, though PostgreSQL would read most of them as the same
+  instant.
 
 The rows these decide from never change once written (a version, a sign-off, a case's number, a
 patient's number), so a version that passes as it is written still passes at commit. Like 0003's
@@ -135,13 +142,17 @@ DECLARE
     signed core_signoff;
     case_number text;
     patient_number text;
+    received timestamptz;
     document jsonb;
     signature jsonb;
     agrees boolean;
+    -- The one form of an instant the content stores (reports.content.local_instant).
+    instant_form constant text :=
+        '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{6}[+-][0-9]{2}:[0-9]{2}$';
 BEGIN
     PERFORM reports_require_read_committed(TG_NAME);
     SELECT * INTO signed FROM core_signoff WHERE id = NEW.signoff_id;
-    SELECT c.number, p.number INTO case_number, patient_number
+    SELECT c.number, p.number, c.received_at INTO case_number, patient_number, received
         FROM reports_report AS r
         JOIN cases_case AS c ON c.id = r.case_id
         JOIN patients_patient AS p ON p.id = c.patient_id
@@ -171,16 +182,20 @@ BEGIN
             AND signature -> 'signer' ->> 'name' = signed.signer_name
             AND signature ->> 'meaning' = CASE NEW.kind WHEN 'original' THEN 'Signed out' END
             AND jsonb_typeof(signature -> 'signed_at') = 'string'
-            AND (signature ->> 'signed_at')::timestamptz = NEW.signed_at,
+            AND signature ->> 'signed_at' ~ instant_form
+            AND (signature ->> 'signed_at')::timestamptz = NEW.signed_at
+            AND jsonb_typeof(document -> 'case' -> 'received_at') = 'string'
+            AND document -> 'case' ->> 'received_at' ~ instant_form
+            AND (document -> 'case' ->> 'received_at')::timestamptz = received,
             false
         );
     EXCEPTION WHEN data_exception THEN
-        agrees := false;  -- a signing time that is not a time
+        agrees := false;  -- an instant that is not a time
     END;
     IF NOT agrees THEN
         RAISE EXCEPTION 'A report version''s content is its own: its version, case and patient '
-            'numbers are its case''s, and its signature names the sign-off''s signer, time and '
-            'meaning.'
+            'numbers are its case''s, its signature names the sign-off''s signer, time and '
+            'meaning, and each instant it stores is the one it stands for, in its one form.'
             USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
     END IF;
     RETURN NEW;
