@@ -562,3 +562,27 @@ def test_no_draft_link_or_revision_of_a_signed_out_case_is_written(signed, draft
     with pytest.raises(IntegrityError, match="kept as they were signed"), transaction.atomic():
         write(drafted, signer, timezone.now())
     assert rows() == before
+
+
+def test_a_draft_change_the_service_let_through_is_refused_as_its_own_refusal(
+    signed, drafted, signer, monkeypatch
+):
+    """signout.diagnosis refuses a signed-out case first (past review); were that check missed,
+    the database's rule refuses the change and the service says it as its ordinary refusal."""
+    from django.core.exceptions import ValidationError
+
+    from signout.diagnosis import REFUSED
+
+    monkeypatch.setattr(diagnosis, "READY_FOR_REVIEW", "signed_out")
+    draft = Diagnosis.objects.filter(case=drafted).order_by("pk").first()
+    with pytest.raises(ValidationError) as caught:
+        save_diagnosis(
+            actor=signer,
+            case_id=drafted.pk,
+            parts=list(draft.links.values_list("part_id", flat=True)),
+            text="Changed after sign-out.",
+            diagnosis_id=draft.pk,
+            expected_revision=draft.revision,
+        )
+    assert caught.value.messages == [REFUSED]
+    assert Diagnosis.objects.get(pk=draft.pk).revision == draft.revision

@@ -27,9 +27,11 @@ an earlier waiter, so two orders can deadlock even with FOR SHARE):
    stains and their revisions); a sign-out holds the laboratory's profile row (core.Lab);
 6. the case row: FOR UPDATE to change the case or to add a part, a block or a slide to it, FOR
    SHARE to decide from it alone or to add a file to it;
-7. its parts in letter order (by sequence), then blocks by id, slides by id, work orders by id,
-   then the case's assignments by sequence (signout.services), its diagnosis drafts by id and
-   their part links by id (signout.diagnosis), then report rows (reports.services);
+7. its parts in letter order (by sequence), then blocks by id, slides by id, work orders by id
+   (a sign-out holds the gross photographs of the case's parts FOR SHARE by id here instead:
+   histology.checking.histology_work), then the case's assignments by sequence
+   (signout.services), its diagnosis drafts by id and their part links by id
+   (signout.diagnosis), then report rows (reports.services);
 8. the number counters last, in the order of their tables' names (core.numbering): the case
    number counter, then the patient number counter.
 
