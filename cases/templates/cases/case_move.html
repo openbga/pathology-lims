@@ -65,7 +65,7 @@ kept_reason (the reason typed before, carried through the finder to the next com
     {% fact label="Age" value=current.age_text %}
   </dl>
 {% endpanel %}
-{% if refusal %}<div class="alert alert-warning" role="alert">{{ refusal }}</div>{% endif %}
+{% if refusal %}{% notice tone="warning" label="Choose the patient again" blocking=True %}{{ refusal }}{% endnotice %}{% endif %}
 <div data-vr-forget-content data-vr-forget-text="Hidden after leaving the page. Find the patient again.">
 {% form_page form=find_form cancel_url=cancel_url submit_label="Continue" %}
   <fieldset class="vr-form-section">

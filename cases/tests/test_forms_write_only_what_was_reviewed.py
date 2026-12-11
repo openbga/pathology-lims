@@ -387,3 +387,22 @@ def test_every_form_against_every_intervening_change(
     else:
         assert response.status_code in (200, 404), (form, change, response.status_code)
         assert not written.exists(), (form, change)
+
+
+@pytest.mark.parametrize("route", ["correct", "part", "cancel"])
+def test_every_claim_a_form_carries_is_in_its_page(client, case, supervisor, route):
+    """A browser posts what the page draws: each hidden claim of the form is rendered, so a save
+    from the page itself is checked against everything it showed (the cancel page once drew only
+    the case's revision)."""
+    import re
+
+    urls = {
+        "correct": reverse("cases:correct", args=[case.pk]),
+        "part": reverse("cases:correct-part", args=[case.pk, case.parts.get().pk]),
+        "cancel": reverse("cases:cancel", args=[case.pk]),
+    }
+    client.force_login(supervisor)
+    page = client.get(urls[route])
+    html = page.content.decode()
+    for field in page.context["form"].hidden_fields():
+        assert re.search(rf'name="{field.name}"', html), (route, field.name)
