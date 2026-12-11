@@ -547,5 +547,6 @@ def test_rows_before_0005_that_disagree_stop_the_upgrade(pathologist, mine, ids)
         assert ("signout", NUMBERED) not in MigrationExecutor(connection).loader.applied_migrations
         with connection.cursor() as cursor:  # so that the test's database migrates back
             cursor.execute(
-                "TRUNCATE signout_diagnosisrevision, signout_diagnosispart, signout_diagnosis"
+                "TRUNCATE signout_diagnosisrevision, signout_diagnosispart, signout_diagnosis "
+                "CASCADE"
             )
