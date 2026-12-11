@@ -32,7 +32,7 @@
       {"label": "Ordering clinician", "description": "One of the organization's clinicians, or Not named on the requisition. A newly chosen clinician must be active and linked to the organization."},
       {"label": "Submitter's reference", "description": "The client's own number for the request, as written on the requisition."},
       {"label": "Diagnosis codes on the requisition", "description": "As written on the requisition. They are not checked against any code set."},
-      {"label": "Collection date", "description": "When the collection date changes, the case copies the patient's sex and age on the new date again, as accessioning does. The sex and age range before and after are shown in the history, and the clinical age it replaced is kept, not shown."},
+      {"label": "Collection date", "description": "When the collection date changes, the case copies the patient's sex and age on the new date again, as accessioning does. The sex and age range before and after are shown in the history, and the clinical age it replaced is kept, not shown. A collection date or a receipt that an existing part's removal or fixation time no longer fits is refused: correct the part first."},
       {"label": "Collection time", "description": "Optional, 24-hour HH:MM in the laboratory's time."},
       {"label": "Clinical history", "description": "Transcribed from the requisition."},
       {"label": "Clinical diagnosis", "description": "Transcribed from the requisition."}

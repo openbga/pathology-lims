@@ -95,6 +95,10 @@ PART_CHANGED_MEANWHILE = (
     "the part as it is now, with the changes you made applied where nobody else changed the same "
     "detail; check it and save again."
 )
+PARTS_OUTSIDE_DATES = (
+    "Part {letter}'s removal or fixation time does not fit these dates. Correct the part first, or "
+    "check the dates."
+)
 TARGET_GONE = (
     "The patient you chose is no longer active or recorded, so nothing was moved. Find the patient "
     "again; your reason is kept."
@@ -441,6 +445,19 @@ def _correct_case(
         if receiver is None or receiver.client_id is not None or not has_role(receiver, *ROLES):
             errors["received_by"] = RECEIVER_NOT_STAFF
     _check_case(case, errors)
+    # The case's existing parts against the corrected dates, read under the case's lock (a part
+    # changes only under it): a collection day or a receipt a part's removal or fixation no longer
+    # fits is refused, as accessioning and a part's correction would refuse it.
+    if {"collected_on", "received_at"}.intersection(changed) and not errors:
+        for part in (
+            Part.objects.filter(case_id=case.pk).defer("container_label").order_by("sequence")
+        ):
+            try:
+                _check_part(0, part, case, skip=("container_label",))
+            except ValidationError:
+                field = "collected_on" if "collected_on" in changed else "received_at"
+                errors[field] = PARTS_OUTSIDE_DATES.format(letter=part.designator)
+                break
     if errors:
         raise ValidationError(errors)
     fields = list(changed)
