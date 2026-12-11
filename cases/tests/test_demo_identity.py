@@ -1,7 +1,8 @@
 """A seed never touches a visitor's work (review CC-16): each demonstration case has an identity a
 visitor cannot edit (its submission id, derived from its example's key: cases.seed.demo_cases), and
-the seeds of cases, histology, signout and emergency find their examples by it, never by the
-submitter's reference a correction may change. The independent review's reproduction is adopted.
+the seeds of cases, histology, signout and emergency find their examples by it alone, never by the
+submitter's reference a correction may change; a demonstration an earlier release seeded gets
+nothing until its reset. The independent review's reproduction is adopted.
 Synthetic data only."""
 
 from io import StringIO
@@ -88,12 +89,54 @@ def test_every_demonstration_case_carries_its_own_identity():
         assert case.submission_id == demo_submission(key)
 
 
-def test_a_case_seeded_by_an_earlier_release_is_found_by_its_reference(accessioner, accession_args):
+def test_a_case_seeded_by_an_earlier_release_is_no_example(accessioner, accession_args):
+    """Review CC-16: a case with a random submission id is never taken for an example by its
+    submitter's reference, which a visitor may have corrected."""
     from cases.services import accession_case
 
-    legacy = accession_case(
+    accession_case(
         actor=accessioner,
         demonstration=True,
         **accession_args(submitter_reference="DEMO-REQ-007"),
     )
-    assert demo_cases(["DEMO-REQ-007"])["DEMO-REQ-007"].pk == legacy.pk
+    assert demo_cases(["DEMO-REQ-007"]) == {}
+
+
+def test_a_demonstration_an_earlier_release_seeded_gets_no_case_and_no_work(monkeypatch):
+    """The seed of the release before example identities, as it ran (no submission id, no
+    corrections), then the seeds of this one: they add no case, no correction and no work."""
+    from cases import seed as case_seed
+    from cases.models import CaseCorrection
+
+    accession = case_seed.accession_case
+
+    def earlier_accession(**values):
+        values.pop("submission_id", None)
+        return accession(**values)
+
+    with monkeypatch.context() as earlier:
+        earlier.setattr(case_seed, "accession_case", earlier_accession)
+        earlier.setattr(case_seed, "_seed_corrections", lambda ctx, actor: None)
+        earlier.setattr("histology.seed.seed_records", lambda ctx: None)
+        earlier.setattr("signout.seed.seed_records", lambda ctx: None)
+        earlier.setattr("emergency.seed.seed_records", lambda ctx: None)
+        seed()
+    assert case_seed.seeded_by_an_earlier_release()
+
+    def everything():
+        demo = Case.objects.filter(is_demonstration=True)
+        return {
+            "cases": sorted(demo.values_list("pk", flat=True)),
+            "corrections": CaseCorrection.objects.count(),
+            "grossing": Grossing.objects.count(),
+            "slides": Slide.objects.count(),
+            "assignments": Assignment.objects.count(),
+            "emergency_uses": EmergencyUse.objects.count(),
+        }
+
+    before = everything()
+    assert len(before["cases"]) == 20 and not any(
+        before[name] for name in ("corrections", "grossing", "slides", "assignments")
+    )
+    seed()
+    assert everything() == before

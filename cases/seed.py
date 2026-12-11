@@ -307,29 +307,30 @@ def demo_submission(key):
 
 def demo_cases(keys):
     """{key: Case} of the demonstration cases seeded as examples `keys` (DEMO-REQ-003, ...), found
-    by their own identity (demo_submission), never by the submitter's reference a visitor may have
-    corrected: the one lookup every demonstration seed uses (histology, signout and emergency
-    finish only their own examples). A demonstration case recorded by a release before this one
-    has a random submission id; it is found by its reference, which could not be corrected then,
-    until the daily reset seeds it again."""
+    by their own identity alone (demo_submission), never by the submitter's reference a visitor may
+    have corrected: the one lookup every demonstration seed uses (histology, signout and emergency
+    finish only their own examples). A case a release before this one seeded has a random
+    submission id: it is no example, and no seed adds anything to it (an example missing here is
+    skipped); the daily reset seeds the demonstration again with its examples."""
     from .models import Case
 
     keys = list(keys)
     seeded = {demo_submission(key): key for key in keys}
-    found = {
+    return {
         seeded[case.submission_id]: case
         for case in Case.objects.filter(is_demonstration=True, submission_id__in=list(seeded))
     }
-    missing = [key for key in keys if key not in found]
-    if missing:
-        every = [demo_submission(demo_key(index)) for index in range(1, len(DEMO_CASES) + 1)]
-        for case in (
-            Case.objects.filter(is_demonstration=True, submitter_reference__in=missing)
-            .exclude(submission_id__in=every)
-            .order_by("pk")
-        ):
-            found.setdefault(case.submitter_reference, case)
-    return found
+
+
+def seeded_by_an_earlier_release():
+    """Whether the demonstration's cases were seeded by a release before examples had their own
+    identity: it holds demonstration cases and none of them is an example. The seeds then add no
+    case and no work to it until the daily reset seeds it again (reset_demo)."""
+    from .models import Case
+
+    every = [demo_submission(demo_key(index)) for index in range(1, len(DEMO_CASES) + 1)]
+    cases = Case.objects.filter(is_demonstration=True)
+    return cases.exists() and not cases.filter(submission_id__in=every).exists()
 
 
 def seed_setup(ctx):
@@ -339,6 +340,13 @@ def seed_setup(ctx):
 def seed_records(ctx):
     actor = User.objects.filter(username="demo_client_services", is_active=True).first()
     if actor is None:
+        return
+    if seeded_by_an_earlier_release():
+        if ctx.stdout:
+            ctx.stdout.write(
+                "The demonstration's cases were seeded by an earlier release: no case is added and "
+                "none is changed until the demonstration is reset."
+            )
         return
     organizations = ctx.created.get("clients", {})
     patients = ctx.created.get("patients", ())
