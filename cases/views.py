@@ -56,7 +56,7 @@ from patients.selectors import find_patients, offered_patient, patient_by_number
 from patients.services import DuplicateIdentifier
 
 from . import corrections, status
-from .actions import case_actions
+from .actions import case_actions, case_panels
 from .days import laboratory_zone
 from .forms import (
     MAX_FORM_PARTS,
@@ -625,6 +625,7 @@ def case_detail(request, pk):
             "case": facts,
             "cancelled": cancelled,
             "case_actions": case_actions(reader, facts),
+            "case_panels": case_panels(reader, facts),
             "parts": parts,
             "files": _files(pk),
             # Reveals are offered by the capability or by a use of emergency access in force.

@@ -1,4 +1,5 @@
-"""Links from an accessioned case to work offered by other installed apps."""
+"""Links from an accessioned case to work offered by other installed apps, and their panels on the
+case's page."""
 
 from django.urls import reverse
 
@@ -23,3 +24,23 @@ def case_actions(user, facts):
         for route, (label, visible_to) in _actions.items()
         if visible_to(user, facts)
     ]
+
+
+_panels = []
+
+
+def register_case_panel(template, read):
+    """Register a panel of another app on a case's page: `read(user, facts)`, called in the page's
+    reading, returns what the panel shows (passed to `template` as `panel`), or None to leave it
+    out. `read` decides who may see it, as the app's own pages do."""
+    _panels.append((template, read))
+
+
+def case_panels(user, facts):
+    """The registered panels this reader sees on the case's page: [{"template", "panel"}]."""
+    shown = []
+    for template, read in _panels:
+        panel = read(user, facts)
+        if panel is not None:
+            shown.append({"template": template, "panel": panel})
+    return shown

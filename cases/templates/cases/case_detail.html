@@ -57,6 +57,7 @@
     {% endpanel_section %}
     {% endfor %}
   {% endpanel %}
+  {% for extra in case_panels %}{% include extra.template with panel=extra.panel only %}{% endfor %}
   {% panel title="Requisition files" %}
     {% if files %}<ul class="list-unstyled">{% for file in files %}<li>{% if viewer and not file.withdrawn or viewer and can_withdraw %}<a href="{% url 'attachments:download' file.pk %}">Download {{ file.label|lower }}</a>{% else %}{{ file.label }}{% endif %} · {{ file.content_type }} · {{ file.size|filesizeformat }}{% if file.withdrawn %} · Withdrawn{% endif %}</li>{% endfor %}</ul>
     {% else %}<p>No requisition files attached.</p>{% endif %}

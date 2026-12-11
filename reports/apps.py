@@ -22,3 +22,16 @@ class ReportsConfig(AppConfig):
         # review (histology, earlier in INSTALLED_APPS), so the worklist, the unassigned list, the
         # case list's Open choice and the dashboards' work in progress leave the case out.
         register_stage(SIGNED_OUT, SIGNED_OUT_LABEL, signed_out(), closed=True)
+
+        # The case's report versions on its page (number, signer, time: never a checksum or the
+        # content), for every staff role that opens the case, once it has one.
+        from cases.actions import register_case_panel
+
+        register_case_panel("reports/_case_versions.html", _case_versions)
+
+
+def _case_versions(user, facts):
+    from .selectors import case_versions
+
+    versions = case_versions(user, facts.pk)
+    return {"versions": versions} if versions else None
