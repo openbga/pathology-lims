@@ -1,7 +1,8 @@
 """Draft a case's diagnosis part by part (the signout app), in the browser: the case's pathologist
-adds, changes and removes diagnoses from the review page and reads the draft history, previews the
-report, a stale Change form saves nothing and keeps what was typed, other roles see no controls
-(a histotechnologist not even the text), and the pages fit a phone (dark) and a desktop (light).
+adds and changes diagnoses in the form dialog over the review page, beside each part's gross
+description, removes one after confirming, reads the draft history, previews the report, a stale
+Change form saves nothing and keeps what was typed, other roles see no controls (a
+histotechnologist not even the text), and the pages fit a phone (dark) and a desktop (light).
 Synthetic data only."""
 
 import re
@@ -148,22 +149,30 @@ def open_review(page: Page, case) -> None:
     ).to_be_visible()
 
 
-def part_box(page: Page, letter: str):
-    return page.get_by_role("checkbox", name=re.compile(rf"^{letter} ·"))
+def editor(page: Page, title: str):
+    """The draft editor, open in the shared form dialog under `title`."""
+    dialog = page.locator("#vr-form-dialog")
+    expect(dialog).to_be_visible()
+    expect(dialog.locator("#vr-form-title")).to_have_text(title)
+    return dialog
 
 
-def fill_diagnosis(page: Page, text=None, microscopic=None, comment=None) -> None:
+def part_box(scope, letter: str):
+    return scope.get_by_role("checkbox", name=re.compile(rf"^{letter} ·"))
+
+
+def fill_diagnosis(scope, text=None, microscopic=None, comment=None) -> None:
     for name, value in (
         ("Diagnosis", text),
         ("Microscopic description", microscopic),
         ("Comment", comment),
     ):
         if value is not None:
-            field(page, name).fill(value)
+            field(scope, name).fill(value)
 
 
-def save_form(page: Page) -> None:
-    page.get_by_role("button", name="Save the diagnosis", exact=True).click()
+def save_form(scope) -> None:
+    scope.get_by_role("button", name="Save the diagnosis", exact=True).click()
 
 
 def check(page: Page, where: str, problems: list) -> None:
@@ -197,19 +206,20 @@ def test_the_pathologist_drafts_a_diagnosis_per_part_and_changes_it(page: Page, 
     open_review(page, case)
     expect(diagnosis_panel(page)).to_contain_text("No diagnosis is drafted yet.")
     page.get_by_role("link", name="Add a diagnosis", exact=True).first.click()
-    expect(
-        page.get_by_role("heading", level=1, name=f"Add a diagnosis to {case.number}")
-    ).to_be_visible()
-    # The gross descriptions sit beside the form.
-    expect(page.get_by_role("region", name="Gross descriptions")).to_contain_text(GROSS["A"])
-    part_box(page, "A").check()
+    form = editor(page, f"Add a diagnosis to {case.number}")
+    # The case's specimen parts, gross descriptions included, sit beside the form.
+    expect(form.get_by_role("region", name="Specimen parts", exact=True)).to_contain_text(
+        GROSS["A"]
+    )
+    expect(form.get_by_role("region", name="Clinical information", exact=True)).to_be_visible()
+    part_box(form, "A").check()
     fill_diagnosis(
-        page,
+        form,
         "Compound melanocytic nevus, completely excised.",
         "Nests of bland melanocytes at the dermoepidermal junction.",
         "Correlate with the clinical impression.",
     )
-    save_form(page)
+    save_form(form)
 
     expect(page.get_by_text("Diagnosis drafted.")).to_be_visible()
     expect(diagnosis_panel(page)).to_contain_text("Compound melanocytic nevus, completely excised.")
@@ -221,29 +231,28 @@ def test_the_pathologist_drafts_a_diagnosis_per_part_and_changes_it(page: Page, 
 
     # A second diagnosis covers part B: part A is no longer offered.
     page.get_by_role("link", name="Add a diagnosis", exact=True).first.click()
-    expect(part_box(page, "A")).to_have_count(0)
-    part_box(page, "B").check()
-    fill_diagnosis(page, "Seborrheic keratosis.")
-    save_form(page)
+    form = editor(page, f"Add a diagnosis to {case.number}")
+    expect(part_box(form, "A")).to_have_count(0)
+    part_box(form, "B").check()
+    fill_diagnosis(form, "Seborrheic keratosis.")
+    save_form(form)
     expect(page.get_by_text("Diagnosis drafted.")).to_be_visible()
     expect(diagnosis_panel(page)).to_contain_text("Seborrheic keratosis.")
     expect(page.get_by_role("link", name="Add a diagnosis", exact=True)).to_have_count(0)
     expect(history_panel(page)).to_contain_text("Diagnosis of part B, revision 1")
 
     # Change the first: it still covers A, with the text edited.
-    page.get_by_role("link", name=re.compile("^Change the diagnosis of part A")).click()
-    expect(
-        page.get_by_role("heading", level=1, name=f"Change the diagnosis of {case.number}")
-    ).to_be_visible()
-    expect(part_box(page, "A")).to_be_checked()
-    expect(field(page, "Diagnosis")).to_have_value(
+    page.get_by_role("link", name="Change the diagnosis of part A", exact=True).click()
+    form = editor(page, f"Change the diagnosis of {case.number}")
+    expect(part_box(form, "A")).to_be_checked()
+    expect(field(form, "Diagnosis")).to_have_value(
         "Compound melanocytic nevus, completely excised."
     )
-    # Nothing changed: refused, nothing saved.
-    save_form(page)
-    expect(page.get_by_text("Nothing was changed")).to_be_visible()
-    fill_diagnosis(page, "Compound melanocytic nevus with mild atypia, completely excised.")
-    save_form(page)
+    # Nothing changed: refused in the dialog, nothing saved.
+    save_form(form)
+    expect(form.get_by_text("Nothing was changed")).to_be_visible()
+    fill_diagnosis(form, "Compound melanocytic nevus with mild atypia, completely excised.")
+    save_form(form)
 
     expect(page.get_by_text("Diagnosis changed.")).to_be_visible()
     expect(diagnosis_panel(page)).to_contain_text("mild atypia")
@@ -266,13 +275,19 @@ def test_a_removed_draft_frees_its_part_and_the_history_keeps_the_removal(page: 
     sign_in(page, person.username, PASSWORD)
     open_review(page, case)
     expect(page.get_by_role("link", name="Add a diagnosis", exact=True)).to_have_count(0)
-    section = (
-        diagnosis_panel(page)
-        .locator("section, div")
-        .filter(has_text="Lentigo simplex.")
-        .filter(has=page.get_by_role("button", name="Remove", exact=True))
-    )
-    section.last.get_by_role("button", name="Remove", exact=True).click()
+    removal = drafts_of(case).get(text="Lentigo simplex.")
+    confirm = page.locator(f"#remove-diagnosis-{removal.pk}")
+    remove = page.get_by_role("button", name="Remove the diagnosis of part A", exact=True)
+    # Remove asks first: Cancel leaves the draft as it is.
+    remove.click()
+    expect(confirm).to_be_visible()
+    expect(confirm.get_by_role("heading", name="Remove the diagnosis of part A?")).to_be_visible()
+    confirm.get_by_role("button", name="Cancel", exact=True).click()
+    expect(confirm).to_be_hidden()
+    removal.refresh_from_db()
+    assert removal.removed_at is None
+    remove.click()
+    confirm.get_by_role("button", name="Remove the diagnosis of part A", exact=True).click()
 
     expect(page.get_by_text("Diagnosis removed.")).to_be_visible()
     expect(diagnosis_panel(page)).not_to_contain_text("Lentigo simplex.")
@@ -282,8 +297,9 @@ def test_a_removed_draft_frees_its_part_and_the_history_keeps_the_removal(page: 
     expect(history_panel(page)).to_contain_text("Diagnosis of part A, revision 1")
 
     page.get_by_role("link", name="Add a diagnosis", exact=True).first.click()
-    expect(part_box(page, "A")).to_be_visible()
-    expect(part_box(page, "B")).to_have_count(0)
+    form = editor(page, f"Add a diagnosis to {case.number}")
+    expect(part_box(form, "A")).to_be_visible()
+    expect(part_box(form, "B")).to_have_count(0)
     assert page.console_errors == []
 
 
@@ -336,31 +352,32 @@ def test_a_stale_change_form_saves_nothing_and_keeps_what_was_typed(page: Page, 
     url = f"/review/cases/{case.pk}/diagnoses/{saved.pk}/"
 
     sign_in(page, person.username, PASSWORD)
-    page.goto(url)
+    title = f"Change the diagnosis of {case.number}"
+    page.goto(url)  # the address opens the same dialog
+    form = editor(page, title)
     typed = "Typed in the first page, never saved."
-    fill_diagnosis(page, typed)
+    fill_diagnosis(form, typed)
 
     other = page.context.new_page()
     other.goto(url)
-    fill_diagnosis(other, "Saved from the second page.")
-    save_form(other)
+    other_form = editor(other, title)
+    fill_diagnosis(other_form, "Saved from the second page.")
+    save_form(other_form)
     expect(other.get_by_text("Diagnosis changed.")).to_be_visible()
     other.close()
 
-    save_form(page)
-    expect(
-        page.get_by_role("heading", level=1, name=f"Change the diagnosis of {case.number}")
-    ).to_be_visible()
-    notice = page.get_by_text("The diagnosis as saved now").locator("xpath=..")
-    expect(page.get_by_text("Saved meanwhile", exact=True)).to_be_visible()
+    save_form(form)
+    expect(form.locator("#vr-form-title")).to_have_text(title)
+    notice = form.get_by_role("status").filter(has_text="Saved meanwhile")
     expect(notice).to_contain_text("revision 2")
     expect(notice).to_contain_text("Saved from the second page.")
-    expect(field(page, "Diagnosis")).to_have_value(typed)
+    expect(notice).to_contain_text("Microscopic description")
+    expect(field(form, "Diagnosis")).to_have_value(typed)
     saved.refresh_from_db()
     assert (saved.revision, saved.text) == (2, "Saved from the second page.")
 
     # The form now carries the saved revision: saving again works.
-    save_form(page)
+    save_form(form)
     expect(page.get_by_text("Diagnosis changed.")).to_be_visible()
     expect(diagnosis_panel(page)).to_contain_text(typed)
     expect(diagnosis_panel(page)).to_contain_text("Revision 3")
@@ -424,9 +441,10 @@ def test_the_diagnosis_pages_fit_the_screen(page: Page, demo, layout):
     if phone:
         thumb(add, size, "Add a diagnosis")
     add.click()
-    expect(
-        page.get_by_role("heading", level=1, name=f"Add a diagnosis to {case.number}")
-    ).to_be_visible()
+    form = editor(page, f"Add a diagnosis to {case.number}")
+    expect(form.get_by_role("region", name="Specimen parts", exact=True)).to_contain_text(
+        GROSS["A"]
+    )
     check(page, "Diagnosis form", problems)
 
     page.goto(f"/review/cases/{case.pk}/preview/")

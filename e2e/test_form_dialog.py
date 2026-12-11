@@ -314,9 +314,22 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from django.contrib.auth.models import Group
 
     from cases.models import Case
+    from signout.models import Diagnosis
+    from signout.services import assign_case
 
-    User.objects.get(username="demo_admin").groups.add(Group.objects.get(name="pathologist"))
+    admin = User.objects.get(username="demo_admin")
+    admin.groups.add(Group.objects.get(name="pathologist"))
     open_case = Case.objects.get(submitter_reference="DEMO-REQ-012", is_demonstration=True)
+    # The demonstration's drafted case, handed to the administrator: the draft editors open for the
+    # case's pathologist only.
+    drafted = Diagnosis.objects.get(case__submitter_reference="DEMO-REQ-003")
+    assign_case(
+        actor=User.objects.get(username="demo_supervisor"),
+        case_id=drafted.case_id,
+        pathologist=admin,
+        seen=drafted.case.assignments.get(replaced_by__isnull=True).pk,
+        reason="Synthetic handover for the dialog check.",
+    )
     paths = {
         "clients:client-create": reverse("clients:client-create"),
         "clients:client-edit": reverse("clients:client-edit", args=[client.pk]),
@@ -342,6 +355,10 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "signout:assign": reverse("signout:assign", args=[open_case.pk]),
         "signout:take": reverse("signout:take", args=[open_case.pk]),
         "emergency:settings": reverse("emergency:settings"),
+        "signout:diagnosis-new": reverse("signout:diagnosis-new", args=[drafted.case_id]),
+        "signout:diagnosis-edit": reverse(
+            "signout:diagnosis-edit", args=[drafted.case_id, drafted.pk]
+        ),
     }
     # Starting emergency access is for an account that may use it: the demonstration's billing
     # account, on a demonstration case (after the administrator's loop below).
