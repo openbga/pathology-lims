@@ -44,15 +44,16 @@ def test_assign_refusal_names_a_previously_selected_recipient(
             "seen": first.pk,
             "pathologist": pathologist_two.pk,
             "reason": "Covering this queue.",
-            # The page's signed list of the pathologists it offered, posted as the browser does
-            # (A17: a refusal names only someone the page showed).
-            "offered": page.context["form"].offered,
         },
     )
     assert response.status_code == 200 and Assignment.objects.count() == 1
     form = response.context["form"]
     assert form["reason"].value() == "Covering this queue."
-    assert pathologist_two.username in str(form["pathologist"].errors)
+    # A17 (coordinator's decision, 20:48): the service names the recipient only when it still
+    # holds the role (an inactive holder) or had an assignment; one who lost the role without any
+    # gets the generic refusal.
+    named = pathologist_two.username in str(form["pathologist"].errors)
+    assert named == (departure == "inactive")
 
 
 @pytest.mark.django_db(transaction=True)

@@ -66,15 +66,9 @@ def _account_label(user):
 
 def freeze_choices(form, name):
     """Read a picker's choices now, inside the page's reading, so the page shows them as that
-    reading has them (they would otherwise be read when the page is drawn). Returns the ids
-    offered."""
+    reading has them (they would otherwise be read when the page is drawn)."""
     field = form.fields[name]
     field.choices = list(field.choices)
-    return [
-        int(str(getattr(value, "value", value)))
-        for value, _label in field.choices
-        if str(getattr(value, "value", value))
-    ]
 
 
 UnassignedFilter = ListFilter
@@ -144,33 +138,6 @@ class PathologistField(forms.ModelChoiceField):
 
     def has_changed(self, initial, data):
         return str(initial or "") != str(data or "")
-
-
-OFFERED_SALT = "signout.assign.offered"
-OFFERED_MAX_AGE = 24 * 60 * 60
-
-
-def offered_claim(actor_pk, case_pk, ids):
-    """The signed list of the pathologists a page offered this actor for this case."""
-    from django.core import signing
-
-    return signing.dumps({"a": actor_pk, "c": case_pk, "p": sorted(ids)}, salt=OFFERED_SALT)
-
-
-def offered_ids(claim, actor_pk, case_pk):
-    """The ids a signed claim names, when it was issued to this actor for this case within a day;
-    otherwise none."""
-    from django.core import signing
-
-    if not isinstance(claim, str) or not claim or len(claim) > 20000:
-        return frozenset()
-    try:
-        data = signing.loads(claim, salt=OFFERED_SALT, max_age=OFFERED_MAX_AGE)
-    except signing.BadSignature:
-        return frozenset()
-    if not isinstance(data, dict) or data.get("a") != actor_pk or data.get("c") != case_pk:
-        return frozenset()
-    return frozenset(pk for pk in data.get("p", ()) if type(pk) is int)
 
 
 class AssignForm(AssignmentForm):

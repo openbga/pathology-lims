@@ -1,6 +1,7 @@
-"""Fix verification of review round 1 (2026-12-10), A17: who a refused assignment names. A
-refusal names an account only when the assignment pages show it already: it holds the Pathologist
-role now, or it is the pathologist of an assignment the actor can read. Every other id gets one
+"""Fix verification of review round 1 (2026-12-10), A17: who a refused assignment names. The
+service decides alone, from its own reading: (a) the account holds the Pathologist role now (an
+inactive holder is named as inactive), or (b) it is the pathologist of an assignment of a case the
+actor can read. Every other id gets one
 generic refusal, the same on the form and from the service, so the answer tells none of them apart.
 Synthetic data only."""
 
@@ -88,35 +89,31 @@ def test_a_refusal_names_only_a_pathologist_the_pages_show(
 
     client.force_login(actor)
     url = reverse("signout:assign", args=[case.pk])
-    drawn = client.get(url).context["form"]  # the recipient as made is not offered
-    response = client.post(
-        url,
-        {"seen": first.pk, "pathologist": recipient, "reason": reason, "offered": drawn.offered},
-    )
+    response = client.post(url, {"seen": first.pk, "pathologist": recipient, "reason": reason})
     assert response.status_code == 200
     form = response.context["form"]
     assert list(form["pathologist"].errors) == [expected]
     assert form["reason"].value() == reason
     assert (NAME in response.content.decode()) == named
 
-    if kind != "malformed":
-        with pytest.raises(ValidationError) as refusal:
-            assign_case(
-                actor=actor, case_id=case.pk, pathologist=recipient, seen=first.pk, reason=reason
-            )
-        assert refusal.value.message_dict == {"pathologist": [expected]}
+    with pytest.raises(ValidationError) as refusal:
+        assign_case(
+            actor=actor, case_id=case.pk, pathologist=recipient, seen=first.pk, reason=reason
+        )
+    assert refusal.value.message_dict == {"pathologist": [expected]}
     assert list(Assignment.objects.order_by("pk").values_list("pk", flat=True)) == chains
     assert AuditEvent.objects.filter(object_type="signout.assignment").count() == events
 
 
 @pytest.mark.parametrize("actor_fixture", ["supervisor", "plain_assistant"])
 @pytest.mark.parametrize("departure", ["lost_role", "deactivated"])
-def test_a_pathologist_the_form_offered_is_named_after_leaving(
+def test_a_pathologist_the_page_offered_who_left_before_the_save(
     request, client, actor_fixture, departure, make_user, pathologist, case
 ):
-    """A16 kept: the page offered this pathologist (its signed claim says so); they left the role
-    or were deactivated before the save. The refusal names them and keeps the reason. The service
-    called without the claim, for an account never assigned, gives the generic refusal."""
+    """The page offered this pathologist, who had never had a case; before the save they were
+    deactivated (still holding the role: named as inactive, rule (a)) or lost the role (neither
+    rule holds: the generic refusal). The form and the service answer alike, and the reason is
+    kept. Nothing the page posts takes part in the decision."""
     actor = request.getfixturevalue(actor_fixture)
     first = take_case(actor=pathologist, case_id=case.pk, seen=None)
     chosen = make_user(
@@ -128,54 +125,22 @@ def test_a_pathologist_the_form_offered_is_named_after_leaving(
     assert str(chosen.pk) in {str(value) for value, _ in drawn.fields["pathologist"].choices}
     if departure == "lost_role":
         chosen.groups.remove(Group.objects.get(name="pathologist"))
-        wording = f"{GENERIC} {NAME} does not hold it now."
+        expected = GENERIC
     else:
         chosen.is_active = False
         chosen.save(update_fields=["is_active"])
-        wording = f"{GENERIC} {NAME}'s account is inactive."
-    response = client.post(
-        url,
-        {"seen": first.pk, "pathologist": chosen.pk, "reason": "Cover.", "offered": drawn.offered},
-    )
+        expected = f"{GENERIC} {NAME}'s account is inactive."
+    response = client.post(url, {"seen": first.pk, "pathologist": chosen.pk, "reason": "Cover."})
     form = response.context["form"]
-    assert list(form["pathologist"].errors) == [wording]
+    assert list(form["pathologist"].errors) == [expected]
     assert form["reason"].value() == "Cover."
+    assert (NAME in response.content.decode()) == (departure == "deactivated")
     with pytest.raises(ValidationError) as refusal:
         assign_case(
             actor=actor, case_id=case.pk, pathologist=chosen.pk, seen=first.pk, reason="Cover."
         )
-    expected = GENERIC if departure == "lost_role" else wording  # still holds the role if inactive
     assert refusal.value.message_dict == {"pathologist": [expected]}
     assert list(Assignment.objects.filter(case=case)) == [first]
-
-
-@pytest.mark.parametrize("claim", ["other_actor", "other_case", "tampered", "missing"])
-def test_only_this_pages_own_claim_lets_a_refusal_name_someone(
-    client, supervisor, make_user, pathologist, case, another_case, claim
-):
-    """The claim is signed for one actor and one case: another assigner's page, another case's
-    page, an altered claim or none at all name nobody who left the role."""
-    first = take_case(actor=pathologist, case_id=case.pk, seen=None)
-    chosen = make_user(
-        "claim-example", "pathologist", first_name="Quinn", last_name="Recipientexample"
-    )
-    other = make_user("claim-other-assigner", "supervisor")
-    page_of = {"other_actor": (other, case), "other_case": (supervisor, another_case)}
-    owner, on = page_of.get(claim, (supervisor, case))
-    client.force_login(owner)
-    offered = client.get(reverse("signout:assign", args=[on.pk])).context["form"].offered
-    if claim == "tampered":
-        offered = offered[:-2] + ("AA" if not offered.endswith("AA") else "BB")
-    elif claim == "missing":
-        offered = ""
-    chosen.groups.remove(Group.objects.get(name="pathologist"))
-    client.force_login(supervisor)
-    response = client.post(
-        reverse("signout:assign", args=[case.pk]),
-        {"seen": first.pk, "pathologist": chosen.pk, "reason": "Cover.", "offered": offered},
-    )
-    assert list(response.context["form"]["pathologist"].errors) == [GENERIC]
-    assert NAME not in response.content.decode()
 
 
 def test_the_generic_refusal_is_the_same_for_every_unshown_id(

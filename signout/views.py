@@ -44,8 +44,6 @@ from .forms import (
     UnassignedFilter,
     WorklistFilter,
     freeze_choices,
-    offered_claim,
-    offered_ids,
 )
 from .permissions import ASSIGN_ROLES, LIST_ROLES, is_pathologist, own_roles
 from .selectors import (
@@ -312,13 +310,10 @@ MOVED_TEXT = (
 
 
 def _form(form_class, data, current, reader, case_pk, **kwargs):
-    """The form for a page whose reading shows `current`, its picker read now (in that reading),
-    with the signed list of the pathologists it offers this reader (`offered`, posted back beside
-    the form: a refusal may name one of them, signout.services)."""
+    """The form for a page whose reading shows `current`, its picker read now (in that reading)."""
     form = form_class(data, reassigning=current is not None, **kwargs)
-    form.offered = ""
     if "pathologist" in form.fields:
-        form.offered = offered_claim(reader.pk, case_pk, freeze_choices(form, "pathologist"))
+        freeze_choices(form, "pathologist")
     return form
 
 
@@ -369,11 +364,7 @@ def _assignment_page(
                     actor=request.user,
                     case_id=pk,
                     seen=data["seen"] or None,
-                    data={
-                        **data,
-                        "reason": reason,
-                        "offered": offered_ids(request.POST.get("offered"), request.user.pk, pk),
-                    },
+                    data={**data, "reason": reason},
                 )
             except ValidationError as exc:
                 refused = exc
@@ -467,7 +458,6 @@ def _assign(*, actor, case_id, seen, data):
         pathologist=data["pathologist"],
         seen=seen,
         reason=data.get("reason", ""),
-        offered=data.get("offered", ()),
     )
 
 
