@@ -12,21 +12,24 @@ an earlier waiter, so two orders can deadlock even with FOR SHARE):
    advisory lock for an accession form retry;
 2. when recording a patient or checking an identifier match: the patient identifier lock
    (patients.services.hold_identifiers), then any identifier schemes FOR SHARE by id. For
-   either an existing or new patient, hold the chosen sex value FOR SHARE before the patient;
+   either an existing or new patient, hold the chosen sex value FOR SHARE before the patient.
+   A sign-out takes the schemes of the patient's identifiers FOR SHARE by id, without the
+   identifier lock (reports.content.hold_sources);
 3. the patient rows, by id: FOR SHARE when a case names a patient or a new patient's
    identifier names a duplicate candidate, FOR UPDATE when the change
    changes the patient (a move, cases.corrections, and a later merge lock both patients, by id,
-   before the case);
+   before the case); a sign-out then holds the patient's active identifiers FOR SHARE by id;
 4. the client organization, then its site, then the clinician and the clinician's links to the
    organization, FOR SHARE (clients.clinicians takes organizations, sites, the clinician, then
    the link in this order too);
 5. the laboratory's reference rows the change names, FOR SHARE, by kind in this order and by id
    within a kind: the case type, the priority, procedures, fixatives (and, for later items,
-   stains and their revisions);
+   stains and their revisions); a sign-out holds the laboratory's profile row (core.Lab);
 6. the case row: FOR UPDATE to change the case or to add a part, a block or a slide to it, FOR
    SHARE to decide from it alone or to add a file to it;
 7. its parts in letter order (by sequence), then blocks by id, slides by id, work orders by id,
-   then the case's assignments by sequence (signout.services), then report rows;
+   then the case's assignments by sequence (signout.services), its diagnosis drafts by id and
+   their part links by id (signout.diagnosis), then report rows (reports.services);
 8. the number counters last, in the order of their tables' names (core.numbering): the case
    number counter, then the patient number counter.
 

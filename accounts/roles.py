@@ -51,9 +51,13 @@ CAPABILITIES = {
     # case for a person who does not hold view_patient_information, with a reason, each use
     # recorded and reviewed by another person. No role implies it, the admin role included.
     "use_emergency_access": "Can use emergency access",
+    # Signing out a case releases its report (reports.services.sign_out): the case's pathologist
+    # signs only while holding the Pathologist role and this grant. No role implies it.
+    "sign_out_cases": "Can sign out cases",
 }
 PATIENT_CAPABILITY = "view_patient_information"
 EMERGENCY_CAPABILITY = "use_emergency_access"
+SIGN_OUT_CAPABILITY = "sign_out_cases"
 
 
 def effective_roles(user):

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+{% comment %}
+A signed report version as a PDF (reports.render): drawn from the version's frozen content alone,
+every value escaped by the template. Printed through core.pdf, which serves only the vendored
+fonts and refuses every other resource. A print document, not a workspace page: it carries its own
+stylesheet (tests/test_ui_standards.py, DOCUMENTS). Values never go into the stylesheet: the case
+number reaches every page through a running element, not through generated content.
+{% endcomment %}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Report {{ number }}</title>
+<style>
+@page {
+  /* The width of A4 and the height of US letter: printed at full size on either paper. */
+  size: 210mm 279.4mm;
+  margin: 27mm 16mm 20mm;
+  @top-left { content: element(header); width: 100%; vertical-align: bottom; }
+  @bottom-left { content: element(footer); vertical-align: top; }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-size: 8pt;
+    color: #3d423c;
+    vertical-align: top;
+  }
+}
+html { font-size: 9.5pt; line-height: 1.4; color: #1a1f19; }
+body { margin: 0; }
+h1 { font-size: 15pt; margin: 0 0 3mm; }
+h2 {
+  font-size: 10.5pt;
+  margin: 6mm 0 2mm;
+  padding-bottom: 1mm;
+  border-bottom: 0.8pt solid #3d423c;
+  break-after: avoid;
+}
+h3 { font-size: 9.5pt; margin: 3mm 0 1mm; break-after: avoid; }
+p { margin: 0 0 2mm; }
+.running-header {
+  position: running(header);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 1.5mm;
+  border-bottom: 0.6pt solid #3d423c;
+  font-size: 8.5pt;
+}
+.running-header .lab { font-weight: 700; }
+.running-footer { position: running(footer); font-size: 8pt; color: #3d423c; }
+.address { margin: 0 0 4mm; color: #3d423c; }
+.demonstration {
+  border: 1pt solid #1a1f19;
+  padding: 1.5mm 2mm;
+  margin: 0 0 4mm;
+  font-weight: 700;
+}
+table.facts { width: 100%; border-collapse: collapse; margin: 0 0 2mm; }
+table.facts th {
+  text-align: left;
+  font-weight: 600;
+  width: 28%;
+  padding: 0.6mm 2mm 0.6mm 0;
+  vertical-align: top;
+}
+table.facts td { padding: 0.6mm 0; vertical-align: top; }
+.entry { break-inside: avoid; margin: 0 0 3mm; }
+.label { font-weight: 600; }
+.text { white-space: pre-line; }
+.signature { margin-top: 6mm; break-inside: avoid; }
+.end {
+  margin-top: 8mm;
+  padding-top: 2mm;
+  border-top: 0.8pt solid #3d423c;
+  text-align: center;
+  font-weight: 700;
+}
+.checksum { font-size: 7pt; color: #3d423c; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<div class="running-header">
+  <span class="lab">{{ laboratory.name }}</span>
+  <span>Case {{ case_label }} &middot; Report {{ number }}</span>
+</div>
+<div class="running-footer">{% if demonstration %}Demonstration record: invented data{% endif %}</div>
+
+<h1>Pathology report</h1>
+<p class="address">{{ laboratory.name }}{% for line in laboratory.address %}<br>{{ line }}{% endfor %}</p>
+{% if demonstration %}
+<p class="demonstration">Demonstration record: the patient, case and findings are invented.</p>
+{% endif %}
+
+<table class="facts">
+  <tr><th scope="row">Patient</th><td>{{ patient_label }}</td></tr>
+  <tr><th scope="row">Patient number</th><td>{{ patient.number }}</td></tr>
+  <tr><th scope="row">Identifier</th><td>{% if identifier %}{{ identifier }}{% else %}None recorded{% endif %}</td></tr>
+  <tr><th scope="row">Sex</th><td>{{ patient.sex }}</td></tr>
+  <tr><th scope="row">Age at collection</th><td>{% if age %}{{ age }}{% else %}Not recorded{% endif %}</td></tr>
+  <tr><th scope="row">Case</th><td>{{ case_label }}</td></tr>
+  <tr><th scope="row">Report version</th><td>{{ number }} ({{ kind }})</td></tr>
+  <tr><th scope="row">Client</th><td>{{ client }}</td></tr>
+  <tr><th scope="row">Ordering clinician</th><td>{% if clinician %}{{ clinician }}{% else %}None named{% endif %}</td></tr>
+  <tr><th scope="row">Collected</th><td>{{ collected }}</td></tr>
+  <tr><th scope="row">Received</th><td>{{ received }}</td></tr>
+</table>
+
+<h2>Diagnosis</h2>
+{% for entry in diagnoses %}
+<div class="entry">
+  <h3>{{ entry.heading }}</h3>
+  <p class="text">{{ entry.diagnosis }}</p>
+  {% if entry.comment %}<p><span class="label">Comment:</span> <span class="text">{{ entry.comment }}</span></p>{% endif %}
+</div>
+{% endfor %}
+
+{% if microscopic %}
+<h2>Microscopic description</h2>
+{% for entry in microscopic %}
+<div class="entry">
+  <h3>{{ entry.heading }}</h3>
+  <p class="text">{{ entry.microscopic }}</p>
+</div>
+{% endfor %}
+{% endif %}
+
+<h2>Gross description</h2>
+{% for part in parts %}
+<div class="entry">
+  <h3>{{ part.heading }}</h3>
+  <p class="text">{% if part.gross %}{{ part.gross }}{% else %}Not recorded{% endif %}</p>
+</div>
+{% endfor %}
+
+<h2>Clinical history</h2>
+<p class="text">{% if clinical_history %}{{ clinical_history }}{% else %}None given{% endif %}</p>
+
+<div class="signature">
+  <h2>Signed out</h2>
+  <p>Signed out by <span class="label">{{ signer }}</span> at {{ signed_at }}.</p>
+</div>
+
+<p class="end">End of report {{ number }}</p>
+</body>
+</html>

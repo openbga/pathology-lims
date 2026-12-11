@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "histology",
     "signout",
     "emergency",
+    "reports",
 ]
 MIDDLEWARE = [
     # Outermost: marks every answer to a signed-in session not to be stored, whichever layer drew

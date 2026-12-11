@@ -1,0 +1,12 @@
+from django.urls import re_path
+
+from . import views
+
+app_name = "reports"
+
+# A version is addressed by its number only (reports.models.NUMBER_PATTERN).
+VERSION = r"(?P<number>[A-Z]{1,3}[0-9]{2}-[0-9]{6,}-R[1-9][0-9]*)"
+
+urlpatterns = [
+    re_path(rf"^{VERSION}/pdf/$", views.download, name="download"),
+]
