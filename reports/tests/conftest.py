@@ -48,6 +48,22 @@ def renderer():
         pytest.skip(f"WeasyPrint system libraries unavailable: {str(error)[:80]}")
 
 
+def poppler_program(name):
+    """The path of a Poppler program (pdftotext, pdffonts, pdftoppm) that reads a finished PDF.
+    Where it is missing the test skips, unless REQUIRE_WEASYPRINT=1 (continuous integration, which
+    installs poppler-utils), where it fails: a skipped proof there is no proof."""
+    import os
+    import shutil
+
+    path = shutil.which(name)
+    if path is None:
+        message = f"Poppler's {name} is needed to read the finished PDF."
+        if os.environ.get("REQUIRE_WEASYPRINT") == "1":
+            pytest.fail(message)
+        pytest.skip(message)
+    return path
+
+
 @pytest.fixture
 def lab(db):
     return Lab.objects.update_or_create(

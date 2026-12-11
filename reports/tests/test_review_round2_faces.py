@@ -4,7 +4,6 @@ scripts print and what to do. Synthetic data only."""
 
 import json
 import logging
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -17,7 +16,7 @@ from patients.services import update_patient
 from reports import services
 from reports.models import ReportFile
 from reports.render import Unprintable, render_pdf
-from reports.tests.conftest import nothing_signed, sign
+from reports.tests.conftest import nothing_signed, poppler_program, sign
 from reports.tests.test_render import content
 
 SERVED = ("Report-Overpass", "Report-DejaVu-Sans")
@@ -25,9 +24,7 @@ SERVED = ("Report-Overpass", "Report-DejaVu-Sans")
 
 def embedded_faces(data):
     """The PostScript names of the faces a PDF embeds, without their subset prefix."""
-    path = shutil.which("pdffonts")
-    if not path:
-        pytest.skip("pdffonts is needed to read the faces a PDF embeds")
+    path = poppler_program("pdffonts")
     lines = subprocess.check_output([path, "-"], input=data).decode().splitlines()[2:]
     return {line.split()[0].split("+", 1)[-1] for line in lines}
 

@@ -8,7 +8,6 @@ sign-out to commit and then changes what the case's next reading shows."""
 
 import hashlib
 import json
-import shutil
 import subprocess
 import threading
 import time
@@ -26,7 +25,7 @@ from patients.services import add_identifier, set_identifier_status
 from reports import content
 from reports.models import ReportFile, ReportVersion
 from reports.render import render_html
-from reports.tests.conftest import nothing_signed, seen_by, sign
+from reports.tests.conftest import nothing_signed, poppler_program, seen_by, sign
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -195,9 +194,7 @@ def test_frozen_version_shows_the_time_and_offset_it_recorded(
 
 
 def test_frozen_version_shows_the_time_and_offset_on_the_issued_pdf(drafted, signer, renderer):
-    extractor = shutil.which("pdftotext")
-    if not extractor:
-        pytest.skip("Poppler pdftotext is needed to read the issued PDF's text")
+    extractor = poppler_program("pdftotext")
     _version, _frozen, times, pdf = frozen_issue(drafted, signer)
     printed = subprocess.run(
         [extractor, "-", "-"], input=pdf, capture_output=True, check=True

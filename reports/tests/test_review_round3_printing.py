@@ -4,7 +4,6 @@ captured renderer warning reaches no handler)."""
 
 import json
 import os
-import shutil
 import subprocess
 import sys
 import unicodedata
@@ -15,6 +14,7 @@ import pytest
 from django.conf import settings
 
 from reports.render import Unprintable, render_pdf
+from reports.tests.conftest import poppler_program
 from reports.tests.test_render import content
 
 
@@ -35,10 +35,8 @@ def child_observations(code, **env):
 
 
 def test_mixed_scripts_and_combining_marks_survive_in_the_finished_file(renderer):
-    pdftotext = shutil.which("pdftotext")
-    pdffonts = shutil.which("pdffonts")
-    if not pdftotext or not pdffonts:
-        pytest.skip("Poppler is needed to check the issued PDF")
+    pdftotext = poppler_program("pdftotext")
+    pdffonts = poppler_program("pdffonts")
     text = "Ħə́lena · Ἀνελίνα · А́вена"
     document = content(family_name=text, text="Invented measure 7 ± 2 µm.")
     issued = render_pdf(document)

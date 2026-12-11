@@ -81,8 +81,11 @@ test sessions, set `TEST_DATABASE_NAME` to a unique disposable database name beg
 `test_`. Collect static assets again after changing templates' assets.
 
 Tests that render a PDF skip where WeasyPrint's system libraries are missing
-([Local development](README.md#local-development)); CI sets `REQUIRE_WEASYPRINT=1` so that they
-fail instead. Set it too when you change PDF output. With Homebrew on macOS, run
+([Local development](README.md#local-development)), and tests that read a finished PDF skip where
+Poppler's programs (`pdftotext`, `pdffonts`, `pdftoppm`) are missing: `brew install poppler` on
+macOS, `apt-get install poppler-utils` on Debian. CI installs both and sets
+`REQUIRE_WEASYPRINT=1`, so that either missing fails instead. Set it too when you change PDF
+output. With Homebrew on macOS, run
 `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib REQUIRE_WEASYPRINT=1 .venv/bin/python -m pytest`.
 
 ### Browser journeys

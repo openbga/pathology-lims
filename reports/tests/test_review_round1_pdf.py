@@ -3,7 +3,6 @@
 
 import json
 import logging
-import shutil
 import subprocess
 
 import pytest
@@ -12,14 +11,12 @@ from django.core.exceptions import ValidationError
 from core import pdf
 from reports.models import ReportVersion
 from reports.render import presentation, render_html, render_pdf
-from reports.tests.conftest import nothing_signed, sign
+from reports.tests.conftest import nothing_signed, poppler_program, sign
 from reports.tests.test_render import content, page_texts
 
 
 def test_emitted_pdf_identifies_grouped_parts_and_issues_a_complete_report(renderer, settings):
-    extractor = shutil.which("pdftotext")
-    if extractor is None:
-        pytest.skip("Poppler pdftotext is needed to inspect the finished file")
+    extractor = poppler_program("pdftotext")
     settings.TIME_ZONE = "Asia/Kathmandu"
     source = content(diagnoses=2, demonstration=True)
     source["parts"][1]["laterality"] = "Right"

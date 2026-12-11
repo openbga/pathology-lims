@@ -5,7 +5,6 @@ report values are invented."""
 import hashlib
 import json
 import os
-import shutil
 import subprocess
 import sys
 from xml.etree import ElementTree
@@ -16,16 +15,13 @@ import pytest
 from patients.services import update_patient
 from reports.models import ReportFile
 from reports.render import Unprintable, render_pdf
-from reports.tests.conftest import nothing_signed
+from reports.tests.conftest import nothing_signed, poppler_program
 from reports.tests.test_pages import html, post, seen_on, sign_url
 from reports.tests.test_render import content
 
 
 def poppler(program, options, data):
-    path = shutil.which(program)
-    if not path:
-        pytest.skip(f"{program} is needed to inspect the finished PDF")
-    return subprocess.check_output([path, *options], input=data)
+    return subprocess.check_output([poppler_program(program), *options], input=data)
 
 
 def short_report(**patient):
