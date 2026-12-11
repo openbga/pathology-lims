@@ -66,7 +66,7 @@ holds (in the order of the roles above) whose page has figures, or the first rol
 someone with several roles chooses another of their own
 pages from the role menu in the page header, and the dashboard opens that page next time. It
 offers only roles the person holds, and a page for a role since taken away falls back to the
-first. Each page shows announcements, then **Work** and **At risk**: counts that each open their
+page that opens by default. Each page shows announcements, then **Work** and **At risk**: counts that each open their
 list already filtered to the same records, with how many have a priority ahead of the laboratory's
 default and how long the oldest has waited (hours under a day, then calendar days in the
 laboratory's time zone). The date line says when the page was calculated. A dashboard shows no
