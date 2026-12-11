@@ -23,6 +23,7 @@ from cases import corrections
 from cases.days import laboratory_zone
 from cases.models import Case
 from cases.services import accession_case
+from cases.tests import issued
 from cases.tests.test_correction_services import correct, correct_part, move
 from core.models import AccessKind, AccessRecord
 from patients.ages import age_text
@@ -79,19 +80,16 @@ def test_move_comparison_uses_collection_year(
 
 def test_ordinary_count_correction_only_fetches_required_columns(accessioner, case):
     part = case.parts.get()
-    claims = {
-        "expected_revision": part.revision,
-        "expected_case_revision": case.revision,
-        "expected_patient": case.patient_id,
-    }
+    # The evidence a keeper's page carries (a keeper without the permission: no label).
+    shown = issued.part_evidence(accessioner, case.pk, part.pk, label=None)
     with CaptureQueriesContext(connection) as captured:  # the service's own reads only
         corrections.correct_part(
             actor=accessioner,
             case_id=case.pk,
             part_id=part.pk,
+            shown=shown,
             reason="Counted again.",
             containers=2,
-            **claims,
         )
     projections = [
         q["sql"].split(" FROM ", 1)[0]
@@ -141,14 +139,13 @@ def test_standalone_part_validation_report_withholds_label(
     marker = "INVENTED-REPLACEMENT-LABEL-REDUCTION"
     part = case.parts.get()
     monkeypatch.setattr(SafeExceptionReporterFilter, "get_safe_settings", lambda self: {})
+    shown = issued.part_evidence(viewer_accessioner, case.pk, part.pk)
     try:
-        corrections.correct_part(
+        corrections.correct_part(  # the report starts at the service's own frame
             actor=viewer_accessioner,
             case_id=case.pk,
             part_id=part.pk,
-            expected_revision=part.revision,
-            expected_case_revision=case.revision,
-            expected_patient=case.patient_id,
+            shown=shown,
             reason="Label rechecked.",
             container_label=marker,
             removed_at=case.received_at + timedelta(minutes=1),

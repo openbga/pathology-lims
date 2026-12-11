@@ -813,6 +813,10 @@ CASE_READ = (
     "requisition_codes",
     "revision",
     "patient_id",
+    # Named on a page drawn again after the case was moved (_patient_now), as the case's page names
+    # it.
+    "patient__number",
+    "patient__is_demonstration",
 )
 PART_READ = (
     "pk",
@@ -830,6 +834,8 @@ PART_READ = (
     "case__is_demonstration",
     "case__revision",
     "case__patient_id",
+    "case__patient__number",
+    "case__patient__is_demonstration",
 )
 
 
@@ -853,20 +859,6 @@ def _case_crumbs(pk, label, title):
     ]
 
 
-def _redrawn(data, revisions):
-    """The posted data with the claims the page makes (`revisions`: field name to value) as they
-    are now, and whether any of them changed since the page was drawn. Used by the move page only,
-    whose fields hold nothing of the case (a reason and a check); a form of the case's or a part's
-    details is drawn again by _changed_page instead."""
-    data = data.copy()
-    stale = False
-    for name, value in revisions.items():
-        if data.get(name) != str(value):
-            stale = True
-        data[name] = str(value)
-    return data, stale
-
-
 def _refused(form, refused, stale, changed_meanwhile):
     """Put the service's refusal on the form drawn again; when the page's claims are out of date
     and the service gave no reason (a form with field errors), say so."""
@@ -876,11 +868,12 @@ def _refused(form, refused, stale, changed_meanwhile):
         form.add_error(None, changed_meanwhile)
 
 
-# What a correction page showed (the details as drawn, and the claims they were drawn with),
-# signed: on a refusal because the case changed meanwhile, the page is drawn again from a new
-# reading and only the details the person changed from what they saw are applied to it.
-SHOWN_SALT = "cases.correction-shown"
-SHOWN_MAX_AGE = 12 * 60 * 60
+# What a correction page showed is the evidence it carries (corrections.issue, in its `shown`
+# field): the service verifies it and compares it under its locks. On a refusal because the case
+# changed meanwhile, the page is drawn again from a new reading with only the details the person
+# changed from what they saw applied (the evidence's digests tell which).
+SHOWN_SALT = corrections.EVIDENCE_SALT
+SHOWN_MAX_AGE = corrections.EVIDENCE_MAX_AGE
 CASE_FIELDS = (
     "site",
     "ordering_clinician",
@@ -906,59 +899,46 @@ PART_FIELDS = (
     "fixed_at",
 )
 SHOWN_HELPERS = ("received_shown", "removed_shown", "fixed_shown")
-CLAIMS = ("expected_revision", "expected_patient", "case_revision")
+# The one claim a form still carries beside its evidence: the revision a kept draft was typed
+# against (accounts.kept, the form's kept_revision), which may be older than the evidence's.
+CLAIMS = ("expected_revision",)
+_norm = corrections.shown_text
+_label_digest = corrections.label_digest
 
 
-def _norm(value):
-    """One comparable text of a detail, whichever way it was read (a form's cleaned value, a
-    record's id, a stored time)."""
-    import datetime
-
-    if value is None:
-        return ""
-    if hasattr(value, "pk"):
-        return str(value.pk)
-    if isinstance(value, datetime.datetime):
-        return value.astimezone(datetime.UTC).isoformat()
-    if isinstance(value, datetime.date | datetime.time):
-        return value.isoformat()
-    return str(value).strip()
+def _shown_token(actor, form, case_id, *, initial=None, fields=(), label=None, **claims):
+    """The evidence the page issues `actor` (corrections.issue): the record and the claims it was
+    drawn with, and the values of `fields` as `initial` draws them."""
+    values = {name: initial.get(name) for name in fields} if initial is not None else None
+    return corrections.issue(
+        actor=actor, form=form, case_id=case_id, values=values, label=label, **claims
+    )
 
 
-def _label_digest(label):
-    """A container label as the shown record keeps it: a keyed digest, never the label."""
-    from django.utils.crypto import salted_hmac
-
-    return salted_hmac(f"{SHOWN_SALT}.label", label or "").hexdigest()
-
-
-def _shown_token(initial, fields, *, label=None):
-    """The signed record of what a page shows: each detail of `fields` from `initial`, the claims
-    it carries, and a digest of the container label for a holder's part form."""
-    from django.core import signing
-
-    data = {name: _norm(initial.get(name)) for name in (*fields, *CLAIMS) if name in initial}
-    if label is not None:
-        data["container_label"] = _label_digest(label)
-    return signing.dumps(data, salt=SHOWN_SALT, compress=True)
+def _evidence(request, posted, form, pk, part_pk=None):
+    """(the evidence `posted` carries, verified for this person, form and record, or None; whether
+    it is still the page's own: a kept draft given back against an older revision posts that
+    revision, and its changes are then listed for review, never applied)."""
+    claim = corrections.read_evidence(
+        posted.data.get("shown"), form=form, actor=request.user, case_id=pk, part_id=part_pk
+    )
+    if claim is None:
+        return None, False
+    revision = claim["part_revision"] if form == "part" else claim["revision"]
+    return claim, posted.cleaned_data.get("expected_revision") == revision
 
 
-def _shown_of(form):
-    """What the page a bound form came from showed, or None when its record is missing, altered,
-    too old, or made for other claims than the form carries (a kept draft given back against an
-    older revision: its changes are listed for review, never applied)."""
-    from django.core import signing
-
-    try:
-        shown = signing.loads(form.data.get("shown") or "", salt=SHOWN_SALT, max_age=SHOWN_MAX_AGE)
-    except signing.BadSignature, TypeError, ValueError:
+def _patient_now(row, shown, key="patient"):
+    """What a page drawn again after a refusal says of the patient the case belongs to now: (its
+    number, marked when a demonstration patient, whether the case moved since the page was drawn),
+    or None when it is still the patient the page showed. A page whose evidence cannot be trusted
+    names it too: the person checks the patient before saving again."""
+    if shown is not None and shown["patient"] == row[f"{key}_id"]:
         return None
-    if not isinstance(shown, dict):
-        return None
-    for claim in CLAIMS:
-        if claim in form.fields and shown.get(claim) != _norm(form.cleaned_data.get(claim)):
-            return None
-    return shown
+    number = row[f"{key}__number"]
+    if row[f"{key}__is_demonstration"]:
+        number += " (demonstration)"
+    return {"number": number, "moved": shown is not None}
 
 
 def _as_data(form, name):
@@ -983,30 +963,30 @@ def _display(form, name, text):
     return text or "Not recorded"
 
 
-def _changed_page(posted, current, fields, *, label=None):
+def _changed_page(posted, current, fields, *, shown, label=None):
     """The data of a form drawn again after a refusal because the case or part changed since it
     was shown: the record as it is now (`current`, an unbound form drawn from a new reading, with
-    its claims and what it shows), with the details the person changed from what they saw applied
-    to it. A detail somebody else changed too is shown as it is now and listed, with what was
-    typed, for the person to decide (conflicts); a page whose record of what it showed cannot be
-    trusted applies nothing and lists what was typed (unapplied). `label`: (the label as stored
-    now, the label typed) for a holder's part form. Returns (data, conflicts, unapplied)."""
-    shown = _shown_of(posted)
+    its evidence and what it shows), with the details the person changed from what they saw
+    (`shown`, the evidence the posted page carried, verified) applied to it. A detail somebody
+    else changed too is shown as it is now and listed, with what was typed, for the person to
+    decide (conflicts); a page whose evidence cannot be trusted (None) applies nothing and lists
+    what was typed (unapplied). `label`: (the label as stored now, the label typed) for a holder's
+    part form. Returns (data, conflicts, unapplied)."""
     data = posted.data.copy()
     conflicts, unapplied = [], []
     for name in fields:
-        typed = _norm(posted.cleaned_data.get(name))
-        now = _norm(current.initial.get(name))
+        typed = posted.cleaned_data.get(name)
+        now = current.initial.get(name)
         typed_text = posted.data.get(name, "")
         if shown is None:
-            if typed != now:
+            if _norm(typed) != _norm(now):
                 shown_typed = _display(posted, name, typed_text)
                 unapplied.append({"label": posted.fields[name].label, "typed": shown_typed})
             data[name] = _as_data(current, name)
             continue
-        mine = typed != shown.get(name)
-        theirs = now != shown.get(name)
-        if mine and theirs and typed != now:
+        mine = corrections.value_digest(name, typed) != shown.get(name)
+        theirs = corrections.value_digest(name, now) != shown.get(name)
+        if mine and theirs and _norm(typed) != _norm(now):
             conflicts.append(
                 {
                     "label": posted.fields[name].label,
@@ -1044,10 +1024,18 @@ def _correction_form(row, data=None, **kwargs):
     )
 
 
-def _drawn_correction(row):
-    """The correction form drawn from the case as read now, with what it shows signed."""
+def _drawn_correction(request, row):
+    """The correction form drawn from the case as read now, with the evidence of what it shows."""
     initial = initial_correction(row)
-    initial["shown"] = _shown_token(initial, CASE_FIELDS)
+    initial["shown"] = _shown_token(
+        request.user,
+        "case",
+        row["pk"],
+        initial=initial,
+        fields=CASE_FIELDS,
+        revision=row["revision"],
+        patient=row["patient_id"],
+    )
     return _correction_form(row, initial=initial)
 
 
@@ -1066,21 +1054,26 @@ def case_correct(request, pk):
     """Correct details: the case's accessioning details, with a reason. Keepers only. A save
     refused because the case changed since the page was drawn draws it again from a new reading,
     with only the details the person changed applied (_changed_page): a retry never puts back what
-    somebody else saved meanwhile."""
+    somebody else saved meanwhile, and a case moved meanwhile is named by its new patient's
+    number before anything typed is offered again."""
     refused = None
     posted = None
+    shown = None
     if request.method == "POST":
         with one_reading():
             _reader, row, _roles = _keeper_case(request, pk)
             posted = _correction_form(row, request.POST)
             valid = posted.is_valid()
         if valid:
+            claim, own = _evidence(request, posted, "case", pk)
+            shown = claim if own else None
             try:
+                if claim is not None and not own:
+                    raise corrections.changed()
                 corrections.correct_case(
                     actor=request.user,
                     case_id=pk,
-                    expected_revision=posted.cleaned_data["expected_revision"],
-                    expected_patient=posted.cleaned_data["expected_patient"],
+                    shown=posted.cleaned_data["shown"],
                     reason=posted.cleaned_data["reason"],
                     **posted.details(),
                 )
@@ -1090,23 +1083,26 @@ def case_correct(request, pk):
                 label = case_label(row["number"], row["is_demonstration"])
                 messages.success(request, f"Case {label} corrected.")
                 return redirect("cases:detail", pk=pk)
-    conflicts, unapplied = [], []
+    conflicts, unapplied, patient_now = [], [], None
     with one_reading():
         _reader, row, roles = _keeper_case(request, pk)
         if posted is not None and _is_changed(refused):
-            data, conflicts, unapplied = _changed_page(posted, _drawn_correction(row), CASE_FIELDS)
+            data, conflicts, unapplied = _changed_page(
+                posted, _drawn_correction(request, row), CASE_FIELDS, shown=shown
+            )
+            patient_now = _patient_now(row, shown)
             form = _correction_form(row, data)
             form.is_valid()
             _errors(form, refused)
         elif posted is not None:
-            # Field errors, or another refusal: drawn as posted, with the claims it was drawn
+            # Field errors, or another refusal: drawn as posted, with the evidence it was drawn
             # with, so a save is still checked against what the person saw.
             form = _correction_form(row, request.POST)
             form.is_valid()
             if refused is not None:
                 _errors(form, refused)
         else:
-            form = _drawn_correction(row)
+            form = _drawn_correction(request, row)
         label = case_label(row["number"], row["is_demonstration"])
         title = "Correct details"
         response = render(
@@ -1120,6 +1116,7 @@ def case_correct(request, pk):
                 "form": form,
                 "conflicts": conflicts,
                 "unapplied": unapplied,
+                "patient_now": patient_now,
                 "crumbs": _case_crumbs(pk, label, title),
                 "cancel_url": reverse("cases:detail", args=[pk]),
                 **roles,
@@ -1134,21 +1131,26 @@ def case_correct(request, pk):
 @login_required
 def case_cancel(request, pk):
     """Cancel case: with a reason; it keeps its number and records and leaves every list of
-    work. Keepers only. What the page showed (the case's revision and its patient) is compared
-    when it is saved; a case changed since is drawn again for review, with the reason kept."""
+    work. Keepers only. What the page showed (its evidence: the case's revision and its patient)
+    is compared when it is saved; a case changed since is drawn again for review, with the reason
+    kept and, when it was moved, its new patient's number."""
     refused = None
     posted = None
+    shown = None
     if request.method == "POST":
         with one_reading():
             _reader, row, _roles = _keeper_case(request, pk)
         posted = CancelForm(request.POST)
         if posted.is_valid():
+            claim, own = _evidence(request, posted, "cancel", pk)
+            shown = claim if own else None
             try:
+                if claim is not None and not own:
+                    raise corrections.changed()
                 corrections.cancel_case(
                     actor=request.user,
                     case_id=pk,
-                    expected_revision=posted.cleaned_data["expected_revision"],
-                    expected_patient=posted.cleaned_data["expected_patient"],
+                    shown=posted.cleaned_data["shown"],
                     reason=posted.cleaned_data["reason"],
                 )
             except ValidationError as exc:
@@ -1157,13 +1159,24 @@ def case_cancel(request, pk):
                 label = case_label(row["number"], row["is_demonstration"])
                 messages.success(request, f"Case {label} cancelled.")
                 return redirect("cases:detail", pk=pk)
+    patient_now = None
     with one_reading():
         _reader, row, roles = _keeper_case(request, pk)
-        claims = {"expected_revision": row["revision"], "expected_patient": row["patient_id"]}
+        claims = {
+            "expected_revision": row["revision"],
+            "shown": _shown_token(
+                request.user,
+                "cancel",
+                pk,
+                revision=row["revision"],
+                patient=row["patient_id"],
+            ),
+        }
         if posted is not None and _is_changed(refused):
-            # The case as it is now, for review: the claims of this reading, the reason kept.
+            # The case as it is now, for review: the evidence of this reading, the reason kept.
             data = posted.data.copy()
             data.update({name: str(value) for name, value in claims.items()})
+            patient_now = _patient_now(row, shown)
             form = CancelForm(data)
             form.is_valid()
             _errors(form, refused)
@@ -1184,6 +1197,7 @@ def case_cancel(request, pk):
                 "case_label": label,
                 "case_pk": pk,
                 "form": form,
+                "patient_now": patient_now,
                 "crumbs": _case_crumbs(pk, label, title),
                 "cancel_url": reverse("cases:detail", args=[pk]),
                 **roles,
@@ -1193,11 +1207,13 @@ def case_cancel(request, pk):
     return response
 
 
-def _part_row(reader, pk, part_pk):
-    """The part's columns (never its container label: whether it has one), of a case in work."""
+def _part_row(reader, pk, part_pk, label=False):
+    """The part's columns, of a case in work, and whether it has a container label; the label
+    itself only with `label`, in the same statement, so a form shows one version of the part."""
+    columns = (*PART_READ, "container_label") if label else PART_READ
     row = (
         Part.objects.filter(pk=part_pk, case__in=readable_cases(reader).filter(pk=pk))
-        .values(*PART_READ, has_label=~Q(container_label=""))
+        .values(*columns, has_label=~Q(container_label=""))
         .first()
     )
     if row is None:
@@ -1222,11 +1238,13 @@ def _part_form(row, holder, data=None, **kwargs):
 def part_correct(request, pk, part_pk):
     """Correct part: a part's details, with a reason. Keepers only; the container label only for
     a keeper who holds Can view patient information, for whom drawing the stored label is a
-    reveal. What the page showed (the part's revision, its case's revision and the patient the
-    case named) is compared when it is saved: a form opened before the case moved saves nothing,
-    and is drawn again from a new reading with only the person's own changes applied."""
+    reveal. What the page showed (its evidence: the part's revision and details, its case's
+    revision and the patient the case named) is compared when it is saved: a form opened before
+    the case moved saves nothing, and is drawn again from a new reading with only the person's own
+    changes applied."""
     refused = None
     posted = None
+    shown = None
     if request.method == "POST":
         with one_reading():
             reader = reading_account(request)
@@ -1235,14 +1253,16 @@ def part_correct(request, pk, part_pk):
             posted = _part_form(row, may_view(reader), request.POST)
             valid = posted.is_valid()
         if valid:
+            claim, own = _evidence(request, posted, "part", pk, part_pk)
+            shown = claim if own else None
             try:
+                if claim is not None and not own:
+                    raise corrections.changed(corrections.PART_CHANGED_MEANWHILE)
                 corrections.correct_part(
                     actor=request.user,
                     case_id=pk,
                     part_id=part_pk,
-                    expected_revision=posted.cleaned_data["expected_revision"],
-                    expected_case_revision=posted.cleaned_data["case_revision"],
-                    expected_patient=posted.cleaned_data["expected_patient"],
+                    shown=posted.cleaned_data["shown"],
                     reason=posted.cleaned_data["reason"],
                     **posted.row(),
                 )
@@ -1254,12 +1274,13 @@ def part_correct(request, pk, part_pk):
                 )
                 messages.success(request, f"Part {label} corrected.")
                 return redirect("cases:detail", pk=pk)
+    page = (pk, part_pk, posted, refused, shown)
     with one_reading():
         reader = reading_account(request)
         require_accessioner(reader)
         roles = menu_reading(request, reader)
         if not reading_may_see(roles["user_roles"], roles["user_capabilities"]):
-            return _part_page(request, reader, roles, pk, part_pk, posted, refused, holder=False)
+            return _part_page(request, reader, roles, *page, holder=False)
     # The form may show the stored container label: drawing it is a reveal, decided in its own
     # transaction with the account held (core.reveal_confirmation).
     with transaction.atomic(), holding(request.user) as held:
@@ -1267,33 +1288,47 @@ def part_correct(request, pk, part_pk):
             raise PermissionDenied
         require_accessioner(held)
         roles = menu_reading(request, held)
-        return _part_page(request, held, roles, pk, part_pk, posted, refused, holder=may_view(held))
+        return _part_page(request, held, roles, *page, holder=may_view(held))
 
 
-def _part_page(request, reader, roles, pk, part_pk, posted, refused, *, holder):
-    row = _part_row(reader, pk, part_pk)
+def _part_page(request, reader, roles, pk, part_pk, posted, refused, shown, *, holder):
     changed = posted is not None and _is_changed(refused)
-    conflicts, unapplied = [], []
+    conflicts, unapplied, patient_now = [], [], None
     # The stored label is read, and its reveal recorded, only when the page serves it: drawn for
     # the first time, or drawn again from a new reading. A form drawn again as posted shows what
-    # was typed, not the stored label (no read).
-    serves_label = holder and row["has_label"] and (posted is None or changed)
-    stored_label = ""
-    if serves_label:
-        if not reveal_confirmation.may_reveal(request):
+    # was typed, not the stored label (no read). It is read with the part's other columns, in one
+    # statement, so the label and the revision the form claims are of one version of the part.
+    wants_label = holder and (posted is None or changed)
+    if wants_label and not reveal_confirmation.may_reveal(request):
+        if _part_row(reader, pk, part_pk)["has_label"]:
             return reveal_confirmation_views.ask(request)
-        stored_label = Part.objects.filter(pk=part_pk).values_list("container_label", flat=True)
-        stored_label = stored_label.get()
+        wants_label = False  # nothing to reveal; a label added since is refused on saving
+    row = _part_row(reader, pk, part_pk, wants_label)
+    serves_label = wants_label and row["has_label"]
+    stored_label = row["container_label"] if serves_label else ""
     initial = initial_part(row, stored_label if holder else None)
-    initial["shown"] = _shown_token(initial, PART_FIELDS, label=stored_label if holder else None)
+    initial["shown"] = _shown_token(
+        request.user,
+        "part",
+        pk,
+        initial=initial,
+        fields=PART_FIELDS,
+        label=stored_label if holder else None,
+        revision=row["case__revision"],
+        patient=row["case__patient_id"],
+        part_id=part_pk,
+        part_revision=row["revision"],
+    )
     if changed:
         typed_label = posted.cleaned_data.get("container_label", "") if holder else None
         data, conflicts, unapplied = _changed_page(
             posted,
             _part_form(row, holder, initial=initial),
             PART_FIELDS,
+            shown=shown,
             label=(stored_label, typed_label) if holder else None,
         )
+        patient_now = _patient_now(row, shown, key="case__patient")
         form = _part_form(row, holder, data)
         form.is_valid()
         _errors(form, refused)
@@ -1323,6 +1358,7 @@ def _part_page(request, reader, roles, pk, part_pk, posted, refused, *, holder):
             "form": form,
             "conflicts": conflicts,
             "unapplied": unapplied,
+            "patient_now": patient_now,
             "crumbs": _case_crumbs(pk, case, title),
             "cancel_url": reverse("cases:detail", args=[pk]),
             **roles,
@@ -1332,9 +1368,16 @@ def _part_page(request, reader, roles, pk, part_pk, posted, refused, *, holder):
 
 # --- Move to another patient --------------------------------------------------------------------
 
-
-# The comparison a supervisor last drew for a case's move, by ids only: {"case": id, "to": id}.
-MOVE_SESSION = "cases.move-comparison"
+# The move's comparison is its evidence (corrections.issue, form "move": the case's revision, the
+# patient it names and the patient chosen, each at its revision): in the form, and in the page's
+# address (?shown=, put there by the page's script, data-vr-address), never in the session. Each
+# tab keeps its own comparison: opened again from its address (after Confirm it is you, say), the
+# page draws that comparison from a new reading.
+MOVE_ADDRESS = "shown"
+COMPARISON_GONE = (
+    "This comparison was opened too long ago, or for another person, so it is not shown. Find the "
+    "patient again."
+)
 
 
 def _mover_case(request, pk):
@@ -1356,8 +1399,11 @@ def _current_patient(reader, facts):
 
 
 def _chosen_patient(reader, pk, facts):
-    """The facts of the active patient chosen to move the case to, or None."""
-    return offered_patient(reader, pk, day=facts.collected_on) if pk is not None else None
+    """The facts of the active patient chosen to move the case to, or None (also when the case
+    names that patient now)."""
+    if pk is None or pk == facts.patient_pk:
+        return None
+    return offered_patient(reader, pk, day=facts.collected_on)
 
 
 def _move_found(request, reader, facts, text):
@@ -1371,14 +1417,6 @@ def _move_found(request, reader, facts, text):
     return [(f"{row.pk}.{row.revision}", _label(row)) for row in active], found
 
 
-def _whole(value):
-    try:
-        number = int(str(value or ""))
-    except ValueError:
-        return None
-    return number if 1 <= number <= 2**63 - 1 else None
-
-
 @handles_patient_information
 @never_cache
 @transaction.non_atomic_requests
@@ -1388,37 +1426,30 @@ def case_move(request, pk):
     """Move to another patient: find the patient (posted, by number or an identifier's exact
     value), compare both by number, sex and age range, then move with a reason and a check.
     Supervisors only. Never reads a patient's name: a holder reveals it through the patients
-    app's own reveal. The comparison drawn is remembered for the session by ids (MOVE_SESSION),
-    so the page opened again (after Confirm it is you, say) draws it again from a new reading; a
-    chosen patient no longer offered is said so, with the reason kept for the next choice."""
+    app's own reveal. The comparison is its evidence, in the form and in the page's address
+    (MOVE_ADDRESS), so the page opened again from that address (after Confirm it is you, say)
+    draws the same comparison from a new reading; a chosen patient no longer offered is said so,
+    with the reason kept for the next choice."""
     posted = request.POST if request.method == "POST" else {}
     step = "find" if "find" in posted else posted.get("step", "")
-    if request.method == "GET" and request.GET.get("restart"):
-        request.session.pop(MOVE_SESSION, None)
     refused = None
     if step == "move":
         with one_reading():
             _reader, facts, _roles = _mover_case(request, pk)
         form = MoveForm(request.POST)
         if form.is_valid():
-            data = form.cleaned_data
             try:
                 correction = corrections.move_case(
                     actor=request.user,
                     case_id=pk,
-                    expected_revision=data["expected_revision"],
-                    from_patient=data["from_patient"],
-                    from_revision=data["from_revision"],
-                    to_patient=data["to_patient"],
-                    to_revision=data["to_revision"],
-                    reason=data["reason"],
+                    shown=form.cleaned_data["shown"],
+                    reason=form.cleaned_data["reason"],
                 )
             except ValidationError as exc:
                 refused = exc
             else:
                 label = case_label(facts.number, facts.is_demonstration)
                 moved_to = correction.after.get("patient", "")
-                request.session.pop(MOVE_SESSION, None)
                 messages.success(request, f"Case {label} moved to {moved_to}.")
                 return redirect("cases:detail", pk=pk)
     with one_reading():
@@ -1431,46 +1462,34 @@ def case_move(request, pk):
             "current": current,
             "viewer": reading_may_see(roles["user_roles"], roles["user_capabilities"]),
             "cancel_url": reverse("cases:detail", args=[pk]),
-            "restart_url": reverse("cases:move", args=[pk], query={"restart": "1"}),
+            "restart_url": reverse("cases:move", args=[pk]),
             **roles,
         }
-        kept_reason = str(posted.get("reason", "")).strip()[: corrections.REASON_LIMIT]
-        claims = {
-            "expected_revision": facts.revision,
-            "from_patient": current.pk,
-            "from_revision": current.revision,
-        }
         context["crumbs"] = _case_crumbs(pk, context["case_label"], context["page_title"])
-        chosen = None
+        kept_reason = str(posted.get("reason", "")).strip()[: corrections.REASON_LIMIT]
+        # The comparison asked for: the one the form posted, or the one in the page's address.
+        compared = None
         if step == "move":
-            chosen = _chosen_patient(reader, _whole(posted.get("to_patient")), facts)
+            compared = posted.get("shown")
+        elif request.method == "GET":
+            compared = request.GET.get(MOVE_ADDRESS)
+        chosen, stale = None, False
+        if compared:
+            claim = corrections.read_evidence(compared, form="move", actor=request.user, case_id=pk)
+            chosen = _chosen_patient(reader, claim["to"], facts) if claim is not None else None
             if chosen is not None:
-                data, stale = _redrawn(
-                    request.POST,
-                    {
-                        "expected_revision": facts.revision,
-                        "from_patient": current.pk,
-                        "from_revision": current.revision,
-                        "to_patient": chosen.pk,
-                        "to_revision": chosen.revision,
-                    },
+                now = (facts.revision, current.pk, current.revision, chosen.revision)
+                stale = now != (
+                    claim["revision"],
+                    claim["patient"],
+                    claim["patient_revision"],
+                    claim["to_revision"],
                 )
-                if stale:
-                    data.pop("confirm", None)  # confirmed against what the page shows now
-                form = MoveForm(data)
-                form.is_valid()
-                _refused(form, refused, stale, corrections.PATIENT_MOVED_MEANWHILE)
             else:
-                # The patient chosen is no longer offered: said so, the reason kept for the next.
-                context.update(refusal=corrections.TARGET_GONE, kept_reason=kept_reason)
-        if chosen is None and request.method == "GET":
-            remembered = request.session.get(MOVE_SESSION) or {}
-            if remembered.get("case") == pk:
-                chosen = _chosen_patient(reader, _whole(remembered.get("to")), facts)
-                if chosen is not None:
-                    form = MoveForm(
-                        initial={**claims, "to_patient": chosen.pk, "to_revision": chosen.revision}
-                    )
+                # The patient chosen is no longer offered, or the comparison cannot be read: said
+                # so, the reason kept for the next choice.
+                gone = corrections.TARGET_GONE if claim is not None else COMPARISON_GONE
+                context.update(refusal=gone, kept_reason=kept_reason)
         find_form = None
         if chosen is None:
             text = str(posted.get("patient_lookup", "")).strip()
@@ -1483,16 +1502,7 @@ def case_move(request, pk):
                 if find_form.is_valid():
                     to_pk, _revision = find_form.chosen()
                     chosen = _chosen_patient(reader, to_pk, facts)
-                if chosen is not None:
-                    form = MoveForm(
-                        initial={
-                            **claims,
-                            "to_patient": chosen.pk,
-                            "to_revision": chosen.revision,
-                            "reason": kept_reason,
-                        }
-                    )
-                else:
+                if chosen is None:
                     context["kept_reason"] = kept_reason
             elif step == "find":
                 context["kept_reason"] = kept_reason
@@ -1503,13 +1513,36 @@ def case_move(request, pk):
                 find_form = quiet(MoveFindForm(data, found=choices))
                 context["found_none"] = bool(text) and not choices
                 context["more_patients"] = found.more if found else False
-            else:
+            elif step != "move":
                 find_form = MoveFindForm()
         if chosen is not None:
-            context.update(chosen=chosen, form=form)
-            request.session[MOVE_SESSION] = {"case": pk, "to": chosen.pk}
+            token = corrections.issue(
+                actor=request.user,
+                form="move",
+                case_id=pk,
+                revision=facts.revision,
+                patient=current.pk,
+                patient_revision=current.revision,
+                to=chosen.pk,
+                to_revision=chosen.revision,
+            )
+            if step == "move":
+                data = request.POST.copy()
+                data["shown"] = token
+                if stale:
+                    data.pop("confirm", None)  # confirmed against what the page shows now
+                form = MoveForm(data)
+                form.is_valid()
+                _refused(form, refused, stale, corrections.PATIENT_MOVED_MEANWHILE)
+            else:
+                form = MoveForm(initial={"shown": token, "reason": kept_reason})
+            context.update(
+                chosen=chosen,
+                form=form,
+                address=reverse("cases:move", args=[pk], query={MOVE_ADDRESS: token}),
+            )
         else:
-            context.update(find_form=find_form)
+            context.update(find_form=find_form or MoveFindForm())
         response = render(request, "cases/case_move.html", context)
     access.note(request, AccessKind.RECORD, target=Case(pk=pk))
     return response

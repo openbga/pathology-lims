@@ -18,6 +18,7 @@ from attachments.models import Attachment
 from cases import corrections
 from cases.models import Case, Part
 from cases.services import accession_case
+from cases.tests import issued
 from core import access as records
 from core.models import AccessRecord, AuditEvent
 from emergency import access as grants
@@ -47,7 +48,7 @@ def other_patient(supervisor, female):
 def move(supervisor, case_id, target):
     case = Case.objects.get(pk=case_id)
     source = Patient.objects.get(pk=case.patient_id)
-    return corrections.move_case(
+    return issued.move_case(
         actor=supervisor,
         case_id=case.pk,
         expected_revision=case.revision,
@@ -61,7 +62,7 @@ def move(supervisor, case_id, target):
 
 def cancel(accessioner, case_id):
     case = Case.objects.get(pk=case_id)
-    return corrections.cancel_case(
+    return issued.cancel_case(
         actor=accessioner,
         case_id=case.pk,
         expected_revision=case.revision,

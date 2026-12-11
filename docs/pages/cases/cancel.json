@@ -31,7 +31,7 @@
     {"title": "Form", "items": [
       {"label": "Reason for cancelling", "description": "Required. Kept as written and shown in the case's history. Do not repeat the patient's name or identifiers. Up to 2000 characters."},
       {"label": "Cancel case", "description": "Cancels the case and returns to its page. A destructive action: check the case number in the page header first."},
-      {"label": "Changed after you opened the page", "description": "If someone changed or moved the case after this page was drawn, nothing is cancelled. The page is drawn again for the case as it is now, with your reason kept: check the case and cancel again. A reason kept from an ended session is given back against the case as you saw it, so it too is shown for review first."}
+      {"label": "Changed after you opened the page", "description": "If someone changed or moved the case after this page was drawn, nothing is cancelled. The page is drawn again for the case as it is now, with your reason kept and, if the case was moved to another patient, that patient's number: check the case and cancel again. A reason kept from an ended session is given back against the case as you saw it, so it too is shown for review first, as is a page left open for more than 12 hours."}
     ]}
   ],
   "sources": ["cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "cases/status.py", "cases/selectors.py", "cases/templates/cases/case_cancel.html"]

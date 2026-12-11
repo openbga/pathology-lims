@@ -82,7 +82,12 @@ def test_retry_after_unrelated_correction_keeps_both_changes(
     other_client = Client()
     other_client.force_login(supervisor)
     reference = "SYNTH-REVISED-REFERENCE-49"
-    assert other_client.post(url, details(case, submitter_reference=reference)).status_code == 302
+    assert (
+        other_client.post(
+            url, details(case, by=supervisor, submitter_reference=reference)
+        ).status_code
+        == 302
+    )
     conflict = client.post(url, typed)
     assert conflict.status_code == 200 and conflict.context["form"].non_field_errors()
     form = conflict.context["form"]
@@ -126,7 +131,12 @@ def test_retry_after_unrelated_correction_preserves_or_explicitly_shows_the_othe
     reference = "SYNTH-REVISED-REFERENCE-49"
     other_client = Client()
     other_client.force_login(supervisor)
-    assert other_client.post(url, details(case, submitter_reference=reference)).status_code == 302
+    assert (
+        other_client.post(
+            url, details(case, by=supervisor, submitter_reference=reference)
+        ).status_code
+        == 302
+    )
     conflict = client.post(url, typed)
     assert conflict.status_code == 200 and conflict.context["form"].non_field_errors()
     case.refresh_from_db()
@@ -226,11 +236,14 @@ def test_first_reveal_confirmation_returns_the_supervisor_to_the_reviewed_compar
         reverse("account_login"), {"login": supervisor.username, "password": PASSWORD}
     )
     assert login.status_code == 302
-    url, comparison = comparison_page(client, case, other)
+    _url, comparison = comparison_page(client, case, other)
     name_path = reverse("patients:reveal", args=[other.pk, "name"])
     assert name_path.encode() in comparison.content
+    # The address the page's script shows for the comparison (data-vr-address), not the form's.
+    shown_address = comparison.context["address"]
     waiting = client.post(
-        name_path, headers={"HX-Request": "true", "HX-Current-URL": f"http://testserver{url}"}
+        name_path,
+        headers={"HX-Request": "true", "HX-Current-URL": f"http://testserver{shown_address}"},
     )
     assert waiting.status_code == 204 and "HX-Redirect" in waiting
     prompt = client.get(waiting["HX-Redirect"])

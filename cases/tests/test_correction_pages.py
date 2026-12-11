@@ -10,6 +10,7 @@ from django.utils import timezone
 from cases import corrections
 from cases.models import Case, CaseCorrection, Part
 from cases.services import accession_case
+from cases.tests import issued
 from core.models import AccessKind, AccessRecord, RevealConfirmationRule
 from patients.models import Patient
 from patients.services import add_identifier, create_patient
@@ -38,7 +39,9 @@ def other(supervisor, female):
     return Patient.objects.get(pk=facts.pk)
 
 
-def details(case, **changes):
+def details(case, by=None, **changes):
+    """The posted correction of `case` as it was read; with `by`, the evidence a page drawn for
+    that person from that reading carries (corrections.issue)."""
     received = timezone.localtime(case.received_at)
     data = {
         "site": case.site_id or "",
@@ -56,13 +59,23 @@ def details(case, **changes):
         "requisition_codes": case.requisition_codes,
         "reason": REASON,
         "expected_revision": case.revision,
-        "expected_patient": case.patient_id,
     }
+    if by is not None:
+        data["shown"] = corrections.issue(
+            actor=by,
+            form="case",
+            case_id=case.pk,
+            revision=case.revision,
+            patient=case.patient_id,
+            values={key: getattr(case, column) for column, key in corrections.CASE_COLUMNS.items()},
+        )
     data.update(changes)
     return data
 
 
-def part_details(part, **changes):
+def part_details(part, by=None, **changes):
+    """The posted correction of `part` as it was read; with `by`, the evidence a page drawn for
+    that person from that reading (and its case's as it is now) carries."""
     data = {
         "site_text": part.site_text,
         "laterality": part.laterality,
@@ -74,9 +87,20 @@ def part_details(part, **changes):
         "fixed_at": "",
         "reason": REASON,
         "expected_revision": part.revision,
-        "case_revision": Case.objects.values_list("revision", flat=True).get(pk=part.case_id),
-        "expected_patient": Case.objects.values_list("patient_id", flat=True).get(pk=part.case_id),
     }
+    if by is not None:
+        case = Case.objects.values("revision", "patient_id").get(pk=part.case_id)
+        data["shown"] = corrections.issue(
+            actor=by,
+            form="part",
+            case_id=part.case_id,
+            revision=case["revision"],
+            patient=case["patient_id"],
+            part_id=part.pk,
+            part_revision=part.revision,
+            values={key: getattr(part, column) for column, key in issued.PART_COLUMNS.items()},
+            label=part.container_label,
+        )
     data.update(changes)
     return data
 
@@ -133,10 +157,14 @@ def test_correct_details(client, case, accessioner, supervisor, billing, make_us
     assert page.context["form"]["expected_revision"].value() == case.revision
     assert "Kept with the correction as written" in page.content.decode()
     # A reason is required; what was typed is kept.
-    missing = client.post(path, details(case, reason="", submitter_reference="REQ-TYPED-1"))
+    missing = client.post(
+        path, details(case, by=accessioner, reason="", submitter_reference="REQ-TYPED-1")
+    )
     assert missing.status_code == 200 and b"REQ-TYPED-1" in missing.content
     assert missing.context["form"].errors["reason"]
-    saved = client.post(path, details(case, priority=stat.pk, submitter_reference="REQ-2"))
+    saved = client.post(
+        path, details(case, by=accessioner, priority=stat.pk, submitter_reference="REQ-2")
+    )
     assert saved.status_code == 302 and saved.url == reverse("cases:detail", args=[case.pk])
     case.refresh_from_db()
     assert case.priority_id == stat.pk and case.submitter_reference == "REQ-2"
@@ -151,7 +179,7 @@ def test_correct_details(client, case, accessioner, supervisor, billing, make_us
 
 
 def test_a_stale_correction_keeps_what_was_typed(client, case, accessioner):
-    corrections.correct_case(
+    issued.correct_case(
         actor=accessioner,
         case_id=case.pk,
         expected_revision=case.revision,
@@ -172,7 +200,7 @@ def test_a_stale_correction_keeps_what_was_typed(client, case, accessioner):
     )
     client.force_login(accessioner)
     path = reverse("cases:correct", args=[case.pk])
-    response = client.post(path, details(case, submitter_reference="REQ-TYPED-2"))
+    response = client.post(path, details(case, by=accessioner, submitter_reference="REQ-TYPED-2"))
     assert response.status_code == 200
     assert b"REQ-TYPED-2" in response.content
     assert b"This case changed after you opened this page" in response.content
@@ -188,7 +216,7 @@ def test_a_retired_priority_stays_selectable(client, case, accessioner, routine)
     client.force_login(accessioner)
     path = reverse("cases:correct", args=[case.pk])
     assert client.get(path).status_code == 200
-    response = client.post(path, details(case, submitter_reference="REQ-KEPT"))
+    response = client.post(path, details(case, by=accessioner, submitter_reference="REQ-KEPT"))
     assert response.status_code == 302, response.context["form"].errors
     case.refresh_from_db()
     assert case.priority_id == routine.pk and case.submitter_reference == "REQ-KEPT"
@@ -203,7 +231,10 @@ def test_cancel_case_and_the_cancelled_page(
     page = client.get(path)
     assert page.status_code == 200 and b"cannot be undone" in page.content
     assert b"btn-outline-danger" in page.content
-    claims = {"expected_revision": case.revision, "expected_patient": case.patient_id}
+    claims = {
+        "expected_revision": case.revision,
+        "shown": issued.case_evidence(accessioner, case.pk, form="cancel"),
+    }
     assert client.post(path, {"reason": "", **claims}).status_code == 200
     saved = client.post(path, {"reason": REASON, **claims}, follow=True)
     assert saved.redirect_chain[-1][0] == reverse("cases:detail", args=[case.pk])
@@ -252,7 +283,9 @@ def test_part_form_for_a_keeper_without_the_permission(
     assert LABEL.encode() not in page.content and b'name="container_label"' not in page.content
     assert "no-store" in page["Cache-Control"]
     assert not AccessRecord.objects.filter(kind=AccessKind.REVEALED).exists()
-    posted = part_details(part, site_text="Skin, right forearm", container_label="Typed label")
+    posted = part_details(
+        part, by=accessioner, site_text="Skin, right forearm", container_label="Typed label"
+    )
     saved = client.post(path, posted)
     assert saved.status_code == 302
     part.refresh_from_db()
@@ -260,7 +293,9 @@ def test_part_form_for_a_keeper_without_the_permission(
     assert part.revision == 2
     assert CaseCorrection.objects.get(part=part).fields == ["site_text"]
     # A stale form is refused with what was typed kept.
-    stale = client.post(path, part_details(part, site_text="Skin, typed", expected_revision=1))
+    stale = client.post(
+        path, part_details(part, by=accessioner, site_text="Skin, typed", expected_revision=1)
+    )
     assert stale.status_code == 200 and b"Skin, typed" in stale.content
     assert b"This part or its case changed after you opened this page" in stale.content
     detail = client.get(reverse("cases:detail", args=[case.pk])).content.decode()
@@ -280,7 +315,9 @@ def test_part_form_for_a_holder_is_a_reveal(client, case, viewer_accessioner):
         ).count()
         == 1
     )
-    saved = client.post(path, part_details(part, container_label="Invented Label Corrected"))
+    saved = client.post(
+        path, part_details(part, by=viewer_accessioner, container_label="Invented Label Corrected")
+    )
     assert saved.status_code == 302
     part.refresh_from_db()
     assert part.container_label == "Invented Label Corrected"
@@ -346,9 +383,17 @@ def test_move_to_another_patient(client, case, supervisor, patient, other, mrn):
     assert reverse("patients:reveal", args=[patient.pk, "birth-date"]).encode() in content
     for answer in (page, found, chosen):
         assert not any(name in answer.content for name in names)
-    form = chosen.context["form"]
-    claims = {name: form[name].value() for name in form.CLAIMS}
-    assert claims["to_patient"] == other.pk and claims["from_patient"] == patient.pk
+    claims = {"shown": chosen.context["form"]["shown"].value()}
+    compared = corrections.read_evidence(
+        claims["shown"], form="move", actor=supervisor, case_id=case.pk
+    )
+    assert compared["to"] == other.pk and compared["patient"] == patient.pk
+    # The comparison has its own address, which draws it again from a new reading.
+    address = chosen.context["address"]
+    assert address == reverse("cases:move", args=[case.pk], query={"shown": claims["shown"]})
+    assert f'data-vr-address="{address}"'.replace("&", "&amp;").encode() in chosen.content
+    again = client.get(address)
+    assert again.status_code == 200 and again.context["chosen"].pk == other.pk
     # Without the check, nothing is saved and the reason is kept.
     unchecked = client.post(path, {"step": "move", "reason": "Typed reason 7", **claims})
     assert unchecked.status_code == 200 and b"Typed reason 7" in unchecked.content
@@ -372,18 +417,20 @@ def test_a_stale_move_is_refused_with_the_reason_kept(client, case, supervisor, 
     path = reverse("cases:move", args=[case.pk])
     client.force_login(supervisor)
     claims = {
-        "expected_revision": case.revision,
-        "from_patient": patient.pk,
-        "from_revision": patient.revision,
-        "to_patient": other.pk,
-        "to_revision": other.revision + 1,  # the page showed another revision
+        # The page showed the chosen patient at another revision.
+        "shown": issued.move_evidence(
+            supervisor, case.pk, to=other.pk, to_revision=other.revision + 1
+        )
     }
     response = client.post(
         path, {"step": "move", "reason": "Typed reason 9", "confirm": "on", **claims}
     )
     assert response.status_code == 200 and b"Typed reason 9" in response.content
     assert response.context["form"].non_field_errors()
-    assert response.context["form"]["to_revision"].value() == str(other.revision)
+    redrawn = corrections.read_evidence(
+        response.context["form"]["shown"].value(), form="move", actor=supervisor, case_id=case.pk
+    )
+    assert redrawn["to_revision"] == other.revision
     case.refresh_from_db()
     assert case.patient_id == patient.pk
     assert Part.objects.filter(case=case).count() == 1

@@ -7,8 +7,8 @@ from django.urls import reverse
 
 from accounts.roles import ROLES
 from cases import status
-from cases.corrections import cancel_case
 from cases.models import Case
+from cases.tests.issued import cancel_case
 from core import dashboards
 from core.models import Lab
 from histology.microtomy import Cut, cut_slides

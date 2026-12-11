@@ -13,11 +13,12 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from cases import corrections, status
+from cases import status
 from cases.models import Case, CaseCorrection, CorrectionKind, Part
 from cases.selectors import case_records, readable_cases
 from cases.services import accession_case, attach_files, lock_case_parts
 from cases.status import CANCELLED, status_of
+from cases.tests import issued
 from cases.tests.test_corrections import REASON, case, details_of  # noqa: F401
 from catalog.models import Priority
 from clients.models import ClientSite, Clinician, ClinicianAffiliation
@@ -68,7 +69,7 @@ def correct(actor, case, *, details=None, **service):
         "reason": REASON,
     }
     args.update(service)
-    return corrections.correct_case(**args, **details_of(now, **(details or {})))
+    return issued.correct_case(**args, **details_of(now, **(details or {})))
 
 
 def correct_part(actor, case, part, **details):
@@ -95,7 +96,7 @@ def correct_part(actor, case, part, **details):
         "reason": REASON,
     }
     args.update(service)
-    return corrections.correct_part(**args, **details)
+    return issued.correct_part(**args, **details)
 
 
 def cancel(actor, case, **service):
@@ -107,7 +108,7 @@ def cancel(actor, case, **service):
         "reason": REASON,
     }
     args.update(service)
-    return corrections.cancel_case(**args)
+    return issued.cancel_case(**args)
 
 
 def move(actor, case, left, right, **service):
@@ -122,7 +123,7 @@ def move(actor, case, left, right, **service):
         "reason": REASON,
     }
     args.update(service)
-    return corrections.move_case(**args)
+    return issued.move_case(**args)
 
 
 @pytest.fixture

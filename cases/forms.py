@@ -617,15 +617,11 @@ def _revision_field():
     return forms.IntegerField(widget=forms.HiddenInput, min_value=1, max_value=2**31 - 1)
 
 
-def _patient_field():
-    """The patient the case named when the page was drawn (its id): a correction, a cancellation
-    or a part correction saves nothing once the case was moved since (cases.corrections)."""
-    return forms.IntegerField(widget=forms.HiddenInput, min_value=1, max_value=2**63 - 1)
-
-
 def _shown_field():
-    """What the page showed, signed (cases.views._shown_token): which details the person changed
-    from what they saw, so a page drawn again after someone else's change applies only those."""
+    """The evidence of what the page showed (cases.corrections.issue): the record, the person, the
+    revisions, the patient the case named and a digest of each value shown, signed and dated. The
+    service it is posted to verifies it and compares it under its locks; a page drawn again after
+    someone else's change applies only the details the person changed from it."""
     return forms.CharField(widget=forms.HiddenInput, required=False, strip=False)
 
 
@@ -687,7 +683,6 @@ class CaseCorrectionForm(GroupedForm, StyledForm, forms.Form):
     received_via = CaseForm.base_fields["received_via"]
     reason = _reason_field("Reason for the correction")
     expected_revision = _revision_field()
-    expected_patient = _patient_field()
     shown = _shown_field()
 
     def __init__(self, *args, client_id, current, **kwargs):
@@ -754,7 +749,6 @@ def initial_correction(row):
         "clinical_diagnosis": row["clinical_diagnosis"],
         "requisition_codes": row["requisition_codes"],
         "expected_revision": row["revision"],
-        "expected_patient": row["patient_id"],
     }
 
 
@@ -768,8 +762,6 @@ class PartCorrectionForm(PartForm):
     fixed_shown = forms.CharField(widget=forms.HiddenInput, required=False)
     reason = _reason_field("Reason for the correction")
     expected_revision = _revision_field()
-    case_revision = _revision_field()
-    expected_patient = _patient_field()
     shown = _shown_field()
 
     def __init__(self, *args, holder, current, **kwargs):
@@ -816,8 +808,6 @@ def initial_part(row, label=None):
         "containers": row["containers"],
         "pieces": row["pieces"],
         "expected_revision": row["revision"],
-        "case_revision": row["case__revision"],
-        "expected_patient": row["case__patient_id"],
     }
     for name in ("removed", "fixed"):
         moment = row[f"{name}_at"]
@@ -831,14 +821,14 @@ def initial_part(row, label=None):
 
 
 class CancelForm(StyledForm, forms.Form):
-    """Cancel case: the reason, and what the page showed (the case's revision and the patient it
-    named). A kept draft is given back with the revision it was typed against (accounts.kept), so
-    a case changed since is shown for review, never cancelled unseen."""
+    """Cancel case: the reason, and the evidence of what the page showed (the case's revision and
+    the patient it named). A kept draft is given back with the revision it was typed against
+    (accounts.kept), so a case changed since is shown for review, never cancelled unseen."""
 
     kept_revision = "expected_revision"
     reason = _reason_field("Reason for cancelling")
     expected_revision = _revision_field()
-    expected_patient = _patient_field()
+    shown = _shown_field()
 
 
 class MoveFindForm(StyledForm, forms.Form):
@@ -867,15 +857,10 @@ class MoveFindForm(StyledForm, forms.Form):
 
 
 class MoveForm(StyledForm, forms.Form):
-    """The move's second step: the reason, the check, and what the page showed (the case's
-    revision, the patient it names now and the patient chosen, each at its revision)."""
+    """The move's second step: the reason, the check, and the evidence of the comparison the page
+    showed (the case's revision, the patient it names now and the patient chosen, each at its
+    revision)."""
 
     reason = _reason_field("Reason for the move")
     confirm = forms.BooleanField(label="I checked that this case belongs to this patient")
-    expected_revision = _revision_field()
-    from_patient = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
-    from_revision = _revision_field()
-    to_patient = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
-    to_revision = _revision_field()
-
-    CLAIMS = ("expected_revision", "from_patient", "from_revision", "to_patient", "to_revision")
+    shown = _shown_field()

@@ -8,20 +8,22 @@ nothing typed goes into the address:
    (the value typed is never left in the page); each patient found by an identifier is recorded
    as found. found_none, more_patients: what the search gave.
 2. chosen (PatientFacts) and form (cases.forms.MoveForm): both patients by number, sex and age
-   range on the case's collection date (what the move copies); for staff who may see patient information (viewer), Reveal buttons for each patient's
-   name and date of birth that post to the patients app's reveal (patients/_reveal_button.html),
-   never read here. Then the reason, the check, and the claims (the case's revision, both
-   patients' revisions).
-Context also: case (CaseFacts), case_label, crumbs, cancel_url, restart_url (clears the
-comparison the session remembers), refusal (why the chosen patient is no longer offered) and
-kept_reason (the reason typed before, carried through the finder to the next comparison).
+   range on the case's collection date (what the move copies); for staff who may see patient
+   information (viewer), Reveal buttons for each patient's name and date of birth that post to the
+   patients app's reveal (patients/_reveal_button.html), never read here. Then the reason, the
+   check, and the comparison's evidence (cases.corrections.issue). address: the comparison's own
+   address, which the page's script puts in the address bar (data-vr-address, static/js/app.js),
+   so a reload or the return from Confirm it is you opens this tab's comparison again.
+Context also: case (CaseFacts), case_label, crumbs, cancel_url, restart_url (the finder again),
+refusal (why the chosen patient or the comparison is no longer offered) and kept_reason (the reason
+typed before, carried through the finder to the next comparison).
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}<li>{{ case_label }}</li>{% endpage_meta %}{% endblock %}
 {% block content %}
 {% if chosen %}
 {% panel title="Patients" class="mb-3" %}
-  <div class="row g-3" data-vr-forget-content data-vr-forget-text="Hidden after leaving the page. Reveal it again from the patient's page.">
+  <div class="row g-3" data-vr-address="{{ address }}" data-vr-forget-content data-vr-forget-text="Hidden after leaving the page. Reveal it again from the patient's page.">
     <div class="col-md-6">
       <h3>The case's patient now</h3>
       <dl class="vr-facts">

@@ -8,10 +8,10 @@ from datetime import date, datetime, time, timedelta
 import pytest
 from django.core.exceptions import ValidationError
 
-from cases import corrections
 from cases.days import laboratory_zone
 from cases.models import Case, CaseCorrection
 from cases.services import accession_case
+from cases.tests import issued
 from core.models import AuditEvent
 
 pytestmark = pytest.mark.django_db
@@ -37,7 +37,7 @@ def review_case(accession_args, accessioner):
 def edit_case(record, actor, **changes):
     from cases.tests.test_corrections_concurrency import details_of
 
-    return corrections.correct_case(
+    return issued.correct_case(
         actor=actor,
         case_id=record.pk,
         expected_revision=record.revision,

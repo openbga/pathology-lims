@@ -477,7 +477,10 @@ history lists it with the values before and after.
 
 A page opened before someone else's change saves nothing: it is drawn again with the case as it is
 now and the details you changed applied, and a detail someone else changed too is shown with both
-values for you to decide.
+values for you to decide. A case moved to another patient meanwhile is named by that patient's
+number before anything you typed is offered again. Each page carries a signed record of what it
+showed you, which the server checks when you save: for you, for that case or part, and for at most
+12 hours.
 Once sign-out arrives, a signed-out case is corrected only by an amendment. Write no patient name or
 identifier in a reason: it is kept as written.
 

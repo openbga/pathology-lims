@@ -10,9 +10,9 @@ import pytest
 from django.core.management import call_command
 
 from accounts.models import User
-from cases import corrections
 from cases.models import Case
 from cases.seed import demo_cases, demo_submission
+from cases.tests import issued
 from emergency.models import EmergencyUse
 from histology.models import Grossing, Slide
 from signout.models import Assignment
@@ -42,7 +42,7 @@ def visitor_changes(case, **values):
     from cases.tests.test_corrections_concurrency import details_of
 
     case = Case.objects.get(pk=case.pk)
-    return corrections.correct_case(
+    return issued.correct_case(
         actor=User.objects.get(username="demo_client_services"),
         case_id=case.pk,
         expected_revision=case.revision,

@@ -13,10 +13,10 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.db import connection, connections, transaction
 
-from cases.corrections import move_case
 from cases.models import Case, CaseCorrection
 from cases.services import accession_case
 from cases.tests.conftest import *  # noqa: F403 - synthetic accession fixtures
+from cases.tests.issued import move_case
 from catalog.models import SexValue
 from patients import services as patient_services
 from patients.models import Patient

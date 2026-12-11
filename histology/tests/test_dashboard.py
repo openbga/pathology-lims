@@ -27,13 +27,13 @@ def placed_in_fixative(actor, parts, when):
     """Set each part's time placed in fixative as a laboratory does once a case is accessioned: by
     the part's correction (the database lets a part's detail change only with one, cases migration
     0003)."""
-    from cases import corrections
     from cases.models import Case
+    from cases.tests import issued
 
     for part in list(parts):
         part.refresh_from_db()
         case = Case.objects.get(pk=part.case_id)
-        corrections.correct_part(
+        issued.correct_part(
             actor=actor,
             case_id=case.pk,
             part_id=part.pk,

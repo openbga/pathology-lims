@@ -20,8 +20,8 @@ from django.db import (
 from django.urls import reverse
 
 from accounts.models import User
-from cases import corrections
 from cases.models import Case, CaseCorrection, Part
+from cases.tests import issued
 
 from .test_correction_pages import case  # noqa: F401 - the page tests' fixture
 
@@ -47,7 +47,7 @@ def test_history_places_completed_part_change_before_the_cancellation_that_follo
     part = Part.objects.get(case_id=case.pk)
 
     def correct_part():
-        return corrections.correct_part(
+        return issued.correct_part(
             actor=supervisor,
             case_id=case.pk,
             part_id=part.pk,
@@ -66,7 +66,7 @@ def test_history_places_completed_part_change_before_the_cancellation_that_follo
             request_began = cursor.fetchone()[0]
         corrected = worker.submit(separate_connection, correct_part).result(timeout=20)
         assert request_began < corrected.recorded_at
-        cancelled = corrections.cancel_case(
+        cancelled = issued.cancel_case(
             actor=accessioner,
             case_id=case.pk,
             expected_revision=case.revision,

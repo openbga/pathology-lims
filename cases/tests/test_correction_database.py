@@ -11,8 +11,8 @@ import pytest
 from django.core.management import call_command
 from django.db import DatabaseError, IntegrityError, connection, transaction
 
-from cases import corrections
 from cases.models import Case, CaseCorrection, CorrectionKind, Part
+from cases.tests import issued
 from cases.tests.test_corrections import REASON, case, details_of  # noqa: F401
 from patients.models import Patient
 from patients.services import create_patient
@@ -187,7 +187,7 @@ def test_a_case_is_not_cancelled_without_its_cancellation_recorded(case):
 
 
 def test_a_cancelled_case_stays_cancelled(accessioner, case):
-    corrections.cancel_case(
+    issued.cancel_case(
         actor=accessioner,
         case_id=case.pk,
         expected_revision=1,
@@ -299,7 +299,7 @@ def test_the_migration_is_not_reversed_while_a_correction_exists(
     case,
     stat,
 ):
-    corrections.correct_case(
+    issued.correct_case(
         actor=accessioner,
         case_id=case.pk,
         expected_revision=1,

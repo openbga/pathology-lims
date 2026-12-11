@@ -12,9 +12,9 @@ from django.core.exceptions import ValidationError
 from django.db import OperationalError, connections, transaction
 
 from accounts.models import User
-from cases import corrections
 from cases.models import Case, CaseCorrection
 from cases.services import CANCELLED, accession_case, lock_case_parts
+from cases.tests import issued
 from patients.models import Patient
 from patients.services import create_patient, update_patient
 
@@ -79,7 +79,7 @@ def details_of(case, **changes):
 
 
 def move(supervisor, case, patient, target):
-    return corrections.move_case(
+    return issued.move_case(
         actor=fresh(supervisor),
         case_id=case.pk,
         expected_revision=case.revision,
@@ -98,7 +98,7 @@ def test_work_that_waits_for_a_cancellation_is_refused(accessioner, supervisor, 
 
     with ThreadPoolExecutor(max_workers=1) as worker:
         with transaction.atomic():
-            corrections.cancel_case(
+            issued.cancel_case(
                 actor=fresh(accessioner),
                 case_id=case.pk,
                 expected_revision=case.revision,
@@ -118,7 +118,7 @@ def test_a_cancellation_waits_for_work_under_way(accessioner, supervisor, case):
             lock_case_parts(actor=fresh(supervisor), case_id=case.pk)
             cancelling = worker.submit(
                 in_thread(
-                    corrections.cancel_case,
+                    issued.cancel_case,
                     actor=fresh(accessioner),
                     case_id=case.pk,
                     expected_revision=case.revision,
@@ -147,7 +147,7 @@ def test_a_move_and_a_new_collection_day_at_once(
     def correcting():
         gate.wait(timeout=10)
         try:
-            corrections.correct_case(
+            issued.correct_case(
                 actor=fresh(accessioner),
                 case_id=case.pk,
                 expected_revision=case.revision,

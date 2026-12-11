@@ -2,7 +2,7 @@
 {% load ui %}
 {% comment %}
 Cancel case, with a reason (cases.views.case_cancel, cases.forms.CancelForm). Context: page_title,
-case_label, case_pk, form, crumbs, cancel_url.
+case_label, case_pk, form, patient_now (cases/_changed_meanwhile.html), crumbs, cancel_url.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}<li>{{ case_label }}</li>{% endpage_meta %}{% endblock %}
@@ -10,6 +10,7 @@ case_label, case_pk, form, crumbs, cancel_url.
 {% panel title="What cancelling does" class="mb-3" %}
   <p class="mb-0">The case keeps its number and records. It leaves the grossing, microtomy and staining queues and every list of work, and its page stays readable. Cancelling cannot be undone.</p>
 {% endpanel %}
+{% include "cases/_changed_meanwhile.html" %}
 {% form_page form=form cancel_url=cancel_url submit_label="Cancel case" destructive=True keep="case-cancel" keep_id=case_pk %}
   <fieldset class="vr-form-section">{% for field in form.hidden_fields %}{{ field }}{% endfor %}{% field field=form.reason %}</fieldset>
 {% endform_page %}

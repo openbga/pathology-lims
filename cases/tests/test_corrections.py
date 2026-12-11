@@ -7,11 +7,11 @@ import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, IntegrityError, connection, transaction
 
-from cases import corrections
 from cases.models import Case, CaseCorrection, CorrectionKind, Part
 from cases.selectors import case_records, readable_cases
 from cases.services import accession_case, lock_case_parts
 from cases.status import CANCELLED, status_of
+from cases.tests import issued
 from core.models import AuditEvent
 from patients.models import Patient
 from patients.services import create_patient
@@ -46,7 +46,7 @@ def details_of(case, **changes):
 
 
 def test_correcting_details_keeps_what_they_replaced(accessioner, case, stat):
-    record = corrections.correct_case(
+    record = issued.correct_case(
         actor=accessioner,
         case_id=case.pk,
         expected_revision=case.revision,
@@ -62,7 +62,7 @@ def test_correcting_details_keeps_what_they_replaced(accessioner, case, stat):
     event = AuditEvent.objects.get(action="case.corrected")
     assert event.reason == REASON
     with pytest.raises(ValidationError):
-        corrections.correct_case(
+        issued.correct_case(
             actor=accessioner,
             case_id=case.pk,
             expected_revision=1,
@@ -71,7 +71,7 @@ def test_correcting_details_keeps_what_they_replaced(accessioner, case, stat):
             **details_of(case, submitter_reference="REQ-3"),
         )
     with pytest.raises(ValidationError):
-        corrections.correct_case(
+        issued.correct_case(
             actor=accessioner,
             case_id=case.pk,
             expected_revision=case.revision,
@@ -83,7 +83,7 @@ def test_correcting_details_keeps_what_they_replaced(accessioner, case, stat):
 
 def test_a_new_collection_day_copies_the_age_again(accessioner, case):
     earlier = case.collected_on - timedelta(days=400)
-    record = corrections.correct_case(
+    record = issued.correct_case(
         actor=accessioner,
         case_id=case.pk,
         expected_revision=case.revision,
@@ -116,7 +116,7 @@ def test_correcting_a_part_keeps_the_label_it_replaced_out_of_the_history(
 ):
     part = Part.objects.get(case=case)
     with pytest.raises(PermissionDenied):
-        corrections.correct_part(
+        issued.correct_part(
             actor=accessioner,
             case_id=case.pk,
             part_id=part.pk,
@@ -126,7 +126,7 @@ def test_correcting_a_part_keeps_the_label_it_replaced_out_of_the_history(
             reason=REASON,
             container_label="Invented Label Two",
         )
-    record = corrections.correct_part(
+    record = issued.correct_part(
         actor=viewer_accessioner,
         case_id=case.pk,
         part_id=part.pk,
@@ -154,7 +154,7 @@ def test_moving_a_case_to_another_patient(supervisor, accessioner, case, female,
     )
     other = Patient.objects.get(pk=other.pk)
     with pytest.raises(PermissionDenied):
-        corrections.move_case(
+        issued.move_case(
             actor=accessioner,
             case_id=case.pk,
             expected_revision=case.revision,
@@ -164,7 +164,7 @@ def test_moving_a_case_to_another_patient(supervisor, accessioner, case, female,
             to_revision=other.revision,
             reason=REASON,
         )
-    record = corrections.move_case(
+    record = issued.move_case(
         actor=supervisor,
         case_id=case.pk,
         expected_revision=case.revision,
@@ -189,7 +189,7 @@ def test_moving_a_case_to_another_patient(supervisor, accessioner, case, female,
     case_event = AuditEvent.objects.get(action="case.moved")
     assert "Zz" not in str(case_event.before) + str(case_event.after)
     with pytest.raises(ValidationError):  # the page showed the patient before the move
-        corrections.move_case(
+        issued.move_case(
             actor=supervisor,
             case_id=case.pk,
             expected_revision=case.revision,
@@ -202,7 +202,7 @@ def test_moving_a_case_to_another_patient(supervisor, accessioner, case, female,
 
 
 def test_cancelling_takes_the_case_out_of_work(accessioner, supervisor, case):
-    record = corrections.cancel_case(
+    record = issued.cancel_case(
         actor=accessioner,
         case_id=case.pk,
         expected_revision=case.revision,
@@ -216,7 +216,7 @@ def test_cancelling_takes_the_case_out_of_work(accessioner, supervisor, case):
     with pytest.raises(ValidationError), transaction.atomic():
         lock_case_parts(actor=supervisor, case_id=case.pk)
     with pytest.raises(ValidationError):
-        corrections.cancel_case(
+        issued.cancel_case(
             actor=accessioner,
             case_id=case.pk,
             expected_revision=case.revision + 1,
@@ -228,7 +228,7 @@ def test_cancelling_takes_the_case_out_of_work(accessioner, supervisor, case):
 
 
 def test_a_correction_is_never_changed(accessioner, case, stat):
-    record = corrections.correct_case(
+    record = issued.correct_case(
         actor=accessioner,
         case_id=case.pk,
         expected_revision=case.revision,

@@ -36,16 +36,20 @@ Lock order (cases.services gives the whole order; each step only where the chang
 5. the case FOR UPDATE, then the part a correction names FOR UPDATE (lock_case_parts);
 6. the correction record, then the case or part row, then the change events.
 
-Every decision is taken from a reading under these locks: the revision the page showed, whether the
-case is cancelled or closed, and the patient it names. A save that changes nothing is refused.
-Each refuses to run at an isolation stricter than READ COMMITTED.
+What the page showed comes as its evidence (issue: signed, dated, for one form, one record and one
+operator), verified before anything else is read. Every decision is then taken from a reading
+under these locks, compared with that evidence: the revisions, each value shown, the patient the
+case names (and, for a move, the patient chosen), whether the case is cancelled or closed. A save
+that changes nothing is refused. Each refuses to run at an isolation stricter than READ COMMITTED.
 """
 
 import datetime
 
+from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 from django.views.decorators.debug import sensitive_variables
 
 from accounts.acting import hold_actors, scope
@@ -200,6 +204,149 @@ def _shown(value):
     return value
 
 
+def changed(message=CHANGED_MEANWHILE):
+    """A refusal because what the page showed changed since (code CHANGED)."""
+    return ValidationError({"__all__": ValidationError(message, code=CHANGED)})
+
+
+_changed = changed
+
+
+# --- What a page showed -------------------------------------------------------------------------
+#
+# Every correction page carries the evidence of what it showed (issue), issued with the page and
+# verified by the service it posts to before anything is decided from it (_issued): signed under
+# its own salt, so a value signed for anything else never passes; for one form, one case (and
+# part), one operator; at most EVIDENCE_MAX_AGE old (a shift: the page may stay open while the
+# requisition is checked). Then, under the locks, the service compares it with what it holds: the
+# revisions, the patient the case names, each value shown (a keyed digest, so the value itself is
+# never in the page twice nor in the address) and, for a move, the patient chosen. A page whose
+# evidence fails any of these saves nothing and is drawn again from a new reading.
+
+EVIDENCE_SALT = "cases.correction-shown"
+EVIDENCE_MAX_AGE = 12 * 60 * 60  # seconds
+FORMS = ("case", "part", "cancel", "move")
+# What each form's evidence holds besides the digests of the values it shows.
+_CLAIMS = {
+    "case": ("revision", "patient"),
+    "part": ("revision", "patient", "part", "part_revision"),
+    "cancel": ("revision", "patient"),
+    "move": ("revision", "patient", "patient_revision", "to", "to_revision"),
+}
+EVIDENCE_REFUSED = (
+    "This page was opened too long ago, or for another person or record, so nothing was saved. "
+    "The page shows the case as it is now; check it and save again."
+)
+
+
+def shown_text(value):
+    """One comparable text of a value a page shows, whichever way it was read (a record or its id,
+    a stored time, a form's cleaned value)."""
+    if value is None:
+        return ""
+    if hasattr(value, "pk"):
+        return str(value.pk)
+    if isinstance(value, datetime.datetime):
+        return value.astimezone(datetime.UTC).isoformat()
+    if isinstance(value, datetime.date | datetime.time):
+        return value.isoformat()
+    return str(value).strip()
+
+
+def value_digest(name, value):
+    """The keyed digest of detail `name` showing `value` (shown_text), as the evidence holds it."""
+    return salted_hmac(f"{EVIDENCE_SALT}.{name}", shown_text(value), algorithm="sha256").hexdigest()
+
+
+def label_digest(label):
+    """The keyed digest of a container label as the evidence holds it: never the label."""
+    return salted_hmac(f"{EVIDENCE_SALT}.label", label or "", algorithm="sha256").hexdigest()
+
+
+def issue(
+    *,
+    actor,
+    form,
+    case_id,
+    revision,
+    patient,
+    part_id=None,
+    part_revision=None,
+    values=None,
+    label=None,
+    patient_revision=None,
+    to=None,
+    to_revision=None,
+):
+    """The evidence of what a correction page shows `actor`: an opaque value, signed
+    (django.core.signing, EVIDENCE_SALT) and dated, for `form` ("case", "part", "cancel" or "move")
+    of case `case_id`, carrying the case's `revision` and the patient it names (`patient`, an id);
+    for a part form, the part (`part_id`, at `part_revision`); for a form of details, a keyed
+    digest of each value shown (`values`: name to value, as read) and of the stored container label
+    a holder's part form shows (`label`); for a move, the revision of the case's patient
+    (`patient_revision`) and the patient chosen (`to`, at `to_revision`). Built from the page's own
+    reading, never read again here. Only the services (and the pages drawing themselves again) read
+    it back, verified (read_evidence)."""
+    if form not in FORMS:
+        raise ValueError(f"No correction form {form!r}.")
+    claim = {"form": form, "case": case_id, "operator": actor.pk}
+    given = {
+        "revision": revision,
+        "patient": patient,
+        "part": part_id,
+        "part_revision": part_revision,
+        "patient_revision": patient_revision,
+        "to": to,
+        "to_revision": to_revision,
+    }
+    claim.update({name: given[name] for name in _CLAIMS[form]})
+    for name, value in (values or {}).items():
+        claim[name] = value_digest(name, value)
+    if label is not None:
+        claim["container_label"] = label_digest(label)
+    return signing.dumps(claim, salt=EVIDENCE_SALT, compress=True)
+
+
+def read_evidence(shown, *, form, actor, case_id, part_id=None):
+    """The evidence in `shown` (issue), verified: signed by this application for a correction page,
+    at most EVIDENCE_MAX_AGE old, for `form`, for case `case_id` (and part `part_id`) and for
+    `actor`, each claim it must hold a whole number. The claim (a dict), or None."""
+    if not isinstance(shown, str) or not shown:
+        return None
+    try:
+        claim = signing.loads(shown, salt=EVIDENCE_SALT, max_age=EVIDENCE_MAX_AGE)
+    except signing.BadSignature:  # altered, signed for something else, or too old
+        return None
+    if (
+        not isinstance(claim, dict)
+        or claim.get("form") != form
+        or form not in FORMS
+        or claim.get("case") != case_id
+        or claim.get("operator") != getattr(actor, "pk", None)
+    ):
+        return None
+    for name in _CLAIMS[form]:
+        if type(claim.get(name)) is not int:
+            return None
+    if form == "part" and claim["part"] != part_id:
+        return None
+    return claim
+
+
+def _issued(shown, *, form, actor, case_id, part_id=None):
+    """The evidence a service was given, verified before anything is decided from it
+    (read_evidence); anything else is refused as changed (EVIDENCE_REFUSED)."""
+    claim = read_evidence(shown, form=form, actor=actor, case_id=case_id, part_id=part_id)
+    if claim is None:
+        raise changed(EVIDENCE_REFUSED)
+    return claim
+
+
+def _shows(claim, values):
+    """Whether the evidence's digests are those of `values` (name to value), every one of them."""
+    return all(claim.get(name) == value_digest(name, value) for name, value in values.items())
+
+
 def _person(user_id):
     row = User.objects.filter(pk=user_id).values("first_name", "last_name", "username").first()
     if row is None:
@@ -334,23 +481,28 @@ def _labels(values):
 
 @sensitive_variables()
 @transaction.atomic
-def correct_case(*, actor, case_id, expected_revision, expected_patient, reason, **details):
+def correct_case(*, actor, case_id, shown, reason, **details):
     """Correct the accessioning details of case `case_id` (every one of DETAIL_FIELDS given, as
-    the correction form gives them). What the form showed: the case's revision
-    (`expected_revision`) and the patient the case named (`expected_patient`, an id); compared
-    under the case's lock, a change refused (code CHANGED). Returns the CaseCorrection."""
+    the correction form gives them). `shown`: the evidence the form was issued with (issue, form
+    "case"): verified first, then compared under the case's lock with the case's revision, the
+    patient it names and each detail it holds; a difference is refused (code CHANGED). Returns the
+    CaseCorrection."""
     require_accessioner(actor)  # who asks, before anything is read or locked
     _read_committed()
     case_id = _pk(case_id, Case, "case")
-    expected_revision = _revision(expected_revision)
-    expected_patient = _patient_id(expected_patient, "patient")
+    claim = _issued(shown, form="case", actor=actor, case_id=case_id)
     reason = _reason(reason)
     typed = _details(details)
     if typed["received_at"] is None:  # the case was received: a correction keeps a receipt time
         raise ValidationError({"received_at": NOT_AN_INSTANT})
     from .selectors import case_records
 
-    stored = case_records(actor).filter(pk=case_id).values("client_id", "patient_id").first()
+    stored = (
+        case_records(actor)
+        .filter(pk=case_id)
+        .values("client_id", "patient_id", "collected_on")
+        .first()
+    )
     if stored is None:
         raise ValidationError({"case": NOT_A_RECORD})
     receiver_id = typed["received_by_id"]
@@ -369,22 +521,14 @@ def correct_case(*, actor, case_id, expected_revision, expected_patient, reason,
         raise PermissionDenied("Your role does not permit this action.")
     require_accessioner(current)
     with scope(list(readings.values())):
-        return _correct_case(
-            current, readings, case_id, stored, expected_revision, expected_patient, reason, typed
-        )
+        return _correct_case(current, readings, case_id, stored, claim, reason, typed)
 
 
-def _changed(message):
-    """A refusal because what the page showed changed since (code CHANGED)."""
-    return ValidationError({"__all__": ValidationError(message, code=CHANGED)})
-
-
-def _correct_case(
-    current, readings, case_id, stored, expected_revision, expected_patient, reason, typed
-):
+def _correct_case(current, readings, case_id, stored, claim, reason, typed):
     errors = {}
-    before_case = Case.objects.filter(pk=case_id).first()
-    day_changes = before_case.collected_on != typed["collected_on"]
+    # Whether the day changes, from the reading of the case's columns that names no patient
+    # information (the case is read again under its lock, step 5).
+    day_changes = stored["collected_on"] != typed["collected_on"]
     # 2. A new collection day: the patient FOR SHARE, and its sex and age on that day.
     facts = None
     if day_changes:
@@ -407,10 +551,16 @@ def _correct_case(
     share_lock(Priority, [typed["priority_id"]])
     # 5. The case, read under its lock.
     case = _held_case(current, case_id)
-    if case.patient_id != expected_patient or case.patient_id != stored["patient_id"]:
+    if case.patient_id != claim["patient"] or case.patient_id != stored["patient_id"]:
         raise _changed(PATIENT_MOVED_MEANWHILE)
-    if case.revision != expected_revision or case.client_id != stored["client_id"]:
+    if (
+        case.revision != claim["revision"]
+        or case.client_id != stored["client_id"]
+        or case.collected_on != stored["collected_on"]
+        or not _shows(claim, _case_values(case))
+    ):
         raise _changed(CHANGED_MEANWHILE)
+    expected_revision = case.revision
     before = _case_values(case)
     previous_age = (case.age_value, case.age_unit) if day_changes else (None, "")
     previous_copy = (case.sex_label, age_range(case.age_range_upper_years, case.age_estimated))
@@ -573,32 +723,21 @@ def _part_labels(values):
 
 @sensitive_variables()
 @transaction.atomic
-def correct_part(
-    *,
-    actor,
-    case_id,
-    part_id,
-    expected_revision,
-    expected_case_revision,
-    expected_patient,
-    reason,
-    **details,
-):
+def correct_part(*, actor, case_id, part_id, shown, reason, **details):
     """Correct the details of part `part_id` of case `case_id` (PART_FIELDS; those not given stay
-    as they are). What the form showed: the part's revision (`expected_revision`), its case's
-    revision (`expected_case_revision`) and the patient the case named (`expected_patient`, an
-    id); compared under the case's and the part's locks, a change refused (code CHANGED), so a
-    part form opened before the case moved saves nothing. A container label is given only by a
-    keeper who holds "Can view patient information". Returns the CaseCorrection."""
+    as they are). `shown`: the evidence the form was issued with (issue, form "part"): verified
+    first, then compared under the case's and the part's locks with the case's revision and the
+    patient it names, the part's revision and each detail it holds (the container label, when the
+    change gives one); a difference is refused (code CHANGED), so a part form opened before the
+    case moved saves nothing. A container label is given only by a keeper who holds "Can view
+    patient information". Returns the CaseCorrection."""
     from core.patient_information import may_view
 
     require_accessioner(actor)
     _read_committed()
     case_id = _pk(case_id, Case, "case")
     part_id = _pk(part_id, Part, "part")
-    expected_revision = _revision(expected_revision)
-    expected_case_revision = _revision(expected_case_revision)
-    expected_patient = _patient_id(expected_patient, "patient")
+    claim = _issued(shown, form="part", actor=actor, case_id=case_id, part_id=part_id)
     reason = _reason(reason)
     typed = _part_details(details)
     # 1. The acting account.
@@ -617,20 +756,26 @@ def correct_part(
             share_lock(Fixative, [typed["fixative_id"]])
         # 5. The case, then the part, each still what the form showed.
         held = _held_case(current, case_id)
-        if held.patient_id != expected_patient:
+        if held.patient_id != claim["patient"]:
             raise _changed(PATIENT_MOVED_MEANWHILE)
-        if held.revision != expected_case_revision:
+        if held.revision != claim["revision"]:
             raise _changed(PART_CHANGED_MEANWHILE)
         _locked, locked_parts = lock_case_parts(actor=current, case_id=case_id, part_ids=[part_id])
         if not locked_parts:
             raise ValidationError({"part": NOT_A_RECORD})
-        # The container label is patient information: read only when the change gives one.
+        # The container label is patient information: read only when the change gives one, and
+        # then compared with the label the page showed (a page that showed none gives none).
         labelled = "container_label" in typed
         parts = Part.objects.all() if labelled else Part.objects.defer("container_label")
         part = parts.get(pk=part_id)
-        if part.revision != expected_revision:
+        if (
+            part.revision != claim["part_revision"]
+            or not _shows(claim, _part_values(part))
+            or (labelled and claim.get("container_label") != label_digest(part.container_label))
+        ):
             raise _changed(PART_CHANGED_MEANWHILE)
-        case = Case.objects.defer("age_value", "age_unit").get(pk=case_id)
+        expected_revision = part.revision
+        case = held
         before = _part_values(part)
         previous_label = part.container_label if labelled else ""
         for name, value in typed.items():
@@ -705,16 +850,15 @@ def correct_part(
 
 @sensitive_variables()
 @transaction.atomic
-def cancel_case(*, actor, case_id, expected_revision, expected_patient, reason):
+def cancel_case(*, actor, case_id, shown, reason):
     """Cancel case `case_id`, with a reason: it keeps its number and records, leaves every list of
-    work and stays cancelled. What the page showed: the case's revision (`expected_revision`) and
-    the patient it named (`expected_patient`, an id); compared under the case's lock, a change
-    refused (code CHANGED). Returns the CaseCorrection."""
+    work and stays cancelled. `shown`: the evidence the page was issued with (issue, form
+    "cancel"): verified first, then compared under the case's lock with the case's revision and
+    the patient it names; a difference is refused (code CHANGED). Returns the CaseCorrection."""
     require_accessioner(actor)
     _read_committed()
     case_id = _pk(case_id, Case, "case")
-    expected_revision = _revision(expected_revision)
-    expected_patient = _patient_id(expected_patient, "patient")
+    claim = _issued(shown, form="cancel", actor=actor, case_id=case_id)
     reason = _reason(reason)
     readings = hold_actors([actor])
     current = readings[0] if readings else None
@@ -723,10 +867,11 @@ def cancel_case(*, actor, case_id, expected_revision, expected_patient, reason):
     require_accessioner(current)
     with scope(readings):
         case = _held_case(current, case_id)
-        if case.patient_id != expected_patient:
+        if case.patient_id != claim["patient"]:
             raise _changed(PATIENT_MOVED_MEANWHILE)
-        if case.revision != expected_revision:
+        if case.revision != claim["revision"]:
             raise _changed(CHANGED_MEANWHILE)
+        expected_revision = case.revision
         correction = _record(
             actor=current,
             case=case,
@@ -764,29 +909,20 @@ def may_move(user):
 
 @sensitive_variables()
 @transaction.atomic
-def move_case(
-    *,
-    actor,
-    case_id,
-    expected_revision,
-    from_patient,
-    from_revision,
-    to_patient,
-    to_revision,
-    reason,
-):
-    """Move case `case_id` from patient `from_patient` to patient `to_patient` (ids), with a
-    reason. The page claims what it showed: the case's revision, the patient it named
-    (`from_patient`, at `from_revision`) and the patient chosen (at `to_revision`); a change saved
-    meanwhile refuses the move. Returns the CaseCorrection."""
+def move_case(*, actor, case_id, shown, reason):
+    """Move case `case_id` to the patient its comparison showed, with a reason. `shown`: the
+    evidence the comparison was issued with (issue, form "move"): the case's revision, the patient
+    it named and that patient's revision, and the patient chosen at its revision; verified first,
+    then compared under the patients' and the case's locks: a change saved meanwhile refuses the
+    move (code CHANGED). Returns the CaseCorrection."""
     require_role(actor, *MOVE_ROLES)
     _read_committed()
     case_id = _pk(case_id, Case, "case")
-    from_id = _patient_id(from_patient, "patient")
-    to_id = _patient_id(to_patient, "to_patient")
-    expected_revision = _revision(expected_revision)
-    if type(from_revision) is not int or type(to_revision) is not int:
-        raise _changed(CHANGED_MEANWHILE)
+    claim = _issued(shown, form="move", actor=actor, case_id=case_id)
+    from_id = _patient_id(claim["patient"], "patient")
+    to_id = _patient_id(claim["to"], "to_patient")
+    expected_revision = _revision(claim["revision"])
+    from_revision, to_revision = claim["patient_revision"], claim["to_revision"]
     reason = _reason(reason)
     from .selectors import case_records
 

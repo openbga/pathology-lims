@@ -1,10 +1,15 @@
 {% comment %}
 What a correction page drawn again after a refusal says about the case or part as it is now
-(cases.views._changed_page). Context: conflicts (details somebody else changed too: label, now,
-typed; the field shows the detail as it is now), unapplied (what was typed on a page whose record of
-what it showed could not be trusted, such as a kept draft against an older revision: label, typed;
-nothing of it is in the form).
+(cases.views._changed_page). Context: patient_now (cases.views._patient_now: the number of the
+patient the case belongs to now, and whether it was moved since the page was drawn; given when it
+is not the patient the page showed, or when that cannot be told), conflicts (details somebody else
+changed too: label, now, typed; the field shows the detail as it is now), unapplied (what was typed
+on a page whose evidence could not be trusted, such as a kept draft against an older revision:
+label, typed; nothing of it is in the form).
 {% endcomment %}{% load ui %}
+{% if patient_now %}{% notice tone="warning" label="Check the patient" blocking=True %}
+<p class="mb-0">{% if patient_now.moved %}This case was moved to patient <span class="vr-id">{{ patient_now.number }}</span> after you opened this page.{% else %}This case belongs to patient <span class="vr-id">{{ patient_now.number }}</span>.{% endif %} Check that what you typed belongs to this patient's case before you save again.</p>
+{% endnotice %}{% endif %}
 {% if conflicts %}{% notice tone="warning" label="Changed by someone else too" %}
 <p class="mb-2">Somebody else changed these details after you opened the page. The form shows them as they are now. Type your value again if it is still right.</p>
 <ul class="mb-0">{% for item in conflicts %}<li><strong>{{ item.label }}</strong>: now {{ item.now }}; you typed {{ item.typed }}</li>{% endfor %}</ul>
