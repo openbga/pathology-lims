@@ -13,7 +13,6 @@ class CasesConfig(AppConfig):
 
         from . import lookups  # noqa: F401 - register the accession lookups once
         from .models import Case, CaseCorrection, Part, case_label
-        from .permissions import can_accession
 
         mark(Case, "age_value", "age_unit")
         mark(Part, "container_label")
@@ -33,13 +32,33 @@ class CasesConfig(AppConfig):
             "cases.case",
             readable=_readable,
             patient_information=True,
-            attachable=lambda user, case: can_accession(user),
+            attachable=_attachable,
             page_url=_page,
             display_name=lambda ref: case_label(ref.number, ref.is_demonstration),
             # A use of emergency access in force on the case lets its person download the case's
             # files too, each download marked with the use (emergency.access).
             patient_grant=_emergency_grant,
         )
+
+
+def _attachable(user, case):
+    """Whether `user` may add files to `case`, the one rule every writer of a case's files passes
+    (attachments.services.attach): an accessioner's, to a case in work, never a cancelled one.
+    Read under the case's share lock in the writer's transaction (cases.services.attach_files holds
+    it FOR UPDATE already; an accession has just inserted it), so a cancellation committed first is
+    seen and one asked later waits."""
+    from django.db import connection
+
+    from jobs.locks import share_lock
+
+    from .models import Case
+    from .permissions import can_accession
+
+    if not can_accession(user):
+        return False
+    if connection.in_atomic_block:
+        share_lock(Case, [case.pk])
+    return Case.objects.filter(pk=case.pk, cancelled_at__isnull=True).exists()
 
 
 def _prefix_in_use(case_type_id):
