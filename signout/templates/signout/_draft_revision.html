@@ -1,0 +1,5 @@
+{% comment %}
+The end of a Draft history entry on the review page: the three narratives the revision kept,
+each under its own label ("—" where none was written). Rendered by {% history_item %} in the
+page's context: row (a signout.selectors.DraftRevisionRow).
+{% endcomment %}<div><strong>Diagnosis:</strong> {{ row.text|linebreaksbr }}</div><div><strong>Microscopic description:</strong> {% if row.microscopic %}{{ row.microscopic|linebreaksbr }}{% else %}—{% endif %}</div><div><strong>Comment:</strong> {% if row.comment %}{{ row.comment|linebreaksbr }}{% else %}—{% endif %}</div>

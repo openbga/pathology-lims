@@ -3,10 +3,11 @@
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}<li>{% if ready %}{% status label=case.status_label tone="success" plain=True %}{% else %}{% status label=case.status_label tone="info" plain=True %}{% endif %}</li><li>{{ case.priority }}</li>{% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
 {% block content %}
-{% record_layout %}
+{% record_layout aside_label="Clinical information and specimen parts" %}
   {% fill lead %}
-  {% if saved_now %}{% notice tone="warning" label="Saved meanwhile" %}<p>The diagnosis as saved now (revision {{ saved_now.revision }}, parts {{ saved_now.parts }}):</p><p>{{ saved_now.text|linebreaksbr }}</p>{% if saved_now.microscopic %}<p>{{ saved_now.microscopic|linebreaksbr }}</p>{% endif %}{% if saved_now.comment %}<p>{{ saved_now.comment|linebreaksbr }}</p>{% endif %}{% endnotice %}{% endif %}
-  {% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=no_choice %}
+  {% if saved_now %}{% notice tone="warning" label="Saved meanwhile" %}<p>The diagnosis as saved now: revision {{ saved_now.revision }}, by {{ saved_now.updated_by }} at <time datetime="{{ saved_now.updated_at|date:'c' }}">{{ saved_now.updated_at|date:"Y-m-d H:i T" }}</time>, for {{ saved_now.parts_phrase }}.</p>
+    <dl class="vr-facts">{% fact label="Diagnosis" %}{{ saved_now.text|linebreaksbr }}{% endfact %}{% fact label="Microscopic description" %}{{ saved_now.microscopic|linebreaksbr }}{% endfact %}{% fact label="Comment" %}{{ saved_now.comment|linebreaksbr }}{% endfact %}</dl>{% endnotice %}{% endif %}
+  {% form_page form=form action=action cancel_url=cancel_url submit_label=submit_label no_submit=no_submit %}
     <fieldset class="vr-form-section">{{ form.revision }}{% if no_choice %}<p>Every part of this case is covered by a diagnosis. Change a diagnosis to cover another part.</p>{% else %}{% field field=form.parts %}{% endif %}</fieldset>
     <fieldset class="vr-form-section">{% field field=form.text %}{% field field=form.microscopic %}{% field field=form.comment %}</fieldset>
   {% endform_page %}
@@ -14,8 +15,8 @@
   {% fill aside %}{% panel title="Clinical information" %}
     <dl class="vr-facts">{% fact label="Clinical history" value=case.clinical_history %}{% fact label="Clinical diagnosis" value=case.clinical_diagnosis %}</dl>
   {% endpanel %}
-  {% panel title="Gross descriptions" %}
-    {% for row in parts %}<h3>{{ row.part.label }}</h3><p>{{ row.part.site_text }}{% if row.part.procedure %} · {{ row.part.procedure }}{% endif %}</p><p>{% if row.grossing %}{{ row.grossing.description|linebreaksbr }}{% else %}Not grossed yet.{% endif %}</p>{% endfor %}
+  {% panel title="Specimen parts" %}
+    {% for row in work_parts %}{% panel_section rule=forloop.counter0 %}<h3>{{ row.part.label }}</h3>{% include "signout/_part_work.html" with row=row %}{% endpanel_section %}{% endfor %}
   {% endpanel %}{% endfill %}
 {% endrecord_layout %}
 {% endblock %}

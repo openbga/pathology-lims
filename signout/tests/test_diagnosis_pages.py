@@ -309,10 +309,19 @@ def test_an_edit_of_a_draft_removed_meanwhile_keeps_the_typing(
     client.force_login(pathologist)
     remove(pathologist, made)
     response = client.get(edit_url(mine, made))
-    assert response.status_code == 404
+    assert response.status_code == 302 and response["Location"] == case_url(mine)
+    assert "was removed" in " ".join(messages_of(client.get(response["Location"])))
     response = client.post(edit_url(mine, made), form(ids[:1], revision=1, text="Zzgone"))
-    assert response.status_code == 404
+    assert response.status_code == 200
+    body = html(response)
+    # The typing is kept and offered as a new draft of the parts that are free; the removed draft
+    # is not changed again.
+    assert "Zzgone" in body and "removed meanwhile" in body
+    assert f'action="{new_url(mine)}"' in body and hidden_revision(body) == "0"
+    assert f'value="{ids[0]}"' in body and f'value="{ids[1]}"' in body
+    assert "Add a diagnosis to" in body
     assert Diagnosis.objects.get().revision == 2
+    assert DiagnosisRevision.objects.count() == 2
 
 
 @pytest.mark.parametrize("revision", ["abc", "", "-1", "1.5", "99999999999999", "٣", " ", "1e3"])
@@ -365,6 +374,7 @@ def test_the_form_pages_are_not_stored_and_note_the_access(client, pathologist, 
 def test_a_pathologist_reassigned_meanwhile_is_refused(
     client, supervisor, pathologist, pathologist_two, mine, ids
 ):
+    from signout.selectors import pathologist_label
     from signout.services import assign_case
 
     client.force_login(pathologist)
@@ -376,7 +386,14 @@ def test_a_pathologist_reassigned_meanwhile_is_refused(
         seen=current.pk,
         reason="Leave.",
     )
-    assert client.post(new_url(mine), form(ids)).status_code == 403
+    # Refused, with what was typed kept for the pathologist the case was assigned to, and nothing
+    # to save.
+    response = client.post(new_url(mine), form(ids, text="Zztyped before the handover"))
+    assert response.status_code == 200
+    body = html(response)
+    assert "Zztyped before the handover" in body
+    assert f"assigned to {pathologist_label(pathologist_two)} now" in body
+    assert "Save the diagnosis</button>" not in body
     assert not Diagnosis.objects.exists()
 
 

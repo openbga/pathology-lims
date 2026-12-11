@@ -22,10 +22,10 @@
 {% panel title="Diagnosis" %}
   {% for section in sections %}
   {% panel_section rule=forloop.counter0 %}
-    <h3>{% for part in section.parts %}{{ part.designator }}{% if not forloop.last %}, {% endif %}{% endfor %}: {% for part in section.parts %}{{ part.site_text }}{% if part.procedure %} ({{ part.procedure }}){% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</h3>
+    <h3>{% for row in section.parts %}{{ row.part.designator }}{% if not forloop.last %}, {% endif %}{% endfor %}: {% for row in section.parts %}{{ row.site }}{% if row.part.procedure %} ({{ row.part.procedure }}){% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</h3>
     <dl class="vr-facts">
       {% if section.draft %}{% fact label="Diagnosis" %}{{ section.draft.text|linebreaksbr }}{% endfact %}{% else %}{% fact label="Diagnosis" %}No diagnosis drafted yet{% endfact %}{% endif %}
-      {% fact label="Gross description" %}{% for grossing in section.grossings %}{% if grossing %}{{ grossing.description|linebreaksbr }}{% else %}Not grossed yet{% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
+      {% for row in section.parts %}{% fact label=row.gross_label %}{% if row.grossing %}{{ row.grossing.description|linebreaksbr }}{% else %}Not grossed yet{% endif %}{% endfact %}{% endfor %}
       {% if section.draft.microscopic %}{% fact label="Microscopic description" %}{{ section.draft.microscopic|linebreaksbr }}{% endfact %}{% endif %}
       {% if section.draft.comment %}{% fact label="Comment" %}{{ section.draft.comment|linebreaksbr }}{% endfact %}{% endif %}
     </dl>

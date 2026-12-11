@@ -152,16 +152,18 @@ def _lock(current, case_id, part_ids):
     if not is_pathologist(hold_group_names(current.pk, mode="key share")):
         raise PermissionDenied(NOT_ALLOWED)
     if case.status not in (*stages_before_ready(), READY_FOR_REVIEW):
-        raise ValidationError(NOT_OPEN)
+        raise ValidationError(NOT_OPEN, code="not_open")
     assignment = (
         Assignment.objects.filter(case_id=case.pk, replaced_by__isnull=True)
         .select_related("pathologist")
         .first()
     )
     if assignment is None:
-        raise ValidationError(NOT_ASSIGNED)
+        raise ValidationError(NOT_ASSIGNED, code="not_assigned")
     if assignment.pathologist_id != current.pk:
-        raise ValidationError(NOT_YOURS.format(person=pathologist_label(assignment.pathologist)))
+        raise ValidationError(
+            NOT_YOURS.format(person=pathologist_label(assignment.pathologist)), code="not_yours"
+        )
     parts = {part.pk: part for part in Part.objects.filter(case_id=case.pk).order_by("sequence")}
     drafts = {
         draft.pk: draft
@@ -221,7 +223,8 @@ def _check_revision(draft, expected):
                 now=draft.revision,
                 person=pathologist_label(draft.updated_by),
                 time=_when(draft.updated_at),
-            )
+            ),
+            code="moved",
         )
 
 
@@ -271,7 +274,7 @@ def save_diagnosis(
             if draft is None:
                 raise ValidationError(NO_DRAFT)
             if draft.removed_at is not None:
-                raise ValidationError(REMOVED)
+                raise ValidationError(REMOVED, code="removed")
             _check_revision(draft, expected_revision)
         for pk in sorted(part_ids, key=lambda pk: case_parts[pk].sequence):
             link = links.get(pk)
@@ -349,7 +352,7 @@ def remove_diagnosis(*, actor, case_id, diagnosis_id, expected_revision):
         if draft is None:
             raise ValidationError(NO_DRAFT)
         if draft.removed_at is not None:
-            raise ValidationError(REMOVED)
+            raise ValidationError(REMOVED, code="removed")
         _check_revision(draft, expected_revision)
         held = [pk for pk, link in links.items() if link.diagnosis_id == draft.pk]
         letters = _letters(case_parts, held)
