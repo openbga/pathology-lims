@@ -556,9 +556,10 @@ class DraftRevisionRow:
 
 
 def draft_history(user, case_id):
-    """Every revision of every draft of case `case_id`, oldest first: by when it was saved, then
-    in the order the saves were made (a revision's id), so two saves in one instant keep their
-    order. For draft readers only (require_draft_reader)."""
+    """Every revision of every draft of case `case_id`, oldest first: in the order the saves were
+    made under the case's lock (DiagnosisRevision.case_sequence), whatever their times say, so a
+    removal comes before the draft that reuses its parts even in one instant. For draft readers
+    only (require_draft_reader)."""
     from .models import DiagnosisRevision
 
     require_draft_reader(user)
@@ -577,9 +578,9 @@ def draft_history(user, case_id):
             ),
         )
         for row in DiagnosisRevision.objects.filter(
-            diagnosis__case__in=readable_cases(user).filter(pk=case_id)
+            case__in=readable_cases(user).filter(pk=case_id)
         )
-        .order_by("saved_at", "pk")
+        .order_by("case_sequence")
         .values(
             "diagnosis_id",
             "number",

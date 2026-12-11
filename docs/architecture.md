@@ -336,7 +336,11 @@ must be the case's pathologist), then locks the case's drafts by id and their pa
 names the revision the page showed; every save writes a `DiagnosisRevision`, and part links are
 released, never deleted, so a part has one link in force. The database keeps every rule of a draft
 whatever writes the rows (`signout.models.Diagnosis` states them; migrations 0004 and 0005): rows
-are kept as written, and at commit each change agrees with its revision and the links it left.
+are kept as written, and at commit each change agrees with its revision and the links it left. A
+change takes one time, read once from the database's clock under the case lock; times may tie, so
+a draft's changes are ordered by revision number (links name the changes that made and released
+them) and a case's draft history by `DiagnosisRevision.case_sequence`. The service checks the
+deferred rules before a change returns, so a refusal is an ordinary message, not a server error.
 Draft wording is read only by `DRAFT_READERS` (`signout.selectors.case_drafts`, `draft_history`);
 other readers get `draft_coverage`, which reads no wording.
 

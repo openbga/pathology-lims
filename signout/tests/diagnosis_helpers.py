@@ -1,6 +1,9 @@
 """Helpers and fixtures of the diagnosis tests: a case assigned to a pathologist, its part ids and
 drafts. Synthetic data only."""
 
+import bisect
+from contextlib import contextmanager
+
 import pytest
 from django.core.exceptions import ValidationError
 from django.db.models import Q
@@ -8,9 +11,38 @@ from django.db.models import Q
 from cases import status
 from core.models import AuditEvent
 from signout.diagnosis import remove_diagnosis, save_diagnosis
+from signout.models import DiagnosisPart, DiagnosisRevision
 from signout.services import assign_case
 
 FAMILY_NAME = "Zzcasefamily"
+
+# The columns migration 0005 adds to the tables 0003 made.
+COLUMNS_OF_0005 = {
+    DiagnosisPart: ("linked_in", "released_in"),
+    DiagnosisRevision: ("case", "case_sequence"),
+}
+
+
+@contextmanager
+def columns_before_0005():
+    """The current models as the tables were before migration 0005: its columns left out of what
+    the models write and read, so that rows are written and compared on schema 0003 or 0004 (by
+    the service of that time, say) as they were then. Test use only: it changes the models'
+    _meta for the block."""
+    hidden = []
+    try:
+        for model, names in COLUMNS_OF_0005.items():
+            for name in names:
+                field = model._meta.get_field(name)
+                model._meta.local_fields.remove(field)
+                hidden.append((model, field))
+            model._meta._expire_cache()
+        yield
+    finally:
+        for model, field in hidden:
+            bisect.insort(model._meta.local_fields, field)
+        for model in COLUMNS_OF_0005:
+            model._meta._expire_cache()
 
 
 @pytest.fixture

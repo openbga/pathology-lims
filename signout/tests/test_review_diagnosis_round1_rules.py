@@ -59,7 +59,9 @@ def test_an_earlier_change_of_one_transaction_is_checked_for_its_parts(pathologi
             diagnosis=made, number=2, text="Two.", parts="A", saved_by=pathologist, saved_at=second
         )
         Diagnosis.objects.filter(pk=made.pk).update(revision=3, updated_at=third, text="Three.")
-        DiagnosisPart.objects.filter(diagnosis=made, part_id=ids[1]).update(released_at=third)
+        DiagnosisPart.objects.filter(diagnosis=made, part_id=ids[1]).update(
+            released_in=3, released_at=third
+        )
         DiagnosisRevision.objects.create(
             diagnosis=made, number=3, text="Three.", parts="A", saved_by=pathologist, saved_at=third
         )
@@ -75,20 +77,32 @@ def test_a_link_changes_only_with_the_change_of_its_draft(pathologist, mine, ids
     made = change(pathologist, made, ids[:1], "Part A, reworded.")
     link = made.links.get()
 
+    # A link names the change that made or released it by number (migration 0005).
     def link_without_change():
-        DiagnosisPart.objects.create(diagnosis=made, part_id=ids[1], linked_at=made.updated_at)
+        DiagnosisPart.objects.create(
+            diagnosis=made, part_id=ids[1], linked_in=made.revision, linked_at=made.updated_at
+        )
 
     def link_at_no_change():
         DiagnosisPart.objects.create(
-            diagnosis=made, part_id=ids[1], linked_at=made.updated_at + timedelta(seconds=1)
+            diagnosis=made,
+            part_id=ids[1],
+            linked_in=made.revision,
+            linked_at=made.updated_at + timedelta(seconds=1),
         )
 
     def release_without_change():
-        DiagnosisPart.objects.filter(pk=link.pk).update(released_at=made.updated_at)
+        DiagnosisPart.objects.filter(pk=link.pk).update(
+            released_in=made.revision, released_at=made.updated_at
+        )
 
     def relink():
-        DiagnosisPart.objects.filter(pk=link.pk).update(released_at=made.updated_at)
-        DiagnosisPart.objects.create(diagnosis=made, part_id=ids[0], linked_at=made.updated_at)
+        DiagnosisPart.objects.filter(pk=link.pk).update(
+            released_in=made.revision, released_at=made.updated_at
+        )
+        DiagnosisPart.objects.create(
+            diagnosis=made, part_id=ids[0], linked_in=made.revision, linked_at=made.updated_at
+        )
 
     matches = {
         "link_without_change": "names the parts its draft covers",
@@ -107,7 +121,7 @@ def test_a_removal_names_the_parts_it_released(pathologist, mine, ids):
         Diagnosis.objects.filter(pk=made.pk).update(
             revision=2, updated_at=later, removed_at=later, removed_by=pathologist
         )
-        DiagnosisPart.objects.filter(diagnosis=made).update(released_at=later)
+        DiagnosisPart.objects.filter(diagnosis=made).update(released_in=2, released_at=later)
         DiagnosisRevision.objects.create(
             diagnosis=made,
             number=2,
@@ -136,16 +150,19 @@ def test_a_draft_written_at_a_stricter_isolation_is_refused_at_commit(pathologis
     refused_at_commit(write, "only at READ COMMITTED")
 
 
-def test_the_service_records_a_change_after_the_last_one_when_its_clock_is_behind(
+def test_the_service_records_a_change_at_the_last_ones_time_when_its_clock_is_behind(
     pathologist, mine, ids, monkeypatch
 ):
+    """Adapted to the fix of D03 and D15: the order of a draft's changes is their numbers, so a
+    clock that reads earlier than the last change gives the last change's time (a tie), not a
+    microsecond later; the clock is the database's."""
     made = draft(pathologist, mine, ids[:1], "Part A.")
     behind = made.updated_at - timedelta(minutes=5)
-    monkeypatch.setattr(diagnosis.timezone, "now", lambda: behind)
+    monkeypatch.setattr(diagnosis, "_database_clock", lambda: behind)
     changed = change(pathologist, made, ids, "Both parts.")
     removed = remove(pathologist, changed)
     times = list(made.revisions.order_by("number").values_list("saved_at", flat=True))
-    assert times == sorted(times) and len(set(times)) == 3
+    assert times == [made.updated_at] * 3
     assert removed.removed_at == removed.updated_at == times[-1]
 
 

@@ -114,17 +114,25 @@ class Diagnosis(models.Model):
     The rules of a draft, which the database keeps whatever writes the rows (migrations 0004 and
     0005):
 
-    - A draft starts at revision 1; each change takes the next number and is recorded after the
-      one before it. Every change (insert, update, removal) is saved, in its transaction, with the
-      revision of its new number, which holds what that change left: the texts, who saved it
+    - A draft starts at revision 1; each change takes the next number. The order of a draft's
+      changes is their numbers; their times do not go backwards, and two changes may share one
+      time. Every change (insert, update, removal) is saved, in its transaction, with the revision
+      of its new number, which holds what that change left: the texts, who saved it
       (`updated_by`), when (`updated_at`), whether it removed the draft, and the parts its links
       cover just after it, as their letters in letter order. The revisions run from 1 with no gap;
       none is saved before its change.
+    - The draft's creation is its first revision: `created_at` and `created_by` are revision 1's
+      time and author.
     - A draft in force covers at least one part. A part is linked and released by changes of its
-      draft, at their times (`linked_at`, `released_at`).
+      draft: by their numbers (`linked_in`, `released_in`), at their times (`linked_at`,
+      `released_at`). The links covering revision N are those linked at or before N and not
+      released by then.
     - Removal is the last change: it is the draft's time and author (`removed_at`, `removed_by`),
       it releases every part, its revision names the parts covered until then, and nothing follows
       it.
+    - The revisions of all of a case's drafts are numbered once more in the order they were saved
+      (DiagnosisRevision.case_sequence, 1, 2, ...): the case's draft history. Their times do not go
+      backwards in that order either, and may tie.
     """
 
     case = models.ForeignKey(
@@ -169,6 +177,15 @@ class Diagnosis(models.Model):
                 violation_error_message="A removal is the draft's last change: its time and "
                 "author.",
             ),
+            # With the check that a change and its revision agree (0005): revision 1 is the
+            # creation, by its author at its time.
+            models.CheckConstraint(
+                condition=Q(revision__gt=1)
+                | Q(created_at=F("updated_at"), created_by=F("updated_by")),
+                name="diagnosis_created_by_its_first_save",
+                violation_error_message="A draft's creation is its first revision: who saved it "
+                "and when.",
+            ),
         ]
 
     def __str__(self):
@@ -177,7 +194,9 @@ class Diagnosis(models.Model):
 
 class DiagnosisPart(models.Model):
     """A part a draft covers. A link is released (not deleted) when the draft stops covering the
-    part or is removed; a part has at most one link in force."""
+    part or is removed; a part has at most one link in force. The change of the draft that made
+    it and the one that released it are named by their revision numbers (`linked_in`,
+    `released_in`), at their times (`linked_at`, `released_at`)."""
 
     diagnosis = models.ForeignKey(
         Diagnosis, on_delete=models.PROTECT, related_name="links", editable=False
@@ -185,7 +204,9 @@ class DiagnosisPart(models.Model):
     part = models.ForeignKey(
         "cases.Part", on_delete=models.PROTECT, related_name="diagnosis_links", editable=False
     )
+    linked_in = models.PositiveIntegerField(editable=False)
     linked_at = models.DateTimeField(default=timezone.now, editable=False)
+    released_in = models.PositiveIntegerField(null=True, blank=True)
     released_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -197,6 +218,18 @@ class DiagnosisPart(models.Model):
                 name="diagnosis_part_once",
                 violation_error_message="Another diagnosis covers this part.",
             ),
+            models.CheckConstraint(condition=Q(linked_in__gte=1), name="diagnosis_part_linked_in"),
+            models.CheckConstraint(
+                condition=Q(released_in__isnull=True, released_at__isnull=True)
+                | Q(
+                    released_in__isnull=False,
+                    released_at__isnull=False,
+                    released_in__gt=F("linked_in"),
+                ),
+                name="diagnosis_part_released_whole",
+                violation_error_message="A part is released by a later change of its draft: "
+                "its number and time.",
+            ),
         ]
 
 
@@ -204,11 +237,19 @@ class DiagnosisRevision(models.Model):
     """A draft as one save left it, never changed: its text, microscopic description, comment,
     the parts it covered (letters, in order) and who saved it when. The removal of a draft is a
     revision too (`removed`), naming the parts it released. What a revision must hold is
-    Diagnosis's rules."""
+    Diagnosis's rules.
+
+    `case_sequence` places the revision in its case's draft history: the revisions of all the
+    case's drafts, 1, 2, ... in the order they were saved, under the case's lock. Saved without
+    one (a direct write), the database gives the next number of the case and the draft's case."""
 
     diagnosis = models.ForeignKey(
         Diagnosis, on_delete=models.PROTECT, related_name="revisions", editable=False
     )
+    case = models.ForeignKey(
+        "cases.Case", on_delete=models.PROTECT, related_name="+", editable=False
+    )
+    case_sequence = models.PositiveIntegerField(editable=False)
     number = models.PositiveIntegerField(editable=False)
     text = models.TextField(editable=False)
     microscopic = models.TextField(blank=True, editable=False)
@@ -226,4 +267,10 @@ class DiagnosisRevision(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["diagnosis", "number"], name="diagnosis_revision_once"),
             models.CheckConstraint(condition=Q(number__gte=1), name="diagnosis_revision_number"),
+            models.UniqueConstraint(
+                fields=["case", "case_sequence"], name="diagnosis_revision_case_order"
+            ),
+            models.CheckConstraint(
+                condition=Q(case_sequence__gte=1), name="diagnosis_revision_case_sequence"
+            ),
         ]

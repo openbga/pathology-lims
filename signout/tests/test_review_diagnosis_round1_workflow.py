@@ -130,10 +130,14 @@ def test_another_cases_draft_keeps_its_real_parent_on_all_edit_addresses(
 
 @pytest.mark.django_db(transaction=True)
 def test_an_active_draft_keeps_at_least_one_part(pathologist, mine, ids):
-    saved = draft(pathologist, mine, ids[:1])
+    saved = change(pathologist, draft(pathologist, mine, ids[:1]), ids[:1], "Reworded.")
     link = saved.links.get()
-    with pytest.raises(IntegrityError), transaction.atomic():
-        saved.links.filter(pk=link.pk).update(released_at=link.linked_at)
+    # A release names the change of the draft that released it, by number and time (migration
+    # 0005): here the draft's last change, which keeps the part.
+    with pytest.raises(IntegrityError, match="covers at least one part"), transaction.atomic():
+        saved.links.filter(pk=link.pk).update(
+            released_in=saved.revision, released_at=saved.updated_at
+        )
     assert saved.links.filter(released_at=None).exists()
 
 

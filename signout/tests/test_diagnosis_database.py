@@ -98,9 +98,15 @@ def test_a_draft_is_never_deleted(made):
 
 
 def test_a_draft_with_no_history_is_never_deleted_either(pathologist, mine):
+    when = timezone.now()  # its creation and its first change: one time
     with undone():
         bare = Diagnosis.objects.create(
-            case=mine, text="Bare.", created_by=pathologist, updated_by=pathologist
+            case=mine,
+            text="Bare.",
+            created_by=pathologist,
+            created_at=when,
+            updated_by=pathologist,
+            updated_at=when,
         )
         refused(lambda: Diagnosis.objects.filter(pk=bare.pk).delete(), "never deleted")
         refused(bare.delete, "never deleted")
@@ -138,16 +144,21 @@ def test_a_revision_does_not_decrease_or_stand_still(twice):
     assert Diagnosis.objects.get(pk=twice.pk).revision == 2
 
 
-def test_a_revision_grows_by_one_and_later(made):
+def test_a_revision_grows_by_one_and_never_back_in_time(made):
+    """The order of a draft's changes is their numbers; their times may tie, never go back."""
     later = made.updated_at + timedelta(seconds=1)
     refused(
         lambda: Diagnosis.objects.filter(pk=made.pk).update(revision=5, updated_at=later),
         "takes the next revision number",
     )
     refused(
-        lambda: Diagnosis.objects.filter(pk=made.pk).update(revision=2),
-        "recorded after the one before it",
+        lambda: Diagnosis.objects.filter(pk=made.pk).update(
+            revision=2, updated_at=made.updated_at - timedelta(microseconds=1)
+        ),
+        "at or after the time of the one before it",
     )
+    with undone():
+        assert Diagnosis.objects.filter(pk=made.pk).update(revision=2) == 1  # a tie
     refused(
         lambda: Diagnosis.objects.create(
             case=made.case,
@@ -263,9 +274,16 @@ def test_a_link_keeps_its_draft_part_and_time(pathologist, mine, made, ids):
 def test_a_link_is_released_once(made):
     link = link_of(made)
     with undone():
-        assert DiagnosisPart.objects.filter(pk=link.pk).update(released_at=timezone.now()) == 1
+        assert (
+            DiagnosisPart.objects.filter(pk=link.pk).update(
+                released_in=2, released_at=timezone.now()
+            )
+            == 1
+        )
         refused(
-            lambda: DiagnosisPart.objects.filter(pk=link.pk).update(released_at=timezone.now()),
+            lambda: DiagnosisPart.objects.filter(pk=link.pk).update(
+                released_in=3, released_at=timezone.now()
+            ),
             "released once",
         )
         refused(
@@ -283,11 +301,13 @@ def test_a_link_is_never_deleted(made):
 def test_a_part_has_one_link_in_force(pathologist, mine, made, ids):
     other = draft(pathologist, mine, [ids[1]], "Other.")
     refused(
-        lambda: DiagnosisPart.objects.create(diagnosis=other, part_id=ids[0]),
+        lambda: DiagnosisPart.objects.create(diagnosis=other, part_id=ids[0], linked_in=1),
+        "diagnosis_part_once",
         error=IntegrityError,
     )
     refused(
-        lambda: DiagnosisPart.objects.create(diagnosis=made, part_id=ids[0]),
+        lambda: DiagnosisPart.objects.create(diagnosis=made, part_id=ids[0], linked_in=1),
+        "diagnosis_part_once",
         error=IntegrityError,
     )
     assert DiagnosisPart.objects.filter(part_id=ids[0], released_at__isnull=True).count() == 1
@@ -296,6 +316,105 @@ def test_a_part_has_one_link_in_force(pathologist, mine, made, ids):
 def test_a_part_released_may_be_linked_again(made, ids):
     link = link_of(made)
     with undone():
-        DiagnosisPart.objects.filter(pk=link.pk).update(released_at=timezone.now())
-        DiagnosisPart.objects.create(diagnosis=made, part_id=ids[0])
+        DiagnosisPart.objects.filter(pk=link.pk).update(released_in=2, released_at=timezone.now())
+        DiagnosisPart.objects.create(diagnosis=made, part_id=ids[0], linked_in=3)
         assert DiagnosisPart.objects.filter(part_id=ids[0]).count() == 2
+
+
+def test_a_link_keeps_the_change_that_made_it(made):
+    link = link_of(made)
+    refused(
+        lambda: DiagnosisPart.objects.filter(pk=link.pk).update(linked_in=2),
+        "keeps the change of its draft that made it",
+    )
+    assert link_of(made).linked_in == 1
+
+
+def test_a_link_is_released_by_the_number_and_time_of_a_later_change(made):
+    link = link_of(made)
+    now = timezone.now()
+    for release in (
+        {"released_at": now},  # no change named
+        {"released_in": 2},  # no time
+        {"released_in": 1, "released_at": now},  # the change that made it
+    ):
+        refused(
+            lambda release=release: DiagnosisPart.objects.filter(pk=link.pk).update(**release),
+            "diagnosis_part_released_whole",
+            error=IntegrityError,
+        )
+    assert link_of(made).released_in is None
+
+
+# --- The case's draft history -------------------------------------------------------------------
+
+
+def revision_values(made, **values):
+    return {
+        "diagnosis": made,
+        "number": 2,
+        "text": made.text,
+        "parts": "A",
+        "saved_by": made.updated_by,
+        "saved_at": made.updated_at,
+        **values,
+    }
+
+
+def test_a_revision_without_its_case_or_place_takes_them(made, mine):
+    with undone():
+        added = DiagnosisRevision.objects.create(**revision_values(made))
+        assert DiagnosisRevision.objects.filter(pk=added.pk).values_list(
+            "case_id", "case_sequence"
+        ).get() == (mine.pk, 2)
+
+
+def test_a_revision_is_of_its_drafts_case_at_the_cases_next_place(made, another_case):
+    refused(
+        lambda: DiagnosisRevision.objects.create(**revision_values(made, case=another_case)),
+        "of its draft's case",
+    )
+    for place in (1, 3):
+        refused(
+            lambda place=place: DiagnosisRevision.objects.create(
+                **revision_values(made, case_sequence=place)
+            ),
+            "next number of its case's draft history",
+        )
+    assert DiagnosisRevision.objects.filter(diagnosis=made).count() == 1
+
+
+def test_a_revision_follows_the_one_before_it_in_its_draft(made):
+    refused(
+        lambda: DiagnosisRevision.objects.create(**revision_values(made, number=3)),
+        "saved after the one before it",
+    )
+
+
+def test_the_cases_history_never_goes_back_in_time_and_may_tie(pathologist, mine, made, ids):
+    other = draft(pathologist, mine, [ids[1]], "Other.")
+    latest = DiagnosisRevision.objects.get(diagnosis=other).saved_at
+    refused(
+        lambda: DiagnosisRevision.objects.create(
+            **revision_values(made, saved_at=latest - timedelta(microseconds=1))
+        ),
+        "recorded in time order",
+    )
+    with undone():
+        assert DiagnosisRevision.objects.create(**revision_values(made, saved_at=latest)).pk
+
+
+def test_a_drafts_creation_is_its_first_revision(pathologist, supervisor, mine):
+    when = timezone.now()
+    for origin in (
+        {"created_by": supervisor, "created_at": when},
+        {"created_by": pathologist, "created_at": when - timedelta(microseconds=1)},
+    ):
+        refused(
+            lambda origin=origin: Diagnosis.objects.create(
+                case=mine, text="x", updated_by=pathologist, updated_at=when, **origin
+            ),
+            "diagnosis_created_by_its_first_save",
+            error=IntegrityError,
+        )
+    assert not Diagnosis.objects.exists()

@@ -1,11 +1,12 @@
 """PostgreSQL checks for diagnosis history, link lifetimes and migration over an assigned case."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import timedelta
 
 import pytest
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
+from django.utils import timezone
 
 from cases.models import MAX_PARTS, Case, Part, designator_for
 from core.models import AccessKind, AccessRecord, AuditEvent
@@ -15,6 +16,7 @@ from signout import diagnosis
 from signout.models import Assignment, Diagnosis, DiagnosisPart, DiagnosisRevision
 from signout.services import assign_case
 from signout.tests.conftest import *  # noqa: F403 - synthetic fixtures and their dependencies
+from signout.tests.diagnosis_helpers import columns_before_0005
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -193,7 +195,8 @@ def test_populated_0002_assignments_survive_upgrade_empty_rollback_and_reinstall
             object_id=str(case.pk),
         )
         before = records(*models)
-        for target in (TABLES, RULES, TABLES, ASSIGNMENT, RULES):
+        # The save is the current service's: on the schema it is written for (0005's columns).
+        for target in (TABLES, RULES, TABLES, ASSIGNMENT, RULES, CONSISTENCY):
             migrate(target)
             assert records(*models) == before
             tables = set(connection.introspection.table_names())
@@ -215,14 +218,25 @@ def test_populated_0002_assignments_survive_upgrade_empty_rollback_and_reinstall
 def test_each_rollback_guard_keeps_existing_draft_or_history_alone(
     installed, previous, retained, assigned, pathologist, parts
 ):
-    with at_migration(installed):
+    # Before 0005 its columns are not there; from 0005 a link names the change that made it, and
+    # the draft's creation is its first save (one time).
+    numbered = {"linked_in": 1} if installed == CONSISTENCY else {}
+    with at_migration(installed), columns_before_0005() if not numbered else nullcontext():
         if retained == "draft":
             # A complete draft, its part and revision without an AuditEvent isolates the row guard.
             with transaction.atomic():
+                when = timezone.now()
                 row = Diagnosis.objects.create(
-                    case=assigned, text="Original", created_by=pathologist, updated_by=pathologist
+                    case=assigned,
+                    text="Original",
+                    created_by=pathologist,
+                    created_at=when,
+                    updated_by=pathologist,
+                    updated_at=when,
                 )
-                DiagnosisPart.objects.create(diagnosis=row, part=parts[0], linked_at=row.updated_at)
+                DiagnosisPart.objects.create(
+                    diagnosis=row, part=parts[0], linked_at=row.updated_at, **numbered
+                )
                 DiagnosisRevision.objects.create(
                     diagnosis=row,
                     number=1,

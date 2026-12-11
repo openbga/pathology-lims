@@ -18,15 +18,35 @@ save in between refuses it. Lock order (cases.services): the acting account; the
 UPDATE and its parts in letter order; the case's assignments by sequence; the case's drafts by id,
 then their part links by id.
 
+One clock per change, ordered by sequence. Each change (add, change, remove) has one time, read
+once after those locks from the database's clock (statement_timestamp(), as
+emergency.access.decision_time): the draft's `updated_at` (and `created_at` or `removed_at`), the
+links it releases and makes, its revision's `saved_at`, and the `updated_at` its audit event
+records. When that clock reads earlier than the case's latest revision (a clock set back), the
+change takes the latest revision's time, a tie: never a moment later made up to be different.
+The order of a draft's changes is their revision numbers, and links name the changes that made and
+released them by number (`linked_in`, `released_in`); the order of the case's draft history is its
+revisions' `case_sequence`, the case's next number taken under the case lock, so a draft that
+reuses a part follows the removal that freed it whatever the times say. The audit event's own
+`occurred_at` is the server's clock when it is written (core.audit), within the change's
+transaction.
+
+The database keeps the same rules (signout.models.Diagnosis; migrations 0004 and 0005) and checks
+some of them at commit. A change runs those checks before it returns, in a savepoint of its own;
+a refusal there (a rule this module missed, or rows written by other means) undoes the change and
+is said as an ordinary refusal (REFUSED), never a server error.
+
 Patient information. Nothing here reads a patient's details. The diagnosis, microscopic
 description and comment are narrative, audited as written; their help says not to repeat a
 patient's name or identifiers.
 """
 
-from datetime import timedelta
+import logging
+from contextlib import contextmanager
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import transaction
+from django.db import IntegrityError, connection, transaction
+from django.db.models import Max
 from django.utils import timezone
 
 from accounts.acting import hold_actors, scope
@@ -48,6 +68,8 @@ from .models import (
 )
 from .permissions import is_pathologist
 from .selectors import pathologist_label, stages_before_ready
+
+logger = logging.getLogger(__name__)
 
 ISOLATION = "Diagnoses are changed only at READ COMMITTED isolation."
 NOT_ALLOWED = "Only an account that holds the Pathologist role drafts a diagnosis."
@@ -71,6 +93,10 @@ MOVED = (
     "{time}). Nothing was saved; compare it with what you typed and save again."
 )
 NO_CHANGE = "Nothing was changed: the diagnosis, parts and texts are as saved."
+REFUSED = (
+    "Nothing was saved: the change does not agree with the draft's saved history, and the "
+    "database refused it. Open the case again; if it is refused again, tell your administrator."
+)
 
 
 def _read_committed():
@@ -202,9 +228,11 @@ def _audited(draft, letters):
     }
 
 
-def _keep_revision(draft, letters, current, *, removed=False):
+def _keep_revision(draft, letters, current, sequence, *, removed=False):
     DiagnosisRevision.objects.create(
         diagnosis=draft,
+        case_id=draft.case_id,
+        case_sequence=sequence,
         number=draft.revision,
         text=draft.text,
         microscopic=draft.microscopic,
@@ -228,14 +256,49 @@ def _check_revision(draft, expected):
         )
 
 
-def _change_time(draft):
-    """The time of a change of `draft`: now, and after the change before it (the database records
-    a draft's changes in time order, migration 0005), even where this server's clock is behind the
-    one that saved that change."""
-    now = timezone.now()
-    if now <= draft.updated_at:
-        now = draft.updated_at + timedelta(microseconds=1)
-    return now
+def _database_clock():
+    """The database's clock now: statement_timestamp() of its own statement."""
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT statement_timestamp()")
+        return cursor.fetchone()[0]
+
+
+def _moment(case_id):
+    """(time, case sequence) of a change of a draft of case `case_id`, read once, under the case
+    lock: the database's clock, or the time of the case's latest revision where the clock reads
+    earlier (a tie); and the case's next history number."""
+    now = _database_clock()
+    latest = DiagnosisRevision.objects.filter(case_id=case_id).aggregate(
+        at=Max("saved_at"), sequence=Max("case_sequence")
+    )
+    if latest["at"] is not None and now < latest["at"]:
+        now = latest["at"]
+    return now, (latest["sequence"] or 0) + 1
+
+
+def _sqlstate(exc):
+    return getattr(exc.__cause__, "sqlstate", None) or ""
+
+
+@contextmanager
+def _checked():
+    """The writes of one change, in a savepoint, with the database's deferred rules checked at its
+    end (SET CONSTRAINTS ALL IMMEDIATE, then back to DEFERRED as a transaction starts). A rule
+    the database refuses (SQLSTATE class 23, integrity) undoes the writes and is a refusal like
+    the service's own (REFUSED); the transaction goes on. The log names the rule (its SQLSTATE and
+    first line), never the row, which may hold narrative."""
+    try:
+        with transaction.atomic():
+            yield
+            with connection.cursor() as cursor:
+                cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+                cursor.execute("SET CONSTRAINTS ALL DEFERRED")
+    except IntegrityError as exc:
+        if not _sqlstate(exc).startswith("23"):
+            raise
+        rule = getattr(getattr(exc.__cause__, "diag", None), "message_primary", None)
+        logger.warning("diagnosis.refused_by_database sqlstate=%s rule=%s", _sqlstate(exc), rule)
+        raise ValidationError(REFUSED, code="refused") from exc
 
 
 @transaction.atomic
@@ -283,27 +346,31 @@ def save_diagnosis(
                     {"parts": PART_COVERED.format(part=case_parts[pk].designator)}
                 )
         letters = _letters(case_parts, part_ids)
-        now = timezone.now() if draft is None else _change_time(draft)
         if draft is None:
-            draft = Diagnosis.objects.create(
-                case_id=case.pk,
-                text=text,
-                microscopic=microscopic,
-                comment=comment,
-                created_at=now,
-                created_by=current,
-                updated_at=now,
-                updated_by=current,
-            )
-            for pk in part_ids:
-                DiagnosisPart.objects.create(diagnosis=draft, part_id=pk, linked_at=now)
-            _keep_revision(draft, letters, current)
-            record_event(
-                actor=current,
-                action="diagnosis.drafted",
-                obj=draft,
-                after=_audited(draft, letters),
-            )
+            now, sequence = _moment(case.pk)
+            with _checked():
+                # Its creation is its first revision: one author, one time.
+                draft = Diagnosis.objects.create(
+                    case_id=case.pk,
+                    text=text,
+                    microscopic=microscopic,
+                    comment=comment,
+                    created_at=now,
+                    created_by=current,
+                    updated_at=now,
+                    updated_by=current,
+                )
+                for pk in part_ids:
+                    DiagnosisPart.objects.create(
+                        diagnosis=draft, part_id=pk, linked_in=1, linked_at=now
+                    )
+                _keep_revision(draft, letters, current, sequence)
+                record_event(
+                    actor=current,
+                    action="diagnosis.drafted",
+                    obj=draft,
+                    after=_audited(draft, letters),
+                )
             return draft
         held = {pk for pk, link in links.items() if link.diagnosis_id == draft.pk}
         if held == set(part_ids) and (draft.text, draft.microscopic, draft.comment) == (
@@ -313,26 +380,38 @@ def save_diagnosis(
         ):
             raise ValidationError(NO_CHANGE)
         before = _audited(draft, _letters(case_parts, held))
-        for pk in held - set(part_ids):
-            link = links[pk]
-            link.released_at = now
-            link.save(update_fields=["released_at"])
-        for pk in set(part_ids) - held:
-            DiagnosisPart.objects.create(diagnosis=draft, part_id=pk, linked_at=now)
-        draft.text, draft.microscopic, draft.comment = text, microscopic, comment
-        draft.revision += 1
-        draft.updated_at, draft.updated_by = now, current
-        draft.save(
-            update_fields=["text", "microscopic", "comment", "revision", "updated_at", "updated_by"]
-        )
-        _keep_revision(draft, letters, current)
-        record_event(
-            actor=current,
-            action="diagnosis.changed",
-            obj=draft,
-            before=before,
-            after=_audited(draft, letters),
-        )
+        now, sequence = _moment(case.pk)
+        number = draft.revision + 1
+        with _checked():
+            for pk in held - set(part_ids):
+                link = links[pk]
+                link.released_in, link.released_at = number, now
+                link.save(update_fields=["released_in", "released_at"])
+            for pk in set(part_ids) - held:
+                DiagnosisPart.objects.create(
+                    diagnosis=draft, part_id=pk, linked_in=number, linked_at=now
+                )
+            draft.text, draft.microscopic, draft.comment = text, microscopic, comment
+            draft.revision = number
+            draft.updated_at, draft.updated_by = now, current
+            draft.save(
+                update_fields=[
+                    "text",
+                    "microscopic",
+                    "comment",
+                    "revision",
+                    "updated_at",
+                    "updated_by",
+                ]
+            )
+            _keep_revision(draft, letters, current, sequence)
+            record_event(
+                actor=current,
+                action="diagnosis.changed",
+                obj=draft,
+                before=before,
+                after=_audited(draft, letters),
+            )
         return draft
 
 
@@ -347,7 +426,7 @@ def remove_diagnosis(*, actor, case_id, diagnosis_id, expected_revision):
     with scope(readings):
         if not is_pathologist(hold_group_names(current.pk, mode="key share")):
             raise PermissionDenied(NOT_ALLOWED)
-        _case, case_parts, drafts, links = _lock(current, case_id, [])
+        case, case_parts, drafts, links = _lock(current, case_id, [])
         draft = drafts.get(diagnosis_id)
         if draft is None:
             raise ValidationError(NO_DRAFT)
@@ -357,23 +436,25 @@ def remove_diagnosis(*, actor, case_id, diagnosis_id, expected_revision):
         held = [pk for pk, link in links.items() if link.diagnosis_id == draft.pk]
         letters = _letters(case_parts, held)
         before = _audited(draft, letters)
-        now = _change_time(draft)
-        for pk in held:
-            link = links[pk]
-            link.released_at = now
-            link.save(update_fields=["released_at"])
-        draft.revision += 1
-        draft.updated_at, draft.updated_by = now, current
-        draft.removed_at, draft.removed_by = now, current
-        draft.save(
-            update_fields=["revision", "updated_at", "updated_by", "removed_at", "removed_by"]
-        )
-        _keep_revision(draft, letters, current, removed=True)
-        record_event(
-            actor=current,
-            action="diagnosis.removed",
-            obj=draft,
-            before=before,
-            after=_audited(draft, letters),
-        )
+        now, sequence = _moment(case.pk)
+        number = draft.revision + 1
+        with _checked():
+            for pk in held:
+                link = links[pk]
+                link.released_in, link.released_at = number, now
+                link.save(update_fields=["released_in", "released_at"])
+            draft.revision = number
+            draft.updated_at, draft.updated_by = now, current
+            draft.removed_at, draft.removed_by = now, current
+            draft.save(
+                update_fields=["revision", "updated_at", "updated_by", "removed_at", "removed_by"]
+            )
+            _keep_revision(draft, letters, current, sequence, removed=True)
+            record_event(
+                actor=current,
+                action="diagnosis.removed",
+                obj=draft,
+                before=before,
+                after=_audited(draft, letters),
+            )
         return draft

@@ -180,7 +180,7 @@
       "items": [
         {
           "label": "Entries",
-          "description": "Shown to those who read drafts. Each save is an entry, Diagnosis of part A, revision N (or parts A, B), with its Diagnosis, Microscopic description and Comment (a dash where none was written), who saved it and when. A removal adds Diagnosis of part A removed, with the texts it removed. Entries are never edited, so keep names and identifiers out of the text."
+          "description": "Shown to those who read drafts, oldest first in the order the saves were made: two saves may show the same time, and a removal comes before a new draft of the parts it freed. Each save is an entry, Diagnosis of part A, revision N (or parts A, B), with its Diagnosis, Microscopic description and Comment (a dash where none was written), who saved it and when. A removal adds Diagnosis of part A removed, with the texts it removed. Entries are never edited, so keep names and identifiers out of the text."
         }
       ]
     },
