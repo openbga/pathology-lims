@@ -410,13 +410,16 @@ _PRINTABLE = {}
 
 def check_printable(fields, allowed=None):
     """Refuse values the document does not print: `fields` is (label, text) for every value the
-    document prints, the label naming the field (never its value). Raises UnprintableText naming
-    the fields that hold a character it does not print (`printable`: on ACCEPTED, held by the face
-    that draws it), in their order; logs only how many characters."""
+    document prints, as it prints it (reports.render passes the composed form, NFC), the label
+    naming the field (never its value). Raises UnprintableText naming the fields that hold a
+    character it does not print (`printable`: on ACCEPTED, held by the face that draws it) or a
+    combining mark that does not stand on a letter (`_unplaced_marks`), in their order; logs only
+    how many characters."""
     covered = printable(allowed)
     refused, characters = [], set()
     for label, text in fields:
         missing = {char for char in text or "" if char not in LAID_OUT and ord(char) not in covered}
+        missing |= _unplaced_marks(text or "", covered)
         if missing:
             characters |= missing
             if label not in refused:
@@ -424,6 +427,22 @@ def check_printable(fields, allowed=None):
     if refused:
         logger.warning("pdf.renderer_messages glyph=%d", len(characters))
         raise UnprintableText(refused)
+
+
+def _unplaced_marks(text, covered):
+    """The combining marks of `text` that do not stand directly on an accepted letter: one typed
+    on its own or after anything but a letter, and every mark after the first on one letter. In
+    the composed form (NFC) a letter keeps a second mark only where no character of its own holds
+    the letter with both: the proof prints one mark on a letter, and no more (reports.proof)."""
+    unplaced = set()
+    before = None
+    for char in text:
+        if unicodedata.category(char).startswith("M") and not (
+            before and unicodedata.category(before).startswith("L") and ord(before) in covered
+        ):
+            unplaced.add(char)
+        before = char
+    return unplaced
 
 
 def _fetcher(allowed, served):

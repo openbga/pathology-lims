@@ -8,7 +8,9 @@ printed. `misprinted(text)` reads the text Poppler's `pdftotext -raw` takes back
 returns every line that did not come back as itself, compared in Unicode's composed form (NFC), so
 a mark drawn on its base letter counts as that letter and mark. A space prints as a blank, and that
 is its proof: the two letters come back as themselves, in order, on the line, with a space or
-nothing between them.
+nothing between them. A second proof (`decomposed_lines`) types every accepted letter that has a
+canonical decomposition as its parts; printed as a report prints a value, composed, each must come
+back as the composed letter.
 
 It runs on Linux twice: in the unit tests (reports/tests/test_printable_characters.py) and in the
 built image (`manage.py print_proof`, run by the container-smoke job of
@@ -55,12 +57,30 @@ def lines(points=None):
     return [(point, weight, sample(point)) for point in points for weight in WEIGHTS]
 
 
-def document(points=None):
-    """The proof's HTML: a paragraph per line, its code point and weight, then its text in
-    brackets."""
+def decomposed_lines():
+    """(code point, weight, text) of a second proof: every accepted letter that has a canonical
+    decomposition, typed as its parts (NFD), in each weight. A report prints it composed
+    (reports.render.composed), and it must come back as the composed letter."""
+    letters = [
+        point
+        for point in sorted(ACCEPTED)
+        if unicodedata.category(chr(point)).startswith("L")
+        and unicodedata.normalize("NFD", chr(point)) != chr(point)
+    ]
+    return [
+        (point, weight, unicodedata.normalize("NFD", chr(point)))
+        for point in letters
+        for weight in WEIGHTS
+    ]
+
+
+def document(of=None, spell=None):
+    """The proof's HTML: a paragraph per line of `of` (by default `lines()`), its code point and
+    weight, then its text, spelled by `spell` when given, in brackets."""
     paragraphs = "".join(
-        f'<p style="font-weight: {weight}">{point:04X}/{weight} [{escape(text)}]</p>'
-        for point, weight, text in lines(points)
+        f'<p style="font-weight: {weight}">{point:04X}/{weight} '
+        f"[{escape(spell(text) if spell else text)}]</p>"
+        for point, weight, text in (lines() if of is None else of)
     )
     return (
         '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Printing proof</title>'
@@ -69,22 +89,22 @@ def document(points=None):
     )
 
 
-def render(points=None):
+def render(of=None, spell=None):
     """The proof's PDF, printed as a report is (core.pdf)."""
-    return render_document(document(points))
+    return render_document(document(of, spell))
 
 
-def misprinted(text, points=None):
-    """Every (code point, weight, what came back or None) of the proof that `text`, the output of
-    `pdftotext -raw` for the rendered proof, does not hold once and as itself, in the proof's
-    order."""
+def misprinted(text, of=None):
+    """Every (code point, weight, what came back or None) of the proof's lines (`of`, by default
+    `lines()`) that `text`, the output of `pdftotext -raw` for the rendered proof, does not hold
+    once and as itself, in the proof's order."""
     read = {}
     for line in text.splitlines():
         found = _LINE.fullmatch(line.strip(" \f\r"))
         if found:
             read.setdefault((int(found[1], 16), int(found[2])), []).append(found[3])
     failed = []
-    for point, weight, expected in lines(points):
+    for point, weight, expected in lines() if of is None else of:
         came = read.get((point, weight), [])
         if len(came) != 1 or unicodedata.normalize("NFC", came[0]) not in _as_itself(
             point, expected

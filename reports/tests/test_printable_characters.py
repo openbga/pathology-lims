@@ -17,6 +17,7 @@ from fontTools.ttLib import TTFont
 
 from core import pdf
 from reports import proof
+from reports.render import composed
 from reports.tests.conftest import poppler_program
 
 REPORT = Path(settings.BASE_DIR, "reports/templates/reports/report.html")
@@ -41,6 +42,27 @@ def test_every_accepted_character_comes_back_as_itself_in_every_weight(renderer)
     latin = {face for face in faces if face.startswith("Report-Overpass")} - extended
     wide = {face for face in faces if face.startswith("Report-DejaVu-Sans")}
     assert latin and extended and wide and faces == latin | extended | wide, faces
+
+
+def test_every_accepted_letter_typed_as_its_parts_comes_back_composed_in_every_weight(renderer):
+    # As a report prints a value: composed (NFC) where it is rendered (reports.render.composed).
+    of = proof.decomposed_lines()
+    assert {point for point, _, _ in of} == {
+        point
+        for point in pdf.ACCEPTED
+        if unicodedata.category(chr(point)).startswith("L")
+        and unicodedata.decomposition(chr(point))
+        and not unicodedata.decomposition(chr(point)).startswith("<")
+    }
+    data = proof.render(of, spell=composed)
+    text = subprocess.run(
+        [poppler_program("pdftotext"), "-raw", "-", "-"],
+        input=data,
+        capture_output=True,
+        check=True,
+    ).stdout.decode()
+    failed = proof.misprinted(text, of)
+    assert not failed, [f"U+{point:04X} at {weight}: {came!r}" for point, weight, came in failed]
 
 
 def test_the_proof_holds_every_accepted_character_in_each_weight_a_report_prints_a_value_in():
@@ -188,3 +210,31 @@ def test_the_scripts_the_help_names_are_accepted():
         "7\u00a0mm, 5\u202f%, 3\u2009cm, 10\u2007000, a\u2002b\u2003c",
     ):
         pdf.check_printable([("the field", text)])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "\u0301",  # a combining accent on its own
+        "Example \u0301name",  # after a space
+        "7\u0301",  # after a digit
+        "q\u0301\u0323",  # two on a letter that has no single character with both
+        "\u042e\u0301\u0301",  # a second on a letter that already carries one
+    ],
+)
+def test_a_combining_mark_must_stand_alone_on_a_letter(text):
+    with pytest.raises(pdf.UnprintableText) as refused:
+        pdf.check_printable([("the patient's name", composed(text))])
+    assert refused.value.fields == ("the patient's name",)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "\u042e\u0301\u043b\u0438\u044f",  # one mark on a letter with no character of its own
+        "e\u0323\u0302",  # two marks that compose into one letter (U+1EC7)
+        "An\u1ecd\u0328la",  # two marks, typed in another order, left one on a letter
+    ],
+)
+def test_marks_left_one_on_a_letter_once_composed_print(text):
+    pdf.check_printable([("the patient's name", composed(text))])

@@ -155,9 +155,9 @@ NOT_RENDERED = (
 )
 UNPRINTABLE = (
     "The report's PDF cannot print a character in {fields}: it prints Latin, Greek and Cyrillic "
-    "writing with their digits, punctuation, symbols and accents, and nothing else. Nothing was "
-    "signed. Correct it there; if it is written correctly, its script or symbol is not supported "
-    "yet."
+    "writing with their digits, punctuation, symbols and accents, each accent on a letter, and "
+    "nothing else. Nothing was signed. Correct it there; if it is written correctly, its script "
+    "or symbol is not supported yet."
 )
 REFUSED = (
     "Nothing was signed: the report does not agree with the case's saved history, and the "

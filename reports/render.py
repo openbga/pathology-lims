@@ -7,10 +7,15 @@ number and the version number in its running header and "Page N of M" in its foo
 report ends with an end-of-report line; the signature and the end line are kept together, and
 every value wraps rather than run beyond the paper. `render_pdf(content)` prints it through
 core.pdf, which loads only the vendored fonts, fetches nothing from outside and fails
-(RenderError) rather than print something else. Before it renders, every value the report prints
-(`printed_fields`: "the patient's name", say) is checked against the faces core.pdf serves; a
-character none of them holds fails it as `Unprintable`, which names the fields, never a value.
+(RenderError) rather than print something else. It prints every value in Unicode's composed form
+(NFC, `composed`): two spellings of one text (a letter's marks typed in another order, a letter
+typed as its parts) print as the same characters, so the PDF's text reads them alike; the frozen
+content keeps what was typed. Before it renders, every value the report prints (`printed_fields`:
+"the patient's name", say), in that form, is checked against what core.pdf prints; a character it
+does not print fails it as `Unprintable`, which names the fields, never a value.
 """
+
+import unicodedata
 
 from django.template.loader import render_to_string
 from django.views.decorators.debug import sensitive_variables
@@ -138,9 +143,23 @@ def printed_fields(content):
 
 
 @sensitive_variables()
+def composed(value):
+    """`value`, a document or any part of it, with every text in Unicode's composed form (NFC)."""
+    if isinstance(value, str):
+        return unicodedata.normalize("NFC", value)
+    if isinstance(value, dict):
+        return {key: composed(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [composed(item) for item in value]
+    return value
+
+
+@sensitive_variables()
 def render_pdf(content):
-    """The PDF bytes of the signed document `content`. Every value it prints is checked against
-    the served faces first (core.pdf.check_printable): Unprintable names the fields that hold a
-    character none of them has. Raises core.pdf.RenderError when it cannot be printed as asked."""
-    check_printable(printed_fields(content))
-    return render_document(render_html(content))
+    """The PDF bytes of the signed document `content`, every value in its composed form
+    (`composed`). Every value it prints is checked first, in that form (core.pdf.check_printable):
+    Unprintable names the fields that hold a character it does not print. Raises
+    core.pdf.RenderError when it cannot be printed as asked."""
+    printed = composed(content)
+    check_printable(printed_fields(printed))
+    return render_document(render_html(printed))

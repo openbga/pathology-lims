@@ -475,11 +475,14 @@ clinician, the laboratory's profile) or the signer's name, nothing is signed, ev
 was undone: the page is drawn again from the case as it is now, marked **Changed**, to read again
 before signing. The laboratory's profile and its address must be recorded first: the report names
 where the work was done. A character the PDF cannot print refuses the signing with a message that
-names the field holding it: the report prints Latin with its accented letters and extensions,
-Greek and Cyrillic, with their digits, punctuation, symbols and accents, each proven to print as
-itself; no-break, thin and other special spaces print as spaces. Other scripts (Chinese, Japanese,
-Korean, Arabic and Hebrew among them), emoji, invisible marks (a zero-width space, a soft hyphen)
-and accents typed on their own are not supported yet.
+names the field holding it: the report prints Latin with its accented letters and extensions, Greek
+and Cyrillic, with their digits, punctuation, symbols and accents, each proven to print as itself,
+each value in its composed Unicode form (a letter typed with a separate accent prints as the
+accented letter); no-break, thin and other special spaces print as spaces. Other scripts (Chinese,
+Japanese, Korean, Arabic and Hebrew among them), emoji, invisible marks (a zero-width space, a soft
+hyphen), an accent with no letter before it, a letter with two or more accents that has no single
+character of its own and the spacing accents ` ´ ¨ ¯ ¸ ˆ ˇ ˉ ˚ ˜ ˝ typed on their own are not
+supported yet; the spacing breve ˘, dot above ˙ and ogonek ˛, and Greek accents such as ΄, print.
 
 Signing issues the report at once; nothing holds it back. In one step the application freezes the
 report's content, renders its PDF, keeps both with SHA-256 checksums, records the sign-off with the
