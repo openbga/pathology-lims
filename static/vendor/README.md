@@ -31,9 +31,10 @@ release `version_2_37`; archive SHA-256
 FreeBSD ports record for it). File SHA-256: `DejaVuSans.ttf`
 `7da195a74c55bef988d0d48f9508bd5d849425c1770dba5d7bfc6ce9ed848954`, `DejaVuSans-Bold.ttf`
 `e6476c1b80502924294eed40894c5b18e06c181444ca953e5334262df9c27724`. The PDF renderer (`core/pdf.py`)
-serves them with the two Overpass subsets as the only faces a PDF may use; the web pages do not
-load them. To upgrade, take both faces and the licence from a new release archive whose checksum
-you have checked, and update this paragraph and the notices.
+serves them with the two Overpass subsets (each subset under a family of its own) as the only faces
+a PDF may use; the web pages do not load them. To upgrade, take both faces and the licence from a
+new release archive whose checksum you have checked, update this paragraph and the notices, and
+run the printing proof (`reports.proof`): what a report accepts must still come back as itself.
 
 `static/img/icons.svg` is a subset of Bootstrap Icons 1.13.2 (MIT); its licence is
 `static/img/icons.LICENSE`. Each `<symbol id="i-NAME">` holds the inner markup of

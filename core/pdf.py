@@ -14,18 +14,21 @@ document.
 
 The faces (FACES). Overpass (OFL, static/vendor/overpass-5.3.0: its latin and latin-ext subsets of
 one variable face) and, for what it lacks (Greek, Cyrillic, the middle dot), DejaVu Sans regular
-and bold (Bitstream Vera licence and public domain, static/vendor/dejavu-2.37), each under a family
-name of its own ("Report Overpass", "Report DejaVu Sans"), so no face installed on the host can
-answer to it. The document names only these families, with no system or generic family after
-them. The same files serve a workstation, continuous integration and the image.
+and bold (Bitstream Vera licence and public domain, static/vendor/dejavu-2.37), under family names
+of their own ("Report Overpass", "Report Overpass Ext", "Report DejaVu Sans"), so no face installed
+on the host can answer to them. One family per file, or per weight of one face: no two files share
+a family, weight and style. The document names only these families, in that order, with no system
+or generic family after them. The same files serve a workstation, continuous integration and the
+image.
 
-What can be printed is decided from those faces, never from what the renderer says
+What can be printed is a declared list, ACCEPTED, never what the renderer says
 (`check_printable`): before a render the caller passes every value it prints, by field, and each
-character is looked up in the faces' character maps (fontTools), within the ranges each face is
-declared for; a family with several weights must hold it in every weight. A character none of them
-holds raises `UnprintableText`, which names the fields that hold one, never a value. After a render
-every face the PDF embeds must be one of the families served, and none may have drawn a character
-as a box; anything else fails it, whatever the host's fonts.
+character must be on the list and held, in every weight, by the face that draws it (its character
+map, read with fontTools, of the first family declared for it). Every character on the list is
+proven to come back as itself from a printed PDF (reports.proof). Any other character raises
+`UnprintableText`, which names the fields that hold one, never a value. After a render every face
+the PDF embeds must be one of the families served, and none may have drawn a character as a box;
+anything else fails it, whatever the host's fonts.
 
 A render fails with `RenderError` instead of printing something other than the document asked for:
 when a font file is missing, empty or not a font, or a served font was not loaded, when a served
@@ -60,7 +63,6 @@ import os
 import sys
 import tempfile
 import threading
-import unicodedata
 import weakref
 from collections import Counter
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
@@ -78,13 +80,18 @@ WIDE_FONT_DIR = Path(settings.BASE_DIR) / "static" / "vendor" / "dejavu-2.37"
 FONTS = ("overpass-latin-wght-normal.woff2", "overpass-latin-ext-wght-normal.woff2")
 WIDE_FONTS = ("DejaVuSans.ttf", "DejaVuSans-Bold.ttf")
 LATIN_FAMILY = "Report Overpass"
+LATIN_EXT_FAMILY = "Report Overpass Ext"
 WIDE_FAMILY = "Report DejaVu Sans"
-FAMILIES = (LATIN_FAMILY, WIDE_FAMILY)
+# The document's font stack, in order: the first family declared for a character draws it.
+FAMILIES = (LATIN_FAMILY, LATIN_EXT_FAMILY, WIDE_FAMILY)
 # The Overpass subsets' ranges as static/css/app.css gives them (the middle dot, U+00B7, is left to
-# the next face there and here).
+# the next face there and here), less the combining macron, diaeresis and vertical line below
+# (U+0304, U+0308, U+0329) in the first: Pango (macOS) let the first face draw a letter it lacks
+# from its decomposition when it held the mark (Ē as E and a macron), and the PDF's text then read
+# the mark as the letter and parted the word after it. The second face draws those letters whole.
 _LATIN = (
-    "U+0000-00B6, U+00B8-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, "
-    "U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD"
+    "U+0000-00B6, U+00B8-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, "
+    "U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD"
 )
 _LATIN_EXT = (
     "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, "
@@ -111,12 +118,16 @@ class Face:
 
     def path(self):
         # Read when used, so a test can point the directories elsewhere.
-        return (FONT_DIR if self.family == LATIN_FAMILY else WIDE_FONT_DIR) / self.file
+        return (FONT_DIR if self.file in FONTS else WIDE_FONT_DIR) / self.file
 
 
+# One family per file, or per weight of one face: no two files answer to the same family, weight
+# and style. Pango on Linux takes two files of one family, weight and style for one font and draws
+# the second file's glyph ids from the first file's glyphs (Latin Extended letters printed as other
+# letters), so the two Overpass subsets are two families, in that order in the stack.
 FACES = (
     Face(FONTS[0], LATIN_FAMILY, None, _LATIN, "font/woff2", "woff2"),
-    Face(FONTS[1], LATIN_FAMILY, None, _LATIN_EXT, "font/woff2", "woff2"),
+    Face(FONTS[1], LATIN_EXT_FAMILY, None, _LATIN_EXT, "font/woff2", "woff2"),
     Face(WIDE_FONTS[0], WIDE_FAMILY, 400, None, "font/ttf", "truetype"),
     Face(WIDE_FONTS[1], WIDE_FAMILY, 700, None, "font/ttf", "truetype"),
 )
@@ -134,7 +145,7 @@ def _face_rule(face):
 # Added to every render below the document's own styles (user origin): the faces, and their
 # families as the only ones the document names.
 BASE_STYLESHEET = "".join(_face_rule(face) for face in FACES) + (
-    f'html {{ font-family: "{LATIN_FAMILY}", "{WIDE_FAMILY}"; }}\n'
+    "html { font-family: " + ", ".join(f'"{family}"' for family in FAMILIES) + "; }\n"
 )
 MAX_PDF_BYTES = 10 * 1024 * 1024
 # Schemes a URL in an `allowed` map may not use: a served resource never looks like a fetch.
@@ -149,16 +160,16 @@ class RenderError(Exception):
 
 
 class UnprintableText(RenderError):
-    """Values of the document hold characters none of the served faces has: they would print as a
-    box, or in a face the document was not given. `fields` names the values that hold one, in the
-    order the caller gave them; neither it nor the message holds a value."""
+    """Values of the document hold characters it does not print (check_printable): not proven to
+    print as themselves, or held by no served face. `fields` names the values that hold one, in
+    the order the caller gave them; neither it nor the message holds a value."""
 
     def __init__(self, fields):
         self.fields = tuple(fields)
         count = len(self.fields)
         super().__init__(
             f"The PDF could not be rendered: {count} of its value{'s' * (count != 1)} hold a "
-            "character none of its fonts has."
+            "character it does not print."
         )
 
 
@@ -205,10 +216,10 @@ def _silenced():
 
 def load_renderer():
     """Import WeasyPrint once, when the application starts (core.apps), before anything is served.
-        Its import sets Pillow's process-wide tolerance of truncated images; the setting is put back
-        as Pillow ships it here, under a lock, so no request ever imports the renderer, and a second
-        caller waits for the first instead of importing. Where the libraries are missing the error is
-        kept, and the first render raises it as a RenderError; the start does not fail. The import
+    Its import sets Pillow's process-wide tolerance of truncated images; the setting is put back
+    as Pillow ships it here, under a lock, so no request ever imports the renderer, and a second
+    caller waits for the first instead of importing. Where the libraries are missing the error is
+    kept, and the first render raises it as a RenderError; the start does not fail. The import
     writes nothing to standard output or standard error (_silenced)."""
     global _RENDERER, _RENDERER_ERROR
     with _LOADING:
@@ -302,43 +313,96 @@ def _ranges(text):
     return pairs
 
 
-def _in_ranges(points, ranges):
-    return frozenset(
-        point for point in points if any(first <= point <= last for first, last in ranges)
-    )
+def _points(text):
+    return frozenset(point for first, last in _ranges(text) for point in range(first, last + 1))
+
+
+# What a document may print (check_printable): these characters and no others. The scripts the
+# Sign out help names, Latin with its extensions, Greek and Cyrillic, with the digits,
+# punctuation, symbols and combining marks that go with them: from those scripts' blocks and those
+# of general punctuation, super- and subscripts, currency, letterlike symbols, number forms,
+# arrows and mathematical operators, the letters, marks, numbers, punctuation, symbols and the
+# space each held by the face that draws it (`printable`), Coptic left out. Every one is proven:
+# reports.proof prints each in every weight a report prints a value in and reads the PDF back
+# with Poppler, on Linux (the unit tests, the built image) and on macOS, and it must come back as
+# itself. Taken off because they did not: the spacing accents U+0060, U+00A8, U+00AF, U+00B4,
+# U+00B8, U+02C6-02C7, U+02C9, U+02DA, U+02DC-02DD, and the Greek U+1FEF, U+1FFD on macOS (the text
+# read back parts them from what follows: a space or a new line); the digraph letters DŽ, Lj, Nj
+# (U+01C4-01CC: drawn as two letters, read back as a space and the second); the no-break, en and
+# thin spaces (U+00A0, U+2002, U+2009: read back as a space or nothing); the combining Greek
+# dialytika tonos and the grapheme joiner (U+0344, U+034F: read back as another mark or nothing).
+# Format characters (bidirectional controls, joiners, the soft hyphen) and other spaces are not
+# drawn, so cannot come back: they are not on it either.
+ACCEPTED = _points(
+    "U+0020-005F, U+0061-007E, U+00A1-00A7, U+00A9-00AC, U+00AE, U+00B0-00B3, U+00B5-00B7, "
+    "U+00B9-017F, U+0181, U+0186-018A, U+018E-0194, U+0196-0199, U+019D, U+01A0-01A1, U+01A4-01A5, "
+    "U+01A9, U+01AC-01B4, U+01B7, U+01C0-01C3, U+01CD-01F5, U+01F8-021B, U+021E-021F, U+0226-0233, "
+    "U+0237, U+0242-0245, U+024B-024C, U+0250-0254, U+0256-0257, U+0259, U+025B, U+025F-0261, "
+    "U+0263, U+0265-0266, U+0268-0269, U+026E-026F, U+0272, U+0279, U+027D-027E, U+0283, "
+    "U+0288-028E, U+0292, U+0294-0295, U+029E, U+02A1-02A4, U+02A6-02A7, U+02A9-02AC, U+02B0, "
+    "U+02B2, U+02B7-02BA, U+02BC, U+02CD, U+02D6, U+02D8-02D9, U+02DB, U+02E1-02E3, U+0300-0328, "
+    "U+032A-0343, U+0345-034E, U+0351-0353, U+0357-0358, U+035A, U+035C-0362, U+0370-0377, "
+    "U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03E1, U+03F0-0525, U+1DC4-1DC9, "
+    "U+1E04-1E05, U+1E0C-1E0F, U+1E12-1E13, U+1E20-1E21, U+1E24-1E25, U+1E2E-1E2F, U+1E36-1E37, "
+    "U+1E3C-1E3F, U+1E44-1E47, U+1E4A-1E4D, U+1E50-1E53, U+1E62-1E63, U+1E6C-1E71, U+1E80-1E85, "
+    "U+1E92-1E93, U+1E9E, U+1EA0-1EF9, U+1F00-1F15, U+1F18-1F1D, U+1F20-1F45, U+1F48-1F4D, "
+    "U+1F50-1F57, U+1F59, U+1F5B, U+1F5D, U+1F5F-1F7D, U+1F80-1FB4, U+1FB6-1FC4, U+1FC6-1FD3, "
+    "U+1FD6-1FDB, U+1FDD-1FEE, U+1FF2-1FF4, U+1FF6-1FFC, U+1FFE, U+2013-2014, U+2018-201A, "
+    "U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+2070-2071, U+2074-208E, "
+    "U+2090-209C, U+20A1-20BF, U+2100-2109, U+210B-2149, U+214B, U+214E, U+2150-2185, U+2189, "
+    "U+2190-22FF, U+2C64, U+2C6D, U+2C72-2C73, U+A644-A647, U+A64C-A64D, U+A650-A651, U+A654-A657, "
+    "U+A662-A66E, U+A68A-A68D, U+A694-A695, U+A698-A699, U+A78B-A78D, U+A7AA, U+FB00-FB06, "
+    "U+FE20-FE23"
+)
+# Laid out, never drawn: a value's line breaks and tabs.
+LAID_OUT = frozenset("\t\n\r")
 
 
 def printable(allowed=None):
-    """The code points the served faces print: per family, those every weight of it holds within
-    the ranges its faces are declared for; then any family's. `allowed` defaults to resources()."""
+    """The code points a document prints: those on ACCEPTED that the face drawing them holds, in
+    every weight of its family. The family drawing a character is the first of the stack declared
+    for it: by its faces' ranges, or, for a family whose faces declare none, by one of them
+    holding it. A family declared for a character it lacks draws a box (WeasyPrint declares a
+    face's ranges to fontconfig as the characters it holds). `allowed` defaults to resources()."""
     allowed = resources() if allowed is None else allowed
-    by_family = {}
-    for face in FACES:
-        data = allowed[face.url][0]
-        points = _character_map(hashlib.sha256(data).hexdigest(), data)
-        if face.ranges:
-            points = _in_ranges(points, _ranges(face.ranges))
-        weights = by_family.setdefault(face.family, {})
-        weights[face.weight] = weights.get(face.weight, frozenset()) | points
-    covered = frozenset()
-    for weights in by_family.values():
-        covered |= frozenset.intersection(*weights.values())
-    return covered
+    key = tuple(hashlib.sha256(allowed[face.url][0]).hexdigest() for face in FACES)
+    if key not in _PRINTABLE:
+        families = {}
+        for face, digest in zip(FACES, key, strict=True):
+            declared, maps = families.setdefault(face.family, ([], []))
+            declared.extend(_ranges(face.ranges) if face.ranges else ())
+            maps.append(_character_map(digest, allowed[face.url][0]))
+        _PRINTABLE[key] = frozenset(
+            point for point in ACCEPTED if _held_where_drawn(point, families)
+        )
+    return _PRINTABLE[key]
 
 
-def _needs_a_glyph(character):
-    # Line breaks and tabs are laid out, never drawn.
-    return unicodedata.category(character) != "Cc"
+def _held_where_drawn(point, families):
+    for family in FAMILIES:
+        declared, maps = families[family]
+        if declared:
+            drawn = any(first <= point <= last for first, last in declared)
+        else:
+            drawn = any(point in points for points in maps)
+        if drawn:
+            return all(point in points for points in maps)
+    return False
+
+
+# What printable decided for the faces' bytes, by their digests.
+_PRINTABLE = {}
 
 
 def check_printable(fields, allowed=None):
-    """Refuse values the served faces cannot print: `fields` is (label, text) for every value the
+    """Refuse values the document does not print: `fields` is (label, text) for every value the
     document prints, the label naming the field (never its value). Raises UnprintableText naming
-    the fields that hold a character no face has, in their order; logs only how many characters."""
+    the fields that hold a character it does not print (`printable`: on ACCEPTED, held by the face
+    that draws it), in their order; logs only how many characters."""
     covered = printable(allowed)
     refused, characters = [], set()
     for label, text in fields:
-        missing = {char for char in text or "" if _needs_a_glyph(char) and ord(char) not in covered}
+        missing = {char for char in text or "" if char not in LAID_OUT and ord(char) not in covered}
         if missing:
             characters |= missing
             if label not in refused:

@@ -154,9 +154,10 @@ NOT_RENDERED = (
     "tell your administrator."
 )
 UNPRINTABLE = (
-    "The report's PDF cannot print a character in {fields}: none of the report's fonts has it. "
-    "Nothing was signed. Correct it there; if it is written correctly, its script is not "
-    "supported yet: ask your administrator for a font that has it."
+    "The report's PDF cannot print a character in {fields}: it prints Latin, Greek and Cyrillic "
+    "writing with their digits, punctuation, symbols and accents, and nothing else. Nothing was "
+    "signed. Correct it there; if it is written correctly, its script or symbol is not supported "
+    "yet."
 )
 REFUSED = (
     "Nothing was signed: the report does not agree with the case's saved history, and the "

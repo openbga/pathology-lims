@@ -426,7 +426,7 @@ def test_a_real_render_embeds_only_the_served_families(renderer):
 def test_the_document_names_only_the_served_families():
     assert "sans-serif" not in pdf.BASE_STYLESHEET and "serif" not in pdf.BASE_STYLESHEET
     assert pdf.BASE_STYLESHEET.endswith(
-        'html { font-family: "Report Overpass", "Report DejaVu Sans"; }\n'
+        'html { font-family: "Report Overpass", "Report Overpass Ext", "Report DejaVu Sans"; }\n'
     )
     urls = {face.url for face in pdf.FACES}
     assert urls == set(pdf.resources())
@@ -446,7 +446,7 @@ def test_the_document_names_only_the_served_families():
         ("\ue000", False),
     ],
 )
-def test_what_prints_is_decided_from_the_faces(text, printable):
+def test_what_prints_is_decided_from_the_list_and_the_faces(text, printable):
     covered = pdf.printable()
     assert all(ord(char) in covered or char in "\n\t" for char in text) is printable
     if printable:

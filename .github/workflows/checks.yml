@@ -125,6 +125,10 @@ jobs:
           persist-credentials: false
       - name: Build application image (no push)
         run: docker build --tag pathology-lims:ci .
+      - name: Retry package downloads on transient mirror errors
+        run: printf '%s\n' 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries
+      - name: Install Poppler on the runner to read the image's PDF (not in the image)
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Validate the local trial Compose file
         run: docker compose --profile app config --quiet
       - name: Configure disposable smoke environment
@@ -142,6 +146,15 @@ jobs:
           docker run --rm --network host --env-file "$RUNNER_TEMP/pathology-lims-smoke.env" pathology-lims:ci python manage.py migrate --noinput
           docker run --rm --network host --env-file "$RUNNER_TEMP/pathology-lims-smoke.env" pathology-lims:ci python manage.py check
           docker run --rm --env-file "$RUNNER_TEMP/pathology-lims-smoke.env" pathology-lims:ci python -c 'from weasyprint import HTML; pdf=HTML(string="<h1>Synthetic container smoke</h1>").write_pdf(); assert pdf.startswith(b"%PDF-")'
+      - name: Print every character a report accepts in the image and read each back
+        # reports.proof: the image prints the proof, Poppler on the runner reads its text back, and
+        # the image fails on any character that did not come back as itself.
+        run: |
+          docker run --name pathology-lims-proof --env-file "$RUNNER_TEMP/pathology-lims-smoke.env" pathology-lims:ci python manage.py print_proof /tmp/printing-proof.pdf
+          docker cp pathology-lims-proof:/tmp/printing-proof.pdf "$RUNNER_TEMP/printing-proof.pdf"
+          docker rm pathology-lims-proof
+          pdftotext -raw "$RUNNER_TEMP/printing-proof.pdf" "$RUNNER_TEMP/printing-proof.txt"
+          docker run --rm -i --env-file "$RUNNER_TEMP/pathology-lims-smoke.env" pathology-lims:ci python manage.py print_proof --check - < "$RUNNER_TEMP/printing-proof.txt"
       - name: Seed the local trial from the packaged application
         run: |
           DEMO_PASSWORD=$(openssl rand -hex 24)
@@ -165,5 +178,5 @@ jobs:
         if: always()
         run: |
           docker logs pathology-lims-smoke || true
-          docker rm -f pathology-lims-smoke || true
+          docker rm -f pathology-lims-smoke pathology-lims-proof || true
           rm -f "$RUNNER_TEMP/pathology-lims-smoke.env"

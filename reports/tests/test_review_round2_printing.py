@@ -214,5 +214,5 @@ def test_sign_page_refuses_or_issues_a_readable_name(
     assert response.status_code == 200 and nothing_signed()
     page = html(response)
     assert "PDF cannot print a character in the patient's name" in page
-    assert "ask your administrator for a font" in page
+    assert "its script or symbol is not supported yet" in page
     assert mark not in page

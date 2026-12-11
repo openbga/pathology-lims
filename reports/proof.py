@@ -1,0 +1,79 @@
+"""The proof that every character a report accepts prints as itself (core.pdf.ACCEPTED).
+
+`document()` is one HTML document holding each accepted character on a line of its own, in each
+weight a report prints a value in (WEIGHTS: reports/report.html prints values at 400, the signer at
+600, the laboratory and the parts' headings at 700); a combining mark stands on a base letter of
+its script. `render()` prints it through core.pdf, as a report is printed. `misprinted(text)` reads
+the text Poppler's `pdftotext -raw` takes back out of that PDF and returns every line that did not
+come back as itself, compared in Unicode's composed form (NFC), so a mark drawn on its base letter
+counts as that letter and mark.
+
+It runs on Linux twice: in the unit tests (reports/tests/test_printable_characters.py) and in the
+built image (`manage.py print_proof`, run by the container-smoke job of
+.github/workflows/checks.yml, which reads the PDF back with Poppler on the runner: Poppler is not
+in the image). A character that does not come back as itself is taken off core.pdf.ACCEPTED.
+"""
+
+import re
+import unicodedata
+from html import escape
+
+from core.pdf import ACCEPTED, render_document
+
+WEIGHTS = (400, 600, 700)
+# A line: its code point and weight, joined so that no kerning parts them, then its text.
+_LINE = re.compile(r"([0-9A-F]{4,6})/([0-9]{3}) ?\[(.*)\]")
+
+
+def sample(point):
+    """The text that proves `point`: the character itself, or a combining mark on a base letter of
+    its script."""
+    character = chr(point)
+    if not unicodedata.category(character).startswith("M"):
+        return character
+    name = unicodedata.name(character, "")
+    base = "а" if "CYRILLIC" in name else "α" if "GREEK" in name else "a"
+    return base + character
+
+
+def lines(points=None):
+    """(code point, weight, text) of every line of the proof, in its order."""
+    points = sorted(ACCEPTED if points is None else points)
+    return [(point, weight, sample(point)) for point in points for weight in WEIGHTS]
+
+
+def document(points=None):
+    """The proof's HTML: a paragraph per line, its code point and weight, then its text in
+    brackets."""
+    paragraphs = "".join(
+        f'<p style="font-weight: {weight}">{point:04X}/{weight} [{escape(text)}]</p>'
+        for point, weight, text in lines(points)
+    )
+    return (
+        '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Printing proof</title>'
+        "<style>@page { size: A4; margin: 10mm; } html { font-size: 7pt; line-height: 1.3; } "
+        "p { margin: 0; }</style></head><body>" + paragraphs + "</body></html>"
+    )
+
+
+def render(points=None):
+    """The proof's PDF, printed as a report is (core.pdf)."""
+    return render_document(document(points))
+
+
+def misprinted(text, points=None):
+    """Every (code point, weight, what came back or None) of the proof that `text`, the output of
+    `pdftotext -raw` for the rendered proof, does not hold once and as itself, in the proof's
+    order."""
+    read = {}
+    for line in text.splitlines():
+        found = _LINE.fullmatch(line.strip(" \f\r"))
+        if found:
+            read.setdefault((int(found[1], 16), int(found[2])), []).append(found[3])
+    failed = []
+    for point, weight, expected in lines(points):
+        came = read.get((point, weight), [])
+        composed = unicodedata.normalize("NFC", expected)
+        if len(came) != 1 or unicodedata.normalize("NFC", came[0]) != composed:
+            failed.append((point, weight, came[0] if came else None))
+    return failed
