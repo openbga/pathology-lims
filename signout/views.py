@@ -44,6 +44,8 @@ from .forms import (
     UnassignedFilter,
     WorklistFilter,
     freeze_choices,
+    offered_claim,
+    offered_ids,
 )
 from .permissions import ASSIGN_ROLES, LIST_ROLES, is_pathologist, own_roles
 from .selectors import (
@@ -296,11 +298,14 @@ MOVED_TEXT = (
 )
 
 
-def _form(form_class, data, current, **kwargs):
-    """The form for a page whose reading shows `current`, its picker read now (in that reading)."""
+def _form(form_class, data, current, reader, case_pk, **kwargs):
+    """The form for a page whose reading shows `current`, its picker read now (in that reading),
+    with the signed list of the pathologists it offers this reader (`offered`, posted back beside
+    the form: a refusal may name one of them, signout.services)."""
     form = form_class(data, reassigning=current is not None, **kwargs)
+    form.offered = ""
     if "pathologist" in form.fields:
-        freeze_choices(form, "pathologist")
+        form.offered = offered_claim(reader.pk, case_pk, freeze_choices(form, "pathologist"))
     return form
 
 
@@ -319,7 +324,14 @@ def _assignment_page(
         current = current_of(history)
         open_case = is_open(reader, pk)
         if request.method == "GET" and open_case:
-            form = _form(form_class, None, current, initial={"seen": current.pk if current else 0})
+            form = _form(
+                form_class,
+                None,
+                current,
+                reader,
+                pk,
+                initial={"seen": current.pk if current else 0},
+            )
     if not open_case:
         messages.info(request, f"{NOT_OPEN_NOTICE} {_note(facts)}")
         return redirect(_page_url(pk))
@@ -343,7 +355,11 @@ def _assignment_page(
                     actor=request.user,
                     case_id=pk,
                     seen=data["seen"] or None,
-                    data={**data, "reason": reason},
+                    data={
+                        **data,
+                        "reason": reason,
+                        "offered": offered_ids(request.POST.get("offered"), request.user.pk, pk),
+                    },
                 )
             except ValidationError as exc:
                 refused = exc
@@ -356,7 +372,7 @@ def _assignment_page(
             current = current_of(history)
             data = request.POST.copy()
             data["seen"] = str(current.pk if current else 0)
-            form = _form(form_class, data, current)
+            form = _form(form_class, data, current, reader, pk)
             form.is_valid()
         form._errors = ErrorDict()
         for name, errors in posted.errors.items():
@@ -433,9 +449,10 @@ def _assign(*, actor, case_id, seen, data):
     return assign_case(
         actor=actor,
         case_id=case_id,
-        pathologist=data["pathologist"].pk,
+        pathologist=data["pathologist"],
         seen=seen,
         reason=data.get("reason", ""),
+        offered=data.get("offered", ()),
     )
 
 

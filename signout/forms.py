@@ -66,9 +66,15 @@ def _account_label(user):
 
 def freeze_choices(form, name):
     """Read a picker's choices now, inside the page's reading, so the page shows them as that
-    reading has them (they would otherwise be read when the page is drawn)."""
+    reading has them (they would otherwise be read when the page is drawn). Returns the ids
+    offered."""
     field = form.fields[name]
     field.choices = list(field.choices)
+    return [
+        int(str(getattr(value, "value", value)))
+        for value, _label in field.choices
+        if str(getattr(value, "value", value))
+    ]
 
 
 UnassignedFilter = ListFilter
@@ -99,30 +105,58 @@ class AssignmentForm(StyledForm, forms.Form):
 
 
 class PathologistField(forms.ModelChoiceField):
-    """The pathologist chosen on the Assign form. It offers today's pathologists, and accepts any
-    laboratory account the form posts: signout.services decides whether that account may be given
-    the case, under its locks, and names it when it may not (an account that left the role or was
-    deactivated since the page was drawn)."""
+    """The pathologist chosen on the Assign form. It offers today's pathologists and gives the
+    service the id posted, as a whole number in the database's range, without reading the
+    account: signout.services decides under its locks whether that account may be given the case,
+    and names it only when the assignment pages show it already (a pathologist who left the role
+    or was deactivated since the page was drawn). A value that is not such an id gets the
+    service's own generic refusal, so the form tells no account apart either."""
 
     def to_python(self, value):
-        from django.contrib.auth import get_user_model
+        from .services import NOT_ACTIVE
 
         if value in self.empty_values:
             return None
         text = str(value)
-        if not (text.isascii() and text.isdigit() and 1 <= len(text) <= 18):
-            raise forms.ValidationError(
-                self.error_messages["invalid_choice"], code="invalid_choice"
-            )
-        try:
-            return get_user_model().objects.get(pk=int(text), client__isnull=True)
-        except get_user_model().DoesNotExist as exc:
-            raise forms.ValidationError(
-                self.error_messages["invalid_choice"], code="invalid_choice"
-            ) from exc
+        if not (text.isascii() and text.isdigit() and 1 <= len(text) <= 19):
+            raise forms.ValidationError(NOT_ACTIVE, code="invalid_choice")
+        number = int(text)
+        if not 1 <= number <= 2**63 - 1:
+            raise forms.ValidationError(NOT_ACTIVE, code="invalid_choice")
+        return number
 
     def validate(self, value):
         forms.Field.validate(self, value)
+
+    def has_changed(self, initial, data):
+        return str(initial or "") != str(data or "")
+
+
+OFFERED_SALT = "signout.assign.offered"
+OFFERED_MAX_AGE = 24 * 60 * 60
+
+
+def offered_claim(actor_pk, case_pk, ids):
+    """The signed list of the pathologists a page offered this actor for this case."""
+    from django.core import signing
+
+    return signing.dumps({"a": actor_pk, "c": case_pk, "p": sorted(ids)}, salt=OFFERED_SALT)
+
+
+def offered_ids(claim, actor_pk, case_pk):
+    """The ids a signed claim names, when it was issued to this actor for this case within a day;
+    otherwise none."""
+    from django.core import signing
+
+    if not isinstance(claim, str) or not claim or len(claim) > 20000:
+        return frozenset()
+    try:
+        data = signing.loads(claim, salt=OFFERED_SALT, max_age=OFFERED_MAX_AGE)
+    except signing.BadSignature:
+        return frozenset()
+    if not isinstance(data, dict) or data.get("a") != actor_pk or data.get("c") != case_pk:
+        return frozenset()
+    return frozenset(pk for pk in data.get("p", ()) if type(pk) is int)
 
 
 class AssignForm(AssignmentForm):

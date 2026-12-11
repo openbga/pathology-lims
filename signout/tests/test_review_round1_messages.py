@@ -40,7 +40,14 @@ def test_assign_refusal_names_a_previously_selected_recipient(
         pathologist_two.save(update_fields=["is_active"])
     response = client.post(
         url,
-        {"seen": first.pk, "pathologist": pathologist_two.pk, "reason": "Covering this queue."},
+        {
+            "seen": first.pk,
+            "pathologist": pathologist_two.pk,
+            "reason": "Covering this queue.",
+            # The page's signed list of the pathologists it offered, posted as the browser does
+            # (A17: a refusal names only someone the page showed).
+            "offered": page.context["form"].offered,
+        },
     )
     assert response.status_code == 200 and Assignment.objects.count() == 1
     form = response.context["form"]

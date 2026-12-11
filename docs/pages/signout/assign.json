@@ -55,7 +55,7 @@
         {"label": "Past review", "description": "A case past Ready for review is not changed here. Opening the page returns to the case with a note."},
         {"label": "No reason", "description": "Reassigning without a reason is refused (Give the reason for reassigning the case)."},
         {"label": "Reason not needed", "description": "A reason on a case with no pathologist is refused."},
-        {"label": "Not a pathologist", "description": "The chosen account must be active and hold the Pathologist role now; otherwise it is refused naming the person."},
+        {"label": "Not a pathologist", "description": "The chosen account must be active and hold the Pathologist role now. A pathologist this page offered, or one who had a case before, is named when they have left the role or been deactivated since; any other choice gets the same general refusal, Choose an active account that holds the Pathologist role."},
         {"label": "Same pathologist", "description": "Refused: the case is assigned to that person already. Nothing was changed."},
         {"label": "Changed meanwhile", "description": "Someone assigned, reassigned or took the case after this page was drawn. Nothing is saved; the message says who has it now, and the page redraws with your entries."},
         {"label": "Role", "description": "Other roles are refused, and the page's buttons are not shown to them."},

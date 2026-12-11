@@ -4,6 +4,6 @@
 {% block page_meta %}{% page_meta %}<li>{% if ready %}{% status label=case.status_label tone="success" plain=True %}{% else %}{% status label=case.status_label tone="info" plain=True %}{% endif %}</li><li>{{ case.priority }}</li>{% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
 {% block content %}
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label note=note %}
-  <fieldset class="vr-form-section">{{ form.seen }}{% if form.pathologist %}{% field field=form.pathologist %}{% elif not current %}<p>You become the case's pathologist.</p>{% endif %}{% if form.reason %}{% field field=form.reason %}{% endif %}</fieldset>
+  <fieldset class="vr-form-section">{{ form.seen }}{% if form.offered %}<input type="hidden" name="offered" value="{{ form.offered }}">{% endif %}{% if form.pathologist %}{% field field=form.pathologist %}{% elif not current %}<p>You become the case's pathologist.</p>{% endif %}{% if form.reason %}{% field field=form.reason %}{% endif %}</fieldset>
 {% endform_page %}
 {% endblock %}

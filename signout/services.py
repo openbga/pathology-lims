@@ -149,21 +149,48 @@ def _hold(actor, pathologist_id):
     return current, readings.get(pathologist_id), list(readings.values())
 
 
-def _check_pathologist(reading):
+def _check_pathologist(reading, actor=None, offered=frozenset()):
     """The named account may be given cases, from its reading as held: active staff holding the
     Pathologist role itself (its memberships held FOR KEY SHARE by hold_actors, so this reading
-    stands until the change commits)."""
+    stands until the change commits).
+
+    A refusal names the account only when the assignment pages show it already: it holds the
+    Pathologist role now (the Assign picker offers it while it is active), or it is the
+    pathologist of an assignment of a case the actor may read (a stored fact: it was offered and
+    chosen before). Any other id (staff who never were pathologists, active or not, a client
+    portal account, an id that names no account) gets one generic refusal, the same as the form
+    gives a value it cannot read, so the answer tells none of them apart. `offered` holds the ids
+    the actor's form offered (a claim the server signed, signout.views): a pathologist chosen there
+    who has left the role since is named too."""
     if reading is None or reading.client_id is not None:
         raise ValidationError({"pathologist": NOT_ACTIVE})
+    holds_role = is_pathologist(hold_group_names(reading.pk, mode="key share"))
+    if reading.is_active and holds_role:
+        return
+    shown = holds_role or reading.pk in offered or _named_in_assignment(reading.pk, actor)
+    if not shown:
+        raise ValidationError({"pathologist": NOT_ACTIVE})
+    person = pathologist_label(reading)
     if not reading.is_active:
-        raise ValidationError({"pathologist": INACTIVE.format(person=pathologist_label(reading))})
-    if not is_pathologist(hold_group_names(reading.pk, mode="key share")):
-        raise ValidationError(
-            {"pathologist": NOT_A_PATHOLOGIST.format(person=pathologist_label(reading))}
-        )
+        raise ValidationError({"pathologist": INACTIVE.format(person=person)})
+    raise ValidationError({"pathologist": NOT_A_PATHOLOGIST.format(person=person)})
 
 
-def _change(*, current, pathologist, case_id, seen, reason, readings, taking):
+def _named_in_assignment(account_id, actor):
+    """Whether account `account_id` is the pathologist of an assignment of a case `actor` may
+    read (every case, for staff; none without an actor)."""
+    from cases.selectors import readable_cases
+
+    if actor is None:
+        return False
+    try:
+        cases = readable_cases(actor)
+    except PermissionDenied:
+        return False
+    return Assignment.objects.filter(pathologist_id=account_id, case_id__in=cases).exists()
+
+
+def _change(*, current, pathologist, case_id, seen, reason, readings, taking, offered=frozenset()):
     with scope(readings):
         try:
             case, _parts = lock_case_parts(actor=current, case_id=case_id, part_ids=[])
@@ -176,7 +203,7 @@ def _change(*, current, pathologist, case_id, seen, reason, readings, taking):
                 raise PermissionDenied(YOU_ARE_NOT_A_PATHOLOGIST)
         elif not roles.intersection(ASSIGN_ROLES):
             raise PermissionDenied(NOT_ALLOWED)
-        _check_pathologist(pathologist)
+        _check_pathologist(pathologist, current, offered)
         # The status lock_case_parts read after the case lock: every change of a case's slides
         # takes that lock first, so it is what is committed.
         if case.status not in (*stages_before_ready(), READY_FOR_REVIEW):
@@ -226,14 +253,18 @@ def _change(*, current, pathologist, case_id, seen, reason, readings, taking):
 
 
 @transaction.atomic
-def assign_case(*, actor, case_id, pathologist, seen, reason=""):
+def assign_case(*, actor, case_id, pathologist, seen, reason="", offered=()):
     """Assign case `case_id` to `pathologist` (an account or its id), or reassign it with a
     reason. `seen` is the id of the case's current assignment the page showed (None: it showed
-    none). Returns the new Assignment."""
+    none). `offered`: the ids the actor's page offered, from the form's signed claim (it only
+    decides whether a refusal may name the account). Returns the new Assignment."""
     case_id = _pk(case_id, Case, "case")
     pathologist_id = _pk(pathologist, User, "pathologist")
     seen = _seen(seen)
     reason = _reason(reason)
+    if isinstance(offered, (str, bytes)):
+        raise ValidationError({"offered": NOT_A_RECORD})
+    offered = frozenset(item for item in offered if type(item) is int)
     current, named, readings = _hold(actor, pathologist_id)
     if not has_role(current, *ASSIGN_ROLES):
         raise PermissionDenied(NOT_ALLOWED)
@@ -245,6 +276,7 @@ def assign_case(*, actor, case_id, pathologist, seen, reason=""):
         reason=reason,
         readings=readings,
         taking=False,
+        offered=offered,
     )
 
 
