@@ -29,8 +29,7 @@ only the version's facts, as any other staff role does (no content, no checksum,
 refused the content and the download: `may_read_content` asks for the capability alone and never
 for a use, so no read here goes through emergency.access or writes an access record marked with a
 use. Downloading a version's PDF under a use would be a deliberate later change, routed through
-emergency.access with its record. (The emergency app is on main, not on the branch this was built
-on; reports/tests/test_emergency.py checks the decision once both are present.)
+emergency.access with its record (reports/tests/test_emergency.py checks the decision).
 
 Each read of the stored bytes checks them against their checksum first and refuses (Damaged) on a
 mismatch, so a version whose content or PDF changed outside the application is never shown as

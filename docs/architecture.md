@@ -649,14 +649,20 @@ the answer (`accounts.confirmation.verify`), so a failed attempt stays in the si
 counts toward the limit. The signing transaction then locks in this order: the signer
 (`accounts.acting.hold_actors`); the rows outside the case that the report names (the patient and
 its identifiers, the client organization and site, the ordering clinician, the laboratory), `FOR
-SHARE`; the case and its parts (`lock_case_parts`); the case's assignments, drafts and part links;
-and last the case's report row. It builds the content again from the rows it holds and compares
-its keyed claim with the one the sign page carried; a difference means the case changed and nothing
-is signed. It then writes the version with its content, PDF (`core.pdf`) and checksums, the
-sign-off meaning Signed out (`core.signoffs`) and the audit event in that one transaction. Neither
-the sign-off's facts nor the audit event holds the patient or the content: they name the case, the
-version and the checksums. Versions are immutable: the database refuses to change or delete a
-version, its content or its PDF. The case stage Signed out (`reports.stage`) is registered with
+SHARE`; the case and its parts (`lock_case_parts`), then the gross photographs `FOR SHARE`; the
+case's assignments, drafts and part links; and last the case's report row. The sign page carries a
+claim the server signs (`reports.seen`): the reader, the case's revision, its assignment, the case
+sequence of its draft history's latest revision, its histology handoffs and work, and a keyed
+digest of the content. The sign-out reads each again under its locks and builds the content again
+from the rows it holds; any difference, a change undone included, means nothing is signed. It then
+reads one time (the database's clock, or a tie with the case's latest draft change where the clock
+reads earlier) and writes the version with its content, PDF (`core.pdf`) and checksums, the
+sign-off meaning Signed out (`core.signoffs`) and the audit event, all stating that time, in one
+transaction; a rule of the database that refuses them is an ordinary refusal. Neither the
+sign-off's facts nor the audit event holds the patient or the content; the audit event holds no
+checksum either. Versions are immutable: the database refuses to change or delete a version, its
+content or its PDF, a version dated before its case's latest draft change, and any draft change of
+a signed-out case. The case stage Signed out (`reports.stage`) is registered with
 `cases.status` and closes the case to the services of open cases. The content and the PDF hold the
 patient's identity, so `reports.selectors` is the only reader: staff with Can view patient
 information read them, after the first-reveal confirmation and each against its checksum, with an

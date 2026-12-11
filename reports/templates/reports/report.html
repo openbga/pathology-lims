@@ -91,7 +91,7 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
 
 <table class="facts">
   <tr><th scope="row">Patient</th><td>{{ patient_label }}</td></tr>
-  <tr><th scope="row">Patient number</th><td>{{ patient.number }}</td></tr>
+  <tr><th scope="row">Patient number</th><td>{{ patient.number }}{% if patient.demonstration %} (demonstration){% endif %}</td></tr>
   <tr><th scope="row">Identifier</th><td>{% if identifier %}{{ identifier }}{% else %}None recorded{% endif %}</td></tr>
   <tr><th scope="row">Sex</th><td>{{ patient.sex }}</td></tr>
   <tr><th scope="row">Age at collection</th><td>{% if age %}{{ age }}{% else %}Not recorded{% endif %}</td></tr>

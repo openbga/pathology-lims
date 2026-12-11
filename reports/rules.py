@@ -2,9 +2,11 @@
 and the sign page shows beforehand (reports.selectors.preview_content), from one reading each.
 
 The case's pathologist signs it out: the case's current assignment is the signer, who holds the
-Pathologist role itself and the capability Can sign out cases. The case is Ready for review (every
-slide checked, not sent back to histology), every part is covered by a diagnosis draft in force,
-and the case has no report version yet.
+Pathologist role itself and the capability Can sign out cases. The case's status is exactly Ready
+for review (every slide checked, not sent back to histology): any other status is refused, an
+earlier stage, Signed out, and any stage another app registers, so a cancelled case (Cancelled, a
+closed stage tested before the others, pull request #19) is never signed out. Every part is covered
+by a diagnosis draft in force, and the case has no report version yet.
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError

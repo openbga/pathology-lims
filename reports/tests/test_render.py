@@ -119,6 +119,7 @@ def test_a_demonstration_record_is_marked_on_every_page(renderer):
     assert all("Demonstration record" in text for text in texts)
     assert "S26-000123 (demonstration)" in texts[0]
     assert "(demonstration)" in texts[0].split("Patient number")[0]
+    assert "Patient number PT-000042 (demonstration)" in texts[0]
 
 
 def _boxes(box, found):
@@ -192,3 +193,32 @@ def test_two_instants_in_a_repeated_hour_never_read_the_same(settings):
     first = laboratory_display("2026-11-01T05:30:00+00:00")
     second = laboratory_display("2026-11-01T06:30:00+00:00")
     assert first == "2026-11-01 01:30 (UTC-04:00)" and second == "2026-11-01 01:30 (UTC-05:00)"
+
+
+# --- A signed version's own PDF -----------------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_a_signed_versions_pdf_is_its_content_laid_out(renderer, signer, drafted, identified):
+    """The stored content of a real sign-out, laid out as its PDF was: the laboratory's name and
+    address, the case number and "Page N of M" on every page, the end line, the signing time the
+    version states, and dates in the laboratory's zone with no format of one country."""
+    import json
+
+    from reports.models import ReportVersion
+    from reports.tests.conftest import sign
+
+    sign(signer, drafted)
+    version = ReportVersion.objects.with_content().get()
+    texts = page_texts(pdf.layout(render_html(json.loads(version.content))))
+    first = texts[0]
+    assert "Example Pathology Laboratory" in first
+    for line in ("1 Example Way", "Exampleton, Example Region EX1 2PL", "Exampleland"):
+        assert line in first
+    for number, text in enumerate(texts, start=1):
+        assert drafted.number in text and f"Page {number} of {len(texts)}" in text
+    assert f"End of report {version.number}" in texts[-1]
+    signed_at = laboratory_display(json.loads(version.content)["signature"]["signed_at"])
+    assert signed_at == laboratory_display(version.signed_at.isoformat())
+    assert f"at {signed_at}" in " ".join(texts)
+    assert "Demonstration" not in " ".join(texts)

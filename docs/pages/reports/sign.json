@@ -23,7 +23,7 @@
     {
       "title": "Sign again after a change",
       "steps": [
-        "When the page shows [[Changed]], the case changed after you opened it. Nothing was signed.",
+        "When the page shows [[Changed]], the case changed after you opened it, even if the change was undone since. Nothing was signed.",
         "Read the report again as it stands now, enter your password and select [[Sign out]]."
       ]
     },
@@ -60,15 +60,15 @@
       "title": "Notices",
       "items": [
         {"label": "Cannot sign yet", "description": "Lists why a sign-out would be refused now: the case is not Ready for review (every slide checked, not sent back to histology), a part has no diagnosis, the case is assigned to someone else or to nobody, or you lack the Pathologist role or Can sign out cases. The password fields are not shown."},
-        {"label": "Not signed", "description": "Shown after a refusal, with the reason: a password or code not accepted, a case that changed, or any reason above. The report below is drawn again from the case as it is now and no password is kept."},
-        {"label": "Changed", "description": "The case, a diagnosis draft, a slide or the assignment changed after the page was drawn, so the report you read is not the one that would be signed. Nothing was signed. Read the report again before you sign."}
+        {"label": "Not signed", "description": "Shown after a refusal. The page is drawn again from the case as it is now: it names a password or code not accepted, a refusal by the database, or a change since you opened the page, and the reasons above say why you cannot sign now. No password is kept."},
+        {"label": "Changed", "description": "Lists what changed after the page was drawn: the case was reassigned, a diagnosis was saved or removed, the case was sent back or marked ready again, its grossing, blocks or slides changed, its record was corrected, or the report's details changed. A change undone since still counts. Nothing was signed. Read the report again before you sign."}
       ]
     },
     {
       "title": "Who can sign, and when",
       "items": [
         {"label": "The signer", "description": "The case's pathologist: the assignment's current pathologist, who holds the Pathologist role itself and the capability Can sign out cases. No role implies the capability, the Administrator role included. A pathologist who will not sign has the case reassigned to the one who does."},
-        {"label": "The case", "description": "Ready for review, with a diagnosis in force for every part, and with no report version yet. A case signed out already shows its report instead."},
+        {"label": "The case", "description": "Exactly Ready for review, with a diagnosis in force for every part, and with no report version yet. Any other status is refused, a cancelled case included. A case signed out already shows its report instead."},
         {"label": "Who can open the page", "description": "Staff whose role reads diagnosis drafts (pathologists, pathologists' assistants and supervisors) may open the page; others are refused. Only the case's pathologist with the capability can sign."},
         {"label": "Afterwards", "description": "The case's pages list the version. A signed case leaves the Worklist and Unassigned cases, and its diagnosis and assignment no longer change. Addenda and amendments are planned."}
       ]

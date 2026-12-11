@@ -302,6 +302,55 @@ def test_a_signed_case_says_so_on_the_sign_page(client, signer, signed, drafted)
     assert 'name="confirm_password"' not in text
 
 
+# --- What is recorded of a sign page: what was served, once -------------------------------------
+
+
+def test_a_refused_post_records_the_one_page_it_draws(client, signer, drafted, identified):
+    client.force_login(signer)
+    shown = seen_on(client.get(sign_url(drafted)))
+    assert access_kinds("cases.case") == ["record"]
+    response = post(client, drafted, password=WRONG, seen=shown)
+    assert response.status_code == 200
+    assert access_kinds("cases.case") == ["record", "record"]
+    assert not AccessRecord.objects.exclude(object_type="cases.case").exists()
+
+
+def test_a_signature_records_no_sign_page_and_the_version_page_its_own(
+    client, signer, drafted, identified
+):
+    client.force_login(signer)
+    shown = seen_on(client.get(sign_url(drafted)))
+    response = post(client, drafted, seen=shown)
+    assert response.status_code == 302 and access_kinds("cases.case") == ["record"]
+    client.get(response["Location"])
+    # The signer without Can view patient information was served the version's facts only.
+    assert access_kinds("reports.reportversion") == ["record"]
+    assert not AccessRecord.objects.exclude(
+        object_type__in=["reports.reportversion", "cases.case"]
+    ).exists()
+
+
+def test_the_claim_carries_ids_counts_and_a_keyed_digest_only(client, signer, drafted, identified):
+    from reports.seen import read
+
+    client.force_login(signer)
+    shown = seen_on(client.get(sign_url(drafted)))
+    assert no_patient_value(shown)
+    claim = read(shown)
+    assert {type(value) for value in vars(claim).values()} <= {int, str}
+    assert len(claim.content) == 64
+
+
+def test_a_damaged_content_records_the_page_and_no_reveal(client, holder, signed):
+    from reports.tests.test_readers import tamper
+
+    tamper("UPDATE reports_reportversion SET content = %s", ["{}"])
+    client.force_login(holder)
+    response = client.get(version_url(signed.number))
+    assert response.status_code == 200 and "does not match the checksum" in html(response)
+    assert access_kinds("reports.reportversion") == ["record"]
+
+
 # --- A version's page ---------------------------------------------------------------------------
 
 

@@ -15,7 +15,12 @@ Nothing here is changed or deleted, and the database refuses it whatever path tr
 0002): a version keeps its content, checksum, sign-off and number for good, and so does its file.
 The database also checks, as each is written, that a version's number follows its case's number,
 that sequence 1 is the original and each version follows the one before, that the content and the
-PDF match their checksums, and that the version's sign-off signed this version.
+PDF match their checksums, and that the version's sign-off signed this version; and (migration
+0003) that a version is signed at or after the latest time of its case's history and not after the
+database's clock unless it ties that time, that a report is written with its original version, a
+version with its PDF and a sign-off of a version with that version, and that a signed-out case's
+diagnosis drafts no longer change. A version's place in the case's history is its sequence, after
+the whole draft history.
 
 The content and the PDF hold the patient's identity: both are marked as patient information
 (reports.apps). Lists read neither: ReportVersion's and ReportFile's default managers leave them
