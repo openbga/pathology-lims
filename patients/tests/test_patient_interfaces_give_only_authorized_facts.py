@@ -288,6 +288,19 @@ def test_new_patient_consumers_and_modules_require_review():
         # test_duplicate_patient_confirmation_is_bound_to_the_received_identifier:
         # holder numbers and the confirmation of this exact duplicate.
         ("cases/views.py", "patients.services"): {"DuplicateIdentifier", "read_confirmation"},
+        # A signed report version freezes the patient's names and first active identifier, read
+        # under the sign-out's locks (reports.content.build, hold_sources). They leave the
+        # reports app only to staff with a role who hold the capability, and never in a payload:
+        # reports/tests/test_readers.py, test_staff_without_the_capability_read_neither_content_
+        # nor_pdf, test_a_holder_downloads_it_and_the_download_is_recorded (an access record),
+        # test_the_preview_withholds_the_patient_and_checksums_everything,
+        # test_revealing_needs_the_capability and test_every_staff_role_sees_that_the_version_
+        # exists (the facts every role gets hold no content); reports/tests/test_services.py,
+        # test_the_audit_event_and_the_sign_off_carry_no_patient_value.
+        ("reports/content.py", "patients.models"): {"Patient", "PatientIdentifier"},
+        # reports/tests/test_render.py, test_the_report_names_what_the_content_holds: the
+        # clinical age the case copied, formatted into the PDF that only those staff download.
+        ("reports/render.py", "patients.ages"): {"Age"},
     }
     # The inventory also flags literal references to patient SQL or Python modules.
     # These references name a contract in a docstring; executable strings have no exception.
