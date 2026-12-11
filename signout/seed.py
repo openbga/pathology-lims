@@ -15,7 +15,6 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
 from accounts.models import User
-from cases.models import Case
 
 from .diagnosis import save_diagnosis
 from .models import Assignment, Diagnosis
@@ -45,12 +44,10 @@ def _step(ctx, what, run):
 
 
 def seed_records(ctx):
-    cases = {
-        case.submitter_reference: case
-        for case in Case.objects.filter(
-            is_demonstration=True, submitter_reference__in=(*TAKEN, *ASSIGNED)
-        ).order_by("pk")
-    }
+    from cases.seed import demo_cases
+
+    # By each example's own identity, never by a reference a visitor may have corrected.
+    cases = demo_cases((*TAKEN, *ASSIGNED))
     if not cases:
         return
     pathologist = _account("demo_pathologist")

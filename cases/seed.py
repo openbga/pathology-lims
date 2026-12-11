@@ -3,6 +3,7 @@ corrections of them (DEMO_CORRECTIONS): DEMO-REQ-004's clinical history correcte
 and DEMO-REQ-008 cancelled, so the case's page shows a correction and a cancelled case leaves the
 grossing queue."""
 
+import uuid
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -289,6 +290,48 @@ DEMO_CASES = (
 )
 
 
+# A demonstration case's own identity, which no visitor can change: its submission id, derived from
+# its example's key (DEMO-REQ-005) and fixed by the database once the case is accessioned (cases
+# migration 0002). A key is not the case's submitter's reference, which a visitor may correct.
+DEMO_NAMESPACE = uuid.UUID("6f1c2d0e-9b4a-5c3e-8d71-2a5e0b9c4f10")
+
+
+def demo_key(index):
+    return f"DEMO-REQ-{index:03d}"
+
+
+def demo_submission(key):
+    """The submission id of the demonstration case seeded as example `key`."""
+    return uuid.uuid5(DEMO_NAMESPACE, key)
+
+
+def demo_cases(keys):
+    """{key: Case} of the demonstration cases seeded as examples `keys` (DEMO-REQ-003, ...), found
+    by their own identity (demo_submission), never by the submitter's reference a visitor may have
+    corrected: the one lookup every demonstration seed uses (histology, signout and emergency
+    finish only their own examples). A demonstration case recorded by a release before this one
+    has a random submission id; it is found by its reference, which could not be corrected then,
+    until the daily reset seeds it again."""
+    from .models import Case
+
+    keys = list(keys)
+    seeded = {demo_submission(key): key for key in keys}
+    found = {
+        seeded[case.submission_id]: case
+        for case in Case.objects.filter(is_demonstration=True, submission_id__in=list(seeded))
+    }
+    missing = [key for key in keys if key not in found]
+    if missing:
+        every = [demo_submission(demo_key(index)) for index in range(1, len(DEMO_CASES) + 1)]
+        for case in (
+            Case.objects.filter(is_demonstration=True, submitter_reference__in=missing)
+            .exclude(submission_id__in=every)
+            .order_by("pk")
+        ):
+            found.setdefault(case.submitter_reference, case)
+    return found
+
+
 def seed_setup(ctx):
     pass
 
@@ -344,7 +387,8 @@ def seed_records(ctx):
                 ordering_clinician=link.clinician_id if link else None,
                 case_type=case_type,
                 priority=priority,
-                submitter_reference=f"DEMO-REQ-{index:03d}",
+                submitter_reference=demo_key(index),
+                submission_id=demo_submission(demo_key(index)),
                 clinical_history=spec.clinical_history,
                 clinical_diagnosis=spec.clinical_diagnosis,
                 collected_on=laboratory_date(received),
@@ -394,11 +438,12 @@ def _seed_corrections(ctx, actor):
     from django.db import transaction
 
     from .corrections import cancel_case, correct_case
-    from .models import Case, CaseCorrection
+    from .models import CaseCorrection
 
     skipped = 0
+    cases = demo_cases(reference for reference, _what, _reason in DEMO_CORRECTIONS)
     for reference, what, reason in DEMO_CORRECTIONS:
-        case = Case.objects.filter(is_demonstration=True, submitter_reference=reference).first()
+        case = cases.get(reference)
         if case is None or CaseCorrection.objects.filter(case=case).exists():
             continue
         try:

@@ -25,7 +25,6 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
 from accounts.models import User
-from cases.models import Case
 
 from .models import Grossing
 from .services import gross_part
@@ -317,12 +316,10 @@ def seed_records(ctx):
     actor = User.objects.filter(username="demo_pathologists_assistant", is_active=True).first()
     if actor is None:
         return
-    cases = {
-        case.submitter_reference: case
-        for case in Case.objects.filter(
-            is_demonstration=True, submitter_reference__in=DEMO_GROSSING
-        ).order_by("pk")
-    }
+    from cases.seed import demo_cases
+
+    # By each example's own identity, never by a reference a visitor may have corrected.
+    cases = demo_cases(DEMO_GROSSING)
     if not cases:
         return
     # Whether DEMO-REQ-016 had no histology at all when this run began (no grossing, block, slide
@@ -561,15 +558,13 @@ CUT_AGAIN_REJECTION = "Demonstration reason: chatter across the deeper section."
 def _seed_ready_case(ctx):
     """The third demonstration case taken to ready for review: grossed with one block, its first
     slide rejected and cut again, and every slide stained and checked."""
+    from cases.seed import demo_cases
+
     from .checking import record_checked, record_stained, reject_slide
     from .microtomy import Cut, cut_again, cut_slides
     from .models import Block, Slide
 
-    case = (
-        Case.objects.filter(is_demonstration=True, submitter_reference="DEMO-REQ-003")
-        .order_by("pk")
-        .first()
-    )
+    case = demo_cases(["DEMO-REQ-003"]).get("DEMO-REQ-003")
     grosser = User.objects.filter(username="demo_pathologists_assistant", is_active=True).first()
     if case is None or grosser is None:
         return
