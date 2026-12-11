@@ -38,7 +38,9 @@ def migrate(name):
 
 @contextmanager
 def original_schema():
-    latest = MigrationExecutor(connection).loader.graph.leaf_nodes("signout")
+    # Every app's latest: a later app's migration that depends on signout's (reports 0003) is
+    # unapplied with it, and applied again here.
+    latest = MigrationExecutor(connection).loader.graph.leaf_nodes()
     try:
         migrate(PRIOR)
         yield
