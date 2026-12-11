@@ -21,9 +21,10 @@ after. The case and its parts hold the current values; nothing recorded is rewri
 - `cancel_case`: the case keeps its number and records and leaves every list of work
   (cases.selectors.readable_cases); it stays cancelled. A keeper.
 
-Before sign-out only: a case that has reached a stage registered with `closed=True`
-(cases.status.closed, which sign-out registers) is not corrected, moved or cancelled: an amendment
-corrects a signed-out case. A cancelled case is not corrected or moved either.
+Before sign-out only: a case that has reached a closed stage (cases.status.closed(): Cancelled,
+Signed out) is not corrected, moved or cancelled. Each of the four refuses it under its own case
+lock with the one refusal of a closed case (cases.services.refuse_closed: its words, its code and
+the stage). A cancelled case's correction pages answer as missing before that (cases.views).
 
 Lock order (cases.services gives the whole order; each step only where the change needs it):
 
@@ -83,6 +84,7 @@ from .services import (
     _read_committed,
     _text,
     lock_case_parts,
+    refuse_closed,
 )
 
 MOVE_ROLES = ("supervisor",)
@@ -111,11 +113,6 @@ TARGET_GONE = (
 # reading): the code they look for.
 CHANGED = "changed"
 NOTHING_CHANGED = "Change at least one detail before saving."
-CLOSED = (
-    "This case was signed out. Its details are no longer corrected here: an amendment corrects a "
-    "signed-out case."
-)
-ALREADY_CANCELLED = "This case was cancelled already."
 LABEL_NEEDS_PERMISSION = "Only staff who can view patient information correct a container label."
 PATIENT_MOVED_MEANWHILE = (
     "This case was moved to another patient after you opened this page. Nothing was saved. Review "
@@ -431,10 +428,10 @@ def _person(user_id):
 
 
 def _held_case(actor, case_id):
-    """The case FOR UPDATE, read under the lock (step 5): one the account may open, not cancelled
-    and not closed. Returns the Case."""
+    """The case FOR UPDATE, read under the lock (step 5): one the account may open, refused when
+    it has reached a closed stage (cancelled, signed out) by the one refusal of a closed case,
+    cases.services.refuse_closed, read again under this lock. Returns the Case."""
     from .selectors import case_records
-    from .status import closed
 
     case = (
         Case.objects.select_for_update(of=("self",))
@@ -446,10 +443,7 @@ def _held_case(actor, case_id):
     )
     if case is None:
         raise ValidationError({"case": NOT_A_RECORD})
-    if case.cancelled_at is not None:
-        raise ValidationError({"case": ALREADY_CANCELLED})
-    if Case.objects.filter(closed(), pk=case.pk).exists():
-        raise ValidationError({"case": CLOSED})
+    refuse_closed(Case.objects.filter(pk=case.pk))
     return case
 
 
