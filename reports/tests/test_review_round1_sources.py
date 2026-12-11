@@ -8,6 +8,7 @@ sign-out to commit and then changes what the case's next reading shows."""
 
 import hashlib
 import json
+import shutil
 import subprocess
 import threading
 import time
@@ -18,11 +19,13 @@ from django.core.exceptions import ValidationError
 from django.db import connections
 from django.test import override_settings
 from django.urls import reverse
+from django.utils.html import strip_tags
 
 from patients.models import PatientIdentifier
 from patients.services import add_identifier, set_identifier_status
 from reports import content
 from reports.models import ReportFile, ReportVersion
+from reports.render import render_html
 from reports.tests.conftest import nothing_signed, seen_by, sign
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -151,9 +154,8 @@ def test_an_identifier_change_after_the_lock_waits_for_the_sign_out(
 # --- SO09: a frozen version's times are shown as it recorded them -----------------------------
 
 
-def test_frozen_version_shows_the_time_and_offset_on_the_issued_pdf(
-    drafted, signer, supervisor, client, renderer
-):
+def frozen_issue(drafted, signer):
+    """Sign `drafted` in New York: the version, its two recorded times as displayed, its PDF."""
     with override_settings(TIME_ZONE="America/New_York"):
         issued = sign(signer, drafted)
         version = ReportVersion.objects.get(pk=issued.pk)
@@ -162,13 +164,20 @@ def test_frozen_version_shows_the_time_and_offset_on_the_issued_pdf(
             content.laboratory_display(frozen[key][field])
             for key, field in (("case", "received_at"), ("signature", "signed_at"))
         ]
-        pdf = bytes(ReportFile.objects.get(version=version).pdf)
-        printed = subprocess.run(
-            ["pdftotext", "-", "-"], input=pdf, capture_output=True, check=True
-        ).stdout.decode()
-        assert all(t in " ".join(printed.split()) for t in times)
-        client.force_login(supervisor)
-        address = reverse("reports:version", args=[issued.number])
+        return version, frozen, times, bytes(ReportFile.objects.get(version=version).pdf)
+
+
+def test_frozen_version_shows_the_time_and_offset_it_recorded(
+    drafted, signer, supervisor, client, renderer
+):
+    version, frozen, times, _pdf = frozen_issue(drafted, signer)
+    # The document the PDF was rendered from prints both, offset included.
+    with override_settings(TIME_ZONE="Pacific/Auckland"):
+        printed = " ".join(strip_tags(render_html(frozen)).split())
+    assert all(t in printed for t in times)
+    client.force_login(supervisor)
+    address = reverse("reports:version", args=[version.number])
+    with override_settings(TIME_ZONE="America/New_York"):
         first = client.get(address)
         assert first.status_code == 200
         # The Report panel prints the receipt including its offset. The version metadata
@@ -183,6 +192,17 @@ def test_frozen_version_shows_the_time_and_offset_on_the_issued_pdf(
         assert times[0] in reopened.content.decode(), (
             "The version page changed the receipt time while its PDF retained the issued time."
         )
+
+
+def test_frozen_version_shows_the_time_and_offset_on_the_issued_pdf(drafted, signer, renderer):
+    extractor = shutil.which("pdftotext")
+    if not extractor:
+        pytest.skip("Poppler pdftotext is needed to read the issued PDF's text")
+    _version, _frozen, times, pdf = frozen_issue(drafted, signer)
+    printed = subprocess.run(
+        [extractor, "-", "-"], input=pdf, capture_output=True, check=True
+    ).stdout.decode()
+    assert all(t in " ".join(printed.split()) for t in times)
 
 
 def issued_pdf_hash(version):
