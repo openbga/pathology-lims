@@ -1,12 +1,12 @@
-"""Forms of the sign-out pages: the worklist's and the unassigned list's filters, and the forms
-that assign, reassign and take a case."""
+"""Forms of the sign-out pages: the worklist's and the unassigned list's filters, the forms that
+assign, reassign and take a case, and the diagnosis draft."""
 
 from django import forms
 
 from catalog.models import CaseType, Priority
 from core.forms import REASON_HELP, SearchFilter, StyledForm
 
-from .models import MAX_REASON
+from .models import COMMENT_MAX, DIAGNOSIS_MAX, MAX_REASON, MICROSCOPIC_MAX
 from .selectors import GROUPS
 
 GROUP_CHOICES = [("", "Ready for review and still in histology"), *GROUPS.items()]
@@ -160,3 +160,67 @@ class AssignForm(AssignmentForm):
 
 class TakeForm(AssignmentForm):
     pass
+
+
+DRAFT_HELP = (
+    "Kept as written and shown in the draft's history. Do not repeat the patient's name or "
+    "identifiers here."
+)
+
+
+class NarrativeField(forms.CharField):
+    """A narrative typed in a text area. A browser posts each line break as CR LF and counts it as
+    one character while typing; the text is read with LF line breaks before its length is checked,
+    as the service stores it (signout.diagnosis), so a line break counts once."""
+
+    def to_python(self, value):
+        value = super().to_python(value)
+        return value.replace("\r\n", "\n").replace("\r", "\n")
+
+
+class DiagnosisForm(StyledForm, forms.Form):
+    """A diagnosis draft: the parts it covers, the diagnosis, the microscopic description and the
+    comment. `revision` is the draft's revision the page showed (0 for a new draft). `part_choices`
+    are the case's parts as (id, label) the page offers."""
+
+    revision = forms.IntegerField(widget=forms.HiddenInput, min_value=0, max_value=2**31 - 1)
+    parts = forms.TypedMultipleChoiceField(
+        coerce=int,
+        widget=forms.CheckboxSelectMultiple,
+        label="Parts",
+        help_text="The parts this diagnosis covers. A part covered by another diagnosis of the "
+        "case is not offered.",
+    )
+    text = NarrativeField(
+        label="Diagnosis",
+        max_length=DIAGNOSIS_MAX,
+        widget=forms.Textarea(attrs={"rows": 4}),
+        help_text=f"In the laboratory's own wording. {DRAFT_HELP}",
+    )
+    microscopic = NarrativeField(
+        label="Microscopic description",
+        required=False,
+        max_length=MICROSCOPIC_MAX,
+        widget=forms.Textarea(attrs={"rows": 6}),
+        help_text=f"Optional. {DRAFT_HELP}",
+    )
+    comment = NarrativeField(
+        label="Comment",
+        required=False,
+        max_length=COMMENT_MAX,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text=f"Optional. {DRAFT_HELP}",
+    )
+
+    def __init__(self, *args, part_choices=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["parts"].choices = list(part_choices)
+        self.fields["parts"].widget.attrs.pop("class", None)
+        self.fields["parts"].widget.attrs["class"] = "form-check-input"
+
+
+class RemoveConfirmForm(StyledForm, forms.Form):
+    """The confirmation page of a draft's removal (where the dialog cannot open): it carries the
+    revision the page showed, which signout.diagnosis compares under the case lock."""
+
+    revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)

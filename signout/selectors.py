@@ -21,6 +21,10 @@ For a caller in another app:
   below). The list: reverse("signout:unassigned") with ?group=<READY|HISTOLOGY>.
 - current_assignment(user, case_id) -> AssignmentFacts or None; assignment_history(user, case_id).
 - pathologists() -> the accounts a case may be assigned to now.
+- Diagnosis drafts: draft_coverage(user, case_id) -> which parts the drafts in force cover, for
+  any reader of the case (no wording is read); case_drafts(user, case_id), draft_history(user,
+  case_id) and draft_removal(user, case_id, diagnosis_id) -> their wording, for
+  signout.permissions.DRAFT_READERS only (PermissionDenied otherwise).
 
 A case that needs a pathologist. An assignment is a stored fact and stays what it says: a
 pathologist who is later deactivated or loses the Pathologist role is still the one the case was
@@ -58,6 +62,7 @@ from django.db.models import (
 from django.db.models.functions import RowNumber
 from django.utils import timezone
 
+from accounts.roles import require_role
 from cases.days import laboratory_date
 from cases.selectors import readable_cases
 from cases.status import STAGES, label_of, status_expression
@@ -65,7 +70,7 @@ from histology.status import READY_FOR_REVIEW
 from patients.ages import age_range
 
 from .models import Assignment
-from .permissions import TAKE_ROLE
+from .permissions import DRAFT_READERS, TAKE_ROLE
 
 READY = "ready"
 HISTOLOGY = "histology"
@@ -370,3 +375,223 @@ def worklist_pathologists():
         .objects.filter(Q(pk__in=pathologists().values("pk")) | Q(pk__in=held))
         .order_by("first_name", "last_name", "username", "pk")
     )
+
+
+# --- Diagnosis drafts ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class DraftCover:
+    """A diagnosis draft in force as every reader of the case may learn of it: which parts it
+    covers. Nothing of its wording, nor how often or when it was saved (DraftRow adds those)."""
+
+    pk: int
+    part_pks: tuple
+    parts: str  # "A, B"
+    first_sequence: int
+
+    @property
+    def parts_phrase(self):
+        """ "part A" or "parts A, B"."""
+        return f"part{'s' if len(self.part_pks) != 1 else ''} {self.parts}"
+
+
+@dataclass(frozen=True)
+class DraftRow(DraftCover):
+    """A diagnosis draft in force, as the review page, the editor and the report preview show it
+    to those who read drafts."""
+
+    revision: int
+    text: str
+    microscopic: str
+    comment: str
+    updated_at: object
+    updated_by: str
+
+
+def require_draft_reader(user):
+    """Draft wording is read by signout.permissions.DRAFT_READERS only (PermissionDenied)."""
+    require_role(user, *DRAFT_READERS)
+
+
+WORDING = (
+    "text",
+    "microscopic",
+    "comment",
+    "updated_at",
+    "updated_by__first_name",
+    "updated_by__last_name",
+    "updated_by__username",
+)
+
+
+def _drafts(user, case_id, wording):
+    from .models import Diagnosis, DiagnosisPart
+
+    drafts = list(
+        Diagnosis.objects.filter(
+            case__in=readable_cases(user).filter(pk=case_id), removed_at__isnull=True
+        ).values("pk", *(("revision", *WORDING) if wording else ()))
+    )
+    links = {}
+    for link in (
+        DiagnosisPart.objects.filter(
+            diagnosis_id__in=[row["pk"] for row in drafts], released_at__isnull=True
+        )
+        .order_by("part__sequence")
+        .values("diagnosis_id", "part_id", "part__designator", "part__sequence")
+    ):
+        links.setdefault(link["diagnosis_id"], []).append(link)
+    rows = []
+    for row in drafts:
+        covered = links.get(row["pk"], [])
+        cover = {
+            "pk": row["pk"],
+            "part_pks": tuple(link["part_id"] for link in covered),
+            "parts": ", ".join(link["part__designator"] for link in covered),
+            "first_sequence": min((link["part__sequence"] for link in covered), default=10**6),
+        }
+        if not wording:
+            rows.append(DraftCover(**cover))
+            continue
+        rows.append(
+            DraftRow(
+                **cover,
+                revision=row["revision"],
+                text=row["text"],
+                microscopic=row["microscopic"],
+                comment=row["comment"],
+                updated_at=row["updated_at"],
+                updated_by=_name(
+                    row["updated_by__first_name"],
+                    row["updated_by__last_name"],
+                    row["updated_by__username"],
+                ),
+            )
+        )
+    return sorted(rows, key=lambda row: (row.first_sequence, row.pk))
+
+
+def draft_coverage(user, case_id):
+    """The drafts in force of case `case_id` (one the reader may open) as DraftCover rows, in the
+    order of the first part each covers: what a reader who may not read drafts learns (that a
+    draft exists, and which parts are covered). No column of their wording is read."""
+    return _drafts(user, case_id, wording=False)
+
+
+def case_drafts(user, case_id):
+    """The drafts in force of case `case_id` (one the reader may open), with their wording, in the
+    order of the first part each covers. For draft readers only (require_draft_reader)."""
+    require_draft_reader(user)
+    return _drafts(user, case_id, wording=True)
+
+
+@dataclass(frozen=True)
+class DraftRemoval:
+    """A removed draft as its removal left it: the parts it covered until then, and who removed it
+    when."""
+
+    pk: int
+    parts: str
+    revision: int
+    removed_at: object
+    removed_by: str
+
+
+def draft_removal(user, case_id, diagnosis_id):
+    """The removal of draft `diagnosis_id` of case `case_id`, or None when it is not a removed
+    draft of that case. For draft readers only (require_draft_reader)."""
+    from .models import DiagnosisRevision
+
+    require_draft_reader(user)
+    row = (
+        DiagnosisRevision.objects.filter(
+            diagnosis_id=diagnosis_id,
+            diagnosis__case__in=readable_cases(user).filter(pk=case_id),
+            removed=True,
+        )
+        .values(
+            "parts",
+            "number",
+            "saved_at",
+            "saved_by__first_name",
+            "saved_by__last_name",
+            "saved_by__username",
+        )
+        .first()
+    )
+    if row is None:
+        return None
+    return DraftRemoval(
+        pk=diagnosis_id,
+        parts=row["parts"],
+        revision=row["number"],
+        removed_at=row["saved_at"],
+        removed_by=_name(
+            row["saved_by__first_name"], row["saved_by__last_name"], row["saved_by__username"]
+        ),
+    )
+
+
+@dataclass(frozen=True)
+class DraftRevisionRow:
+    diagnosis_pk: int
+    number: int
+    parts: str
+    text: str
+    microscopic: str
+    comment: str
+    removed: bool
+    saved_at: object
+    saved_by: str
+
+    @property
+    def number_text(self):
+        return str(self.number)
+
+    @property
+    def parts_phrase(self):
+        """ "part A" or "parts A, B"."""
+        return f"part{'s' if ', ' in self.parts else ''} {self.parts}"
+
+
+def draft_history(user, case_id):
+    """Every revision of every draft of case `case_id`, oldest first: in the order the saves were
+    made under the case's lock (DiagnosisRevision.case_sequence), whatever their times say, so a
+    removal comes before the draft that reuses its parts even in one instant. For draft readers
+    only (require_draft_reader)."""
+    from .models import DiagnosisRevision
+
+    require_draft_reader(user)
+    return [
+        DraftRevisionRow(
+            diagnosis_pk=row["diagnosis_id"],
+            number=row["number"],
+            parts=row["parts"],
+            text=row["text"],
+            microscopic=row["microscopic"],
+            comment=row["comment"],
+            removed=row["removed"],
+            saved_at=row["saved_at"],
+            saved_by=_name(
+                row["saved_by__first_name"], row["saved_by__last_name"], row["saved_by__username"]
+            ),
+        )
+        for row in DiagnosisRevision.objects.filter(
+            case__in=readable_cases(user).filter(pk=case_id)
+        )
+        .order_by("case_sequence")
+        .values(
+            "diagnosis_id",
+            "number",
+            "parts",
+            "text",
+            "microscopic",
+            "comment",
+            "removed",
+            "saved_at",
+            "saved_by__first_name",
+            "saved_by__last_name",
+            "saved_by__username",
+        )
+    ]

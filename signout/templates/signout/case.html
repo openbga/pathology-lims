@@ -6,13 +6,14 @@
   {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
-  {% comment %}One primary action, by this order: Take this case (a case nobody has, for a pathologist), Assign or Reassign (for those who assign), Take over (a colleague's case, for a pathologist).{% endcomment %}
-  {% if can_take and not current %}{% url 'signout:take' case.pk as take_url %}{% post_button action=take_url label="Take this case" variant="primary" name="seen" value="0" %}{% if can_assign %}<a class="btn btn-outline-secondary" href="{% url 'signout:assign' case.pk %}">Assign</a>{% endif %}
-  {% elif can_assign %}<a class="btn btn-primary" href="{% url 'signout:assign' case.pk %}">{% if current %}Reassign{% else %}Assign{% endif %}</a>{% if can_take and current %}<a class="btn btn-outline-secondary" href="{% url 'signout:take' case.pk %}">Take over</a>{% endif %}
-  {% elif can_take and current %}<a class="btn btn-primary" href="{% url 'signout:take' case.pk %}">Take over</a>
+  {% comment %}Secondary actions first, the first three shown and the rest in More, then the one primary action (signout.views._header decides which).{% endcomment %}
+  {% for label, url in header_secondary %}<a class="btn btn-outline-secondary" href="{{ url }}">{{ label }}</a>{% endfor %}
+  {% if header_more %}{% more_actions %}{% for label, url in header_more %}<li><a class="dropdown-item" href="{{ url }}">{{ label }}</a></li>{% endfor %}{% endmore_actions %}{% endif %}
+  {% if header_primary == "draft" %}<a class="btn btn-primary" href="{% url 'signout:diagnosis-new' case.pk %}">Add a diagnosis</a>
+  {% elif header_primary == "take" %}{% url 'signout:take' case.pk as take_url %}{% post_button action=take_url label="Take this case" variant="primary" name="seen" value="0" %}
+  {% elif header_primary == "assign" %}<a class="btn btn-primary" href="{% url 'signout:assign' case.pk %}">{% if current %}Reassign{% else %}Assign{% endif %}</a>
+  {% elif header_primary == "take_over" %}<a class="btn btn-primary" href="{% url 'signout:take' case.pk %}">Take over</a>
   {% endif %}
-  <a class="btn btn-outline-secondary" href="{% url 'cases:detail' case.pk %}">Case</a>
-  {% if case.status != "accessioned" %}<a class="btn btn-outline-secondary" href="{% url 'histology:slides' case.pk %}">Slides</a>{% endif %}
 {% endblock %}
 {% block content %}
 {% record_layout %}
@@ -41,6 +42,37 @@
   {% panel title="Clinical information" %}
     <dl class="vr-facts">{% fact label="Clinical history" value=case.clinical_history %}{% fact label="Clinical diagnosis" value=case.clinical_diagnosis %}</dl>
   {% endpanel %}
+  {% panel title="Diagnosis" %}
+    {% if read_drafts %}
+      {% for draft in drafts %}
+      {% panel_section rule=forloop.counter0 %}
+        <h3>Part{{ draft.part_pks|length|pluralize }} {{ draft.parts }}</h3>
+        <dl class="vr-facts">
+          {% fact label="Diagnosis" %}{{ draft.text|linebreaksbr }}{% endfact %}
+          {% if draft.microscopic %}{% fact label="Microscopic description" %}{{ draft.microscopic|linebreaksbr }}{% endfact %}{% endif %}
+          {% if draft.comment %}{% fact label="Comment" %}{{ draft.comment|linebreaksbr }}{% endfact %}{% endif %}
+          {% fact label="Draft" %}Revision {{ draft.revision }}, saved by {{ draft.updated_by }} at <time datetime="{{ draft.updated_at|date:'c' }}">{{ draft.updated_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+        </dl>
+        {% if can_draft %}<p class="mb-0"><a class="btn btn-sm btn-outline-secondary" href="{% url 'signout:diagnosis-edit' case.pk draft.pk %}">Change<span class="visually-hidden"> the diagnosis of {{ draft.parts_phrase }}</span></a>
+          {# A link to its own confirmation page; with JavaScript it opens the dialog instead (D17). #}
+          <a class="btn btn-sm btn-outline-danger" role="button" href="{% url 'signout:diagnosis-remove' case.pk draft.pk %}" data-bs-toggle="modal" data-bs-target="#remove-diagnosis-{{ draft.pk }}">Remove<span class="visually-hidden"> the diagnosis of {{ draft.parts_phrase }}</span></a></p>{% endif %}
+      {% endpanel_section %}
+      {% empty %}<p>No diagnosis is drafted yet.{% if can_draft %} Select Add a diagnosis to draft one for a part or for several parts together.{% endif %}</p>
+      {% endfor %}
+      {% if drafts and uncovered %}<p class="mb-0">No diagnosis yet for part{{ uncovered|length|pluralize }} {% for part in uncovered %}{{ part.designator }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+    {% elif draft_count %}<p>A diagnosis is being drafted. Pathologists, pathologists' assistants and supervisors read drafts.</p>
+    {% else %}<p>No diagnosis is drafted yet.</p>{% endif %}
+  {% endpanel %}
+  {% panel title="Specimen parts" %}
+    {% for row in work_parts %}
+    {% panel_section rule=forloop.counter0 %}
+      <h3>{{ row.part.label }}</h3>
+      {% include "signout/_part_work.html" with row=row %}
+    {% endpanel_section %}
+    {% endfor %}
+  {% endpanel %}
+  {% if read_drafts %}{% history_panel title="Draft history" events=draft_history empty_title="No draft saved yet" %}{% for row in draft_history %}{% if row.removed %}{% history_item title="Diagnosis of "|add:row.parts_phrase|add:" removed" at=row.saved_at detail="By "|add:row.saved_by extra="signout/_draft_revision.html" %}{% else %}{% history_item title="Diagnosis of "|add:row.parts_phrase|add:", revision "|add:row.number_text at=row.saved_at detail="By "|add:row.saved_by extra="signout/_draft_revision.html" %}{% endif %}{% endfor %}{% endhistory_panel %}{% endif %}
   {% history_panel title="Assignment history" events=history %}{% for row in history %}{% if row.taken %}{% if row.sequence == 1 %}{% history_item title="Taken by "|add:row.pathologist at=row.assigned_at reason=row.reason %}{% else %}{% history_item title="Taken over by "|add:row.pathologist at=row.assigned_at reason=row.reason %}{% endif %}{% else %}{% if row.sequence == 1 %}{% history_item title="Assigned to "|add:row.pathologist at=row.assigned_at reason=row.reason detail="By "|add:row.assigned_by %}{% else %}{% history_item title="Reassigned to "|add:row.pathologist at=row.assigned_at reason=row.reason detail="By "|add:row.assigned_by %}{% endif %}{% endif %}{% endfor %}{% endhistory_panel %}
 {% endrecord_layout %}
+{% if can_draft %}{% for draft in drafts %}{% url 'signout:diagnosis-remove' case.pk draft.pk as remove_url %}{% with pk_text=draft.pk|stringformat:"s" %}{% with dialog_id="remove-diagnosis-"|add:pk_text object="of "|add:draft.parts_phrase %}{% confirm_dialog id=dialog_id label="Remove the diagnosis" object=object action=remove_url body="Its parts become free for another diagnosis. The draft is not changed again, and the removal stays in Draft history." hidden_name="revision" hidden_value=draft.revision %}{% endwith %}{% endwith %}{% endfor %}{% endif %}
 {% endblock %}

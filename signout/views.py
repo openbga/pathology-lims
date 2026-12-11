@@ -28,12 +28,13 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.roles import has_role
 from cases.models import Case, case_label
-from cases.selectors import case_facts
+from cases.selectors import case_facts, part_rows
 from core import access
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind
+from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
 
@@ -45,13 +46,16 @@ from .forms import (
     WorklistFilter,
     freeze_choices,
 )
-from .permissions import ASSIGN_ROLES, LIST_ROLES, is_pathologist, own_roles
+from .permissions import ASSIGN_ROLES, LIST_ROLES, can_read_drafts, is_pathologist, own_roles
 from .selectors import (
     GROUPS,
     HISTOLOGY,
     READY,
     assignment_history,
+    case_drafts,
     current_of,
+    draft_coverage,
+    draft_history,
     is_open,
     narrow_to_group,
     pathologist_label,
@@ -248,6 +252,7 @@ def case_page(request, pk):
         current = current_of(history)
         can_take = is_pathologist(own_roles(reader))
         open_case = is_open(reader, pk)
+        work = _work(reader, pk, roles, open_case, current, can_take)
         context = {
             "page_title": facts.number,
             "crumbs": _crumbs(facts, _section(reader)),
@@ -262,10 +267,91 @@ def case_page(request, pk):
             and can_take
             and (current is None or current.pathologist_pk != reader.pk),
             "mine": current is not None and current.pathologist_pk == reader.pk,
+            **work,
             **roles,
         }
+        context.update(_header(context))
     access.note(request, AccessKind.RECORD, target=Case(pk=pk))
     return render(request, "signout/case.html", context)
+
+
+# The page header shows at most this many secondary actions; the rest go in More
+# (docs/ui-standards.md section 4).
+HEADER_SECONDARY = 3
+
+
+def _header(context):
+    """The review page's header actions, from the page's context: the one primary action, by this
+    order: Add a diagnosis (the case's pathologist, while a part has none), Take this case (a case
+    nobody has, for a pathologist), Assign or Reassign (for those who assign), Take over (a
+    colleague's case, for a pathologist); then the secondary actions, the first three shown and
+    the rest in More."""
+    pk = context["case"].pk
+    current = context["current"]
+    assign = reverse("signout:assign", args=[pk])
+    secondary = []
+    if context["can_draft"] and context["uncovered"]:
+        primary = "draft"
+        if context["can_assign"]:
+            secondary.append(("Reassign" if current else "Assign", assign))
+    elif context["can_take"] and current is None:
+        primary = "take"
+        if context["can_assign"]:
+            secondary.append(("Assign", assign))
+    elif context["can_assign"]:
+        primary = "assign"
+        if context["can_take"] and current is not None:
+            secondary.append(("Take over", reverse("signout:take", args=[pk])))
+    elif context["can_take"] and current is not None:
+        primary = "take_over"
+    else:
+        primary = None
+    if context["read_drafts"]:
+        secondary.append(("Preview the report", reverse("signout:preview", args=[pk])))
+    secondary.append(("Case", reverse("cases:detail", args=[pk])))
+    if context["case"].status != "accessioned":
+        secondary.append(("Slides", reverse("histology:slides", args=[pk])))
+    return {
+        "header_primary": primary,
+        "header_secondary": secondary[:HEADER_SECONDARY],
+        "header_more": secondary[HEADER_SECONDARY:],
+    }
+
+
+def _work(reader, pk, roles, open_case, current, can_take):
+    """What the review page shows beside the drafts, read in the page's reading: each part with
+    its gross description, blocks and slides; the drafts with their wording and their history for
+    those who read drafts, and for anyone else only which parts the drafts cover (no column of
+    their wording is read); whether the reader may draft (the case's pathologist, on an open
+    case)."""
+    parts = part_rows(reader, pk)
+    grossings = part_grossings(reader, pk)
+    blocks = case_blocks(reader, pk)
+    slides = case_slides(reader, pk)
+    readers = can_read_drafts(roles["user_roles"])
+    drafts = case_drafts(reader, pk) if readers else draft_coverage(reader, pk)
+    covered = {part_pk for draft in drafts for part_pk in draft.part_pks}
+    return {
+        "work_parts": [
+            {
+                "part": part,
+                "grossing": grossings.get(part.pk),
+                "blocks": [block for block in blocks if block.part_pk == part.pk],
+                "slides": [slide for slide in slides if slide.part_pk == part.pk],
+                "covered": part.pk in covered,
+            }
+            for part in parts
+        ],
+        "read_drafts": readers,
+        "drafts": drafts if readers else [],
+        "draft_count": len(drafts),
+        "draft_history": draft_history(reader, pk) if readers else [],
+        "can_draft": open_case
+        and can_take
+        and current is not None
+        and current.pathologist_pk == reader.pk,
+        "uncovered": [part for part in parts if part.pk not in covered],
+    }
 
 
 def _errors(form, exc):

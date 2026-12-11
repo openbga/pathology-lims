@@ -26,7 +26,7 @@ safeguards ([safeguards](safeguards.md)).
 | `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, format `pl.stain-revision/1`), the starter for `setup_lab`, and the selectors the records that use them read |
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
-| `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases and a case's review page; later the diagnosis and sign-out |
+| `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions and the report preview; later sign-out |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, and the starter patient identifier schemes |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
@@ -330,6 +330,19 @@ a reassignment is a new row that replaces the one before. The lists read through
 `signout.selectors` (`worklist_cases`, `unassigned_cases`), built on `readable_cases` and the
 status stages; a figure that counts them uses the same selectors and links to the list with the
 same filter (`group`, and `pathologist` for another pathologist's worklist).
+`signout.diagnosis` drafts, changes and removes a case's diagnoses: it holds the acting account,
+locks the case and the parts named, reads the current assignment under the case lock (the writer
+must be the case's pathologist), then locks the case's drafts by id and their part links. A draft
+names the revision the page showed; every save writes a `DiagnosisRevision`, and part links are
+released, never deleted, so a part has one link in force. The database keeps every rule of a draft
+whatever writes the rows (`signout.models.Diagnosis` states them; migrations 0004 and 0005): rows
+are kept as written, and at commit each change agrees with its revision and the links it left. A
+change takes one time, read once from the database's clock under the case lock; times may tie, so
+a draft's changes are ordered by revision number (links name the changes that made and released
+them) and a case's draft history by `DiagnosisRevision.case_sequence`. The service checks the
+deferred rules before a change returns, so a refusal is an ordinary message, not a server error.
+Draft wording is read only by `DRAFT_READERS` (`signout.selectors.case_drafts`, `draft_history`);
+other readers get `draft_coverage`, which reads no wording.
 
 ## Patient information
 

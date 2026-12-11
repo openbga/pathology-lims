@@ -38,6 +38,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Draft the diagnosis by part (2026-12-10, Worklist)
+
+  The case's pathologist drafts its diagnosis from the case's Pathologist page, in a form beside the clinical history and each part's site and side, gross description, blocks and slides: one diagnosis for a part, or one covering several parts, with an optional microscopic description and comment. Drafts can be changed, and removed after a confirmation, until sign-out; every save is kept in the case's draft history with all three texts. Preview the report shows how the report would read from the drafts, each part with its own source and gross description, and which parts still need a diagnosis; nothing is signed or sent yet. Pathologists, pathologists' assistants and supervisors read drafts; other staff see that a diagnosis is being drafted. A save refused because the draft or the case changed meanwhile keeps what was typed.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before serving requests. Three tables are added to `signout`: diagnosis drafts, the parts each covers, and every revision of a draft. The database keeps a draft's case and author, links a draft only to parts of its own case with one link in force per part, and refuses any change or deletion of a revision and any deletion of a draft or link. At commit it also checks that every change of a draft is saved with the revision of its next number, holding the draft's texts, author, time, removal and the parts it covers, that the first revision is the draft's creation, and that part links change only with their draft's changes, which they name by revision number; these checks refuse writes at an isolation stricter than READ COMMITTED, and the drafting pages show such a refusal as an ordinary message. A change takes one time from the database's clock; times never go backwards and may be equal, and the case's draft history is in the order the saves were made. Unapplying the three migrations is refused while any draft exists. The demonstration shows a draft on the case its pathologist took once it is seeded from empty.
+
+  </details>
+
 - **Added:** Emergency access to a case's patient information (2026-12-10, Patient information)
 
   Staff your laboratory names with the new permission Can use emergency access can open one case's patient information when they do not hold Can view patient information. On the case's page they select Use emergency access, choose a reason from your laboratory's list, explain in their own words and confirm it is them. For your laboratory's time limit, or until they end it, they can reveal that case's patient name, age at collection and container labels and download its requisition files; nothing else opens. Each reveal is recorded as emergency access, the roles you choose are told by email with the case number only, and an administrator other than the person reviews each use on the new Emergency access page. Nobody holds the permission and emergency access cannot be started until an administrator sets the time limit, who is told and the reasons on Security settings.

@@ -190,6 +190,8 @@
     input.placeholder = "Filter " + name;
     input.setAttribute("aria-label", "Filter " + name);
     input.autocomplete = "off";
+    // Presentation only: typing a filter is not a change of the form (form-dialog.js).
+    input.setAttribute("data-vr-presentation", "");
     var status = document.createElement("span");
     status.className = "form-text";
     status.setAttribute("role", "status");

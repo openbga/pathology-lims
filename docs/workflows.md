@@ -21,7 +21,7 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and does the work of every other role |
 | Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, and assigns cases to pathologists |
 | Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, and accessions cases with their parts |
-| Pathologist | `pathologist` | Grosses parts with their blocks, takes cases and works from a worklist, and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist and drafts diagnoses, and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records them stained and checked, rejects a slide and cuts it again; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
@@ -29,8 +29,8 @@ more roles. Client portal accounts belong to one organization and hold no role.
 
 Pathologists, pathologists' assistants and supervisors gross; histotechnologists and supervisors
 cut, stain and check slides. Supervisors and pathologists' assistants assign cases to
-pathologists, and pathologists take cases. The other clinical work (screening, diagnosis and
-sign-out) is planned.
+pathologists; pathologists take cases and draft their diagnoses. The other clinical work
+(screening and sign-out) is planned.
 
 Capabilities are explicit permissions for steps that need a named person rather than a role. They
 can be given to a person (with a last day) or to a role group in the admin console, and no role
@@ -417,6 +417,35 @@ console.
 
 The notice names the case number only. Holders of Can view patient information need no emergency
 access and cannot start it.
+
+## Draft the diagnosis by part
+
+The case's pathologist drafts its diagnosis from the case's **Pathologist** page, which shows the
+clinical history and, for each part, its site, side, procedure, gross description, blocks and
+slides. **Add a diagnosis** covers one part, or several parts together when one diagnosis describes
+them, with the diagnosis in the laboratory's own wording, an optional **Microscopic description**
+and an optional **Comment**. The form opens over the case page, with the clinical information and
+each part's site and side, procedure, gross description, blocks and slides beside it. A part is
+covered by one diagnosis at a time. **Change** edits a draft and the parts it covers; **Remove**
+asks for confirmation, then takes the draft away and frees its parts. Each save is kept as a
+revision in the case's **Draft history**, with its diagnosis, microscopic description and comment,
+a removed draft included. **Preview the report** shows how the report would read from the drafts
+now: each part with its site, side and procedure and its own gross description, and which parts
+still have no diagnosis; it is not a report, and nothing is signed or sent (sign-out is planned).
+
+Only the case's pathologist drafts. A pathologist who will not sign prepares the drafts of a case
+assigned to them, and the case is then reassigned to the pathologist who signs. Pathologists,
+pathologists' assistants and supervisors read drafts; other staff see that a diagnosis is being
+drafted, and their pages read nothing of its wording.
+
+A refused save keeps what you typed. If the draft was saved from another page after you opened
+it, nothing is saved: the page shows the draft as saved now, under **Saved meanwhile**, and saving
+again saves over it. If it was removed meanwhile, it stays removed, and what you typed can be saved
+as a new diagnosis of the parts that are free. If the case was reassigned or passed review
+meanwhile, nothing can be saved, and the page shows what you typed so you can copy it.
+
+Write no patient name or identifier in a diagnosis, description or comment: they are kept as
+written in the history.
 
 ## What a portal account sees
 

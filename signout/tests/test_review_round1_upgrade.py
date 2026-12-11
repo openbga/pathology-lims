@@ -33,6 +33,7 @@ from signout.services import take_case
 pytestmark = pytest.mark.django_db(transaction=True)
 
 FIRST = "0001_initial"
+ASSIGNMENT_RULES = "0002_assignment_database_rules"
 # The newest migration of the app, whichever item added it: the pages read every table it makes.
 LATEST = max(
     name
@@ -216,7 +217,9 @@ def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkey
             assert list(model.objects.order_by("pk").values()) == before[model._meta.label]
 
 
-@pytest.mark.parametrize(("installed", "attempt"), [(FIRST, None), (LATEST, FIRST)])
+# The guards of the assignment migrations: 0001's guard, and 0002's (the rules of the assignments,
+# which later migrations of the app do not protect).
+@pytest.mark.parametrize(("installed", "attempt"), [(FIRST, None), (ASSIGNMENT_RULES, FIRST)])
 @pytest.mark.parametrize("retained", ["row", "audit", "access"])
 def test_each_reverse_guard_protects_rows_and_each_history_independently(
     installed, attempt, retained

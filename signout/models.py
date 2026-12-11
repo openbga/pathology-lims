@@ -90,3 +90,191 @@ class Assignment(models.Model):
     def taken(self):
         """Whether the pathologist took the case themselves."""
         return self.pathologist_id == self.assigned_by_id
+
+
+# --- Diagnosis drafts ---------------------------------------------------------------------------
+
+DIAGNOSIS_MAX = 4000
+MICROSCOPIC_MAX = 10000
+COMMENT_MAX = 4000
+
+NARRATIVE_HELP = (
+    "Kept as written and shown in the draft's history. Do not repeat the patient's name or "
+    "identifiers here."
+)
+
+
+class Diagnosis(models.Model):
+    """A draft diagnosis of a case, for one part or several parts together, with an optional
+    microscopic description and comment. The case's pathologist writes it and changes it freely
+    until sign-out (a later item), and may remove it. Each save keeps a numbered revision
+    (DiagnosisRevision): the draft's history. The parts it covers are its current links
+    (DiagnosisPart); a part is covered by one draft at a time.
+
+    The rules of a draft, which the database keeps whatever writes the rows (migrations 0004 and
+    0005):
+
+    - A draft starts at revision 1; each change takes the next number. The order of a draft's
+      changes is their numbers; their times do not go backwards, and two changes may share one
+      time. Every change (insert, update, removal) is saved, in its transaction, with the revision
+      of its new number, which holds what that change left: the texts, who saved it
+      (`updated_by`), when (`updated_at`), whether it removed the draft, and the parts its links
+      cover just after it, as their letters in letter order. The revisions run from 1 with no gap;
+      none is saved before its change.
+    - The draft's creation is its first revision: `created_at` and `created_by` are revision 1's
+      time and author.
+    - A draft in force covers at least one part. A part is linked and released by changes of its
+      draft: by their numbers (`linked_in`, `released_in`), at their times (`linked_at`,
+      `released_at`). The links covering revision N are those linked at or before N and not
+      released by then.
+    - Removal is the last change: it is the draft's time and author (`removed_at`, `removed_by`),
+      it releases every part, its revision names the parts covered until then, and nothing follows
+      it.
+    - The revisions of all of a case's drafts are numbered once more in the order they were saved
+      (DiagnosisRevision.case_sequence, 1, 2, ...): the case's draft history. Their times do not go
+      backwards in that order either, and may tie.
+    - A part's links, of whichever drafts, follow one another in that history: a part is linked
+      again only by a revision later than the one that released its link before, so two links of
+      one part never cover it at once. A writer that saves the receiving draft's revision before
+      the release's is refused at commit.
+    """
+
+    case = models.ForeignKey(
+        "cases.Case", on_delete=models.PROTECT, related_name="diagnoses", editable=False
+    )
+    text = models.TextField("Diagnosis", max_length=DIAGNOSIS_MAX, help_text=NARRATIVE_HELP)
+    microscopic = models.TextField(
+        "Microscopic description", blank=True, max_length=MICROSCOPIC_MAX, help_text=NARRATIVE_HELP
+    )
+    comment = models.TextField(
+        "Comment", blank=True, max_length=COMMENT_MAX, help_text=NARRATIVE_HELP
+    )
+    revision = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", editable=False
+    )
+    updated_at = models.DateTimeField(default=timezone.now)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["case", "pk"]
+        verbose_name_plural = "diagnoses"
+        constraints = [
+            models.CheckConstraint(condition=Q(text__regex=r"\S"), name="diagnosis_has_text"),
+            models.CheckConstraint(condition=Q(revision__gte=1), name="diagnosis_revision"),
+            models.CheckConstraint(
+                condition=Q(removed_at__isnull=True, removed_by__isnull=True)
+                | Q(removed_at__isnull=False, removed_by__isnull=False),
+                name="diagnosis_removed_whole",
+            ),
+            models.CheckConstraint(
+                condition=Q(removed_at__isnull=True)
+                | Q(removed_at=F("updated_at"), removed_by=F("updated_by")),
+                name="diagnosis_removed_by_its_change",
+                violation_error_message="A removal is the draft's last change: its time and "
+                "author.",
+            ),
+            # With the check that a change and its revision agree (0005): revision 1 is the
+            # creation, by its author at its time.
+            models.CheckConstraint(
+                condition=Q(revision__gt=1)
+                | Q(created_at=F("updated_at"), created_by=F("updated_by")),
+                name="diagnosis_created_by_its_first_save",
+                violation_error_message="A draft's creation is its first revision: who saved it "
+                "and when.",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Diagnosis {self.pk} of case {self.case_id}"
+
+
+class DiagnosisPart(models.Model):
+    """A part a draft covers. A link is released (not deleted) when the draft stops covering the
+    part or is removed; a part has at most one link in force. The change of the draft that made
+    it and the one that released it are named by their revision numbers (`linked_in`,
+    `released_in`), at their times (`linked_at`, `released_at`)."""
+
+    diagnosis = models.ForeignKey(
+        Diagnosis, on_delete=models.PROTECT, related_name="links", editable=False
+    )
+    part = models.ForeignKey(
+        "cases.Part", on_delete=models.PROTECT, related_name="diagnosis_links", editable=False
+    )
+    linked_in = models.PositiveIntegerField(editable=False)
+    linked_at = models.DateTimeField(default=timezone.now, editable=False)
+    released_in = models.PositiveIntegerField(null=True, blank=True)
+    released_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["diagnosis", "part"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["part"],
+                condition=Q(released_at__isnull=True),
+                name="diagnosis_part_once",
+                violation_error_message="Another diagnosis covers this part.",
+            ),
+            models.CheckConstraint(condition=Q(linked_in__gte=1), name="diagnosis_part_linked_in"),
+            models.CheckConstraint(
+                condition=Q(released_in__isnull=True, released_at__isnull=True)
+                | Q(
+                    released_in__isnull=False,
+                    released_at__isnull=False,
+                    released_in__gt=F("linked_in"),
+                ),
+                name="diagnosis_part_released_whole",
+                violation_error_message="A part is released by a later change of its draft: "
+                "its number and time.",
+            ),
+        ]
+
+
+class DiagnosisRevision(models.Model):
+    """A draft as one save left it, never changed: its text, microscopic description, comment,
+    the parts it covered (letters, in order) and who saved it when. The removal of a draft is a
+    revision too (`removed`), naming the parts it released. What a revision must hold is
+    Diagnosis's rules.
+
+    `case_sequence` places the revision in its case's draft history: the revisions of all the
+    case's drafts, 1, 2, ... in the order they were saved, under the case's lock. Saved without
+    one (a direct write), the database gives the next number of the case and the draft's case."""
+
+    diagnosis = models.ForeignKey(
+        Diagnosis, on_delete=models.PROTECT, related_name="revisions", editable=False
+    )
+    case = models.ForeignKey(
+        "cases.Case", on_delete=models.PROTECT, related_name="+", editable=False
+    )
+    case_sequence = models.PositiveIntegerField(editable=False)
+    number = models.PositiveIntegerField(editable=False)
+    text = models.TextField(editable=False)
+    microscopic = models.TextField(blank=True, editable=False)
+    comment = models.TextField(blank=True, editable=False)
+    # "A, B": every part of a case fits (cases.models.MAX_PARTS, "A, B, ..., ZZ").
+    parts = models.TextField(editable=False)
+    removed = models.BooleanField(default=False, editable=False)
+    saved_at = models.DateTimeField(default=timezone.now, editable=False)
+    saved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", editable=False
+    )
+
+    class Meta:
+        ordering = ["diagnosis", "number"]
+        constraints = [
+            models.UniqueConstraint(fields=["diagnosis", "number"], name="diagnosis_revision_once"),
+            models.CheckConstraint(condition=Q(number__gte=1), name="diagnosis_revision_number"),
+            models.UniqueConstraint(
+                fields=["case", "case_sequence"], name="diagnosis_revision_case_order"
+            ),
+            models.CheckConstraint(
+                condition=Q(case_sequence__gte=1), name="diagnosis_revision_case_sequence"
+            ),
+        ]

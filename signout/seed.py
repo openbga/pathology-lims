@@ -3,7 +3,8 @@
 demo_pathologist takes DEMO-REQ-003, the case the histology seed leaves ready for review, and
 demo_pathologists_assistant assigns DEMO-REQ-013 and DEMO-REQ-014, still in histology, to
 demo_pathologist. The other open cases stay unassigned. This seed records nothing but assignments:
-it never takes a histology step, so a case a visitor changed is left as it is.
+it never takes a histology step, so a case a visitor changed is left as it is. demo_pathologist
+then drafts the diagnosis of DEMO-REQ-003, once: a case that has a draft is left as it is.
 
 Each assignment runs in its own savepoint through the audited services, skipped when the
 laboratory's setup refuses it; a case that has an assignment already (from an earlier run, or made
@@ -16,7 +17,8 @@ from django.db import transaction
 from accounts.models import User
 from cases.models import Case
 
-from .models import Assignment
+from .diagnosis import save_diagnosis
+from .models import Assignment, Diagnosis
 from .services import assign_case, take_case
 
 TAKEN = ("DEMO-REQ-003",)
@@ -68,3 +70,30 @@ def seed_records(ctx):
         else:
             continue
         _step(ctx, f"the demonstration assignment of {case}", run)
+    _draft(ctx, cases, pathologist)
+
+
+# A draft diagnosis of the case demo_pathologist took, marked as a demonstration value.
+DRAFTS = {
+    "DEMO-REQ-003": {
+        "text": "Demonstration diagnosis. Seborrheic keratosis, irritated type.",
+        "microscopic": "Demonstration description. Acanthotic epidermis with horn cysts and "
+        "squamous eddies.",
+        "comment": "Demonstration comment. No atypia in the sections examined.",
+    },
+}
+
+
+def _draft(ctx, cases, pathologist):
+    for ref, draft in DRAFTS.items():
+        case = cases.get(ref)
+        if case is None or Diagnosis.objects.filter(case=case).exists():
+            continue
+        parts = list(case.parts.order_by("sequence").values_list("pk", flat=True))
+        _step(
+            ctx,
+            f"the demonstration diagnosis draft of {case}",
+            lambda case=case, parts=parts, draft=draft: save_diagnosis(
+                actor=pathologist, case_id=case.pk, parts=parts, **draft
+            ),
+        )

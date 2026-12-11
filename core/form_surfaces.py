@@ -29,6 +29,9 @@ FORM_SURFACES = {
     "signout:take": "lg",
     "emergency:settings": "lg",
     "emergency:start": "lg",
+    # The draft editor keeps the case's clinical information and specimen parts beside the form.
+    "signout:diagnosis-new": "xl",
+    "signout:diagnosis-edit": "xl",
 }
 
 

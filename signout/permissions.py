@@ -52,3 +52,13 @@ def own_roles(user):
 
 def can_take(user):
     return is_pathologist(own_roles(user))
+
+
+# Who reads a case's diagnosis drafts before sign-out: those who work from the lists. Other staff
+# roles see that a draft exists, not what it says.
+DRAFT_READERS = LIST_ROLES
+
+
+def can_read_drafts(roles):
+    """From the roles of one reading (accounts.roles.roles_and_capabilities)."""
+    return bool(set(roles).intersection(DRAFT_READERS))
