@@ -25,17 +25,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def renderer():
-    from PIL import ImageFile
-
-    tolerant = ImageFile.LOAD_TRUNCATED_IMAGES  # WeasyPrint's import sets it process-wide
-    try:
-        import weasyprint  # noqa: F401
-    except OSError as exc:
+    # The application imported the renderer at its start (core.apps): only its outcome is read.
+    error = pdf.renderer_error()
+    if error is not None:
         if os.environ.get("REQUIRE_WEASYPRINT") == "1":
-            raise
-        pytest.skip(f"WeasyPrint system libraries unavailable: {str(exc)[:80]}")
-    finally:
-        ImageFile.LOAD_TRUNCATED_IMAGES = tolerant
+            raise error
+        pytest.skip(f"WeasyPrint system libraries unavailable: {str(error)[:80]}")
 
 
 @pytest.fixture
@@ -152,18 +147,59 @@ def test_a_pdf_over_the_size_limit_fails(renderer, monkeypatch):
 
 
 def test_missing_libraries_fail_the_render_with_a_clear_error(monkeypatch):
-    monkeypatch.setitem(sys.modules, "weasyprint", None)  # the import then fails
+    # The start kept the import's error (core.apps): the render says so.
+    monkeypatch.setattr(pdf, "_RENDERER", None)
+    monkeypatch.setattr(pdf, "_RENDERER_ERROR", OSError("no library"))
     with pytest.raises(pdf.RenderError, match="not available on this server"):
         pdf.render_document("<p>x</p>")
 
 
-def test_the_application_starts_without_importing_weasyprint():
-    code = (
-        "import sys, django; django.setup(); import core.pdf; "
-        "assert 'weasyprint' not in sys.modules"
-    )
+def run_child(code):
     env = {**os.environ, "DJANGO_SETTINGS_MODULE": "config.settings"}
-    subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, check=True)
+    return subprocess.run(
+        [sys.executable, "-c", code], cwd=ROOT, env=env, check=True, capture_output=True, text=True
+    )
+
+
+def test_the_application_imports_the_renderer_once_at_its_start(renderer):
+    """Imported before anything is served, with Pillow's process-wide setting as Pillow ships it
+    (WeasyPrint's import sets it): no request imports the renderer."""
+    code = (
+        "import sys, django; from PIL import ImageFile; shipped = ImageFile.LOAD_TRUNCATED_IMAGES; "
+        "django.setup(); assert 'weasyprint' in sys.modules; "
+        "assert ImageFile.LOAD_TRUNCATED_IMAGES is shipped is False; "
+        "from core import pdf; assert pdf.renderer_error() is None; print('ok')"
+    )
+    assert run_child(code).stdout.strip().endswith("ok")
+
+
+def test_the_application_starts_where_the_libraries_are_missing():
+    code = (
+        "import sys; sys.modules['weasyprint'] = None; import django; django.setup(); "
+        "from core import pdf; assert pdf.renderer_error() is not None\n"
+        "try:\n    pdf.render_document('<p>x</p>')\n"
+        "except pdf.RenderError as exc:\n"
+        "    print('refused' if 'not available' in str(exc) else exc)"
+    )
+    assert run_child(code).stdout.strip().endswith("refused")
+
+
+def test_a_second_caller_waits_for_the_one_import(monkeypatch):
+    """load_renderer imports under its lock and only once, however many callers ask at once."""
+    import threading
+
+    imports = []
+    hold = pdf._hold_records
+    monkeypatch.setattr(pdf, "_RENDERER", None)
+    monkeypatch.setattr(pdf, "_RENDERER_ERROR", None)
+    # Called in load_renderer only on the way to importing.
+    monkeypatch.setattr(pdf, "_hold_records", lambda: (imports.append(1), hold()))
+    threads = [threading.Thread(target=pdf.load_renderer) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert imports == [1] and pdf._RENDERER is not None
 
 
 # --- The renderer's messages and the faces (review rounds 1 and 2 of sign-out, SO01) -----------

@@ -47,8 +47,10 @@ reference the renderer could not follow without fetching, a relative URL with no
 render, as a refused fetch does.
 
 WeasyPrint needs Pango and HarfBuzz from the operating system (README: Local development; the
-Dockerfile installs them). It is imported on first use, so the application starts where those
-libraries are missing and a render there fails with a `RenderError` that says so.
+Dockerfile installs them). It is imported once, when the application starts (`load_renderer`, from
+core.apps), and Pillow's process-wide setting its import changes is put back there; no request
+imports it. Where those libraries are missing the application still starts, and a render fails
+with a `RenderError` that says so.
 """
 
 import hashlib
@@ -157,27 +159,65 @@ class UnprintableText(RenderError):
         )
 
 
-def _weasyprint():
-    """The WeasyPrint names this module uses, imported on first use (its records held harmless
-    first: it parses its own stylesheets as it is imported)."""
-    _hold_records()
-    from PIL import ImageFile
+# WeasyPrint's names, imported once when the application starts (load_renderer, from
+# core.apps.CoreConfig.ready()), or the error that import raised.
+_RENDERER = None
+_RENDERER_ERROR = None
+_LOADING = threading.Lock()
+NOT_AVAILABLE = (
+    "PDF rendering is not available on this server: WeasyPrint or the system libraries it needs "
+    "(Pango, HarfBuzz) are not installed."
+)
 
-    # WeasyPrint sets Pillow's process-wide tolerance of truncated images as it is imported; the
-    # setting is left as it was found, so no other reader of images in the process is changed.
-    tolerant = ImageFile.LOAD_TRUNCATED_IMAGES
-    try:
-        from weasyprint import CSS, HTML
-        from weasyprint.text.fonts import FontConfiguration
-        from weasyprint.urls import FatalURLFetchingError, URLFetcher, URLFetcherResponse
-    except (ImportError, OSError) as exc:
-        raise RenderError(
-            "PDF rendering is not available on this server: WeasyPrint or the system libraries "
-            "it needs (Pango, HarfBuzz) are not installed."
-        ) from exc
-    finally:
-        ImageFile.LOAD_TRUNCATED_IMAGES = tolerant
-    return CSS, HTML, FontConfiguration, FatalURLFetchingError, URLFetcher, URLFetcherResponse
+
+def load_renderer():
+    """Import WeasyPrint once, when the application starts (core.apps), before anything is served.
+    Its import sets Pillow's process-wide tolerance of truncated images; the setting is put back
+    as Pillow ships it here, under a lock, so no request ever imports the renderer, and a second
+    caller waits for the first instead of importing. Where the libraries are missing the error is
+    kept, and the first render raises it as a RenderError; the start does not fail."""
+    global _RENDERER, _RENDERER_ERROR
+    with _LOADING:
+        if _RENDERER is not None or _RENDERER_ERROR is not None:
+            return
+        _hold_records()  # it parses its own stylesheets as it is imported
+        from PIL import ImageFile
+
+        tolerant = ImageFile.LOAD_TRUNCATED_IMAGES
+        try:
+            from weasyprint import CSS, HTML
+            from weasyprint.text.fonts import FontConfiguration
+            from weasyprint.urls import FatalURLFetchingError, URLFetcher, URLFetcherResponse
+        except (ImportError, OSError) as exc:
+            _RENDERER_ERROR = exc
+        else:
+            _RENDERER = (
+                CSS,
+                HTML,
+                FontConfiguration,
+                FatalURLFetchingError,
+                URLFetcher,
+                URLFetcherResponse,
+            )
+        finally:
+            ImageFile.LOAD_TRUNCATED_IMAGES = tolerant
+
+
+def renderer_error():
+    """The error the renderer's import raised at the start, or None when it is available."""
+    if _RENDERER is None and _RENDERER_ERROR is None:
+        load_renderer()
+    return _RENDERER_ERROR
+
+
+def _weasyprint():
+    """The WeasyPrint names this module uses, as load_renderer imported them at the start (a
+    process that started without the application loads them here, under the same lock)."""
+    if _RENDERER is None and _RENDERER_ERROR is None:
+        load_renderer()
+    if _RENDERER is None:
+        raise RenderError(NOT_AVAILABLE) from _RENDERER_ERROR
+    return _RENDERER
 
 
 def resources():
