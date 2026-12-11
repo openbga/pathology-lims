@@ -38,14 +38,18 @@ an earlier waiter, so two orders can deadlock even with FOR SHARE):
 A reference row's own change (catalog.services, clients.services, clients.clinicians,
 patients.services) locks that row FOR UPDATE and waits for no case, so the orders never cross.
 
-A closed case takes no work. Every change of a case's histology (grossing, blocks, photographs,
+A closed case takes no work. A case that has reached a stage registered closed
+(cases.status.closed(): Cancelled, Signed out) is refused in one place, `refuse_closed`, with
+CLOSED naming the stage, code "closed" and the stage's code as the error's `stage` parameter, so a
+caller that says it in its own words (signout: cancelled, or past review) keys on the code and
+the stage, never on the text. Every change of a case's histology (grossing, blocks, photographs,
 slides, preparations, staining, checking, rejections, send-backs), its assignment and its
-diagnosis drafts takes the case row through `lock_case_parts`, which reads under that lock whether
-the case has reached a stage registered closed (cases.status.closed(): Signed out, and Cancelled
-once registered) and refuses it with CLOSED, code "closed". A form opened before the case closed
-is refused so when it is posted. The one writer that decides a case's stage itself, the sign-out
-that closes it (reports.services), asks for the lock with `open_only=False` and refuses every
-stage but Ready for review on its own.
+diagnosis drafts takes the case row through `lock_case_parts`, which refuses a closed case right
+after the case lock; the files of a case and of its grossing are added and withdrawn under the
+case's share lock through the same refusal (cases.apps, histology.apps: `changeable`). A form
+opened before the case closed is refused so when it is posted. The one writer that decides a
+case's stage itself, the sign-out that closes it (reports.services), asks for the lock with
+`open_only=False` and refuses every stage but Ready for review on its own.
 
 Patient information. A case names its patient by id; it copies the patient's sex value and the age
 on the collection day. Every ordinary read shows the calendar-year age range. Events for
@@ -162,6 +166,7 @@ COLLECTED_IN_FUTURE = "This day has not come yet."
 COLLECTED_AFTER_RECEIPT = "The specimens were collected before they were received."
 COLLECTION_TIME_AFTER_RECEIPT = "This time is after the specimens were received."
 REMOVED_AFTER_RECEIPT = "The tissue was removed before the specimens were received."
+# The words a cancelled case's pages say (signout.diagnosis keys on the refusal's stage for them).
 CANCELLED = "This case was cancelled. Nothing more is recorded on it."
 FIXED_BEFORE_REMOVED = "The tissue went into fixative after it was removed."
 FIXED_IN_FUTURE = "This time has not come yet."
@@ -724,9 +729,31 @@ def attach_files(*, actor, case_id, files):
     with scope(readings):
         if not share_lock(Case, [case_id]):
             raise ValidationError({"case": NOT_A_RECORD})
-        if Case.objects.filter(pk=case_id, cancelled_at__isnull=False).exists():
-            raise ValidationError({"files": CANCELLED})
+        # A closed case takes no file: the one refusal, before any file is read (the case's
+        # attachment policy, cases.apps, asks it again under the same lock).
+        refuse_closed(Case.objects.filter(pk=case_id))
         return _attach_scans(current, case_id, files)
+
+
+def refuse_closed(cases):
+    """Refuse the case of `cases` (a queryset of one case, read by its caller under the case's
+    lock) when it has reached a closed stage (cases.status.closed()): CLOSED naming the stage, code
+    "closed", the stage's code as the error's `stage` parameter. The one refusal of a closed case
+    (the module docstring)."""
+    from .status import closed, label_of, with_status
+
+    if cases.filter(closed()).exists():
+        stage = with_status(cases).values_list("status", flat=True).get()
+        raise ValidationError(
+            CLOSED.format(status=label_of(stage)), code="closed", params={"stage": stage}
+        )
+
+
+def closed_stage(refusal):
+    """The stage a closed-case refusal (refuse_closed) names, or None for any other error."""
+    if getattr(refusal, "code", None) != "closed":
+        return None
+    return (getattr(refusal, "params", None) or {}).get("stage")
 
 
 @dataclass(frozen=True, slots=True)
@@ -750,14 +777,14 @@ def lock_case_parts(*, actor, case_id, part_ids=None, open_only=True):
 
     The caller holds the actor and any earlier locks described above and checks its own mutation
     role. This helper checks case read scope. If supplied, every requested part must belong to
-    this case. A case at a closed stage is refused (CLOSED, code "closed": the module docstring)
-    unless `open_only` is False, for the one writer that decides the stage itself. Returns a
+    this case. A case at a closed stage is refused (refuse_closed: the module docstring) unless
+    `open_only` is False, for the one writer that decides the stage itself. Returns a
     LockedCase and a list of LockedPart in sequence order. Use the part's pk for foreign-key
     writes and case_facts for display. An empty selection locks only the case. Locks last
     through the caller's commit.
     """
     from .selectors import case_records
-    from .status import closed, label_of, with_status
+    from .status import with_status
 
     if type(open_only) is not bool:
         raise TypeError("open_only is True or False.")
@@ -771,15 +798,10 @@ def lock_case_parts(*, actor, case_id, part_ids=None, open_only=True):
     case = scoped_case.select_for_update().values("pk", "revision").first()
     if case is None:
         raise ValidationError({"case": "Choose a case you may open."})
-    # Read again under the lock: a cancellation committed while this waited is seen. A cancelled
-    # case takes no more work (cases.selectors.readable_cases).
-    if Case.objects.filter(pk=pk, cancelled_at__isnull=False).exists():
-        raise ValidationError({"case": CANCELLED})
     # Read again under the lock, in a fresh statement: a case that closed while this waited (a
-    # sign-out holds the case row FOR UPDATE until it commits) is seen, and takes no more work.
-    if open_only and scoped_case.filter(closed()).exists():
-        status = with_status(scoped_case).values_list("status", flat=True).get()
-        raise ValidationError(CLOSED.format(status=label_of(status)), code="closed")
+    # cancellation or a sign-out holds the case row until it commits) is seen, and takes no work.
+    if open_only:
+        refuse_closed(scoped_case)
     parts = Part.objects.filter(case_id=pk).order_by("sequence").select_for_update()
     wanted = None
     if part_ids is not None:

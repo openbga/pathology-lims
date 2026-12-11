@@ -64,7 +64,7 @@ from django.utils import timezone
 
 from accounts.roles import require_role
 from cases.days import laboratory_date
-from cases.selectors import case_records, readable_cases
+from cases.selectors import case_records, open_cases, readable_cases
 from cases.status import STAGES, label_of, status_expression
 from histology.status import READY_FOR_REVIEW
 from patients.ages import age_range
@@ -140,9 +140,11 @@ def _able(user_ref):
 
 
 def _cases(user):
+    """The open cases `user` may read (cases.selectors.open_cases): the worklist's, Unassigned
+    cases' and their figures' records, before their own stage groups."""
     from cases.models import Case
 
-    return Case.objects.filter(pk__in=readable_cases(user))
+    return Case.objects.filter(pk__in=open_cases(user))
 
 
 def worklist_cases(user, pathologist_id, group=None):
@@ -498,6 +500,16 @@ class DraftRemoval:
     revision: int
     removed_at: object
     removed_by: str
+
+
+def draft_exists(user, case_id, diagnosis_id):
+    """Whether case `case_id` (a cancelled one too: its record) has the draft `diagnosis_id`, in
+    force or removed: the address of a draft that does not exist answers as missing."""
+    from .models import Diagnosis
+
+    return Diagnosis.objects.filter(
+        case__in=case_records(user).filter(pk=case_id), pk=diagnosis_id
+    ).exists()
 
 
 def draft_removal(user, case_id, diagnosis_id):

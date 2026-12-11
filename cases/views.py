@@ -98,7 +98,7 @@ from .selectors import (
     readable_cases,
 )
 from .services import PartError, accession_receipt, attach_files
-from .status import CANCELLED, status_expression
+from .status import CANCELLED, is_closed, label_of, status_expression, with_status
 
 CASE_COLUMNS = {
     "number": ("case_type__prefix", "year", "sequence"),
@@ -140,9 +140,9 @@ def _refine(queryset, cleaned):
     import datetime
 
     if cleaned.get("status") == status.OPEN:
-        queryset = queryset.alias(case_status=status_expression()).filter(
-            case_status__in=status.open_codes()
-        )
+        # Open work: every case but one at a closed stage, by the stages' own registered condition
+        # (cases.selectors.open_cases).
+        queryset = queryset.exclude(status.closed())
     elif cleaned.get("status"):
         queryset = queryset.alias(case_status=status_expression()).filter(
             case_status=cleaned["status"]
@@ -190,6 +190,9 @@ def requisition_files():
 
 
 # The list's filters, for the list and for a count of it with the same filters (cases.dashboard).
+# The Add files page of a closed case (cases.apps: a closed case takes no file and gives none up).
+CLOSED_FILES = "This case is closed: it is {status}, so it takes no more files."
+
 LIST_FILTERS = {
     "form_class": CaseFilter,
     "search_fields": (),  # in _refine: the case number, or the submitter's reference exactly
@@ -615,7 +618,9 @@ def case_detail(request, pk):
         roles = menu_reading(request, reader)
         parts = part_rows(reader, pk, records=True)
         cancelled = facts.status == CANCELLED
-        keeper = not cancelled and bool(roles["user_roles"].intersection(KEEPER_ROLES))
+        # A closed case (cancelled, signed out) takes no file, correction or move (cases.status).
+        closed_case = is_closed(facts.status)
+        keeper = not closed_case and bool(roles["user_roles"].intersection(KEEPER_ROLES))
         reading = {"roles": roles["user_roles"], "capabilities": roles["user_capabilities"]}
         viewer = reading_may_see(reading["roles"], reading["capabilities"])
         grant = emergency.page_grant(reader, pk, viewer=viewer, **reading)
@@ -644,7 +649,7 @@ def case_detail(request, pk):
             "can_withdraw": may_withdraw(reader),
             "can_accession": keeper,
             "can_correct": keeper,
-            "can_move": not cancelled
+            "can_move": not closed_case
             and bool(roles["user_roles"].intersection(corrections.MOVE_ROLES)),
             "history": _history(pk, parts),
             **roles,
@@ -664,6 +669,29 @@ def case_files(request, pk):
     label = case_label(facts.number, facts.is_demonstration)
     record_url = reverse("cases:detail", kwargs={"pk": pk})
     form = FilesForm(request.POST or None, request.FILES or None)
+    with one_reading():
+        stage = with_status(Case.objects.filter(pk=pk)).values_list("status", flat=True).first()
+    if is_closed(stage):
+        # A closed case takes no file: the page says so and offers no form (cases.apps).
+        if request.method == "POST":
+            messages.error(
+                request, f"{CLOSED_FILES.format(status=label_of(stage))} Nothing was saved."
+            )
+            return redirect(record_url)
+        return render(
+            request,
+            "cases/case_files.html",
+            {
+                "page_title": f"Add files to {label}",
+                "closed": CLOSED_FILES.format(status=label_of(stage)),
+                "crumbs": [
+                    ("Cases", reverse("cases:list")),
+                    (label, record_url),
+                    ("Add files", None),
+                ],
+                "cancel_url": record_url,
+            },
+        )
     if request.method == "POST" and form.is_valid():
         try:
             added = attach_files(actor=request.user, case_id=pk, files=form.cleaned_data["files"])

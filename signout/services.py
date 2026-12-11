@@ -40,7 +40,8 @@ from accounts.acting import hold_actors, scope
 from accounts.models import User
 from accounts.roles import has_role, held_roles
 from cases.models import Case
-from cases.services import lock_case_parts
+from cases.services import CANCELLED, closed_stage, lock_case_parts
+from cases.status import CANCELLED as CANCELLED_STAGE
 from core.audit import record_event
 from core.concurrency import at_read_committed
 from histology.status import READY_FOR_REVIEW
@@ -206,8 +207,12 @@ def _change(*, current, pathologist, case_id, seen, reason, readings, taking):
         try:
             case, _parts = lock_case_parts(actor=current, case_id=case_id, part_ids=[])
         except ValidationError as exc:
-            # A closed case (cases.services.CLOSED) is past review, said as this module says it.
-            if getattr(exc, "code", None) == "closed":
+            # A closed case (cases.services.refuse_closed), keyed on its stage: a cancelled one is
+            # said cancelled, any other is past review.
+            stage = closed_stage(exc)
+            if stage == CANCELLED_STAGE:
+                raise ValidationError(CANCELLED) from exc
+            if stage is not None:
                 raise ValidationError(NOT_OPEN) from exc
             raise ValidationError(NO_CASE) from exc
         # The roles once more, read and held after the case lock: what the decision rests on.

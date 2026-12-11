@@ -52,7 +52,8 @@ from django.utils import timezone
 
 from accounts.acting import hold_actors, scope
 from cases.models import MAX_PARTS, Case, Part
-from cases.services import CANCELLED, lock_case_parts
+from cases.services import CANCELLED, closed_stage, lock_case_parts
+from cases.status import CANCELLED as CANCELLED_STAGE
 from core.audit import record_event
 from core.concurrency import at_read_committed
 from histology.status import READY_FOR_REVIEW
@@ -174,9 +175,10 @@ def _lock(current, case_id, part_ids):
         errors = getattr(exc, "error_dict", None) or {}
         if "parts" in errors:
             raise ValidationError({"parts": PART_NOT_IN_CASE}) from exc
-        if CANCELLED in exc.messages:  # cancelled (cases.corrections): nothing more is drafted
+        stage = closed_stage(exc)  # a closed case (cases.services.refuse_closed), by its stage
+        if stage == CANCELLED_STAGE:  # cancelled (cases.corrections): nothing more is drafted
             raise ValidationError(CANCELLED, code="cancelled") from exc
-        if getattr(exc, "code", None) == "closed":  # cases.services.CLOSED: past review
+        if stage is not None:  # another closed stage (Signed out): past review
             raise ValidationError(NOT_OPEN, code="not_open") from exc
         raise ValidationError(NO_CASE) from exc
     # The role once more, read and held after the case lock.

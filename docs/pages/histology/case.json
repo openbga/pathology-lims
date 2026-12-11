@@ -48,7 +48,7 @@
     "A part recorded as Not submitted (gross examination only) has no blocks and no Add blocks button. Correct its description first to submit tissue.",
     "The patient's name appears only through Reveal, for holders of Can view patient information. Everyone else sees the patient number, sex and age.",
     "Other staff roles can read this page but see no buttons to gross, add, correct or withdraw. Each visit to the page is noted as an access to the case.",
-    "A signed-out case is closed: the page says so and offers no work, and every form of the case (opened earlier or not) is refused with a message, nothing saved."
+    "A signed-out case is closed: the page offers no work, and every grossing form (opened earlier or not) and every gross photograph added or withdrawn is refused, nothing saved."
   ],
   "sections": [
     {

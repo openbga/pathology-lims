@@ -27,7 +27,7 @@ from django.db.models.functions import Coalesce, RowNumber
 
 from attachments.models import Attachment
 from cases.models import Part
-from cases.selectors import readable_cases
+from cases.selectors import open_cases, readable_cases
 
 from .models import Block, Grossing, Submission, block_code, block_label
 from .status import not_grossed_parts
@@ -41,11 +41,12 @@ def _person(first, last, username):
 
 
 def grossing_cases(user):
-    """The cases `user` may read that have a part not grossed: the grossing queue's records, as
-    Case rows (the dashboard counts these through the queue's own filters)."""
+    """The open cases `user` may read (cases.selectors.open_cases) that have a part not grossed:
+    the grossing queue's records, as Case rows (the dashboard counts these through the queue's own
+    filters)."""
     from cases.models import Case
 
-    return Case.objects.filter(pk__in=readable_cases(user)).filter(Exists(not_grossed_parts()))
+    return Case.objects.filter(pk__in=open_cases(user)).filter(Exists(not_grossed_parts()))
 
 
 def grossing_queue(user):
@@ -286,10 +287,11 @@ def with_slides_to_cut_again():
 
 
 def microtomy_blocks(user):
-    """The blocks `user` may read that wait at microtomy: not withdrawn, and with no slide yet or
-    with a rejected slide to cut again. The microtomy queue's records, as Block rows."""
+    """The blocks of open cases `user` may read (cases.selectors.open_cases) that wait at
+    microtomy: not withdrawn, and with no slide yet or with a rejected slide to cut again. The
+    microtomy queue's records, as Block rows."""
     return (
-        readable_blocks(user)
+        Block.objects.filter(part__case__in=open_cases(user))
         .filter(withdrawn_at__isnull=True)
         .filter(without_slides() | Q(with_slides_to_cut_again()))
     )
@@ -543,13 +545,13 @@ def sent_back():
 
 
 def staining_cases(user):
-    """The cases `user` may read with slides to stain, to check or to cut again, or sent back to
-    histology: the staining queue's records, as Case rows."""
+    """The open cases `user` may read (cases.selectors.open_cases) with slides to stain, to check
+    or to cut again, or sent back to histology: the staining queue's records, as Case rows."""
     from cases.models import Case
 
     from .status import waiting_for_check, waiting_for_staining, waiting_to_be_cut_again
 
-    return Case.objects.filter(pk__in=readable_cases(user)).filter(
+    return Case.objects.filter(pk__in=open_cases(user)).filter(
         Q(slides_of_case(waiting_for_staining()))
         | Q(slides_of_case(waiting_for_check()))
         | Q(slides_of_case(waiting_to_be_cut_again()))

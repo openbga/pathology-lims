@@ -74,6 +74,7 @@ from .selectors import (
     case_drafts,
     current_of,
     draft_coverage,
+    draft_exists,
     draft_removal,
     is_open,
 )
@@ -175,14 +176,18 @@ class Reading:
 def _read(request, pk, draft_pk=None, *, work=True, posted=False):
     """The reader, the case, its assignment, its drafts and, with `work`, each part's gross
     description, blocks and slides, read together. A case the reader may not open answers 404,
-    and so does a cancelled case, except to a posted form (`posted`): what was typed is given back
-    (_cancelled)."""
+    and so does a cancelled case, except to a posted form (`posted`) on Add or of a draft the case
+    has: what was typed is given back (_cancelled)."""
     reader = reading_account(request)
     facts = case_facts(reader, pk)
     if facts is None:
         cancelled = case_facts(reader, pk, records=True) if posted else None
         if cancelled is None or cancelled.status != CANCELLED_STAGE:
             raise Http404("No such case.")
+        # The typing comes back only on Add or for a draft the case has (CC-30): the Change
+        # address of a draft that does not exist answers as missing, cancelled or not.
+        if draft_pk is not None and not draft_exists(reader, pk, draft_pk):
+            raise Http404("No such draft.")
         return _cancelled(request, reader, cancelled)
     roles = menu_reading(request, reader)
     history = assignment_history(reader, pk)

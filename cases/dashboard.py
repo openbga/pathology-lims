@@ -3,9 +3,9 @@ progress by stage, and Accessioning and client services' open cases without a re
 without an ordering clinician (docs/roadmap.md, "Laboratory supervisor's dashboard" and
 "Accessioning and client services dashboard").
 
-Each counts the case list's records (cases.selectors.readable_cases) through the list's own
-filters (cases.views.LIST_FILTERS) with the parameters of the link it opens, so a figure and the
-list it opens count the same cases. Counts, case numbers and times only: no patient.
+Each counts the open cases (cases.selectors.open_cases) through the case list's own filters
+(cases.views.LIST_FILTERS) with the parameters of the link it opens, so a figure and the list it
+opens count the same cases. Counts, case numbers and times only: no patient.
 """
 
 from django.db.models import Count, F, Min, Q
@@ -22,10 +22,10 @@ def _cases(params):
         from core.lists import filtered_rows
 
         from .models import Case
-        from .selectors import readable_cases
+        from .selectors import open_cases
         from .views import LIST_FILTERS
 
-        cases = Case.objects.filter(pk__in=readable_cases(reading.reader))
+        cases = Case.objects.filter(pk__in=open_cases(reading.reader))
         return filtered_rows(cases, params, **LIST_FILTERS)
 
     return rows

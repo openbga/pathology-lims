@@ -161,6 +161,11 @@ def _weasyprint():
     """The WeasyPrint names this module uses, imported on first use (its records held harmless
     first: it parses its own stylesheets as it is imported)."""
     _hold_records()
+    from PIL import ImageFile
+
+    # WeasyPrint sets Pillow's process-wide tolerance of truncated images as it is imported; the
+    # setting is left as it was found, so no other reader of images in the process is changed.
+    tolerant = ImageFile.LOAD_TRUNCATED_IMAGES
     try:
         from weasyprint import CSS, HTML
         from weasyprint.text.fonts import FontConfiguration
@@ -170,6 +175,8 @@ def _weasyprint():
             "PDF rendering is not available on this server: WeasyPrint or the system libraries "
             "it needs (Pango, HarfBuzz) are not installed."
         ) from exc
+    finally:
+        ImageFile.LOAD_TRUNCATED_IMAGES = tolerant
     return CSS, HTML, FontConfiguration, FatalURLFetchingError, URLFetcher, URLFetcherResponse
 
 

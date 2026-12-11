@@ -8,7 +8,6 @@ import io
 import pytest
 from django.contrib.messages import get_messages
 from django.core.exceptions import ValidationError
-from django.db.models import Q
 from django.urls import reverse
 from PIL import Image
 
@@ -263,17 +262,18 @@ def test_the_assignment_and_draft_services_refuse_a_closed_case(signed_case, peo
     assert work_of(case) == before
 
 
-def test_another_closed_stage_is_refused_in_the_same_words(slide_case, signer, monkeypatch):
-    """A stage another app registers closed (Cancelled, pull request #19) is refused alike."""
-    case, _slide = slide_case
-    stages = list(status.STAGES)
-    monkeypatch.setattr(status, "STAGES", stages)
-    status.register_stage("cancelled", "Cancelled", Q(pk=case.pk), closed=True)
+def test_a_cancelled_case_is_refused_in_the_same_words(slide_case, signer, accessioner):
+    """Cancelled (case corrections, #19), the other closed stage, is refused by the same refusal:
+    the case is cancelled for real, nothing registered for the test."""
     from django.db import transaction
 
+    from cases.tests.issued import cancel_case
+
+    case, _slide = slide_case
+    cancel_case(actor=accessioner, case_id=case.pk, reason="Synthetic request withdrawn.")
     with pytest.raises(ValidationError) as refused, transaction.atomic():
         lock_case_parts(actor=signer, case_id=case.pk)
-    assert refused.value.code == "closed"
+    assert refused.value.code == "closed" and refused.value.params == {"stage": "cancelled"}
     assert refused.value.messages[0].startswith("This case is closed: it is Cancelled,")
     with transaction.atomic():
         locked, _parts = lock_case_parts(actor=signer, case_id=case.pk, open_only=False)

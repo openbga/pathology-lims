@@ -372,14 +372,24 @@ def test_a_holder_reads_the_version_as_signed(client, holder, signed, drafted):
 
 
 def test_the_version_page_shows_the_content_as_signed_not_the_live_case(
-    client, holder, signer, signed, drafted
+    client, holder, signer, signed, drafted, supervisor
 ):
-    from cases.models import Case
+    from patients.services import update_patient
 
-    Case.objects.filter(pk=drafted.pk).update(clinical_history="Changed after signing.")
+    # A signed-out case takes no correction of its own (cases.corrections); its patient's record
+    # still changes, and the version shows the name as it was signed.
+    patient = drafted.patient
+    patient.refresh_from_db()
+    update_patient(
+        actor=supervisor,
+        patient_id=patient.pk,
+        expected_revision=patient.revision,
+        family_name="Zzchangedaftersigning",
+        reason="Synthetic spelling correction.",
+    )
     client.force_login(holder)
     text = html(client.get(version_url(signed.number)))
-    assert "Changed after signing." not in text
+    assert "Zzchangedaftersigning" not in text and "Zzcasefamily" in text
 
 
 @pytest.mark.parametrize("role", ROLES)

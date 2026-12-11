@@ -13,7 +13,7 @@ from django.db import OperationalError, connections, transaction
 
 from accounts.models import User
 from cases.models import Case, CaseCorrection
-from cases.services import CANCELLED, accession_case, lock_case_parts
+from cases.services import accession_case, lock_case_parts
 from cases.tests import issued
 from patients.models import Patient
 from patients.services import create_patient, update_patient
@@ -109,7 +109,9 @@ def test_work_that_waits_for_a_cancellation_is_refused(accessioner, supervisor, 
             assert waits(working)
         with pytest.raises(ValidationError) as refused:
             working.result(timeout=20)
-    assert CANCELLED in str(refused.value)
+    # The one refusal of a closed case (sign-out's fit with this item), naming its stage.
+    assert refused.value.code == "closed" and refused.value.params == {"stage": "cancelled"}
+    assert "it is Cancelled" in str(refused.value)
 
 
 def test_a_cancellation_waits_for_work_under_way(accessioner, supervisor, case):

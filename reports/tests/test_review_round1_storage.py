@@ -1,4 +1,4 @@
-"""PostgreSQL report release, frozen history, and a populated upgrade from 528a747 (review round 1,
+"""PostgreSQL report release, frozen history, and a populated upgrade from main (review round 1,
 the reviewer's module adopted; SO03: a release agrees on its case, signer and checksums whatever
 writes it)."""
 
@@ -34,7 +34,9 @@ from signout.services import assign_case
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
-BASE = "528a74734f43d90a0a8087bd6fed09da90bb8755"
+# The release this item now ships after: main with case corrections (#19), onto which it was
+# replayed (the reviewer pinned 528a747, main before #19).
+BASE = "c4d136e8a24de4e28695ac918ae4da26997598a7"
 MIGRATIONS = (
     "0001_initial",
     "0002_report_database_rules",

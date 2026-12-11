@@ -70,13 +70,18 @@ def _audit_payload(attachment):
 def attach(*, actor, owner, files):
     """Store `files` (from attachments.inspection) on `owner`, a saved record of a registered kind,
     in the caller's transaction: the change that the files come with. Refused outside a
-    transaction, for a kind not registered, and when the kind's `attachable` refuses `actor`."""
+    transaction, for a kind not registered, when its `changeable` refuses the record (a closed
+    case: ValidationError, said first), and when the kind's `attachable` refuses `actor`."""
     if not connection.in_atomic_block:
         raise RuntimeError("Files are attached in the transaction of the change they come with.")
+    kind = kind_of(label_of(owner))
+    if kind.changeable is not None:
+        # The record first: one whose files no longer change (a closed case) is refused before
+        # any file is read.
+        kind.changeable(owner.pk)
     files = check_batch(files)
     if not files:
         return []
-    kind = kind_of(label_of(owner))
     if not kind.attachable(actor, owner):
         raise PermissionDenied("You cannot add files to this record.")
     stored = []
@@ -130,13 +135,25 @@ def _owner_readable(user, attachment, *, download=False, locked=False):
 @acting_change
 def withdraw_attachment(*, actor, attachment_id, reason):
     """A supervisor withdraws a file with a reason. Clients no longer reach it; staff see it
-    labelled; only supervisors can still download it."""
+    labelled; only supervisors can still download it. A record whose files no longer change (its
+    kind's `changeable`: a closed case) refuses it with a ValidationError."""
     require_staff(actor)
     if not may_withdraw(actor):
         raise PermissionDenied("Only a supervisor can withdraw a file.")
     reason = (reason or "").strip()
     if not reason:
         raise ValidationError({"reason": "A reason is required."})
+    # The owner's own rule first, under the lock it decides with (a closed case takes no file and
+    # gives none up, its share lock taken before the file's: cases.apps), then the file itself.
+    owned = Attachment.objects.filter(pk=attachment_id).values("owner_type", "owner_id").first()
+    if owned is None:
+        raise Attachment.DoesNotExist
+    try:
+        changeable = kind_of(owned["owner_type"]).changeable
+    except LookupError as error:
+        raise Attachment.DoesNotExist from error
+    if changeable is not None:
+        changeable(owned["owner_id"])
     attachment = Attachment.objects.select_for_update().get(pk=attachment_id)
     if not _owner_readable(actor, attachment):
         raise Attachment.DoesNotExist

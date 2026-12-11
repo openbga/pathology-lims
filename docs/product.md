@@ -193,8 +193,10 @@ Case --< Charge line
 
 ## Life cycle of a case
 
-Accessioned, At grossing, In histology, Ready for review and Signed out are available. The
-[roadmap](roadmap.md#next) describes when each later status becomes available.
+Accessioned, At grossing, In histology, Ready for review, Signed out and Cancelled are available.
+The [roadmap](roadmap.md#next) describes when each later status becomes available. Signed out and
+Cancelled are closed: a closed case takes no more work and no file, and every list and figure of
+open work leaves it out.
 
 | Status | Meaning |
 | --- | --- |
@@ -203,8 +205,8 @@ Accessioned, At grossing, In histology, Ready for review and Signed out are avai
 | In histology | Every part is grossed; slides are being cut, stained or checked, or the case was sent back to histology |
 | Ready for review | Every block has a slide, every slide but an unstained one is checked or rejected, every slide rejected to be cut again was cut again, and the case is not sent back |
 | Further work | Work ordered from the microscope is not finished |
-| Signed out | The case's original report version is signed. The case is closed: it leaves the worklists, and its diagnosis and assignment no longer change |
-| Cancelled | Cancelled with a reason before sign-out |
+| Signed out | The case's original report version is signed. The case is closed: it leaves the worklists and the bench, and its diagnosis, assignment, histology and files no longer change |
+| Cancelled | Cancelled with a reason before sign-out. The case is closed, as a signed-out one is, and its work pages answer as missing |
 
 The status is worked out from the parts, blocks, slides and work orders; nobody sets it by hand.
 A case that has an addendum or an amendment stays signed out and shows its newest version.

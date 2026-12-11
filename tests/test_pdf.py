@@ -25,12 +25,17 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def renderer():
+    from PIL import ImageFile
+
+    tolerant = ImageFile.LOAD_TRUNCATED_IMAGES  # WeasyPrint's import sets it process-wide
     try:
         import weasyprint  # noqa: F401
     except OSError as exc:
         if os.environ.get("REQUIRE_WEASYPRINT") == "1":
             raise
         pytest.skip(f"WeasyPrint system libraries unavailable: {str(exc)[:80]}")
+    finally:
+        ImageFile.LOAD_TRUNCATED_IMAGES = tolerant
 
 
 @pytest.fixture
@@ -453,3 +458,11 @@ def test_the_faces_are_the_vendored_files():
         assert face.path().is_file() and face.path().stat().st_size > 10_000
     assert (pdf.FONT_DIR / "OFL.txt").is_file()
     assert "Bitstream Vera" in (pdf.WIDE_FONT_DIR / "LICENSE").read_text()
+
+
+def test_rendering_leaves_pillows_process_setting_as_found(renderer):
+    from PIL import ImageFile
+
+    before = ImageFile.LOAD_TRUNCATED_IMAGES
+    pdf.render_document("<p>Example</p>")
+    assert ImageFile.LOAD_TRUNCATED_IMAGES is before

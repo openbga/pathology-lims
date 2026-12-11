@@ -38,12 +38,17 @@ def renderer():
     (tests/test_pdf.py)."""
     import os
 
+    from PIL import ImageFile
+
+    tolerant = ImageFile.LOAD_TRUNCATED_IMAGES  # WeasyPrint's import sets it process-wide
     try:
         import weasyprint  # noqa: F401
     except OSError as exc:
         if os.environ.get("REQUIRE_WEASYPRINT") == "1":
             raise
         pytest.skip(f"WeasyPrint system libraries unavailable: {str(exc)[:80]}")
+    finally:
+        ImageFile.LOAD_TRUNCATED_IMAGES = tolerant
 
 
 @pytest.fixture

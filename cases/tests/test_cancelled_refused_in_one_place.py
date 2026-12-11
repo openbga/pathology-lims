@@ -7,7 +7,7 @@ Synthetic data only."""
 # ruff: noqa: F811
 
 import pytest
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from attachments.inspection import inspect_bytes
@@ -32,8 +32,12 @@ def test_attachment_owner_tracks_current_case_state(accessioner, case):
 def test_the_shared_writer_refuses_a_cancelled_case(accessioner, case):
     stale = type(case).objects.get(pk=case.pk)  # read before the cancellation
     cancel(accessioner, case)
-    with pytest.raises(PermissionDenied), transaction.atomic():
+    # The one refusal of a closed case (cases.services.refuse_closed), naming its stage (sign-out's
+    # fit with this item: code "closed" and the stage, where this said "not attachable").
+    with pytest.raises(ValidationError) as refused, transaction.atomic():
         attach(actor=accessioner, owner=stale, files=[inspect_bytes("scan.txt", b"synthetic")])
+    assert refused.value.code == "closed" and refused.value.params == {"stage": "cancelled"}
+    assert "Cancelled" in refused.value.messages[0]
     assert not Attachment.objects.filter(owner_id=str(case.pk)).exists()
 
 

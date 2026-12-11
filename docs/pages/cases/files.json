@@ -23,7 +23,7 @@
   "good_to_know": [
     "The picker numbers scans in selection order. After an error, choose the same files again or use the checkbox to leave files out. Downloads use a generated name.",
     "The file control shows the accepted types and size limits. If a file is refused, check its type and size, then choose the files again.",
-    "Accessioning and client services, supervisors and administrators can attach files."
+    "Accessioning and client services, supervisors and administrators can attach files. A closed case (signed out or cancelled) takes no file: the page says so and offers no form."
   ],
   "sections": [
     {
@@ -48,6 +48,7 @@
     "cases/services.py",
     "cases/templates/cases/case_files.html",
     "attachments/forms.py",
-    "attachments/services.py"
+    "attachments/services.py",
+    "cases/apps.py"
   ]
 }

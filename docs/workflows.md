@@ -538,7 +538,8 @@ showed you, which the server checks when you save: for you, for that case or par
 priority and receiver, a part's procedure and fixative, the priorities, procedures and fixatives
 offered, and on a move each patient's sex): one renamed before you save, or a list offered that
 changed, is shown as it reads now before anything is saved.
-Once sign-out arrives, a signed-out case is corrected only by an amendment. Write no patient name or
+A case that is closed, cancelled or signed out, takes no correction, move or cancellation; a
+signed-out case will be corrected by an amendment, which is planned. Write no patient name or
 identifier in a reason: it is kept as written.
 
 ## What a portal account sees

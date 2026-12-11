@@ -51,7 +51,7 @@
     "Everyone sees an age range. With Can view patient information, reveal the clinical age as recorded at collection. The reveal leaves an access record for the patient.",
     "Emergency access opens only this case's patient name, age at collection, container labels and requisition files, for a limited time. Each reveal is recorded as emergency access and reviewed.",
     "Corrections keep what they replaced, who, when and why, and show before and after values in History. Cancelling cannot be undone.",
-    "A cancelled case shows a Cancelled notice, keeps its number and records, and offers no Correct, Cancel, Move, emergency access or work pages. Part letters and the case number stay fixed. Every visit and successful scan download is an access record.",
+    "A closed case (cancelled or signed out) keeps its records and takes no file, correction, move or cancellation; a cancelled one has no work pages either. Each visit and scan download is recorded.",
     "Once a case is signed out, Report versions lists each version's number, signer and time. Reading the report needs Can view patient information; emergency access does not open it."
   ],
   "sections": [

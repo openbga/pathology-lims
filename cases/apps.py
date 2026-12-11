@@ -33,6 +33,7 @@ class CasesConfig(AppConfig):
             readable=_readable,
             patient_information=True,
             attachable=_attachable,
+            changeable=_changeable,
             page_url=_page,
             display_name=lambda ref: case_label(ref.number, ref.is_demonstration),
             # A use of emergency access in force on the case lets its person download the case's
@@ -42,23 +43,39 @@ class CasesConfig(AppConfig):
 
 
 def _attachable(user, case):
-    """Whether `user` may add files to `case`, the one rule every writer of a case's files passes
-    (attachments.services.attach): an accessioner's, to a case in work, never a cancelled one.
-    Read under the case's share lock in the writer's transaction (cases.services.attach_files holds
-    it FOR UPDATE already; an accession has just inserted it), so a cancellation committed first is
-    seen and one asked later waits."""
+    """Whether `user` may add files to `case`: an accessioner's, to a case that is not closed (the
+    attachment policy, attachments.services.attach). The closed case is read under the case's
+    share lock (_changeable)."""
+    from django.core.exceptions import ValidationError
+
+    from .permissions import can_accession
+
+    if not can_accession(user):
+        return False
+    try:
+        _changeable(case.pk)
+    except ValidationError:
+        return False
+    return True
+
+
+def _changeable(case_id):
+    """Refuse a file added to or withdrawn from a closed case (cases.services.refuse_closed: a
+    closed case takes no file and gives none up, the refusal naming its stage), read under the
+    case's share lock in the writer's transaction (cases.services.attach_files holds it already; an
+    accession has just inserted the case), so a cancellation or a sign-out committed first is seen
+    and one asked later waits."""
     from django.db import connection
 
     from jobs.locks import share_lock
 
     from .models import Case
-    from .permissions import can_accession
+    from .services import refuse_closed
 
-    if not can_accession(user):
-        return False
+    case_id = int(case_id)  # an attachment names its owner by text
     if connection.in_atomic_block:
-        share_lock(Case, [case.pk])
-    return Case.objects.filter(pk=case.pk, cancelled_at__isnull=True).exists()
+        share_lock(Case, [case_id])
+    refuse_closed(Case.objects.filter(pk=case_id))
 
 
 def _prefix_in_use(case_type_id):
