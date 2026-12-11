@@ -27,7 +27,7 @@ pytestmark = pytest.mark.django_db(transaction=True)
 def earlier_demonstration(monkeypatch):
     """A demonstration seeded before the case was taken to Ready for review."""
     with monkeypatch.context() as earlier:
-        earlier.setattr(seed, "_seed_second_ready_case", lambda ctx, case: None)
+        earlier.setattr(seed, "_seed_second_ready_case", lambda *args: None)
         command("seed_demo")
     case = demo_case(16)
     block = Block.objects.get(part__case=case)
@@ -105,9 +105,29 @@ def test_upgrade_leaves_a_case_with_a_visitors_block_alone(monkeypatch):
 
 
 def test_a_fresh_demonstration_makes_the_case_ready_and_a_second_run_changes_nothing():
+    from signout.selectors import READY, unassigned_cases
+
     command("seed_demo")
     case = demo_case(16)
     assert status(case) == "ready_for_review"
+    reader = User.objects.get(username="demo_pathologist")
+    assert unassigned_cases(reader, READY).filter(pk=case.pk).exists()
     before = list(AuditEvent.objects.values_list("pk", flat=True))
     command("seed_demo")
     assert changes_since(before) == [] and status(case) == "ready_for_review"
+
+
+def test_an_untouched_earlier_demonstration_is_left_as_it_is(monkeypatch):
+    """The rule (PD2, second round): the seed finishes DEMO-REQ-016 only in the run that made its
+    histology. An existing demonstration keeps the case in histology until its next reset."""
+    case, block = earlier_demonstration(monkeypatch)
+    before = list(AuditEvent.objects.values_list("pk", flat=True))
+    command("seed_demo")
+    assert changes_since(before) == [] and status(case) == "in_histology"
+
+
+def test_a_reset_makes_the_case_ready_again():
+    command("seed_demo")
+    command("reset_demo", interactive=False)
+    case = demo_case(16)
+    assert status(case) == "ready_for_review"
