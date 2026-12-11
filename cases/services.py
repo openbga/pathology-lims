@@ -358,7 +358,9 @@ def _held_reference(model, ids):
 
 
 def _check_case(case, errors):
-    """The model's checks and the date rules (today in the laboratory's zone)."""
+    """The model's checks and the date rules (today in the laboratory's zone). A column the case was
+    read without (a correction defers the clinical age it does not change) is not checked, so the
+    check never reads it."""
     now = timezone.now()
     received_day = laboratory_date(case.received_at)
     if case.received_at > now:
@@ -392,6 +394,7 @@ def _check_case(case, errors):
                 "received_by",
                 "created_by",
                 *errors,
+                *case.get_deferred_fields(),
             ],
             validate_constraints=False,
         )

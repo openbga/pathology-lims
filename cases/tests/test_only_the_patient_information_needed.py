@@ -21,10 +21,11 @@ from django.views.debug import SafeExceptionReporterFilter, get_exception_report
 
 from cases import corrections
 from cases.days import laboratory_zone
-from cases.models import Case
+from cases.models import Case, Part
 from cases.services import accession_case
 from cases.tests import issued
 from cases.tests.test_correction_services import correct, correct_part, move
+from cases.tests.test_corrections import REASON, details_of
 from core.models import AccessKind, AccessRecord
 from patients.ages import age_text
 from patients.services import add_identifier
@@ -233,3 +234,133 @@ def test_exact_identifier_on_the_move_finder_is_scrubbed_or_cleared_when_leaving
     html = found.content.decode()
     if identifier in html:
         assert not uncleared_lookup(parse_html(html), identifier)
+
+
+# --- CC-07: no correction selects the exact age unless it changes the collection day ----------
+
+AGE = ('"cases_case"."age_value"', '"cases_case"."age_unit"')
+LABEL_COLUMN = '"cases_part"."container_label"'
+
+
+def selected(captured):
+    """The select lists of the SELECT statements captured (what each statement fetched)."""
+    return [
+        q["sql"].split(" FROM ", 1)[0]
+        for q in captured.captured_queries
+        if q["sql"].lstrip().upper().startswith("SELECT")
+    ]
+
+
+def fetched(captured, columns):
+    return {column for column in columns if any(column in s for s in selected(captured))}
+
+
+@pytest.mark.parametrize("name", ["reference", "priority"])
+def test_non_age_correction_reads_no_exact_age(name, case, accessioner, stat):
+    """The review's reproduction (CC-07), adopted; the evidence is issued before the capture."""
+    changed = (
+        {"submitter_reference": "REVIEW-CHANGE"} if name == "reference" else {"priority": stat.pk}
+    )
+    values = details_of(case, **changed)
+    shown = issued.case_evidence(accessioner, case.pk)
+    with CaptureQueriesContext(connection) as queries:
+        corrections.correct_case(
+            actor=accessioner,
+            case_id=case.pk,
+            shown=shown,
+            reason="Synthetic intake correction.",
+            **values,
+        )
+    selected_lists = [
+        q["sql"].split(" FROM ", 1)[0] for q in queries if q["sql"].startswith("SELECT")
+    ]
+    columns = [
+        c
+        for c in ("age_unit", "age_value")
+        if any(f'"cases_case"."{c}"' in s for s in selected_lists)
+    ]
+    assert not columns, "An unrelated edit selected marked columns: " + ", ".join(columns)
+
+
+CASE_CHANGES = {
+    "site": lambda case, f: f["clinic_site"].pk,
+    "ordering_clinician": lambda case, f: f["clinician"].pk,
+    "submitter_reference": lambda case, f: "SYN-REV-19",
+    "priority": lambda case, f: f["stat"].pk,
+    "collected_on": lambda case, f: case.collected_on - timedelta(days=1),
+    "collected_time": lambda case, f: time(0, 0),
+    "received_at": lambda case, f: case.received_at + timedelta(minutes=1),
+    "received_by": lambda case, f: f["supervisor"].pk,
+    "received_via": lambda case, f: "mail",
+    "clinical_history": lambda case, f: "Reviewed synthetic requisition.",
+    "clinical_diagnosis": lambda case, f: "Synthetic narrative.",
+    "requisition_codes": lambda case, f: "SYN-1",
+}
+
+
+@pytest.mark.parametrize("field", list(CASE_CHANGES))
+def test_a_case_correction_selects_the_exact_age_only_for_a_new_collection_day(
+    field, case, accessioner, supervisor, clinic_site, clinician, stat
+):
+    fixtures = {
+        "clinic_site": clinic_site,
+        "clinician": clinician,
+        "stat": stat,
+        "supervisor": supervisor,
+    }
+    case = Case.objects.get(pk=case.pk)
+    values = details_of(case, **{field: CASE_CHANGES[field](case, fixtures)})
+    shown = issued.case_evidence(accessioner, case.pk)
+    with CaptureQueriesContext(connection) as captured:
+        record = corrections.correct_case(
+            actor=accessioner, case_id=case.pk, shown=shown, reason=REASON, **values
+        )
+    assert field in record.fields
+    assert bool(fetched(captured, AGE)) == (field == "collected_on"), fetched(captured, AGE)
+    assert not fetched(captured, [LABEL_COLUMN])
+
+
+PART_CHANGES = {
+    "site_text": lambda part, f: "Synthetic second site",
+    "laterality": lambda part, f: "right",
+    "procedure": lambda part, f: f["excision"].pk,
+    "fixative": lambda part, f: f["second_fixative"].pk,
+    "containers": lambda part, f: part.containers + 1,
+    "pieces": lambda part, f: 2,
+    "removed_at": lambda part, f: part.case.received_at - timedelta(minutes=10),
+    "fixed_at": lambda part, f: part.case.received_at - timedelta(minutes=5),
+    "container_label": lambda part, f: "Invented second label",
+}
+
+
+@pytest.mark.parametrize("field", list(PART_CHANGES))
+def test_a_part_correction_selects_no_exact_age_and_the_label_only_to_change_it(
+    field, case, accessioner, viewer_accessioner, excision, formalin
+):
+    fixtures = {
+        "excision": excision,
+        "second_fixative": type(formalin).objects.create(code="SYN-B", name="Synthetic B"),
+    }
+    part = Part.objects.select_related("case").get(case=case)
+    holder = field == "container_label"
+    actor = viewer_accessioner if holder else accessioner
+    shown = issued.part_evidence(actor, case.pk, part.pk, **({} if holder else {"label": None}))
+    with CaptureQueriesContext(connection) as captured:
+        record = corrections.correct_part(
+            actor=actor,
+            case_id=case.pk,
+            part_id=part.pk,
+            shown=shown,
+            reason=REASON,
+            **{field: PART_CHANGES[field](part, fixtures)},
+        )
+    assert field in record.fields
+    assert not fetched(captured, AGE)
+    assert bool(fetched(captured, [LABEL_COLUMN])) == holder
+
+
+def test_a_cancellation_selects_no_exact_age(case, accessioner):
+    shown = issued.case_evidence(accessioner, case.pk, form="cancel")
+    with CaptureQueriesContext(connection) as captured:
+        corrections.cancel_case(actor=accessioner, case_id=case.pk, shown=shown, reason=REASON)
+    assert not fetched(captured, (*AGE, LABEL_COLUMN))
