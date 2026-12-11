@@ -17,6 +17,7 @@ from django.db import OperationalError, connections, transaction
 
 from accounts.models import User
 from accounts.roles import SIGN_OUT_CAPABILITY
+from cases.status import status_of
 from cases.tests.conftest import PASSWORD
 from core.models import AuditEvent, SignOff
 from histology.checking import reject_slide
@@ -361,18 +362,28 @@ def test_a_signature_waiting_for_a_draft_change_signs_nothing_it_did_not_read(si
 
 @pytest.mark.parametrize("attempt", range(3))
 def test_signing_racing_a_slide_rejection(attempt, slide_case, signer, histotechnologist):
+    """Whichever commits first, the other sees it under the case lock: each order's whole outcome
+    (review round 2, SO16)."""
     case, slide = slide_case
     seen = seen_of(signer, case)
     sign_result, reject_result = race(
         [signing(signer, case, seen), rejecting(histotechnologist, case, slide)]
     )
-    assert reject_result[0] == "ok"  # histology refuses no rejection after sign-out
-    rejected_at = Slide.objects.get(pk=slide.pk).rejected_at
+    assert {sign_result[0], reject_result[0]} == {"ok", "refused"}, (sign_result, reject_result)
+    slide.refresh_from_db()
     if sign_result[0] == "ok":
-        # Signed while every slide was checked: the rejection came after it committed.
-        assert signed_once_by(signer).signed_at < rejected_at
+        # Signed first: one report; the rejection, waiting for it, then read the case closed.
+        signed_once_by(signer)
+        assert status_of(histotechnologist, case) == "signed_out"
+        assert reject_result[1].code == "closed"
+        assert slide.rejected_at is None and not slide.to_cut_again
     else:
+        # Rejected first: the slide is back on the bench, and the signature read the case in
+        # histology: nothing signed.
+        assert reject_result[0] == "ok" and reject_result[1].pk == slide.pk
+        assert slide.rejected_at is not None and slide.to_cut_again
         nothing_signed_yet()
+        assert status_of(histotechnologist, case) == "in_histology"
         assert "In histology" in words(sign_result)
 
 
