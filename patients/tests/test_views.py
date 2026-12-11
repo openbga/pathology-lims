@@ -223,6 +223,10 @@ def assert_unmarked(response, *, typed=(), allow=()):
     page = whole(response)
     for value in typed:
         page = page.replace(f'value="{value}"', "")
+    # The signed-in account's own id (data-vr-user, on the body tag and the help panel) is a
+    # sequence number, not a patient's: once a run has made enough accounts it can equal a marked
+    # value (an account with id 1961 reads as the birth year 1961).
+    page = re.sub(r'\sdata-vr-user="[^"]*"', "", page)
     page = page.lower()
     for marked in MARKED:
         if marked in allow:
