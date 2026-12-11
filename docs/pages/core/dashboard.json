@@ -173,7 +173,7 @@
         },
         {
           "label": "Emergency access uses awaiting review",
-          "description": "Administrators, under Work. Counts the uses of emergency access, in force or ended, that nobody has reviewed yet, as the Emergency access list shows them with Status Awaiting review, and says how long ago the oldest started. It counts only for those who may review uses. Opens the Emergency access list filtered to Awaiting review. No person or case is named."
+          "description": "Administrators, under Work. Counts the uses of emergency access by someone else, in force or ended, that nobody has reviewed yet, as the Emergency access list shows them with Status Awaiting review and Used by Someone else, and says how long ago the oldest started. Your own uses are reviewed by another administrator and do not count here. It counts only for those who may review uses. Opens the Emergency access list with those two filters. No person or case is named."
         }
       ]
     },

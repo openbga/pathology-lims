@@ -413,8 +413,10 @@ console.
 3. Select **End emergency access** when done. Otherwise it ends at the time limit, and it stops at
    once if the permission is taken away or the account is deactivated.
 4. An administrator other than the person opens **Emergency access** (under Setup), filters
-   **Awaiting review**, reads who used it, why, and what each reveal was, and records the outcome
-   and what they checked once the use has ended. Uses and reviews cannot be changed.
+   **Awaiting review** and **Used by** Someone else (the Administrator's dashboard opens it so,
+   leaving out the administrator's own uses), reads who used it, why, and what each reveal was,
+   and records the outcome and what they checked once the use has ended. Uses and reviews cannot
+   be changed.
 
 The notice names the case number only. Holders of Can view patient information need no emergency
 access and cannot start it.

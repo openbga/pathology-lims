@@ -6,11 +6,12 @@ statement that reads the use, against the database's clock at the start of that 
 
 For the dashboard (Administrator's dashboard, "Emergency access uses awaiting review"):
 
-- awaiting_review(user): the uses not yet reviewed, in force or ended, that `user` may review
-  (none for anyone else), oldest start first;
+- awaiting_review(user): the uses not yet reviewed, in force or ended, that `user` may review:
+  someone else's (another administrator reviews one's own), none for an account that may not
+  review; oldest start first;
 - awaiting_review_figure(user): (count, oldest start or None) in one aggregate query;
-- the list it opens: reverse("emergency:list") + "?status=awaiting", whose rows are exactly
-  awaiting_review(user).
+- the list it opens: reverse("emergency:list") + "?status=awaiting&used_by=others", whose rows
+  are exactly awaiting_review(user).
 """
 
 from django.db.models import (
@@ -47,6 +48,11 @@ STATUS_CHOICES = [
     (Status.AWAITING, "Awaiting review"),
     (Status.REVIEWED, "Reviewed"),
 ]
+
+# The list's second filter, by who used it: "Someone else" leaves out the reader's own uses, which
+# another administrator reviews.
+OTHERS = "others"
+USED_BY_CHOICES = [("", "Anyone"), (OTHERS, "Someone else")]
 
 
 def may_read(user):
@@ -87,6 +93,11 @@ def uses():
     )
 
 
+def used_by(rows, used_by, reader):
+    """`rows` without `reader`'s own uses when `used_by` is OTHERS; otherwise `rows`."""
+    return rows.exclude(user_id=reader.pk) if used_by == OTHERS else rows
+
+
 def filtered(rows, status):
     if status == Status.IN_FORCE:
         return rows.filter(access.in_force() & access.eligible())
@@ -98,11 +109,13 @@ def filtered(rows, status):
 
 
 def awaiting_review(user):
-    """The uses not yet reviewed (in force or ended) that `user` may review, oldest start first;
+    """The uses not yet reviewed (in force or ended) that `user` may review, oldest start first:
+    someone else's, as the list shows them with Status Awaiting review and Used by Someone else;
     none for an account that may not review."""
     if not may_read(user):
         return EmergencyUse.objects.none()
-    return filtered(EmergencyUse.objects.all(), Status.AWAITING).order_by("started_at", "pk")
+    rows = used_by(filtered(EmergencyUse.objects.all(), Status.AWAITING), OTHERS, user)
+    return rows.order_by("started_at", "pk")
 
 
 def awaiting_review_figure(user):

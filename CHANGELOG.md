@@ -168,7 +168,7 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 - **Added:** Emergency access uses awaiting review on the Administrator's dashboard (2026-12-11, Dashboard)
 
-  The Administrator's dashboard counts the uses of emergency access that nobody has reviewed yet, with how long ago the oldest started, and opens the Emergency access list filtered to Awaiting review.
+  The Administrator's dashboard counts the uses of emergency access by other people that nobody has reviewed yet, with how long ago the oldest started. It opens the Emergency access list filtered to Awaiting review and the new Used by Someone else, which leaves out your own uses: another administrator reviews those.
 
 - **Fixed:** Starter priorities are listed most urgent first (2026-12-10, Reference data)
 

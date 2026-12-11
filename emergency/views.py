@@ -222,8 +222,9 @@ COLUMNS = {
 }
 
 
-def _refine(queryset, cleaned):
+def _refine(queryset, cleaned, reader):
     queryset = selectors.filtered(queryset, cleaned.get("status") or "")
+    queryset = selectors.used_by(queryset, cleaned.get("used_by") or "", reader)
     text = (cleaned.get("q") or "").strip()
     if text:
         from django.db.models import Q
@@ -272,9 +273,9 @@ def use_list(request):
             template="emergency/use_list.html",
             title="Emergency access",
             placeholder="Case number or username",
-            inline=("status",),
+            inline=("status", "used_by"),
             extra=menu_reading(request, reader),
-            refine=_refine,
+            refine=lambda queryset, cleaned: _refine(queryset, cleaned, reader),
             present=_present,
         )
 
