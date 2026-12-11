@@ -179,8 +179,9 @@ def test_real_reverse_commands_preserve_populated_history(
             with pytest.raises(DatabaseError, match="stays applied"):
                 call_command("migrate", app, version, stdout=StringIO(), interactive=False)
     finally:
-        # A later migration of the app (emergency.0003, which nothing here keeps applied) may have
-        # been unapplied before the refusal: every app back at its newest, for the tests after.
+        # Every app's latest: Django unapplies each migration in its own transaction, so a later
+        # migration (emergency.0003, or the apps that depend on core, reports among them) unapplied
+        # before the guard refuses stays unapplied unless it is applied again here.
         call_command("migrate", stdout=StringIO(), interactive=False)
     assert EmergencyUse.objects.filter(pk=use.pk).exists()
     assert AccessRecord.objects.get(pk=row.pk).emergency_use_id == use.pk
