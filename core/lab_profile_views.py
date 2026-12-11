@@ -158,8 +158,7 @@ def lab_profile(request):
             # Renew: past its valid-until date or within the window, as the Administrator's
             # dashboard counts it (core.admin_dashboard, core.due.due_state).
             row.renew = row.valid_until is not None and (
-                due_state(row.valid_until, today=today, soon_days=RENEW_WITHIN_DAYS)[0]
-                in TO_RENEW
+                due_state(row.valid_until, today=today, soon_days=RENEW_WITHIN_DAYS)[0] in TO_RENEW
             )
             row.label = f"{row.authority} {row.number}"
             row.token = record_token(row) if can_manage else ""

@@ -5,21 +5,20 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('cases', '0002_case_database_rules'),
-        ('catalog', '0005_stain_catalog_rules'),
-        ('histology', '0006_staining_database_rules'),
+        ("cases", "0002_case_database_rules"),
+        ("catalog", "0005_stain_catalog_rules"),
+        ("histology", "0006_staining_database_rules"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddIndex(
-            model_name='slide',
-            index=models.Index(fields=['rejected_at'], name='slide_rejected_at'),
+            model_name="slide",
+            index=models.Index(fields=["rejected_at"], name="slide_rejected_at"),
         ),
         migrations.AddIndex(
-            model_name='slide',
-            index=models.Index(fields=['checked_at'], name='slide_checked_at'),
+            model_name="slide",
+            index=models.Index(fields=["checked_at"], name="slide_checked_at"),
         ),
     ]
