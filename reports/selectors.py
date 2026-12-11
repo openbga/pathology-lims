@@ -39,8 +39,9 @@ download's address.
 The preview (`preview_content`) is the content a sign-out of the case would sign now, built by the
 same builder from one reading (reports.content.build), with the page's claim (`seen`: reports.seen,
 signed by the server: the reader, the case's revision, its assignment, its draft history's latest
-case sequence, its histology handoffs and work, and the keyed digest reports.content.seen_claim of
-the content, which a sign-out reads again under its locks and compares) and the refusals a
+case sequence, its histology handoffs and work, the revisions of the rows outside the case tree
+the report prints from, the signer's printed name and the content, the last three as keyed
+digests, which a sign-out reads again under its locks and compares) and the refusals a
 sign-out would make now (reports.rules). It shows the patient's names, identifier value and
 clinical age only when asked to reveal them, to a reader who may (the caller decides the reveal
 and notes it); the claim always covers them, and without the deployment's key it confirms nothing
@@ -64,6 +65,7 @@ from cases.status import with_status
 from core.concurrency import one_reading
 from core.models import Lab
 from core.patient_information import may_view
+from core.signoffs import name_of
 from histology.checking import handoffs, histology_work
 from signout.models import Assignment, DiagnosisPart, DiagnosisRevision
 from signout.permissions import can_read_drafts, own_roles
@@ -71,14 +73,10 @@ from signout.permissions import can_read_drafts, own_roles
 from . import content as document
 from . import seen as claims
 from .models import ReportFile, ReportVersion, VersionKind, version_number
-from .rules import message_of, refusals
+from .rules import laboratory_address, message_of, refusals
 
 NOT_A_READER = "Reading a report version's content needs Can view patient information."
 NO_DRAFTS = "Your role does not read a case's diagnosis drafts."
-NO_LABORATORY = (
-    "The laboratory's profile is not recorded, so the report has no laboratory to name. Ask an "
-    "administrator to record it."
-)
 
 
 class Damaged(Exception):
@@ -326,6 +324,7 @@ def _blockers(user, case, assignment, uncovered, signed_number):
         assignment=assignment,
         uncovered=uncovered,
         signed_number=signed_number,
+        laboratory=laboratory_address(),
     )
     return [message_of(problem) for problem in problems]
 
@@ -358,8 +357,7 @@ def preview_content(user, case_id, *, reveal=False):
         try:
             body = document.build(case["pk"])
         except Lab.DoesNotExist:
-            body = None
-            problems.append(NO_LABORATORY)
+            body = None  # the blockers say so (rules.NO_LABORATORY)
         asks_code = confirmation.read(user).app
         shown = None
         if body is not None:
@@ -371,6 +369,8 @@ def preview_content(user, case_id, *, reveal=False):
                 history=draft_history(case["pk"]),
                 handoffs=handoffs(case["pk"]),
                 work=histology_work(case["pk"]),
+                sources=document.sources_claim(document.directory_revisions(case["pk"])),
+                signer=document.signer_claim(name_of(user)),
                 content=document.seen_claim(body),
             )
     blockers = tuple(problems)

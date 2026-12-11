@@ -6,7 +6,9 @@ Pathologist role itself and the capability Can sign out cases. The case's status
 for review (every slide checked, not sent back to histology): any other status is refused, an
 earlier stage, Signed out, and any stage another app registers, so a cancelled case (Cancelled, a
 closed stage tested before the others, pull request #19) is never signed out. Every part is covered
-by a diagnosis draft in force, and the case has no report version yet.
+by a diagnosis draft in force, and the case has no report version yet. The laboratory's profile
+is recorded with its address: the report names the place where the work was done (roadmap), so a
+missing profile or a blank address refuses a sign-out as the other rules do.
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -29,15 +31,35 @@ NOT_READY = (
     "back to histology) is signed out."
 )
 NOT_COVERED = "Every part needs a diagnosis before sign-out. Without one: part {parts}."
+NO_LABORATORY = (
+    "The laboratory's profile is not recorded, so the report has no laboratory to name. Ask an "
+    "administrator to record it."
+)
+NO_ADDRESS = (
+    "The laboratory's address is not recorded, so the report cannot name where the work was "
+    "done. Ask an administrator to record it on the laboratory profile."
+)
 
 
-def refusals(*, signer_pk, roles, capability, status, assignment, uncovered, signed_number):
+def laboratory_address():
+    """The laboratory profile's address lines as the report prints them, read now: None when the
+    profile is not recorded, [] when its address is blank."""
+    from core.models import Lab
+
+    lab = Lab.objects.filter(pk=1).first()
+    return None if lab is None else list(lab.address_lines)
+
+
+def refusals(
+    *, signer_pk, roles, capability, status, assignment, uncovered, signed_number, laboratory
+):
     """Why account `signer_pk` may not sign out a case now, from one reading: a list of exceptions,
     the one a sign-out raises first (empty: it may). `roles` are the account's own role names (not
     expanded by the Administrator role); `capability` whether it holds Can sign out cases;
     `status` the case's status code; `assignment` its current Assignment (with its pathologist) or
     None; `uncovered` the letters of its parts no draft in force covers, in letter order;
-    `signed_number` the number of its signed version, or None."""
+    `signed_number` the number of its signed version, or None; `laboratory` the laboratory's
+    address lines (laboratory_address: None for no profile)."""
     found = []
     if not is_pathologist(roles):
         found.append(PermissionDenied(NOT_ALLOWED))
@@ -55,6 +77,10 @@ def refusals(*, signer_pk, roles, capability, status, assignment, uncovered, sig
         found.append(ValidationError(NOT_YOURS.format(person=person), code="not_yours"))
     if uncovered:
         found.append(ValidationError(NOT_COVERED.format(parts=", ".join(uncovered)), code="parts"))
+    if laboratory is None:
+        found.append(ValidationError(NO_LABORATORY, code="no_laboratory"))
+    elif not laboratory:
+        found.append(ValidationError(NO_ADDRESS, code="no_address"))
     return found
 
 

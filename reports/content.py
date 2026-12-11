@@ -7,10 +7,20 @@ where the work was done), the patient (number, names, demonstration mark) with i
 identifier and that identifier's scheme, the client organization and its site, the ordering
 clinician, the case's parts with their grossing, and the case's diagnosis drafts in force with the
 parts each covers. The sex and the clinical age are the case's own copies, taken at accession. A
-sign-out holds the rows outside the case tree with `hold_sources`, FOR SHARE, in the lock order of
-case work (cases.services): the identifier schemes by id, the patient, its active identifiers by
-id, the client organization, its site, the clinician, then the laboratory; it then locks the case
-tree and builds from the rows it holds (`identifiers`: the identifier is chosen among those held).
+sign-out holds the rows outside the case tree with `hold_sources`, in the lock order of case work
+(cases.services): the patients' identifier lock in shared mode (every change of which identifiers
+a patient holds takes it exclusively, so none is under way while the sign-out reads them, and
+each waits for it), then FOR SHARE the identifier schemes by id, the patient, its active
+identifiers by id, the client organization, its site, the clinician, then the laboratory. The
+patient's identifiers are read after that lock, never before it. It then locks the case tree and
+builds from the rows it holds.
+
+What the page showed (`sources_claim`). Every row outside the case tree that the report prints
+from is named in the sign page's claim by its revision: the patient, its active identifiers and
+their schemes, the client organization, its site, the clinician (each its `revision`, which every
+change of it moves on) and the laboratory's profile (its row version, PostgreSQL's `xmin`: every
+write of the row, by any path, makes a new one). A change made and undone is a change: the
+revision moved on, whatever the text reads now.
 
 The document (FORMAT). Keys are sorted and the JSON has no spaces (`canonical`), so the same rows
 always give the same text and the same checksum. It holds the version (number, sequence, kind),
@@ -35,6 +45,8 @@ import json
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 
+from django.db import connection
+from django.db.models.expressions import RawSQL
 from django.utils.crypto import salted_hmac
 from django.views.decorators.debug import sensitive_variables
 
@@ -45,6 +57,7 @@ from core.models import Lab
 from histology.models import Grossing
 from jobs.locks import share_lock
 from patients.models import Patient, PatientIdentifier
+from patients.services import IDENTIFIERS_LOCK
 from signout.models import Diagnosis, DiagnosisPart
 
 from .models import VersionKind, version_number
@@ -61,7 +74,7 @@ class Sources:
     client_id: int
     site_id: int | None
     clinician_id: int | None
-    # The patient's active identifiers and their schemes when read.
+    # The patient's active identifiers and their schemes, read under the identifier lock.
     identifier_ids: tuple
     scheme_ids: tuple
 
@@ -75,21 +88,30 @@ class Sources:
         )
 
 
-def sources_of(case_id):
-    """The Sources of case `case_id` as they stand now (no lock), or None for no such case."""
-    row = (
+def _case_rows(case_id):
+    return (
         Case.objects.filter(pk=case_id)
         .values_list("patient_id", "client_id", "site_id", "ordering_clinician_id")
         .first()
     )
-    if row is None:
-        return None
-    patient_id, client_id, site_id, clinician_id = row
-    held = list(
+
+
+def _identifiers(patient_id):
+    """(id, scheme id) of the patient's active identifiers, by id."""
+    return list(
         PatientIdentifier.objects.filter(patient_id=patient_id, is_active=True)
         .order_by("pk")
         .values_list("pk", "scheme_id")
     )
+
+
+def sources_of(case_id):
+    """The Sources of case `case_id` as they stand now (no lock), or None for no such case."""
+    row = _case_rows(case_id)
+    if row is None:
+        return None
+    patient_id, client_id, site_id, clinician_id = row
+    held = _identifiers(patient_id)
     return Sources(
         patient_id=patient_id,
         client_id=client_id,
@@ -100,16 +122,38 @@ def sources_of(case_id):
     )
 
 
+def _hold_identifier_lock():
+    """The patients' identifier lock (patients' services take it exclusively to change who holds
+    an identifier), in shared mode, until the transaction ends."""
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock_shared(%s, %s)", list(IDENTIFIERS_LOCK))
+
+
 def hold_sources(case_id):
-    """Inside the sign-out's transaction, before the case lock: hold FOR SHARE, in the lock order
-    of case work, the rows outside the case tree that the content of case `case_id` names, as
-    read now (the module docstring). A correction of the patient or a change of the organization,
-    site, clinician, scheme or laboratory then waits for the sign-out. Returns the Sources read,
-    or None for no such case. The caller reads the case's Sources again under the case lock and
-    refuses when the case names other rows by then."""
-    found = sources_of(case_id)
-    if found is None:
+    """Inside the sign-out's transaction, before the case lock: hold, in the lock order of case
+    work, the rows outside the case tree that the content of case `case_id` names (the module
+    docstring). The identifier lock is taken first and the patient's active identifiers are read
+    under it, so the set the report chooses from is the one committed and none changes until the
+    sign-out commits; a correction of the patient or a change of the organization, site,
+    clinician, scheme or laboratory waits for the sign-out too. Returns the Sources read, or None
+    for no such case. The caller reads the case's references again under the case lock and refuses
+    when the case names other rows by then."""
+    if not connection.in_atomic_block:
+        raise RuntimeError("A sign-out holds its sources within its transaction.")
+    row = _case_rows(case_id)
+    if row is None:
         return None
+    patient_id, client_id, site_id, clinician_id = row
+    _hold_identifier_lock()
+    held = _identifiers(patient_id)  # a new statement, after the lock: what is committed
+    found = Sources(
+        patient_id=patient_id,
+        client_id=client_id,
+        site_id=site_id,
+        clinician_id=clinician_id,
+        identifier_ids=tuple(pk for pk, _ in held),
+        scheme_ids=tuple(sorted({scheme for _, scheme in held})),
+    )
     share_lock(IdentifierScheme, found.scheme_ids)
     share_lock(Patient, [found.patient_id])
     share_lock(PatientIdentifier, found.identifier_ids)
@@ -118,6 +162,54 @@ def hold_sources(case_id):
     share_lock(Clinician, [found.clinician_id])
     share_lock(Lab, [1])
     return found
+
+
+def _revision(model, pk):
+    if pk is None:
+        return None
+    found = model.objects.filter(pk=pk).values_list("revision", flat=True).first()
+    return [pk, found]
+
+
+def laboratory_version():
+    """The laboratory profile row's version (PostgreSQL's xmin, as a number), or None for no
+    profile: every write of the row makes a new one, so a change undone is still a change."""
+    return (
+        Lab.objects.filter(pk=1)
+        .annotate(row_version=RawSQL('("core_lab"."xmin")::text::bigint', ()))
+        .values_list("row_version", flat=True)
+        .first()
+    )
+
+
+def directory_revisions(case_id):
+    """The revisions of every row outside the case tree that case `case_id`'s report prints from
+    (the module docstring), read now: under the sign-out's locks, or in the sign page's reading.
+    None for no such case."""
+    row = _case_rows(case_id)
+    if row is None:
+        return None
+    patient_id, client_id, site_id, clinician_id = row
+    identifiers = list(
+        PatientIdentifier.objects.filter(patient_id=patient_id, is_active=True)
+        .order_by("pk")
+        .values_list("pk", "revision", "scheme_id")
+    )
+    schemes = sorted({scheme for _, _, scheme in identifiers})
+    return {
+        "patient": _revision(Patient, patient_id),
+        "identifiers": [[pk, revision] for pk, revision, _ in identifiers],
+        "schemes": [
+            list(pair)
+            for pair in IdentifierScheme.objects.filter(pk__in=schemes)
+            .order_by("pk")
+            .values_list("pk", "revision")
+        ],
+        "client": _revision(Client, client_id),
+        "site": _revision(ClientSite, site_id),
+        "clinician": _revision(Clinician, clinician_id),
+        "laboratory": laboratory_version(),
+    }
 
 
 # --- Dates --------------------------------------------------------------------------------------
@@ -170,21 +262,38 @@ def seen_claim(document):
     return salted_hmac(SEEN_SALT, canonical(body), algorithm="sha256").hexdigest()
 
 
+def sources_claim(revisions):
+    """The claim of the revisions of the rows the report prints from (`directory_revisions`), as a
+    keyed digest the page carries and the sign-out builds again under its locks."""
+    return salted_hmac(f"{SEEN_SALT}.sources", canonical(revisions), algorithm="sha256").hexdigest()
+
+
+@sensitive_variables()
+def signer_claim(name):
+    """The claim of the signer's name as the report will print it (core.signoffs.name_of): a keyed
+    digest, so the page's claim carries no name."""
+    return salted_hmac(f"{SEEN_SALT}.signer", canonical(name), algorithm="sha256").hexdigest()
+
+
 def _address(lab):
     return list(lab.address_lines)
 
 
 @sensitive_variables()
-def _patient(case, sources_identifiers):
+def _patient(case):
     patient = (
         Patient.objects.filter(pk=case.patient_id)
         .values("number", "family_name", "given_names", "is_demonstration")
         .get()
     )
-    identifiers = PatientIdentifier.objects.filter(patient_id=case.patient_id, is_active=True)
-    if sources_identifiers is not None:
-        identifiers = identifiers.filter(pk__in=list(sources_identifiers))
-    identifier = identifiers.order_by("pk").values("scheme__name", "issuer", "value").first()
+    # The first active identifier by id: in a sign-out, read under the identifier lock it holds
+    # (hold_sources), so the set chosen from is the one committed.
+    identifier = (
+        PatientIdentifier.objects.filter(patient_id=case.patient_id, is_active=True)
+        .order_by("pk")
+        .values("scheme__name", "issuer", "value")
+        .first()
+    )
     age = None
     if case.age_value is not None:
         age = {"value": case.age_value, "unit": case.age_unit, "estimated": case.age_estimated}
@@ -257,11 +366,11 @@ def _parts_and_diagnoses(case_id):
 
 
 @sensitive_variables()
-def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL, identifiers=None):
+def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL):
     """The body of version `sequence` (`kind`) of case `case_id`'s report, read now: in a
-    sign-out, from the rows it holds (`identifiers`: the patient's identifiers it holds, of which
-    the first active one by id is named); in a preview, from one reading. None for no such case.
-    Raises Lab.DoesNotExist when the laboratory's profile is not recorded."""
+    sign-out, from the rows it holds (hold_sources, then the case tree's locks); in a preview,
+    from one reading. None for no such case. Raises Lab.DoesNotExist when the laboratory's
+    profile is not recorded."""
     case = (
         Case.objects.filter(pk=case_id)
         .only(
@@ -317,7 +426,7 @@ def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL, identifiers=None):
             "received_at": iso_instant(case.received_at),
             "clinical_history": case.clinical_history,
         },
-        "patient": _patient(case, identifiers),
+        "patient": _patient(case),
         "client": {"name": client, "site": site},
         "clinician": clinician.display_name if clinician is not None else None,
         "parts": parts,

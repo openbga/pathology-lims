@@ -650,14 +650,18 @@ typing, only one copy comes back.
 and the authenticator code are checked first, in a transaction of their own that commits whatever
 the answer (`accounts.confirmation.verify`), so a failed attempt stays in the sign-in history and
 counts toward the limit. The signing transaction then locks in this order: the signer
-(`accounts.acting.hold_actors`); the rows outside the case that the report names (the patient and
-its identifiers, the client organization and site, the ordering clinician, the laboratory), `FOR
-SHARE`; the case and its parts (`lock_case_parts`), then the gross photographs `FOR SHARE`; the
+(`accounts.acting.hold_actors`); the patients' identifier lock in shared mode, then the rows
+outside the case that the report names (the patient and its identifiers, read after that lock, the
+client organization and site, the ordering clinician, the laboratory), `FOR SHARE`; the case and
+its parts (`lock_case_parts`), then the gross photographs `FOR SHARE`; the
 case's assignments, drafts and part links; and last the case's report row. The sign page carries a
 claim the server signs (`reports.seen`): the reader, the case's revision, its assignment, the case
-sequence of its draft history's latest revision, its histology handoffs and work, and a keyed
-digest of the content. The sign-out reads each again under its locks and builds the content again
-from the rows it holds; any difference, a change undone included, means nothing is signed. It then
+sequence of its draft history's latest revision, its histology handoffs and work, and keyed
+digests of the revisions of the rows outside the case that the report names (the laboratory's by
+its row version), of the signer's printed name and of the content. The sign-out reads each again
+under its locks and builds the content again from the rows it holds; any difference, a change
+undone included, means nothing is signed. A missing laboratory profile or a blank address refuses
+the sign-out, since the report names where the work was done. It then
 reads one time (the database's clock, or a tie with the case's latest draft change where the clock
 reads earlier) and writes the version with its content, PDF (`core.pdf`) and checksums, the
 sign-off meaning Signed out (`core.signoffs`) and the audit event, all stating that time, in one

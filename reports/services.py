@@ -22,13 +22,15 @@ readings taken under the locks below, and refused with a message.
 What was signed. `seen` is the sign page's claim of what it showed (reports.seen, signed by the
 server: the reader, the case and its revision, its assignment, its draft history's latest case
 sequence, its histology handoffs and work, and a keyed digest of the content,
-reports.content.seen_claim). Each is read again under the locks and the content built again from
-the rows the sign-out holds; if any differs, the case changed since the page was drawn and nothing
-is signed (CHANGED). The signed content adds the signer and the moment of signing; the PDF is
-rendered from it alone (reports.render). A character the PDF cannot print refuses the sign-out
-with a message that names the field holding it, never the character (UNPRINTABLE); any other
-failure of the PDF is NOT_RENDERED. Neither keeps the renderer's error as its cause. The sign-off's signed facts name the case number, the
-version number and the checksums of the content and the PDF; the audit event the version's number,
+reports.content.seen_claim; and the revisions of the rows outside the case tree the report prints
+from and the signer's printed name, each as a keyed digest). Each is read again under the locks
+and the content built again from the rows the sign-out holds; if any differs, the case changed
+since the page was drawn and nothing is signed (CHANGED). The signed content adds the signer and
+the moment of signing; the PDF is rendered from it alone (reports.render). A character the PDF
+cannot print refuses the sign-out with a message that names the field holding it, never the
+character (UNPRINTABLE); any other failure of the PDF is NOT_RENDERED. Neither keeps the
+renderer's error as its cause. The sign-off's signed facts name the case number, the version
+number and the checksums of the content and the PDF; the audit event the version's number,
 sequence and kind, the sign-off and the time. Neither names the patient or carries any of the
 content, and the audit event carries no checksum or size: an audit history page may show its
 details to staff without Can view patient information, and a plain checksum of a document that
@@ -65,9 +67,11 @@ Lock order (cases.services), each held until the signing commits:
 
 1. the signer (accounts.acting.hold_actors: its access gate, the account, its roles and grants,
    its session);
-2. the rows outside the case tree that the content names, FOR SHARE (reports.content.hold_sources):
-   the patient's identifier schemes by id, the patient, its active identifiers by id, the client
-   organization, its site, the ordering clinician, then the laboratory;
+2. the rows outside the case tree that the content names (reports.content.hold_sources): the
+   patients' identifier lock in shared mode (a change of which identifiers a patient holds takes
+   it exclusively), then FOR SHARE the patient's identifier schemes by id, the patient, its active
+   identifiers by id (read after the identifier lock), the client organization, its site, the
+   ordering clinician, then the laboratory;
 3. the case row FOR UPDATE, then its parts in letter order (cases.services.lock_case_parts): every
    change of a case's slides, send-backs, assignments and drafts takes the case row first, so what
    the sign-out reads of them under it is what is committed; then the gross photographs of its
@@ -77,7 +81,10 @@ Lock order (cases.services), each held until the signing commits:
 5. the case's report row, FOR UPDATE, when it has one (none until it is signed out).
 
 It then reads the case's references again: a case that names another patient, organization, site
-or clinician by then is refused as changed.
+or clinician by then is refused as changed. Everything the report prints is read under these
+locks: the content, the signer's name as it will be printed (the account as held), and the
+revisions of the rows outside the case tree (reports.content.directory_revisions), which the
+page's claim names too, so a change made and undone since the page was drawn refuses as CHANGED.
 
 Patient information. The content and the PDF hold the patient's identity (a medical record, marked
 as patient information, reports.apps). What leaves this module is the version's facts
@@ -119,7 +126,7 @@ from . import content as document
 from . import seen as claims
 from .models import Report, ReportFile, ReportVersion, VersionKind
 from .render import Unprintable, render_pdf
-from .rules import NOT_ALLOWED, refusals
+from .rules import NO_LABORATORY, NOT_ALLOWED, laboratory_address, refusals
 from .selectors import draft_history, facts_by_pk
 
 logger = logging.getLogger(__name__)
@@ -144,10 +151,6 @@ FACTORS_CHANGED = (
 CHANGED = (
     "This case changed since you opened it, so its report would not be what you read. Nothing "
     "was signed: read the report again, then sign."
-)
-NO_LABORATORY = (
-    "The laboratory's profile is not recorded, so the report has no laboratory to name. Ask an "
-    "administrator to record it."
 )
 NOT_RENDERED = (
     "The report's PDF could not be made, so nothing was signed. Try again; if it fails again, "
@@ -429,7 +432,8 @@ def _sign(actor, case_id, seen, verified):
             if report is not None
             else None
         )
-        # The decision, from the readings under the locks: the roles and the grant as held now.
+        # The decision, from the readings under the locks: the roles and the grant as held now,
+        # the laboratory's profile as held (hold_sources).
         problems = refusals(
             signer_pk=current.pk,
             roles=hold_group_names(current.pk, mode="key share"),
@@ -438,20 +442,17 @@ def _sign(actor, case_id, seen, verified):
             assignment=assignment,
             uncovered=[part.designator for part in parts if part.pk not in covered],
             signed_number=signed_number,
+            laboratory=laboratory_address(),
         )
         if problems:
             raise problems[0]
         if not held.same_case_rows(document.sources_of(case.pk)):
             raise ValidationError(CHANGED, code="changed")
         try:
-            body = document.build(
-                case.pk,
-                sequence=1,
-                kind=VersionKind.ORIGINAL,
-                identifiers=held.identifier_ids,
-            )
+            body = document.build(case.pk, sequence=1, kind=VersionKind.ORIGINAL)
         except Lab.DoesNotExist as exc:
-            raise ValidationError(NO_LABORATORY) from exc
+            raise ValidationError(NO_LABORATORY, code="no_laboratory") from exc
+        signer_name = signoffs.name_of(current)
         # What the page showed, against the same facts read under the locks (reports.seen).
         _compare(
             seen,
@@ -463,19 +464,22 @@ def _sign(actor, case_id, seen, verified):
                 history=draft_history(case.pk),
                 handoffs=handoffs(case.pk),
                 work=work,
+                sources=document.sources_claim(document.directory_revisions(case.pk)),
+                signer=document.signer_claim(signer_name),
                 content=document.seen_claim(body),
             ),
         )
-        return _write(current, case.pk, body)
+        return _write(current, case.pk, body, signer_name)
 
 
 @sensitive_variables()
-def _write(current, case_pk, body):
-    """Sign `body` as `current` at the change's one time, render it, and write the report, the
-    sign-off, the version, its file and the audit event."""
+def _write(current, case_pk, body, signer_name):
+    """Sign `body` as `current` (named `signer_name`, as the page showed it) at the change's one
+    time, render it, and write the report, the sign-off, the version, its file and the audit
+    event."""
     signed_at = _moment(case_pk)
     content = document.signed(
-        body, signer_id=current.pk, signer_name=signoffs.name_of(current), signed_at=signed_at
+        body, signer_id=current.pk, signer_name=signer_name, signed_at=signed_at
     )
     text = document.canonical(content)
     content_sha256 = document.checksum(text)

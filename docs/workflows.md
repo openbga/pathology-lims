@@ -470,8 +470,12 @@ one at a time. Below the report, the signer enters **Your password** again, and 
 recovery code** where the account has an authenticator app, and selects **Sign out**. A password or
 code that is not accepted signs nothing, stays in the account's sign-in history and counts toward
 the failed sign-in limit. If a slide, a draft or the assignment changed after the page was drawn,
-nothing is signed: the page is drawn again from the case as it is now, marked **Changed**, to read
-again before signing.
+or a record the report names (the patient, an identifier, the client, its site, the ordering
+clinician, the laboratory's profile) or the signer's name, nothing is signed, even when the change
+was undone: the page is drawn again from the case as it is now, marked **Changed**, to read again
+before signing. The laboratory's profile and its address must be recorded first: the report names
+where the work was done. A character the PDF cannot print refuses the signing with a message that
+names the field holding it.
 
 Signing issues the report at once; nothing holds it back. In one step the application freezes the
 report's content, renders its PDF, keeps both with SHA-256 checksums, records the sign-off with the

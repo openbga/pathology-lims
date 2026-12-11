@@ -303,6 +303,11 @@ def test_new_patient_consumers_and_modules_require_review():
         # exists (the facts every role gets hold no content); reports/tests/test_services.py,
         # test_the_audit_event_and_the_sign_off_carry_no_patient_value.
         ("reports/content.py", "patients.models"): {"Patient", "PatientIdentifier"},
+        # The identifier lock's key, which a sign-out takes in shared mode so that the patient's
+        # identifiers it reads cannot change until it commits (review round 1, SO02): a lock key,
+        # no reader of patient data. reports/tests/test_review_round1_sources.py,
+        # test_changed_first_identifier_requires_a_new_preview and its neighbours.
+        ("reports/content.py", "patients.services"): {"IDENTIFIERS_LOCK"},
         # reports/tests/test_render.py, test_the_report_names_what_the_content_holds: the
         # clinical age the case copied, formatted into the PDF that only those staff download.
         ("reports/render.py", "patients.ages"): {"Age"},

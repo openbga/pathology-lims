@@ -13,8 +13,8 @@ an earlier waiter, so two orders can deadlock even with FOR SHARE):
 2. when recording a patient or checking an identifier match: the patient identifier lock
    (patients.services.hold_identifiers), then any identifier schemes FOR SHARE by id. For
    either an existing or new patient, hold the chosen sex value FOR SHARE before the patient.
-   A sign-out takes the schemes of the patient's identifiers FOR SHARE by id, without the
-   identifier lock (reports.content.hold_sources);
+   A sign-out takes the identifier lock in shared mode, then the schemes of the patient's
+   identifiers FOR SHARE by id (reports.content.hold_sources);
 3. the patient rows, by id: FOR SHARE when a case names a patient or a new patient's
    identifier names a duplicate candidate, FOR UPDATE when the change
    changes the patient (a move, cases.corrections, and a later merge lock both patients, by id,

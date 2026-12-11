@@ -342,7 +342,7 @@ def test_without_the_laboratory_profile_the_preview_says_so(signer, drafted, lab
     lab.delete()
     preview = selectors.preview_content(signer, drafted.pk)
     assert preview.content is None and preview.seen == ""
-    assert selectors.NO_LABORATORY in preview.blockers
+    assert rules.NO_LABORATORY in preview.blockers
 
 
 def test_a_colleague_with_the_capability_is_told_whose_case_it_is(make_user, drafted):

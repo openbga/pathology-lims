@@ -15,13 +15,18 @@ them differs (reports.services.CHANGED), so a form signs only what its operator 
 - `handoffs`: each send-back to histology and each ready-again (histology.checking.handoffs);
 - `work`: histology.checking.histology_work, which grows with every change of the case's
   grossing, blocks, slides (a slide rejected included) and gross photographs;
+- `sources`: reports.content.sources_claim of the revisions of every row outside the case tree
+  that the report prints from (the patient, its active identifiers and their schemes, the client
+  organization, its site, the clinician and the laboratory's profile). A revision moves on with
+  every change, so a change made and undone is seen though the text reads the same again;
+- `signer`: reports.content.signer_claim of the signer's name as the report will print it;
 - `content`: reports.content.seen_claim of the report's content, a digest keyed with the
   deployment's secret, never the bare checksum.
 
 The claim is issued by the server and signed (django.core.signing, with this page's salt): a value
 the server did not issue, or one changed in the browser, reads as None and is refused as out of
-date. It holds ids, counts and the keyed digest: nothing marked as patient information, and it
-travels in the page's form, never in an address.
+date. It holds ids, counts and keyed digests: nothing marked as patient information and no name,
+and it travels in the page's form, never in an address.
 """
 
 from dataclasses import asdict, dataclass, fields
@@ -32,7 +37,20 @@ SALT = "reports.sign.seen"
 # A claim this page issues is a few hundred characters; anything far longer is not one.
 MAX_LENGTH = 1024
 # The order in which differences are named (Seen.differences).
-ASPECTS = ("reader", "case", "revision", "assignment", "history", "handoffs", "work", "content")
+ASPECTS = (
+    "reader",
+    "case",
+    "revision",
+    "assignment",
+    "history",
+    "handoffs",
+    "work",
+    "sources",
+    "signer",
+    "content",
+)
+# The aspects that are keyed digests (64 hexadecimal characters); the others are whole numbers.
+DIGESTS = ("sources", "signer", "content")
 
 
 @dataclass(frozen=True)
@@ -44,6 +62,8 @@ class Seen:
     history: int
     handoffs: int
     work: int
+    sources: str
+    signer: str
     content: str
 
     def differences(self, other):
@@ -78,9 +98,9 @@ def read(value):
     if not isinstance(data, dict) or sorted(data) != sorted(names):
         return None
     numbers_valid = all(
-        _whole(data[name], optional=name == "assignment") for name in names if name != "content"
+        _whole(data[name], optional=name == "assignment") for name in names if name not in DIGESTS
     )
-    content = data["content"]
-    if not numbers_valid or not isinstance(content, str) or len(content) != 64:
+    digests_valid = all(isinstance(data[name], str) and len(data[name]) == 64 for name in DIGESTS)
+    if not numbers_valid or not digests_valid:
         return None
     return Seen(**data)

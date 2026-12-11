@@ -29,7 +29,8 @@ A refused post is drawn again from one reading taken after the attempt, and from
 a new preview, a new claim, and every message about the case said from that reading, since what
 refused the attempt may have changed back by then. The posted claim is compared with that reading
 (reports.seen.Seen.differences) and each difference named under Changed (reassigned, a diagnosis
-saved or removed, sent back or ready again, the histology work, the case's record, the content);
+saved or removed, sent back or ready again, the histology work, the case's record, a record the
+report names, the signer's printed name, the content);
 the reading's own blockers say why it cannot be signed now. Only what the attempt itself was told
 and no reading can see is kept: a password or code not accepted (under its field), the failed
 sign-in limit, the factors changed while signing, a PDF that could not be made (or a character in
@@ -71,6 +72,7 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.models import AccessKind
 from core.patient_information import handles_patient_information
+from core.signoffs import name_of
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
 from signout.permissions import LIST_ROLES, can_read_drafts
@@ -170,7 +172,7 @@ def _sign_context(request, pk):
         "preview": preview,
         "doc": presentation(preview.content) if preview.content is not None else None,
         "viewer": reading_may_see(roles["user_roles"], roles["user_capabilities"]),
-        "signer": reader.get_full_name() or reader.username,
+        "signer": name_of(reader),
         "cancel_url": _case_url(pk),
         **roles,
     }
@@ -183,6 +185,11 @@ CHANGES = {
     "history": "A diagnosis was saved or removed.",
     "handoffs": "The case was sent back to histology, or marked ready again.",
     "work": "The case's grossing, blocks or slides changed (a slide rejected or cut, say).",
+    "sources": (
+        "A record the report names changed, even if it was changed back: the patient, an "
+        "identifier, the client, its site, the ordering clinician or the laboratory's profile."
+    ),
+    "signer": "Your name as the report prints it changed.",
     "content": "The report's details changed.",
 }
 OUT_OF_DATE = "This page is out of date. Nothing was signed: read the report again, then sign."

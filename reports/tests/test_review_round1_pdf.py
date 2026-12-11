@@ -6,9 +6,11 @@ import shutil
 import subprocess
 
 import pytest
+from django.core.exceptions import ValidationError
 
 from core import pdf
 from reports.render import render_html, render_pdf
+from reports.tests.conftest import nothing_signed, sign
 from reports.tests.test_render import content, page_texts
 
 
@@ -70,6 +72,17 @@ def test_emitted_pdf_identifies_grouped_parts_and_issues_a_complete_report(rende
     ):
         assert expected in flat
     assert "First invented line.\nSecond invented line <2 mm." in text
+
+
+@pytest.mark.django_db
+def test_an_original_cannot_be_issued_without_the_performing_address(lab, signer, drafted):
+    for field in ("address_line1", "address_line2", "city", "region", "postal_code", "country"):
+        setattr(lab, field, "")
+    lab.save()
+    assert not lab.address_lines
+    with pytest.raises(ValidationError):
+        sign(signer, drafted)
+    assert nothing_signed()
 
 
 @pytest.mark.parametrize("field", ["source", "signer", "address", "laboratory"])
