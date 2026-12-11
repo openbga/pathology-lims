@@ -362,9 +362,9 @@ def test_unapplying_passes_with_nothing_recorded(db, migration):
 
 
 def test_unapplying_the_meaning_is_refused_while_a_sign_out_is_recorded(signed):
-    with pytest.raises(DatabaseError, match="Refusing to unapply core.0005"):
+    with pytest.raises(DatabaseError, match="Refusing to unapply core.0006"):
         with transaction.atomic():
-            run(guard("core", "0005_signed_out_meaning"))
+            run(guard("core", "0006_signed_out_meaning"))
 
 
 def test_unapplying_the_meaning_passes_without_a_sign_out(signer):
@@ -373,7 +373,7 @@ def test_unapplying_the_meaning_passes_without_a_sign_out(signer):
             signer=signer, meaning="approved", record_type="example.record", record_id=1, facts={}
         )
     with transaction.atomic():
-        run(guard("core", "0005_signed_out_meaning"))
+        run(guard("core", "0006_signed_out_meaning"))
 
 
 def test_a_report_row_alone_is_kept_too(another_case):

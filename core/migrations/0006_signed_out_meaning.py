@@ -11,13 +11,13 @@ DECLARE
 BEGIN
     LOCK TABLE core_signoff IN ACCESS EXCLUSIVE MODE;
     IF current_setting('transaction_isolation') NOT IN ('read committed', 'read uncommitted') THEN
-        RAISE EXCEPTION 'Unapplying core.0005 requires READ COMMITTED.'
+        RAISE EXCEPTION 'Unapplying core.0006 requires READ COMMITTED.'
             USING ERRCODE = 'restrict_violation';
     END IF;
     signed := (SELECT count(*) FROM core_signoff WHERE meaning = 'signed_out');
     IF signed > 0 THEN
         RAISE EXCEPTION
-            'Refusing to unapply core.0005: % sign-offs mean Signed out. Run manage.py migrate to '
+            'Refusing to unapply core.0006: % sign-offs mean Signed out. Run manage.py migrate to '
             'keep them.', signed
             USING ERRCODE = 'restrict_violation';
     END IF;
@@ -28,7 +28,7 @@ $$;
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("core", "0004_lab_fixative_limit"),
+        ("core", "0005_access_record_emergency_use"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

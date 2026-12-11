@@ -41,7 +41,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("cases", "0002_case_database_rules"),
-        ("core", "0005_signed_out_meaning"),
+        ("core", "0006_signed_out_meaning"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
