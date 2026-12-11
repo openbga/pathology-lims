@@ -10,7 +10,7 @@
       {% fact label="Version" value=version.number class="vr-nowrap" %}{% fact label="Kind" value=version.kind_label %}
       {% fact label="Case" %}<a href="{% url 'signout:case' version.case_pk %}">{{ version.case_label }}</a>{% endfact %}
       {% fact label="Meaning" value="Signed out" %}{% fact label="Signed by" value=version.signer %}
-      {% fact label="Signed" class="vr-nowrap" %}<time datetime="{{ version.signed_at|date:'c' }}">{{ version.signed_display }}</time>{% endfact %}
+      {% fact label="Signed" class="vr-nowrap" %}<time datetime="{{ version.recorded_signed_at }}">{{ version.signed_display }}</time>{% endfact %}
       {% if version.checksums_shown %}
       {% fact label="Content SHA-256" value=version.content_sha256 class="vr-id vr-id-wrap" wide=True %}
       {% fact label="PDF SHA-256" value=version.pdf_sha256 class="vr-id vr-id-wrap" wide=True %}

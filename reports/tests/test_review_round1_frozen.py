@@ -104,8 +104,9 @@ def test_every_page_of_a_version_shows_the_signing_time_it_recorded(
             client.force_login(person)
             page = client.get(reverse("reports:version", args=[issued.number])).content.decode()
             assert recorded in page
-            case_page = client.get(reverse("cases:detail", args=[drafted.pk])).content.decode()
-            assert recorded in case_page
+            for route in ("cases:detail", "signout:case"):
+                case_page = client.get(reverse(route, args=[drafted.pk])).content.decode()
+                assert recorded in case_page, route
 
 
 def test_the_closed_case_says_where_its_diagnosis_is(client, drafted, issued, make_user):

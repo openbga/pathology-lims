@@ -184,7 +184,7 @@
         },
         {
           "label": "Signed out",
-          "description": "Shown once the case is signed out: who signed it, when, and the report's number as a link to its page. Its diagnosis and assignment are no longer changed here."
+          "description": "Shown once the case is signed out: who signed it, when (as the report recorded it, in the laboratory's time and offset then, as its PDF prints it), and the report's number as a link to its page. Its diagnosis and assignment are no longer changed here."
         }
       ]
     },

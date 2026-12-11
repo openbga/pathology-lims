@@ -14,7 +14,7 @@ reports.selectors.VersionFacts, first first.
           <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'reports:version' version.number %}">{{ version.number }}</a></th>
           <td>{{ version.kind_label }}</td>
           <td>{{ version.signer }}</td>
-          <td class="vr-nowrap"><time datetime="{{ version.signed_at|date:'c' }}">{{ version.signed_display }}</time></td>
+          <td class="vr-nowrap"><time datetime="{{ version.recorded_signed_at }}">{{ version.signed_display }}</time></td>
         </tr>
         {% endfor %}
       </tbody>

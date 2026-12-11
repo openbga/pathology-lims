@@ -39,7 +39,7 @@
     {% else %}
     <p>No pathologist is assigned yet.{% if open_case %} The case is on the unassigned list.{% endif %}</p>
     {% endif %}
-    {% if signed_version %}{% notice tone="success" label="Signed out" %}Signed out by {{ signed_version.signer }} at <time datetime="{{ signed_version.signed_at|date:'c' }}">{{ signed_version.signed_at|date:"Y-m-d H:i T" }}</time>: report <a href="{% url 'reports:version' signed_version.number %}">{{ signed_version.number }}</a>. Its diagnosis and assignment are no longer changed here.{% endnotice %}
+    {% if signed_version %}{% notice tone="success" label="Signed out" %}Signed out by {{ signed_version.signer }} at <time datetime="{{ signed_version.recorded_signed_at }}">{{ signed_version.signed_display }}</time>: report <a href="{% url 'reports:version' signed_version.number %}">{{ signed_version.number }}</a>. Its diagnosis and assignment are no longer changed here.{% endnotice %}
     {% elif sign_blockers %}{% notice tone="neutral" label="Not ready to sign out" %}{% for blocker in sign_blockers %}<p{% if forloop.last %} class="mb-0"{% endif %}>{{ blocker }}</p>{% endfor %}{% endnotice %}{% endif %}
   {% endpanel %}{% endfill %}
   {% if versions %}{% include "reports/_versions.html" with versions=versions only %}{% endif %}
