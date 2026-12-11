@@ -52,8 +52,14 @@ def test_assign_refusal_names_a_previously_selected_recipient(
     # A17 (coordinator's decision, 20:48): the service names the recipient only when it still
     # holds the role (an inactive holder) or had an assignment; one who lost the role without any
     # gets the generic refusal.
-    named = pathologist_two.username in str(form["pathologist"].errors)
-    assert named == (departure == "inactive")
+    # The refusal is on the recipient field, named or generic, and nowhere else (A25).
+    generic = "Choose an active account that holds the Pathologist role."
+    errors = list(form["pathologist"].errors)
+    if departure == "inactive":
+        assert errors == [f"{generic} {pathologist_two.username}'s account is inactive."]
+    else:
+        assert errors == [generic]
+    assert set(form.errors) == {"pathologist"}
 
 
 @pytest.mark.django_db(transaction=True)

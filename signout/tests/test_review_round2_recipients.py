@@ -196,8 +196,9 @@ def test_assignment_recipient_refusal(
     assert response.status_code == 200
     form = response.context["form"]
     eligibility = "Choose an active account that holds the Pathologist role."
-    # A17 (fix verification): only a pathologist the pages offered is named; every other id gets
-    # the one generic refusal, on the form and from the service alike.
+    # A17: the service names only an account that holds the Pathologist role now or was the
+    # pathologist of a case the actor can read; every other id gets the one generic refusal, on the
+    # form and from the service alike.
     expected = {
         "inactive": f"{eligibility} {name}'s account is inactive.",
         "other_staff": eligibility,

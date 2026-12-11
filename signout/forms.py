@@ -116,8 +116,8 @@ class PathologistField(forms.ModelChoiceField):
     """The pathologist chosen on the Assign form. It offers today's pathologists and gives the
     service the id posted, as a whole number in the database's range, without reading the
     account: signout.services decides under its locks whether that account may be given the case,
-    and names it only when the assignment pages show it already (a pathologist who left the role
-    or was deactivated since the page was drawn). A value that is not such an id gets the
+    and names it only when it holds the Pathologist role now or was the pathologist of a case the
+    actor can read. A value that is not such an id gets the
     service's own generic refusal, so the form tells no account apart either."""
 
     def to_python(self, value):

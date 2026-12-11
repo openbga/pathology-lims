@@ -309,7 +309,7 @@ MOVED_TEXT = (
 )
 
 
-def _form(form_class, data, current, reader, case_pk, **kwargs):
+def _form(form_class, data, current, **kwargs):
     """The form for a page whose reading shows `current`, its picker read now (in that reading)."""
     form = form_class(data, reassigning=current is not None, **kwargs)
     if "pathologist" in form.fields:
@@ -337,8 +337,6 @@ def _assignment_page(
                 form_class,
                 None,
                 current,
-                reader,
-                pk,
                 initial={"seen": current.pk if current else 0},
             )
     if not open_case:
@@ -378,7 +376,7 @@ def _assignment_page(
             section = _section(reader)
             data = request.POST.copy()
             data["seen"] = str(current.pk if current else 0)
-            form = _form(form_class, data, current, reader, pk)
+            form = _form(form_class, data, current)
             form.is_valid()
         form._errors = ErrorDict()
         for name, errors in posted.errors.items():
