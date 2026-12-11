@@ -8,9 +8,10 @@
   "summary": "Check the case number and specimen part letter before working with a part. This page brings together the requisition, receipt and recorded history, and where staff correct, cancel or move the case.",
   "tasks": [
     {
-      "title": "Identify a specimen",
+      "title": "Identify a specimen and its requisition",
       "steps": [
-        "Check the number in the heading. Under [[Specimen parts]], match the part letter, site and procedure to the container."
+        "Check the number in the heading. Under [[Specimen parts]], match the part letter, site and procedure to the container.",
+        "Under [[Requisition files]], select the download link. To add a scan, select [[Add files]]."
       ]
     },
     {
@@ -20,12 +21,6 @@
         "When prompted, confirm your identity and repeat the action.",
         "With Can use emergency access instead, select [[Use emergency access]], choose a reason, explain it in your own words, confirm it is you and select [[Start emergency access]].",
         "Then reveal what you need as above. To stop early, select [[End emergency access]] in the Emergency access notice."
-      ]
-    },
-    {
-      "title": "Read or attach a requisition",
-      "steps": [
-        "Under [[Requisition files]], select the download link. To add a scan, select [[Add files]]."
       ]
     },
     {
