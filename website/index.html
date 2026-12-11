@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A free, open-source LIMS for anatomic pathology laboratories. Staff can accession cases, record grossing and cut, stain and check slides. Sign-out and reports are planned.">
+  <meta name="description" content="A free, open-source LIMS for anatomic pathology laboratories. Staff can accession cases, record grossing, cut, stain and check slides, and sign out a case to issue its report. Reports in the client portal are planned.">
   <meta name="theme-color" content="#eceef3" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#16171d" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="OpenBGA Pathology LIMS">
   <meta property="og:title" content="OpenBGA Pathology LIMS for anatomic pathology">
-  <meta property="og:description" content="A free, open-source LIMS for anatomic pathology laboratories. Staff can accession cases, record grossing and cut, stain and check slides. Sign-out and reports are planned.">
+  <meta property="og:description" content="A free, open-source LIMS for anatomic pathology laboratories. Staff can accession cases, record grossing, cut, stain and check slides, and sign out a case to issue its report. Reports in the client portal are planned.">
   <meta property="og:url" content="https://openbga.github.io/pathology-lims/">
   <meta property="og:image" content="https://openbga.github.io/pathology-lims/assets/og.png">
   <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       "name": "OpenBGA Pathology LIMS",
-      "description": "A free, open-source LIMS for anatomic pathology laboratories. Staff can accession cases, record grossing and cut, stain and check slides. Sign-out and reports are planned.",
+      "description": "A free, open-source LIMS for anatomic pathology laboratories. Staff can accession cases, record grossing, cut, stain and check slides, and sign out a case to issue its report. Reports in the client portal are planned.",
       "url": "https://openbga.github.io/pathology-lims/",
       "applicationCategory": "BusinessApplication",
       "applicationSubCategory": "Laboratory information management system for pathology laboratories",
@@ -69,7 +69,7 @@
         <div class="hero-inner">
           <div class="hero-description">
             <h1 id="intro-title">Laboratory software for anatomic pathology</h1>
-            <p>Laboratory staff can accession cases, record gross descriptions, submit blocks, and cut, stain and check slides. The next work takes a case through pathologist review, sign-out and a report the client can read in the portal.</p>
+            <p>Laboratory staff can accession cases, record gross descriptions, submit blocks, and cut, stain and check slides. A pathologist can draft the diagnosis, sign the case out and issue its report. The next work lets the client read that report in the portal.</p>
             <p>OpenBGA Pathology LIMS is a free, open-source laboratory information management system you can host yourself. One installation serves a pathology laboratory and the practices, clinics, hospitals and other laboratories that send it cases.</p>
             <div class="actions">
               <a class="button" href="https://openbga-pathology-lims.onrender.com/">Try the demo</a>
@@ -103,7 +103,7 @@
       <div class="wrap standing">
         <h2 id="status-title">Project status</h2>
         <div class="prose">
-          <p>The public demo shows the early-stage software, including staff work queues, the client portal and patient-information safeguards. Staff can take a case as far as Ready for review assign it to a pathologist and draft its diagnosis. See the <a href="roadmap/">roadmap</a> for the order of the planned work.</p>
+          <p>The public demo shows the early-stage software, including staff work queues, the client portal and patient-information safeguards. Staff can take a case from accessioning to a signed report: ready for review, assigned to a pathologist, diagnosed by part and signed out. See the <a href="roadmap/">roadmap</a> for the order of the planned work.</p>
           <p>The software records staff actions and blocks steps taken out of order. Slide interpretation and diagnosis stay with the pathologist. The laboratory remains responsible for its accreditation, compliance, certification and validation. The project makes no medical-device claim.</p>
         </div>
       </div>
@@ -175,10 +175,15 @@
             <p class="more"><a href="roadmap/#labels-for-containers-cassettes-and-slides">Labels</a> · <a href="roadmap/#scanning-at-the-stations">Scanning</a></p>
           </li>
           <li>
-            <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Sign-out and reports</h3>
-            <p>Sign out with password confirmation. Each signed report stays as issued.</p>
-            <p class="more"><a href="roadmap/#sign-out-a-case-and-issue-the-report">Sign-out</a></p>
+            <p>The case's pathologist signs out with their password entered again, and the report is issued as a PDF with checksums. A signed report never changes. Staff who may view patient information read and download it; each download is recorded.</p>
+          </li>
+          <li>
+            <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
+            <h3>Reports in the client portal</h3>
+            <p>Clients read and download the signed reports of their own organization's cases, and are notified when a report is ready.</p>
+            <p class="more"><a href="roadmap/#reports-in-the-client-portal">Portal reports</a> · <a href="roadmap/#report-ready-notices">Notices</a></p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
@@ -212,7 +217,7 @@
       <div class="wrap">
         <div class="section-intro">
           <h2 id="next-title">Next on the roadmap</h2>
-          <p>The first priority is a case the laboratory can take from receipt to a signed report in the client portal.</p>
+          <p>The first priority is a signed report the client can read in the portal.</p>
         </div>
         <!-- roadmap:next -->
         <p class="journey-note">These steps will let you try the full surgical pathology workflow with invented records. <a href="roadmap/#next">Read the next steps in detail</a></p>

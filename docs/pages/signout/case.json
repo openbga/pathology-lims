@@ -4,19 +4,20 @@
     "signout:case"
   ],
   "title": "Case review",
-  "purpose": "See a case's details, pathologist, diagnosis drafts and specimen parts, and assign, reassign or take it.",
-  "summary": "One case as the pathologist sees it: case facts, clinical information, who it is assigned to, diagnosis drafts, specimen parts and the histories. Every staff role can open it; only some read draft text.",
+  "purpose": "See a case's details, pathologist, diagnosis drafts, specimen parts and report versions, and assign, take or sign out the case.",
+  "summary": "One case as the pathologist sees it: case facts, who it is assigned to, diagnosis drafts, specimen parts, histories and, once signed out, its report versions. Every staff role can open it; only some read draft text.",
   "tasks": [
     {
-      "title": "Draft a diagnosis",
+      "title": "Sign out a case",
       "steps": [
-        "As the case's pathologist, select [[Add a diagnosis]] and choose the parts it covers.",
-        "Select [[Change]] beside a draft to revise it, or [[Remove]] and confirm to remove it."
+        "As the case's pathologist, with the case ready, select [[Sign out]] to open the sign page.",
+        "Read the report there, enter your password and select [[Sign out]]. If the page says [[Not ready to sign out]], it names what is missing."
       ]
     },
     {
-      "title": "Preview the report",
+      "title": "Draft a diagnosis and preview the report",
       "steps": [
+        "As the case's pathologist, select [[Add a diagnosis]] and choose the parts it covers. Select [[Change]] beside a draft to revise it, or [[Remove]] and confirm to remove it.",
         "Select [[Preview the report]] to see the drafts laid out as a report. It is not signed or sent."
       ]
     },
@@ -27,44 +28,90 @@
       ]
     },
     {
-      "title": "Assign or reassign a case",
+      "title": "Assign, reassign or take over a case",
       "steps": [
-        "Select [[Assign]], or [[Reassign]] when the case has a pathologist. Supervisors and pathologists' assistants see these.",
-        "Choose the pathologist, give a reason when reassigning, and submit."
+        "Select [[Assign]], or [[Reassign]] when the case has a pathologist. Supervisors and pathologists' assistants see these. Choose the pathologist, give a reason when reassigning, and submit.",
+        "A pathologist selects [[Take over]] on a colleague's case, gives the reason and submits."
       ]
     },
     {
-      "title": "Take over a colleague's case",
+      "title": "Open a signed report",
       "steps": [
-        "Select [[Take over]], give the reason and submit. Only pathologists see it, and only on a case someone else has."
+        "Under [[Report versions]], select the version's number to read its facts, and its report and PDF if you may view patient information."
       ]
     }
   ],
   "good_to_know": [
-    "Only the case's pathologist drafts. A pathologist who will not sign prepares drafts on a case assigned to them, and the case is then reassigned to the signer. Sign-out arrives later.",
+    "Only the case's pathologist drafts and signs, holding the Pathologist role and Can sign out cases, with the password entered again. A pathologist who will not sign has the case reassigned.",
     "Only pathologists, pathologists' assistants and supervisors read draft text. Other roles see that a draft is being prepared.",
-    "A part is covered by one diagnosis at a time. Each save is kept as a revision in Draft history, and a removed draft stays there.",
-    "The buttons appear only while the case is open (Ready for review or earlier). Past review the page still reads.",
-    "The page shows the patient's number. Holders of Can view patient information reveal the name with [[Reveal]]; each reveal is recorded. Do not put names or identifiers in drafts or reasons."
+    "Once signed out, the case is closed: its diagnosis and assignment no longer change and Preview the report is gone. The report version never changes.",
+    "The page shows the patient's number. Holders of Can view patient information reveal the name with [[Reveal]]; each reveal is recorded. Do not put names or identifiers in drafts or reasons.",
+    "Everyone who opens the case sees each version's number, signer and time. Only holders of Can view patient information read the report and its checksums."
   ],
   "sections": [
     {
       "title": "Actions",
       "items": [
-        {"label": "Take this case", "description": "Shown to pathologists when the case has no pathologist. Posts at once to take it, with no reason."},
-        {"label": "Assign", "description": "Shown to supervisors and pathologists' assistants (administrators hold these roles) when the case has no pathologist. Opens the assignment page."},
-        {"label": "Reassign", "description": "The same page when the case already has a pathologist; a reason is required."},
-        {"label": "Take over", "description": "Shown to pathologists when someone else has the case. Opens the Take over page, which needs a reason."},
-        {"label": "Case", "description": "Opens the case's own page."},
-        {"label": "Slides", "description": "Opens the case's Slides page. Hidden while the case is only Accessioned."},
-        {"label": "Missing buttons", "description": "Assign, Reassign, Take this case and Take over are not rendered for roles that cannot use them, nor once the case is past review. A pathologist whose case it already is does not see a take button."},
-        {"label": "On a phone", "description": "The page's main action sits in the bottom bar: Add a diagnosis for the case's pathologist while a part has none, Take this case on a case nobody has, Assign or Reassign for supervisors and pathologists' assistants, Take over for a pathologist on a colleague's case. Reassign and Take over open in a form dialog on wider screens."},
-        {"label": "Breadcrumb", "description": "Leads to the Worklist for those who use it, and to Cases for other staff roles."},
-        {"label": "Add a diagnosis", "description": "Shown to the case's pathologist while some part has no diagnosis. Opens the diagnosis draft form in the form dialog."},
-        {"label": "Preview the report", "description": "Shown to those who read drafts. Opens the report preview, which is not a report."},
-        {"label": "Change", "description": "Beside each draft, for the case's pathologist; its name says which draft (Change the diagnosis of parts A, B). Opens the draft to revise, in the form dialog."},
-        {"label": "Remove", "description": "Beside each draft, for the case's pathologist; its name says which draft (Remove the diagnosis of parts A, B). It asks for confirmation first, then removes the draft at the revision shown and frees its parts; if it was saved again meanwhile, it is refused and you reopen the page. The removed draft stays in Draft history."},
-        {"label": "More", "description": "The header shows at most three secondary actions, the main action last. For someone who both assigns and holds the Pathologist role, a fourth (Slides) goes in More."}
+        {
+          "label": "Sign out",
+          "description": "Shown to the case's pathologist (holding the Pathologist role) when the sign-out's rules are met now: the case is Ready for review, every part has a diagnosis and the case is assigned to you. Opens the sign page, where you read the report and enter your password. It is the main action, ahead of Add a diagnosis."
+        },
+        {
+          "label": "Take this case",
+          "description": "Shown to pathologists when the case has no pathologist. Posts at once to take it, with no reason."
+        },
+        {
+          "label": "Assign",
+          "description": "Shown to supervisors and pathologists' assistants (administrators hold these roles) when the case has no pathologist. Opens the assignment page."
+        },
+        {
+          "label": "Reassign",
+          "description": "The same page when the case already has a pathologist; a reason is required."
+        },
+        {
+          "label": "Take over",
+          "description": "Shown to pathologists when someone else has the case. Opens the Take over page, which needs a reason."
+        },
+        {
+          "label": "Case",
+          "description": "Opens the case's own page."
+        },
+        {
+          "label": "Slides",
+          "description": "Opens the case's Slides page. Hidden while the case is only Accessioned."
+        },
+        {
+          "label": "Missing buttons",
+          "description": "Assign, Reassign, Take this case and Take over are not rendered for roles that cannot use them, nor once the case is signed out or past review. A pathologist whose case it already is does not see a take button."
+        },
+        {
+          "label": "On a phone",
+          "description": "The page's main action sits in the bottom bar: Sign out for the case's pathologist when it may be signed, Add a diagnosis for the case's pathologist while a part has none, Take this case on a case nobody has, Assign or Reassign for supervisors and pathologists' assistants, Take over for a pathologist on a colleague's case. Reassign and Take over open in a form dialog on wider screens."
+        },
+        {
+          "label": "Breadcrumb",
+          "description": "Leads to the Worklist for those who use it, and to Cases for other staff roles."
+        },
+        {
+          "label": "Add a diagnosis",
+          "description": "Shown to the case's pathologist while some part has no diagnosis. Opens the diagnosis draft form in the form dialog."
+        },
+        {
+          "label": "Preview the report",
+          "description": "Shown to those who read drafts, until the case is signed out. Opens the report preview, which is not a report."
+        },
+        {
+          "label": "Change",
+          "description": "Beside each draft, for the case's pathologist; its name says which draft (Change the diagnosis of parts A, B). Opens the draft to revise, in the form dialog."
+        },
+        {
+          "label": "Remove",
+          "description": "Beside each draft, for the case's pathologist; its name says which draft (Remove the diagnosis of parts A, B). It asks for confirmation first, then removes the draft at the revision shown and frees its parts; if it was saved again meanwhile, it is refused and you reopen the page. The removed draft stays in Draft history."
+        },
+        {
+          "label": "More",
+          "description": "The header shows at most three secondary actions, the main action last. For someone who both assigns and holds the Pathologist role, a fourth (Slides) goes in More."
+        }
       ]
     },
     {
@@ -130,6 +177,14 @@
         {
           "label": "Needs a pathologist",
           "description": "A warning when the current pathologist's account is inactive or no longer holds the Pathologist role. They stay the recorded pathologist and the case stays on their worklist, until it is reassigned."
+        },
+        {
+          "label": "Not ready to sign out",
+          "description": "Shown to a pathologist on an open case that is not signed out, naming each reason a sign-out would be refused now: the case is not Ready for review, a part has no diagnosis, it is assigned to someone else or to nobody, or you lack Can sign out cases. Other roles never see it."
+        },
+        {
+          "label": "Signed out",
+          "description": "Shown once the case is signed out: who signed it, when, and the report's number as a link to its page. Its diagnosis and assignment are no longer changed here."
         }
       ]
     },
@@ -151,6 +206,27 @@
         {
           "label": "Who drafts",
           "description": "Only the case's pathologist, and only while the case is open. Others never see Add a diagnosis, Change or Remove."
+        }
+      ]
+    },
+    {
+      "title": "Report versions",
+      "items": [
+        {
+          "label": "Report versions",
+          "description": "A table, shown once the case has a version: Version (the number, linking to the version's page), Kind, Signed by and Signed. The same table is on the case's own page. It holds no content and no checksum."
+        },
+        {
+          "label": "Who sees what",
+          "description": "Every staff role that may open the case sees the table. Only staff with Can view patient information read the report and download its PDF from the version's page; each download is recorded."
+        },
+        {
+          "label": "Never changed",
+          "description": "A signed version is kept as signed. Addenda and amendments, which would add later versions, are planned."
+        },
+        {
+          "label": "No Preview once signed",
+          "description": "Preview the report is removed when the case is signed out, since the signed version is the report."
         }
       ]
     },
@@ -226,6 +302,11 @@
     "signout/templates/signout/_draft_revision.html",
     "signout/diagnosis.py",
     "signout/diagnosis_views.py",
-    "signout/forms.py"
+    "signout/forms.py",
+    "reports/selectors.py",
+    "reports/urls.py",
+    "reports/templates/reports/_versions.html",
+    "reports/rules.py",
+    "reports/stage.py"
   ]
 }

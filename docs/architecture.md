@@ -32,7 +32,8 @@ safeguards ([safeguards](safeguards.md)).
 | `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, format `pl.stain-revision/1`), the starter for `setup_lab`, and the selectors the records that use them read |
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
-| `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions and the report preview; later sign-out |
+| `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions and the report preview |
+| `reports` | Sign-out of a case, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, and the starter patient identifier schemes |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
@@ -642,6 +643,26 @@ that has no cookie yet, answers of two different sign-ins arriving in either ord
 sign-in's value; and if the cookie is deleted while two pages of an ended session send their
 typing, only one copy comes back.
 
+`reports.services.sign_out` signs a case out and issues its original report version. The password
+and the authenticator code are checked first, in a transaction of their own that commits whatever
+the answer (`accounts.confirmation.verify`), so a failed attempt stays in the sign-in history and
+counts toward the limit. The signing transaction then locks in this order: the signer
+(`accounts.acting.hold_actors`); the rows outside the case that the report names (the patient and
+its identifiers, the client organization and site, the ordering clinician, the laboratory), `FOR
+SHARE`; the case and its parts (`lock_case_parts`); the case's assignments, drafts and part links;
+and last the case's report row. It builds the content again from the rows it holds and compares
+its keyed claim with the one the sign page carried; a difference means the case changed and nothing
+is signed. It then writes the version with its content, PDF (`core.pdf`) and checksums, the
+sign-off meaning Signed out (`core.signoffs`) and the audit event in that one transaction. Neither
+the sign-off's facts nor the audit event holds the patient or the content: they name the case, the
+version and the checksums. Versions are immutable: the database refuses to change or delete a
+version, its content or its PDF. The case stage Signed out (`reports.stage`) is registered with
+`cases.status` and closes the case to the services of open cases. The content and the PDF hold the
+patient's identity, so `reports.selectors` is the only reader: staff with Can view patient
+information read them, after the first-reveal confirmation and each against its checksum, with an
+access record; any other reader gets the version's facts, with no content and no checksum value.
+The case pages show the versions through `cases.actions.register_case_panel`.
+
 ## Sign-offs
 
 A sign-off (`core.models.SignOff`, written only by `core.signoffs.sign`) is one person's signature
@@ -650,13 +671,13 @@ foreign key, so one table serves every feature that asks for a signature. The fe
 may sign, checks the password entered again, holds the acting account and locks its record, then
 calls `sign()` in the transaction of the change the signature makes and its audit event; `sign()`
 refuses to run outside one. `content` is exactly what was signed: the facts the feature passes, the
-record named, the meaning (`approved`, `reviewed` or `acknowledged`), and the signer's id, name,
+record named, the meaning (`approved`, `reviewed`, `acknowledged` or `signed_out`), and the signer's id, name,
 username and roles as they stood (`roles_label`), with the time by the application's clock, as JSON
 with sorted keys and no spaces. `checksum` is its SHA-256. The signer is kept by id without a
 foreign key constraint, as for access records. Pages show who signed, with which roles and when,
 from the sign-off's own columns, and `intact()` compares those columns with the content and the
 content with the checksum. The trigger `sign_off_immutable` refuses `UPDATE` and `DELETE`, and
-`reset_demo`'s `TRUNCATE` is not seen by row triggers. The frame has no feature that signs yet. The
+`reset_demo`'s `TRUNCATE` is not seen by row triggers. `reports.services.sign_out` signs with the meaning `signed_out`. The
 laboratory director is a third `LabContact` kind; `core.lab_profile.contacts()`, which Security
 settings and the profile's contacts panel list, leaves it out, and `director()` reads it, so that
 signed records can show the name beside a signature. Naming a director gives no one any right.

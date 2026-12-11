@@ -2,7 +2,7 @@
 
 This guide describes what the application does today: signing in, the dashboard, setting up a
 laboratory, client organizations and their ordering clinicians, the client portal, announcements,
-account administration and the public demonstration. Staff now accession cases with their specimen parts. The
+account administration and the public demonstration. Staff accession cases with their specimen parts, work them through histology, draft the diagnosis and sign the case out. The
 [planned work](#planned-work) section covers the subsequent steps. The Help drawer on each staff and
 portal page lists its fields, actions, permissions and messages. A demonstration installation uses
 synthetic accounts and records.
@@ -21,7 +21,7 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and does the work of every other role |
 | Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, and assigns cases to pathologists |
 | Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, and accessions cases with their parts |
-| Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist and drafts diagnoses, and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and, with Can sign out cases, signs out the cases assigned to them, and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records them stained and checked, rejects a slide and cuts it again; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
@@ -29,8 +29,8 @@ more roles. Client portal accounts belong to one organization and hold no role.
 
 Pathologists, pathologists' assistants and supervisors gross; histotechnologists and supervisors
 cut, stain and check slides. Supervisors and pathologists' assistants assign cases to
-pathologists; pathologists take cases and draft their diagnoses. The other clinical work
-(screening and sign-out) is planned.
+pathologists; pathologists take cases, draft their diagnoses and, holding Can sign out cases, sign
+them out. The other clinical work (screening) is planned.
 
 Capabilities are explicit permissions for steps that need a named person rather than a role. They
 can be given to a person (with a last day) or to a role group in the admin console, and no role
@@ -39,7 +39,8 @@ implies one. This release defines two. **Can view patient information** is the o
 optional confirmation before the first reveal in a session, and access records. Its holders reveal
 a patient's identifying details one at a time; without it a page shows the patient number, sex and
 age. **Can use emergency access** lets a person without it open one case's patient information for
-a limited time ([below](#emergency-access-to-a-cases-patient-information)). Staff and Superuser status open only the admin console, which is
+a limited time ([below](#emergency-access-to-a-cases-patient-information)). **Can sign out cases** lets the case's pathologist sign it out and issue its report. Staff and
+Superuser status open only the admin console, which is
 deployment-owner work, and give no role.
 
 ## Signing in and accounts
@@ -435,7 +436,7 @@ asks for confirmation, then takes the draft away and frees its parts. Each save 
 revision in the case's **Draft history**, with its diagnosis, microscopic description and comment,
 a removed draft included. **Preview the report** shows how the report would read from the drafts
 now: each part with its site, side and procedure and its own gross description, and which parts
-still have no diagnosis; it is not a report, and nothing is signed or sent (sign-out is planned).
+still have no diagnosis; it is not a report, and nothing is signed or sent. [Sign out a case and issue the report](#sign-out-a-case-and-issue-the-report) issues it.
 
 Only the case's pathologist drafts. A pathologist who will not sign prepares the drafts of a case
 assigned to them, and the case is then reassigned to the pathologist who signs. Pathologists,
@@ -450,6 +451,51 @@ cancelled meanwhile, nothing can be saved, and the page shows what you typed so 
 
 Write no patient name or identifier in a diagnosis, description or comment: they are kept as
 written in the history.
+
+## Sign out a case and issue the report
+
+The case's pathologist signs a case out from its **Pathologist** page. **Sign out** is the main
+action only when the case may be signed out now; otherwise the page shows **Not ready to sign out**
+with each reason: the case is not Ready for review (every slide checked, not sent back to
+histology), a part has no diagnosis, the case is assigned to someone else or to nobody, or the
+signer lacks the role or the capability. Signing needs the Pathologist role together with **Can
+sign out cases**, which no role implies, and the case must be assigned to the person signing:
+nobody signs for another account. A pathologist who will not sign has the case reassigned to the
+one who does.
+
+**Sign out** opens the sign page: the report as it will be issued, laid out as the PDF will be, and
+the version number it will carry (`S26-000123-R1`). The patient's name, identifier value and age
+are not shown there; holders of Can view patient information reveal the name and the clinical age
+one at a time. Below the report, the signer enters **Your password** again, and **Authenticator or
+recovery code** where the account has an authenticator app, and selects **Sign out**. A password or
+code that is not accepted signs nothing, stays in the account's sign-in history and counts toward
+the failed sign-in limit. If a slide, a draft or the assignment changed after the page was drawn,
+nothing is signed: the page is drawn again from the case as it is now, marked **Changed**, to read
+again before signing.
+
+Signing issues the report at once; nothing holds it back. In one step the application freezes the
+report's content, renders its PDF, keeps both with SHA-256 checksums, records the sign-off with the
+meaning Signed out and an audit event, and moves the case to Signed out. A signed case is closed:
+it leaves the worklist, Unassigned cases and the dashboards' open work, and its diagnosis drafts
+and assignment no longer change. If any step fails, none is kept. The report names the laboratory
+and the address where the work was done, the case number, the patient, an identifier, sex and age,
+the client and ordering clinician, the collection and receipt dates, the clinical history and, for
+each part, its gross description, diagnosis, microscopic description and comment, and the signer
+and the signing time.
+
+A report version never changes. Its page, reached from **Report versions** on the case's
+**Pathologist** page and on the case's own page, shows the number, kind, signer, time and, to
+readers of the content, the checksums and the report exactly as signed, with **Download PDF**.
+Only staff with Can view patient information read the content and download the PDF, because both
+hold the patient's identity; opening the content and each download is an access record. Other
+staff who may open the case see the version's number, signer and time, and that a checksum is
+recorded, but no content and no checksum value. If the stored content or PDF no longer matches its
+checksum, the application shows or sends nothing and says so. A client portal account reads no
+report yet.
+
+Addenda and amendments, which issue later versions of a signed case, and reports in the client
+portal come later ([roadmap](roadmap.md#next)). Write no patient name or identifier in a diagnosis,
+description or comment: the report prints them as written.
 
 ## Correct, move or cancel a case
 
@@ -554,7 +600,7 @@ synthetic data only.
 ## Planned work
 
 Planned journeys include setting up the laboratory's stains, embedding,
-staining slides, screening, the pathologist's sign-out, and versioned reports with
-addenda and amendments that the client reads in the portal. The [product scope](product.md)
+staining slides, screening, and versioned reports with addenda and amendments
+that the client reads in the portal. The [product scope](product.md)
 describes them and the [roadmap](roadmap.md) lists them in order; this guide will describe each
 one when it is built.

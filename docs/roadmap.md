@@ -1,7 +1,8 @@
 # OpenBGA Pathology LIMS roadmap
 
 Staff can take an anatomic pathology case from accessioning through slide checks, assign it to a
-pathologist and draft its diagnosis. Next adds sign-out and reports in the client portal.
+pathologist, draft its diagnosis, sign it out and issue its report. Next adds reports in the client
+portal.
 
 Later lists work in order. Exploring items need evidence or a decision. Priorities can change
 with laboratory feedback. No release dates are committed. Reviewed 2026-12-08.
@@ -170,6 +171,7 @@ When an item ships, move it to Built and update [product scope](product.md) and
 | Pathologist's dashboard | The Pathologist sees their own cases ready for review and still in histology, and unassigned cases ready for review, with the grossing figures. Pathologists' assistants and supervisors see unassigned cases ready for review too. Each count opens the worklist or the unassigned list with the same cases, and the worklist and unassigned list filter to priorities ahead of the default. |
 | Pathologist assignment and worklist | Supervisors and pathologists' assistants assign a case to a pathologist; pathologists take a case, or take over a colleague's with a reason. Each assignment keeps who, by whom and when; a reassignment gives a reason and keeps the earlier ones. Each pathologist's worklist shows cases ready for review before those still in histology, by priority and receipt, with case type, client, parts and days since receipt. Unassigned cases lists open cases with no pathologist, or whose pathologist is inactive or no longer holds the role. Rows show the patient number, sex and age range; holders of Can view patient information reveal the name one row at a time. [Assignment workflow](workflows.md#assign-a-case-to-a-pathologist) |
 | Diagnosis by part | The case's pathologist drafts a diagnosis for each part, or one covering several parts, with an optional microscopic description and comment, beside the clinical history, gross descriptions, blocks and slides. A part is covered by one draft at a time. Drafts can be changed and removed until sign-out; each save is kept as a revision in the draft history. Preview the report as it would read. A pathologist who will not sign prepares the drafts of a case assigned to them, which is then reassigned to the signer. Pathologists, pathologists' assistants and supervisors read drafts. The wording is the laboratory's (42 CFR §493.1273(e), United States). [Diagnosis workflow](workflows.md#draft-the-diagnosis-by-part) |
+| Sign-out and the report | The case's pathologist, holding Can sign out cases, signs out a case that is Ready for review with every part diagnosed, entering their password again (and the authenticator code where the account has one). Signing issues the first report version (`S26-000123-R1`) at once: its content and PDF are frozen with SHA-256 checksums, the sign-off is recorded as Signed out, and the case closes as Signed out. A version never changes. Staff with Can view patient information read and download it, and each download is an access record; other staff see the number, signer and time. The case's pages list its versions. Addenda and amendments come later. [Sign-out workflow](workflows.md#sign-out-a-case-and-issue-the-report) |
 | Client portal | Each account belongs to one organization. Give it access to the organization or listed sites, with an optional end date. |
 | Reference data | Supervisors maintain case types and number prefixes, procedures, fixatives, ordered priorities with a default, and patient sex values including unknown. Keep codes fixed and retire entries while retaining them. The audit records each change and its reason. `setup_lab` loads a small starter list for each. |
 | Stain and procedure catalog | Keep routine and special stains, immunohistochemistry, in situ hybridization and other procedures. Record whether each needs a control slide and add a staff note. Choose one default stain for new blocks. Changes to name, kind, required control and note create permanent numbered revisions with checksums. Slides and orders keep the revision they used. Retire entries while retaining them. |
@@ -180,8 +182,8 @@ When an item ships, move it to Built and update [product scope](product.md) and
 ## Why this order
 
 Next completes a surgical pathology workflow in the demo. The earlier steps already cover
-clients, ordering clinicians, patients, accessioning, grossing, blocks and slides. The next
-items add sign-out, report versions, portal access and email
+clients, ordering clinicians, patients, accessioning, grossing, blocks, slides, diagnosis drafts,
+sign-out and the first report version. The next items add portal access and email
 notices for newly signed reports.
 
 The first [dashboards](#dashboards) cover work the laboratory can already do, including
@@ -200,38 +202,6 @@ partners.
 
 ## Next
 
-### Sign out a case and issue the report
-
-Let the assigned pathologist with **Can sign out cases** (`sign_out_cases`, added by migration)
-re-enter their password to sign out. Record the sign-off as Signed out. Refuse sign-out if any
-part lacks a diagnosis or any slide still needs checking. Signing changes the case status and
-releases its first report version (`S26-000123-R1`) immediately ([open decision](#open-decisions)
-7). Keep the frozen report content, PDF and SHA-256 checksum unchanged. Staff can read and
-download the report from the case.
-
-The PDF includes the laboratory's name and the address where the work was done. Put the case
-number and page number on every page. Include the patient's name, an identifier, sex and age, the
-client and ordering clinician, collection and receipt dates, and clinical history. For each part
-show its source, gross and microscopic descriptions, diagnosis and comment. Name the signer and
-signing time and mark the end of the report.
-
-- **Basis:** 42 CFR §493.1273(d) (tissue pathology reports signed; an electronic signature
-  authorized by the individual who examined and diagnosed) and §493.1291(c) (report content)
-  (United States); ONC information blocking FAQ, updated 2025-09-12 (delays for clinician review are
-  likely an interference; United States).
-- **Depends on:** Diagnosis by part (built).
-- **Port from:** OpenBGA QM LIMS `core/services.py` (`sign_transition`: signer and record locked,
-  revision compared, change, signature and audit in one transaction) and `reporting/models.py`
-  (immutable versions with a checksum); OpenBGA Environmental LIMS `reporting/models.py`
-  (`ReportFile` kept out of list queries) and `reporting/pdf.py` (a PDF from a frozen copy that
-  fetches nothing from outside); the built sign-offs (`core/signoffs.py`).
-- **Patient information:** the frozen copy and the PDF hold the patient's identity; the version's
-  download is an access record; the sign-off's signed facts name the case, not the patient; the
-  audit event carries the version number and checksum, never content (rule 3).
-- **Leaves out:** addenda and amendments; structured findings in the report; the condition of
-  rejected parts (Requisition deficiencies and acceptance); copy-to recipients; preliminary reports
-  (Exploring); signing by anyone but the assigned pathologist.
-
 ### Reports in the client portal
 
 Let client portal accounts find their organization's cases and read and download signed report
@@ -244,7 +214,7 @@ progress, signed out). Allow search by case number, reference or patient name. S
 phones and open a report in one tap.
 
 - **Basis:** 42 CFR §493.1291(f) (results released only to authorized persons; United States).
-- **Depends on:** Sign out a case and issue the report.
+- **Depends on:** Sign out a case and issue the report (built).
 - **Port from:** OpenBGA Environmental LIMS `reporting/portal_views.py` (every query starts from the
   signed-in client); the built `clients/portal.py`.
 - **Patient information:** rule 2: each case page and download is an access record in the client
@@ -309,7 +279,7 @@ home](#client-portal-home-with-its-cases-and-reports).
 - **Basis:** 42 CFR §493.1241(b) (oral requests and written authorization within 30 days),
   §493.1283(a)(3) and §493.1291(c)(7) (condition and disposition of unacceptable specimens)
   (United States).
-- **Depends on:** Sign out a case and issue the report.
+- **Depends on:** Sign out a case and issue the report (built).
 - **Port from:** OpenBGA Environmental LIMS `receipt/services.py` (receipt inspection and decisions).
 - **Patient information:** deficiency notes are narrative (rule 4); a client contact record names
   the contact, kept out of audit payloads (rule 3).
@@ -598,7 +568,7 @@ part (`A-1`) and record cell blocks as blocks of the part. A cytotechnologist re
 and notes. A holder of Can sign out cases diagnoses and signs out through the same report
 workflow.
 
-- **Depends on:** Sign out a case and issue the report.
+- **Depends on:** Sign out a case and issue the report (built).
 - **Patient information:** as for surgical cases.
 - **Leaves out:** rapid on-site evaluation (Exploring); workload records (Screening workload limits
   and records).
@@ -911,7 +881,7 @@ and open Charge lines with To review or Ready. Under At risk, count cases signed
 laboratory day ago with no non-voided charge, show the oldest by signing time and open Cases,
 Signed out, No charge line.
 
-- **Depends on:** Bill-to and coverage details on a case; Sign out a case and issue the report.
+- **Depends on:** Bill-to and coverage details on a case; Sign out a case and issue the report (built).
 - **Port from:** OpenBGA Environmental LIMS `commercial/pricing.py` (charge lines from a rule at the
   price then in effect, as a pattern); OpenBGA Lab Ops `dataimport/importing.py` for loading the
   laboratory's code list.
@@ -942,7 +912,7 @@ the report, and list remote sites with who used them.
   cytology images outside it; United States). Guidance with enforcement discretion, not a rule; the
   proposed rule CMS-3478-P (published 2026-10-08) is a proposal. Read the cited text again before
   building.
-- **Depends on:** Sign out a case and issue the report.
+- **Depends on:** Sign out a case and issue the report (built).
 - **Patient information:** none beyond the report.
 - **Leaves out:** device and software version records, which only a proposal asks for.
 
@@ -952,7 +922,7 @@ Create downloadable JSON for each signed report version, from the same frozen re
 Document and version the format. Each section uses a code the laboratory sets. Staff and portal
 accounts can download it.
 
-- **Depends on:** Sign out a case and issue the report.
+- **Depends on:** Sign out a case and issue the report (built).
 - **Port from:** OpenBGA QM LIMS `reporting/certificate_data.py`.
 - **Patient information:** the copy holds what the PDF holds; each download is an access record.
 - **Leaves out:** shipped section codes ([open decision](#open-decisions) 5).
