@@ -1,7 +1,7 @@
 # OpenBGA Pathology LIMS roadmap
 
-Staff can take an anatomic pathology case from accessioning through slide checks and assign it to
-a pathologist. Next adds diagnosis, sign-out and reports in the client portal.
+Staff can take an anatomic pathology case from accessioning through slide checks, assign it to a
+pathologist and draft its diagnosis. Next adds sign-out and reports in the client portal.
 
 Later lists work in order. Exploring items need evidence or a decision. Priorities can change
 with laboratory feedback. No release dates are committed. Reviewed 2026-12-08.
@@ -165,6 +165,7 @@ When an item ships, move it to Built and update [product scope](product.md) and
 | Dashboards by role | Each staff role has its own start page with Work and At risk sections, and staff with several roles switch between their own pages. Pathologists' assistants and pathologists see cases to gross and specimens in fixative too long. Histotechnologists see blocks to cut, cases with slides to stain, check or cut again, and cases sent back. Each figure shows how many are ahead of the default priority and how long the oldest has waited, and it opens its list filtered to the same count. Administrators set the longest time in fixative before grossing on the laboratory profile. |
 | Staff dashboards | The Laboratory supervisor sees work in progress by stage, cases sent back to histology and the share of slides rejected over the last 28 laboratory days beside the 28 days before. Accessioning and client services sees open cases without a requisition file or an ordering clinician, clinicians without an urgent-findings contact, organizations without an active contact and recently added organizations. The Administrator sees scheduled jobs and email notices that need attention, accounts without a required second factor and certificates to renew. Supervisors and histotechnologists list rejected slides by date, and the case list has an Open choice and filters for cases without files or an ordering clinician. |
 | Pathologist assignment and worklist | Supervisors and pathologists' assistants assign a case to a pathologist; pathologists take a case, or take over a colleague's with a reason. Each assignment keeps who, by whom and when; a reassignment gives a reason and keeps the earlier ones. Each pathologist's worklist shows cases ready for review before those still in histology, by priority and receipt, with case type, client, parts and days since receipt. Unassigned cases lists open cases with no pathologist, or whose pathologist is inactive or no longer holds the role. Rows show the patient number, sex and age range; holders of Can view patient information reveal the name one row at a time. [Assignment workflow](workflows.md#assign-a-case-to-a-pathologist) |
+| Diagnosis by part | The case's pathologist drafts a diagnosis for each part, or one covering several parts, with an optional microscopic description and comment, beside the clinical history, gross descriptions, blocks and slides. A part is covered by one draft at a time. Drafts can be changed and removed until sign-out; each save is kept as a revision in the draft history. Preview the report as it would read. A pathologist who will not sign prepares the drafts of a case assigned to them, which is then reassigned to the signer. Pathologists, pathologists' assistants and supervisors read drafts. The wording is the laboratory's (42 CFR §493.1273(e), United States). [Diagnosis workflow](workflows.md#draft-the-diagnosis-by-part) |
 | Client portal | Each account belongs to one organization. Give it access to the organization or listed sites, with an optional end date. |
 | Reference data | Supervisors maintain case types and number prefixes, procedures, fixatives, ordered priorities with a default, and patient sex values including unknown. Keep codes fixed and retire entries while retaining them. The audit records each change and its reason. `setup_lab` loads a small starter list for each. |
 | Stain and procedure catalog | Keep routine and special stains, immunohistochemistry, in situ hybridization and other procedures. Record whether each needs a control slide and add a staff note. Choose one default stain for new blocks. Changes to name, kind, required control and note create permanent numbered revisions with checksums. Slides and orders keep the revision they used. Retire entries while retaining them. |
@@ -176,7 +177,7 @@ When an item ships, move it to Built and update [product scope](product.md) and
 
 Next completes a surgical pathology workflow in the demo. The earlier steps already cover
 clients, ordering clinicians, patients, accessioning, grossing, blocks and slides. The next
-items add diagnosis, sign-out, report versions, portal access and email
+items add sign-out, report versions, portal access and email
 notices for newly signed reports.
 
 The first [dashboards](#dashboards) cover work the laboratory can already do, including
@@ -222,23 +223,6 @@ case state and stores no ready time.
 | Overdue and due today | Columns of my work figures | My cases past their due date, and due today | Worklist, with that due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
 | Cytology supervision | Work, for holders of Can supervise cytology | As on the [Cytotechnologist's dashboard](#cytotechnologists-dashboard) | As there | [Gynecologic screening and release](#gynecologic-screening-and-release) and the items after it |
 
-### Diagnosis by part
-
-Let the assigned pathologist draft a diagnosis for each part or one diagnosis covering several
-parts. Show clinical history, gross descriptions, blocks and slides beside the draft. The
-pathologist can add a microscopic description or comment, return to the draft and preview the
-report. Keep draft history. Pathologists without Can sign out cases can prepare drafts for a
-holder.
-
-- **Basis:** 42 CFR §493.1273(e) (acceptable terminology of a recognized system of disease
-  nomenclature; the wording is the laboratory's; United States).
-- **Depends on:** Pathologist assignment and worklist (built).
-- **Patient information:** the page reveals the patient's identity to holders of the capability
-  for identification at review (rule 1); rule 4 for diagnoses and comments.
-- **Leaves out:** coded diagnoses (Code systems the laboratory loads); structured findings
-  (Structured findings on cases and reports); snippets; previous cases (Previous cases of the
-  patient).
-
 ### Sign out a case and issue the report
 
 Let the assigned pathologist with **Can sign out cases** (`sign_out_cases`, added by migration)
@@ -258,7 +242,7 @@ signing time and mark the end of the report.
   authorized by the individual who examined and diagnosed) and §493.1291(c) (report content)
   (United States); ONC information blocking FAQ, updated 2025-09-12 (delays for clinician review are
   likely an interference; United States).
-- **Depends on:** Diagnosis by part.
+- **Depends on:** Diagnosis by part (built).
 - **Port from:** OpenBGA QM LIMS `core/services.py` (`sign_transition`: signer and record locked,
   revision compared, change, signature and audit in one transaction) and `reporting/models.py`
   (immutable versions with a checksum); OpenBGA Environmental LIMS `reporting/models.py`
@@ -581,7 +565,7 @@ Show the patient's earlier cases at this laboratory and their signed diagnoses o
 page. Open an earlier case in one step. Link previous or related cytology or histology cases with
 a reason.
 
-- **Depends on:** Diagnosis by part.
+- **Depends on:** Diagnosis by part (built).
 - **Patient information:** the list follows rule 1; opening an earlier case is an access record.
 - **Leaves out:** cases from other laboratories; correlation records (Correlation with histology
   and the five-year look-back).
@@ -592,7 +576,7 @@ Insert snippets into gross descriptions, diagnoses, microscopic descriptions or 
 a short code. Pathologists keep personal snippets and supervisors maintain shared snippets,
 including gross descriptions by procedure.
 
-- **Depends on:** Diagnosis by part.
+- **Depends on:** Diagnosis by part (built).
 - **Patient information:** none; help says snippets must not hold patient details.
 - **Leaves out:** fields inside snippets that fill from the case; structured templates (Structured
   report templates).
@@ -824,7 +808,7 @@ the version used on the case. Ship only invented examples marked as demonstratio
 - **Basis:** College of American Pathologists, cancer protocol templates page (terms read
   2026-12-08): use of the protocols as discrete data fields in an information system needs a written
   licence, so no protocol content ships (United States).
-- **Depends on:** Diagnosis by part.
+- **Depends on:** Diagnosis by part (built).
 - **Port from:** OpenBGA Veterinary LIMS `catalog/revisions.py` (frozen versions).
 - **Patient information:** none.
 - **Leaves out:** importing licensed protocol files (Exploring, [open decision](#open-decisions) 4);
@@ -861,7 +845,7 @@ pathologists can code part sites and diagnoses alongside the original text, whic
 record. Each coded value keeps the system, code, version and displayed text. List uncoded
 diagnoses.
 
-- **Depends on:** Diagnosis by part.
+- **Depends on:** Diagnosis by part (built).
 - **Patient information:** none.
 - **Leaves out:** shipped content ([open decision](#open-decisions) 5); maps between systems;
   procedure code lists for charges (Charge lines and their export).

@@ -145,7 +145,15 @@ STAFF_NAV = (
         "Worklist",
         "signout:worklist",
         "list-check",
-        ("signout:case", "signout:assign", "signout:take"),
+        (
+            "signout:case",
+            "signout:assign",
+            "signout:take",
+            "signout:diagnosis-new",
+            "signout:diagnosis-edit",
+            "signout:diagnosis-remove",
+            "signout:preview",
+        ),
     ),
     NavItem("unassigned", "Unassigned cases", "signout:unassigned", "inbox", ("signout:take-now",)),
     NavItem(

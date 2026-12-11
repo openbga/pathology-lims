@@ -90,3 +90,114 @@ class Assignment(models.Model):
     def taken(self):
         """Whether the pathologist took the case themselves."""
         return self.pathologist_id == self.assigned_by_id
+
+
+# --- Diagnosis drafts ---------------------------------------------------------------------------
+
+DIAGNOSIS_MAX = 4000
+MICROSCOPIC_MAX = 10000
+COMMENT_MAX = 4000
+
+NARRATIVE_HELP = (
+    "Kept as written and shown in the draft's history. Do not repeat the patient's name or "
+    "identifiers here."
+)
+
+
+class Diagnosis(models.Model):
+    """A draft diagnosis of a case, for one part or several parts together, with an optional
+    microscopic description and comment. The case's pathologist writes it and changes it freely
+    until sign-out (a later item), and may remove it. Each save keeps a numbered revision
+    (DiagnosisRevision): the draft's history. The parts it covers are its current links
+    (DiagnosisPart); a part is covered by one draft at a time."""
+
+    case = models.ForeignKey(
+        "cases.Case", on_delete=models.PROTECT, related_name="diagnoses", editable=False
+    )
+    text = models.TextField("Diagnosis", max_length=DIAGNOSIS_MAX, help_text=NARRATIVE_HELP)
+    microscopic = models.TextField(
+        "Microscopic description", blank=True, max_length=MICROSCOPIC_MAX, help_text=NARRATIVE_HELP
+    )
+    comment = models.TextField(
+        "Comment", blank=True, max_length=COMMENT_MAX, help_text=NARRATIVE_HELP
+    )
+    revision = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", editable=False
+    )
+    updated_at = models.DateTimeField(default=timezone.now)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["case", "pk"]
+        verbose_name_plural = "diagnoses"
+        constraints = [
+            models.CheckConstraint(condition=Q(text__regex=r"\S"), name="diagnosis_has_text"),
+            models.CheckConstraint(condition=Q(revision__gte=1), name="diagnosis_revision"),
+            models.CheckConstraint(
+                condition=Q(removed_at__isnull=True, removed_by__isnull=True)
+                | Q(removed_at__isnull=False, removed_by__isnull=False),
+                name="diagnosis_removed_whole",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Diagnosis {self.pk} of case {self.case_id}"
+
+
+class DiagnosisPart(models.Model):
+    """A part a draft covers. A link is released (not deleted) when the draft stops covering the
+    part or is removed; a part has at most one link in force."""
+
+    diagnosis = models.ForeignKey(
+        Diagnosis, on_delete=models.PROTECT, related_name="links", editable=False
+    )
+    part = models.ForeignKey(
+        "cases.Part", on_delete=models.PROTECT, related_name="diagnosis_links", editable=False
+    )
+    linked_at = models.DateTimeField(default=timezone.now, editable=False)
+    released_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["diagnosis", "part"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["part"],
+                condition=Q(released_at__isnull=True),
+                name="diagnosis_part_once",
+                violation_error_message="Another diagnosis covers this part.",
+            ),
+        ]
+
+
+class DiagnosisRevision(models.Model):
+    """A draft as one save left it, never changed: its text, microscopic description, comment,
+    the parts it covered (letters, in order) and who saved it when. The removal of a draft is a
+    revision too (`removed`)."""
+
+    diagnosis = models.ForeignKey(
+        Diagnosis, on_delete=models.PROTECT, related_name="revisions", editable=False
+    )
+    number = models.PositiveIntegerField(editable=False)
+    text = models.TextField(editable=False)
+    microscopic = models.TextField(blank=True, editable=False)
+    comment = models.TextField(blank=True, editable=False)
+    parts = models.CharField(max_length=2200, editable=False)  # "A, B"
+    removed = models.BooleanField(default=False, editable=False)
+    saved_at = models.DateTimeField(default=timezone.now, editable=False)
+    saved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", editable=False
+    )
+
+    class Meta:
+        ordering = ["diagnosis", "number"]
+        constraints = [
+            models.UniqueConstraint(fields=["diagnosis", "number"], name="diagnosis_revision_once"),
+        ]

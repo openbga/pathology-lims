@@ -28,12 +28,13 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.roles import has_role
 from cases.models import Case, case_label
-from cases.selectors import case_facts
+from cases.selectors import case_facts, part_rows
 from core import access
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind
+from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
 
@@ -45,13 +46,15 @@ from .forms import (
     WorklistFilter,
     freeze_choices,
 )
-from .permissions import ASSIGN_ROLES, LIST_ROLES, is_pathologist, own_roles
+from .permissions import ASSIGN_ROLES, LIST_ROLES, can_read_drafts, is_pathologist, own_roles
 from .selectors import (
     GROUPS,
     HISTOLOGY,
     READY,
     assignment_history,
+    case_drafts,
     current_of,
+    draft_history,
     is_open,
     narrow_to_group,
     pathologist_label,
@@ -262,10 +265,45 @@ def case_page(request, pk):
             and can_take
             and (current is None or current.pathologist_pk != reader.pk),
             "mine": current is not None and current.pathologist_pk == reader.pk,
+            **_work(reader, pk, roles, open_case, current, can_take),
             **roles,
         }
     access.note(request, AccessKind.RECORD, target=Case(pk=pk))
     return render(request, "signout/case.html", context)
+
+
+def _work(reader, pk, roles, open_case, current, can_take):
+    """What the review page shows beside the drafts, read in the page's reading: each part with
+    its gross description, blocks and slides; the drafts and their history for those who read
+    drafts; whether the reader may draft (the case's pathologist, on an open case)."""
+    parts = part_rows(reader, pk)
+    grossings = part_grossings(reader, pk)
+    blocks = case_blocks(reader, pk)
+    slides = case_slides(reader, pk)
+    readers = can_read_drafts(roles["user_roles"])
+    drafts = case_drafts(reader, pk)
+    covered = {part_pk for draft in drafts for part_pk in draft.part_pks}
+    return {
+        "work_parts": [
+            {
+                "part": part,
+                "grossing": grossings.get(part.pk),
+                "blocks": [block for block in blocks if block.part_pk == part.pk],
+                "slides": [slide for slide in slides if slide.part_pk == part.pk],
+                "covered": part.pk in covered,
+            }
+            for part in parts
+        ],
+        "read_drafts": readers,
+        "drafts": drafts if readers else [],
+        "draft_count": len(drafts),
+        "draft_history": draft_history(reader, pk) if readers else [],
+        "can_draft": open_case
+        and can_take
+        and current is not None
+        and current.pathologist_pk == reader.pk,
+        "uncovered": [part for part in parts if part.pk not in covered],
+    }
 
 
 def _errors(form, exc):

@@ -160,3 +160,50 @@ class AssignForm(AssignmentForm):
 
 class TakeForm(AssignmentForm):
     pass
+
+
+DRAFT_HELP = (
+    "Kept as written and shown in the draft's history. Do not repeat the patient's name or "
+    "identifiers here."
+)
+
+
+class DiagnosisForm(StyledForm, forms.Form):
+    """A diagnosis draft: the parts it covers, the diagnosis, the microscopic description and the
+    comment. `revision` is the draft's revision the page showed (0 for a new draft). `part_choices`
+    are the case's parts as (id, label) the page offers."""
+
+    revision = forms.IntegerField(widget=forms.HiddenInput, min_value=0, max_value=2**31 - 1)
+    parts = forms.TypedMultipleChoiceField(
+        coerce=int,
+        widget=forms.CheckboxSelectMultiple,
+        label="Parts",
+        help_text="The parts this diagnosis covers. A part covered by another diagnosis of the "
+        "case is not offered.",
+    )
+    text = forms.CharField(
+        label="Diagnosis",
+        max_length=4000,
+        widget=forms.Textarea(attrs={"rows": 4}),
+        help_text=f"In the laboratory's own wording. {DRAFT_HELP}",
+    )
+    microscopic = forms.CharField(
+        label="Microscopic description",
+        required=False,
+        max_length=10000,
+        widget=forms.Textarea(attrs={"rows": 6}),
+        help_text=f"Optional. {DRAFT_HELP}",
+    )
+    comment = forms.CharField(
+        label="Comment",
+        required=False,
+        max_length=4000,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text=f"Optional. {DRAFT_HELP}",
+    )
+
+    def __init__(self, *args, part_choices=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["parts"].choices = list(part_choices)
+        self.fields["parts"].widget.attrs.pop("class", None)
+        self.fields["parts"].widget.attrs["class"] = "form-check-input"

@@ -370,3 +370,132 @@ def worklist_pathologists():
         .objects.filter(Q(pk__in=pathologists().values("pk")) | Q(pk__in=held))
         .order_by("first_name", "last_name", "username", "pk")
     )
+
+
+# --- Diagnosis drafts ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class DraftRow:
+    """A diagnosis draft in force, as the review page and the report preview show it."""
+
+    pk: int
+    part_pks: tuple
+    parts: str  # "A, B"
+    first_sequence: int
+    text: str
+    microscopic: str
+    comment: str
+    revision: int
+    updated_at: object
+    updated_by: str
+
+
+def case_drafts(user, case_id):
+    """The drafts in force of case `case_id` (one the reader may open), in the order of the first
+    part each covers."""
+    from .models import Diagnosis, DiagnosisPart
+
+    drafts = list(
+        Diagnosis.objects.filter(
+            case__in=readable_cases(user).filter(pk=case_id), removed_at__isnull=True
+        ).values(
+            "pk",
+            "text",
+            "microscopic",
+            "comment",
+            "revision",
+            "updated_at",
+            "updated_by__first_name",
+            "updated_by__last_name",
+            "updated_by__username",
+        )
+    )
+    links = {}
+    for link in (
+        DiagnosisPart.objects.filter(
+            diagnosis_id__in=[row["pk"] for row in drafts], released_at__isnull=True
+        )
+        .order_by("part__sequence")
+        .values("diagnosis_id", "part_id", "part__designator", "part__sequence")
+    ):
+        links.setdefault(link["diagnosis_id"], []).append(link)
+    rows = []
+    for row in drafts:
+        covered = links.get(row["pk"], [])
+        rows.append(
+            DraftRow(
+                pk=row["pk"],
+                part_pks=tuple(link["part_id"] for link in covered),
+                parts=", ".join(link["part__designator"] for link in covered),
+                first_sequence=min((link["part__sequence"] for link in covered), default=10**6),
+                text=row["text"],
+                microscopic=row["microscopic"],
+                comment=row["comment"],
+                revision=row["revision"],
+                updated_at=row["updated_at"],
+                updated_by=_name(
+                    row["updated_by__first_name"],
+                    row["updated_by__last_name"],
+                    row["updated_by__username"],
+                ),
+            )
+        )
+    return sorted(rows, key=lambda row: (row.first_sequence, row.pk))
+
+
+@dataclass(frozen=True)
+class DraftRevisionRow:
+    diagnosis_pk: int
+    number: int
+    parts: str
+    text: str
+    microscopic: str
+    comment: str
+    removed: bool
+    saved_at: object
+    saved_by: str
+
+    @property
+    def number_text(self):
+        return str(self.number)
+
+
+def draft_history(user, case_id):
+    """Every revision of every draft of case `case_id`, oldest first: by when it was saved, then
+    in the order the saves were made (a revision's id), so two saves in one instant keep their
+    order."""
+    from .models import DiagnosisRevision
+
+    return [
+        DraftRevisionRow(
+            diagnosis_pk=row["diagnosis_id"],
+            number=row["number"],
+            parts=row["parts"],
+            text=row["text"],
+            microscopic=row["microscopic"],
+            comment=row["comment"],
+            removed=row["removed"],
+            saved_at=row["saved_at"],
+            saved_by=_name(
+                row["saved_by__first_name"], row["saved_by__last_name"], row["saved_by__username"]
+            ),
+        )
+        for row in DiagnosisRevision.objects.filter(
+            diagnosis__case__in=readable_cases(user).filter(pk=case_id)
+        )
+        .order_by("saved_at", "pk")
+        .values(
+            "diagnosis_id",
+            "number",
+            "parts",
+            "text",
+            "microscopic",
+            "comment",
+            "removed",
+            "saved_at",
+            "saved_by__first_name",
+            "saved_by__last_name",
+            "saved_by__username",
+        )
+    ]

@@ -1,0 +1,60 @@
+{
+  "id": "signout-preview",
+  "routes": ["signout:preview"],
+  "title": "Report preview",
+  "purpose": "See how the report would read from the current diagnosis drafts of a case.",
+  "summary": "The case's drafts laid out as a report would read them. It is a preview, not a report: nothing here is signed or sent. Pathologists, pathologists' assistants and supervisors can open it.",
+  "tasks": [
+    {
+      "title": "Check the drafts as a report",
+      "steps": [
+        "Read the [[Report]] and [[Diagnosis]] panels: each part, or group of parts, shows its diagnosis and gross description.",
+        "Select [[Back to the case]] to return to the review page and change a draft."
+      ]
+    },
+    {
+      "title": "Find parts without a diagnosis",
+      "steps": [
+        "Look for No diagnosis drafted yet, and the line naming the parts sign-out will need a diagnosis for.",
+        "Go back to the case and select [[Add a diagnosis]]."
+      ]
+    },
+    {
+      "title": "Show the patient's name",
+      "steps": [
+        "Select [[Reveal]] beside Patient name. Only holders of Can view patient information see it."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "This is not a report. Nothing is signed, issued or sent, and the status reads Draft, not signed.",
+    "It reflects the drafts as they are now, so it changes whenever a draft is saved or removed.",
+    "Other staff roles cannot open it. They only see on the case page that a draft exists.",
+    "The patient's name appears only through Reveal, one reveal at a time, and each reveal is recorded."
+  ],
+  "sections": [
+    {
+      "title": "Report",
+      "items": [
+        {"label": "Laboratory", "description": "The laboratory's name, city and region, where set."},
+        {"label": "Case and Patient", "description": "The case number and the patient's number, each marked as a demonstration record where it is one."},
+        {"label": "Patient name", "description": "Shown only to holders of Can view patient information, through Reveal."},
+        {"label": "Sex at collection, Age at collection", "description": "As the case copied them when accessioned; age is a collection-year range or Unknown."},
+        {"label": "Client organization, Ordering clinician, Collected, Received, Clinical history", "description": "As recorded at accessioning."}
+      ]
+    },
+    {
+      "title": "Diagnosis",
+      "items": [
+        {"label": "Sections", "description": "One section per diagnosis, headed by the part designators and each part's site and procedure, in part order. A diagnosis covering several parts appears once."},
+        {"label": "Diagnosis, Gross description, Microscopic description, Comment", "description": "The draft's text and the gross description of each part it covers (Not grossed yet where none). Microscopic description and Comment appear only when written."},
+        {"label": "No diagnosis drafted yet", "description": "Shown for a part no draft covers, and a line names the parts sign-out will need a diagnosis for."}
+      ]
+    }
+  ],
+  "sources": [
+    "signout/diagnosis_views.py",
+    "signout/permissions.py",
+    "signout/templates/signout/preview.html"
+  ]
+}

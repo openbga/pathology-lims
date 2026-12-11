@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{% status label="Draft, not signed" tone="warning" plain=True %}</li><li>{{ case.status_label }}</li>{% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'signout:case' case.pk %}">Back to the case</a>{% endblock %}
+{% block content %}
+{% record_layout %}
+{% notice tone="warning" label="Preview" %}This is how the report would read from the drafts now. It is not a report: nothing here is signed or sent.{% endnotice %}
+{% panel title="Report" %}
+  <dl class="vr-facts">
+    {% fact label="Laboratory" %}{{ report_lab.name }}{% if report_lab.city %}, {{ report_lab.city }}{% endif %}{% if report_lab.region %}, {{ report_lab.region }}{% endif %}{% endfact %}
+    {% fact label="Case" %}{{ case.number }}{% if case.is_demonstration %} (demonstration){% endif %}{% endfact %}
+    {% fact label="Patient" %}{{ case.patient_number }}{% if case.patient_is_demonstration %} (demonstration){% endif %}{% endfact %}
+    {% if viewer %}{% fact label="Patient name" %}{% url 'patients:reveal' case.patient_pk 'name' as name_url %}{% include "patients/_reveal_button.html" with url=name_url cell="preview-patient-name" what="the patient name" masked="" csrf_token=csrf_token only %}{% endfact %}{% endif %}
+    {% fact label="Sex at collection" value=case.sex %}{% fact label="Age at collection" value=case.age|default:"Unknown" %}
+    {% fact label="Client organization" value=case.client %}{% fact label="Ordering clinician" value=case.clinician %}
+    {% fact label="Collected" %}{{ case.collected_on|date:"Y-m-d" }}{% endfact %}
+    {% fact label="Received" %}<time datetime="{{ case.received_at|date:'c' }}">{{ case.received_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+    {% fact label="Clinical history" value=case.clinical_history %}
+  </dl>
+{% endpanel %}
+{% panel title="Diagnosis" %}
+  {% for section in sections %}
+  {% panel_section rule=forloop.counter0 %}
+    <h3>{% for part in section.parts %}{{ part.designator }}{% if not forloop.last %}, {% endif %}{% endfor %}: {% for part in section.parts %}{{ part.site_text }}{% if part.procedure %} ({{ part.procedure }}){% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</h3>
+    <dl class="vr-facts">
+      {% if section.draft %}{% fact label="Diagnosis" %}{{ section.draft.text|linebreaksbr }}{% endfact %}{% else %}{% fact label="Diagnosis" %}No diagnosis drafted yet{% endfact %}{% endif %}
+      {% fact label="Gross description" %}{% for grossing in section.grossings %}{% if grossing %}{{ grossing.description|linebreaksbr }}{% else %}Not grossed yet{% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
+      {% if section.draft.microscopic %}{% fact label="Microscopic description" %}{{ section.draft.microscopic|linebreaksbr }}{% endfact %}{% endif %}
+      {% if section.draft.comment %}{% fact label="Comment" %}{{ section.draft.comment|linebreaksbr }}{% endfact %}{% endif %}
+    </dl>
+  {% endpanel_section %}
+  {% endfor %}
+  {% if missing %}<p class="mb-0">Sign-out will need a diagnosis for part{{ missing|length|pluralize }} {% for part in missing %}{{ part.designator }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+{% endpanel %}
+{% endrecord_layout %}
+{% endblock %}
