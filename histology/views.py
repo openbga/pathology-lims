@@ -29,9 +29,11 @@ from django.views.decorators.http import require_http_methods
 
 from accounts.roles import PATIENT_CAPABILITY, ROLES
 from attachments.services import may_withdraw
+from cases.closing import refuses_closed
 from cases.forms import quiet, quiet_formset
 from cases.models import Case
 from cases.selectors import case_facts, part_rows, readable_cases
+from cases.status import is_closed
 from core import access
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import limit_text, menu_reading
@@ -206,7 +208,10 @@ def case_grossing(request, pk):
             # A laboratory role and Can view patient information, from the page's one reading.
             "viewer": bool(set(roles["user_roles"]) & set(ROLES))
             and PATIENT_CAPABILITY in roles["user_capabilities"],
-            "can_gross": bool(roles["user_roles"].intersection(GROSS_ROLES)),
+            # A closed case takes no work (cases.services): its page offers none.
+            "closed": is_closed(facts.status),
+            "can_gross": bool(roles["user_roles"].intersection(GROSS_ROLES))
+            and not is_closed(facts.status),
             "can_withdraw_files": may_withdraw(reader),
             "not_submitted": Submission.NONE,
             "history": _history(parts, grossings, blocks),
@@ -266,6 +271,7 @@ def _render_form(request, template, facts, part, title, context):
 
 @require_http_methods(["GET", "POST"])
 @login_required
+@refuses_closed
 def gross(request, pk, part_pk):
     facts, part, grossing, _first = _part_context(request, pk, part_pk)
     if grossing is not None and request.method == "GET":
@@ -315,6 +321,7 @@ def gross(request, pk, part_pk):
 
 @require_http_methods(["GET", "POST"])
 @login_required
+@refuses_closed
 def blocks(request, pk, part_pk):
     facts, part, grossing, first = _part_context(request, pk, part_pk)
     if grossing is None:
@@ -389,6 +396,7 @@ def blocks(request, pk, part_pk):
 
 @require_http_methods(["GET", "POST"])
 @login_required
+@refuses_closed
 def correct(request, pk, part_pk):
     facts, part, grossing, _first = _part_context(request, pk, part_pk)
     if grossing is None:
@@ -434,6 +442,7 @@ def correct(request, pk, part_pk):
 @sensitive_post_parameters()
 @require_http_methods(["GET", "POST"])
 @login_required
+@refuses_closed
 def photographs(request, pk, part_pk):
     facts, part, grossing, _first = _part_context(request, pk, part_pk)
     if grossing is None:
@@ -465,6 +474,7 @@ def photographs(request, pk, part_pk):
 
 @require_http_methods(["GET", "POST"])
 @login_required
+@refuses_closed
 def withdraw(request, pk, block_pk):
     with one_reading():
         reader = reading_account(request)

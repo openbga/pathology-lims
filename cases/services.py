@@ -38,6 +38,15 @@ an earlier waiter, so two orders can deadlock even with FOR SHARE):
 A reference row's own change (catalog.services, clients.services, clients.clinicians,
 patients.services) locks that row FOR UPDATE and waits for no case, so the orders never cross.
 
+A closed case takes no work. Every change of a case's histology (grossing, blocks, photographs,
+slides, preparations, staining, checking, rejections, send-backs), its assignment and its
+diagnosis drafts takes the case row through `lock_case_parts`, which reads under that lock whether
+the case has reached a stage registered closed (cases.status.closed(): Signed out, and Cancelled
+once registered) and refuses it with CLOSED, code "closed". A form opened before the case closed
+is refused so when it is posted. The one writer that decides a case's stage itself, the sign-out
+that closes it (reports.services), asks for the lock with `open_only=False` and refuses every
+stage but Ready for review on its own.
+
 Patient information. A case names its patient by id; it copies the patient's sex value and the age
 on the collection day. Every ordinary read shows the calendar-year age range. Events for
 a new patient go through patients.services.create_patient, whose events
@@ -156,6 +165,7 @@ REMOVED_AFTER_RECEIPT = "The tissue was removed before the specimens were receiv
 CANCELLED = "This case was cancelled. Nothing more is recorded on it."
 FIXED_BEFORE_REMOVED = "The tissue went into fixative after it was removed."
 FIXED_IN_FUTURE = "This time has not come yet."
+CLOSED = "This case is closed: it is {status}, so it takes no more work. Nothing was saved."
 
 
 class PartError(ValidationError):
@@ -735,17 +745,22 @@ class LockedPart:
     revision: int
 
 
-def lock_case_parts(*, actor, case_id, part_ids=None):
+def lock_case_parts(*, actor, case_id, part_ids=None, open_only=True):
     """Inside a case mutation's transaction, lock its case first, then its parts in letter order.
 
     The caller holds the actor and any earlier locks described above and checks its own mutation
     role. This helper checks case read scope. If supplied, every requested part must belong to
-    this case. Returns a LockedCase and a list of LockedPart in sequence order. Use the part's
-    pk for foreign-key writes and case_facts for display. An empty selection locks only the case.
-    Locks last through the caller's commit.
+    this case. A case at a closed stage is refused (CLOSED, code "closed": the module docstring)
+    unless `open_only` is False, for the one writer that decides the stage itself. Returns a
+    LockedCase and a list of LockedPart in sequence order. Use the part's pk for foreign-key
+    writes and case_facts for display. An empty selection locks only the case. Locks last
+    through the caller's commit.
     """
     from .selectors import case_records
-    from .status import with_status
+    from .status import closed, label_of, with_status
+
+    if type(open_only) is not bool:
+        raise TypeError("open_only is True or False.")
 
     if not connection.in_atomic_block:
         raise RuntimeError("Lock the case within the transaction that changes it.")
@@ -760,6 +775,11 @@ def lock_case_parts(*, actor, case_id, part_ids=None):
     # case takes no more work (cases.selectors.readable_cases).
     if Case.objects.filter(pk=pk, cancelled_at__isnull=False).exists():
         raise ValidationError({"case": CANCELLED})
+    # Read again under the lock, in a fresh statement: a case that closed while this waited (a
+    # sign-out holds the case row FOR UPDATE until it commits) is seen, and takes no more work.
+    if open_only and scoped_case.filter(closed()).exists():
+        status = with_status(scoped_case).values_list("status", flat=True).get()
+        raise ValidationError(CLOSED.format(status=label_of(status)), code="closed")
     parts = Part.objects.filter(case_id=pk).order_by("sequence").select_for_update()
     wanted = None
     if part_ids is not None:

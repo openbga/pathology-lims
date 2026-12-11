@@ -206,6 +206,9 @@ def _change(*, current, pathologist, case_id, seen, reason, readings, taking):
         try:
             case, _parts = lock_case_parts(actor=current, case_id=case_id, part_ids=[])
         except ValidationError as exc:
+            # A closed case (cases.services.CLOSED) is past review, said as this module says it.
+            if getattr(exc, "code", None) == "closed":
+                raise ValidationError(NOT_OPEN) from exc
             raise ValidationError(NO_CASE) from exc
         # The roles once more, read and held after the case lock: what the decision rests on.
         roles = held_roles(current, mode="key share")

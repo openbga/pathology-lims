@@ -38,7 +38,7 @@
     "A slide keeps the stain as the catalog held it when the slide was cut. Changing the stain later does not change the slide.",
     "A block with slides cut from it can no longer be withdrawn.",
     "A rejected slide waiting to be cut again shows a Cut again button, to cutters only. Cutting it on the block's Cut slides form does not replace it.",
-    "Only histotechnologists and laboratory supervisors see the cutting buttons. Other staff roles can read this page, and the server refuses their requests too."
+    "Only histotechnologists and supervisors see the cutting buttons; others read the page and the server refuses them. A signed-out case shows no buttons and refuses every form."
   ],
   "sections": [
     {

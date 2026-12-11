@@ -421,7 +421,9 @@ def _sign(actor, case_id, seen, verified):
         if held is None:
             raise ValidationError(NO_CASE)
         try:
-            case, parts = lock_case_parts(actor=current, case_id=case_id)
+            # The sign-out decides the stage itself (reports.rules: only Ready for review), so a
+            # case signed out already is said as such, not as closed.
+            case, parts = lock_case_parts(actor=current, case_id=case_id, open_only=False)
         except ValidationError as exc:
             raise ValidationError(NO_CASE) from exc
         work = histology_work(case.pk, lock=True)

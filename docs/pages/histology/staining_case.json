@@ -65,7 +65,8 @@
       "items": [
         {"label": "Sent back", "description": "Shown while the case is sent back: who sent it, when and why. With the slides complete, histotechnologists and supervisors see Mark ready again. Otherwise it says the case stays in histology until it is marked ready again, and for cutters to first stain, check or cut again the slides listed."},
         {"label": "Ready for review", "description": "Shown when every expected slide is checked. The case has left the histology queues."},
-        {"label": "To cut", "description": "Lists blocks without slides and links to the Slides page. Such a block holds the case."}
+        {"label": "To cut", "description": "Lists blocks without slides and links to the Slides page. Such a block holds the case."},
+        {"label": "Closed", "description": "The case is signed out: it takes no more staining, checking, rejection or recut. The page offers none, and a form opened before is refused, nothing saved."}
       ]
     },
     {

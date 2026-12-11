@@ -86,7 +86,7 @@ def open_stages():
 
 def closed():
     """A condition on Case: it has reached a closed stage (signed out, or cancelled), so it takes
-    no more corrections, no move and no cancellation."""
+    no more work (cases.services.lock_case_parts), no correction, no move and no cancellation."""
     condition = Q(pk__in=[])
     for stage in STAGES + PRECEDING:
         if stage.closed:
@@ -96,6 +96,12 @@ def closed():
 
 def label_of(code):
     return next((stage.label for stage in STAGES + PRECEDING if stage.code == code), code)
+
+
+def is_closed(code):
+    """Whether a case at stage `code` (its status) is closed: a registered stage that is not one
+    of the open ones."""
+    return code in dict(choices()) and code not in open_codes()
 
 
 def status_expression():

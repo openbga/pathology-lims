@@ -480,8 +480,10 @@ names the field holding it.
 Signing issues the report at once; nothing holds it back. In one step the application freezes the
 report's content, renders its PDF, keeps both with SHA-256 checksums, records the sign-off with the
 meaning Signed out and an audit event, and moves the case to Signed out. A signed case is closed:
-it leaves the worklist, Unassigned cases and the dashboards' open work, and its diagnosis drafts
-and assignment no longer change. If any step fails, none is kept. The report names the laboratory
+it leaves the worklist, Unassigned cases and the dashboards' open work, and its diagnosis drafts,
+assignment and histology no longer change: no grossing, block, photograph, slide, preparation,
+staining, check, rejection, send-back or ready-again is recorded on it, and a form opened before
+it closed is refused as out of date. If any step fails, none is kept. The report names the laboratory
 and the address where the work was done, the case number, the patient, an identifier, sex and age,
 the client and ordering clinician, the collection and receipt dates, the clinical history and, for
 each part, its gross description, diagnosis, microscopic description and comment, and the signer

@@ -176,6 +176,8 @@ def _lock(current, case_id, part_ids):
             raise ValidationError({"parts": PART_NOT_IN_CASE}) from exc
         if CANCELLED in exc.messages:  # cancelled (cases.corrections): nothing more is drafted
             raise ValidationError(CANCELLED, code="cancelled") from exc
+        if getattr(exc, "code", None) == "closed":  # cases.services.CLOSED: past review
+            raise ValidationError(NOT_OPEN, code="not_open") from exc
         raise ValidationError(NO_CASE) from exc
     # The role once more, read and held after the case lock.
     if not is_pathologist(hold_group_names(current.pk, mode="key share")):

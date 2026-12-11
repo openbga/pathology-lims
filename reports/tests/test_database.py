@@ -601,15 +601,18 @@ def test_no_draft_link_or_revision_of_a_signed_out_case_is_written(signed, draft
 def test_a_draft_change_the_service_let_through_is_refused_as_its_own_refusal(
     signed, drafted, signer, monkeypatch
 ):
-    """signout.diagnosis refuses a signed-out case first (past review); were that check missed,
-    the database's rule refuses the change and the service says it as its ordinary refusal."""
+    """The case lock (a closed case takes no work) and signout.diagnosis (past review) refuse a
+    signed-out case first; were both checks missed, the database's rule refuses the change and the
+    service says it as its ordinary refusal."""
     from django.core.exceptions import ValidationError
+    from django.db.models import Q
 
-    from signout.diagnosis import REFUSED
+    from cases import status
+    from signout.diagnosis import NOT_OPEN, REFUSED
 
-    monkeypatch.setattr(diagnosis, "READY_FOR_REVIEW", "signed_out")
     draft = Diagnosis.objects.filter(case=drafted).order_by("pk").first()
-    with pytest.raises(ValidationError) as caught:
+
+    def change():
         save_diagnosis(
             actor=signer,
             case_id=drafted.pk,
@@ -618,5 +621,15 @@ def test_a_draft_change_the_service_let_through_is_refused_as_its_own_refusal(
             diagnosis_id=draft.pk,
             expected_revision=draft.revision,
         )
+
+    # The ordinary path: refused by the services, past review.
+    with pytest.raises(ValidationError) as ordinary:
+        change()
+    assert ordinary.value.messages == [NOT_OPEN]
+    # Both service checks missed on purpose: the database's rule refuses.
+    monkeypatch.setattr(status, "closed", lambda: Q(pk__in=[]))
+    monkeypatch.setattr(diagnosis, "READY_FOR_REVIEW", "signed_out")
+    with pytest.raises(ValidationError) as caught:
+        change()
     assert caught.value.messages == [REFUSED]
     assert Diagnosis.objects.get(pk=draft.pk).revision == draft.revision

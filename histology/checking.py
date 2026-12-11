@@ -21,6 +21,10 @@ is refused before anything is changed, and so is a step a slide has already had,
 have (an unstained slide is not stained; a slide is checked once stained; a rejected slide has no
 further step). Several slides are recorded together or not at all.
 
+A closed case. A case at a closed stage (Signed out) takes no more work: the case lock
+(cases.services.lock_case_parts) refuses it, with CLOSED, for every change here, a send-back and
+a ready-again included.
+
 Patient information. Nothing here reads or copies a patient's details. Reasons are narrative,
 audited as written; their help says not to repeat a patient's name or identifiers.
 """

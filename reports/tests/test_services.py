@@ -593,7 +593,7 @@ def test_after_the_sign_out_the_open_case_services_refuse(
     )
     refused(
         lambda: send_back(actor=signer, case_id=drafted.pk, reason="Recut.", seen_handoffs=0),
-        "It is signed out",
+        "This case is closed: it is Signed out",
     )
     assert drafted.assignments.count() == 1 and Diagnosis.objects.get(pk=draft.pk).revision == 1
 

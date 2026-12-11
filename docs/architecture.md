@@ -673,7 +673,9 @@ a signed-out case. Whatever path writes a release, the database also checks that
 sign-off is intact as `core.signoffs.intact()` defines it (decided in SQL, at least as strictly)
 and that the content names its own version, its case's and patient's numbers and the sign-off's
 signer, time and meaning. The case stage Signed out (`reports.stage`) is registered with
-`cases.status` and closes the case to the services of open cases. The content and the PDF hold the
+`cases.status` and closes the case to the services of open cases: `cases.services.lock_case_parts`,
+which every histology, assignment and draft change passes, refuses a case that has reached a closed
+stage (`cases.status.closed()`), and the histology pages (`cases.closing`) refuse it too. The content and the PDF hold the
 patient's identity, so `reports.selectors` is the only reader: staff with Can view patient
 information read them, after the first-reveal confirmation and each against its checksum, with an
 access record; any other reader gets the version's facts, with no content and no checksum value.

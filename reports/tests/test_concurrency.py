@@ -389,9 +389,12 @@ def test_a_rejection_waits_for_a_signature_under_way(
         time.sleep(1.5)
         assert not rejection.done(), "the rejection did not wait for the signature"
         release.set()
-        signed = signature.result(timeout=WAIT)
-        rejection.result(timeout=WAIT)
-    assert signed.signed_at < Slide.objects.get(pk=slide.pk).rejected_at
+        signature.result(timeout=WAIT)
+        refused = rejection.result(timeout=WAIT)
+    # It read the case under its lock once the signature committed: closed, so it takes no work
+    # (review round 1, SO04).
+    assert isinstance(refused, ValidationError) and refused.code == "closed"
+    assert Slide.objects.get(pk=slide.pk).rejected_at is None
 
 
 def test_a_patient_correction_waits_for_a_signature_under_way(

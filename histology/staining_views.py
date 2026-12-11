@@ -35,8 +35,10 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.roles import require_role
+from cases.closing import refuses_closed
 from cases.models import Case, case_label
 from cases.selectors import case_facts, readable_cases
+from cases.status import is_closed
 from core import access
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
@@ -173,7 +175,9 @@ def _context(request, reader, facts, blocks, slides, send_backs, **forms):
     roles = menu_reading(request, reader)
     held = roles["user_roles"]
     summary = _summary(facts, blocks, slides, send_backs)
-    can_check = bool(held.intersection(CUT_ROLES))
+    # A closed case takes no work (cases.services): its page offers none.
+    closed = is_closed(facts.status)
+    can_check = bool(held.intersection(CUT_ROLES)) and not closed
     ready = facts.status == READY_FOR_REVIEW
     open_send_back = summary["open_send_back"]
     selected = forms.pop("selected", {})
@@ -187,6 +191,7 @@ def _context(request, reader, facts, blocks, slides, send_backs, **forms):
         "case": facts,
         "slides": slides,
         "send_backs": send_backs,
+        "closed": closed,
         "can_check": can_check,
         "can_send_back": ready and bool(held.intersection(SEND_BACK_ROLES)),
         "can_ready_again": can_check and open_send_back is not None and summary["complete"],
@@ -262,6 +267,7 @@ def _step(request, pk, *, prefix, service, done):
 @require_POST
 @transaction.non_atomic_requests
 @login_required
+@refuses_closed
 def stained(request, pk):
     return _step(request, pk, prefix="stained", service=record_stained, done="recorded stained")
 
@@ -269,6 +275,7 @@ def stained(request, pk):
 @require_POST
 @transaction.non_atomic_requests
 @login_required
+@refuses_closed
 def checked(request, pk):
     return _step(request, pk, prefix="checked", service=record_checked, done="recorded checked")
 
@@ -276,6 +283,7 @@ def checked(request, pk):
 @require_POST
 @transaction.non_atomic_requests
 @login_required
+@refuses_closed
 def scan(request, pk):
     """One slide checked by its identifier; the page comes back with the identifier field ready
     for the next slide."""
@@ -324,6 +332,7 @@ def _rejected_by(slide):
 
 @require_http_methods(["GET", "POST"])
 @login_required
+@refuses_closed
 def reject(request, pk, slide_pk):
     """Reject a slide. A form posted and not saved is drawn again from one reading taken after the
     attempt (histology.redraw): the slide as it is then and its revision on the form; once the
@@ -440,6 +449,7 @@ def _retired_form(message):
 
 @require_http_methods(["GET", "POST"])
 @login_required
+@refuses_closed
 def cut_again_slide(request, pk, slide_pk):
     """Cut a rejected slide again. The next number and the stain options the form shows come from
     one reading. A form posted and not saved is drawn again from one reading taken after the
@@ -567,6 +577,7 @@ def _send_back_reading(request, pk):
 
 @require_http_methods(["GET", "POST"])
 @login_required
+@refuses_closed
 def send_back_case(request, pk):
     """Send a ready case back to histology. The form carries the case's send-backs and its
     histology work as the page read them (`seen_handoffs`, `seen_work`, histology.checking). A form
@@ -672,6 +683,7 @@ def send_back_case(request, pk):
 @require_POST
 @transaction.non_atomic_requests
 @login_required
+@refuses_closed
 def ready_again(request, pk):
     with one_reading():
         reader = reading_account(request)
