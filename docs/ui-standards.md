@@ -223,7 +223,10 @@ destination; multi-step forms and Add another remain in the dialog. Direct form 
 same dialog, with a server-rendered page as the no-JavaScript fallback. Authentication,
 authorization, CSRF, concurrency and business validation stay on the server.
 
-Read-only records, search, filter controls and sign-in use their own pages.
+Read-only records, search, filter controls and sign-in use their own pages. So does a form with
+reveal controls in it, such as Move to another patient, whose comparison reveals each patient's
+name and date of birth in place and keeps its own address for the return from Confirm it is you
+(`core/form_surfaces.py`).
 
 1. Rendering. Django forms through the project renderer (`{{ form }}`, `as_field_group`,
    `includes/field.html`). No hand-written inputs where a form field exists.

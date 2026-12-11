@@ -434,3 +434,11 @@ def test_a_stale_move_is_refused_with_the_reason_kept(client, case, supervisor, 
     case.refresh_from_db()
     assert case.patient_id == patient.pk
     assert Part.objects.filter(case=case).count() == 1
+
+
+def test_move_is_a_page_of_its_own_and_the_other_corrections_open_in_the_dialog():
+    """Move holds reveals, so it is no plain editing form (core.form_surfaces, review CC-25)."""
+    from core.form_surfaces import FORM_SURFACES
+
+    assert {"cases:correct", "cases:correct-part", "cases:cancel"} <= set(FORM_SURFACES)
+    assert "cases:move" not in FORM_SURFACES

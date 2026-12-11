@@ -83,9 +83,10 @@ def test_correct_cancel_and_move(page: Page, demo, view: View):
     page.get_by_label("Patient number or identifier").fill(target.number)
     page.get_by_role("button", name="Find patient").click()
     page.get_by_role("button", name="Continue").click()
-    # A form-dialog route (review CC-18): its page is shown as the dialog it opens in.
-    comparison = page.get_by_role("dialog", name="Move to another patient")
+    # A page of its own, not the form dialog: it holds reveals (core.form_surfaces, review CC-25).
+    comparison = page.get_by_role("main")
     expect(comparison).to_contain_text(target.number)
+    expect(page).to_have_url(re.compile(r"/move/\?shown="))
     page.get_by_label("Reason for the move").fill("The requisition named the other patient.")
     page.get_by_label("I checked that this case belongs to this patient").check()
     phone_check(page, view, "move case", problems)
