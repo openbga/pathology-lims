@@ -217,6 +217,10 @@ def test_new_patient_consumers_and_modules_require_review():
         # signout/tests/test_pages.py: the name's reveal button only for holders of the
         # capability, from the page's reading.
         ("signout/views.py", "patients.permissions"): {"reading_may_see"},
+        # signout/tests/test_review_diagnosis_round1_access.py
+        # (test_first_name_reveal_requires_confirmation_and_records_only_the_answer): the
+        # preview's reveal button only for holders of the capability, from the page's reading.
+        ("signout/diagnosis_views.py", "patients.permissions"): {"reading_may_see"},
         # test_age_precision_by_capability: the audit event always takes the range.
         ("cases/services.py", "patients.ages"): {"age_range"},
         # test_wrong_site_clinician_and_stale_patient: type of the supplied patient id only.
