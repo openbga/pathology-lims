@@ -55,6 +55,7 @@ from .selectors import (
     assignment_history,
     current_of,
     is_open,
+    narrow_to_group,
     pathologist_label,
     present_rows,
     unassigned_rows,
@@ -75,19 +76,26 @@ LIST_COLUMNS = {
 
 
 def _refine(queryset, cleaned):
+    """Filters that are not a plain match: the stage group (the selectors' own narrowing,
+    signout.selectors.narrow_to_group) and the case number."""
+    group = cleaned.get("group") or None
+    if group:
+        queryset = narrow_to_group(queryset, group)
     text = (cleaned.get("q") or "").strip()
     if text:
         queryset = queryset.filter(number__icontains=text)
     return queryset
 
 
-def _group(request, form_class):
-    """The list's stage (READY, HISTOLOGY or None) as its filter form reads it: the selectors
-    narrow the cases themselves, so the rows are those the dashboards count."""
-    form = form_class(request.GET)
-    if not form.is_valid():
-        return None, form
-    return form.cleaned_data.get("group") or None, form
+# How both lists filter their rows, for list_response and for a figure that counts a list through
+# core.lists.filtered_rows(base, params, form_class=..., **LIST_FILTERS), base being
+# worklist_rows(user, pathologist_id) or unassigned_rows(user) (or their *_cases selectors) and
+# params the list's query string (group, q, case_type, priority).
+LIST_FILTERS = {
+    "search_fields": (),  # in _refine: the case number
+    "filter_fields": {"case_type": "case_type", "priority": "priority"},
+    "refine": _refine,
+}
 
 
 def _list_context(request, reader):
@@ -115,15 +123,22 @@ def worklist(request):
             raise PermissionDenied("Your role does not permit this action.")
         assigner = context["can_assign"]
         form_class = WorklistFilter if assigner else OwnWorklistFilter
-        group, form = _group(request, form_class)
-        chosen = form.cleaned_data.get("pathologist") if assigner and form.is_valid() else None
+        form = form_class(request.GET)
+        # The pathologist chosen, when that choice is valid, even if another filter is not: the
+        # list is then shown as refused, and clearing the filters keeps whose list it is.
+        form.is_valid()
+        chosen = (
+            form.cleaned_data.get("pathologist")
+            if assigner and "pathologist" not in form.errors
+            else None
+        )
         if chosen is not None:
             whose = chosen
         elif context["can_take"]:
             whose = reader
         else:
             whose = None
-        rows = worklist_rows(reader, whose.pk if whose else 0, group)
+        rows = worklist_rows(reader, whose.pk if whose else 0)
         own = whose is not None and whose.pk == reader.pk
         # The choice of pathologist says whose list this is; the other filters narrow it. An empty
         # list of a chosen pathologist is their empty worklist, and clearing the filters keeps the
@@ -142,8 +157,7 @@ def worklist(request):
             columns=LIST_COLUMNS,
             default_sort="priority",
             form_class=form_class,
-            search_fields=(),  # in _refine: the case number
-            filter_fields={"case_type": "case_type", "priority": "priority"},
+            **LIST_FILTERS,
             template="signout/worklist.html",
             title="Worklist",
             placeholder="Case number",
@@ -157,7 +171,6 @@ def worklist(request):
                 "narrowed": narrowed,
                 "whose_url": whose_url,
             },
-            refine=_refine,
             present=present_rows,
         )
 
@@ -171,22 +184,19 @@ def unassigned(request):
         roles, context = _list_context(request, reader)
         if not roles["user_roles"].intersection(LIST_ROLES):
             raise PermissionDenied("Your role does not permit this action.")
-        group, _form = _group(request, UnassignedFilter)
         return list_response(
             request,
-            queryset=unassigned_rows(reader, group),
+            queryset=unassigned_rows(reader),
             columns=LIST_COLUMNS,
             default_sort="priority",
             form_class=UnassignedFilter,
-            search_fields=(),
-            filter_fields={"case_type": "case_type", "priority": "priority"},
+            **LIST_FILTERS,
             template="signout/unassigned.html",
             title="Unassigned cases",
             placeholder="Case number",
             inline=("group",),
             more=("case_type", "priority"),
             extra=context,
-            refine=_refine,
             present=present_rows,
         )
 
@@ -209,13 +219,15 @@ def _page_url(pk):
     return reverse("signout:case", kwargs={"pk": pk})
 
 
-def _crumbs(facts, reader, current=None):
-    """The way back: through the Worklist for those who read it, through Cases for the other staff
-    roles, who open a case's review page from the case."""
+def _section(reader):
+    """The list a case's pages lead back to: the Worklist for those who read it, Cases for the
+    other staff roles, who open a case's review page from the case. Read in the page's reading."""
     if has_role(reader, *LIST_ROLES):
-        section = ("Worklist", reverse("signout:worklist"))
-    else:
-        section = ("Cases", reverse("cases:list"))
+        return ("Worklist", reverse("signout:worklist"))
+    return ("Cases", reverse("cases:list"))
+
+
+def _crumbs(facts, section, current=None):
     crumbs = [section, (facts.number, _page_url(facts.pk))]
     if current:
         crumbs.append((current, None))
@@ -240,7 +252,7 @@ def case_page(request, pk):
         open_case = is_open(reader, pk)
         context = {
             "page_title": facts.number,
-            "crumbs": _crumbs(facts, reader),
+            "crumbs": _crumbs(facts, _section(reader)),
             "case": facts,
             "ready": facts.status == READY_FOR_REVIEW,
             "history": history,
@@ -277,9 +289,10 @@ def _posted_seen(request):
     """The assignment the posted page showed (`seen`), or None when it is not a claim the page
     writes: the form decides the page's shape from it, not from the case as it is now."""
     text = request.POST.get("seen", "")
-    if not (text.isascii() and text.isdigit() and 1 <= len(text) <= 18):
+    if not (text.isascii() and text.isdigit() and 1 <= len(text) <= 19):
         return None
-    return int(text)
+    number = int(text)
+    return number if number <= 2**63 - 1 else None
 
 
 def _state(current):
@@ -323,6 +336,7 @@ def _assignment_page(
         permitted(reader)
         current = current_of(history)
         open_case = is_open(reader, pk)
+        section = _section(reader)
         if request.method == "GET" and open_case:
             form = _form(
                 form_class,
@@ -370,6 +384,7 @@ def _assignment_page(
             reader, facts, history = _reading(request, pk)
             permitted(reader)
             current = current_of(history)
+            section = _section(reader)
             data = request.POST.copy()
             data["seen"] = str(current.pk if current else 0)
             form = _form(form_class, data, current, reader, pk)
@@ -400,7 +415,7 @@ def _assignment_page(
         "signout/assignment_form.html",
         {
             "page_title": title,
-            "crumbs": _crumbs(facts, reader, title),
+            "crumbs": _crumbs(facts, section, title),
             "case": facts,
             "ready": facts.status == READY_FOR_REVIEW,
             "current": current,

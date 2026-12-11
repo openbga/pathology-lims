@@ -83,6 +83,16 @@ def stages_before_ready():
     return codes[: codes.index(READY_FOR_REVIEW)]
 
 
+def narrow_to_group(queryset, group):
+    """`queryset` (open cases with `status` annotated, as the selectors below give them) narrowed
+    to one group: READY or HISTOLOGY."""
+    if group == READY:
+        return queryset.filter(status=READY_FOR_REVIEW)
+    if group == HISTOLOGY:
+        return queryset.filter(status__in=stages_before_ready())
+    raise ValueError(f"Unknown group {group!r}.")
+
+
 def _open(queryset, group):
     """`queryset` (Case) narrowed to open cases of `group` (READY, HISTOLOGY, or None for both),
     with `status` and `group_rank` (0 for READY, 1 for HISTOLOGY) annotated."""

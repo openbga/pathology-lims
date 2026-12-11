@@ -9,6 +9,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import DatabaseError, connection
 from django.db.migrations.executor import MigrationExecutor
+from django.db.migrations.loader import MigrationLoader
 from django.urls import reverse
 from django.utils import timezone
 
@@ -32,7 +33,12 @@ from signout.services import take_case
 pytestmark = pytest.mark.django_db(transaction=True)
 
 FIRST = "0001_initial"
-LATEST = "0002_assignment_database_rules"
+# The newest migration of the app, whichever item added it: the pages read every table it makes.
+LATEST = max(
+    name
+    for app, name in MigrationLoader(None, ignore_no_migrations=True).graph.leaf_nodes()
+    if app == "signout"
+)
 # core/seeding.py on main (06878bd), before the assignment feature was installed.
 OLD_SEED_APPS = ("clients", "catalog", "patients", "cases", "histology")
 

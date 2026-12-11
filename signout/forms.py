@@ -86,11 +86,25 @@ REASON_FIELD_HELP = (
 )
 
 
+class ClaimField(forms.IntegerField):
+    """A claim the page wrote: ASCII digits only, as the page writes it (no sign, no decimal
+    point, no other digits), within the database's range, so the form and the view read the same
+    values as claims."""
+
+    def to_python(self, value):
+        if value in self.empty_values:
+            return None
+        text = str(value)
+        if not (text.isascii() and text.isdigit() and len(text) <= 19):
+            raise forms.ValidationError(self.error_messages["invalid"], code="invalid")
+        return int(text)
+
+
 class AssignmentForm(StyledForm, forms.Form):
     """`seen` is the case's current assignment the page showed (0: it showed none). The reason
     is asked only when the case has a pathologist (the view removes it otherwise)."""
 
-    seen = forms.IntegerField(widget=forms.HiddenInput, min_value=0, max_value=2**63 - 1)
+    seen = ClaimField(widget=forms.HiddenInput, min_value=0, max_value=2**63 - 1)
     reason = forms.CharField(
         label="Reason for reassigning",
         max_length=MAX_REASON,
