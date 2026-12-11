@@ -17,7 +17,7 @@
   "good_to_know": [
     "Only the supervisor role moves a case. Administrators do a supervisor's work. Other roles are not offered the action.",
     "The page shows patient numbers, sex and age. Names and dates of birth appear only through Reveal, for holders of Can view patient information, and each reveal is recorded.",
-    "The case takes the chosen patient's sex and age on its collection date. Both patients' histories record the move by number, never a name.",
+    "The case takes the chosen patient's sex and age on its collection date. Both histories record the move by number, never a name. Emergency access in force on the case ends.",
     "A page opened before someone else's change refuses the move and keeps what you typed. A cancelled case cannot be moved, and once a case is signed out an amendment corrects it."
   ],
   "sections": [

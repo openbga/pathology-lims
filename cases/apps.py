@@ -62,18 +62,25 @@ def _readable(user):
 
 def _emergency_grant(user, owner_id, locked):
     """The use of emergency access in force on case `owner_id` for `user` (the capability is
-    decided by attachments), from the page's reading, or held and read again under its lock."""
+    decided by attachments), from the page's reading, or held and read again under its lock. None
+    on a cancelled case: a use gives nothing there (readable_cases leaves it out)."""
     from core.ids import whole_number
     from emergency import access
+
+    from .selectors import readable_cases
 
     case_id = whole_number(str(owner_id))
     if case_id is None:
         return None
     if locked:
-        return access.use_of(access.locked_grant(user, case_id))
-    if not access.is_eligible(user):
+        use = access.use_of(access.locked_grant(user, case_id))
+    elif not access.is_eligible(user):
         return None
-    return access.use_in_force(user, case_id)
+    else:
+        use = access.use_in_force(user, case_id)
+    if use is not None and not readable_cases(user).filter(pk=case_id).exists():
+        return None
+    return use
 
 
 def _page(case, user):

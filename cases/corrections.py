@@ -215,6 +215,25 @@ def _held_case(actor, case_id):
     return case
 
 
+# What other apps end when a case is moved to another patient or cancelled: each hook is called as
+# hook(actor=<the account as held>, case_id=<the case>) in that change's transaction, after the
+# patients' and the case's locks (emergency access ends its uses in force on the case:
+# emergency.apps). Registered once, from an AppConfig.ready().
+CASE_LEFT_HOOKS = []
+
+
+def when_case_left(hook):
+    """Register `hook` to run when a case is moved to another patient or cancelled."""
+    if hook not in CASE_LEFT_HOOKS:
+        CASE_LEFT_HOOKS.append(hook)
+    return hook
+
+
+def _case_left(actor, case_id):
+    for hook in CASE_LEFT_HOOKS:
+        hook(actor=actor, case_id=case_id)
+
+
 def _record(*, actor, case, kind, fields, before, after, reason, part=None, **extra):
     return CaseCorrection.objects.create(
         case=case,
@@ -627,6 +646,7 @@ def cancel_case(*, actor, case_id, expected_revision, reason):
             },
             reason=reason,
         )
+        _case_left(current, case.pk)
         return correction
 
 
@@ -760,4 +780,5 @@ def move_case(
             joined=joined,
             reason=reason,
         )
+        _case_left(current, case.pk)
         return correction

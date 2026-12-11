@@ -402,7 +402,10 @@ name, the age at collection, a container label, a requisition file), so a failur
 rolls the record back. What remains, by design: a failure after the view returned its answer (the
 session or the transport replacing it) leaves the read recorded, so the history may show a read
 the browser did not receive, never the reverse. Uses, early ends and reviews are append-only rows
-the database guards; an administrator other than the person reviews each once it has ended. The
+the database guards; an administrator other than the person reviews each once it has ended.
+Moving a case to another patient or cancelling it ends every use in force on it
+(`cases.corrections.when_case_left`, which `emergency` registers: `emergency.services.end_for_case`,
+after the patients' and the case's locks, then the uses' FOR UPDATE). The
 review form carries what its page showed that reviewer, as the service issued it
 (`emergency.services.review_evidence`: signed with `django.core.signing` under its own salt, valid
 for 8 hours, holding the use's id, the reviewer's id, a digest of the listed reads' access-record ids

@@ -411,7 +411,8 @@ console.
    label, or download a requisition file. Each reveal is recorded as emergency access. Nothing else
    opens: not the patient's page, not another case, and no change.
 3. Select **End emergency access** when done. Otherwise it ends at the time limit, and it stops at
-   once if the permission is taken away or the account is deactivated.
+   once if the permission is taken away, the account is deactivated, or the case is moved to
+   another patient or cancelled.
 4. An administrator other than the person opens **Emergency access** (under Setup), filters
    **Awaiting review** and **Used by** Someone else (the Administrator's dashboard opens it so,
    leaving out the administrator's own uses), reads who used it, why, and what each reveal was,
@@ -466,12 +467,13 @@ history lists it with the values before and after.
    patient information**, and opening the form with it is a recorded reveal.
 3. **Cancel case**, with a reason, keeps the case's number, parts and history and takes it out of
    the grossing, microtomy and staining queues and every other list of work. Its page says
-   Cancelled; it is not reopened.
+   Cancelled; it is not reopened. Any emergency access in force on it ends.
 4. A supervisor selects **Move to another patient**, finds the patient by number or identifier,
    checks both patients (holders of Can view patient information reveal each name and date of birth,
    each reveal recorded), gives a reason and confirms. The case takes the new patient's sex and age
    on its collection day, and the case's history and both patients' histories record the move by
-   their numbers, never a name.
+   their numbers, never a name. Any emergency access in force on the case ends: it was started for
+   the other patient.
 
 A case's page opened before someone else's change refuses to save over it and keeps what was typed.
 Once sign-out arrives, a signed-out case is corrected only by an amendment. Write no patient name or

@@ -120,11 +120,14 @@ class EmergencyUse(models.Model):
 class EndCause(models.TextChoices):
     PERSON = "person", "Ended by the person"
     AUTHORITY = "authority", "Ended: the account could no longer use emergency access"
+    # The case was moved to another patient or cancelled (cases.corrections; services.end_for_case).
+    CASE = "case", "Ended: the case was moved to another patient or cancelled"
 
 
 class EmergencyUseEnd(models.Model):
-    """A use ended before its time limit: by the person (End emergency access), or recorded when a
-    review found that the account could no longer use emergency access. From `ended_at` (the
+    """A use ended before its time limit: by the person (End emergency access), when its case was
+    moved to another patient or cancelled, or recorded when a review found that the account could
+    no longer use emergency access. From `ended_at` (the
     database's clock when the end was decided, after the use's lock) it gives nothing. Written
     once, only within the use (migration 0002)."""
 
