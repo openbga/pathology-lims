@@ -4,8 +4,7 @@ writes it)."""
 
 import hashlib
 import json
-import re
-import subprocess
+import sys
 from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
@@ -16,6 +15,7 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
+from django.db.migrations.loader import MigrationLoader
 from django.db.migrations.recorder import MigrationRecorder
 from django.db.models import Max
 
@@ -34,9 +34,8 @@ from signout.services import assign_case
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
-# The release this item now ships after: main with case corrections (#19), onto which it was
-# replayed (the reviewer pinned 528a747, main before #19).
-BASE = "c4d136e8a24de4e28695ac918ae4da26997598a7"
+# The release before this item is every migration of the project's own apps but this item's (NEW),
+# read from the migration graph, so the test needs no Git history.
 MIGRATIONS = (
     "0001_initial",
     "0002_report_database_rules",
@@ -108,18 +107,15 @@ def applied():
 
 def base_migrations():
     root = Path(services.__file__).resolve().parents[1]
-    paths = subprocess.run(
-        ["git", "ls-tree", "-r", "--name-only", BASE],
-        cwd=root,
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout.splitlines()
-    return {
-        match.groups()
-        for path in paths
-        if (match := re.fullmatch(r"(\w+)/migrations/(\d{4}_\w+)\.py", path))
+    graph = MigrationLoader(None, ignore_no_migrations=True).graph
+    local = {
+        key
+        for key, migration in graph.nodes.items()
+        if Path(sys.modules[type(migration).__module__].__file__).resolve().is_relative_to(root)
+        and ".venv" not in Path(sys.modules[type(migration).__module__].__file__).parts
     }
+    assert NEW <= local
+    return local - NEW
 
 
 def test_upgrade_a_preexisting_assignment_and_draft_history_then_sign_it(

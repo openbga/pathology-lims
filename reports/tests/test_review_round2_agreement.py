@@ -1,30 +1,28 @@
 """Agreement of ordinary synthetic releases across the round-one migration (review round 2, the
 reviewer's module adopted). Its test of a version issued at f5132ef and then upgraded
 (test_upgraded_facts_show_the_signing_time_printed_on_the_issued_pdf) is not adopted: f5132ef was
-never an upgrade predecessor, so no conversion is written for it (the decision on SO09)."""
+never an upgrade predecessor, so no conversion is written for it (the decision on SO09). For the
+same reason, and because they read f5132ef's sources from Git history that a CI checkout does not
+have, its tests of an f5132ef writer signing during the schema rollout are not adopted either: the
+refused reverse is tested on a version the current writer issued."""
 
 import hashlib
 import json
-import subprocess
-import sys
 from copy import copy
 from datetime import datetime
 from pathlib import Path
-from types import ModuleType
 
 import pytest
 from django.db import DatabaseError, connection
 from django.db.migrations.executor import MigrationExecutor
 from django.db.migrations.recorder import MigrationRecorder
-from django.template import engines
 
-from cases.tests.conftest import PASSWORD
 from core import signoffs
 from core.models import AccessRecord, AuditEvent, SignOff
-from reports import models, services, stage
+from reports import services
 from reports.models import Report, ReportFile, ReportVersion
 from reports.tests.conftest import *  # noqa: F403 - shared synthetic laboratory fixtures
-from reports.tests.conftest import sign, signed_in
+from reports.tests.conftest import sign
 
 pytestmark = pytest.mark.django_db(transaction=True)
 EARLIER = ("reports", "0003_report_history_rules")
@@ -104,49 +102,6 @@ def test_ordinary_release_and_read_only_signoff_comparisons(drafted, signer, ren
     assert sql_intact(signed) is True
 
 
-def previous_source(path):
-    return subprocess.check_output(["git", "show", f"f5132ef:{path}"], cwd=ROOT, text=True)
-
-
-@pytest.fixture
-def earlier_writer(monkeypatch):
-    """Load the earlier report modules in memory alongside the current Django model registry."""
-    package = ModuleType("review_prior_reports")
-    package.__path__ = []
-    monkeypatch.setitem(sys.modules, package.__name__, package)
-
-    def register(name, module):
-        setattr(package, name, module)
-        monkeypatch.setitem(sys.modules, f"{package.__name__}.{name}", module)
-
-    def load(name, path):
-        module = ModuleType(f"{package.__name__}.{name}")
-        module.__package__ = package.__name__
-        module.__file__ = str(ROOT / path)
-        register(name, module)
-        exec(compile(previous_source(path), f"f5132ef:{path}", "exec"), module.__dict__)
-        return module
-
-    register("models", models)
-    register("stage", stage)
-    for name in ("content", "seen", "rules", "render", "selectors", "services"):
-        load(name, f"reports/{name}.py")
-    package.render.render_document = load("prior_pdf", "core/pdf.py").render_document
-    template = engines["django"].from_string(
-        previous_source("reports/templates/reports/report.html")
-    )
-    package.render.render_to_string = lambda name, context: template.render(context)
-
-    def issue(signer, case):
-        shown = package.selectors.preview_content(signer, case.pk)
-        with signed_in(signer):
-            return package.services.sign_out(
-                actor=signer, case_id=case.pk, password=PASSWORD, seen=shown.seen
-            )
-
-    return issue
-
-
 def snapshot():
     return {
         model: list(model.objects.order_by("pk").values())
@@ -158,31 +113,17 @@ def migrate(target):
     MigrationExecutor(connection).migrate([target])
 
 
-@pytest.fixture
-def preexisting_version(earlier_writer, drafted, signer, settings, renderer):
+def test_refused_reverse_keeps_issued_rows_and_bytes(drafted, signer, renderer, settings):
     settings.TIME_ZONE = "Asia/Kathmandu"
-    migrate(EARLIER)
+    sign(signer, drafted)
+    issued = check_issued(drafted, signer)
+    before = snapshot()
     try:
-        issued = earlier_writer(signer, drafted)
-        before = snapshot()
+        with pytest.raises(DatabaseError, match=r"Refusing to unapply reports\.0004"):
+            migrate(EARLIER)
     finally:
-        migrate(AGREEMENT)
-    return issued, before
-
-
-def test_forward_and_refused_reverse_keep_issued_rows_and_bytes(
-    preexisting_version, drafted, signer
-):
-    issued, before = preexisting_version
-    assert snapshot() == before
-    assert check_issued(drafted, signer).pk == issued.pk
-    with pytest.raises(DatabaseError, match=r"Refusing to unapply reports\.0004"):
-        migrate(EARLIER)
+        if AGREEMENT not in MigrationRecorder(connection).applied_migrations():
+            migrate(AGREEMENT)
     assert AGREEMENT in MigrationRecorder(connection).applied_migrations()
     assert snapshot() == before
-    assert check_issued(drafted, signer).pk == issued.pk
-
-
-def test_earlier_writer_can_sign_during_schema_rollout(earlier_writer, drafted, signer, renderer):
-    issued = earlier_writer(signer, drafted)
     assert check_issued(drafted, signer).pk == issued.pk
