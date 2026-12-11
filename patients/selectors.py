@@ -420,3 +420,4 @@ class CasePatient:
     sex: str
     age_range_upper_years: int | None
     age_estimated: bool
+    is_demonstration: bool = False

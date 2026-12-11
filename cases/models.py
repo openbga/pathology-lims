@@ -17,6 +17,11 @@ their letter for good: every later record (a block, a slide) names the part it b
 A case's status is worked out from its parts (cases.status), never stored. Nothing here is deleted,
 and a case's number and type and a part's case and letter never change: the database refuses it
 (migration 0002). Every change goes through cases.services, which audits it.
+
+Corrections (CaseCorrection, cases.corrections) change a case's details, a part's, the patient it
+names (a move) or cancel it, each with a reason, and keep what they replaced: the record is never
+changed or deleted, and the patient, the collection day and the copied sex and age change only
+with a correction recorded in the same transaction (migration 0003).
 """
 
 from django.conf import settings
@@ -25,6 +30,7 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
+from accounts.grant_ends import TransactionTime
 from core.numbering import Counter
 
 # A case number: the case type's prefix (one to three capital letters), two digits of the year, a
@@ -168,6 +174,10 @@ class Case(models.Model):
     # Set by the demonstration seed only, when it accessions the case, and never changed
     # (migration 0002): pages mark it as a demonstration record wherever its number is shown.
     is_demonstration = models.BooleanField("Demonstration record", default=False, editable=False)
+    # When the case was cancelled (cases.corrections.cancel_case), with its correction record:
+    # set once and never cleared (migration 0003). A cancelled case keeps its number and records,
+    # and leaves every list of work (cases.selectors.readable_cases).
+    cancelled_at = models.DateTimeField("Cancelled", null=True, blank=True, editable=False)
     revision = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField("Accessioned", default=timezone.now, editable=False)
     created_by = models.ForeignKey(
@@ -319,3 +329,94 @@ def designator_for(sequence):
         return chr(64 + sequence)
     first, second = divmod(sequence - 27, 26)
     return chr(65 + first) + chr(65 + second)
+
+
+class CorrectionKind(models.TextChoices):
+    DETAILS = "details", "Case details corrected"
+    PART = "part", "Part corrected"
+    CANCEL = "cancel", "Case cancelled"
+    MOVE = "move", "Case moved to another patient"
+
+
+class CaseCorrection(models.Model):
+    """One correction of a case (cases.corrections): what it changed, what it replaced, why, who
+    and when. `before` and `after` hold the values of the fields it changed as the history shows
+    them (records by id and by their label as they read then), never a value that is patient
+    information: a part's container label and the clinical age it replaced are kept in their own
+    marked columns (core.patient_information, cases.apps), and the current ones are on the case
+    and its parts. A move names the patient the case was moved from and to. Written once: the
+    database refuses to change or delete a row (migration 0003)."""
+
+    case = models.ForeignKey(Case, on_delete=models.PROTECT, related_name="corrections")
+    part = models.ForeignKey(
+        Part, on_delete=models.PROTECT, null=True, blank=True, related_name="corrections"
+    )
+    kind = models.CharField(max_length=12, choices=CorrectionKind)
+    fields = models.JSONField(default=list, blank=True)
+    before = models.JSONField(default=dict, blank=True)
+    after = models.JSONField(default=dict, blank=True)
+    previous_container_label = models.CharField(max_length=120, blank=True)
+    previous_age_value = models.PositiveSmallIntegerField(null=True, blank=True)
+    previous_age_unit = models.CharField(max_length=6, choices=AgeUnit, blank=True)
+    from_patient = models.ForeignKey(
+        "patients.Patient",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    to_patient = models.ForeignKey(
+        "patients.Patient",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    reason = models.TextField(max_length=2000, help_text=NARRATIVE_HELP)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    # The database's clock at the start of the transaction that recorded it: the case's own change
+    # in that transaction is allowed by it (migration 0003).
+    recorded_at = models.DateTimeField(db_default=TransactionTime())
+    request_ref = models.CharField("request ID", max_length=32, blank=True)
+
+    class Meta:
+        # Written only by cases.corrections: no model permission to grant, and no admin.
+        default_permissions = ()
+        ordering = ["recorded_at", "pk"]
+        indexes = [models.Index(fields=["case", "recorded_at"], name="case_correction_recent")]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(kind__in=CorrectionKind.values), name="case_correction_kind"
+            ),
+            models.CheckConstraint(condition=~Q(reason=""), name="case_correction_reason"),
+            models.CheckConstraint(
+                condition=(Q(kind=CorrectionKind.PART) & Q(part__isnull=False))
+                | (~Q(kind=CorrectionKind.PART) & Q(part__isnull=True)),
+                name="case_correction_part",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(kind=CorrectionKind.MOVE)
+                    & Q(from_patient__isnull=False)
+                    & Q(to_patient__isnull=False)
+                    & ~Q(from_patient=F("to_patient"))
+                )
+                | (
+                    ~Q(kind=CorrectionKind.MOVE)
+                    & Q(from_patient__isnull=True)
+                    & Q(to_patient__isnull=True)
+                ),
+                name="case_correction_move",
+            ),
+            models.CheckConstraint(
+                condition=Q(previous_age_value__isnull=True, previous_age_unit="")
+                | Q(previous_age_value__isnull=False, previous_age_unit__in=AgeUnit.values),
+                name="case_correction_age_whole",
+            ),
+        ]
+
+    def __str__(self):
+        # Never a patient or a value: the case's number and what was done.
+        return f"{self.get_kind_display()} on {self.case.number}"

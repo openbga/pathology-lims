@@ -1,0 +1,763 @@
+"""Correcting, moving and cancelling a case, each with a reason, each a record (CaseCorrection)
+that keeps what it replaced: who, when, why, the fields it changed and their values before and
+after. The case and its parts hold the current values; nothing recorded is rewritten.
+
+- `correct_case`: the case's accessioning details (cases.services.DETAIL_FIELDS: the site, the
+  ordering clinician, the submitter's reference, the priority, the collection day and time, the
+  receipt, the clinical history and diagnosis, the requisition's codes). Not the client
+  organization: it decides who receives the report, and a case accessioned for the wrong one is
+  cancelled and accessioned again. A new collection day copies the patient's sex and age on that
+  day again, as accessioning does (the database checks it). Accessioning and client services and
+  the supervisor (cases.permissions.KEEPER_ROLES).
+- `correct_part`: a part's details (cases.services.PART_FIELDS). Its container label is patient
+  information: only a keeper who holds "Can view patient information" sees or changes it, and
+  the label it replaced is kept in its own marked column, never in the history's details.
+- `move_case`: the patient the case names. The supervisor only (MOVE_ROLES; the Administrator
+  role does a supervisor's work). Both patients are locked before the case (FOR UPDATE, by id,
+  patients.services.hold_patients_for_move); the move's page claims the case's revision and both
+  patients' revisions, and a change saved meanwhile refuses the move. The case copies the new
+  patient's sex and age on its collection day. The case's history and both patients' histories
+  record the move by the case's number and both patients' numbers, never a name.
+- `cancel_case`: the case keeps its number and records and leaves every list of work
+  (cases.selectors.readable_cases); it stays cancelled. A keeper.
+
+Before sign-out only: a case that has reached a stage registered with `closed=True`
+(cases.status.closed, which sign-out registers) is not corrected, moved or cancelled: an amendment
+corrects a signed-out case. A cancelled case is not corrected or moved either.
+
+Lock order (cases.services gives the whole order; each step only where the change needs it):
+
+1. the acting account, and the account a correction names as the receiver (hold_actors);
+2. for a move, the new patient's sex value FOR SHARE, then both patients FOR UPDATE in id order;
+   for a new collection day, the case's patient FOR SHARE (patients.services.hold_case_patient);
+3. the organization, then the site and the clinician a correction names (and the clinician's
+   links to the organization), FOR SHARE;
+4. the reference rows a correction names (priority; a part's procedure and fixative) FOR SHARE;
+5. the case FOR UPDATE, then the part a correction names FOR UPDATE (lock_case_parts);
+6. the correction record, then the case or part row, then the change events.
+
+Every decision is taken from a reading under these locks: the revision the page showed, whether the
+case is cancelled or closed, and the patient it names. A save that changes nothing is refused.
+Each refuses to run at an isolation stricter than READ COMMITTED.
+"""
+
+import datetime
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.utils import timezone
+
+from accounts.acting import hold_actors, scope
+from accounts.models import User
+from accounts.roles import ROLES, has_role, require_role
+from catalog.models import Fixative, Priority, Procedure
+from clients.models import Client, ClientSite, Clinician, ClinicianAffiliation
+from core.audit import record_event
+from core.request_logging import current_request_id
+from jobs.locks import share_lock
+from patients.ages import age_range
+from patients.services import hold_case_patient, hold_patients_for_move, record_case_move
+
+from .models import Case, CaseCorrection, CorrectionKind, Laterality, Part
+from .permissions import require_accessioner
+from .services import (
+    CLINICIAN_NOT_OFFERED,
+    FIXATIVE_NOT_OFFERED,
+    NOT_A_RECORD,
+    NOT_AN_INSTANT,
+    PRIORITY_NOT_OFFERED,
+    PROCEDURE_NOT_OFFERED,
+    RECEIVER_NOT_STAFF,
+    SITE_NOT_OFFERED,
+    _check_case,
+    _check_part,
+    _count,
+    _details,
+    _instant,
+    _pk,
+    _read_committed,
+    _text,
+    lock_case_parts,
+)
+
+MOVE_ROLES = ("supervisor",)
+REASON_LIMIT = 2000
+
+REASON_REQUIRED = "Give the reason for the correction."
+CHANGED_MEANWHILE = (
+    "This case changed after you opened this page. What you typed is kept; review the case and "
+    "save again."
+)
+PART_CHANGED_MEANWHILE = (
+    "This part changed after you opened this page. What you typed is kept; review the part and "
+    "save again."
+)
+NOTHING_CHANGED = "Change at least one detail before saving."
+CLOSED = (
+    "This case was signed out. Its details are no longer corrected here: an amendment corrects a "
+    "signed-out case."
+)
+ALREADY_CANCELLED = "This case was cancelled already."
+LABEL_NEEDS_PERMISSION = "Only staff who can view patient information correct a container label."
+PATIENT_MOVED_MEANWHILE = (
+    "This case was moved to another patient after you opened this page. Review the case and start "
+    "the move again."
+)
+
+# What the history shows of each corrected field, as its label reads.
+CASE_LABELS = {
+    "site": "Site",
+    "ordering_clinician": "Ordering clinician",
+    "submitter_reference": "Submitter's reference",
+    "priority": "Priority",
+    "collected_on": "Collection date",
+    "collected_time": "Collection time",
+    "received_at": "Received",
+    "received_by": "Received by",
+    "received_via": "Arrived by",
+    "clinical_history": "Clinical history",
+    "clinical_diagnosis": "Clinical diagnosis",
+    "requisition_codes": "Diagnosis codes on the requisition",
+    "sex_label": "Sex at collection",
+    "age_range": "Age at collection",
+    "patient": "Patient",
+}
+PART_LABELS = {
+    "container_label": "Container label",
+    "site_text": "Site",
+    "laterality": "Laterality",
+    "procedure": "Procedure",
+    "fixative": "Fixative",
+    "containers": "Containers",
+    "pieces": "Pieces",
+    "removed_at": "Removed from the patient",
+    "fixed_at": "Placed in fixative",
+}
+# Model field: the key the correction's details use.
+CASE_COLUMNS = {
+    "site_id": "site",
+    "ordering_clinician_id": "ordering_clinician",
+    "submitter_reference": "submitter_reference",
+    "priority_id": "priority",
+    "collected_on": "collected_on",
+    "collected_time": "collected_time",
+    "received_at": "received_at",
+    "received_by_id": "received_by",
+    "received_via": "received_via",
+    "clinical_history": "clinical_history",
+    "clinical_diagnosis": "clinical_diagnosis",
+    "requisition_codes": "requisition_codes",
+}
+
+
+# --- Boundaries ---------------------------------------------------------------------------------
+
+
+def _reason(reason):
+    if reason is not None and not isinstance(reason, str):
+        raise ValidationError({"reason": REASON_REQUIRED})
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValidationError({"reason": REASON_REQUIRED})
+    if len(reason) > REASON_LIMIT:
+        raise ValidationError({"reason": f"Keep the reason to {REASON_LIMIT} characters or fewer."})
+    return reason
+
+
+def _revision(value, name="revision"):
+    if type(value) is not int or value < 1:
+        raise ValidationError({"__all__": CHANGED_MEANWHILE})
+    return value
+
+
+def _patient_id(value, name):
+    """A patient named by its id (a real integer); patients.services checks it names one."""
+    if type(value) is not int or not 1 <= value <= 2**63 - 1:
+        raise ValidationError({name: NOT_A_RECORD})
+    return value
+
+
+def _shown(value):
+    """A value as a correction's details keep it (JSON): dates and times as ISO text."""
+    if isinstance(value, datetime.datetime):
+        return value.astimezone(datetime.UTC).isoformat()
+    if isinstance(value, datetime.date | datetime.time):
+        return value.isoformat()
+    return value
+
+
+def _person(user_id):
+    row = User.objects.filter(pk=user_id).values("first_name", "last_name", "username").first()
+    if row is None:
+        return ""
+    return (
+        " ".join(part for part in (row["first_name"], row["last_name"]) if part) or row["username"]
+    )
+
+
+def _held_case(actor, case_id):
+    """The case FOR UPDATE, read under the lock (step 5): one the account may open, not cancelled
+    and not closed. Returns the Case."""
+    from .selectors import case_records
+    from .status import closed
+
+    case = (
+        Case.objects.select_for_update(of=("self",))
+        .filter(pk__in=case_records(actor).filter(pk=case_id))
+        .first()
+    )
+    if case is None:
+        raise ValidationError({"case": NOT_A_RECORD})
+    if case.cancelled_at is not None:
+        raise ValidationError({"case": ALREADY_CANCELLED})
+    if Case.objects.filter(closed(), pk=case.pk).exists():
+        raise ValidationError({"case": CLOSED})
+    return case
+
+
+def _record(*, actor, case, kind, fields, before, after, reason, part=None, **extra):
+    return CaseCorrection.objects.create(
+        case=case,
+        part=part,
+        kind=kind,
+        fields=list(fields),
+        before=before,
+        after=after,
+        reason=reason,
+        recorded_by=actor,
+        request_ref=current_request_id(),
+        **extra,
+    )
+
+
+# --- Case details -------------------------------------------------------------------------------
+
+
+def _case_values(case):
+    """The correctable details of `case` as the correction's details keep them: records by id
+    with the label they read then (a clinician by id only: a clinician's name stays out of
+    history details), others as given."""
+    values = {}
+    for column, key in CASE_COLUMNS.items():
+        values[key] = _shown(getattr(case, column))
+    return values
+
+
+def _labels(values):
+    """Labels for the records a correction names, as they read now: the site's and the
+    priority's names, the receiver's name. Never a clinician's name (rule 3)."""
+    labels = {}
+    if values.get("site"):
+        labels["site_name"] = (
+            ClientSite.objects.filter(pk=values["site"]).values_list("name", flat=True).first()
+        )
+    if values.get("priority"):
+        labels["priority_name"] = (
+            Priority.objects.filter(pk=values["priority"]).values_list("name", flat=True).first()
+        )
+    if values.get("received_by"):
+        labels["received_by_name"] = _person(values["received_by"])
+    return labels
+
+
+@transaction.atomic
+def correct_case(*, actor, case_id, expected_revision, reason, **details):
+    """Correct the accessioning details of case `case_id` (every one of DETAIL_FIELDS given, as
+    the correction form gives them). `expected_revision` is the case's revision the form showed.
+    Returns the CaseCorrection."""
+    require_accessioner(actor)  # who asks, before anything is read or locked
+    _read_committed()
+    case_id = _pk(case_id, Case, "case")
+    expected_revision = _revision(expected_revision)
+    reason = _reason(reason)
+    typed = _details(details)
+    if typed["received_at"] is None:  # the case was received: a correction keeps a receipt time
+        raise ValidationError({"received_at": NOT_AN_INSTANT})
+    from .selectors import case_records
+
+    stored = case_records(actor).filter(pk=case_id).values("client_id", "patient_id").first()
+    if stored is None:
+        raise ValidationError({"case": NOT_A_RECORD})
+    receiver_id = typed["received_by_id"]
+    if receiver_id is None:
+        raise ValidationError({"received_by": RECEIVER_NOT_STAFF})
+    accounts = {actor.pk: actor}
+    if receiver_id not in accounts:
+        receiver = User.objects.filter(pk=receiver_id).first()
+        if receiver is None:
+            raise ValidationError({"received_by": RECEIVER_NOT_STAFF})
+        accounts[receiver_id] = receiver
+    # 1. The acting account and the receiver it names.
+    readings = {reading.pk: reading for reading in hold_actors(list(accounts.values()))}
+    current = readings.get(actor.pk)
+    if current is None:
+        raise PermissionDenied("Your role does not permit this action.")
+    require_accessioner(current)
+    with scope(list(readings.values())):
+        return _correct_case(current, readings, case_id, stored, expected_revision, reason, typed)
+
+
+def _correct_case(current, readings, case_id, stored, expected_revision, reason, typed):
+    errors = {}
+    before_case = Case.objects.filter(pk=case_id).first()
+    day_changes = before_case.collected_on != typed["collected_on"]
+    # 2. A new collection day: the patient FOR SHARE, and its sex and age on that day.
+    facts = None
+    if day_changes:
+        facts = hold_case_patient(
+            actor=current, patient_id=stored["patient_id"], collected_on=typed["collected_on"]
+        )
+    # 3. The organization, the site and the clinician the correction names.
+    share_lock(Client, [stored["client_id"]])
+    if typed["site_id"] is not None:
+        share_lock(ClientSite, [typed["site_id"]])
+    if typed["ordering_clinician_id"] is not None:
+        share_lock(Clinician, [typed["ordering_clinician_id"]])
+        links = list(
+            ClinicianAffiliation.objects.filter(
+                clinician_id=typed["ordering_clinician_id"], client_id=stored["client_id"]
+            ).values_list("pk", flat=True)
+        )
+        share_lock(ClinicianAffiliation, links)
+    # 4. The priority.
+    share_lock(Priority, [typed["priority_id"]])
+    # 5. The case, read under its lock.
+    case = _held_case(current, case_id)
+    if case.revision != expected_revision:
+        raise ValidationError({"__all__": CHANGED_MEANWHILE})
+    if case.client_id != stored["client_id"] or case.patient_id != stored["patient_id"]:
+        raise ValidationError({"__all__": PATIENT_MOVED_MEANWHILE})
+    before = _case_values(case)
+    previous_age = (case.age_value, case.age_unit)
+    previous_copy = (case.sex_label, age_range(case.age_range_upper_years, case.age_estimated))
+    for column in CASE_COLUMNS:
+        setattr(case, column, typed[column])
+    after = _case_values(case)
+    changed = [key for key in after if after[key] != before[key]]
+    if not changed:
+        raise ValidationError({"__all__": NOTHING_CHANGED})
+    # What a correction newly chooses must be offered now; what it keeps may have been retired.
+    if "site" in changed and typed["site_id"] is not None:
+        site = ClientSite.objects.filter(pk=typed["site_id"]).values("client_id", "is_active")
+        site = site.first()
+        if site is None or site["client_id"] != case.client_id or not site["is_active"]:
+            errors["site"] = SITE_NOT_OFFERED
+    if "ordering_clinician" in changed and typed["ordering_clinician_id"] is not None:
+        active = Clinician.objects.filter(pk=typed["ordering_clinician_id"], is_active=True)
+        linked = ClinicianAffiliation.objects.filter(
+            clinician_id=typed["ordering_clinician_id"],
+            client_id=case.client_id,
+            is_active=True,
+        )
+        if not (active.exists() and linked.exists()):
+            errors["ordering_clinician"] = CLINICIAN_NOT_OFFERED
+    if (
+        "priority" in changed
+        and not Priority.objects.filter(pk=typed["priority_id"], is_active=True).exists()
+    ):
+        errors["priority"] = PRIORITY_NOT_OFFERED
+    if "received_by" in changed:
+        receiver = readings.get(typed["received_by_id"])
+        if receiver is None or receiver.client_id is not None or not has_role(receiver, *ROLES):
+            errors["received_by"] = RECEIVER_NOT_STAFF
+    _check_case(case, errors)
+    if errors:
+        raise ValidationError(errors)
+    fields = list(changed)
+    extra = {}
+    if day_changes:
+        # The case copies its patient's sex and age on the new day (the database checks it and
+        # fills the clinical age); the clinical age it replaced is kept, marked.
+        case.sex_at_collection_id = facts.sex_id
+        case.sex_label = facts.sex
+        case.age_range_upper_years = facts.age_range_upper_years
+        case.age_estimated = facts.age_estimated
+        case.age_value = None
+        case.age_unit = ""
+        now_copy = (facts.sex, age_range(facts.age_range_upper_years, facts.age_estimated))
+        before.update(sex_label=previous_copy[0], age_range=previous_copy[1])
+        after.update(sex_label=now_copy[0], age_range=now_copy[1])
+        fields += ["sex_label", "age_range"]
+        extra = {"previous_age_value": previous_age[0], "previous_age_unit": previous_age[1]}
+    kept = set(fields)
+    before_shown = {key: before[key] for key in before if key in kept}
+    after_shown = {key: after[key] for key in after if key in kept}
+    before_shown.update(_labels(before_shown))
+    after_shown.update(_labels(after_shown))
+    # 6. The record first: the database lets the collection day change only with it.
+    correction = _record(
+        actor=current,
+        case=case,
+        kind=CorrectionKind.DETAILS,
+        fields=fields,
+        before=before_shown,
+        after=after_shown,
+        reason=reason,
+        **extra,
+    )
+    case.revision += 1
+    columns = [column for column, key in CASE_COLUMNS.items() if key in kept]
+    if day_changes:
+        columns += [
+            "sex_at_collection_id",
+            "sex_label",
+            "age_range_upper_years",
+            "age_estimated",
+            "age_value",
+            "age_unit",
+        ]
+    case.save(update_fields=[*columns, "revision"])
+    record_event(
+        actor=current,
+        action="case.corrected",
+        obj=case,
+        before={**before_shown, "revision": expected_revision},
+        after={**after_shown, "revision": case.revision, "correction": correction.pk},
+        reason=reason,
+    )
+    return correction
+
+
+# --- A part's details ---------------------------------------------------------------------------
+
+
+def _part_details(details):
+    """The part details given, typed; absent ones are left as they are (a keeper without the
+    patient-information permission gives no container label)."""
+    from .services import PART_FIELDS
+
+    if unknown := set(details) - set(PART_FIELDS):
+        raise ValidationError(f"Unknown part details: {', '.join(sorted(unknown))}.")
+    typed = {}
+    for name in ("container_label", "site_text", "laterality"):
+        if name in details:
+            typed[name] = _text(name, details[name])
+    if "procedure" in details:
+        typed["procedure_id"] = _pk(details["procedure"], Procedure, "procedure")
+    if "fixative" in details:
+        typed["fixative_id"] = _pk(details["fixative"], Fixative, "fixative")
+    if "containers" in details:
+        typed["containers"] = _count("containers", details["containers"])
+    if "pieces" in details:
+        typed["pieces"] = _count("pieces", details["pieces"], optional=True)
+    for name in ("removed_at", "fixed_at"):
+        if name in details:
+            typed[name] = _instant(name, details[name], optional=True)
+    return typed
+
+
+def _part_values(part):
+    return {
+        "site_text": part.site_text,
+        "laterality": part.laterality,
+        "procedure": part.procedure_id,
+        "fixative": part.fixative_id,
+        "containers": part.containers,
+        "pieces": part.pieces,
+        "removed_at": _shown(part.removed_at),
+        "fixed_at": _shown(part.fixed_at),
+    }
+
+
+def _part_labels(values):
+    labels = {}
+    if values.get("procedure"):
+        labels["procedure_name"] = (
+            Procedure.objects.filter(pk=values["procedure"]).values_list("name", flat=True).first()
+        )
+    if values.get("fixative"):
+        labels["fixative_name"] = (
+            Fixative.objects.filter(pk=values["fixative"]).values_list("name", flat=True).first()
+        )
+    if values.get("laterality"):
+        labels["laterality_name"] = Laterality(values["laterality"]).label
+    return labels
+
+
+@transaction.atomic
+def correct_part(*, actor, case_id, part_id, expected_revision, reason, **details):
+    """Correct the details of part `part_id` of case `case_id` (PART_FIELDS; those not given stay
+    as they are). `expected_revision` is the part's revision the form showed. A container label is
+    given only by a keeper who holds "Can view patient information". Returns the
+    CaseCorrection."""
+    from core.patient_information import may_view
+
+    require_accessioner(actor)
+    _read_committed()
+    case_id = _pk(case_id, Case, "case")
+    part_id = _pk(part_id, Part, "part")
+    expected_revision = _revision(expected_revision)
+    reason = _reason(reason)
+    typed = _part_details(details)
+    # 1. The acting account.
+    readings = hold_actors([actor])
+    current = readings[0] if readings else None
+    if current is None:
+        raise PermissionDenied("Your role does not permit this action.")
+    require_accessioner(current)
+    if "container_label" in typed and not may_view(current):
+        raise PermissionDenied(LABEL_NEEDS_PERMISSION)
+    with scope(readings):
+        # 4. The procedure and fixative the correction names.
+        if "procedure_id" in typed:
+            share_lock(Procedure, [typed["procedure_id"]])
+        if "fixative_id" in typed:
+            share_lock(Fixative, [typed["fixative_id"]])
+        # 5. The case, then the part.
+        _held_case(current, case_id)
+        _locked, locked_parts = lock_case_parts(actor=current, case_id=case_id, part_ids=[part_id])
+        if not locked_parts:
+            raise ValidationError({"part": NOT_A_RECORD})
+        part = Part.objects.get(pk=part_id)
+        if part.revision != expected_revision:
+            raise ValidationError({"__all__": PART_CHANGED_MEANWHILE})
+        case = Case.objects.get(pk=case_id)
+        before = _part_values(part)
+        previous_label = part.container_label
+        for name, value in typed.items():
+            setattr(part, name, value)
+        after = _part_values(part)
+        changed = [key for key in after if after[key] != before[key]]
+        label_changed = "container_label" in typed and part.container_label != previous_label
+        if not changed and not label_changed:
+            raise ValidationError({"__all__": NOTHING_CHANGED})
+        if (
+            "procedure" in changed
+            and not Procedure.objects.filter(pk=part.procedure_id, is_active=True).exists()
+        ):
+            raise ValidationError({"procedure": PROCEDURE_NOT_OFFERED})
+        if (
+            "fixative" in changed
+            and not Fixative.objects.filter(pk=part.fixative_id, is_active=True).exists()
+        ):
+            raise ValidationError({"fixative": FIXATIVE_NOT_OFFERED})
+        try:
+            _check_part(0, part, case)
+        except ValidationError as exc:
+            raise ValidationError(exc.error_dict if hasattr(exc, "error_dict") else exc) from None
+        before_shown = {key: before[key] for key in changed}
+        after_shown = {key: after[key] for key in changed}
+        before_shown.update(_part_labels(before_shown))
+        after_shown.update(_part_labels(after_shown))
+        fields = list(changed) + (["container_label"] if label_changed else [])
+        correction = _record(
+            actor=current,
+            case=case,
+            part=part,
+            kind=CorrectionKind.PART,
+            fields=fields,
+            before=before_shown,
+            after=after_shown,
+            reason=reason,
+            previous_container_label=previous_label if label_changed else "",
+        )
+        part.revision += 1
+        columns = [
+            {"procedure": "procedure_id", "fixative": "fixative_id"}.get(key, key)
+            for key in changed
+        ]
+        if label_changed:
+            columns.append("container_label")
+        part.save(update_fields=[*columns, "revision"])
+        # The part's change event: a changed container label is said to have changed, never what
+        # it held (core.audit withholds the marked field).
+        record_event(
+            actor=current,
+            action="part.corrected",
+            obj=part,
+            before={
+                **before_shown,
+                **({"container_label": previous_label} if label_changed else {}),
+                "revision": expected_revision,
+            },
+            after={
+                **after_shown,
+                **({"container_label": part.container_label} if label_changed else {}),
+                "revision": part.revision,
+                "correction": correction.pk,
+            },
+            reason=reason,
+        )
+        return correction
+
+
+# --- Cancelling ---------------------------------------------------------------------------------
+
+
+@transaction.atomic
+def cancel_case(*, actor, case_id, expected_revision, reason):
+    """Cancel case `case_id`, with a reason: it keeps its number and records, leaves every list of
+    work and stays cancelled. `expected_revision` is the case's revision the page showed. Returns
+    the CaseCorrection."""
+    require_accessioner(actor)
+    _read_committed()
+    case_id = _pk(case_id, Case, "case")
+    expected_revision = _revision(expected_revision)
+    reason = _reason(reason)
+    readings = hold_actors([actor])
+    current = readings[0] if readings else None
+    if current is None:
+        raise PermissionDenied("Your role does not permit this action.")
+    require_accessioner(current)
+    with scope(readings):
+        case = _held_case(current, case_id)
+        if case.revision != expected_revision:
+            raise ValidationError({"__all__": CHANGED_MEANWHILE})
+        correction = _record(
+            actor=current,
+            case=case,
+            kind=CorrectionKind.CANCEL,
+            fields=["cancelled_at"],
+            before={"status": "open"},
+            after={"status": "cancelled"},
+            reason=reason,
+        )
+        case.cancelled_at = timezone.now()
+        case.revision += 1
+        case.save(update_fields=["cancelled_at", "revision"])
+        record_event(
+            actor=current,
+            action="case.cancelled",
+            obj=case,
+            before={"revision": expected_revision},
+            after={
+                "cancelled_at": case.cancelled_at.isoformat(),
+                "revision": case.revision,
+                "correction": correction.pk,
+            },
+            reason=reason,
+        )
+        return correction
+
+
+# --- Moving to another patient ------------------------------------------------------------------
+
+
+def may_move(user):
+    return has_role(user, *MOVE_ROLES)
+
+
+@transaction.atomic
+def move_case(
+    *,
+    actor,
+    case_id,
+    expected_revision,
+    from_patient,
+    from_revision,
+    to_patient,
+    to_revision,
+    reason,
+):
+    """Move case `case_id` from patient `from_patient` to patient `to_patient` (ids), with a
+    reason. The page claims what it showed: the case's revision, the patient it named
+    (`from_patient`, at `from_revision`) and the patient chosen (at `to_revision`); a change saved
+    meanwhile refuses the move. Returns the CaseCorrection."""
+    require_role(actor, *MOVE_ROLES)
+    _read_committed()
+    case_id = _pk(case_id, Case, "case")
+    from_id = _patient_id(from_patient, "patient")
+    to_id = _patient_id(to_patient, "to_patient")
+    expected_revision = _revision(expected_revision)
+    if type(from_revision) is not int or type(to_revision) is not int:
+        raise ValidationError({"__all__": CHANGED_MEANWHILE})
+    reason = _reason(reason)
+    from .selectors import case_records
+
+    stored = (
+        case_records(actor)
+        .filter(pk=case_id)
+        .values("patient_id", "collected_on", "is_demonstration")
+        .first()
+    )
+    if stored is None:
+        raise ValidationError({"case": NOT_A_RECORD})
+    if stored["patient_id"] != from_id:
+        raise ValidationError({"__all__": PATIENT_MOVED_MEANWHILE})
+    # 1. The acting account.
+    readings = hold_actors([actor])
+    current = readings[0] if readings else None
+    if current is None:
+        raise PermissionDenied("Your role does not permit this action.")
+    require_role(current, *MOVE_ROLES)
+    with scope(readings):
+        # 2. The new patient's sex value, then both patients FOR UPDATE, by id.
+        left, joined = hold_patients_for_move(
+            actor=current,
+            left_id=from_id,
+            joined_id=to_id,
+            collected_on=stored["collected_on"],
+            left_revision=from_revision,
+            joined_revision=to_revision,
+            demonstration=stored["is_demonstration"],
+        )
+        # 5. The case, read under its lock: still the patient the page showed, at its revision.
+        case = _held_case(current, case_id)
+        if case.patient_id != from_id:
+            raise ValidationError({"__all__": PATIENT_MOVED_MEANWHILE})
+        if case.revision != expected_revision:
+            raise ValidationError({"__all__": CHANGED_MEANWHILE})
+        if case.collected_on != stored["collected_on"]:
+            raise ValidationError({"__all__": CHANGED_MEANWHILE})
+        previous_age = (case.age_value, case.age_unit)
+        before = {
+            "patient": left.number,
+            "sex_label": case.sex_label,
+            "age_range": age_range(case.age_range_upper_years, case.age_estimated),
+        }
+        after = {
+            "patient": joined.number,
+            "sex_label": joined.sex,
+            "age_range": age_range(joined.age_range_upper_years, joined.age_estimated),
+        }
+        # 6. The record first: the database lets the patient change only with it.
+        correction = _record(
+            actor=current,
+            case=case,
+            kind=CorrectionKind.MOVE,
+            fields=["patient", "sex_label", "age_range"],
+            before=before,
+            after=after,
+            reason=reason,
+            from_patient_id=left.pk,
+            to_patient_id=joined.pk,
+            previous_age_value=previous_age[0],
+            previous_age_unit=previous_age[1],
+        )
+        case.patient_id = joined.pk
+        case.sex_at_collection_id = joined.sex_id
+        case.sex_label = joined.sex
+        case.age_range_upper_years = joined.age_range_upper_years
+        case.age_estimated = joined.age_estimated
+        case.age_value = None  # the database copies the clinical age on the collection day
+        case.age_unit = ""
+        case.revision += 1
+        case.save(
+            update_fields=[
+                "patient_id",
+                "sex_at_collection_id",
+                "sex_label",
+                "age_range_upper_years",
+                "age_estimated",
+                "age_value",
+                "age_unit",
+                "revision",
+            ]
+        )
+        record_event(
+            actor=current,
+            action="case.moved",
+            obj=case,
+            before={**before, "revision": expected_revision},
+            after={**after, "revision": case.revision, "correction": correction.pk},
+            reason=reason,
+        )
+        record_case_move(
+            actor=current,
+            case_number=case.number,
+            case_demonstration=case.is_demonstration,
+            left=left,
+            joined=joined,
+            reason=reason,
+        )
+        return correction

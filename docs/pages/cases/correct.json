@@ -1,0 +1,54 @@
+{
+  "id": "cases-correct",
+  "routes": ["cases:correct"],
+  "title": "Correct details",
+  "purpose": "Fix a case's accessioning details with a reason, keeping what they replaced.",
+  "summary": "Fix a wrong requisition or receipt detail on a case that is still in work. The correction keeps the earlier values, who changed them, when and why.",
+  "tasks": [
+    {"title": "Fix a wrong detail", "steps": [
+      "On the case page, select [[Correct details]]. Change the wrong entries.",
+      "Write the reason in [[Reason for the correction]] and select [[Save correction]].",
+      "The case page shows the correction in its history with the values before and after."]},
+    {"title": "Fix a wrong collection date", "steps": [
+      "Change [[Collection date]], give the reason and select [[Save correction]].",
+      "The case copies the patient's sex and age on the new date again."]},
+    {"title": "Fix a case for the wrong client organization", "steps": [
+      "This page cannot change the organization. Cancel the case and accession it again for the right organization."]}
+  ],
+  "good_to_know": [
+    "Accessioning and client services staff and Laboratory supervisors correct details. Administrators do a supervisor's work.",
+    "If someone else changed the case after you opened this page, saving is refused and what you typed stays. Review the case and save again.",
+    "The reason is kept as written. Do not write the patient's name or identifiers in it.",
+    "Once a case is signed out, an amendment corrects it, not this page. A cancelled case cannot be corrected."
+  ],
+  "sections": [
+    {"title": "Who and when", "items": [
+      {"label": "Who may correct", "description": "Accessioning and client services staff and Laboratory supervisors; the Administrator role does a supervisor's work. The page and the Correct details action are not offered to other roles, and the server refuses their requests."},
+      {"label": "When a case cannot be corrected", "description": "A cancelled case's page does not offer Correct details and its address answers as missing. Once a case is signed out, an amendment corrects it, not this page; a save then is refused."},
+      {"label": "Client organization", "description": "Shown in the page header and not corrected here, because it decides who receives the report. A case accessioned for the wrong organization is cancelled and accessioned again."}
+    ]},
+    {"title": "Requisition", "items": [
+      {"label": "Site", "description": "One of the organization's sites, or No site named. A site retired since accessioning stays selectable while the case names it; a newly chosen site must be offered now."},
+      {"label": "Ordering clinician", "description": "One of the organization's clinicians, or Not named on the requisition. A newly chosen clinician must be active and linked to the organization."},
+      {"label": "Submitter's reference", "description": "The client's own number for the request, as written on the requisition."},
+      {"label": "Diagnosis codes on the requisition", "description": "As written on the requisition. They are not checked against any code set."},
+      {"label": "Collection date", "description": "When the collection date changes, the case copies the patient's sex and age on the new date again, as accessioning does. The sex and age range before and after are shown in the history, and the clinical age it replaced is kept, not shown."},
+      {"label": "Collection time", "description": "Optional, 24-hour HH:MM in the laboratory's time."},
+      {"label": "Clinical history", "description": "Transcribed from the requisition."},
+      {"label": "Clinical diagnosis", "description": "Transcribed from the requisition."}
+    ]},
+    {"title": "Case and receipt", "items": [
+      {"label": "Priority", "description": "A newly chosen priority must be offered now; the current one stays selectable if retired."},
+      {"label": "Received", "description": "When the specimens reached the laboratory, in the laboratory's time."},
+      {"label": "Arrived by", "description": "How the specimens arrived."},
+      {"label": "Received by", "description": "The staff member who took the specimens in."}
+    ]},
+    {"title": "Reason and saving", "items": [
+      {"label": "Reason for the correction", "description": "Required. Kept with the correction as written, and shown in the case's history. Do not repeat the patient's name or identifiers. Up to 2000 characters."},
+      {"label": "Save correction", "description": "Records the correction and returns to the case. Refused when nothing changed (Change at least one detail before saving)."},
+      {"label": "Changed after you opened the page", "description": "A case changed by someone else after this page was drawn refuses your save and shows This case changed after you opened this page. What you typed is kept; the page is drawn again from the case as it is now."},
+      {"label": "Case history", "description": "Each correction appears as Case details corrected with who, when, the reason and each changed field before and after. A clinician is shown by name as it reads now."}
+    ]}
+  ],
+  "sources": ["cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "cases/permissions.py", "cases/templates/cases/case_correct.html"]
+}

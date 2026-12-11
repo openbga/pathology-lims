@@ -1,0 +1,378 @@
+"""The pages that correct, cancel and move a case: who may open them, what they show and what a post
+saves. Synthetic data only."""
+
+from datetime import date
+
+import pytest
+from django.urls import reverse
+from django.utils import timezone
+
+from cases import corrections
+from cases.models import Case, CaseCorrection, Part
+from cases.services import accession_case
+from core.models import AccessKind, AccessRecord, RevealConfirmationRule
+from patients.models import Patient
+from patients.services import add_identifier, create_patient
+
+LABEL = "Invented Label Rowan"
+REASON = "The requisition was read wrongly at receipt."
+
+
+@pytest.fixture
+def case(accessioner, accession_args):
+    args = accession_args()
+    args["parts"][0]["container_label"] = LABEL
+    return Case.objects.get(pk=accession_case(actor=accessioner, **args).pk)
+
+
+@pytest.fixture
+def other(supervisor, female):
+    """Another active patient (invented)."""
+    facts = create_patient(
+        actor=supervisor,
+        sex=female,
+        family_name="Zzmovefamily",
+        given_names="Qqmovegiven",
+        birth_date=date(1981, 7, 4),
+    )
+    return Patient.objects.get(pk=facts.pk)
+
+
+def details(case, **changes):
+    received = timezone.localtime(case.received_at)
+    data = {
+        "site": case.site_id or "",
+        "ordering_clinician": case.ordering_clinician_id or "",
+        "submitter_reference": case.submitter_reference,
+        "priority": case.priority_id,
+        "collected_on": case.collected_on.isoformat(),
+        "collected_time": case.collected_time.strftime("%H:%M") if case.collected_time else "",
+        "received_at": received.strftime("%Y-%m-%dT%H:%M"),
+        "received_shown": received.isoformat(),
+        "received_by": case.received_by_id,
+        "received_via": case.received_via,
+        "clinical_history": case.clinical_history,
+        "clinical_diagnosis": case.clinical_diagnosis,
+        "requisition_codes": case.requisition_codes,
+        "reason": REASON,
+        "expected_revision": case.revision,
+    }
+    data.update(changes)
+    return data
+
+
+def part_details(part, **changes):
+    data = {
+        "site_text": part.site_text,
+        "laterality": part.laterality,
+        "procedure": part.procedure_id,
+        "fixative": part.fixative_id,
+        "containers": part.containers,
+        "pieces": part.pieces or "",
+        "removed_at": "",
+        "fixed_at": "",
+        "reason": REASON,
+        "expected_revision": part.revision,
+    }
+    data.update(changes)
+    return data
+
+
+def refused_everyone_else(client, make_user, clinic, billing, paths):
+    """Anonymous: to the sign-in page; billing and a portal account: refused."""
+    for path in paths:
+        assert client.get(path).status_code == 302
+    for user in (billing, make_user("portal", client=clinic)):
+        client.force_login(user)
+        for path in paths:
+            assert client.get(path).status_code in (403, 404), (user, path)
+            assert client.post(path, {"reason": REASON}).status_code in (403, 404), (user, path)
+    client.logout()
+
+
+def test_case_page_offers_corrections_by_role(
+    client, case, accessioner, supervisor, billing, viewer_accessioner
+):
+    part = case.parts.get()
+    detail = reverse("cases:detail", args=[case.pk])
+    links = {
+        "correct": reverse("cases:correct", args=[case.pk]).encode(),
+        "cancel": reverse("cases:cancel", args=[case.pk]).encode(),
+        "part": reverse("cases:correct-part", args=[case.pk, part.pk]).encode(),
+        "move": reverse("cases:move", args=[case.pk]).encode(),
+    }
+    for user, offered in (
+        (accessioner, {"correct", "cancel", "part"}),
+        (viewer_accessioner, {"correct", "cancel", "part"}),
+        (supervisor, {"correct", "cancel", "part", "move"}),
+        (billing, set()),
+    ):
+        client.force_login(user)
+        content = client.get(detail).content
+        assert {name for name, link in links.items() if link in content} == offered, user
+        assert LABEL.encode() not in content
+
+
+def test_correct_details(client, case, accessioner, supervisor, billing, make_user, clinic, stat):
+    path = reverse("cases:correct", args=[case.pk])
+    refused_everyone_else(client, make_user, clinic, billing, [path])
+    client.force_login(supervisor)
+    assert client.get(path).status_code == 200
+    client.force_login(accessioner)
+    page = client.get(path)
+    assert page.status_code == 200
+    assert page.context["form"]["submitter_reference"].value() == case.submitter_reference
+    assert page.context["form"]["expected_revision"].value() == case.revision
+    assert "Kept with the correction as written" in page.content.decode()
+    # A reason is required; what was typed is kept.
+    missing = client.post(path, details(case, reason="", submitter_reference="REQ-TYPED-1"))
+    assert missing.status_code == 200 and b"REQ-TYPED-1" in missing.content
+    assert missing.context["form"].errors["reason"]
+    saved = client.post(path, details(case, priority=stat.pk, submitter_reference="REQ-2"))
+    assert saved.status_code == 302 and saved.url == reverse("cases:detail", args=[case.pk])
+    case.refresh_from_db()
+    assert case.priority_id == stat.pk and case.submitter_reference == "REQ-2"
+    assert set(CaseCorrection.objects.get().fields) == {"priority", "submitter_reference"}
+    page = client.get(saved.url)
+    content = page.content.decode()
+    assert f"Case {case.number} corrected." in content
+    assert content.count("Case details corrected") == 1  # the correction, not its change event too
+    assert "Priority:" in content and "Routine" in content and "STAT" in content
+    assert REASON in content
+
+
+def test_a_stale_correction_keeps_what_was_typed(client, case, accessioner):
+    corrections.correct_case(
+        actor=accessioner,
+        case_id=case.pk,
+        expected_revision=case.revision,
+        reason=REASON,
+        site=None,
+        ordering_clinician=None,
+        submitter_reference="REQ-MEANWHILE",
+        priority=case.priority_id,
+        collected_on=case.collected_on,
+        collected_time=case.collected_time,
+        received_at=case.received_at,
+        received_by=case.received_by_id,
+        received_via=case.received_via,
+        clinical_history="",
+        clinical_diagnosis="",
+        requisition_codes="",
+    )
+    client.force_login(accessioner)
+    path = reverse("cases:correct", args=[case.pk])
+    response = client.post(path, details(case, submitter_reference="REQ-TYPED-2"))
+    assert response.status_code == 200
+    assert b"REQ-TYPED-2" in response.content
+    assert b"This case changed after you opened this page" in response.content
+    assert response.context["form"]["expected_revision"].value() == "2"
+    case.refresh_from_db()
+    assert case.submitter_reference == "REQ-MEANWHILE"
+
+
+def test_a_retired_priority_stays_selectable(client, case, accessioner, routine):
+    routine.is_active = False
+    routine.is_default = False
+    routine.save()
+    client.force_login(accessioner)
+    path = reverse("cases:correct", args=[case.pk])
+    assert client.get(path).status_code == 200
+    response = client.post(path, details(case, submitter_reference="REQ-KEPT"))
+    assert response.status_code == 302, response.context["form"].errors
+    case.refresh_from_db()
+    assert case.priority_id == routine.pk and case.submitter_reference == "REQ-KEPT"
+
+
+def test_cancel_case_and_the_cancelled_page(
+    client, case, accessioner, supervisor, billing, make_user, clinic
+):
+    path = reverse("cases:cancel", args=[case.pk])
+    refused_everyone_else(client, make_user, clinic, billing, [path])
+    client.force_login(accessioner)
+    page = client.get(path)
+    assert page.status_code == 200 and b"cannot be undone" in page.content
+    assert b"btn-outline-danger" in page.content
+    assert client.post(path, {"reason": "", "expected_revision": case.revision}).status_code == 200
+    saved = client.post(path, {"reason": REASON, "expected_revision": case.revision}, follow=True)
+    assert saved.redirect_chain[-1][0] == reverse("cases:detail", args=[case.pk])
+    content = saved.content.decode()
+    assert f"Case {case.number} cancelled." in content
+    case.refresh_from_db()
+    assert case.cancelled_at is not None
+    part = case.parts.get()
+    for user in (accessioner, supervisor):
+        client.force_login(user)
+        detail = client.get(reverse("cases:detail", args=[case.pk]))
+        assert detail.status_code == 200
+        content = detail.content.decode()
+        assert "This case was cancelled" in content
+        assert content.count("Case cancelled") == 1
+        for absent in (
+            reverse("cases:correct", args=[case.pk]),
+            reverse("cases:cancel", args=[case.pk]),
+            reverse("cases:correct-part", args=[case.pk, part.pk]),
+            reverse("cases:move", args=[case.pk]),
+            reverse("cases:files", args=[case.pk]),
+        ):
+            assert absent not in content
+    # The reveals a viewer already has stay.
+    assert reverse("cases:container-label", args=[case.pk, part.pk]) in content
+    for route, args in (
+        ("cases:correct", [case.pk]),
+        ("cases:cancel", [case.pk]),
+        ("cases:move", [case.pk]),
+        ("cases:correct-part", [case.pk, part.pk]),
+        ("cases:files", [case.pk]),
+    ):
+        assert client.get(reverse(route, args=args)).status_code == 404, route
+
+
+def test_part_form_for_a_keeper_without_the_permission(
+    client, case, accessioner, billing, make_user, clinic
+):
+    part = case.parts.get()
+    path = reverse("cases:correct-part", args=[case.pk, part.pk])
+    refused_everyone_else(client, make_user, clinic, billing, [path])
+    client.force_login(accessioner)
+    page = client.get(path)
+    assert page.status_code == 200
+    assert "container_label" not in page.context["form"].fields
+    assert LABEL.encode() not in page.content and b'name="container_label"' not in page.content
+    assert "no-store" in page["Cache-Control"]
+    assert not AccessRecord.objects.filter(kind=AccessKind.REVEALED).exists()
+    posted = part_details(part, site_text="Skin, right forearm", container_label="Typed label")
+    saved = client.post(path, posted)
+    assert saved.status_code == 302
+    part.refresh_from_db()
+    assert part.site_text == "Skin, right forearm" and part.container_label == LABEL
+    assert part.revision == 2
+    assert CaseCorrection.objects.get(part=part).fields == ["site_text"]
+    # A stale form is refused with what was typed kept.
+    stale = client.post(path, part_details(part, site_text="Skin, typed", expected_revision=1))
+    assert stale.status_code == 200 and b"Skin, typed" in stale.content
+    assert b"This part changed after you opened this page" in stale.content
+    detail = client.get(reverse("cases:detail", args=[case.pk])).content.decode()
+    assert "Part corrected: part A" in detail and "Skin, right forearm" in detail
+
+
+def test_part_form_for_a_holder_is_a_reveal(client, case, viewer_accessioner):
+    part = case.parts.get()
+    path = reverse("cases:correct-part", args=[case.pk, part.pk])
+    client.force_login(viewer_accessioner)
+    page = client.get(path)
+    assert page.status_code == 200 and LABEL.encode() in page.content
+    assert "no-store" in page["Cache-Control"]
+    assert (
+        AccessRecord.objects.filter(
+            kind=AccessKind.REVEALED, object_type="cases.part", object_id=str(part.pk)
+        ).count()
+        == 1
+    )
+    saved = client.post(path, part_details(part, container_label="Invented Label Corrected"))
+    assert saved.status_code == 302
+    part.refresh_from_db()
+    assert part.container_label == "Invented Label Corrected"
+    detail = client.get(saved.url).content.decode()
+    assert "Container label changed" in detail
+    assert "Invented Label Corrected" not in detail and LABEL not in detail
+    record = CaseCorrection.objects.get(part=part)
+    assert record.fields == ["container_label"]
+
+
+@pytest.mark.confirmation
+def test_part_form_for_a_holder_asks_for_confirmation_first(client, case, viewer_accessioner):
+    part = case.parts.get()
+    RevealConfirmationRule.objects.update_or_create(
+        pk=1, defaults={"first_reveal": True, "revision": 1}
+    )
+    client.force_login(viewer_accessioner)
+    response = client.get(reverse("cases:correct-part", args=[case.pk, part.pk]))
+    assert response.status_code == 302 and "/confirm-reveal/" in response.url
+    assert not AccessRecord.objects.filter(kind=AccessKind.REVEALED).exists()
+
+
+def test_move_page_refuses_all_but_the_supervisor(
+    client, case, accessioner, viewer_accessioner, billing, make_user, clinic
+):
+    path = reverse("cases:move", args=[case.pk])
+    refused_everyone_else(client, make_user, clinic, billing, [path])
+    for user in (accessioner, viewer_accessioner):
+        client.force_login(user)
+        assert client.get(path).status_code == 403
+        assert client.post(path, {"step": "move", "reason": REASON}).status_code == 403
+
+
+def test_move_to_another_patient(client, case, supervisor, patient, other, mrn):
+    add_identifier(
+        actor=supervisor, patient_id=other.pk, scheme=mrn.pk, value="SYNTH-MOVE-41", issuer=""
+    )
+    other.refresh_from_db()
+    path = reverse("cases:move", args=[case.pk])
+    client.force_login(supervisor)
+    page = client.get(path)
+    assert page.status_code == 200 and patient.number.encode() in page.content
+    assert "no-store" in page["Cache-Control"]
+    names = (b"Zzcasefamily", b"Qqcasegiven", b"Zzmovefamily", b"Qqmovegiven", b"1981", b"1970")
+    found = client.post(path, {"find": "1", "patient_lookup": "SYNTH-MOVE-41"})
+    assert found.status_code == 200 and other.number.encode() in found.content
+    assert AccessRecord.objects.filter(kind=AccessKind.FOUND, object_id=str(other.pk)).exists()
+    # The case's own patient is not offered.
+    own = client.post(path, {"find": "1", "patient_lookup": patient.number})
+    assert own.context["find_form"].fields["patient"].choices == []
+    chosen = client.post(
+        path,
+        {
+            "step": "choose",
+            "patient_lookup": other.number,
+            "patient": f"{other.pk}.{other.revision}",
+        },
+    )
+    assert chosen.status_code == 200
+    content = chosen.content
+    assert patient.number.encode() in content and other.number.encode() in content
+    assert reverse("patients:reveal", args=[other.pk, "name"]).encode() in content
+    assert reverse("patients:reveal", args=[patient.pk, "birth-date"]).encode() in content
+    for answer in (page, found, chosen):
+        assert not any(name in answer.content for name in names)
+    form = chosen.context["form"]
+    claims = {name: form[name].value() for name in form.CLAIMS}
+    assert claims["to_patient"] == other.pk and claims["from_patient"] == patient.pk
+    # Without the check, nothing is saved and the reason is kept.
+    unchecked = client.post(path, {"step": "move", "reason": "Typed reason 7", **claims})
+    assert unchecked.status_code == 200 and b"Typed reason 7" in unchecked.content
+    assert unchecked.context["form"].errors["confirm"]
+    case.refresh_from_db()
+    assert case.patient_id == patient.pk
+    moved = client.post(
+        path, {"step": "move", "reason": REASON, "confirm": "on", **claims}, follow=True
+    )
+    assert moved.redirect_chain[-1][0] == reverse("cases:detail", args=[case.pk])
+    content = moved.content.decode()
+    assert f"Case {case.number} moved to {other.number}." in content
+    assert f"{patient.number}</del>" in content and other.number in content
+    assert content.count("Case moved to another patient") == 1
+    assert not any(name.decode() in content for name in names[:4])
+    case.refresh_from_db()
+    assert case.patient_id == other.pk
+
+
+def test_a_stale_move_is_refused_with_the_reason_kept(client, case, supervisor, patient, other):
+    path = reverse("cases:move", args=[case.pk])
+    client.force_login(supervisor)
+    claims = {
+        "expected_revision": case.revision,
+        "from_patient": patient.pk,
+        "from_revision": patient.revision,
+        "to_patient": other.pk,
+        "to_revision": other.revision + 1,  # the page showed another revision
+    }
+    response = client.post(
+        path, {"step": "move", "reason": "Typed reason 9", "confirm": "on", **claims}
+    )
+    assert response.status_code == 200 and b"Typed reason 9" in response.content
+    assert response.context["form"].non_field_errors()
+    assert response.context["form"]["to_revision"].value() == str(other.revision)
+    case.refresh_from_db()
+    assert case.patient_id == patient.pk
+    assert Part.objects.filter(case=case).count() == 1

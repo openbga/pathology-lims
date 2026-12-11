@@ -593,3 +593,263 @@ class CaseFilter(SearchFilter):
         self.fields["priority"].queryset = Priority.objects.order_by(
             "-is_active", "position", "name", "pk"
         )
+
+
+# --- Corrections, cancellation and a move (cases.corrections) -----------------------------------
+
+CORRECTION_REASON_HELP = (
+    "Kept with the correction as written. Do not repeat the patient's name or identifiers."
+)
+
+
+def _reason_field(label):
+    from .corrections import REASON_LIMIT
+
+    return forms.CharField(
+        label=label,
+        max_length=REASON_LIMIT,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text=CORRECTION_REASON_HELP,
+    )
+
+
+def _revision_field():
+    return forms.IntegerField(widget=forms.HiddenInput, min_value=1, max_value=2**31 - 1)
+
+
+def _with_current(queryset, model, current_id):
+    """`queryset`, plus the record `current_id` the case names now (one retired meanwhile stays
+    selectable: the service checks only a record newly chosen)."""
+    from django.db.models import Q
+
+    if current_id is None:
+        return queryset
+    return model.objects.filter(Q(pk__in=queryset.values("pk")) | Q(pk=current_id))
+
+
+class CaseCorrectionForm(GroupedForm, StyledForm, forms.Form):
+    """Correct details: every accessioning detail of a case (cases.services.DETAIL_FIELDS), the
+    reason, and the case's revision the form was drawn from. The fields are the accessioning
+    form's; the organization's sites and clinicians are offered, with the ones the case names now
+    even when they were retired."""
+
+    kept_revision = "expected_revision"
+    groups = (
+        (
+            "Requisition",
+            (
+                ("site", "col-md-6"),
+                ("ordering_clinician", "col-md-6"),
+                ("submitter_reference", "col-md-6"),
+                ("requisition_codes", "col-md-6"),
+                ("collected_on", "col-md-6"),
+                ("collected_time", "col-md-6"),
+                ("clinical_history", "col-12"),
+                ("clinical_diagnosis", "col-12"),
+            ),
+        ),
+        ("Case", (("priority", "col-md-6"),)),
+        (
+            "Receipt",
+            (
+                ("received_at", "col-md-6"),
+                ("received_via", "col-md-6"),
+                ("received_by", "col-md-6"),
+            ),
+        ),
+        ("Correction", (("reason", "col-12"),)),
+    )
+
+    site = CaseForm.base_fields["site"]
+    ordering_clinician = CaseForm.base_fields["ordering_clinician"]
+    submitter_reference = CaseForm.base_fields["submitter_reference"]
+    requisition_codes = CaseForm.base_fields["requisition_codes"]
+    priority = CaseForm.base_fields["priority"]
+    collected_on = CaseForm.base_fields["collected_on"]
+    collected_time = CaseForm.base_fields["collected_time"]
+    clinical_history = CaseForm.base_fields["clinical_history"]
+    clinical_diagnosis = CaseForm.base_fields["clinical_diagnosis"]
+    received_at = CaseForm.base_fields["received_at"]
+    received_shown = CaseForm.base_fields["received_shown"]
+    received_by = CaseForm.base_fields["received_by"]
+    received_via = CaseForm.base_fields["received_via"]
+    reason = _reason_field("Reason for the correction")
+    expected_revision = _revision_field()
+
+    def __init__(self, *args, client_id, current, **kwargs):
+        """`current`: the ids the case names now (site_id, ordering_clinician_id, priority_id,
+        received_by_id)."""
+        from accounts.models import User
+
+        super().__init__(*args, **kwargs)
+        site = self.fields["site"]
+        site.queryset = _with_current(sites_for(client_id), ClientSite, current["site_id"])
+        site.widget.lookup_query = {"client": client_id}
+        site.empty_label = "No site named"
+        clinician = self.fields["ordering_clinician"]
+        clinician.queryset = _with_current(
+            clinicians_for(client_id), Clinician, current["ordering_clinician_id"]
+        )
+        clinician.widget.lookup_query = {"client": client_id}
+        clinician.empty_label = "Not named on the requisition"
+        self.fields["priority"].queryset = offered_priorities(current["priority_id"])
+        self.fields["received_by"].queryset = _with_current(
+            role_holders(), User, current["received_by_id"]
+        )
+        shown = self.data.get(self.add_prefix("received_shown")) if self.is_bound else None
+        if not self.is_bound:
+            shown = self.initial.get("received_shown")
+        self.fields["received_at"].stored = _instant(shown) if shown else None
+
+    def details(self):
+        """The case details for cases.corrections.correct_case."""
+        data = self.cleaned_data
+        return {
+            "site": data["site"].pk if data.get("site") else None,
+            "ordering_clinician": (
+                data["ordering_clinician"].pk if data.get("ordering_clinician") else None
+            ),
+            "submitter_reference": data["submitter_reference"],
+            "priority": data["priority"].pk,
+            "collected_on": data["collected_on"],
+            "collected_time": data.get("collected_time"),
+            "received_at": data["received_at"],
+            "received_by": data["received_by"].pk,
+            "received_via": data["received_via"],
+            "clinical_history": data["clinical_history"],
+            "clinical_diagnosis": data["clinical_diagnosis"],
+            "requisition_codes": data["requisition_codes"],
+        }
+
+
+def initial_correction(row):
+    """The correction form's initial values from the case as read (a dict of its columns)."""
+    received = timezone.localtime(row["received_at"], laboratory_zone())
+    return {
+        "site": row["site_id"],
+        "ordering_clinician": row["ordering_clinician_id"],
+        "submitter_reference": row["submitter_reference"],
+        "priority": row["priority_id"],
+        "collected_on": row["collected_on"],
+        "collected_time": row["collected_time"],
+        "received_at": received,
+        "received_shown": received.isoformat(),
+        "received_by": row["received_by_id"],
+        "received_via": row["received_via"],
+        "clinical_history": row["clinical_history"],
+        "clinical_diagnosis": row["clinical_diagnosis"],
+        "requisition_codes": row["requisition_codes"],
+        "expected_revision": row["revision"],
+    }
+
+
+class PartCorrectionForm(PartForm):
+    """Correct part: the part's details (cases.services.PART_FIELDS), the reason and the part's
+    revision. The container label is patient information: the field is there only for a keeper who
+    holds "Can view patient information" (`holder`), and is never kept as typing."""
+
+    kept_revision = "expected_revision"
+    removed_shown = forms.CharField(widget=forms.HiddenInput, required=False)
+    fixed_shown = forms.CharField(widget=forms.HiddenInput, required=False)
+    reason = _reason_field("Reason for the correction")
+    expected_revision = _revision_field()
+
+    def __init__(self, *args, holder, current, **kwargs):
+        """`current`: the part's procedure_id and fixative_id now (a retired one stays
+        selectable)."""
+        super().__init__(*args, **kwargs)
+        if not holder:
+            del self.fields["container_label"]
+        self.fields["procedure"].queryset = offered_procedures(current["procedure_id"])
+        self.fields["fixative"].queryset = offered_fixatives(current["fixative_id"])
+        for name in ("removed", "fixed"):
+            if self.is_bound:
+                shown = self.data.get(self.add_prefix(f"{name}_shown"))
+            else:
+                shown = self.initial.get(f"{name}_shown")
+            self.fields[f"{name}_at"].stored = _instant(shown) if shown else None
+
+    def row(self):
+        """The part details for cases.corrections.correct_part: the container label only from a
+        holder's form."""
+        data = self.cleaned_data
+        row = {
+            "site_text": data["site_text"],
+            "laterality": data["laterality"],
+            "procedure": data["procedure"].pk,
+            "fixative": data["fixative"].pk,
+            "containers": data["containers"],
+            "pieces": data.get("pieces"),
+            "removed_at": data.get("removed_at"),
+            "fixed_at": data.get("fixed_at"),
+        }
+        if "container_label" in self.fields:
+            row["container_label"] = data["container_label"]
+        return row
+
+
+def initial_part(row, label=None):
+    """The part form's initial values from the part as read; `label` only for a holder."""
+    initial = {
+        "site_text": row["site_text"],
+        "laterality": row["laterality"],
+        "procedure": row["procedure_id"],
+        "fixative": row["fixative_id"],
+        "containers": row["containers"],
+        "pieces": row["pieces"],
+        "expected_revision": row["revision"],
+    }
+    for name in ("removed", "fixed"):
+        moment = row[f"{name}_at"]
+        if moment is not None:
+            local = timezone.localtime(moment, laboratory_zone())
+            initial[f"{name}_at"] = local
+            initial[f"{name}_shown"] = local.isoformat()
+    if label is not None:
+        initial["container_label"] = label
+    return initial
+
+
+class CancelForm(StyledForm, forms.Form):
+    reason = _reason_field("Reason for cancelling")
+    expected_revision = _revision_field()
+
+
+class MoveFindForm(StyledForm, forms.Form):
+    """The move's first step: find the patient the case belongs to, by patient number or an
+    identifier's exact value (posted, never in the address, never kept as typing)."""
+
+    patient_information_fields = ("patient_lookup",)
+
+    patient_lookup = CaseForm.base_fields["patient_lookup"]
+    patient = forms.ChoiceField(label="Found patients", required=False, widget=forms.RadioSelect)
+
+    def __init__(self, *args, found=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["patient"].choices = list(found)
+
+    def clean(self):
+        data = super().clean()
+        if not data.get("patient"):
+            self.add_error("patient_lookup", "Find the patient and choose them.")
+        return data
+
+    def chosen(self):
+        """The chosen patient's (id, revision), as the finder offered it."""
+        pk, revision = self.cleaned_data["patient"].split(".")
+        return int(pk), int(revision)
+
+
+class MoveForm(StyledForm, forms.Form):
+    """The move's second step: the reason, the check, and what the page showed (the case's
+    revision, the patient it names now and the patient chosen, each at its revision)."""
+
+    reason = _reason_field("Reason for the move")
+    confirm = forms.BooleanField(label="I checked that this case belongs to this patient")
+    expected_revision = _revision_field()
+    from_patient = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+    from_revision = _revision_field()
+    to_patient = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+    to_revision = _revision_field()
+
+    CLAIMS = ("expected_revision", "from_patient", "from_revision", "to_patient", "to_revision")

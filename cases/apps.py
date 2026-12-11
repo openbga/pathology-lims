@@ -12,11 +12,13 @@ class CasesConfig(AppConfig):
         from core.patient_information import mark
 
         from . import lookups  # noqa: F401 - register the accession lookups once
-        from .models import Case, Part, case_label
+        from .models import Case, CaseCorrection, Part, case_label
         from .permissions import can_accession
 
         mark(Case, "age_value", "age_unit")
         mark(Part, "container_label")
+        # What a correction replaced, where it is patient information (cases.corrections).
+        mark(CaseCorrection, "previous_container_label", "previous_age_value", "previous_age_unit")
 
         # The case figures of the supervisor's and accessioning's dashboards.
         from .dashboard import register_figures

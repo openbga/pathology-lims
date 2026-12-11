@@ -1,0 +1,49 @@
+{
+  "id": "cases-move",
+  "routes": ["cases:move"],
+  "title": "Move to another patient",
+  "purpose": "Move a case to a different patient when it was attached to the wrong one.",
+  "summary": "Supervisors move a case to the patient it really belongs to. Both patients' histories record the move by number, never by name.",
+  "tasks": [
+    {"title": "Move a case", "steps": [
+      "On the case page, select [[More]], then [[Move to another patient]]. Enter the patient number or an exact identifier in [[Patient number or identifier]] and select [[Find patient]].",
+      "Choose the patient in [[Found patients]] and select [[Continue]]. Compare the two patients by number, sex and age.",
+      "Write the reason, tick [[I checked that this case belongs to this patient]] and select [[Move case]]."]},
+    {"title": "Compare names and birth dates", "steps": [
+      "With Can view patient information, select [[Reveal]] beside a patient's name or date of birth. Each reveal is recorded."]},
+    {"title": "Pick a different patient", "steps": [
+      "Select [[Choose another patient]] to search again."]}
+  ],
+  "good_to_know": [
+    "Only the supervisor role moves a case. Administrators do a supervisor's work. Other roles are not offered the action.",
+    "The page shows patient numbers, sex and age. Names and dates of birth appear only through Reveal, for holders of Can view patient information, and each reveal is recorded.",
+    "The case takes the chosen patient's sex and age on its collection date. Both patients' histories record the move by number, never a name.",
+    "A page opened before someone else's change refuses the move and keeps what you typed. A cancelled case cannot be moved, and once a case is signed out an amendment corrects it."
+  ],
+  "sections": [
+    {"title": "Who and when", "items": [
+      {"label": "Who may move", "description": "Only the supervisor role. The Administrator role does a supervisor's work. Accessioning and client services staff correct and cancel but do not move a case."},
+      {"label": "When a case cannot be moved", "description": "A cancelled case's page answers as missing here. Once a case is signed out, an amendment corrects it, not this page."}
+    ]},
+    {"title": "Step 1: find the patient", "items": [
+      {"label": "The case's patient now", "description": "Patient number, Sex and Age of the patient the case names today. Age is a range for the collection year."},
+      {"label": "Patient number or identifier", "description": "A patient number (PT-000123) or the exact value of an identifier. It is posted, never put in the address, and not kept as typing. A patient found by an identifier is recorded as found."},
+      {"label": "Find patient", "description": "Searches active patients other than the case's own. When more than one matches, a Found patients list appears. When many match, use the patient number to narrow the search; when none, check the number or identifier."},
+      {"label": "Continue", "description": "Takes the chosen patient to the comparison."}
+    ]},
+    {"title": "Step 2: compare and move", "items": [
+      {"label": "The case's patient now / Move the case to", "description": "Each side shows Patient number, Sex and Age. A demonstration patient is marked (demonstration)."},
+      {"label": "Name and Date of birth", "description": "Shown only to staff who hold Can view patient information, as a Reveal button for each of the two patients. Each reveal is recorded with your name, may ask Confirm it is you first, and is hidden again when you leave the page. Other staff see no such rows."},
+      {"label": "Choose another patient", "description": "Returns to the search."},
+      {"label": "Reason for the move", "description": "Required. Kept as written and shown in the histories. Do not write a patient's name or identifiers. Up to 2000 characters."},
+      {"label": "I checked that this case belongs to this patient", "description": "Required tick."},
+      {"label": "Move case", "description": "Moves the case and returns to its page."}
+    ]},
+    {"title": "What a move records", "items": [
+      {"label": "The case", "description": "Takes the chosen patient and copies that patient's sex and age on its collection date. Its history shows Case moved to another patient with the reason and the patient numbers before and after."},
+      {"label": "Both patients' histories", "description": "The patient left shows Case moved to another patient, and the patient joined shows Case moved from another patient. Each names the case number and both patient numbers, with the reason, never a name."},
+      {"label": "Changed after you opened the page", "description": "If the case or either patient was changed, or the case moved to another patient meanwhile, the move is refused, what you typed stays. Review the page and start again."}
+    ]}
+  ],
+  "sources": ["cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "patients/history.py", "patients/services.py", "cases/templates/cases/case_move.html"]
+}

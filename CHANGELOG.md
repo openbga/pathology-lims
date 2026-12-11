@@ -28,6 +28,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Correct, move or cancel a case (2026-12-10, Cases)
+
+  Accessioning and client services staff and supervisors can correct a case's accessioning details and a part's details with a reason; each correction keeps what it replaced and the case's history shows the values before and after. A container label is shown and corrected only by staff who can view patient information. A case can be cancelled with a reason: it keeps its number and records, shows as Cancelled and leaves the grossing, microtomy and staining queues. A supervisor can move a case to another patient with a reason; the move is recorded in the case's and both patients' histories by their numbers, never a name. A page opened before someone else's change refuses to save over it.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before serving requests. Cases gain when they were cancelled, and a new table keeps every correction; the database refuses to change or delete a correction, and refuses a change of a case's patient, collection day or copied sex and age, or its cancellation, without the correction recorded in the same transaction. Unapplying the migration is refused while any correction or cancelled case exists. For integrators: `cases.selectors.readable_cases` now leaves cancelled cases out; `case_records` includes them. A stage registered with `cases.status.register_stage(..., closes=True)` closes a case to corrections.
+
+  </details>
+
 - **Added:** Dashboards for supervisors, accessioning and administrators (2026-12-10, Dashboard)
 
   The Laboratory supervisor's page shows work in progress by stage, cases sent back to histology and the share of slides rejected in the last 28 laboratory days beside the 28 days before. Supervisors and histotechnologists can list rejected slides by date under Staining and checking. Accessioning and client services sees open cases without a requisition file or an ordering clinician and clinicians without an urgent-findings contact, with the organizations without an active contact and the recently added organizations, which now appear on this page alone. Administrators see scheduled jobs and email notices that need attention, accounts without a required second factor and laboratory certificates to renew. The case list gains the Open status, a filter for priorities ahead of the default (each dashboard's ahead count opens it) and filters for cases without a requisition file or an ordering clinician, and the clinician list a filter for clinicians without an urgent-findings contact.

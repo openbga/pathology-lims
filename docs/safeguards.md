@@ -60,7 +60,11 @@ age value and unit are marked fields. Revealing them requires the capability and
 first-reveal confirmation when enabled. The reveal records access against the case’s patient. Names
 and container labels have individual reveals. Requisition scans also require the explicit permission and the laboratory's
 reveal confirmation. Opening a case, revealing a label and downloading a scan each leave an access
-record. Uploaded requisition filenames are replaced with a neutral name.
+record. Uploaded requisition filenames are replaced with a neutral name. A correction of a case keeps
+the container label and the clinical age it replaced in marked fields, never in its change event;
+moving a case to another patient is recorded in the case's and both patients' histories by their
+numbers, never a name, and the move's page shows each patient's identity only through that
+patient's own reveals.
 
 What the frame does not do for patient information: it does not encrypt stored values (see
 Encryption below), does not interpret anything a person records, and does not tell a laboratory

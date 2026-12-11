@@ -450,6 +450,33 @@ meanwhile, nothing can be saved, and the page shows what you typed so you can co
 Write no patient name or identifier in a diagnosis, description or comment: they are kept as
 written in the history.
 
+## Correct, move or cancel a case
+
+Accessioning and client services staff and supervisors correct what was recorded at accessioning,
+each time with a reason; the correction keeps what it replaced, who made it and when, and the case's
+history lists it with the values before and after.
+
+1. On the case's page select **Correct details** to correct the site, the ordering clinician, the
+   submitter's reference, the priority, the collection date and time, the receipt or the clinical
+   information. A new collection date copies the patient's sex and age on that day again. The
+   client organization is not corrected: a case accessioned for the wrong organization is cancelled
+   and accessioned again.
+2. Select **Correct** beside a part to correct its site, laterality, procedure, fixative, containers,
+   pieces or times. Its container label is shown and corrected only by staff who hold **Can view
+   patient information**, and opening the form with it is a recorded reveal.
+3. **Cancel case**, with a reason, keeps the case's number, parts and history and takes it out of
+   the grossing, microtomy and staining queues and every other list of work. Its page says
+   Cancelled; it is not reopened.
+4. A supervisor selects **Move to another patient**, finds the patient by number or identifier,
+   checks both patients (holders of Can view patient information reveal each name and date of birth,
+   each reveal recorded), gives a reason and confirms. The case takes the new patient's sex and age
+   on its collection day, and the case's history and both patients' histories record the move by
+   their numbers, never a name.
+
+A case's page opened before someone else's change refuses to save over it and keeps what was typed.
+Once sign-out arrives, a signed-out case is corrected only by an amendment. Write no patient name or
+identifier in a reason: it is kept as written.
+
 ## What a portal account sees
 
 A portal account signs in at the same page and lands on the portal home. It shows the

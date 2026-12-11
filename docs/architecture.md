@@ -298,11 +298,17 @@ A later app can call `cases.actions.register_case_action(route, label, visible_t
 in its app configuration. The route takes the case id. The predicate receives the reader and
 case facts. The destination enforces its own permissions.
 
-`cases.selectors.readable_cases(user)` yields the primary keys within case scope. Use `case_facts(user, case_id)` and
-`part_rows(user, case_id)` for display. `cases.status.with_status` annotates a scoped queryset.
-For mutations, hold the acting account and check the operation’s role in the transaction. Where
-needed, lock patients before the case. `cases.services.lock_case_parts` locks the case, then its
-parts in designator order and refuses a part of another case. It returns a LockedCase (pk,
+`cases.selectors.readable_cases(user)` yields the primary keys of the cases in work: a cancelled
+case is left out, so every queue, worklist, count and change built on it drops a cancelled case
+without knowing about cancellation. `cases.selectors.case_records(user)` includes cancelled cases,
+for the case's own record (the Cases list, its page, files and reveals). Use `case_facts(user,
+case_id)` and `part_rows(user, case_id)` for display (`records=True` on the case's own page).
+`cases.status.with_status` annotates a scoped queryset; a cancelled case's status is Cancelled
+whatever stage it reached, and a stage registered with `closes=True` (sign-out) closes the case to
+corrections. For mutations, hold the acting account and check the operation’s role in the
+transaction. Where needed, lock patients before the case (a move, `cases.corrections`, locks both
+patients FOR UPDATE by id). `cases.services.lock_case_parts` locks the case, refuses a cancelled
+one, then locks its parts in designator order and refuses a part of another case. It returns a LockedCase (pk,
 revision, status) and LockedPart values (pk, case_id, sequence, designator, revision). Use
 `part_id=part.pk` when writing a related record. Later records lock blocks, slides,
 work orders and report rows in that order. Number counters come last.

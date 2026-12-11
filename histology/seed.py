@@ -4,8 +4,9 @@ spread of stages, stains and slide kinds.
 
 Case DEMO-REQ-001 keeps two grossed skin parts with two initial H&E slides on A1, both stained and
 the first checked, and blocks B1-B2 waiting at microtomy; DEMO-REQ-002 and DEMO-REQ-004 through
-DEMO-REQ-008 wait in the grossing queue; DEMO-REQ-003 (one skin part) is grossed, its slide
-rejected for a folded section and cut again, and every slide checked, so it is ready for review;
+DEMO-REQ-007 wait in the grossing queue (DEMO-REQ-008 is cancelled by cases.seed); DEMO-REQ-003
+(one skin part) is grossed, its slide rejected for a folded section and cut again, and every slide
+checked, so it is ready for review;
 DEMO-REQ-009 through DEMO-REQ-011 are partially grossed (At grossing); and DEMO-REQ-012 through
 DEMO-REQ-020 are in histology with routine, level, deeper, recut, unstained, special, IHC, ISH and
 cytology touch/smear slides waiting to be stained, except DEMO-REQ-019, whose slides are

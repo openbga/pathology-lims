@@ -1028,6 +1028,7 @@ def hold_case_patient(*, actor, patient_id, collected_on, expected_revision=None
             "sex_id",
             "sex__name",
             "birth_date_estimated",
+            "is_demonstration",
             birth_year_start=TruncYear("birth_date"),
         )
         .first()
@@ -1047,4 +1048,107 @@ def hold_case_patient(*, actor, patient_id, collected_on, expected_revision=None
         sex=row["sex__name"],
         age_range_upper_years=bound,
         age_estimated=bound is not None and row["birth_date_estimated"],
+        is_demonstration=row["is_demonstration"],
+    )
+
+
+# --- Moving a case to another patient (cases.corrections.move_case) ---------------------------
+
+MOVE_SAME_PATIENT = "The case already names this patient. Choose another patient."
+MOVE_DEMONSTRATION = (
+    "A demonstration case moves only to a demonstration patient, and a laboratory case only to a "
+    "patient of the laboratory."
+)
+CASE_MOVED_AWAY = "patient.case_moved_away"
+CASE_MOVED_HERE = "patient.case_moved_here"
+
+
+@sensitive_variables()
+def hold_patients_for_move(
+    *, actor, left_id, joined_id, collected_on, left_revision, joined_revision, demonstration
+):
+    """For moving a case from patient `left_id` to patient `joined_id` (cases.corrections), inside
+    the move's READ COMMITTED transaction after it holds the acting account and before it locks
+    the case: the joined patient's sex value FOR SHARE, then both patients FOR UPDATE in id order
+    (a change of which cases a patient has locks the patients before the case, as a merge will),
+    each read under that lock. The patient left must still be at `left_revision` (what the move's
+    page showed); the patient joined must be another patient, active, at `joined_revision`, and
+    a demonstration record exactly when the case is (`demonstration`). Returns (the patient left,
+    the patient joined) as CasePatient facts on `collected_on`: the joined one's sex and age are
+    what the case copies. The acting account must be a keeper of patients (a supervisor is)."""
+    _in_write()
+    left_id = _pk(left_id, Patient, "patient")
+    joined_id = _pk(joined_id, Patient, "patient")
+    left_revision = _revision(left_revision)
+    joined_revision = _revision(joined_revision)
+    if type(demonstration) is not bool:
+        raise ValidationError({"patient": PATIENT_CHANGED})
+    if left_id == joined_id:
+        raise ValidationError({"patient": MOVE_SAME_PATIENT})
+    current = _held(actor, require_patient_keeper)
+    sex_id = Patient.objects.filter(pk=joined_id).values_list("sex_id", flat=True).first()
+    if sex_id is None:
+        raise ValidationError({"patient": PATIENT_NOT_OFFERED})
+    share_lock(SexValue, [sex_id])
+    held = list(
+        Patient.objects.select_for_update()
+        .filter(pk__in=sorted({left_id, joined_id}))
+        .order_by("pk")
+        .values_list("pk", flat=True)
+    )
+    if left_id not in held:
+        raise ValidationError({"patient": PATIENT_CHANGED})
+    left = Patient.objects.filter(pk=left_id).values("number", "revision").first()
+    if left["revision"] != left_revision:
+        raise ValidationError({"patient": PATIENT_CHANGED})
+    joined = hold_case_patient(
+        actor=current,
+        patient_id=joined_id,
+        collected_on=collected_on,
+        expected_revision=joined_revision,
+    )
+    if joined.is_demonstration is not demonstration:
+        raise ValidationError({"patient": MOVE_DEMONSTRATION})
+    left_facts = (
+        Patient.objects.filter(pk=left_id)
+        .values("sex_id", "sex__name", "birth_date_estimated", "is_demonstration")
+        .first()
+    )
+    return (
+        CasePatient(
+            pk=left_id,
+            number=left["number"],
+            revision=left["revision"],
+            sex_id=left_facts["sex_id"],
+            sex=left_facts["sex__name"],
+            age_range_upper_years=None,
+            age_estimated=False,
+            is_demonstration=left_facts["is_demonstration"],
+        ),
+        joined,
+    )
+
+
+@sensitive_variables()
+def record_case_move(*, actor, case_number, case_demonstration, left, joined, reason):
+    """The move of case `case_number` in both patients' histories, in the move's transaction: an
+    event on the patient left and one on the patient joined (CasePatient facts from
+    hold_patients_for_move), each naming the case's number and both patients' numbers, never a
+    name, with the reason as written (narrative: its help says not to repeat a patient's
+    details)."""
+    if not connection.in_atomic_block:
+        raise RuntimeError("Record a move in the transaction that makes it.")
+    actor = _held(actor, require_patient_keeper)
+    reason = _reason(reason)
+    moved = {
+        "case": case_number,
+        "case_demonstration": bool(case_demonstration),
+        "from_patient": left.number,
+        "to_patient": joined.number,
+    }
+    record_event(
+        actor=actor, action=CASE_MOVED_AWAY, obj=Patient(pk=left.pk), after=moved, reason=reason
+    )
+    record_event(
+        actor=actor, action=CASE_MOVED_HERE, obj=Patient(pk=joined.pk), after=moved, reason=reason
     )

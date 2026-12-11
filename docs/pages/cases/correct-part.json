@@ -1,0 +1,46 @@
+{
+  "id": "cases-correct-part",
+  "routes": ["cases:correct-part"],
+  "title": "Correct part",
+  "purpose": "Fix a specimen part's details with a reason, keeping what they replaced.",
+  "summary": "Fix a wrong site, procedure, fixative, count or time on one specimen part of a case still in work. The correction keeps the earlier values, who, when and why.",
+  "tasks": [
+    {"title": "Fix a part's details", "steps": [
+      "On the case page, select the [[Correct part A]] link under the part (the letter is the part's).",
+      "Change the wrong entries, write the reason in [[Reason for the correction]] and select [[Save correction]]."]},
+    {"title": "Fix a container label", "steps": [
+      "You need Can view patient information. Open the part's correction page: the label is shown and the opening is recorded.",
+      "Change [[Container label]], give the reason and select [[Save correction]]."]}
+  ],
+  "good_to_know": [
+    "Only staff who hold Can view patient information see or change a container label. Opening the form with a label is a recorded reveal, and may ask Confirm it is you first.",
+    "The history says Container label changed and never shows the label before or after.",
+    "If someone else changed the part after you opened the page, saving is refused and what you typed stays. Review and save again.",
+    "The reason is kept as written. Do not write the patient's name or identifiers in it."
+  ],
+  "sections": [
+    {"title": "Who and when", "items": [
+      {"label": "Who may correct", "description": "Accessioning and client services staff and Laboratory supervisors; the Administrator role does a supervisor's work. Other roles are not offered the link."},
+      {"label": "When a part cannot be corrected", "description": "On a cancelled case the link is not offered and the page answers as missing. Once a case is signed out, an amendment corrects it, not this page."},
+      {"label": "Part letter", "description": "Fixed. The page names the part by its case number and letter."}
+    ]},
+    {"title": "Part", "items": [
+      {"label": "Container label", "description": "Shown only to staff who hold Can view patient information, because a label can identify a patient. Opening the page with a recorded label is a reveal recorded with your name, and the laboratory may ask Confirm it is you first. The label is cleared from the page when you leave it. Staff without the permission do not see the field, and the label stays as it is."},
+      {"label": "Site", "description": "Where on the patient the specimen came from, as written on the container."},
+      {"label": "Laterality", "description": "Not given, or the side recorded."},
+      {"label": "Procedure", "description": "A newly chosen procedure must be offered now; the current one stays selectable if retired."},
+      {"label": "Fixative", "description": "A newly chosen fixative must be offered now; the current one stays selectable if retired."},
+      {"label": "Containers", "description": "Number of containers, at least 1."},
+      {"label": "Pieces", "description": "Optional number of pieces, at least 1."},
+      {"label": "Removed from the patient", "description": "Optional time, in the laboratory's time."},
+      {"label": "Placed in fixative", "description": "Optional time, in the laboratory's time."}
+    ]},
+    {"title": "Reason and saving", "items": [
+      {"label": "Reason for the correction", "description": "Required. Kept as written and shown in the case's history. Do not repeat the patient's name or identifiers."},
+      {"label": "Save correction", "description": "Records the correction and returns to the case. Refused when nothing changed."},
+      {"label": "Changed after you opened the page", "description": "A part changed by someone else after this page was drawn refuses your save with This part changed after you opened this page. What you typed is kept, except that a container label is never kept as typing."},
+      {"label": "Case history", "description": "A correction appears as Part corrected: part A, with who, when, the reason and each changed field before and after. A changed container label is said to have changed, without its value; the label it replaced is kept apart from the history."}
+    ]}
+  ],
+  "sources": ["cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "cases/permissions.py", "cases/templates/cases/part_correct.html"]
+}

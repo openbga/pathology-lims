@@ -38,7 +38,8 @@
     "The received dates include both days in the laboratory time zone.",
     "Open (before sign-out) in Status includes every status before sign-out. The dashboard counts open cases the same way.",
     "An invalid filter shows an error and no rows. Clear the filters to see all cases again.",
-    "Case numbers and part letters stay with their records."
+    "Case numbers and part letters stay with their records.",
+    "A cancelled case stays in this list with the status Cancelled, but is in no list of work."
   ],
   "sections": [
     {
@@ -50,7 +51,7 @@
         },
         {
           "label": "Status and case type",
-          "description": "Filter by the stage reached by the parts and by the laboratory’s case type. Open (before sign-out) keeps every case at a status before sign-out; choose one status to see only that stage."
+          "description": "Filter by the stage reached by the parts and by the laboratory’s case type. Open (before sign-out) keeps every case at a status before sign-out and leaves a cancelled case out; choose one status, Cancelled included, to see only that stage."
         },
         {
           "label": "Client organization and priority",

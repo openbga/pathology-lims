@@ -1,4 +1,7 @@
-"""Synthetic accession examples for organizations created by this demonstration run."""
+"""Synthetic accession examples for organizations created by this demonstration run, and two
+corrections of them (DEMO_CORRECTIONS): DEMO-REQ-004's clinical history corrected with a reason,
+and DEMO-REQ-008 cancelled, so the case's page shows a correction and a cancelled case leaves the
+grossing queue."""
 
 from dataclasses import dataclass
 from datetime import timedelta
@@ -362,3 +365,68 @@ def seed_records(ctx):
                 ctx.stdout.write(
                     f"Skipped demonstration case {index}: an accession choice is unavailable."
                 )
+    _seed_corrections(ctx, actor)
+
+
+# Corrections of cases the grossing queue keeps waiting (histology.seed leaves them untouched):
+# (submitter's reference, what is done, reason).
+DEMO_CORRECTIONS = (
+    (
+        "DEMO-REQ-004",
+        "history",
+        "Demonstration correction: the requisition's second page gave more history.",
+    ),
+    (
+        "DEMO-REQ-008",
+        "cancel",
+        "Demonstration cancellation: the clinic withdrew the request before grossing.",
+    ),
+)
+CORRECTED_HISTORY = (
+    "Demonstration requisition. Corrected from the requisition's second page: lesion present "
+    "for three months."
+)
+
+
+def _seed_corrections(ctx, actor):
+    """A corrected and a cancelled demonstration case, through the audited services, each in its
+    own savepoint, once: a case already corrected or cancelled is left alone."""
+    from django.db import transaction
+
+    from .corrections import cancel_case, correct_case
+    from .models import Case, CaseCorrection
+
+    skipped = 0
+    for reference, what, reason in DEMO_CORRECTIONS:
+        case = Case.objects.filter(is_demonstration=True, submitter_reference=reference).first()
+        if case is None or CaseCorrection.objects.filter(case=case).exists():
+            continue
+        try:
+            with transaction.atomic():
+                if what == "cancel":
+                    cancel_case(
+                        actor=actor, case_id=case.pk, expected_revision=case.revision, reason=reason
+                    )
+                else:
+                    correct_case(
+                        actor=actor,
+                        case_id=case.pk,
+                        expected_revision=case.revision,
+                        reason=reason,
+                        site=case.site_id,
+                        ordering_clinician=case.ordering_clinician_id,
+                        submitter_reference=case.submitter_reference,
+                        priority=case.priority_id,
+                        collected_on=case.collected_on,
+                        collected_time=case.collected_time,
+                        received_at=case.received_at,
+                        received_by=case.received_by_id,
+                        received_via=case.received_via,
+                        clinical_history=CORRECTED_HISTORY,
+                        clinical_diagnosis=case.clinical_diagnosis,
+                        requisition_codes=case.requisition_codes,
+                    )
+        except PermissionDenied, ValidationError:
+            skipped += 1
+    if skipped and ctx.stdout:
+        ctx.stdout.write(f"Skipped {skipped} demonstration corrections: the setup refused them.")

@@ -94,6 +94,11 @@ def world(keeper, female, mrn):
 def service_call(name, world, actor):
     patient, mrn, female = world["patient"], world["mrn"], world["female"]
     identifier = patient.identifiers.get()
+
+    def second_patient():
+        """Another patient, for the services that move a case from one patient to another."""
+        return services.create_patient(actor=actor, sex=female, family_name="Zzsecond")
+
     calls = {
         "create_patient": lambda: services.create_patient(
             actor=actor, sex=female, family_name="Zznew", identifiers=[(mrn, "", IDENTIFIER)]
@@ -130,6 +135,26 @@ def service_call(name, world, actor):
         "hold_case_patient": lambda: services.hold_case_patient(
             actor=actor, patient_id=patient.pk, collected_on=date(2026, 12, 9)
         ),
+        # The patient's revision is 2 (the correction above), the other patient's 1.
+        "hold_patients_for_move": lambda: services.hold_patients_for_move(
+            actor=actor,
+            left_id=patient.pk,
+            joined_id=second_patient().pk,
+            collected_on=date(2026, 12, 9),
+            left_revision=2,
+            joined_revision=1,
+            demonstration=False,
+        ),
+        "record_case_move": lambda: services.record_case_move(
+            actor=actor,
+            case_number="S26-000001",
+            case_demonstration=False,
+            left=CasePatient(patient.pk, patient.number, 2, female.pk, female.name, None, False),
+            joined=CasePatient(
+                (other := second_patient()).pk, other.number, 1, female.pk, female.name, None, False
+            ),
+            reason="Moved by mistake",
+        ),
     }
     return calls[name]
 
@@ -146,6 +171,9 @@ SERVICE_OUTCOMES = {
     "hold_identifiers": (None, None),
     "hold_identifier_holders": (None, None),
     "hold_case_patient": (CasePatient, CasePatient),
+    # Both CasePatient facts (the patient left, the patient joined), as a pair.
+    "hold_patients_for_move": (tuple, tuple),
+    "record_case_move": (None, None),
 }
 
 

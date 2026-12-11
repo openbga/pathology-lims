@@ -15,7 +15,8 @@ an earlier waiter, so two orders can deadlock even with FOR SHARE):
    either an existing or new patient, hold the chosen sex value FOR SHARE before the patient;
 3. the patient rows, by id: FOR SHARE when a case names a patient or a new patient's
    identifier names a duplicate candidate, FOR UPDATE when the change
-   changes the patient (a later move or merge locks patients before the case);
+   changes the patient (a move, cases.corrections, and a later merge lock both patients, by id,
+   before the case);
 4. the client organization, then its site, then the clinician and the clinician's links to the
    organization, FOR SHARE (clients.clinicians takes organizations, sites, the clinician, then
    the link in this order too);
@@ -147,6 +148,7 @@ COLLECTED_IN_FUTURE = "This day has not come yet."
 COLLECTED_AFTER_RECEIPT = "The specimens were collected before they were received."
 COLLECTION_TIME_AFTER_RECEIPT = "This time is after the specimens were received."
 REMOVED_AFTER_RECEIPT = "The tissue was removed before the specimens were received."
+CANCELLED = "This case was cancelled. Nothing more is recorded on it."
 FIXED_BEFORE_REMOVED = "The tissue went into fixative after it was removed."
 FIXED_IN_FUTURE = "This time has not come yet."
 
@@ -703,6 +705,8 @@ def attach_files(*, actor, case_id, files):
     with scope(readings):
         if not share_lock(Case, [case_id]):
             raise ValidationError({"case": NOT_A_RECORD})
+        if Case.objects.filter(pk=case_id, cancelled_at__isnull=False).exists():
+            raise ValidationError({"files": CANCELLED})
         return _attach_scans(current, case_id, files)
 
 
@@ -731,18 +735,22 @@ def lock_case_parts(*, actor, case_id, part_ids=None):
     pk for foreign-key writes and case_facts for display. An empty selection locks only the case.
     Locks last through the caller's commit.
     """
-    from .selectors import readable_cases
+    from .selectors import case_records
     from .status import with_status
 
     if not connection.in_atomic_block:
         raise RuntimeError("Lock the case within the transaction that changes it.")
     _read_committed()
-    scope = readable_cases(actor)
+    scope = case_records(actor)
     pk = _pk(case_id, Case, "case")
     scoped_case = scope.filter(pk=pk)
     case = scoped_case.select_for_update().values("pk", "revision").first()
     if case is None:
         raise ValidationError({"case": "Choose a case you may open."})
+    # Read again under the lock: a cancellation committed while this waited is seen. A cancelled
+    # case takes no more work (cases.selectors.readable_cases).
+    if Case.objects.filter(pk=pk, cancelled_at__isnull=False).exists():
+        raise ValidationError({"case": CANCELLED})
     parts = Part.objects.filter(case_id=pk).order_by("sequence").select_for_update()
     wanted = None
     if part_ids is not None:

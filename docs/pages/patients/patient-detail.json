@@ -51,10 +51,10 @@
       {"label": "Inactive notice", "description": "An inactive patient is marked. Its record and history stay readable; it is not offered for new records."}
     ]},
     {"title": "History", "items": [
-      {"label": "History", "description": "Oldest first: patient recorded, details corrected, deactivated or reactivated, identifiers added, deactivated or reactivated (by scheme only), with who, when and the reason. A correction lists each field as Given, Changed or Removed, never its value; sex shows the before and after names."},
+      {"label": "History", "description": "Oldest first: patient recorded, details corrected, deactivated or reactivated, identifiers added, deactivated or reactivated (by scheme only), with who, when and the reason. A correction lists each field as Given, Changed or Removed, never its value; sex shows the before and after names. When a supervisor moves a case, the patient it left shows Case moved to another patient and the patient it joined shows Case moved from another patient, each naming the case number, both patient numbers and the reason, never a name."},
       {"label": "Reveal (a detail before this correction)", "description": "On a Details corrected entry, for staff with Can view patient information: one button for each identifying detail the correction changed (name, other names, date of birth, address, phone), each showing that one detail as it stood. Recorded with your name like any reveal, and hidden again when you reveal another or leave the page."},
         {"label": "Confirmed as a different patient from PT-000123", "description": "Recorded when a duplicate identifier was confirmed. Names only patient numbers."}
     ]}
   ],
-  "sources": ["patients/urls.py", "patients/views.py", "patients/permissions.py", "patients/selectors.py", "patients/templates/patients/patient_detail.html", "patients/templates/patients/_reveal_button.html", "patients/templates/patients/_revealed.html", "patients/templates/patients/revealed.html", "docs/roadmap.md"]
+  "sources": ["patients/urls.py", "patients/views.py", "patients/permissions.py", "patients/selectors.py", "patients/history.py", "patients/templates/patients/patient_detail.html", "patients/templates/patients/_reveal_button.html", "patients/templates/patients/_revealed.html", "patients/templates/patients/revealed.html", "docs/roadmap.md"]
 }
