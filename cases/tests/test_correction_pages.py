@@ -113,6 +113,11 @@ def test_case_page_offers_corrections_by_role(
         assert LABEL.encode() not in content
 
 
+def history_titles(page):
+    """The titles of the case page's history items (the page help names them too)."""
+    return [event["title"] for event in page.context["history"]]
+
+
 def test_correct_details(client, case, accessioner, supervisor, billing, make_user, clinic, stat):
     path = reverse("cases:correct", args=[case.pk])
     refused_everyone_else(client, make_user, clinic, billing, [path])
@@ -136,7 +141,8 @@ def test_correct_details(client, case, accessioner, supervisor, billing, make_us
     page = client.get(saved.url)
     content = page.content.decode()
     assert f"Case {case.number} corrected." in content
-    assert content.count("Case details corrected") == 1  # the correction, not its change event too
+    # One history item: the correction, not its change event too (the page help names the title).
+    assert history_titles(page).count("Case details corrected") == 1
     assert "Priority:" in content and "Routine" in content and "STAT" in content
     assert REASON in content
 
@@ -207,7 +213,7 @@ def test_cancel_case_and_the_cancelled_page(
         assert detail.status_code == 200
         content = detail.content.decode()
         assert "This case was cancelled" in content
-        assert content.count("Case cancelled") == 1
+        assert history_titles(detail).count("Case cancelled") == 1
         for absent in (
             reverse("cases:correct", args=[case.pk]),
             reverse("cases:cancel", args=[case.pk]),
@@ -351,7 +357,7 @@ def test_move_to_another_patient(client, case, supervisor, patient, other, mrn):
     content = moved.content.decode()
     assert f"Case {case.number} moved to {other.number}." in content
     assert f"{patient.number}</del>" in content and other.number in content
-    assert content.count("Case moved to another patient") == 1
+    assert history_titles(moved).count("Case moved to another patient") == 1
     assert not any(name.decode() in content for name in names[:4])
     case.refresh_from_db()
     assert case.patient_id == other.pk
