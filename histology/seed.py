@@ -16,10 +16,11 @@ its histology; a demonstration seeded before gets it at its next reset. Each ste
 own savepoint through the audited services, skipped when the laboratory's setup refuses it or an
 earlier run took it.
 
-The cases are accessioned only by a run that creates the demonstration's organizations
-(cases.seed), so they appear when a demonstration is seeded from empty, as the hosted
-demonstration's daily reset does; running seed_demo again on an older demonstration adds the
-first case's staining but no case."""
+The examples are found by their own identity (cases.seed.demo_cases), never by a reference a
+visitor may have corrected. Running seed_demo again continues only the examples it finds and adds
+nothing a run already added. A demonstration whose cases an earlier release seeded has no example
+this seed can find, so it adds no histology to it until the daily reset seeds the demonstration
+again (docs/operations.md)."""
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction

@@ -1022,6 +1022,10 @@ def _changed_page(posted, current, fields, *, shown, label=None):
             data[name] = _as_data(current, name)
     if label is not None:
         stored, typed = label
+        if shown is None and typed != stored:
+            # Not applied, as every other detail of a page that cannot be trusted: listed for the
+            # holder who typed it to enter again.
+            unapplied.append({"label": "Container label", "typed": typed or "Not recorded"})
         if shown is None or _label_digest(typed) == shown.get("container_label"):
             data["container_label"] = stored
         elif _label_digest(stored) != shown.get("container_label") and typed != stored:

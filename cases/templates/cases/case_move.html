@@ -31,8 +31,8 @@ typed before, carried through the finder to the next comparison).
         {% fact label="Sex" value=current.sex empty="Not recorded" %}
         {% fact label="Age" value=current.age_text %}
         {% if viewer %}
-        {% fact label="Name" %}{% url 'patients:reveal' current.pk 'name' as from_name_url %}{% include "patients/_reveal_button.html" with url=from_name_url cell="move-from-name" what="the name of the case's patient now" masked="" csrf_token=csrf_token only %}{% endfact %}
-        {% fact label="Date of birth" %}{% url 'patients:reveal' current.pk 'birth-date' as from_birth_url %}{% include "patients/_reveal_button.html" with url=from_birth_url cell="move-from-birth-date" what="the date of birth of the case's patient now" masked="" csrf_token=csrf_token only %}{% endfact %}
+        {% fact label="Name" %}{% url 'patients:reveal' current.pk 'name' as from_name_url %}{% include "patients/_reveal_button.html" with url=from_name_url cell="move-from-name" what="the name of the case's patient now" masked="" back=address csrf_token=csrf_token only %}{% endfact %}
+        {% fact label="Date of birth" %}{% url 'patients:reveal' current.pk 'birth-date' as from_birth_url %}{% include "patients/_reveal_button.html" with url=from_birth_url cell="move-from-birth-date" what="the date of birth of the case's patient now" masked="" back=address csrf_token=csrf_token only %}{% endfact %}
         {% endif %}
       </dl>
     </div>
@@ -43,8 +43,8 @@ typed before, carried through the finder to the next comparison).
         {% fact label="Sex" value=chosen.sex empty="Not recorded" %}
         {% fact label="Age" value=chosen.age_text %}
         {% if viewer %}
-        {% fact label="Name" %}{% url 'patients:reveal' chosen.pk 'name' as to_name_url %}{% include "patients/_reveal_button.html" with url=to_name_url cell="move-to-name" what="the name of the patient chosen" masked="" csrf_token=csrf_token only %}{% endfact %}
-        {% fact label="Date of birth" %}{% url 'patients:reveal' chosen.pk 'birth-date' as to_birth_url %}{% include "patients/_reveal_button.html" with url=to_birth_url cell="move-to-birth-date" what="the date of birth of the patient chosen" masked="" csrf_token=csrf_token only %}{% endfact %}
+        {% fact label="Name" %}{% url 'patients:reveal' chosen.pk 'name' as to_name_url %}{% include "patients/_reveal_button.html" with url=to_name_url cell="move-to-name" what="the name of the patient chosen" masked="" back=address csrf_token=csrf_token only %}{% endfact %}
+        {% fact label="Date of birth" %}{% url 'patients:reveal' chosen.pk 'birth-date' as to_birth_url %}{% include "patients/_reveal_button.html" with url=to_birth_url cell="move-to-birth-date" what="the date of birth of the patient chosen" masked="" back=address csrf_token=csrf_token only %}{% endfact %}
         {% endif %}
       </dl>
     </div>
