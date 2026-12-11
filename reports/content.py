@@ -29,8 +29,11 @@ patient (number, family and given names, one identifier, sex, clinical age), the
 the clinician, the parts (letter, site, side, gross description) and the diagnoses (the parts
 each covers, the diagnosis, microscopic description and comment), and the demonstration marks of
 the case and the patient. Dates are ISO: a day as YYYY-MM-DD, a time of day as HH:MM:SS, an
-instant in UTC with microseconds; `laboratory_display` shows any of them in the laboratory's time
-zone with no format of one country. `signed` adds the signature (the signer and the signing time):
+instant (the receipt, the signing) in the laboratory's time zone when the content is built, with
+its offset and microseconds (`local_instant`: 2026-12-10T09:05:00.000000-05:00), so the content
+records the local time its PDF prints and the instant both. `laboratory_display` shows any of them
+as recorded, with no format of one country: a frozen version reads the same whatever the zone is
+when it is shown again. `signed` adds the signature (the signer and the signing time):
 the body is the document without it, and `seen_claim`, a keyed digest of the body, is the claim
 the sign page carries and the sign-out compares (`seen`).
 
@@ -216,21 +219,28 @@ def directory_revisions(case_id):
 
 
 def iso_instant(moment):
-    """An aware instant as the document stores it: UTC, with microseconds."""
+    """An aware instant in UTC, with microseconds: as an audit event records it."""
     return moment.astimezone(UTC).isoformat(timespec="microseconds")
 
 
+def local_instant(moment):
+    """An aware instant as the document stores it: in the laboratory's time zone now
+    (settings.TIME_ZONE, cases.days), with its offset and microseconds."""
+    return moment.astimezone(laboratory_zone()).isoformat(timespec="microseconds")
+
+
 def laboratory_display(value):
-    """A date, time or instant of the document (ISO text) as a report shows it, in the
-    laboratory's time zone (settings.TIME_ZONE, cases.days): a day as 2026-12-10, a time of day as
-    14:05, an instant as 2026-12-10 09:05 (UTC-05:00), with the offset so that two instants in a
-    repeated hour never read the same. "" for none."""
+    """A date, time or instant of the document (ISO text) as a report shows it, as the document
+    recorded it: a day as 2026-12-10, a time of day as 14:05, an instant as 2026-12-10 09:05
+    (UTC-05:00) in the offset it was recorded with (local_instant), never converted to the zone in
+    force when it is shown. The offset is shown, so two instants in a repeated hour never read the
+    same. "" for none."""
     if not value:
         return ""
     if "T" in value:
-        local = datetime.fromisoformat(value).astimezone(laboratory_zone())
-        offset = local.strftime("%z")
-        return f"{local:%Y-%m-%d %H:%M} (UTC{offset[:3]}:{offset[3:]})"
+        recorded = datetime.fromisoformat(value)
+        offset = recorded.strftime("%z")
+        return f"{recorded:%Y-%m-%d %H:%M} (UTC{offset[:3]}:{offset[3:]})"
     if ":" in value:
         return time.fromisoformat(value).strftime("%H:%M")
     return date.fromisoformat(value).isoformat()
@@ -423,7 +433,7 @@ def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL):
             "collected_time": (
                 case.collected_time.isoformat() if case.collected_time is not None else None
             ),
-            "received_at": iso_instant(case.received_at),
+            "received_at": local_instant(case.received_at),
             "clinical_history": case.clinical_history,
         },
         "patient": _patient(case),
@@ -443,7 +453,7 @@ def signed(body, *, signer_id, signer_name, signed_at):
         "signature": {
             "meaning": SIGNED_OUT_LABEL,
             "signer": {"id": signer_id, "name": signer_name},
-            "signed_at": iso_instant(signed_at),
+            "signed_at": local_instant(signed_at),
         },
     }
 

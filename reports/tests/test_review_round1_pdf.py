@@ -1,6 +1,7 @@
 """Independent checks of signed report content and the shared renderer, using invented records
 (review round 1: SO01, SO06, SO08, SO09, SO13)."""
 
+import json
 import logging
 import shutil
 import subprocess
@@ -9,7 +10,8 @@ import pytest
 from django.core.exceptions import ValidationError
 
 from core import pdf
-from reports.render import render_html, render_pdf
+from reports.models import ReportVersion
+from reports.render import presentation, render_html, render_pdf
 from reports.tests.conftest import nothing_signed, sign
 from reports.tests.test_render import content, page_texts
 
@@ -83,6 +85,20 @@ def test_an_original_cannot_be_issued_without_the_performing_address(lab, signer
     with pytest.raises(ValidationError):
         sign(signer, drafted)
     assert nothing_signed()
+
+
+@pytest.mark.django_db
+def test_displayed_receipt_and_signature_do_not_change_after_issue(signer, drafted, settings):
+    settings.TIME_ZONE = "America/New_York"
+    sign(signer, drafted)
+    frozen = json.loads(ReportVersion.objects.with_content().get().content)
+    issued = presentation(frozen)
+    settings.TIME_ZONE = "Pacific/Auckland"
+    reopened = presentation(frozen)
+    assert (reopened["received"], reopened["signed_at"]) == (
+        issued["received"],
+        issued["signed_at"],
+    )
 
 
 @pytest.mark.parametrize("field", ["source", "signer", "address", "laboratory"])

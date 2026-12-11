@@ -15,6 +15,11 @@ information: an error report of its request keeps nothing the request or the err
 
 The sign page (`sign`, reached from the case's Pathologist page) and a version's page (`version`).
 
+A case signed out already has no sign page: its address, asked for or posted (an earlier tab),
+leads to the issued version's page, with a message naming it, so nothing live is shown under the
+number it issued and no password is asked. The same holds after a refused post when the case was
+signed meanwhile.
+
 The sign page is drawn from one reading (core.concurrency.one_reading): the account, the case and
 the preview of what a sign-out would sign now (reports.selectors.preview_content: its blockers,
 the version number it would issue, whether a code is asked, and the claim `seen` of what the page
@@ -81,6 +86,7 @@ from . import seen as claims
 from .forms import SignForm
 from .models import ReportVersion
 from .render import presentation
+from .rules import ALREADY
 from .selectors import (
     Damaged,
     may_read_content,
@@ -154,6 +160,23 @@ def _case_reading(request, pk):
     if not can_read_drafts(effective_roles(reader)):
         raise PermissionDenied(NOT_A_DRAFT_READER)
     return reader, facts
+
+
+def _issued(pk):
+    """The number of case `pk`'s issued version (its original), or None: read inside a reading."""
+    return (
+        ReportVersion.objects.filter(report__case_id=pk)
+        .order_by("sequence")
+        .values_list("number", flat=True)
+        .first()
+    )
+
+
+def _to_issued(request, number):
+    """A signed case's sign page leads to its issued version: nothing live is shown under the
+    number it issued."""
+    messages.info(request, ALREADY.format(number=number))
+    return redirect("reports:version", number=number)
 
 
 def _sign_context(request, pk):
@@ -254,6 +277,9 @@ def sign(request, pk):
     if request.method == "POST":
         with one_reading():
             _case_reading(request, pk)  # who may post here at all: 404 or 403 before the factors
+            issued = _issued(pk)
+        if issued is not None:
+            return _to_issued(request, issued)  # an earlier tab: signed already, nothing asked
         try:
             made = sign_out(
                 actor=request.user,
@@ -271,14 +297,18 @@ def sign(request, pk):
             return redirect("reports:version", number=made.number)
         # Drawn again from one reading taken now, which says why (the module docstring).
         with one_reading():
-            context = _sign_context(request, pk)
-            form, said = _redrawn_form(context, refusal)
-            changes = _changes(request.POST.get("seen", ""), context["preview"])
-            stale = changes == [OUT_OF_DATE]
-            if changes:
-                said.insert(0, OUT_OF_DATE if stale else CHANGED)
-            if not (said or form.errors or context["preview"].blockers):
-                said.append(CHANGED_BACK)
+            context = _sign_context(request, pk)  # who may read it, before anything is said
+            issued = _issued(pk)
+            if issued is None:
+                form, said = _redrawn_form(context, refusal)
+                changes = _changes(request.POST.get("seen", ""), context["preview"])
+                stale = changes == [OUT_OF_DATE]
+                if changes:
+                    said.insert(0, OUT_OF_DATE if stale else CHANGED)
+                if not (said or form.errors or context["preview"].blockers):
+                    said.append(CHANGED_BACK)
+        if issued is not None:
+            return _to_issued(request, issued)  # signed meanwhile, by another attempt
         context |= {
             "form": form,
             "refusal": said,
@@ -287,7 +317,12 @@ def sign(request, pk):
         }
     else:
         with one_reading():
-            context = _sign_context(request, pk)
+            _case_reading(request, pk)  # 404 or 403 before anything is said of a version
+            issued = _issued(pk)
+            if issued is None:
+                context = _sign_context(request, pk)
+        if issued is not None:
+            return _to_issued(request, issued)
         preview = context["preview"]
         context["form"] = SignForm(initial={"seen": preview.seen}, asks_code=preview.asks_code)
     access.note(request, AccessKind.RECORD, target=Case(pk=pk))

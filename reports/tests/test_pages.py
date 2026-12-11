@@ -296,8 +296,11 @@ def test_a_role_that_does_not_read_drafts_cannot_post(client, make_user, drafted
 
 
 def test_a_signed_case_says_so_on_the_sign_page(client, signer, signed, drafted):
+    """A signed case's sign page leads to its issued version (review round 1, SO05)."""
     client.force_login(signer)
-    text = html(client.get(sign_url(drafted)))
+    response = client.get(sign_url(drafted), follow=True)
+    assert response.redirect_chain == [(reverse("reports:version", args=[signed.number]), 302)]
+    text = html(response)
     assert rules.ALREADY.format(number=signed.number) in text
     assert 'name="confirm_password"' not in text
 

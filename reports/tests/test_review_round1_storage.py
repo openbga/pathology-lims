@@ -67,7 +67,8 @@ def check_release(case, signer):
         "original",
     )
     assert saved["signature"]["signer"] == {"id": signer.pk, "name": signoffs.name_of(signer)}
-    assert saved["signature"]["signed_at"] == content.iso_instant(version.signed_at)
+    # Recorded in the laboratory's zone (review round 1, SO09): the same instant.
+    assert saved["signature"]["signed_at"] == content.local_instant(version.signed_at)
     assert version.signed_by_id == version.signoff.signed_by_id == signer.pk
     assert version.signed_at == version.signoff.signed_at
     assert signoffs.intact(version.signoff)

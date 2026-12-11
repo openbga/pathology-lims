@@ -201,7 +201,7 @@
         },
         {
           "label": "Without the right to read drafts",
-          "description": "Roles other than pathologist, pathologists' assistant and supervisor see only that a diagnosis is being drafted, and no Preview, Change or Remove. The page reads only which parts are covered, never the draft's text."
+          "description": "Roles other than pathologist, pathologists' assistant and supervisor see only that a diagnosis is being drafted (once the case is signed out, the report that holds it), and no Preview, Change or Remove. The page reads only which parts are covered, never the draft's text."
         },
         {
           "label": "Who drafts",

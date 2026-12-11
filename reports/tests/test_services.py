@@ -20,7 +20,7 @@ from core.models import AuditEvent, Lab, SignOff
 from histology.checking import reject_slide, send_back
 from patients.services import update_patient
 from reports import rules, services
-from reports.content import build, canonical, checksum, seen_claim
+from reports.content import build, canonical, checksum, local_instant, seen_claim
 from reports.models import Report, ReportFile, ReportVersion
 from reports.seen import read as read_claim
 from reports.selectors import preview_content
@@ -109,7 +109,8 @@ def test_the_content_holds_what_the_report_names(signer, drafted, identified, la
     case = content["case"]
     assert case["number"] == drafted.number and case["demonstration"] is False
     assert case["collected_on"] == drafted.collected_on.isoformat()
-    assert case["received_at"].endswith("+00:00") and "." in case["received_at"]
+    # Recorded in the laboratory's zone with its offset (review round 1, SO09).
+    assert case["received_at"] == local_instant(drafted.received_at)
     assert case["clinical_history"] == "Lesion of the forearm, enlarging."
     patient = content["patient"]
     assert (patient["family_name"], patient["given_names"]) == ("Zzcasefamily", "Qqcasegiven")

@@ -20,7 +20,7 @@ from django.utils import timezone
 from cases.tests.conftest import PASSWORD
 from core.models import AuditEvent, SignOff
 from reports import services
-from reports.content import iso_instant
+from reports.content import iso_instant, local_instant
 from reports.models import ReportFile, ReportVersion
 from reports.tests.conftest import *  # noqa: F403
 from reports.tests.conftest import IDENTIFIER_VALUE, nothing_signed, part_ids, seen_by, sign
@@ -55,7 +55,8 @@ def one_time():
     event."""
     version = ReportVersion.objects.with_content().get()
     at = version.signed_at
-    assert json.loads(version.content)["signature"]["signed_at"] == iso_instant(at)
+    # The content records it in the laboratory's zone, the sign-off and the audit event in UTC.
+    assert json.loads(version.content)["signature"]["signed_at"] == local_instant(at)
     sign_off = SignOff.objects.get()
     assert sign_off.signed_at == at
     assert json.loads(sign_off.content)["signed_at"] == iso_instant(at)
@@ -93,7 +94,7 @@ def test_the_time_is_read_once_after_the_case_lock_and_carried_by_every_record(
     at = one_time()
     # The PDF is the one rendered from the content that states that time.
     ((content, pdf),) = rendered
-    assert content["signature"]["signed_at"] == iso_instant(at)
+    assert content["signature"]["signed_at"] == local_instant(at)
     assert hashlib.sha256(pdf).hexdigest() == ReportFile.objects.get().pdf_sha256
     latest = max(DiagnosisRevision.objects.values_list("saved_at", flat=True))
     assert at >= latest

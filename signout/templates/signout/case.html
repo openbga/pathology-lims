@@ -64,6 +64,7 @@
       {% empty %}<p>No diagnosis is drafted yet.{% if can_draft %} Select Add a diagnosis to draft one for a part or for several parts together.{% endif %}</p>
       {% endfor %}
       {% if drafts and uncovered %}<p class="mb-0">No diagnosis yet for part{{ uncovered|length|pluralize }} {% for part in uncovered %}{{ part.designator }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+    {% elif signed_version %}<p>This case is signed out: its diagnosis is in report <a href="{% url 'reports:version' signed_version.number %}">{{ signed_version.number }}</a>.</p>
     {% elif draft_count %}<p>A diagnosis is being drafted. Pathologists, pathologists' assistants and supervisors read drafts.</p>
     {% else %}<p>No diagnosis is drafted yet.</p>{% endif %}
   {% endpanel %}

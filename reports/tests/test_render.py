@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 import pytest
 
 from core import pdf
-from reports.content import laboratory_display, signed
+from reports.content import laboratory_display, local_instant, signed
 from reports.render import presentation, render_html, render_pdf
 
 LONG = "Sections show a proliferation of bland spindle cells. " * 60
@@ -35,7 +35,8 @@ def content(*, diagnoses=1, text="Dermatofibroma.", demonstration=False, **patie
             "demonstration": demonstration,
             "collected_on": "2026-03-07",
             "collected_time": "09:15:00",
-            "received_at": "2026-03-08T14:05:00.000000+00:00",
+            # As reports.content.build records it: in the laboratory's zone at the time.
+            "received_at": local_instant(datetime(2026, 3, 8, 14, 5, tzinfo=UTC)),
             "clinical_history": "Enlarging lesion.",
         },
         "patient": {
@@ -185,13 +186,17 @@ def test_an_instant_is_shown_in_the_laboratorys_zone_with_its_offset(
     settings, zone, instant, shown
 ):
     settings.TIME_ZONE = zone
-    assert laboratory_display(instant) == shown
+    recorded = local_instant(datetime.fromisoformat(instant))
+    assert laboratory_display(recorded) == shown
+    # As recorded, whatever the zone is when it is shown again (review round 1, SO09).
+    settings.TIME_ZONE = "Pacific/Auckland"
+    assert laboratory_display(recorded) == shown
 
 
 def test_two_instants_in_a_repeated_hour_never_read_the_same(settings):
     settings.TIME_ZONE = "America/New_York"
-    first = laboratory_display("2026-11-01T05:30:00+00:00")
-    second = laboratory_display("2026-11-01T06:30:00+00:00")
+    first = laboratory_display(local_instant(datetime(2026, 11, 1, 5, 30, tzinfo=UTC)))
+    second = laboratory_display(local_instant(datetime(2026, 11, 1, 6, 30, tzinfo=UTC)))
     assert first == "2026-11-01 01:30 (UTC-04:00)" and second == "2026-11-01 01:30 (UTC-05:00)"
 
 
@@ -219,6 +224,6 @@ def test_a_signed_versions_pdf_is_its_content_laid_out(renderer, signer, drafted
         assert drafted.number in text and f"Page {number} of {len(texts)}" in text
     assert f"End of report {version.number}" in texts[-1]
     signed_at = laboratory_display(json.loads(version.content)["signature"]["signed_at"])
-    assert signed_at == laboratory_display(version.signed_at.isoformat())
+    assert signed_at == laboratory_display(local_instant(version.signed_at))
     assert f"at {signed_at}" in " ".join(texts)
     assert "Demonstration" not in " ".join(texts)

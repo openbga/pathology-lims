@@ -14,9 +14,10 @@ from django.utils import timezone as dj_timezone
 from accounts import confirmation
 from accounts.tests.test_confirm_identity import limits_data, with_authenticator
 from cases.tests.conftest import PASSWORD
-from core import signoffs
+from core import lab_profile, signoffs
 from core.models import SignOff, SignOffMeaning
 from histology.checking import handoffs, histology_work, mark_ready_again, send_back
+from reports import rules
 from reports.models import ReportVersion
 from reports.tests.conftest import nothing_signed, part_ids
 from signout.diagnosis import save_diagnosis
@@ -73,6 +74,48 @@ def test_the_name_presented_for_signature_is_the_name_that_will_be_issued(
     assert "Ira Example (you)" in content(main(response))
     assert post(client, drafted, controls(response)).status_code == 302
     assert SignOff.objects.get().signer_name == "Ira Example"
+
+
+@pytest.mark.parametrize("method", ["return-to-old-page", "submit-second-tab", "another-reader"])
+def test_a_case_already_signed_leads_to_the_issued_version_after_a_profile_correction(
+    method, client, signer, drafted, supervisor, make_user, renderer
+):
+    client.force_login(signer)
+    opened = client.get(url(drafted))
+    shown = controls(opened)
+    issued = post(client, drafted, shown)
+    assert issued.status_code == 302
+    version = ReportVersion.objects.get()
+    version_url = reverse("reports:version", args=[version.number])
+    assert issued.url == version_url
+    extra_address = "91 New Synthetic Avenue"
+    lab_profile.save_identity(
+        actor=make_user("synthetic-profile-editor", "admin"),
+        values={"address_line1": extra_address},
+    )
+
+    if method == "another-reader":
+        client.force_login(supervisor)
+    response = (
+        post(client, drafted, shown) if method == "submit-second-tab" else client.get(url(drafted))
+    )
+    assert ReportVersion.objects.count() == 1
+    if response.status_code == 302:
+        assert response.url == version_url
+        return
+    assert not controls(response)
+    # A link to the frozen version is usable even for staff who may read only its metadata.
+    rendered = content(main(response))
+    assert rules.ALREADY.format(number=version.number) in rendered
+    if method == "another-reader":
+        assert supervisor.username + " (you)" not in rendered, "The reader is labelled as signer."
+    assert extra_address not in rendered and any(
+        target == version_url for _, target in links(response)
+    ), (
+        "Closed signing form renders the new laboratory address under the issued version number.",
+        extra_address in rendered,
+        version_url in dict(links(response)).values(),
+    )
 
 
 @pytest.mark.confirmation

@@ -41,7 +41,7 @@
         {"label": "Case", "description": "The case, linking to its Pathologist page."},
         {"label": "Meaning", "description": "Signed out."},
         {"label": "Signed by", "description": "The pathologist who signed."},
-        {"label": "Signed", "description": "The moment of signing, to the second, in the laboratory's time. The report was released at that moment."},
+        {"label": "Signed", "description": "The moment of signing as the report recorded it: the laboratory's local time then, with its offset from UTC, as its PDF prints it. A later change of time zone does not change it. The report was released at that moment."},
         {"label": "Content SHA-256", "description": "The checksum of the report's frozen content. Shown only to staff with Can view patient information: a plain checksum of a document with a patient's name would let someone who knows the patient confirm a guess."},
         {"label": "PDF SHA-256", "description": "The checksum of the PDF. Shown to the same readers."},
         {"label": "PDF size", "description": "The size of the PDF. Shown to the same readers."},

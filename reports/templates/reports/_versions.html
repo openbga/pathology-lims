@@ -1,5 +1,6 @@
 {% comment %}
-A case's report versions as a table card: each version's number (its page), signer and time.
+A case's report versions as a table card: each version's number (its page), signer and time (as
+its content recorded it, in the laboratory's offset when it was signed).
 Never a checksum or content. Parameters (include ... with ... only): versions, a list of
 reports.selectors.VersionFacts, first first.
 {% endcomment %}{% load ui %}
@@ -13,7 +14,7 @@ reports.selectors.VersionFacts, first first.
           <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'reports:version' version.number %}">{{ version.number }}</a></th>
           <td>{{ version.kind_label }}</td>
           <td>{{ version.signer }}</td>
-          <td class="vr-nowrap"><time datetime="{{ version.signed_at|date:'c' }}">{{ version.signed_at|date:"Y-m-d H:i T" }}</time></td>
+          <td class="vr-nowrap"><time datetime="{{ version.signed_at|date:'c' }}">{{ version.signed_display }}</time></td>
         </tr>
         {% endfor %}
       </tbody>

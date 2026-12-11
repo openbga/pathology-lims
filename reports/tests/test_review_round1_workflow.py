@@ -190,6 +190,21 @@ def test_released_case_cannot_accumulate_new_open_work_outside_an_addendum(
     assert bench_work(client, histotechnologist, case) == before
 
 
+def test_closed_case_does_not_tell_staff_its_diagnosis_is_being_drafted(
+    client, signer, drafted, make_user
+):
+    version = sign(signer, drafted)
+    stale = []
+    for role in ["billing", "client_services", "histotechnologist", "cytotechnologist"]:
+        client.force_login(make_user("synthetic-closing-" + role, role))
+        response = client.get(reverse("signout:case", args=[drafted.pk]))
+        assert response.status_code == 200 and version.number.encode() in response.content
+        assert b"Compound melanocytic nevus" not in response.content
+        if b"A diagnosis is being drafted." in response.content:
+            stale.append(role)
+    assert not stale, stale
+
+
 def test_an_issued_original_cannot_start_a_second_histology_cycle(
     slide_case, signer, histotechnologist, he
 ):

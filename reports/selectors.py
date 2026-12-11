@@ -55,6 +55,7 @@ from datetime import datetime
 
 from django.core.exceptions import PermissionDenied
 from django.db.models import Max
+from django.db.models.expressions import RawSQL
 from django.views.decorators.debug import sensitive_variables
 
 from accounts import confirmation
@@ -103,10 +104,18 @@ class VersionFacts:
     content_sha256: str | None
     pdf_sha256: str | None
     size: int | None
+    # The signing time as the frozen content recorded it, in the laboratory's offset when it was
+    # signed (reports.content.local_instant): what the version's pages show, never re-localized.
+    recorded_signed_at: str
 
     @property
     def kind_label(self):
         return VersionKind(self.kind).label
+
+    @property
+    def signed_display(self):
+        """The signing time as the version's PDF printed it (reports.content.laboratory_display)."""
+        return document.laboratory_display(self.recorded_signed_at)
 
     @property
     def case_label(self):
@@ -143,7 +152,17 @@ _COLUMNS = (
     "content_sha256",
     "file__pdf_sha256",
     "file__size",
+    "recorded_signed_at",
 )
+# The content's own signing time, read in SQL: the one value of the content every reader of the
+# facts sees, since it holds nothing of the patient.
+RECORDED_SIGNED_AT = RawSQL(
+    """("reports_reportversion"."content"::jsonb -> 'signature' ->> 'signed_at')""", ()
+)
+
+
+def _rows(queryset):
+    return queryset.annotate(recorded_signed_at=RECORDED_SIGNED_AT).values_list(*_COLUMNS)
 
 
 def _facts(row, shown):
@@ -155,7 +174,7 @@ def _facts(row, shown):
 def facts_by_pk(pk, reader):
     """The facts of version `pk` as `reader` may see them (reports.services returns them to the
     signer)."""
-    row = ReportVersion.objects.filter(pk=pk).values_list(*_COLUMNS).get()
+    row = _rows(ReportVersion.objects.filter(pk=pk)).get()
     return _facts(row, may_read_content(reader))
 
 
@@ -177,7 +196,7 @@ def case_versions(user, case_id):
     laboratory staff."""
     rows = _versions(user).filter(report__case_id=_case_id(case_id)).order_by("sequence")
     shown = may_read_content(user)
-    return [_facts(row, shown) for row in rows.values_list(*_COLUMNS)]
+    return [_facts(row, shown) for row in _rows(rows)]
 
 
 def version_facts(user, number):
@@ -186,7 +205,7 @@ def version_facts(user, number):
     staff."""
     if not isinstance(number, str):
         raise ReportVersion.DoesNotExist
-    row = _versions(user).filter(number=number).values_list(*_COLUMNS).first()
+    row = _rows(_versions(user).filter(number=number)).first()
     if row is None:
         raise ReportVersion.DoesNotExist
     return _facts(row, may_read_content(user))
