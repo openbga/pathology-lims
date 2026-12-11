@@ -14,7 +14,7 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   <details><summary>Technical notes</summary>
 
-  Run migrations before serving requests. Migration `core.0004` adds the laboratory's Longest time in fixative before grossing (hours, empty by default) with a database check of 1 to 720. Only an administrator sets it on the laboratory profile, with a reason, and the profile's history records the change. The Specimens in fixative too long figure and the grossing filter stay hidden until it is set, and parts without a recorded time placed in fixative are not counted. The chosen dashboard page is saved per person as the `dashboard.role` preference, and the page checks the person's roles on every request.
+  Run migrations before serving requests. Migration `core.0004` adds the laboratory's Longest time in fixative before grossing (hours, empty by default) with a database check of 1 to 720; unapplying it is refused while a limit is set or a change of it is recorded. Only an administrator sets it on the laboratory profile, with a reason, and the profile's history records the change. The Specimens in fixative too long figure and the grossing filter stay hidden until it is set, and parts without a recorded time placed in fixative are not counted. The chosen dashboard page is saved per person as the `dashboard.role` preference, and the page checks the person's roles on every request.
 
   </details>
 

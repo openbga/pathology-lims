@@ -30,7 +30,7 @@ from accounts.acting import hold_actor
 from accounts.roles import has_role, require_role
 
 from .audit import record_event, snapshot
-from .concurrency import check_original_state
+from .concurrency import at_read_committed, check_original_state
 from .models import (
     FIXATIVE_LIMIT_MAX_HOURS,
     MAX_LOGO_BYTES,
@@ -140,6 +140,9 @@ def save_fixative_limit(*, actor, hours, expected_state=None, reason):
     refused, and so is one based on a laboratory record that changed after the form was opened.
     """
     require_role(actor, *PROFILE_ROLES)
+    if not at_read_committed():
+        # Decided from rows read under lock: sound only at READ COMMITTED (sibling rule 4).
+        raise ValidationError("This change can be saved only at READ COMMITTED.")
     hours = _fixative_hours(hours)
     reason = (reason or "").strip()
     if not reason:

@@ -57,7 +57,7 @@
         },
         {
           "label": "Role menu",
-          "description": "Shown only to a person who holds more than one staff role. It lists the roles you hold and nothing else. Choosing one opens that role's page and remembers the choice for your next visit. The choice changes only what is shown and gives no access. If a role you chose is later removed from you, the page opens the first of your remaining roles without an error. The administrator role also does the work of the other staff roles, so an administrator has a page for each."
+          "description": "Shown only to a person who holds more than one staff role. It lists the roles you hold and nothing else. Choosing one opens that role's page and remembers the choice for your next visit. The choice changes only what is shown and gives no access. Until you choose, the page of your first role that has figures opens (Cytotechnologist and Billing have none yet, so another of your roles opens first). If a role you chose is later removed from you, that page opens instead, without an error. The administrator role also does the work of the other staff roles, so an administrator has a page for each."
         },
         {
           "label": "New organization",

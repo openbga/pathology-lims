@@ -304,3 +304,89 @@ def test_without_a_laboratory_the_form_offers_no_change(client, admin):
     assert page.status_code == 200 and b"No laboratory configured" in page.content
     posted = client.post(reverse(URL), {"fixative_limit_hours": "48", "reason": "x"})
     assert posted.status_code == 200 and not Lab.objects.exists()
+
+
+# --- The demonstration's limit is marked wherever it is shown (review R2) ---
+
+
+def seal(lab, admin):
+    """Make this database the sealed demonstration, as seed_demo does (core.demo)."""
+    from core import demo
+    from core.audit import record_event
+
+    with transaction.atomic():
+        record_event(
+            actor=admin,
+            action=demo.SEAL_ACTION,
+            obj=lab,
+            after={"seal": demo.seal_for(lab, admin)},
+            reason="Demonstration laboratory created by seed_demo",
+        )
+
+
+@pytest.mark.parametrize("sealed", [True, False])
+def test_the_limit_is_marked_as_a_demonstration_value_in_the_demonstration(
+    client, lab, admin, staff, sealed
+):
+    save(admin, 24)
+    if sealed:
+        seal(lab, admin)
+    mark = "24 hours (demonstration value)"
+    client.force_login(staff("fixative-reader", "pathologists_assistant"))
+    profile = client.get(reverse("lab-profile")).content.decode()
+    dashboard = client.get(reverse("dashboard")).content.decode()
+    queue = client.get(reverse("histology:queue")).content.decode()
+    for body in (profile, dashboard, queue):
+        assert (mark in body) == sealed
+        assert "24 hours" in body
+
+
+# --- Unapplying core.0004 (review R3) ---
+
+
+def _reverse_guard():
+    from importlib import import_module
+
+    return (
+        import_module("core.migrations.0004_lab_fixative_limit")
+        .Migration.operations[-1]
+        .reverse_sql
+    )
+
+
+def test_unapplying_is_refused_while_a_limit_is_set_or_its_history_exists(lab, admin):
+    from django.db import DatabaseError, connection
+
+    save(admin, 24)
+    with connection.cursor() as cursor:
+        with pytest.raises(DatabaseError, match="Refusing to unapply core.0004"):
+            with transaction.atomic():
+                cursor.execute(_reverse_guard())
+    save(admin, None, reason="Synthetic policy withdrawn.")  # cleared, but its history remains
+    with connection.cursor() as cursor:
+        with pytest.raises(DatabaseError, match="Refusing to unapply core.0004"):
+            with transaction.atomic():
+                cursor.execute(_reverse_guard())
+    assert AuditEvent.objects.filter(action=ACTION).count() == 2
+
+
+def test_unapplying_passes_when_no_limit_was_ever_set(lab):
+    from django.db import connection
+
+    with connection.cursor() as cursor, transaction.atomic():
+        cursor.execute(_reverse_guard())
+
+
+# --- The service decides only at READ COMMITTED (sibling rule 4) ---
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_service_refuses_at_a_stricter_isolation(lab, admin):
+    from django.db import connection
+
+    with transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+        with pytest.raises(ValidationError, match="READ COMMITTED"):
+            save(admin, 24)
+    assert stored() is None and not AuditEvent.objects.filter(action=ACTION).exists()

@@ -62,7 +62,8 @@ after the next sign-in. [Sign-in limits behind a proxy](operations.md#sign-in-li
 ## The dashboard
 
 Staff land on the dashboard after signing in. It opens the page of the first role the person
-holds (in the order of the roles above); someone with several roles chooses another of their own
+holds (in the order of the roles above) whose page has figures, or the first role when none has;
+someone with several roles chooses another of their own
 pages from the role menu in the page header, and the dashboard opens that page next time. It
 offers only roles the person holds, and a page for a role since taken away falls back to the
 first. Each page shows announcements, then **Work** and **At risk**: counts that each open their

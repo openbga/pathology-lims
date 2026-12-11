@@ -75,7 +75,7 @@ def organizations(db):
     return bare
 
 
-# --- Which page ----------------------------------------------------------------------------------
+# --- Which page ---
 
 
 @pytest.mark.parametrize("role", ROLES)
@@ -184,7 +184,7 @@ def test_a_role_without_figures_says_so_and_keeps_the_recent_organizations(clien
     assert "Recently added organizations" in body
 
 
-# --- The client organizations' figure -------------------------------------------------------------
+# --- The client organizations' figure ---
 
 
 @pytest.mark.parametrize("role", ROLES)
@@ -265,7 +265,7 @@ def test_a_page_runs_as_many_queries_for_one_organization_as_for_forty(
     assert len(response.context["recent_clients"]) == 8
 
 
-# --- A section that fails ------------------------------------------------------------------------
+# --- A section that fails ---
 
 
 def test_a_failing_section_shows_its_error_alone_and_logs_no_record_content(
@@ -300,7 +300,7 @@ def test_a_failing_section_shows_its_error_alone_and_logs_no_record_content(
     assert record.exc_info is None
 
 
-# --- Ages in the laboratory's time zone -----------------------------------------------------------
+# --- Ages in the laboratory's time zone ---
 
 
 @pytest.mark.parametrize(
@@ -350,3 +350,48 @@ def test_times_are_written_in_the_laboratory_zone_whatever_zone_is_active(settin
     local = moment.astimezone(ZoneInfo(settings.TIME_ZONE))
     assert written == local.strftime("%Y-%m-%d %H:%M %Z")
     assert laboratory_time(None) == ""
+
+
+# --- Which page opens when several roles are held ---
+
+
+@pytest.mark.parametrize(
+    ("roles", "opens"),
+    [
+        # Cytotechnologist comes first in ROLES but has no figure yet: client services opens.
+        (("cytotechnologist", "client_services"), "client_services"),
+        (("billing", "histotechnologist"), "histotechnologist"),
+        # Nobody's page counts work: the first held role's page says so.
+        (("billing",), "billing"),
+        (("cytotechnologist", "billing"), "cytotechnologist"),
+    ],
+)
+def test_the_default_page_is_the_first_held_role_whose_page_has_a_figure(
+    client, staff, roles, opens
+):
+    user = staff(f"default-{'-'.join(roles)}", roles[0])
+    for role in roles[1:]:
+        grant(user, role)
+    response = page(client, user)
+    assert response.context["role"] == opens
+    # The switch still lists every held role, in ROLES order.
+    assert [item["role"] for item in response.context["pages"]] == [
+        role for role in ROLES if role in roles
+    ]
+    if opens in ("billing", "cytotechnologist"):
+        assert b"This page counts no work for the" in response.content
+
+
+def test_a_figure_absent_for_its_threshold_still_gives_its_role_a_page(client, staff, db):
+    """The Pathologists' assistant's figures are defined even while the fixative limit is unset:
+    that page opens ahead of billing, which has none."""
+    user = staff("default-absent", "billing")
+    grant(user, "pathologists_assistant")
+    assert page(client, user).context["role"] == "pathologists_assistant"
+
+
+def test_a_saved_choice_wins_over_the_default_page(client, staff):
+    user = staff("default-saved", "cytotechnologist")
+    grant(user, "client_services")
+    assert page(client, user, role="cytotechnologist").context["role"] == "cytotechnologist"
+    assert page(client, user).context["role"] == "cytotechnologist"

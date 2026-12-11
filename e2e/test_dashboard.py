@@ -170,7 +170,7 @@ def test_grossing_filter_matches_specimens_in_fixative_too_long(page: Page, demo
     page.get_by_role("link", name=re.compile("Cases to gross")).click()
     expect(page.get_by_role("heading", level=1).first).to_be_visible()
     expect(page.get_by_role("combobox", name="Time in fixative")).to_be_visible()
-    pick(field(page, "Time in fixative"), label="In fixative longer than the limit")
+    pick(field(page, "Time in fixative"), value="over")  # its label names the limit
     page.get_by_role("button", name="Apply").click()
     expect(page).to_have_url(re.compile(r"fixative=over"))
     assert list_total(page) == count

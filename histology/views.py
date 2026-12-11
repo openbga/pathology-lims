@@ -34,10 +34,9 @@ from cases.models import Case
 from cases.selectors import case_facts, part_rows, readable_cases
 from core import access
 from core.concurrency import one_reading, reading_account
-from core.lab_profile import fixative_limit
-from core.lab_profile_views import menu_reading
+from core.lab_profile_views import limit_text, menu_reading
 from core.lists import list_response
-from core.models import AccessKind, AuditEvent
+from core.models import AccessKind, AuditEvent, Lab
 
 from .forms import (
     AddBlocksForm,
@@ -98,7 +97,8 @@ def queue(request):
     with one_reading():
         reader = reading_account(request)
         readable_cases(reader)  # a portal or role-less account is refused here
-        limit = fixative_limit()
+        lab = Lab.objects.filter(pk=1).first()
+        limit = lab.fixative_limit_hours if lab else None
         # In fixative longer than the limit is offered once the laboratory has set the limit, and
         # shown with its error when an address asks for it while there is none.
         asked = limit is not None or bool(request.GET.get("fixative"))
@@ -113,7 +113,9 @@ def queue(request):
             placeholder="Case number",
             inline=inline,
             extra={**menu_reading(request, reader), "fixative_limit": limit},
-            **grossing_filters(fixative_limit=limit, now=timezone.now()),
+            **grossing_filters(
+                fixative_limit=limit, now=timezone.now(), limit_text=limit_text(lab)
+            ),
         )
 
 

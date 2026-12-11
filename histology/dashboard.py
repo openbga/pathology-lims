@@ -26,6 +26,12 @@ def _limit(reading):
     return getattr(reading.lab, "fixative_limit_hours", None)
 
 
+def _limit_text(reading):
+    from core.lab_profile_views import limit_text
+
+    return limit_text(reading.lab)
+
+
 def _grossing_rows(params):
     def rows(reading):
         from core.lists import filtered_rows
@@ -33,7 +39,9 @@ def _grossing_rows(params):
         from .queues import grossing_filters
         from .selectors import grossing_cases
 
-        filters = grossing_filters(fixative_limit=_limit(reading), now=reading.now)
+        filters = grossing_filters(
+            fixative_limit=_limit(reading), now=reading.now, limit_text=_limit_text(reading)
+        )
         return filtered_rows(grossing_cases(reading.reader), params, **filters)
 
     return rows
@@ -158,6 +166,7 @@ def register_figures():
             ahead="priority",
             demonstration="is_demonstration",
             shown=lambda reading: _limit(reading) is not None,
+            setting=_limit_text,
             absent=f"Shown once an administrator sets {FIXATIVE_SETTING} on the laboratory "
             "profile.",
             tone="warning",

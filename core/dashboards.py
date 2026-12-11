@@ -5,10 +5,10 @@ view (core.views.dashboard) picks the role's page and works out its figures on r
 
 Who sees which page. Each staff role has a page (ROLES order). A person sees the pages of the
 roles they hold (accounts.roles.effective_roles, read in the page's one reading: the admin role
-also does the operational roles' work), opens the first one unless they chose another, and may
+also does the operational roles' work), opens one as "Which page opens" below says, and may
 switch between their own pages only. The choice is saved as the `dashboard.role` preference
 (core.preferences), presentation only: the role is checked again on every request, and a choice
-for a role since taken away falls back to the first page without an error. Holding a page grants
+for a role since taken away falls back to the default page without an error. Holding a page grants
 nothing: every figure counts through the same selectors its list uses, which authorize the reader
 (cases.selectors.readable_cases), and the list authorizes every request on its own.
 
@@ -19,6 +19,10 @@ cannot disagree. Beside the count: how many have a priority ahead of the laborat
 (`ahead`, the ORM path to the priority), how long the oldest has waited (`oldest`, the time the
 figure's definition names) and how many are demonstration records (`demonstration`, a path to the
 mark). All of it is one aggregate query per figure.
+
+Which page opens. The page the person last chose, if they still hold its role; otherwise the
+first of their roles (ROLES order) whose page has a figure defined (default_page); otherwise the
+first of their roles, which says it counts no work.
 
 What a page shows. Counts, case numbers, identifiers and times only: never a patient's name,
 birth date, number or identifier, never narrative, and no breakdown by sex, age or diagnosis.
@@ -86,6 +90,9 @@ class Figure:
     demonstration: str = ""  # ORM path from rows to a demonstration mark
     shown: Any = always  # shown(reading) -> whether the laboratory set what the figure needs
     absent: str = ""  # why it is not shown when shown() is false, for Queue definitions
+    # setting(reading) -> the laboratory's threshold the figure uses, as shown on the page that
+    # sets it ("24 hours", marked as a demonstration value in the demonstration), or None
+    setting: Any = None
     tone: str = "info"
 
 
@@ -128,13 +135,24 @@ def pages_for(roles):
     return [role for role in ROLES if role in roles]
 
 
+def default_page(pages):
+    """The page that opens unless the person chose another: the first of their pages (ROLES
+    order) that has a figure defined for it, shown or not (a figure absent while its threshold is
+    unset still counts), so a role whose dashboard is not built yet (Cytotechnologist, Billing)
+    does not open ahead of one that counts work. The first page when none has a figure."""
+    for role in pages:
+        if figures_for(role):
+            return role
+    return pages[0] if pages else None
+
+
 def chosen_page(pages, asked, saved):
     """The page to show: the one asked for if the person holds it, else the saved choice if they
-    still hold it, else the first. None when they hold no staff role."""
+    still hold it, else default_page. None when they hold no staff role."""
     for candidate in (asked, saved):
         if candidate and candidate in pages:
             return candidate
-    return pages[0] if pages else None
+    return default_page(pages)
 
 
 def figure_url(figure):
@@ -159,7 +177,9 @@ def measure(figure, reading):
 
 def waited(moment, now):
     """How long ago `moment` was, in words: hours under a day, then calendar days of the
-    laboratory's time zone. None for no moment."""
+    laboratory's time zone. Hours also while both fall on the same laboratory date, which a
+    25-hour day (the clocks going back) allows past 24 hours: never "0 days". None for no
+    moment."""
     from cases.days import laboratory_date
 
     if moment is None:
@@ -167,10 +187,10 @@ def waited(moment, now):
     seconds = (now - moment).total_seconds()
     if seconds < 3600:
         return "under 1 hour"
-    if seconds < 24 * 3600:
+    days = (laboratory_date(now) - laboratory_date(moment)).days
+    if seconds < 24 * 3600 or days < 1:
         hours = int(seconds // 3600)
         return f"{hours} hour{'s' if hours != 1 else ''}"
-    days = (laboratory_date(now) - laboratory_date(moment)).days
     return f"{days} day{'s' if days != 1 else ''}"
 
 
@@ -203,6 +223,7 @@ def _shown_figure(figure, reading):
         "oldest_word": figure.oldest_word,
         "waited": waited(oldest, reading.now),
         "demonstration": values.get("demonstration") or 0,
+        "setting": figure.setting(reading) if figure.setting else "",
         "tone": figure.tone,
         "status": TONES[figure.tone],
     }

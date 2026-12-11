@@ -198,9 +198,14 @@ class QueueFilter(SearchFilter):
         choices=(("", "Any time in fixative"), (OVER_LIMIT, "In fixative longer than the limit")),
     )
 
-    def __init__(self, *args, fixative_limit=None, **kwargs):
+    def __init__(self, *args, fixative_limit=None, limit_text="", **kwargs):
         super().__init__(*args, **kwargs)
         self.fixative_limit = fixative_limit
+        if limit_text:  # "24 hours", or "24 hours (demonstration value)" in the demonstration
+            self.fields["fixative"].choices = [
+                ("", "Any time in fixative"),
+                (OVER_LIMIT, f"In fixative longer than the limit, {limit_text}"),
+            ]
         # Every type and priority, retired ones too: older cases name them.
         self.fields["case_type"].queryset = CaseType.objects.order_by("-is_active", "name", "pk")
         self.fields["priority"].queryset = Priority.objects.order_by(

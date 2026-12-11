@@ -87,6 +87,21 @@ def _history():
     return events
 
 
+DEMONSTRATION_VALUE = "demonstration value"
+
+
+def limit_text(lab):
+    """The laboratory's longest time in fixative before grossing as shown wherever it is shown
+    ("24 hours"), marked "(demonstration value)" in the sealed demonstration (core.demo), where
+    the seed invented it; "" when not set."""
+    from . import demo
+
+    if lab is None or lab.fixative_limit_hours is None:
+        return ""
+    text = hours_label(lab.fixative_limit_hours)
+    return f"{text} ({DEMONSTRATION_VALUE})" if demo.is_sealed(lab) else text
+
+
 def hours_label(hours):
     """Hours as the profile shows them: "1 hour", "48 hours", or "Not set" for None."""
     if hours is None:
@@ -143,12 +158,8 @@ def lab_profile(request):
             "certificates": certificates,
             "can_manage": can_manage,
             "lab_token": record_token(lab) if can_manage else "",
-            # Blank when not set: the page shows "Not set".
-            "fixative_limit": (
-                hours_label(lab.fixative_limit_hours)
-                if lab and lab.fixative_limit_hours is not None
-                else ""
-            ),
+            # Blank when not set: the page shows "Not set". Marked in the demonstration.
+            "fixative_limit": limit_text(lab),
             "contacts": service.contacts() if lab else [],
             "directors": [service.director()] if lab else [],
             "history": _history() if lab else [],

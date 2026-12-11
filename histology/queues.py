@@ -54,9 +54,11 @@ def _case_number(queryset, text, path):
     return queryset.filter(**{f"{path}__icontains": text}) if text else queryset
 
 
-def grossing_filters(*, fixative_limit, now):
+def grossing_filters(*, fixative_limit, now, limit_text=""):
     """The grossing queue's filters. `fixative_limit` is the laboratory's Longest time in fixative
-    before grossing in hours (None while not set) and `now` the moment the page is worked out."""
+    before grossing in hours (None while not set), `limit_text` the same as the profile shows it
+    (core.lab_profile_views.limit_text: marked in the demonstration) and `now` the moment the
+    page is worked out."""
 
     def refine(queryset, cleaned):
         queryset = _case_number(queryset, cleaned.get("q"), "number")
@@ -69,7 +71,7 @@ def grossing_filters(*, fixative_limit, now):
         return queryset
 
     return {
-        "form_class": partial(QueueFilter, fixative_limit=fixative_limit),
+        "form_class": partial(QueueFilter, fixative_limit=fixative_limit, limit_text=limit_text),
         "search_fields": (),  # in refine: the case number
         "filter_fields": {"case_type": "case_type", "priority": "priority"},
         "refine": refine,
