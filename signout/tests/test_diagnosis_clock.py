@@ -233,11 +233,6 @@ def test_a_database_refusal_on_change_draws_the_form_again_with_the_typing(
     assert any(error.startswith("Nothing was saved") for error in form.non_field_errors())
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="signout/diagnosis_views.py draws a refused form from a new reading only, which cannot "
-    "see why the database refused: the redraw must say the service's REFUSED (code 'refused').",
-)
 def test_a_database_refusal_on_change_says_the_database_refused_it(
     wrong_letters, client, pathologist, mine, ids
 ):

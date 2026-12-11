@@ -10,16 +10,24 @@ anyone else a page reads which parts the drafts cover (signout.selectors.draft_c
 preview is refused before any draft is read.
 
 A form carries the draft's revision it showed. A refused save is drawn again from one reading
-taken after the attempt, with everything the person typed, the claim set to the draft as that
-reading has it, and what changed meanwhile said from that same reading:
+taken after the attempt and from nothing else: everything the person typed, validated against the
+parts that reading offers, the claim set to the draft as that reading has it, and every message
+said from that same reading. Nothing the attempt was told is carried over, since what refused it
+may have changed back by then:
 
 - another save: the notice Saved meanwhile shows that revision beside the form, labelled;
+- a save that changes nothing, said only when the form still claims the draft's revision;
 - the draft's removal: the draft stays removed and the typing becomes a new draft of the parts
   that are free (the form then adds);
+- a selected part another draft covers now: shown unchecked and named; one freed meanwhile and
+  selected stays checked;
 - the case reassigned, or past review, or the role lost: the typing is shown with nothing to save,
-  to the person who was the case's pathologist; anyone else is refused.
+  to the person who was the case's pathologist; anyone else is refused;
+- nothing of these in that reading (a change undone before the redraw): Nothing was saved, and
+  save again.
 
-Ordinary validation (a blank diagnosis, say) says nothing of other saves.
+Ordinary validation (a blank diagnosis, say) is the redrawn form's own and says nothing of other
+saves.
 
 Patient information. The preview shows the patient's number, the sex and collection-year age range
 the case copied and, for holders of Can view patient information, a Reveal button for the name
@@ -32,7 +40,6 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.forms.utils import ErrorDict
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -49,7 +56,15 @@ from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
 
-from .diagnosis import MOVED, NOT_ALLOWED, NOT_OPEN, remove_diagnosis, save_diagnosis
+from .diagnosis import (
+    MOVED,
+    NO_CHANGE,
+    NOT_ALLOWED,
+    NOT_OPEN,
+    REFUSED,
+    remove_diagnosis,
+    save_diagnosis,
+)
 from .forms import DiagnosisForm
 from .permissions import can_read_drafts, is_pathologist, own_roles
 from .selectors import (
@@ -73,8 +88,24 @@ REMOVED_MEANWHILE = (
     "was saved. What you typed is kept: save it as a new diagnosis of the parts that are free."
 )
 REMOVED_NOTICE = "This diagnosis was removed: it is no longer changed."
-# The refusals a redrawn page says again from its own reading (signout.diagnosis's codes).
-STATE_CODES = {"moved", "removed", "not_open", "not_assigned", "not_yours", "not_allowed"}
+CHANGED_BACK = (
+    "Nothing was saved: the case changed while you were saving. What you typed is kept below; "
+    "check it and save again."
+)
+
+
+def _taken_message(parts):
+    """The message naming selected parts another draft covers now ("Part A is ...")."""
+    letters = ", ".join(part.designator for part in parts)
+    if len(parts) == 1:
+        return (
+            f"Part {letters} is now covered by another diagnosis of this case: it is no longer "
+            "selected."
+        )
+    return (
+        f"Parts {letters} are now covered by another diagnosis of this case: they are no longer "
+        "selected."
+    )
 
 
 def _page_url(pk):
@@ -197,28 +228,6 @@ def _claim(value):
     return number if number <= 2**31 - 1 else None
 
 
-def _errors(form, exc, *, skip=()):
-    """The refusal's messages on the form, each once: an entry's under its field, the rest at the
-    top; those whose code is in `skip` are left out (the page says them from its own reading)."""
-    if isinstance(exc, PermissionDenied):  # the role, lost by the time the service held it
-        if "not_allowed" not in skip:
-            form.add_error(None, str(exc) or NOT_ALLOWED)
-        return
-    if hasattr(exc, "error_dict"):
-        for name, errors in exc.error_dict.items():
-            field_name = name if name in form.fields else None
-            shown = form.errors.get(field_name or "__all__", [])
-            for error in errors:
-                for message in error.messages:
-                    if error.code not in skip and message not in shown:
-                        form.add_error(field_name, message)
-    else:
-        for error in exc.error_list:
-            if error.code not in skip:
-                for message in error.messages:
-                    form.add_error(None, message)
-
-
 def _not_drafting(seen):
     """Why the reader may not draft now, in the page's reading."""
     if not seen.pathologist:
@@ -304,7 +313,6 @@ def _draft_page(request, pk, draft_pk=None):
     # The claim as the page writes it: 0 on Add, the revision shown on Change.
     claim = _claim(request.POST.get("revision"))
     fits = claim == 0 if draft_pk is None else claim is not None and claim >= 1
-    refused = None
     if (
         seen.may_draft
         and (draft_pk is None or seen.draft is not None)
@@ -323,36 +331,58 @@ def _draft_page(request, pk, draft_pk=None):
                 diagnosis_id=draft_pk,
                 expected_revision=claim if draft_pk is not None else None,
             )
-        except (ValidationError, PermissionDenied) as exc:
-            refused = exc
+        except ValidationError as exc:
+            # The page is drawn again from a reading taken now, which says why; except a refusal
+            # by the database's own rules (signout.diagnosis REFUSED), which no reading can see.
+            if getattr(exc, "code", None) == "refused":
+                return _redraw(request, pk, draft_pk, refused_by_database=True)
+        except PermissionDenied:
+            pass  # the page is drawn again from a reading taken now, which says why
         else:
             words = "Diagnosis changed." if draft_pk is not None else "Diagnosis drafted."
             messages.success(request, f"{words} {_note(seen.facts)}")
             return redirect(_page_url(pk))
-    else:
-        posted_form.is_valid()
-    return _redraw(request, pk, draft_pk, posted_form, refused)
+    return _redraw(request, pk, draft_pk)
 
 
-def _redraw(request, pk, draft_pk, posted_form, refused):
-    """A refused form drawn again from one reading taken now: the typing kept, the claim set to the
-    draft as this reading has it, and what changed meanwhile said from this same reading."""
+def _taken(posted, parts, choices):
+    """The posted parts the form no longer offers because another draft covers them now, in letter
+    order. A value that is not a part of the case is left to the form's own validation."""
+    offered = {str(pk) for pk, _label in choices}
+    named = set(posted) - offered
+    return [part for part in parts if str(part.pk) in named]
+
+
+def _unchanged(form, draft):
+    """Whether a valid form says what draft `draft` (a DraftRow) says now: its parts and texts,
+    compared as signout.diagnosis stores them."""
+    data = form.cleaned_data
+    return set(data["parts"]) == set(draft.part_pks) and all(
+        data[name].strip() == getattr(draft, name) for name in ("text", "microscopic", "comment")
+    )
+
+
+def _redraw(request, pk, draft_pk, *, refused_by_database=False):
+    """A refused form drawn again from one reading taken now, and from nothing else: the typing
+    kept and validated against this reading's choices, the claim set to the draft as this reading
+    has it, and every message said from this same reading. Nothing the refused attempt was told
+    (the service's refusal, the posted form's errors) is carried over: what changed since may have
+    changed back."""
     with one_reading():
         seen = _read(request, pk, draft_pk)
         if not seen.keeps_typing:
             raise PermissionDenied(NOT_YOURS)
         draft = seen.draft  # in force, or None (a new draft, or the draft was removed)
         removed = draft_pk is not None and draft is None
+        choices = _choices(seen.parts, seen.drafts, draft)
         data = request.POST.copy()
         data["revision"] = str(draft.revision if draft else 0)
-        form = DiagnosisForm(data, part_choices=_choices(seen.parts, seen.drafts, draft))
-        form.is_valid()
-        form._errors = ErrorDict()
-        for name, errors in posted_form.errors.items():
-            if name == "revision":
-                continue
-            for error in errors:
-                form.add_error(name if name in form.fields else None, error)
+        taken = _taken(data.getlist("parts"), seen.parts, choices)
+        if taken:  # shown unchecked, and named below
+            gone = {str(part.pk) for part in taken}
+            data.setlist("parts", [value for value in data.getlist("parts") if value not in gone])
+        form = DiagnosisForm(data, part_choices=choices)
+        valid = form.is_valid()
         said = []
         saved_now = None
         claim = _claim(request.POST.get("revision"))
@@ -374,12 +404,20 @@ def _redraw(request, pk, draft_pk, posted_form, refused):
                         now=draft.revision, person=draft.updated_by, time=_when(draft.updated_at)
                     )
                 )
+            elif valid and not taken and seen.may_read and _unchanged(form, draft):
+                said.append(NO_CHANGE)
         elif claim != 0:
             said.append(OUT_OF_DATE)
-        if refused is not None:
-            _errors(form, refused, skip=STATE_CODES if said else ())
         for message in said:
             form.add_error(None, message)
+        if taken:
+            if not data.getlist("parts"):
+                form.errors.pop("parts", None)  # "required": the message names why none is left
+            form.add_error("parts" if choices else None, _taken_message(taken))
+        if not form.errors:
+            # Refused, though this reading finds nothing in the way: the database's own rules
+            # refused it (said as the service says it), or what refused it changed back.
+            form.add_error(None, REFUSED if refused_by_database else CHANGED_BACK)
         context = _form_context(
             seen,
             form,
