@@ -121,8 +121,10 @@ def test_reseed_follows_original_accessioned_examples_after_reference_edits(lega
     )
     correct(actor, other, "Reference supplied by the second clinic.", submitter_reference=old_key)
     initial = {case.pk: capture_work(case) for case in (original, other)}
-    # This release's seeds add no work to a demonstration an earlier release seeded (CC-16); that
-    # release's own seed, work included, is test_demo_upgrade_from_an_earlier_release.py.
+    # This release's seeds add no work to a demonstration an earlier release seeded (CC-16). That
+    # release's own seed, work included, is the review's test_review_v2_populated_upgrade.py: it
+    # needs that commit in the clone, which the checks' shallow checkout lacks, so it stays with
+    # the review.
     assert all(initial[original.pk].values()) != legacy
     assert not any(initial[other.pk].values())
     seed()
