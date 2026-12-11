@@ -509,7 +509,7 @@ def review(person, use, **changes):
         "use_id": use.pk,
         "outcome": "appropriate",
         "note": "Asked the ward; the reason held.",
-        "shown": shown(use),
+        "shown": shown(use, person),
     }
     arguments.update(changes)
     return services.record_review(**arguments)
@@ -601,11 +601,32 @@ def test_the_note_has_a_limit(reviewer, over_use):
     assert len(review(reviewer, over_use, note="n" * services.NOTE_LIMIT).note) == 2000
 
 
-@pytest.mark.parametrize("use_id", [987654321, True, "1", None])
+@pytest.mark.parametrize("use_id", [True, "1", None])
 def test_reviewing_a_use_that_is_not_there(reviewer, use_id):
     with pytest.raises(EmergencyUse.DoesNotExist):
         services.record_review(
             actor=reviewer, use_id=use_id, outcome="appropriate", note="Seen.", shown=""
+        )
+
+
+def test_reviewing_a_use_id_that_is_not_there(reviewer):
+    from django.core import signing
+
+    # The evidence is verified first: none was issued for it, so it is refused as changed.
+    with pytest.raises(ValidationError) as refused:
+        services.record_review(
+            actor=reviewer, use_id=987654321, outcome="appropriate", note="Seen.", shown=""
+        )
+    assert refused.value.error_list[0].code == "changed"
+    # Evidence for that id and this reviewer (as for a use deleted meanwhile): no such use.
+    claim = {"use": 987654321, "reviewer": reviewer.pk, "reads": "", "end": "limit"}
+    with pytest.raises(EmergencyUse.DoesNotExist):
+        services.record_review(
+            actor=reviewer,
+            use_id=987654321,
+            outcome="appropriate",
+            note="Seen.",
+            shown=signing.dumps(claim, salt=services.EVIDENCE_SALT),
         )
 
 

@@ -298,9 +298,9 @@ def _draw_use(request, pk, form):
             str(form.data.get("note", "")).strip() if form.is_bound and not reviewable else ""
         )
         if reviewable:
-            # What this page shows, carried by the form (a refused form, drawn again, carries what
-            # it shows now, with the reviewer's words kept).
-            shown = selectors.shown_to_reviewer(use)
+            # What this page shows this reviewer, issued signed by the service and carried by the
+            # form (a refused form, drawn again, carries a fresh value, with the words kept).
+            shown = services.review_evidence(use, account)
             if form.is_bound:
                 form.data = form.data.copy()
                 form.data["shown"] = shown

@@ -30,8 +30,10 @@ laboratory establishes the procedure; this supplies a means, with its reason, ti
 and review. Nothing here makes a laboratory meet any rule.
 """
 
+import hashlib
 from datetime import timedelta
 
+from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
 from django.db.models import F
@@ -98,8 +100,9 @@ ALREADY_REVIEWED = (
 )
 NOT_A_REVIEWER = "Only the Administrator role reviews emergency access."
 EVIDENCE_CHANGED = (
-    "What this use gave, or how it ended, changed after this page was opened. Nothing was "
-    "recorded. Check the reads listed now and record your review again; your note is kept."
+    "This form no longer matches what this use shows you: a read was recorded, the use ended or "
+    "gives again, or the page was opened more than 8 hours ago. Nothing was recorded. Check the "
+    "reads listed now and record your review again; your note is kept."
 )
 NOTE_REQUIRED = "Say what you checked and found, without patient information."
 OUTCOME_REQUIRED = "Choose the outcome."
@@ -326,15 +329,62 @@ def clean_note(note):
     return _text(note, "note", limit=NOTE_LIMIT, required=NOTE_REQUIRED)
 
 
+# The evidence a review form carries (review_evidence): signed under its own salt, so a value
+# signed for anything else never passes, and valid for 8 hours from when the page was drawn (a
+# shift; a reviewer who checks with the ward keeps the page open). Older, it is refused like a
+# changed one: the page comes back with a fresh value and the note kept.
+EVIDENCE_SALT = "emergency.review-evidence"
+EVIDENCE_MAX_AGE = timedelta(hours=8)
+
+
+def _evidence(use, reviewer_id, at=None):
+    from .selectors import shown_to_reviewer
+
+    reads, end = shown_to_reviewer(use, at)
+    digest = hashlib.sha256(",".join(str(pk) for pk in reads).encode()).hexdigest()
+    return {"use": use.pk, "reviewer": reviewer_id, "reads": digest, "end": end}
+
+
+def review_evidence(use, reviewer, at=None):
+    """The evidence the page of `use` issues `reviewer` with its review form: an opaque value,
+    signed (django.core.signing, EVIDENCE_SALT), carrying the use's id, the reviewer's id, a digest
+    of the listed reads' access-record ids (its size does not grow with the list) and how the use
+    had ended (selectors.shown_to_reviewer), at `at` (default: this reading's clock). Only
+    record_review reads it back."""
+    return signing.dumps(_evidence(use, reviewer.pk, at), salt=EVIDENCE_SALT)
+
+
+def _issued(shown, *, use_id, reviewer_id):
+    """The evidence in `shown`, verified before anything is decided from it: signed by this
+    application for review evidence, at most EVIDENCE_MAX_AGE old, for this use and this reviewer.
+    Anything else is refused as changed (EVIDENCE_CHANGED)."""
+    if not isinstance(shown, str) or not shown:
+        raise ValidationError(EVIDENCE_CHANGED, code="changed")
+    try:
+        claim = signing.loads(shown, salt=EVIDENCE_SALT, max_age=EVIDENCE_MAX_AGE)
+    except signing.BadSignature:  # altered, issued for something else, or too old
+        raise ValidationError(EVIDENCE_CHANGED, code="changed") from None
+    if (
+        not isinstance(claim, dict)
+        or set(claim) != {"use", "reviewer", "reads", "end"}
+        or claim["use"] != use_id
+        or claim["reviewer"] != reviewer_id
+    ):
+        raise ValidationError(EVIDENCE_CHANGED, code="changed")
+    return claim
+
+
 @transaction.atomic
 def record_review(*, actor, use_id, outcome, note, shown):
-    """Record the review of use `use_id` by `actor`, who was shown `shown` (selectors.
-    shown_to_reviewer, carried by the review form): the reads listed and whether and how the use
-    had ended. Under the use's lock, at the review's own clock, that is compared with what the use
-    shows now; when anything changed, nothing is recorded (EVIDENCE_CHANGED). Raises
-    EmergencyUse.DoesNotExist, PermissionDenied when the account may not review, and
-    ValidationError when the use is the account's own, still in force, reviewed already or changed
-    since it was shown, or the outcome or note is refused."""
+    """Record the review of use `use_id` by `actor`, who was issued `shown` with the page
+    (review_evidence, carried by the review form): the reads listed and whether and how the use had
+    ended, signed for this use and this reviewer. Verified first (signature, age, use, reviewer);
+    then, under the use's lock at the review's own clock, compared with what the use shows now.
+    When anything does not match, nothing is recorded, the authority end included
+    (EVIDENCE_CHANGED). Raises EmergencyUse.DoesNotExist, PermissionDenied when the account may not
+    review, and ValidationError when the use is the account's own, still in force, reviewed
+    already or changed since it was shown, the evidence was not issued to this reviewer for this
+    use, or the outcome or note is refused."""
     _read_committed()
     outcome = clean_outcome(outcome)
     note = clean_note(note)
@@ -343,6 +393,7 @@ def record_review(*, actor, use_id, outcome, note, shown):
     current = _held(actor)
     if not may_review(current):
         raise PermissionDenied(NOT_A_REVIEWER)
+    claim = _issued(shown, use_id=use_id, reviewer_id=current.pk)
     # Two reviews of one use take turns here.
     use = EmergencyUse.objects.select_for_update(of=("self",)).filter(pk=use_id).first()
     if use is None:
@@ -359,9 +410,7 @@ def record_review(*, actor, use_id, outcome, note, shown):
         raise ValidationError(STILL_IN_FORCE)
     # The reads that use's lock let finish are all committed: what the reviewer was shown must be
     # what the use shows now.
-    from .selectors import shown_to_reviewer
-
-    if not isinstance(shown, str) or shown != shown_to_reviewer(use, at):
+    if claim != _evidence(use, current.pk, at):
         raise ValidationError(EVIDENCE_CHANGED, code="changed")
     if not over:
         # A use whose account can no longer use emergency access gives nothing: it has ended. The

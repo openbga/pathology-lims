@@ -384,9 +384,12 @@ rolls the record back. What remains, by design: a failure after the view returne
 session or the transport replacing it) leaves the read recorded, so the history may show a read
 the browser did not receive, never the reverse. Uses, early ends and reviews are append-only rows
 the database guards; an administrator other than the person reviews each once it has ended. The
-review form carries what its page showed (`emergency.selectors.shown_to_reviewer`: the reads
-listed by id, and whether and how the use had ended); `emergency.services.record_review` compares
-it with the use under the use's lock at the review's clock and records nothing when it changed. Access review arrives with its own roadmap item. The
+review form carries what its page showed that reviewer, as the service issued it
+(`emergency.services.review_evidence`: signed with `django.core.signing` under its own salt, valid
+for 8 hours, holding the use's id, the reviewer's id, a digest of the listed reads' access-record ids
+and whether and how the use had ended); `emergency.services.record_review` verifies it (signature,
+age, this use, this reviewer), then compares it with the use under the use's lock at the review's
+clock, and records nothing, an authority end included, when it does not verify or changed. Access review arrives with its own roadmap item. The
 [safeguards reference](safeguards.md) describes both.
 
 ## Access records

@@ -180,7 +180,7 @@ def test_a_review_of_a_use_whose_account_lost_its_authority_records_the_end_firs
         use_id=use.pk,
         outcome="appropriate",
         note="Checked with the ward.",
-        shown=shown(use),
+        shown=shown(use, reviewer),
     )
     ending = EmergencyUseEnd.objects.get(use=use)
     assert ending.cause == EndCause.AUTHORITY
@@ -273,7 +273,11 @@ def test_authority_given_back_before_a_review_gives_again_and_not_after_one(
         assert access.locked_grant(user_with_emergency, a_case.pk) == use
     _remove_direct(user_with_emergency)
     services.record_review(
-        actor=reviewer, use_id=use.pk, outcome="appropriate", note="Checked.", shown=shown(use)
+        actor=reviewer,
+        use_id=use.pk,
+        outcome="appropriate",
+        note="Checked.",
+        shown=shown(use, reviewer),
     )
     user_with_emergency.user_permissions.add(emergency_permission())
     with transaction.atomic():

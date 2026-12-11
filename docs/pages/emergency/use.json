@@ -134,8 +134,8 @@
           "description": "A review refused because the use was reviewed or changed after the page was opened, with the reason."
         },
         {
-          "label": "What this use gave, or how it ended, changed",
-          "description": "A read was recorded, the use ended or it gives again since you opened the page. Nothing was recorded: check the reads listed now and record your review again. Your note is kept."
+          "label": "This form no longer matches what this use shows you",
+          "description": "A read was recorded, the use ended or it gives again since you opened the page, or the page was opened more than 8 hours ago. The form carries what this page showed you, for this use, signed by the application. Nothing was recorded: check the reads listed now and record your review again. Your note is kept."
         }
       ]
     }

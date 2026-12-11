@@ -43,7 +43,7 @@ def test_supported_transaction_levels(staff_authorities, level):
             use_id=use.pk,
             outcome="appropriate",
             note="Exercise reviewed.",
-            shown=shown(use),
+            shown=shown(use, reviewer),
         )
         assert use.started_at <= ended.ended_at <= review.reviewed_at
 
@@ -67,7 +67,7 @@ def test_read_only_page_projections_remain_available(staff_authorities, make_use
         )
         assert selectors.uses().get(pk=use.pk).in_force
         assert selectors.awaiting_review_figure(reviewer)[0] == 1
-        assert selectors.shown_to_reviewer(use) == "reads:;end:in-force"
+        assert selectors.shown_to_reviewer(use) == ([], "in-force")
 
 
 @pytest.mark.django_db(transaction=True)

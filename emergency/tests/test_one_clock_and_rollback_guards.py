@@ -38,7 +38,7 @@ def test_a_review_is_dated_at_or_after_the_end_it_reviews(
         use_id=use.pk,
         outcome="appropriate",
         note="Checked the synthetic exercise.",
-        shown=shown(use),
+        shown=shown(use, reviewer),
     )
     assert review.reviewed_at >= ended.ended_at
 
@@ -67,7 +67,7 @@ def test_overlapping_end_and_review_preserve_chronology(
             use_id=use.pk,
             outcome="appropriate",
             note="The simulated exercise was reviewed after it ended.",
-            shown=shown(use),
+            shown=shown(use, reviewer),
         )
     assert request_began < ended_at
     assert ended_at <= review.reviewed_at

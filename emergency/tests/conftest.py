@@ -107,10 +107,10 @@ def name_reveal(case):
     return reverse("patients:reveal", args=[patient_id, "name"]) + f"?case={case.pk}"
 
 
-def shown(use):
-    """What the use's page shows its reviewer now (emergency.selectors.shown_to_reviewer), as the
-    review form carries it to emergency.services.record_review."""
+def shown(use, reviewer):
+    """The evidence the use's page issues `reviewer` now (emergency.services.review_evidence), as
+    the review form carries it to emergency.services.record_review."""
     from emergency.models import EmergencyUse
-    from emergency.selectors import shown_to_reviewer
+    from emergency.services import review_evidence
 
-    return shown_to_reviewer(EmergencyUse.objects.get(pk=getattr(use, "pk", use)))
+    return review_evidence(EmergencyUse.objects.get(pk=getattr(use, "pk", use)), reviewer)

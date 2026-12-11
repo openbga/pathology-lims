@@ -13,6 +13,7 @@ independent verification's reproductions adopted. Synthetic data only.
    form comes back with the current list and the note kept.
 """
 
+import hashlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from importlib import import_module
@@ -20,6 +21,7 @@ from queue import Queue
 
 import pytest
 from django.contrib.sessions.backends.base import UpdateError
+from django.core import signing
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError, connection, connections, transaction
 from django.test import Client
@@ -179,7 +181,7 @@ def test_lifecycle_waits_for_the_read_dated_at_its_decision(
         use = make_use(user_with_emergency, a_case, started_at=started, ends_at=deadline)
     else:
         use = make_use(user_with_emergency, a_case)
-    before = shown(use)  # what a reviewer's page showed before the read
+    before = shown(use, reviewer)  # what the reviewer's page showed before the read
     ready = Queue()
     work = []
     decisions = []
@@ -254,7 +256,7 @@ def test_lifecycle_waits_for_the_read_dated_at_its_decision(
             use_id=use.pk,
             outcome="appropriate",
             note="Reviewed with the read listed.",
-            shown=shown(use),
+            shown=shown(use, reviewer),
         )
         assert entry.occurred_at < review.reviewed_at
 
@@ -333,8 +335,8 @@ def test_a_review_is_refused_when_the_way_the_use_ended_changed(
     authority end); meanwhile the person ended it. Nothing is recorded, no authority end either."""
     use = make_use(user_with_emergency, a_case)
     user_with_emergency.user_permissions.remove(emergency_permission())
-    seen = shown(use)
-    assert seen.endswith(";end:authority")
+    seen = shown(use, reviewer)
+    assert selectors.shown_to_reviewer(use) == ([], "authority")
     services.end(actor=user_with_emergency, use_id=use.pk)
     with pytest.raises(ValidationError) as refused:
         services.record_review(
@@ -345,12 +347,12 @@ def test_a_review_is_refused_when_the_way_the_use_ended_changed(
     assert EmergencyUseEnd.objects.get(use=use).cause == EndCause.PERSON
 
 
-@pytest.mark.parametrize("sent", ["", None, "reads:;end:limit ", 7])
+@pytest.mark.parametrize("sent", ["", None, "reads:;end:limit", 7])
 def test_a_review_without_what_was_shown_is_refused(
     reviewer, user_with_emergency, a_case, make_use, sent
 ):
     use = make_use(user_with_emergency, a_case, over=True)
-    assert shown(use) == "reads:;end:limit"
+    assert selectors.shown_to_reviewer(use) == ([], "limit")
     with pytest.raises(ValidationError) as refused:
         services.record_review(
             actor=reviewer, use_id=use.pk, outcome="appropriate", note="Checked.", shown=sent
@@ -359,7 +361,7 @@ def test_a_review_without_what_was_shown_is_refused(
     assert not EmergencyReview.objects.filter(use=use).exists()
 
 
-def test_what_the_reviewer_is_shown_names_reads_and_end_only(
+def test_what_the_reviewer_is_issued_names_use_reviewer_reads_and_end_only(
     client, reviewer, user_with_emergency, a_case, make_use
 ):
     use = make_use(user_with_emergency, a_case)
@@ -369,7 +371,15 @@ def test_what_the_reviewer_is_shown_names_reads_and_end_only(
     services.end(actor=user_with_emergency, use_id=use.pk)
     (read,) = AccessRecord.objects.filter(emergency_use_id=use.pk).values_list("pk", flat=True)
     (end,) = EmergencyUseEnd.objects.filter(use=use).values_list("pk", flat=True)
-    assert selectors.shown_to_reviewer(use) == f"reads:{read};end:person-{end}"
+    assert selectors.shown_to_reviewer(use) == ([read], f"person-{end}")
     client.force_login(reviewer)
     page = client.get(reverse("emergency:use", args=[use.pk]))
-    assert f'value="reads:{read};end:person-{end}"'.encode() in page.content
+    issued = page.context["form"].initial["shown"]
+    assert f'value="{issued}"'.encode() in page.content
+    claim = signing.loads(issued, salt=services.EVIDENCE_SALT)
+    assert claim == {
+        "use": use.pk,
+        "reviewer": reviewer.pk,
+        "reads": hashlib.sha256(str(read).encode()).hexdigest(),
+        "end": f"person-{end}",
+    }

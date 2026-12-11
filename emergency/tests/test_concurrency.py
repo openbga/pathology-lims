@@ -236,7 +236,7 @@ def test_ordinary_work_at_once_never_deadlocks(
                         use_id=use.pk,
                         outcome="appropriate",
                         note="Synthetic stress review.",
-                        shown=shown(use),
+                        shown=shown(use, second_admin),
                     )
                 except ValidationError:
                     continue

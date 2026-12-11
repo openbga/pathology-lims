@@ -73,17 +73,21 @@ def test_losing_a_simultaneous_review_keeps_the_reviewers_own_words(
     use = make_use(user_with_emergency, a_case, over=True)
     client.force_login(reviewer)
     url = reverse("emergency:use", args=[use.pk])
-    assert client.get(url).context["form"] is not None
+    form = client.get(url).context["form"]
+    assert form is not None
+    issued = form.initial["shown"]
+    other = make_user("other-reviewer", "admin")
     services.record_review(
-        actor=make_user("other-reviewer", "admin"),
+        actor=other,
         use_id=use.pk,
         outcome="appropriate",
         note="The first reviewer checked the procedure.",
-        shown=shown(use),
+        shown=shown(use, other),
     )
     own_note = "The second reviewer also checked the call register."
-    response = client.post(url, {"outcome": "appropriate", "note": own_note})
+    response = client.post(url, {"outcome": "appropriate", "note": own_note, "shown": issued})
     assert response.status_code == 200
+    assert services.ALREADY_REVIEWED.split(".")[0] in response.content.decode()
     assert "The first reviewer checked the procedure." in response.content.decode()
     assert own_note in response.content.decode()
 

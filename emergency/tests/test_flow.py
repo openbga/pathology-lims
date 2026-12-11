@@ -93,7 +93,11 @@ def test_the_whole_journey(client, user_with_emergency, reviewer, lab_settings, 
     assert "Record review" in page and "A container label" in page
     response = client.post(
         use_page,
-        {"outcome": "appropriate", "note": "Asked the ward; it held.", "shown": shown(use)},
+        {
+            "outcome": "appropriate",
+            "note": "Asked the ward; it held.",
+            "shown": shown(use, reviewer),
+        },
     )
     assert response.status_code == 302
     assert EmergencyReview.objects.get(use=use).reviewed_by_id == reviewer.pk
