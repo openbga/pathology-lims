@@ -17,7 +17,7 @@ from cases.tests.conftest import PASSWORD
 from core.models import AuditEvent
 from emergency.models import EmergencyUse
 from histology.models import Grossing, Slide
-from signout.models import Assignment
+from signout.models import Assignment, Diagnosis
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -50,6 +50,10 @@ def capture_work(case):
         ),
         "emergency_uses": tuple(
             EmergencyUse.objects.filter(case=case).order_by("pk").values_list("pk", flat=True)
+        ),
+        # The signout seed drafts DEMO-REQ-003's diagnosis.
+        "diagnoses": tuple(
+            Diagnosis.objects.filter(case=case).order_by("pk").values_list("pk", flat=True)
         ),
     }
 
@@ -132,6 +136,32 @@ def test_reseed_follows_original_accessioned_examples_after_reference_edits(lega
     original.refresh_from_db()
     other.refresh_from_db()
     assert original.submitter_reference == "REVISED-003" and other.submitter_reference == old_key
+
+
+def test_reseed_finishes_no_case_that_took_the_second_ready_cases_reference():
+    """Histology's seed finishes DEMO-REQ-016 (stained and checked, ready for review) only in the
+    run that made its histology, and finds it by its own identity: a case a visitor gave that
+    reference is not grossed, cut or finished by the next seed, and the example keeps its state."""
+    from cases.status import status_of
+
+    seed()
+    ready = Case.objects.get(is_demonstration=True, submitter_reference="DEMO-REQ-016")
+    waiting = Case.objects.get(is_demonstration=True, submitter_reference="DEMO-REQ-007")
+    reader = User.objects.get(username="demo_supervisor")
+    assert status_of(reader, ready) == "ready_for_review"
+    assert status_of(reader, waiting) == "accessioned"
+    actor = User.objects.get(username="demo_client_services")
+    correct(
+        actor, ready, "Revised reference on the requisition.", submitter_reference="REVISED-016"
+    )
+    correct(actor, waiting, "Reference the clinic supplied.", submitter_reference="DEMO-REQ-016")
+    initial = {case.pk: capture_work(case) for case in (ready, waiting)}
+    assert initial[ready.pk]["grossing"] and initial[ready.pk]["slides"]
+    assert not any(initial[waiting.pk].values())
+    seed()
+    assert {case.pk: capture_work(case) for case in (ready, waiting)} == initial
+    assert status_of(reader, ready) == "ready_for_review"
+    assert status_of(reader, waiting) == "accessioned"
 
 
 def test_service_batch_keeps_case_and_part_values_history_and_rollback_together():
