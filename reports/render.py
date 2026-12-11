@@ -4,16 +4,19 @@
 reports/report.html: every value comes from the content, escaped by the template, and dates are
 shown through reports.content.laboratory_display. Every page carries the laboratory, the case
 number and the version number in its running header and "Page N of M" in its footer, and the
-report ends with an end-of-report line. `render_pdf(content)` prints it through core.pdf, which
-loads only the vendored fonts, fetches nothing from outside and fails (RenderError) rather than
-print something else.
+report ends with an end-of-report line; the signature and the end line are kept together, and
+every value wraps rather than run beyond the paper. `render_pdf(content)` prints it through
+core.pdf, which loads only the vendored fonts, fetches nothing from outside and fails
+(RenderError) rather than print something else. A character no font can draw fails it as
+`Unprintable`, which names the fields that hold one (`printed_fields`: "the patient's name", say),
+never a value.
 """
 
 from django.template.loader import render_to_string
 from django.views.decorators.debug import sensitive_variables
 
 from cases.models import case_label
-from core.pdf import render_document
+from core.pdf import RenderError, UnprintableText, render_document
 from patients.ages import Age
 
 from .content import laboratory_display
@@ -85,8 +88,69 @@ def render_html(content):
     return render_to_string(TEMPLATE, presentation(content))
 
 
+class Unprintable(RenderError):
+    """The report holds a character no font can draw. `fields` names where, in the report's
+    order ("the patient's name"), never what; the message says neither."""
+
+    def __init__(self, fields):
+        self.fields = tuple(fields)
+        super().__init__("The report holds a character no font of the renderer can draw.")
+
+
+def _joined(*values):
+    return " ".join(value for value in values if value)
+
+
+def _parts_label(letters):
+    return f"part {letters[0]}" if len(letters) == 1 else f"parts {', '.join(letters)}"
+
+
+@sensitive_variables()
+def printed_fields(content):
+    """(label, text) of every value of `content` the report prints, in the report's order: the
+    label names the field, never its value."""
+    case, patient = content["case"], content["patient"]
+    identifier = patient["identifier"] or {}
+    signature = content.get("signature") or {}
+    fields = [
+        ("the laboratory's name", content["laboratory"]["name"]),
+        ("the laboratory's address", " ".join(content["laboratory"]["address"])),
+        ("the case number", case["number"]),
+        ("the patient's name", _joined(patient["family_name"], patient["given_names"])),
+        ("the patient number", patient["number"]),
+        ("the patient's identifier", _joined(*identifier.values())),
+        ("the patient's sex", patient["sex"]),
+        ("the client", _joined(*content["client"].values())),
+        ("the ordering clinician", content["clinician"] or ""),
+    ]
+    for entry in content["diagnoses"]:
+        parts = _parts_label(entry["parts"])
+        fields += [
+            (f"the diagnosis of {parts}", entry["diagnosis"]),
+            (f"the comment on {parts}", entry["comment"]),
+            (f"the microscopic description of {parts}", entry["microscopic"]),
+        ]
+    for part in content["parts"]:
+        label = _parts_label([part["designator"]])
+        fields += [
+            (f"{label}'s source", f"{part['site']} {part['laterality']}"),
+            (f"{label}'s gross description", part["gross"]),
+        ]
+    fields.append(("the clinical history", case["clinical_history"]))
+    if signature:
+        fields.append(("the signer's name", signature["signer"]["name"]))
+    return [(label, text or "") for label, text in fields]
+
+
 @sensitive_variables()
 def render_pdf(content):
     """The PDF bytes of the signed document `content`. Raises core.pdf.RenderError when it cannot
-    be printed as asked."""
-    return render_document(render_html(content))
+    be printed as asked: Unprintable, naming the fields, for a character no font can draw."""
+    try:
+        return render_document(render_html(content))
+    except UnprintableText as exc:
+        characters = {chr(point) for point in exc.codepoints}
+        fields = [
+            label for label, text in printed_fields(content) if not characters.isdisjoint(text)
+        ]
+        raise Unprintable(dict.fromkeys(fields)) from None

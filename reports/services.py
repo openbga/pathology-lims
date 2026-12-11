@@ -25,7 +25,9 @@ sequence, its histology handoffs and work, and a keyed digest of the content,
 reports.content.seen_claim). Each is read again under the locks and the content built again from
 the rows the sign-out holds; if any differs, the case changed since the page was drawn and nothing
 is signed (CHANGED). The signed content adds the signer and the moment of signing; the PDF is
-rendered from it alone (reports.render). The sign-off's signed facts name the case number, the
+rendered from it alone (reports.render). A character the PDF cannot print refuses the sign-out
+with a message that names the field holding it, never the character (UNPRINTABLE); any other
+failure of the PDF is NOT_RENDERED. Neither keeps the renderer's error as its cause. The sign-off's signed facts name the case number, the
 version number and the checksums of the content and the PDF; the audit event the version's number,
 sequence and kind, the sign-off and the time. Neither names the patient or carries any of the
 content, and the audit event carries no checksum or size: an audit history page may show its
@@ -116,7 +118,7 @@ from signout.permissions import is_pathologist
 from . import content as document
 from . import seen as claims
 from .models import Report, ReportFile, ReportVersion, VersionKind
-from .render import render_pdf
+from .render import Unprintable, render_pdf
 from .rules import NOT_ALLOWED, refusals
 from .selectors import draft_history, facts_by_pk
 
@@ -150,6 +152,10 @@ NO_LABORATORY = (
 NOT_RENDERED = (
     "The report's PDF could not be made, so nothing was signed. Try again; if it fails again, "
     "tell your administrator."
+)
+UNPRINTABLE = (
+    "The report's PDF cannot print a character in {fields}: no font of this server draws it. "
+    "Nothing was signed. Correct it there, or ask your administrator for a font that has it."
 )
 REFUSED = (
     "Nothing was signed: the report does not agree with the case's saved history, and the "
@@ -475,8 +481,13 @@ def _write(current, case_pk, body):
     content_sha256 = document.checksum(text)
     try:
         pdf = render_pdf(content)
-    except RenderError as exc:
-        raise ValidationError(NOT_RENDERED, code="not_rendered") from exc
+    except Unprintable as exc:
+        fields = list(exc.fields) or ["the report"]
+        named = fields[0] if len(fields) == 1 else f"{', '.join(fields[:-1])} and {fields[-1]}"
+        raise ValidationError(UNPRINTABLE.format(fields=named), code="unprintable") from None
+    except RenderError:
+        # The renderer's error says nothing of the document (core.pdf); its cause is not kept.
+        raise ValidationError(NOT_RENDERED, code="not_rendered") from None
     pdf_sha256 = hashlib.sha256(pdf).hexdigest()
     number = body["version"]["number"]
     case_number = body["case"]["number"]

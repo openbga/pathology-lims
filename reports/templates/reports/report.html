@@ -25,7 +25,9 @@ number reaches every page through a running element, not through generated conte
   }
 }
 html { font-size: 9.5pt; line-height: 1.4; color: #1a1f19; }
-body { margin: 0; }
+/* Every value may be one long unbroken token (a source, a name, an address line): it wraps
+   anywhere rather than run beyond the paper, in the running header too. */
+body { margin: 0; overflow-wrap: anywhere; }
 h1 { font-size: 15pt; margin: 0 0 3mm; }
 h2 {
   font-size: 10.5pt;
@@ -45,8 +47,14 @@ p { margin: 0 0 2mm; }
   border-bottom: 0.6pt solid #3d423c;
   font-size: 8.5pt;
 }
-.running-header .lab { font-weight: 700; }
-.running-footer { position: running(footer); font-size: 8pt; color: #3d423c; }
+.running-header > span { min-width: 0; overflow-wrap: anywhere; }
+.running-header .lab { font-weight: 700; padding-right: 3mm; }
+.running-footer {
+  position: running(footer);
+  font-size: 8pt;
+  color: #3d423c;
+  overflow-wrap: anywhere;
+}
 .address { margin: 0 0 4mm; color: #3d423c; }
 .demonstration {
   border: 1pt solid #1a1f19;
@@ -66,7 +74,9 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
 .entry { break-inside: avoid; margin: 0 0 3mm; }
 .label { font-weight: 600; }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
-.signature { margin-top: 6mm; break-inside: avoid; }
+/* The signature and the end line are one block: the end line never stands on a page alone. */
+.closing { break-inside: avoid; }
+.signature { margin-top: 6mm; }
 .end {
   margin-top: 8mm;
   padding-top: 2mm;
@@ -133,11 +143,12 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
 <h2>Clinical history</h2>
 <p class="text">{% if clinical_history %}{{ clinical_history }}{% else %}None given{% endif %}</p>
 
+<div class="closing">
 <div class="signature">
   <h2>Signed out</h2>
   <p>Signed out by <span class="label">{{ signer }}</span> at {{ signed_at }}.</p>
 </div>
-
 <p class="end">End of report {{ number }}</p>
+</div>
 </body>
 </html>

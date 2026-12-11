@@ -32,11 +32,11 @@ refused the attempt may have changed back by then. The posted claim is compared 
 saved or removed, sent back or ready again, the histology work, the case's record, the content);
 the reading's own blockers say why it cannot be signed now. Only what the attempt itself was told
 and no reading can see is kept: a password or code not accepted (under its field), the failed
-sign-in limit, the factors changed while signing, a PDF that could not be made, and a refusal by
-the database's own rules (reports.services.REFUSED). A refusal that none of these explains (a
-permission removed and given back, say) is said as such: nothing was signed, sign again. The page
-has no other typed field; the password and the code are never drawn back, kept or put in a
-message.
+sign-in limit, the factors changed while signing, a PDF that could not be made (or a character in
+a field the PDF cannot print, named by its field), and a refusal by the database's own rules
+(reports.services.REFUSED). A refusal that none of these explains (a permission removed and given
+back, say) is said as such: nothing was signed, sign again. The page has no other typed field; the
+password and the code are never drawn back, kept or put in a message.
 
 A version's page shows its facts to every staff role that may open the case (no checksum values
 without the capability: reports.selectors). A reader of the content also gets the frozen content as
@@ -191,7 +191,7 @@ CHANGED_BACK = (
     "report again, then sign."
 )
 # Refusals no reading can see again: said as the attempt was told them.
-ATTEMPT_CODES = {"limit", "factors", "not_rendered", "refused"}
+ATTEMPT_CODES = {"limit", "factors", "not_rendered", "unprintable", "refused"}
 
 
 def _changes(posted, preview):

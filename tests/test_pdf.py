@@ -159,3 +159,161 @@ def test_the_application_starts_without_importing_weasyprint():
     )
     env = {**os.environ, "DJANGO_SETTINGS_MODULE": "config.settings"}
     subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, check=True)
+
+
+# --- The renderer's messages (review round 1 of sign-out, SO01) ---------------------------------
+
+
+class Listening:
+    """A document whose write emits the given records on the renderer's loggers, as WeasyPrint and
+    fontTools do while they write, then returns a PDF."""
+
+    def __init__(self, *records):
+        self.records = records
+
+    def write_pdf(self):
+        import logging
+
+        for name, level, template, args in self.records:
+            logging.getLogger(name).log(level, template, *args)
+        return b"%PDF-1.7\n"
+
+
+@pytest.fixture
+def application_log():
+    """What reaches the application's log (the root logger's handlers) while the test runs."""
+    import logging
+
+    stream = io.StringIO()
+    handler = logging.StreamHandler(stream)
+    handler.setLevel(logging.DEBUG)
+    root = logging.getLogger()
+    root.addHandler(handler)
+    previous = root.level
+    root.setLevel(logging.DEBUG)
+    try:
+        yield stream
+    finally:
+        root.removeHandler(handler)
+        root.setLevel(previous)
+
+
+PRIVATE = "Zz-synthetic-private-text"
+
+
+@pytest.mark.parametrize(
+    ("name", "level", "template"),
+    [
+        ("weasyprint", 10, "Failed to load font at %r"),
+        ("weasyprint", 30, "Font-face %r cannot be loaded"),
+        ("weasyprint", 30, "Unknown subglyph in %r: %s"),
+        ("weasyprint", 40, "Failed to load stylesheet at %s"),
+        ("weasyprint", 30, "Failed to load image at %r"),
+        ("fontTools.subset", 30, "glyph %r not in the font"),
+        ("fontTools.ttLib", 40, "Could not read %r"),
+    ],
+    ids=["font-debug", "font-face", "subglyph", "stylesheet-error", "image", "subset", "table"],
+)
+def test_a_message_about_a_font_a_glyph_or_a_resource_fails_at_any_level(
+    renderer, application_log, name, level, template
+):
+    args = (PRIVATE,) * template.count("%")
+    with pytest.raises(pdf.RenderError) as refused:
+        pdf.write_pdf(Listening((name, level, template, args)))
+    assert PRIVATE not in str(refused.value)
+    assert PRIVATE not in application_log.getvalue()
+    assert "pdf.renderer_messages" in application_log.getvalue()
+
+
+def test_a_missing_glyph_names_its_code_point_only_on_the_exception(renderer, application_log):
+    template = '.notdef glyph rendered for Unicode string unsupported by fonts: "%s" (U+%04X)'
+    with pytest.raises(pdf.UnprintableText) as refused:
+        pdf.write_pdf(Listening(("weasyprint", 30, template, ("山", 0x5C71))))
+    assert refused.value.codepoints == {0x5C71}
+    assert "山" not in str(refused.value) and "5C71" not in str(refused.value)
+    assert "山" not in application_log.getvalue()
+    assert "pdf.renderer_messages glyph=1" in application_log.getvalue()
+
+
+def test_another_warning_is_counted_but_not_a_failure(renderer, application_log):
+    ignored = ("weasyprint", 30, "Ignored `%s` at %d:%d, invalid value.", (PRIVATE, 1, 2))
+    document = Listening(ignored)
+    assert pdf.write_pdf(document).startswith(b"%PDF-")
+    assert "pdf.renderer_messages other=1" in application_log.getvalue()
+    assert PRIVATE not in application_log.getvalue()
+
+
+def test_the_libraries_progress_and_table_traces_are_neither_failures_nor_logged(
+    renderer, application_log
+):
+    document = Listening(
+        ("weasyprint.progress", 20, "Step 1 - Fetching and parsing HTML - %s", (PRIVATE,)),
+        ("fontTools.ttLib.ttFont", 10, "Reading '%s' table from disk", (PRIVATE,)),
+        ("fontTools.varLib.instancer", 20, "Instantiating glyf/gvar tables", ()),
+    )
+    assert pdf.write_pdf(document).startswith(b"%PDF-")
+    assert application_log.getvalue() == ""
+
+
+def test_a_library_message_outside_a_render_never_reaches_the_log(renderer, application_log):
+    import logging
+    import threading
+
+    pdf.render_document("<p>Example</p>")  # the loggers are held from the first render on
+    logging.getLogger("weasyprint").warning("Font-face %r cannot be loaded", PRIVATE)
+    worker = threading.Thread(
+        target=lambda: logging.getLogger("fontTools").error("Could not read %r", PRIVATE)
+    )
+    worker.start()
+    worker.join()
+    assert application_log.getvalue() == ""
+
+
+def test_a_message_on_another_threads_render_is_not_this_renders(renderer):
+    import logging
+    import threading
+
+    heard = threading.Event()
+    done = threading.Event()
+
+    class Waiting:
+        def write_pdf(self):
+            heard.wait(5)
+            return b"%PDF-1.7\n"
+
+    def other():
+        logging.getLogger("weasyprint").warning("Font-face %r cannot be loaded", PRIVATE)
+        heard.set()
+        done.set()
+
+    worker = threading.Thread(target=other)
+    worker.start()
+    assert pdf.write_pdf(Waiting()).startswith(b"%PDF-")
+    worker.join()
+    assert done.is_set()
+
+
+def test_a_renderer_exception_says_nothing_of_its_text(renderer):
+    class Failing:
+        def write_pdf(self):
+            raise UnicodeEncodeError("ascii", PRIVATE, 0, 1, "cannot encode")
+
+    with pytest.raises(pdf.RenderError) as refused:
+        pdf.write_pdf(Failing())
+    assert PRIVATE not in str(refused.value) and refused.value.__cause__ is None
+    assert refused.value.__suppress_context__
+
+
+def test_an_empty_font_file_fails_before_anything_is_rendered(monkeypatch, tmp_path):
+    for name in pdf.FONTS:
+        (tmp_path / name).write_bytes(b"" if name == pdf.FONTS[-1] else b"wOF2")
+    monkeypatch.setattr(pdf, "FONT_DIR", tmp_path)
+    with pytest.raises(pdf.RenderError, match="font has no data"):
+        pdf.resources()
+
+
+def test_a_served_font_that_is_not_a_font_fails(renderer):
+    allowed = pdf.resources()
+    allowed[pdf.FONT_URL_PREFIX + pdf.FONTS[0]] = (b"not a font at all", "font/woff2")
+    with pytest.raises(pdf.RenderError, match="about a font"):
+        pdf.render_document("<p>Example</p>", allowed=allowed)

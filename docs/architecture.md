@@ -10,7 +10,10 @@ PDFs are rendered on the server by WeasyPrint through one helper, `core.pdf`: a 
 the HTML of its document, and the renderer loads only the vendored fonts and the resources the
 feature hands it under private URL schemes. It refuses every other URL (network, `file:` and
 `data:`) and fails instead of printing without a resource or in a fallback face, so rendering makes
-no outbound request. [PDF rendering](../core/pdf.py)
+no outbound request. Any message of the renderer about a font, a glyph or a resource fails the
+render, and a character no font can draw is reported by its code point to the feature, which names
+the field that holds it. The renderer's own log messages can repeat the document's text, so they
+never reach the application's log: a render logs codes and counts only. [PDF rendering](../core/pdf.py)
 
 This repository holds the frame: what every laboratory workflow needs before it has records of its
 own. The domain (blocks, slides, stains, pathologist sign-out and versioned
