@@ -6,6 +6,7 @@ Synthetic text only."""
 import io
 import re
 import subprocess
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -57,6 +58,40 @@ def test_a_combining_mark_is_proven_on_a_base_letter_of_its_script():
     assert proof.sample(0x0342) == "\u03b1\u0342"
     assert proof.sample(0x0483) == "\u0430\u0483"
     assert proof.sample(0x0126) == "\u0126"
+
+
+def test_a_space_is_proven_as_a_blank_between_two_letters():
+    assert proof.sample(0x00A0) == "a\u00a0b"
+    blank = "00A0/400 [a\u00a0b]"
+    for came in ("a b", "ab", "a\u00a0b"):
+        assert proof.misprinted(proof_as_read(**{blank: f"00A0/400 [{came}]"})) == []
+    for came in ("a-b", "b a", "a  b", "a"):
+        assert proof.misprinted(proof_as_read(**{blank: f"00A0/400 [{came}]"})) == [
+            (0x00A0, 400, came)
+        ]
+    # The letters on two lines: the line holds neither.
+    parted = proof_as_read(**{blank: "00A0/400 [a\nb]"})
+    assert proof.misprinted(parted) == [(0x00A0, 400, None)]
+
+
+# Every space (Zs) a served face holds, but the Ogham space mark, which DejaVu Sans draws as a
+# stroke; no face holds the ideographic space (U+3000).
+SPACES = {0x0020, 0x00A0, *range(0x2000, 0x200B), 0x202F, 0x205F}
+
+
+def test_the_spaces_on_the_list_are_the_blanks_a_served_face_holds():
+    every = {point for point in range(0x3001) if unicodedata.category(chr(point)) == "Zs"}
+    assert every & pdf.ACCEPTED == SPACES
+    assert every - SPACES == {0x1680, 0x3000}
+    held = set()
+    for face in pdf.FACES:
+        font = TTFont(face.path())
+        cmap = font.getBestCmap()
+        for point in every & set(cmap):
+            held.add(point)
+            if point in SPACES:  # a blank glyph: no outline
+                assert font["glyf"][cmap[point]].numberOfContours == 0, f"U+{point:04X}"
+    assert held == SPACES | {0x1680}
 
 
 def proof_as_read(**changed):
@@ -116,7 +151,9 @@ def test_every_accepted_character_is_held_by_the_face_that_draws_it():
         "\u05d0\u05d1",  # Hebrew
         "\u0639\u064a\u0646",  # Arabic
         "\u2603",  # a symbol of another block
-        "Example\u00a0name",  # a no-break space
+        "Example\u200bname",  # a zero-width space
+        "Example\u1680name",  # the Ogham space mark, drawn as a stroke
+        "Example\u3000name",  # the ideographic space, which no face holds
         "Example\u202ename",  # a right-to-left override
         "Exam\u00adple",  # a soft hyphen
         "D\u00b4Example",  # a spacing accent
@@ -134,7 +171,7 @@ def test_a_character_off_the_list_is_refused_even_where_a_face_holds_it(text):
 def test_the_list_decides_not_the_faces():
     """DejaVu Sans holds these, and they are refused."""
     regular = set(TTFont(pdf.WIDE_FONT_DIR / pdf.WIDE_FONTS[0], lazy=True).getBestCmap())
-    for point in (0x0531, 0x05D0, 0x2603, 0x00A0, 0x00B4):
+    for point in (0x0531, 0x05D0, 0x2603, 0x200B, 0x00AD, 0x1680, 0x00B4):
         assert point in regular and point not in pdf.ACCEPTED, f"U+{point:04X}"
 
 
@@ -147,5 +184,7 @@ def test_the_scripts_the_help_names_are_accepted():
         "7 \u00b1 2 \u00b5m \u00b7 3 \u00b0C \u2013 5 \u2264 6 \u00d7 10\u2079",
         "\u201cquoted\u201d \u2018single\u2019 \u2116 1 \u00bd \u20ac \u2026",
         "line one\nline two\ttabbed\r\n",
+        # Spaces a word processor puts in: no-break, narrow no-break, thin, figure, en, em.
+        "7\u00a0mm, 5\u202f%, 3\u2009cm, 10\u2007000, a\u2002b\u2003c",
     ):
         pdf.check_printable([("the field", text)])

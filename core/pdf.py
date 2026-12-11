@@ -63,6 +63,7 @@ import os
 import sys
 import tempfile
 import threading
+import unicodedata
 import weakref
 from collections import Counter
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
@@ -325,16 +326,20 @@ def _points(text):
 # space each held by the face that draws it (`printable`), Coptic left out. Every one is proven:
 # reports.proof prints each in every weight a report prints a value in and reads the PDF back
 # with Poppler, on Linux (the unit tests, the built image) and on macOS, and it must come back as
-# itself. Taken off because they did not: the spacing accents U+0060, U+00A8, U+00AF, U+00B4,
-# U+00B8, U+02C6-02C7, U+02C9, U+02DA, U+02DC-02DD, and the Greek U+1FEF, U+1FFD on macOS (the text
-# read back parts them from what follows: a space or a new line); the digraph letters DŽ, Lj, Nj
-# (U+01C4-01CC: drawn as two letters, read back as a space and the second); the no-break, en and
-# thin spaces (U+00A0, U+2002, U+2009: read back as a space or nothing); the combining Greek
-# dialytika tonos and the grapheme joiner (U+0344, U+034F: read back as another mark or nothing).
-# Format characters (bidirectional controls, joiners, the soft hyphen) and other spaces are not
-# drawn, so cannot come back: they are not on it either.
+# itself. A space prints as a blank, and that is its proof: the letters on either side come back as
+# themselves, in order, on one line, with a space or nothing between them. So every space (Unicode
+# category Zs) a served face holds is on the list, the no-break, en, em, thin, figure and narrow
+# no-break spaces among them, but the Ogham space mark (U+1680), which DejaVu Sans draws as a
+# stroke; no face holds the ideographic space (U+3000). Taken off because they did not come back
+# as themselves: the spacing accents U+0060, U+00A8, U+00AF, U+00B4, U+00B8, U+02C6-02C7, U+02C9,
+# U+02DA, U+02DC-02DD, and the Greek U+1FEF, U+1FFD on macOS (the text read back parts them from
+# what follows: a space or a new line); the digraph letters DŽ, Lj, Nj (U+01C4-01CC: drawn as two
+# letters, read back as a space and the second); the combining Greek dialytika tonos and the
+# grapheme joiner (U+0344, U+034F: read back as another mark or nothing). Format characters (the
+# zero-width space, the soft hyphen, joiners, bidirectional controls) are not drawn, so cannot come
+# back: they are not on it either.
 ACCEPTED = _points(
-    "U+0020-005F, U+0061-007E, U+00A1-00A7, U+00A9-00AC, U+00AE, U+00B0-00B3, U+00B5-00B7, "
+    "U+0020-005F, U+0061-007E, U+00A0-00A7, U+00A9-00AC, U+00AE, U+00B0-00B3, U+00B5-00B7, "
     "U+00B9-017F, U+0181, U+0186-018A, U+018E-0194, U+0196-0199, U+019D, U+01A0-01A1, U+01A4-01A5, "
     "U+01A9, U+01AC-01B4, U+01B7, U+01C0-01C3, U+01CD-01F5, U+01F8-021B, U+021E-021F, U+0226-0233, "
     "U+0237, U+0242-0245, U+024B-024C, U+0250-0254, U+0256-0257, U+0259, U+025B, U+025F-0261, "
@@ -347,12 +352,12 @@ ACCEPTED = _points(
     "U+1E3C-1E3F, U+1E44-1E47, U+1E4A-1E4D, U+1E50-1E53, U+1E62-1E63, U+1E6C-1E71, U+1E80-1E85, "
     "U+1E92-1E93, U+1E9E, U+1EA0-1EF9, U+1F00-1F15, U+1F18-1F1D, U+1F20-1F45, U+1F48-1F4D, "
     "U+1F50-1F57, U+1F59, U+1F5B, U+1F5D, U+1F5F-1F7D, U+1F80-1FB4, U+1FB6-1FC4, U+1FC6-1FD3, "
-    "U+1FD6-1FDB, U+1FDD-1FEE, U+1FF2-1FF4, U+1FF6-1FFC, U+1FFE, U+2013-2014, U+2018-201A, "
-    "U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+2070-2071, U+2074-208E, "
-    "U+2090-209C, U+20A1-20BF, U+2100-2109, U+210B-2149, U+214B, U+214E, U+2150-2185, U+2189, "
-    "U+2190-22FF, U+2C64, U+2C6D, U+2C72-2C73, U+A644-A647, U+A64C-A64D, U+A650-A651, U+A654-A657, "
-    "U+A662-A66E, U+A68A-A68D, U+A694-A695, U+A698-A699, U+A78B-A78D, U+A7AA, U+FB00-FB06, "
-    "U+FE20-FE23"
+    "U+1FD6-1FDB, U+1FDD-1FEE, U+1FF2-1FF4, U+1FF6-1FFC, U+1FFE, U+2000-200A, U+2013-2014, "
+    "U+2018-201A, U+201C-201E, U+2022, U+2026, U+202F, U+2032-2033, U+2039-203A, U+2044, U+205F, "
+    "U+2070-2071, U+2074-208E, U+2090-209C, U+20A1-20BF, U+2100-2109, U+210B-2149, U+214B, U+214E, "
+    "U+2150-2185, U+2189, U+2190-22FF, U+2C64, U+2C6D, U+2C72-2C73, U+A644-A647, U+A64C-A64D, "
+    "U+A650-A651, U+A654-A657, U+A662-A66E, U+A68A-A68D, U+A694-A695, U+A698-A699, U+A78B-A78D, "
+    "U+A7AA, U+FB00-FB06, U+FE20-FE23"
 )
 # Laid out, never drawn: a value's line breaks and tabs.
 LAID_OUT = frozenset("\t\n\r")
@@ -363,7 +368,9 @@ def printable(allowed=None):
     every weight of its family. The family drawing a character is the first of the stack declared
     for it: by its faces' ranges, or, for a family whose faces declare none, by one of them
     holding it. A family declared for a character it lacks draws a box (WeasyPrint declares a
-    face's ranges to fontconfig as the characters it holds). `allowed` defaults to resources()."""
+    face's ranges to fontconfig as the characters it holds), but for a space: one the face lacks is
+    drawn as a blank of its own width from the face's space (HarfBuzz's fallback for spaces).
+    `allowed` defaults to resources()."""
     allowed = resources() if allowed is None else allowed
     key = tuple(hashlib.sha256(allowed[face.url][0]).hexdigest() for face in FACES)
     if key not in _PRINTABLE:
@@ -386,8 +393,15 @@ def _held_where_drawn(point, families):
         else:
             drawn = any(point in points for points in maps)
         if drawn:
-            return all(point in points for points in maps)
+            return all(_holds(points, point) for points in maps)
     return False
+
+
+def _holds(points, point):
+    if point in points:
+        return True
+    # A space the face lacks: drawn from its own space (U+0020) as a blank (printable).
+    return unicodedata.category(chr(point)) == "Zs" and 0x20 in points
 
 
 # What printable decided for the faces' bytes, by their digests.

@@ -3,10 +3,12 @@
 `document()` is one HTML document holding each accepted character on a line of its own, in each
 weight a report prints a value in (WEIGHTS: reports/report.html prints values at 400, the signer at
 600, the laboratory and the parts' headings at 700); a combining mark stands on a base letter of
-its script. `render()` prints it through core.pdf, as a report is printed. `misprinted(text)` reads
-the text Poppler's `pdftotext -raw` takes back out of that PDF and returns every line that did not
-come back as itself, compared in Unicode's composed form (NFC), so a mark drawn on its base letter
-counts as that letter and mark.
+its script, and a space between two letters. `render()` prints it through core.pdf, as a report is
+printed. `misprinted(text)` reads the text Poppler's `pdftotext -raw` takes back out of that PDF and
+returns every line that did not come back as itself, compared in Unicode's composed form (NFC), so
+a mark drawn on its base letter counts as that letter and mark. A space prints as a blank, and that
+is its proof: the two letters come back as themselves, in order, on the line, with a space or
+nothing between them.
 
 It runs on Linux twice: in the unit tests (reports/tests/test_printable_characters.py) and in the
 built image (`manage.py print_proof`, run by the container-smoke job of
@@ -26,14 +28,25 @@ _LINE = re.compile(r"([0-9A-F]{4,6})/([0-9]{3}) ?\[(.*)\]")
 
 
 def sample(point):
-    """The text that proves `point`: the character itself, or a combining mark on a base letter of
-    its script."""
+    """The text that proves `point`: the character itself, a combining mark on a base letter of its
+    script, or a space between two letters."""
     character = chr(point)
-    if not unicodedata.category(character).startswith("M"):
+    category = unicodedata.category(character)
+    if category == "Zs":
+        return f"a{character}b"
+    if not category.startswith("M"):
         return character
     name = unicodedata.name(character, "")
     base = "а" if "CYRILLIC" in name else "α" if "GREEK" in name else "a"
     return base + character
+
+
+def _as_itself(point, expected):
+    """What `point`'s line may come back as: its text, composed (NFC); for a space, its two letters
+    with a space, nothing or the space itself between them."""
+    if unicodedata.category(chr(point)) == "Zs":
+        return {unicodedata.normalize("NFC", f"a{gap}b") for gap in ("", " ", chr(point))}
+    return {unicodedata.normalize("NFC", expected)}
 
 
 def lines(points=None):
@@ -73,7 +86,8 @@ def misprinted(text, points=None):
     failed = []
     for point, weight, expected in lines(points):
         came = read.get((point, weight), [])
-        composed = unicodedata.normalize("NFC", expected)
-        if len(came) != 1 or unicodedata.normalize("NFC", came[0]) != composed:
+        if len(came) != 1 or unicodedata.normalize("NFC", came[0]) not in _as_itself(
+            point, expected
+        ):
             failed.append((point, weight, came[0] if came else None))
     return failed
