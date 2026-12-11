@@ -174,9 +174,14 @@ def test_real_reverse_commands_preserve_populated_history(
         object_id=str(patient.pk),
         emergency_use_id=use.pk,
     )
-    for app, version in [("emergency", "0001"), ("core", "0003")]:
-        with pytest.raises(DatabaseError, match="stays applied"):
-            call_command("migrate", app, version, stdout=StringIO(), interactive=False)
+    try:
+        for app, version in [("emergency", "0001"), ("core", "0003")]:
+            with pytest.raises(DatabaseError, match="stays applied"):
+                call_command("migrate", app, version, stdout=StringIO(), interactive=False)
+    finally:
+        # A later migration of the app (emergency.0003, which nothing here keeps applied) may have
+        # been unapplied before the refusal: every app back at its newest, for the tests after.
+        call_command("migrate", stdout=StringIO(), interactive=False)
     assert EmergencyUse.objects.filter(pk=use.pk).exists()
     assert AccessRecord.objects.get(pk=row.pk).emergency_use_id == use.pk
     assert not EmergencySettings.objects.exists()
