@@ -3,8 +3,10 @@ dashboard"): My cases ready for review and My cases in histology, on the Patholo
 Unassigned cases ready for review, on the Pathologist's, the Pathologists' assistant's and the
 Laboratory supervisor's pages.
 
-"My" means assigned to the signed-in pathologist (signout.selectors.worklist_cases with their own
-account). Each figure counts the rows of the list it opens through that list's own filters
+"My" means assigned to the signed-in pathologist while they hold the Pathologist role themselves
+(signout.selectors.worklist_cases with their own account), exactly as the worklist they open
+chooses its owner; a reader who does not (an administrator, a former pathologist) has none.
+Each figure counts the rows of the list it opens through that list's own filters
 (signout.views.LIST_FILTERS, with the filter form the list uses for the reader), so a figure and
 its list count the same cases. Waiting time is from receipt: the product stores no ready time.
 Counts, case numbers and times only: no patient.
@@ -24,11 +26,15 @@ def _own_worklist(params):
         from core.lists import filtered_rows
 
         from .forms import OwnWorklistFilter
+        from .permissions import is_pathologist, own_roles
         from .selectors import worklist_cases
         from .views import LIST_FILTERS
 
-        # The worklist a pathologist opens without choosing one is their own (signout.views).
-        mine = worklist_cases(reading.reader, reading.reader.pk)
+        # "My" is the worklist the reader opens without choosing one (signout.views): their own
+        # while they hold the Pathologist role themselves, and none otherwise (an administrator,
+        # or a former pathologist, whose cases are then on the unassigned list).
+        owner = reading.reader.pk if is_pathologist(own_roles(reading.reader)) else 0
+        mine = worklist_cases(reading.reader, owner)
         return filtered_rows(mine, params, form_class=OwnWorklistFilter, **LIST_FILTERS)
 
     return rows

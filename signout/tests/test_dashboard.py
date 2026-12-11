@@ -196,3 +196,16 @@ def test_a_page_runs_as_many_queries_for_one_case_as_for_forty(
     for hours in range(2, 41):
         make(hours)
     assert queries() == one
+
+
+def test_an_administrator_who_is_not_a_pathologist_has_no_cases_of_their_own(
+    client, make_user, review
+):
+    """PD1's neighbour: the admin role also does a pathologist's work, but holds no worklist of
+    its own; its My figures are zero and open its (empty) worklist."""
+    admin = make_user("pd-admin-only", "admin")
+    shown = figures(page(client, admin, role="pathologist"))
+    for key in MINE:
+        assert shown[key]["count"] == 0 and shown[key]["ahead"] == 0
+        assert listed(client, shown[key]["url"]) == 0
+    assert shown[UNASSIGNED]["count"] == 2  # nobody's two ready cases
