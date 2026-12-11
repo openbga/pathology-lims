@@ -483,14 +483,17 @@ def _deciding_case_reveal(request, pk, case_id):
     up; then the case, which must be one it may open and name this patient; then the laboratory's
     confirmation. Returns (the use as decided, or None for the capability, None) to go on and
     read, or (None, the confirmation page)."""
-    from cases.selectors import readable_cases
+    from cases.selectors import case_records, readable_cases
     from emergency import access as emergency
 
     actor = hold_actor(request.user)  # before the rule's lock (accounts.acting)
     grant = emergency.locked_grant(actor, case_id) if actor is not None else None
     if grant is None:
         raise PermissionDenied(NEEDS_PERMISSION)
-    if not readable_cases(actor).filter(pk=case_id, patient_id=pk).exists():
+    # The capability reveals on a cancelled case's page too (case_records); a use of emergency
+    # access gives nothing on a cancelled case (readable_cases leaves it out).
+    cases = readable_cases(actor) if emergency.use_of(grant) is not None else case_records(actor)
+    if not cases.filter(pk=case_id, patient_id=pk).exists():
         raise Http404("No such case of this patient.")
     if not reveal_confirmation.may_reveal(request):
         return None, reveal_confirmation_views.ask(request)

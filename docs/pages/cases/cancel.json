@@ -1,0 +1,38 @@
+{
+  "id": "cases-cancel",
+  "routes": ["cases:cancel"],
+  "title": "Cancel case",
+  "purpose": "Cancel a case that should not go on, with a reason, keeping its number and records.",
+  "summary": "Cancel a case that was accessioned in error or will not be worked. It keeps its number and records, leaves every list of work, and cannot be reopened.",
+  "tasks": [
+    {"title": "Cancel a case", "steps": [
+      "On the case page, select [[Cancel case]]. Read What cancelling does.",
+      "Write the reason in [[Reason for cancelling]] and select [[Cancel case]] again.",
+      "The case page shows a Cancelled notice and the reason in its history."]},
+    {"title": "Fix a case for the wrong client organization", "steps": [
+      "Cancel the case with that reason, then accession it again for the right organization."]}
+  ],
+  "good_to_know": [
+    "Cancelling cannot be undone.",
+    "A cancelled case leaves every queue, worklist and list of work, and no diagnosis is drafted on it. Its page stays readable. Emergency access on it ends; the use still awaits its review.",
+    "Accessioning and client services staff and Laboratory supervisors cancel. Administrators do a supervisor's work.",
+    "The reason is kept as written. Do not write the patient's name or identifiers in it."
+  ],
+  "sections": [
+    {"title": "Who and when", "items": [
+      {"label": "Who may cancel", "description": "Accessioning and client services staff and Laboratory supervisors; the Administrator role does a supervisor's work. Other roles are not offered the action."},
+      {"label": "When a case cannot be cancelled", "description": "A case already cancelled answers as missing here. Once a case is signed out, an amendment corrects it, not this page."}
+    ]},
+    {"title": "What cancelling does", "items": [
+      {"label": "What is kept", "description": "The case keeps its number, its parts, files and history. Who cancelled it, when and why are recorded and shown in its history."},
+      {"label": "What changes", "description": "The case's status becomes Cancelled. It leaves the grossing, microtomy and staining queues, the worklists and every list of work, and its work pages are no longer offered: no diagnosis is drafted on it any more. The Cases list still shows it with the status Cancelled."},
+      {"label": "Cannot be undone", "description": "There is no action to reopen a cancelled case. Accession the specimens again if work should go on."}
+    ]},
+    {"title": "Form", "items": [
+      {"label": "Reason for cancelling", "description": "Required. Kept as written and shown in the case's history. Do not repeat the patient's name or identifiers. Up to 2000 characters."},
+      {"label": "Cancel case", "description": "Cancels the case and returns to its page. A destructive action: check the case number in the page header first."},
+      {"label": "Changed after you opened the page", "description": "If someone changed or moved the case after this page was drawn, nothing is cancelled. The page is drawn again for the case as it is now, with your reason kept and, if the case was moved to another patient, that patient's number: check the case and cancel again. A reason kept from an ended session is given back against the case as you saw it, so it too is shown for review first, as is a page left open for more than 12 hours."}
+    ]}
+  ],
+  "sources": ["cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "cases/status.py", "cases/selectors.py", "cases/templates/cases/case_cancel.html"]
+}

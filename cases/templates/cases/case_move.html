@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Move to another patient (cases.views.case_move), for the supervisor. Two steps, both posted, so
+nothing typed goes into the address:
+1. find_form (cases.forms.MoveFindForm): the patient now (current, PatientFacts) and a finder by
+   patient number or an identifier's exact value, inside a block cleared when the page is left
+   (the value typed is never left in the page); each patient found by an identifier is recorded
+   as found. found_none, more_patients: what the search gave.
+2. chosen (PatientFacts) and form (cases.forms.MoveForm): both patients by number, sex and age
+   range on the case's collection date (what the move copies); for staff who may see patient
+   information (viewer), Reveal buttons for each patient's name and date of birth that post to the
+   patients app's reveal (patients/_reveal_button.html), never read here. Then the reason, the
+   check, and the comparison's evidence (cases.corrections.issue). address: the comparison's own
+   address, which the page's script puts in the address bar (data-vr-address, static/js/app.js),
+   so a reload or the return from Confirm it is you opens this tab's comparison again.
+Context also: case (CaseFacts), case_label, crumbs, cancel_url, restart_url (the finder again),
+refusal (why the chosen patient or the comparison is no longer offered) and kept_reason (the reason
+typed before, carried through the finder to the next comparison).
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{{ case_label }}</li>{% endpage_meta %}{% endblock %}
+{% block content %}
+{% if chosen %}
+{% panel title="Patients" class="mb-3" %}
+  <div class="row g-3" data-vr-address="{{ address }}" data-vr-forget-content data-vr-forget-text="Hidden after leaving the page. Reveal it again from the patient's page.">
+    <div class="col-md-6">
+      <h3>The case's patient now</h3>
+      <dl class="vr-facts">
+        {% fact label="Patient number" %}<span class="vr-id">{{ current.number }}</span>{% if current.is_demonstration %} (demonstration){% endif %}{% endfact %}
+        {% fact label="Sex" value=current.sex empty="Not recorded" %}
+        {% fact label="Age" value=current.age_text %}
+        {% if viewer %}
+        {% fact label="Name" %}{% url 'patients:reveal' current.pk 'name' as from_name_url %}{% include "patients/_reveal_button.html" with url=from_name_url cell="move-from-name" what="the name of the case's patient now" masked="" back=address csrf_token=csrf_token only %}{% endfact %}
+        {% fact label="Date of birth" %}{% url 'patients:reveal' current.pk 'birth-date' as from_birth_url %}{% include "patients/_reveal_button.html" with url=from_birth_url cell="move-from-birth-date" what="the date of birth of the case's patient now" masked="" back=address csrf_token=csrf_token only %}{% endfact %}
+        {% endif %}
+      </dl>
+    </div>
+    <div class="col-md-6">
+      <h3>Move the case to</h3>
+      <dl class="vr-facts">
+        {% fact label="Patient number" %}<span class="vr-id">{{ chosen.number }}</span>{% if chosen.is_demonstration %} (demonstration){% endif %}{% endfact %}
+        {% fact label="Sex" value=chosen.sex empty="Not recorded" %}
+        {% fact label="Age" value=chosen.age_text %}
+        {% if viewer %}
+        {% fact label="Name" %}{% url 'patients:reveal' chosen.pk 'name' as to_name_url %}{% include "patients/_reveal_button.html" with url=to_name_url cell="move-to-name" what="the name of the patient chosen" masked="" back=address csrf_token=csrf_token only %}{% endfact %}
+        {% fact label="Date of birth" %}{% url 'patients:reveal' chosen.pk 'birth-date' as to_birth_url %}{% include "patients/_reveal_button.html" with url=to_birth_url cell="move-to-birth-date" what="the date of birth of the patient chosen" masked="" back=address csrf_token=csrf_token only %}{% endfact %}
+        {% endif %}
+      </dl>
+    </div>
+  </div>
+  <p class="mb-0"><a href="{{ restart_url }}">Choose another patient</a></p>
+{% endpanel %}
+{% form_page form=form cancel_url=cancel_url submit_label="Move case" note="The case takes the chosen patient's sex and age on its collection date. Both patients' histories record the move by number." %}
+  <fieldset class="vr-form-section">
+    <input type="hidden" name="step" value="move">
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    {% field field=form.reason %}
+    {% field field=form.confirm %}
+  </fieldset>
+{% endform_page %}
+{% else %}
+{% panel title="The case's patient now" class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="Patient number" %}<span class="vr-id">{{ current.number }}</span>{% if current.is_demonstration %} (demonstration){% endif %}{% endfact %}
+    {% fact label="Sex" value=current.sex empty="Not recorded" %}
+    {% fact label="Age" value=current.age_text %}
+  </dl>
+{% endpanel %}
+{% if refusal %}{% notice tone="warning" label="Choose the patient again" blocking=True %}{{ refusal }}{% endnotice %}{% endif %}
+<div data-vr-forget-content data-vr-forget-text="Hidden after leaving the page. Find the patient again.">
+{% form_page form=find_form cancel_url=cancel_url submit_label="Continue" %}
+  <fieldset class="vr-form-section">
+    <legend>The patient the case belongs to</legend>
+    <input type="hidden" name="step" value="choose">
+    {% if kept_reason %}<input type="hidden" name="reason" value="{{ kept_reason }}"><p class="vr-muted small">Your reason for the move is kept: {{ kept_reason }}</p>{% endif %}
+    {% field field=find_form.patient_lookup %}
+    <button class="btn btn-outline-secondary" type="submit" name="find" value="1" formnovalidate>Find patient</button>
+    {% if more_patients %}<p role="status">More patients matched. Use the laboratory patient number to narrow the search.</p>{% endif %}
+    {% if found_none %}<p role="status">No other active patient matched. Check the number or identifier.</p>{% endif %}
+    {% if find_form.patient.field.choices or find_form.patient.errors %}{% field field=find_form.patient %}{% endif %}
+  </fieldset>
+{% endform_page %}
+</div>
+{% endif %}
+{% endblock %}

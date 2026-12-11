@@ -35,7 +35,7 @@
     }
   ],
   "good_to_know": [
-    "Only open cases appear: Ready for review or earlier. A case past review leaves the list.",
+    "Only open cases appear: Ready for review or earlier. A case past review or cancelled leaves the list.",
     "The list shows the patient's number, not the name. Holders of Can view patient information reveal a name one row at a time with [[Reveal]]; each reveal is recorded.",
     "A case stays on its pathologist's list even if that account is deactivated or loses the Pathologist role. It is also on the unassigned list until someone reassigns it.",
     "Supervisors and pathologists' assistants who do not hold the Pathologist role start with no list and must choose a pathologist."

@@ -70,7 +70,6 @@ def seed_setup(ctx):
 
 
 def seed_records(ctx):
-    from cases.models import Case
 
     from .services import seed_demonstration_use
 
@@ -78,13 +77,10 @@ def seed_records(ctx):
     admin = User.objects.filter(username="demo_admin", is_active=True).first()
     if person is None or admin is None:
         return
-    references = [row[0] for row in DEMO_USES]
-    cases = {
-        case.submitter_reference: case
-        for case in Case.objects.filter(
-            is_demonstration=True, submitter_reference__in=references
-        ).order_by("pk")
-    }
+    from cases.seed import demo_cases
+
+    # By each example's own identity, never by a reference a visitor may have corrected.
+    cases = demo_cases(row[0] for row in DEMO_USES)
     now = timezone.now()
     skipped = 0
     for reference, hours, lasted, review, explanation in DEMO_USES:

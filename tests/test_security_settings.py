@@ -481,7 +481,13 @@ def test_patient_fields_count_the_marked_fields(db):
     }
     assert patient_information.fields_of("cases.case") == {"age_value", "age_unit"}
     assert patient_information.fields_of("cases.part") == {"container_label"}
-    marked = 2 * len(PATIENT_FIELDS) + 5
+    # What a case correction replaced: a container label and a clinical age (cases.apps).
+    assert patient_information.fields_of("cases.casecorrection") == {
+        "previous_container_label",
+        "previous_age_value",
+        "previous_age_unit",
+    }
+    marked = 2 * len(PATIENT_FIELDS) + 8
     assert len(pairs) == len(patient_information.marked_pairs()) == marked
     assert fact("patient-fields").value == f"{marked} fields"
     # A field of the same name on another record kind is another field.

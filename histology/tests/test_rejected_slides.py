@@ -462,7 +462,7 @@ def test_the_definition_names_its_clock_calendar_periods_and_exclusions(client, 
         "the 28 days before",
         "Unstained slides are left out",
         "sealed demonstration",
-        "cancelled cases will be left out once cases can be cancelled",
+        "slides of cancelled cases are left out",
         "The laboratory interprets this figure; it makes no compliance claim.",
     ):
         assert words in text, words

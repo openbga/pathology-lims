@@ -40,8 +40,13 @@ def _on_this_site(request, target):
 
 
 def _page_on_screen(request):
-    """The page the reveal was sent from (HTMX's current address, else the referrer), on this
-    site, or None."""
+    """The page the reveal was sent from, on this site, or None: the address the page gave its
+    reveal (`next` in the reveal's own address: a page drawn by a post, whose address the browser
+    does not show without scripts, patients/_reveal_button.html `back`), else HTMX's current
+    address, else the referrer."""
+    named = _on_this_site(request, request.GET.get("next", ""))
+    if named:
+        return named
     for header in ("HX-Current-URL", "Referer"):
         page = _on_this_site(request, request.headers.get(header, ""))
         if page:

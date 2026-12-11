@@ -76,6 +76,10 @@
           "description": "Shown when a review found the account could no longer use emergency access and recorded that end, at the review's time."
         },
         {
+          "label": "Ended: the case was moved to another patient or cancelled",
+          "description": "Shown when someone moved the case to another patient or cancelled it while the use was in force: the use ended then, at that time, and gives nothing more. Reveals made before stay listed."
+        },
+        {
           "label": "Gives nothing",
           "description": "Shown while the account cannot use emergency access: the use gives nothing, counts as ended and can be reviewed; recording the review records the end. Given back before the time limit and before a review, the use gives again until its time limit, and a review form opened meanwhile is refused."
         },

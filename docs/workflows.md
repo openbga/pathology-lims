@@ -411,7 +411,8 @@ console.
    label, or download a requisition file. Each reveal is recorded as emergency access. Nothing else
    opens: not the patient's page, not another case, and no change.
 3. Select **End emergency access** when done. Otherwise it ends at the time limit, and it stops at
-   once if the permission is taken away or the account is deactivated.
+   once if the permission is taken away, the account is deactivated, or the case is moved to
+   another patient or cancelled.
 4. An administrator other than the person opens **Emergency access** (under Setup), filters
    **Awaiting review** and **Used by** Someone else (the Administrator's dashboard opens it so,
    leaving out the administrator's own uses), reads who used it, why, and what each reveal was,
@@ -444,11 +445,48 @@ drafted, and their pages read nothing of its wording.
 A refused save keeps what you typed. If the draft was saved from another page after you opened
 it, nothing is saved: the page shows the draft as saved now, under **Saved meanwhile**, and saving
 again saves over it. If it was removed meanwhile, it stays removed, and what you typed can be saved
-as a new diagnosis of the parts that are free. If the case was reassigned or passed review
-meanwhile, nothing can be saved, and the page shows what you typed so you can copy it.
+as a new diagnosis of the parts that are free. If the case was reassigned, passed review or was
+cancelled meanwhile, nothing can be saved, and the page shows what you typed so you can copy it.
 
 Write no patient name or identifier in a diagnosis, description or comment: they are kept as
 written in the history.
+
+## Correct, move or cancel a case
+
+Accessioning and client services staff and supervisors correct what was recorded at accessioning,
+each time with a reason; the correction keeps what it replaced, who made it and when, and the case's
+history lists it with the values before and after.
+
+1. On the case's page select **Correct details** to correct the site, the ordering clinician, the
+   submitter's reference, the priority, the collection date and time, the receipt or the clinical
+   information. A new collection date copies the patient's sex and age on that day again. The
+   client organization is not corrected: a case accessioned for the wrong organization is cancelled
+   and accessioned again.
+2. Select **Correct** beside a part to correct its site, laterality, procedure, fixative, containers,
+   pieces or times. Its container label is shown and corrected only by staff who hold **Can view
+   patient information**, and opening the form with it is a recorded reveal.
+3. **Cancel case**, with a reason, keeps the case's number, parts and history and takes it out of
+   the grossing, microtomy and staining queues, the worklists and every other list of work; no
+   diagnosis is drafted on it any more. Its page says Cancelled; it is not reopened. Any emergency
+   access in force on it ends, and the use still awaits its review.
+4. A supervisor selects **Move to another patient**, finds the patient by number or identifier,
+   checks both patients (holders of Can view patient information reveal each name and date of birth,
+   each reveal recorded), gives a reason and confirms. The case takes the new patient's sex and age
+   on its collection day, and the case's history and both patients' histories record the move by
+   their numbers, never a name. Any emergency access in force on the case ends: it was started for
+   the other patient.
+
+A page opened before someone else's change saves nothing: it is drawn again with the case as it is
+now and the details you changed applied, and a detail someone else changed too is shown with both
+values for you to decide. A case moved to another patient meanwhile is named by that patient's
+number before anything you typed is offered again. Each page carries a signed record of what it
+showed you, which the server checks when you save: for you, for that case or part, and for at most
+12 hours. That includes how each choice it showed read when it opened (the case's site, clinician,
+priority and receiver, a part's procedure and fixative, the priorities, procedures and fixatives
+offered, and on a move each patient's sex): one renamed before you save, or a list offered that
+changed, is shown as it reads now before anything is saved.
+Once sign-out arrives, a signed-out case is corrected only by an amendment. Write no patient name or
+identifier in a reason: it is kept as written.
 
 ## What a portal account sees
 

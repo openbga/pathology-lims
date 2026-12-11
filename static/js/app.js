@@ -93,6 +93,18 @@
     applyTheme(savedTheme());
   });
 
+  // A page a post drew that has an address of its own (data-vr-address, such as a move's
+  // comparison): the address bar shows it, so a reload, a return from Confirm it is you, or the
+  // back button opens that page again rather than the form's first step.
+  document.addEventListener("DOMContentLoaded", function () {
+    var own = document.querySelector("[data-vr-address]");
+    var address = own && own.getAttribute("data-vr-address");
+    if (!address || address.charAt(0) !== "/" || address.charAt(1) === "/") return;
+    if (address !== window.location.pathname + window.location.search) {
+      window.history.replaceState(window.history.state, "", address);
+    }
+  });
+
   // Page-bounded select-all: <input data-vr-select-all="name"> checks the enabled row checkboxes
   // named "name" in the same table; <span data-vr-select-count="name"> reads "3 of 18 selected".
   function selectionScope(control) {

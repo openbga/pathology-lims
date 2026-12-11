@@ -4,8 +4,9 @@ spread of stages, stains and slide kinds.
 
 Case DEMO-REQ-001 keeps two grossed skin parts with two initial H&E slides on A1, both stained and
 the first checked, and blocks B1-B2 waiting at microtomy; DEMO-REQ-002 and DEMO-REQ-004 through
-DEMO-REQ-008 wait in the grossing queue; DEMO-REQ-003 (one skin part) is grossed, its slide
-rejected for a folded section and cut again, and every slide checked, so it is ready for review;
+DEMO-REQ-007 wait in the grossing queue (DEMO-REQ-008 is cancelled by cases.seed); DEMO-REQ-003
+(one skin part) is grossed, its slide rejected for a folded section and cut again, and every slide
+checked, so it is ready for review;
 DEMO-REQ-009 through DEMO-REQ-011 are partially grossed (At grossing); and DEMO-REQ-012 through
 DEMO-REQ-020 are in histology with routine, level, deeper, recut, unstained, special, IHC, ISH and
 cytology touch/smear slides waiting to be stained, except DEMO-REQ-019, whose slides are
@@ -15,16 +16,16 @@ its histology; a demonstration seeded before gets it at its next reset. Each ste
 own savepoint through the audited services, skipped when the laboratory's setup refuses it or an
 earlier run took it.
 
-The cases are accessioned only by a run that creates the demonstration's organizations
-(cases.seed), so they appear when a demonstration is seeded from empty, as the hosted
-demonstration's daily reset does; running seed_demo again on an older demonstration adds the
-first case's staining but no case."""
+The examples are found by their own identity (cases.seed.demo_cases), never by a reference a
+visitor may have corrected. Running seed_demo again continues only the examples it finds and adds
+nothing a run already added. A demonstration whose cases an earlier release seeded has no example
+this seed can find, so it adds no histology to it until the daily reset seeds the demonstration
+again (docs/operations.md)."""
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
 from accounts.models import User
-from cases.models import Case
 
 from .models import Grossing
 from .services import gross_part
@@ -316,12 +317,10 @@ def seed_records(ctx):
     actor = User.objects.filter(username="demo_pathologists_assistant", is_active=True).first()
     if actor is None:
         return
-    cases = {
-        case.submitter_reference: case
-        for case in Case.objects.filter(
-            is_demonstration=True, submitter_reference__in=DEMO_GROSSING
-        ).order_by("pk")
-    }
+    from cases.seed import demo_cases
+
+    # By each example's own identity, never by a reference a visitor may have corrected.
+    cases = demo_cases(DEMO_GROSSING)
     if not cases:
         return
     # Whether DEMO-REQ-016 had no histology at all when this run began (no grossing, block, slide
@@ -560,15 +559,13 @@ CUT_AGAIN_REJECTION = "Demonstration reason: chatter across the deeper section."
 def _seed_ready_case(ctx):
     """The third demonstration case taken to ready for review: grossed with one block, its first
     slide rejected and cut again, and every slide stained and checked."""
+    from cases.seed import demo_cases
+
     from .checking import record_checked, record_stained, reject_slide
     from .microtomy import Cut, cut_again, cut_slides
     from .models import Block, Slide
 
-    case = (
-        Case.objects.filter(is_demonstration=True, submitter_reference="DEMO-REQ-003")
-        .order_by("pk")
-        .first()
-    )
+    case = demo_cases(["DEMO-REQ-003"]).get("DEMO-REQ-003")
     grosser = User.objects.filter(username="demo_pathologists_assistant", is_active=True).first()
     if case is None or grosser is None:
         return

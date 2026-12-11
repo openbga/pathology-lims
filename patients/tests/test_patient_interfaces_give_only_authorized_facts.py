@@ -34,7 +34,7 @@ SURFACE = {
     services: set(
         "hold_identifiers read_confirmation create_patient update_patient "
         "set_patient_status add_identifier set_identifier_status correct_identifier "
-        "hold_identifier_holders hold_case_patient".split()
+        "hold_identifier_holders hold_case_patient hold_patients_for_move record_case_move".split()
     ),
     selectors: set(
         "offered_schemes patient_schemes offered_patients offered_patient number_from "
@@ -160,7 +160,15 @@ def test_new_public_helpers_and_methods_are_classified():
 # fields may traverse that relation. Any other consumer needs its own receiving-side test.
 PATIENT_LOOKUPS = {
     "cases/selectors.py": {"patient__number", "patient__is_demonstration"},
-    "cases/views.py": {"patient__number"},
+    # cases/tests/test_correction_pages.py
+    # test_a_page_drawn_again_after_a_move_names_the_new_patient_by_number_only (a correction page
+    # drawn again after the case moved names the new patient's number and demonstration mark).
+    "cases/views.py": {
+        "patient__number",
+        "patient__is_demonstration",
+        "case__patient__number",
+        "case__patient__is_demonstration",
+    },
     # signout/tests/test_pages.py (worklist and unassigned rows show the number and the
     # demonstration mark; the name only through the per-row reveal).
     "signout/selectors.py": {"patient__number", "patient__is_demonstration"},
@@ -243,6 +251,22 @@ def test_new_patient_consumers_and_modules_require_review():
             "hold_identifier_holders",
             "hold_identifiers",
         },
+        # cases.corrections.correct_case and move_case work out the range of a corrected day and
+        # of the new patient. cases/tests/test_correction_services.py:
+        # test_a_corrected_collection_day_copies_the_patients_sex_and_age_again and
+        # test_a_move_names_the_new_patient_and_records_itself_in_three_histories.
+        ("cases/corrections.py", "patients.ages"): {"age_range"},
+        # A keeper holds the case's patient for a new collection day (hold_case_patient:
+        # test_a_corrected_collection_day_copies_the_patients_sex_and_age_again); the supervisor
+        # holds both patients to move a case (hold_patients_for_move: test_move_case_refuses_
+        # everyone_else, test_a_case_is_not_moved_to_its_own_patient) and records the move in both
+        # histories by number only (record_case_move: test_a_move_names_the_new_patient_and_
+        # records_itself_in_three_histories), all in cases/tests/test_correction_services.py.
+        ("cases/corrections.py", "patients.services"): {
+            "hold_case_patient",
+            "hold_patients_for_move",
+            "record_case_move",
+        },
         # test_accession_find_add_and_save, test_collection_age_reveal: access record targets.
         ("cases/views.py", "patients.models"): {"Patient"},
         # test_private_labels_files_and_direct_access: menu visibility, and the refusal's message
@@ -253,7 +277,14 @@ def test_new_patient_consumers_and_modules_require_review():
         # for_patient_information: whether the reader needs emergency access at all.
         ("emergency/views.py", "patients.permissions"): {"reading_may_see"},
         # test_finder_has_the_same_age_boundary: the picker's facts for this reader.
-        ("cases/views.py", "patients.selectors"): {"find_patients"},
+        # The move page (cases/tests/test_correction_pages.py: test_move_to_another_patient,
+        # test_a_stale_move_is_refused_with_the_reason_kept) reads the patient the case names
+        # (patient_by_number) and the patient chosen (offered_patient), as this reader's facts.
+        ("cases/views.py", "patients.selectors"): {
+            "find_patients",
+            "offered_patient",
+            "patient_by_number",
+        },
         # test_duplicate_patient_confirmation_is_bound_to_the_received_identifier:
         # holder numbers and the confirmation of this exact duplicate.
         ("cases/views.py", "patients.services"): {"DuplicateIdentifier", "read_confirmation"},
@@ -267,7 +298,13 @@ def test_new_patient_consumers_and_modules_require_review():
             "patients.services.hold_identifiers",
             "patients.services.DuplicateIdentifier",
         },
-        "cases/views.py": {"patients.selectors.find_patients"},
+        "cases/views.py": {"patients.selectors", "patients.selectors.find_patients"},
+        # The module's lock order names the two holds it takes (see the approved bindings above).
+        "cases/corrections.py": {
+            "patients.services",
+            "patients.services.hold_case_patient",
+            "patients.services.hold_patients_for_move",
+        },
     }
     patient_reference = re.compile(
         r"patients_patient\w*|patients\.(?:models|selectors|services|history|ages)\w*(?:\.\w+)*",

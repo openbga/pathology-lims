@@ -5,12 +5,13 @@
   ],
   "title": "Case",
   "purpose": "Read the requisition, receipt, specimen parts and history of an accessioned case.",
-  "summary": "Check the case number and specimen part letter before working with a part. This page brings together the requisition, receipt and recorded history.",
+  "summary": "Check the case number and specimen part letter before working with a part. This page brings together the requisition, receipt and recorded history, and where staff correct, cancel or move the case.",
   "tasks": [
     {
-      "title": "Identify a specimen",
+      "title": "Identify a specimen and its requisition",
       "steps": [
-        "Check the number in the heading. Under [[Specimen parts]], match the part letter, site and procedure to the container."
+        "Check the number in the heading. Under [[Specimen parts]], match the part letter, site and procedure to the container.",
+        "Under [[Requisition files]], select the download link. To add a scan, select [[Add files]]."
       ]
     },
     {
@@ -23,9 +24,11 @@
       ]
     },
     {
-      "title": "Read or attach a requisition",
+      "title": "Correct, cancel or move a case",
       "steps": [
-        "Under [[Requisition files]], select the download link. To add a scan, select [[Add files]]."
+        "Select [[Correct details]] to fix the requisition or receipt, or [[Correct part A]] under a part (the letter is the part's). Select [[Cancel case]] if the case should not go on.",
+        "A supervisor selects [[More]], then [[Move to another patient]], when the case is on the wrong patient.",
+        "Each needs a reason. Do not write a patient's name or identifiers in it."
       ]
     },
     {
@@ -47,8 +50,8 @@
     "Every visit to a case and every successful scan download is an access record.",
     "Everyone sees an age range. With Can view patient information, reveal the clinical age as recorded at collection. The reveal leaves an access record for the patient.",
     "Emergency access opens only this case's patient name, age at collection, container labels and requisition files, for a limited time. Each reveal is recorded as emergency access and reviewed.",
-    "It stops at once when the time limit passes, you end it, or your permission or roles are taken away. The next reveal is refused, whatever page is open.",
-    "Available case actions depend on your role and the work recorded for this case. Part letters and the case number stay fixed."
+    "Corrections keep what they replaced, who, when and why, and show before and after values in History. Cancelling cannot be undone.",
+    "A cancelled case shows a Cancelled notice, keeps its number and records, and offers no Correct, Cancel, Move, emergency access or work pages. Part letters and the case number stay fixed."
   ],
   "sections": [
     {
@@ -80,7 +83,7 @@
         },
         {
           "label": "Container label",
-          "description": "Staff who can reveal on this case (Can view patient information, or emergency access in force on it) can reveal one label at a time. Each reveal is recorded. Check the full part identifier and any demonstration mark in the heading."
+          "description": "Staff who can reveal on this case (Can view patient information, or emergency access in force on it) can reveal one label at a time. Each reveal is recorded. Check the full part identifier and any demonstration mark in the heading. Other staff see Recorded or Not recorded. A correction of the label appears in History as Container label changed, without the label."
         },
         {
           "label": "Requisition files",
@@ -88,7 +91,36 @@
         },
         {
           "label": "History",
-          "description": "Case, part and file events in time order, with their date and actor."
+          "description": "Case, part and file events in the order they happened, with their date and actor. A correction or a cancellation is dated when it was made, after any change it waited for, and never shows before the case was accessioned. A correction shows as Case details corrected, Part corrected: part A, Case cancelled or Case moved to another patient, with the reason and each changed field before and after. A moved case shows the patient numbers. An ordering clinician is shown by name as it reads now."
+        }
+      ]
+    },
+    {
+      "title": "Actions and states",
+      "items": [
+        {
+          "label": "Correct details",
+          "description": "Accessioning and client services staff, Laboratory supervisors and Administrators, for a case that is not cancelled. Opens the form for the requisition and receipt details. The client organization is not corrected: cancel the case and accession it again. Hidden from other roles."
+        },
+        {
+          "label": "Correct part A",
+          "description": "A link under each part, for the same roles. Corrects the part's details. The container label is in that form only for staff with Can view patient information, and opening it is a recorded reveal. The letter in the label is the part's."
+        },
+        {
+          "label": "Cancel case",
+          "description": "The same roles. The case keeps its number and records, leaves the grossing, microtomy and staining queues and every list of work, and its work pages are no longer offered. It cannot be undone."
+        },
+        {
+          "label": "Move to another patient",
+          "description": "In the More menu, for the supervisor role only (Administrators do a supervisor's work), for a case that is not cancelled. The move is recorded by number in the case's and both patients' histories."
+        },
+        {
+          "label": "Cancelled notice",
+          "description": "A cancelled case shows Cancelled in the header and a notice with the date and time. The page stays readable, with its requisition, parts, files, reveals and history. It offers no Add files, Correct, Cancel, Move or work-page links."
+        },
+        {
+          "label": "Changed after you opened a form",
+          "description": "The correction, cancel and move pages refuse to save over a change made meanwhile, and keep what was typed."
         }
       ]
     },
@@ -128,6 +160,10 @@
     "emergency/access.py",
     "emergency/views.py",
     "emergency/services.py",
-    "emergency/templates/emergency/start.html"
+    "emergency/templates/emergency/start.html",
+    "cases/corrections.py",
+    "cases/status.py",
+    "cases/actions.py",
+    "cases/permissions.py"
   ]
 }

@@ -6,7 +6,10 @@ from functools import cache
 
 from django.urls import URLResolver, get_resolver
 
-# Dedicated editing pages only. Record pages with inline actions remain record pages.
+# Dedicated editing pages only. Record pages with inline actions remain record pages. A page
+# with reveal controls in it is not a plain editing form either, and stays a page: Move to
+# another patient (cases:move) compares two patients whose names and dates of birth are revealed
+# in place, after Confirm it is you when asked, and its comparison has an address of its own.
 FORM_SURFACES = {
     "clients:client-create": "lg",
     "clients:client-edit": "lg",
@@ -32,6 +35,9 @@ FORM_SURFACES = {
     # The draft editor keeps the case's clinical information and specimen parts beside the form.
     "signout:diagnosis-new": "xl",
     "signout:diagnosis-edit": "xl",
+    "cases:correct": "lg",
+    "cases:correct-part": "lg",
+    "cases:cancel": "lg",
 }
 
 

@@ -5,11 +5,15 @@
   <li>{% status label=case.status_label tone="info" plain=True %}</li><li>{{ case.priority }}</li><li>{{ parts|length }} part{{ parts|length|pluralize }}</li>
   {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
 {% endpage_meta %}{% endblock %}
-{% block page_actions %}{% if can_accession %}<a class="btn btn-outline-secondary" href="{% url 'cases:files' case.pk %}">Add files</a>{% endif %}
+{% block page_actions %}{% if can_correct %}<a class="btn btn-outline-danger" href="{% url 'cases:cancel' case.pk %}">Cancel case</a>{% endif %}
+  {% if can_accession %}<a class="btn btn-outline-secondary" href="{% url 'cases:files' case.pk %}">Add files</a>{% endif %}
+  {% if can_correct %}<a class="btn btn-outline-secondary" href="{% url 'cases:correct' case.pk %}">Correct details</a>{% endif %}
   {% for label, url in case_actions %}<a class="btn btn-outline-secondary" href="{{ url }}">{{ label }}</a>{% endfor %}
   {% if emergency_offer %}<a class="btn btn-outline-secondary" href="{% url 'emergency:start' case.pk %}">Use emergency access</a>{% endif %}
+  {% if can_move %}{% more_actions %}<li><a class="dropdown-item" href="{% url 'cases:move' case.pk %}">Move to another patient</a></li>{% endmore_actions %}{% endif %}
 {% endblock %}
 {% block content %}
+{% if cancelled %}{% notice tone="neutral" label="Cancelled" %}This case was cancelled{% if case.cancelled_at %} on <time datetime="{{ case.cancelled_at|date:'c' }}">{{ case.cancelled_at|date:"Y-m-d H:i T" }}</time>{% endif %}. It keeps its number and records, and is in no list of work. The reason is in its history.{% endnotice %}{% endif %}
 {% if emergency_use %}{% notice tone="warning" label="Emergency access" %}
   {% if emergency_gives %}<p class="mb-2">Your emergency access to this case's patient information is in force until <time datetime="{{ emergency_use.ends_at|date:'c' }}">{{ emergency_use.ends_at|date:"Y-m-d H:i T" }}</time>. Each reveal is recorded as emergency access, and someone else reviews the use.</p>
   {% elif viewer %}<p class="mb-2">Your emergency access to this case is still open until <time datetime="{{ emergency_use.ends_at|date:'c' }}">{{ emergency_use.ends_at|date:"Y-m-d H:i T" }}</time>, but you can now see patient information with Can view patient information, so reveals are not recorded as emergency access. End it if you no longer need it.</p>
@@ -43,6 +47,7 @@
     {% for part in parts %}
     {% panel_section rule=forloop.counter0 %}
       <h3>{{ part.label }}</h3>
+      {% if can_correct %}<p><a class="btn btn-sm btn-outline-secondary" href="{% url 'cases:correct-part' case.pk part.pk %}">Correct part {{ part.designator }}</a></p>{% endif %}
       <dl class="vr-facts">
         {% fact label="Site" value=part.site_text %}{% fact label="Laterality" value=part.laterality %}{% fact label="Procedure" value=part.procedure %}{% fact label="Fixative" value=part.fixative %}
         {% fact label="Container label" %}{% if part.has_container_label %}{% if viewer %}{% url 'cases:container-label' case.pk part.pk as reveal_url %}{% post_button action=reveal_url label="Reveal container label" variant="outline-secondary" %}{% else %}Recorded{% endif %}{% else %}Not recorded{% endif %}{% endfact %}
@@ -56,6 +61,6 @@
     {% if files %}<ul class="list-unstyled">{% for file in files %}<li>{% if viewer and not file.withdrawn or viewer and can_withdraw %}<a href="{% url 'attachments:download' file.pk %}">Download {{ file.label|lower }}</a>{% else %}{{ file.label }}{% endif %} · {{ file.content_type }} · {{ file.size|filesizeformat }}{% if file.withdrawn %} · Withdrawn{% endif %}</li>{% endfor %}</ul>
     {% else %}<p>No requisition files attached.</p>{% endif %}
   {% endpanel %}
-  {% history_panel events=history %}{% for event in history %}{% history_item title=event.title actor=event.actor at=event.occurred_at reason=event.reason %}{% endfor %}{% endhistory_panel %}
+  {% history_panel events=history %}{% for event in history %}{% history_item title=event.title actor=event.actor at=event.occurred_at reason=event.reason changes=event.changes detail=event.detail %}{% endfor %}{% endhistory_panel %}
 {% endrecord_layout %}
 {% endblock %}

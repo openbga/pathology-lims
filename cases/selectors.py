@@ -1,8 +1,15 @@
 """Reads of cases for pages, files and the items built on them.
 
-Who may read a case is decided here once: `readable_cases(user)`, every staff role, no client
-portal account (the portal shows reports, a later item). The case pages, the list, and the files of
-a case (attachments.owners, registered in cases.apps) all start from it.
+Who may read a case is decided here once, every staff role and no client portal account (the
+portal shows reports, a later item), in two scopes:
+
+- `readable_cases(user)`: the cases in the laboratory's work, a cancelled case left out. Every
+  queue, worklist, count, dashboard figure and change starts from it (histology's queues,
+  cases.services.lock_case_parts and what builds on them), so a cancelled case leaves all of them
+  at once, without any of them knowing about cancellation.
+- `case_records(user)`: every case, a cancelled one included. The case's own record reads start
+  from it: the Cases list (whose status says Cancelled), the case's page with its parts, files,
+  reveals and history, and its corrections.
 
 What pages get is a projection, never a Case: a case names its patient, and a template given the
 case could reach the patient's marked fields through it. CaseFacts and PartRow hold what every
@@ -11,9 +18,11 @@ record, sex and the collection-year age range. The page notes the read (core.acc
 
 For a caller in another app:
 
-- readable_cases(user) -> a composable queryset of permitted case ids. Portal and role-less
-  accounts receive PermissionDenied.
-- case_facts(user, case_id) -> CaseFacts or None; part_rows(user, case_id) -> rows in letter order;
+- readable_cases(user) -> a composable queryset of the permitted case ids in work (not cancelled);
+  case_records(user) -> the same with cancelled cases. Portal and role-less accounts receive
+  PermissionDenied.
+- case_facts(user, case_id, records=False) -> CaseFacts or None; part_rows(user, case_id,
+  records=False) -> rows in letter order; `records=True` reads a cancelled case too (its own page);
 - cases.status.with_status(queryset) / status_of(user, case): the status worked out from the parts;
 - cases.services documents the lock order a change to a case or its parts takes.
 """
@@ -30,17 +39,29 @@ from .models import Case, Part
 from .status import label_of, with_status
 
 
-def readable_cases(user):
-    """Primary keys of cases this active laboratory staff member may open."""
+def case_records(user):
+    """Primary keys of every case this active laboratory staff member may open, cancelled ones
+    included: for the case's own record (its page, the Cases list, its files)."""
     if getattr(user, "client_id", None) is not None:
         raise PermissionDenied("Cases are read by laboratory staff.")
     require_staff(user)
     return Case.objects.values_list("pk", flat=True)
 
 
+def readable_cases(user):
+    """Primary keys of the cases in the laboratory's work this active laboratory staff member may
+    open: every case but a cancelled one. What lists, counts or changes work starts here."""
+    return case_records(user).filter(cancelled_at__isnull=True)
+
+
+def _scope(user, records):
+    return case_records(user) if records else readable_cases(user)
+
+
 def case_references(user):
-    """Number and demonstration mark for a link or an attachment breadcrumb."""
-    return readable_cases(user).values_list("pk", "number", "is_demonstration", named=True)
+    """Number and demonstration mark for a link or an attachment breadcrumb, a cancelled case's
+    too (its files stay readable)."""
+    return case_records(user).values_list("pk", "number", "is_demonstration", named=True)
 
 
 # The columns a list row reads: nothing of the patient but its number and demonstration mark.
@@ -64,9 +85,10 @@ AGE_COLUMNS = ("age_range_upper_years", "age_estimated")
 
 
 def list_rows(user):
-    """List rows with the collection-year range, status and part count."""
+    """List rows with the collection-year range, status and part count: every case, a cancelled
+    one with the status Cancelled."""
     return (
-        with_status(readable_cases(user))
+        with_status(case_records(user))
         .annotate(part_count=Count("parts"))
         .values(
             "status",
@@ -122,18 +144,20 @@ class CaseFacts:
     created_at: object
     created_by: str
     revision: int
+    cancelled_at: object = None
 
 
 def _person(first, last, username):
     return " ".join(part for part in (first, last) if part) or (username or "")
 
 
-def case_facts(user, case_id):
-    """The facts of case `case_id` (CaseFacts), or None. Reads no marked field of the patient."""
+def case_facts(user, case_id, records=False):
+    """The facts of case `case_id` (CaseFacts), or None: None for a cancelled case unless
+    `records` (the case's own page). Reads no marked field of the patient."""
     from .models import ReceivedVia
 
     row = (
-        with_status(readable_cases(user).filter(pk=case_id))
+        with_status(_scope(user, records).filter(pk=case_id))
         .values(
             "pk",
             "number",
@@ -170,6 +194,7 @@ def case_facts(user, case_id):
             "created_by__last_name",
             "created_by__username",
             "revision",
+            "cancelled_at",
         )
         .first()
     )
@@ -221,6 +246,7 @@ def case_facts(user, case_id):
             row["created_by__username"],
         ),
         revision=row["revision"],
+        cancelled_at=row["cancelled_at"],
     )
 
 
@@ -240,15 +266,16 @@ class PartRow:
     pieces: int | None
     removed_at: object
     fixed_at: object
+    revision: int = 1
 
 
-def part_rows(user, case_id):
-    """The parts of case `case_id`, in letter order."""
+def part_rows(user, case_id, records=False):
+    """The parts of case `case_id`, in letter order (a cancelled case's only with `records`)."""
     from .models import Laterality
 
     rows = []
     for row in (
-        Part.objects.filter(case__in=readable_cases(user).filter(pk=case_id))
+        Part.objects.filter(case__in=_scope(user, records).filter(pk=case_id))
         .order_by("sequence")
         .values(
             "pk",
@@ -262,6 +289,7 @@ def part_rows(user, case_id):
             "pieces",
             "removed_at",
             "fixed_at",
+            "revision",
             has_container_label=~Q(container_label=""),
         )
     ):
@@ -279,6 +307,7 @@ def part_rows(user, case_id):
                 pieces=row["pieces"],
                 removed_at=row["removed_at"],
                 fixed_at=row["fixed_at"],
+                revision=row["revision"],
             )
         )
     return rows

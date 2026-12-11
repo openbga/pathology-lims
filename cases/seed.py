@@ -1,5 +1,9 @@
-"""Synthetic accession examples for organizations created by this demonstration run."""
+"""Synthetic accession examples for organizations created by this demonstration run, and two
+corrections of them (DEMO_CORRECTIONS): DEMO-REQ-004's clinical history corrected with a reason,
+and DEMO-REQ-008 cancelled, so the case's page shows a correction and a cancelled case leaves the
+grossing queue."""
 
+import uuid
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -286,6 +290,49 @@ DEMO_CASES = (
 )
 
 
+# A demonstration case's own identity, which no visitor can change: its submission id, derived from
+# its example's key (DEMO-REQ-005) and fixed by the database once the case is accessioned (cases
+# migration 0002). A key is not the case's submitter's reference, which a visitor may correct.
+DEMO_NAMESPACE = uuid.UUID("6f1c2d0e-9b4a-5c3e-8d71-2a5e0b9c4f10")
+
+
+def demo_key(index):
+    return f"DEMO-REQ-{index:03d}"
+
+
+def demo_submission(key):
+    """The submission id of the demonstration case seeded as example `key`."""
+    return uuid.uuid5(DEMO_NAMESPACE, key)
+
+
+def demo_cases(keys):
+    """{key: Case} of the demonstration cases seeded as examples `keys` (DEMO-REQ-003, ...), found
+    by their own identity alone (demo_submission), never by the submitter's reference a visitor may
+    have corrected: the one lookup every demonstration seed uses (histology, signout and emergency
+    finish only their own examples). A case a release before this one seeded has a random
+    submission id: it is no example, and no seed adds anything to it (an example missing here is
+    skipped); the daily reset seeds the demonstration again with its examples."""
+    from .models import Case
+
+    keys = list(keys)
+    seeded = {demo_submission(key): key for key in keys}
+    return {
+        seeded[case.submission_id]: case
+        for case in Case.objects.filter(is_demonstration=True, submission_id__in=list(seeded))
+    }
+
+
+def seeded_by_an_earlier_release():
+    """Whether the demonstration's cases were seeded by a release before examples had their own
+    identity: it holds demonstration cases and none of them is an example. The seeds then add no
+    case and no work to it until the daily reset seeds it again (reset_demo)."""
+    from .models import Case
+
+    every = [demo_submission(demo_key(index)) for index in range(1, len(DEMO_CASES) + 1)]
+    cases = Case.objects.filter(is_demonstration=True)
+    return cases.exists() and not cases.filter(submission_id__in=every).exists()
+
+
 def seed_setup(ctx):
     pass
 
@@ -293,6 +340,13 @@ def seed_setup(ctx):
 def seed_records(ctx):
     actor = User.objects.filter(username="demo_client_services", is_active=True).first()
     if actor is None:
+        return
+    if seeded_by_an_earlier_release():
+        if ctx.stdout:
+            ctx.stdout.write(
+                "The demonstration's cases were seeded by an earlier release: no case is added and "
+                "none is changed until the demonstration is reset."
+            )
         return
     organizations = ctx.created.get("clients", {})
     patients = ctx.created.get("patients", ())
@@ -341,7 +395,8 @@ def seed_records(ctx):
                 ordering_clinician=link.clinician_id if link else None,
                 case_type=case_type,
                 priority=priority,
-                submitter_reference=f"DEMO-REQ-{index:03d}",
+                submitter_reference=demo_key(index),
+                submission_id=demo_submission(demo_key(index)),
                 clinical_history=spec.clinical_history,
                 clinical_diagnosis=spec.clinical_diagnosis,
                 collected_on=laboratory_date(received),
@@ -362,3 +417,85 @@ def seed_records(ctx):
                 ctx.stdout.write(
                     f"Skipped demonstration case {index}: an accession choice is unavailable."
                 )
+    _seed_corrections(ctx, actor)
+
+
+# Corrections of cases the grossing queue keeps waiting (histology.seed leaves them untouched):
+# (submitter's reference, what is done, reason).
+DEMO_CORRECTIONS = (
+    (
+        "DEMO-REQ-004",
+        "history",
+        "Demonstration correction: the requisition's second page gave more history.",
+    ),
+    (
+        "DEMO-REQ-008",
+        "cancel",
+        "Demonstration cancellation: the clinic withdrew the request before grossing.",
+    ),
+)
+CORRECTED_HISTORY = (
+    "Demonstration requisition. Corrected from the requisition's second page: lesion present "
+    "for three months."
+)
+
+
+def _seed_corrections(ctx, actor):
+    """A corrected and a cancelled demonstration case, through the audited services, each in its
+    own savepoint, once: a case already corrected or cancelled is left alone."""
+    from django.db import transaction
+
+    from .corrections import CASE_COLUMNS, cancel_case, case_choices, correct_case, issue
+    from .models import CaseCorrection
+
+    skipped = 0
+    cases = demo_cases(reference for reference, _what, _reason in DEMO_CORRECTIONS)
+    for reference, what, reason in DEMO_CORRECTIONS:
+        case = cases.get(reference)
+        if case is None or CaseCorrection.objects.filter(case=case).exists():
+            continue
+        # The case as this seed read it is what it corrects: its evidence (corrections.issue).
+        values = {key: getattr(case, column) for column, key in CASE_COLUMNS.items()}
+        values.update(
+            case_choices(
+                site_id=case.site_id,
+                ordering_clinician_id=case.ordering_clinician_id,
+                priority_id=case.priority_id,
+                received_by_id=case.received_by_id,
+            )
+        )
+        shown = issue(
+            actor=actor,
+            form="cancel" if what == "cancel" else "case",
+            case_id=case.pk,
+            revision=case.revision,
+            patient=case.patient_id,
+            values=None if what == "cancel" else values,
+        )
+        try:
+            with transaction.atomic():
+                if what == "cancel":
+                    cancel_case(actor=actor, case_id=case.pk, shown=shown, reason=reason)
+                else:
+                    correct_case(
+                        actor=actor,
+                        case_id=case.pk,
+                        shown=shown,
+                        reason=reason,
+                        site=case.site_id,
+                        ordering_clinician=case.ordering_clinician_id,
+                        submitter_reference=case.submitter_reference,
+                        priority=case.priority_id,
+                        collected_on=case.collected_on,
+                        collected_time=case.collected_time,
+                        received_at=case.received_at,
+                        received_by=case.received_by_id,
+                        received_via=case.received_via,
+                        clinical_history=CORRECTED_HISTORY,
+                        clinical_diagnosis=case.clinical_diagnosis,
+                        requisition_codes=case.requisition_codes,
+                    )
+        except PermissionDenied, ValidationError:
+            skipped += 1
+    if skipped and ctx.stdout:
+        ctx.stdout.write(f"Skipped {skipped} demonstration corrections: the setup refused them.")

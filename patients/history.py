@@ -55,6 +55,8 @@ TITLES = {
     "patient.updated": "Details corrected",
     "patient.deactivated": "Patient deactivated",
     "patient.reactivated": "Patient reactivated",
+    "patient.case_moved_away": "Case moved to another patient",
+    "patient.case_moved_here": "Case moved from another patient",
 }
 IDENTIFIER_TITLES = {
     "patient_identifier.added": "Identifier added",
@@ -252,6 +254,16 @@ def patient_history(user, pk):
                         }
                         for slug, label in correction_details(after.get("changed", ()))
                     ]
+        if event.action in ("patient.case_moved_away", "patient.case_moved_here"):
+            case = after.get("case", "")
+            if after.get("case_demonstration"):
+                case = f"{case} (demonstration)"
+            left, joined = after.get("from_patient", ""), after.get("to_patient", "")
+            if after.get("from_demonstration"):
+                left = f"{left} (demonstration)"
+            if after.get("to_demonstration"):
+                joined = f"{joined} (demonstration)"
+            details.append(f"Case {case} moved from {left} to {joined}.")
         if after.get("confirmed_duplicate_of"):
             others = ", ".join(
                 (f"{shown[pk][0]} (demonstration)" if shown[pk][1] else shown[pk][0])

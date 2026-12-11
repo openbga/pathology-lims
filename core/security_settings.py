@@ -1053,8 +1053,9 @@ def _patient(facts):
             "release",
             "Each field counts once for each kind of record that holds it. The count includes "
             "patient names, date of birth, address and phone, their values before a correction, "
-            "identifier values and matching keys, the clinical age and unit at collection, and "
-            "specimen container labels. Staff use the permission above to reveal one value at a "
+            "identifier values and matching keys, the clinical age and unit at collection, "
+            "specimen container labels, and the container label and clinical age a case's "
+            "correction replaced. Staff use the permission above to reveal one value at a "
             "time. Each reveal leaves an access record.",
         ),
         _reveal_confirmation(),

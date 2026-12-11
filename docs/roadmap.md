@@ -161,6 +161,7 @@ When an item ships, move it to Built and update [product scope](product.md) and
 | Ordering clinicians | Accessioning and client services staff or supervisors record clinician credentials, phone, fax, email and preferred contact for urgent findings. Link clinicians to their organizations and sites, and end or restore those links while keeping history. Store identifiers exactly as entered and confirm duplicates within their scheme. Search by name or exact identifier, or open an organization's Clinicians panel. The audit history records that names and contacts were entered or changed without their values. Supervisors maintain schemes, and setup loads a starter list. |
 | Patients | Accessioning and client services staff or supervisors record patients with permanent numbers such as `PT-000123`. Keep names, date of birth (estimated if staff enter age), sex from the laboratory's list, contact details and identifiers under the laboratory's schemes. Each identifier can have an issuer. Staff confirm duplicates within a scheme. Find patients by patient number or exact identifier. Only holders of Can view patient information can search by name and date of birth. Staff see the number, sex and age range. Each identifying detail is revealed one at a time and records access. Give a reason for corrections. Deactivate patients while keeping their records. See [safeguards](safeguards.md). |
 | Cases and specimen parts | Accession a requisition for an existing or new patient and a client organization. Issue the case number and lettered parts, attach the scan and find the case by number, submitter's reference or receipt details. The case keeps the patient's sex and age at collection. [Accessioning workflow](workflows.md#accession-a-case-with-its-specimen-parts) |
+| Corrections, moves and cancellation | Accessioning and client services staff and supervisors correct a case's accessioning details or a part's details with a reason, and cancel a case with a reason; it keeps its number and leaves every work queue. A supervisor moves a case to another patient with a reason, recorded in both patients' histories by number. Each correction keeps what it replaced. Signed-out cases will need an amendment. [Corrections workflow](workflows.md#correct-move-or-cancel-a-case) |
 | Grossing and blocks | Work from a queue sorted by priority and receipt. For each part, record the gross description, how it was submitted, whether tissue was kept, inking, decalcification, photographs, and who grossed it and when. Number blocks in order within the part (`A1`, `A2`) and record their contents, creator and time. Add more blocks without renumbering. Withdraw with a reason and keep every number from reuse. [Grossing workflow](workflows.md#gross-description-and-blocks-submitted) |
 | Slides and their stains | The microtomy queue lists blocks without slides by priority and receipt. Number slides from a block (`A1-1`, `A1-2`) or directly from a part for touch and smear preparations (`A-1`). Keep the slide kind, stain and catalog revision, who cut it and when. The system fills in the default stain. Cut slides for a block or the first slides for the whole case. A block with slides cannot be withdrawn. [Microtomy workflow](workflows.md#cut-slides-and-order-stains-on-them) |
 | Staining and checking | The queue sorts by priority and receipt. Staff mark slides stained and checked against their block in bulk or one at a time by typing or scanning an identifier. Each step records who and when once. Reject with a reason and request a recut from the same block if needed. Ready for review applies once every part is grossed, every block has a slide and every stained slide is checked. The case leaves the histology queues. Staff can send it back with a reason and mark it ready again. [Staining and checking workflow](workflows.md#record-stained-slides-and-mark-the-case-ready) |
@@ -349,20 +350,6 @@ dashboard](#dashboards).
 | Significant findings communicated | Flags raised in the month with a call recorded, the median hours from flag to call, and flags with no call at the month's end | Hours from flag to the call's recorded time; month of flagging | [Significant findings and the call log](#significant-findings-and-the-call-log) |
 | Intraoperative consultations | Consultations reported within the laboratory's minutes, as a share of consultations in the month; and the correlation outcomes with the final diagnosis (agree, deferred, minor or major discrepancy) | Minutes from received to reported; month of receipt | [Intraoperative consultations](#intraoperative-consultations) |
 
-### Correct, move or cancel a case
-
-Let staff correct accessioning details with a reason and keep the previous values. Before
-sign-out, staff can correct a part's site or procedure or cancel the case with a reason. A
-cancelled case keeps its number. A supervisor can move a case to another patient with a reason and
-a record in both histories. Use an amendment for corrections after sign-out.
-
-- **Depends on:** Accession a case with its specimen parts (built).
-- **Port from:** OpenBGA Environmental LIMS `receipt/corrections.py` (corrections as records with a
-  reason).
-- **Patient information:** the move records both patient numbers, never names (rule 3); the move
-  form shows both patients' identity to holders of the capability only.
-- **Leaves out:** splitting or merging cases; changes after sign-out (Amended reports).
-
 ### Duplicate patients and merging
 
 Find possible duplicates by exact identifier or by matching name and date of birth. Limit the list
@@ -370,7 +357,7 @@ to staff with Can view patient information. A supervisor can merge the cases and
 one patient number with a reason. Keep the other record marked as merged and linked to the record
 kept. List the merge on both patients and in the merge list.
 
-- **Depends on:** Correct, move or cancel a case.
+- **Depends on:** Correct, move or cancel a case (built).
 - **Patient information:** the duplicate list and the merge form reveal identity only to holders of
   the capability, each an access record; the audit records patient numbers only.
 - **Leaves out:** undoing a merge, which is a further move of cases with a reason; a master patient

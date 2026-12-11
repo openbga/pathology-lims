@@ -95,6 +95,10 @@ STAFF_NAV = (
             "cases:collection-age",
             "cases:container-label",
             "emergency:start",
+            "cases:correct",
+            "cases:correct-part",
+            "cases:cancel",
+            "cases:move",
         ),
     ),
     NavItem(

@@ -308,6 +308,50 @@ def end(*, actor, use_id):
     return ending
 
 
+# Ending with the case --------------------------------------------------------------------------
+
+
+def end_for_case(*, actor, case_id):
+    """Lock every use of emergency access not over on case `case_id`, in the transaction of the move
+    to another patient or the cancellation that calls it (cases.corrections.when_case_left, after
+    the patients' and the case's locks): the use was started for that case's patient and work,
+    which it no longer is. Each use is locked FOR UPDATE, so a reveal under way finishes first, its
+    access record included. Returns the function that ends those in force at `at` (the move's or
+    the cancellation's one time, which cases.corrections reads after these locks: an end is never
+    dated before the change that caused it), cause CASE, by the account that moved or cancelled
+    the case, and returns the ends recorded; or None when no use is open on the case."""
+    _read_committed()
+    candidates = list(
+        EmergencyUse.objects.filter(access.not_over(), case_id=case_id).values_list("pk", flat=True)
+    )
+    if not candidates:
+        return None
+    locked = list(
+        EmergencyUse.objects.select_for_update(of=("self",))
+        .filter(pk__in=candidates)
+        .order_by("pk")
+        .values_list("pk", flat=True)
+    )
+
+    def finish(at):
+        ends = []
+        for use in EmergencyUse.objects.filter(access.in_force(at), pk__in=locked).order_by("pk"):
+            ends.append(
+                EmergencyUseEnd.objects.create(
+                    use=use, ended_at=at, cause=EndCause.CASE, request_ref=current_request_id()
+                )
+            )
+            record_event(
+                actor=actor,
+                action=ENDED,
+                obj=use,
+                after={"ended_at": at.isoformat(), "case": case_id, "cause": EndCause.CASE},
+            )
+        return ends
+
+    return finish
+
+
 # Reviewing -----------------------------------------------------------------------------------
 
 

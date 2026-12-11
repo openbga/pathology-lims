@@ -8,7 +8,7 @@
   {% if saved_now %}{% notice tone="warning" label="Saved meanwhile" %}<p>The diagnosis as saved now: revision {{ saved_now.revision }}, by {{ saved_now.updated_by }} at <time datetime="{{ saved_now.updated_at|date:'c' }}">{{ saved_now.updated_at|date:"Y-m-d H:i T" }}</time>, for {{ saved_now.parts_phrase }}.</p>
     <dl class="vr-facts">{% fact label="Diagnosis" %}{{ saved_now.text|linebreaksbr }}{% endfact %}{% fact label="Microscopic description" %}{{ saved_now.microscopic|linebreaksbr }}{% endfact %}{% fact label="Comment" %}{{ saved_now.comment|linebreaksbr }}{% endfact %}</dl>{% endnotice %}{% endif %}
   {% form_page form=form action=action cancel_url=cancel_url submit_label=submit_label no_submit=no_submit %}
-    <fieldset class="vr-form-section">{{ form.revision }}{% if no_choice %}<p>Every part of this case is covered by a diagnosis. Change a diagnosis to cover another part.</p>{% else %}{% field field=form.parts %}{% endif %}</fieldset>
+    <fieldset class="vr-form-section">{{ form.revision }}{% if cancelled %}{# a cancelled case offers no part: the form's message says why #}{% elif no_choice %}<p>Every part of this case is covered by a diagnosis. Change a diagnosis to cover another part.</p>{% else %}{% field field=form.parts %}{% endif %}</fieldset>
     <fieldset class="vr-form-section">{% field field=form.text %}{% field field=form.microscopic %}{% field field=form.comment %}</fieldset>
   {% endform_page %}
   {% endfill %}
