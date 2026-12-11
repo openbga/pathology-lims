@@ -23,6 +23,8 @@ description and comment are narrative, audited as written; their help says not t
 patient's name or identifiers.
 """
 
+from datetime import timedelta
+
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
@@ -223,6 +225,16 @@ def _check_revision(draft, expected):
         )
 
 
+def _change_time(draft):
+    """The time of a change of `draft`: now, and after the change before it (the database records
+    a draft's changes in time order, migration 0005), even where this server's clock is behind the
+    one that saved that change."""
+    now = timezone.now()
+    if now <= draft.updated_at:
+        now = draft.updated_at + timedelta(microseconds=1)
+    return now
+
+
 @transaction.atomic
 def save_diagnosis(
     *,
@@ -268,7 +280,7 @@ def save_diagnosis(
                     {"parts": PART_COVERED.format(part=case_parts[pk].designator)}
                 )
         letters = _letters(case_parts, part_ids)
-        now = timezone.now()
+        now = timezone.now() if draft is None else _change_time(draft)
         if draft is None:
             draft = Diagnosis.objects.create(
                 case_id=case.pk,
@@ -342,7 +354,7 @@ def remove_diagnosis(*, actor, case_id, diagnosis_id, expected_revision):
         held = [pk for pk, link in links.items() if link.diagnosis_id == draft.pk]
         letters = _letters(case_parts, held)
         before = _audited(draft, letters)
-        now = timezone.now()
+        now = _change_time(draft)
         for pk in held:
             link = links[pk]
             link.released_at = now

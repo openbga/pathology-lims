@@ -1,7 +1,12 @@
 """The database rules of diagnosis drafts, whatever changes the rows: written here around the
-service with queryset updates, deletes and raw creates (migration 0004). Workflow is not decided
-here: who writes is the service's rule. Synthetic data only."""
+service with queryset updates, deletes and raw creates (migration 0004, and the row checks of
+0005). Workflow is not decided here: who writes is the service's rule. Synthetic data only.
 
+A write these rules accept may still leave the rows disagreeing with one another, which 0005
+refuses at commit (test_review_diagnosis_round1_storage and _rules): such writes are made inside
+`undone()`, which rolls them back before the test's transaction checks its deferred rules."""
+
+from contextlib import contextmanager
 from datetime import timedelta
 
 import pytest
@@ -19,6 +24,18 @@ pytestmark = pytest.mark.django_db
 def refused(call, match=None, error=DatabaseError):
     with pytest.raises(error, match=match), transaction.atomic():
         call()
+
+
+class Undone(Exception):
+    pass
+
+
+@contextmanager
+def undone():
+    """Writes each statement accepts, rolled back before the commit checks of 0005 see them."""
+    with pytest.raises(Undone), transaction.atomic():
+        yield
+        raise Undone
 
 
 @pytest.fixture
@@ -52,16 +69,24 @@ def test_a_revision_is_never_deleted(made):
     assert DiagnosisRevision.objects.count() == 1
 
 
-def test_a_revision_is_added_freely_and_once_per_number(pathologist, made):
-    DiagnosisRevision.objects.create(
-        diagnosis=made, number=2, text="x", parts="A", saved_by=pathologist
-    )
+def test_a_revision_is_added_once_per_number(pathologist, made):
+    with undone():
+        DiagnosisRevision.objects.create(
+            diagnosis=made, number=2, text="x", parts="A", saved_by=pathologist
+        )
+        refused(
+            lambda: DiagnosisRevision.objects.create(
+                diagnosis=made, number=2, text="y", parts="A", saved_by=pathologist
+            ),
+            error=IntegrityError,
+        )
     refused(
         lambda: DiagnosisRevision.objects.create(
-            diagnosis=made, number=2, text="y", parts="A", saved_by=pathologist
+            diagnosis=made, number=0, text="x", parts="A", saved_by=pathologist
         ),
         error=IntegrityError,
     )
+    assert DiagnosisRevision.objects.count() == 1
 
 
 # --- Drafts -------------------------------------------------------------------------------------
@@ -73,12 +98,13 @@ def test_a_draft_is_never_deleted(made):
 
 
 def test_a_draft_with_no_history_is_never_deleted_either(pathologist, mine):
-    bare = Diagnosis.objects.create(
-        case=mine, text="Bare.", created_by=pathologist, updated_by=pathologist
-    )
-    refused(lambda: Diagnosis.objects.filter(pk=bare.pk).delete(), "never deleted")
-    refused(bare.delete, "never deleted")
-    assert Diagnosis.objects.filter(pk=bare.pk).exists()
+    with undone():
+        bare = Diagnosis.objects.create(
+            case=mine, text="Bare.", created_by=pathologist, updated_by=pathologist
+        )
+        refused(lambda: Diagnosis.objects.filter(pk=bare.pk).delete(), "never deleted")
+        refused(bare.delete, "never deleted")
+        assert Diagnosis.objects.filter(pk=bare.pk).exists()
 
 
 def test_a_draft_keeps_its_case(made, another_case):
@@ -112,8 +138,43 @@ def test_a_revision_does_not_decrease_or_stand_still(twice):
     assert Diagnosis.objects.get(pk=twice.pk).revision == 2
 
 
-def test_a_revision_may_grow(made):
-    assert Diagnosis.objects.filter(pk=made.pk).update(revision=5) == 1
+def test_a_revision_grows_by_one_and_later(made):
+    later = made.updated_at + timedelta(seconds=1)
+    refused(
+        lambda: Diagnosis.objects.filter(pk=made.pk).update(revision=5, updated_at=later),
+        "takes the next revision number",
+    )
+    refused(
+        lambda: Diagnosis.objects.filter(pk=made.pk).update(revision=2),
+        "recorded after the one before it",
+    )
+    refused(
+        lambda: Diagnosis.objects.create(
+            case=made.case,
+            text="x",
+            revision=2,
+            created_by=made.created_by,
+            updated_by=made.created_by,
+        ),
+        "starts at revision 1",
+    )
+    with undone():
+        assert Diagnosis.objects.filter(pk=made.pk).update(revision=2, updated_at=later) == 1
+
+
+def test_a_removal_is_the_drafts_change(pathologist, supervisor, twice):
+    later = twice.updated_at + timedelta(seconds=1)
+    for removal in (
+        {"removed_at": twice.updated_at, "removed_by": pathologist},
+        {"removed_at": later, "removed_by": supervisor},
+    ):
+        refused(
+            lambda removal=removal: Diagnosis.objects.filter(pk=twice.pk).update(
+                revision=3, updated_at=later, updated_by=pathologist, **removal
+            ),
+            error=IntegrityError,
+        )
+    assert Diagnosis.objects.get(pk=twice.pk).removed_at is None
 
 
 def test_a_removed_draft_is_not_changed_again(gone):
@@ -201,15 +262,16 @@ def test_a_link_keeps_its_draft_part_and_time(pathologist, mine, made, ids):
 
 def test_a_link_is_released_once(made):
     link = link_of(made)
-    assert DiagnosisPart.objects.filter(pk=link.pk).update(released_at=timezone.now()) == 1
-    refused(
-        lambda: DiagnosisPart.objects.filter(pk=link.pk).update(released_at=timezone.now()),
-        "released once",
-    )
-    refused(
-        lambda: DiagnosisPart.objects.filter(pk=link.pk).update(released_at=None),
-        "released once",
-    )
+    with undone():
+        assert DiagnosisPart.objects.filter(pk=link.pk).update(released_at=timezone.now()) == 1
+        refused(
+            lambda: DiagnosisPart.objects.filter(pk=link.pk).update(released_at=timezone.now()),
+            "released once",
+        )
+        refused(
+            lambda: DiagnosisPart.objects.filter(pk=link.pk).update(released_at=None),
+            "released once",
+        )
 
 
 def test_a_link_is_never_deleted(made):
@@ -233,6 +295,7 @@ def test_a_part_has_one_link_in_force(pathologist, mine, made, ids):
 
 def test_a_part_released_may_be_linked_again(made, ids):
     link = link_of(made)
-    DiagnosisPart.objects.filter(pk=link.pk).update(released_at=timezone.now())
-    DiagnosisPart.objects.create(diagnosis=made, part_id=ids[0])
-    assert DiagnosisPart.objects.filter(part_id=ids[0]).count() == 2
+    with undone():
+        DiagnosisPart.objects.filter(pk=link.pk).update(released_at=timezone.now())
+        DiagnosisPart.objects.create(diagnosis=made, part_id=ids[0])
+        assert DiagnosisPart.objects.filter(part_id=ids[0]).count() == 2

@@ -109,7 +109,23 @@ class Diagnosis(models.Model):
     microscopic description and comment. The case's pathologist writes it and changes it freely
     until sign-out (a later item), and may remove it. Each save keeps a numbered revision
     (DiagnosisRevision): the draft's history. The parts it covers are its current links
-    (DiagnosisPart); a part is covered by one draft at a time."""
+    (DiagnosisPart); a part is covered by one draft at a time.
+
+    The rules of a draft, which the database keeps whatever writes the rows (migrations 0004 and
+    0005):
+
+    - A draft starts at revision 1; each change takes the next number and is recorded after the
+      one before it. Every change (insert, update, removal) is saved, in its transaction, with the
+      revision of its new number, which holds what that change left: the texts, who saved it
+      (`updated_by`), when (`updated_at`), whether it removed the draft, and the parts its links
+      cover just after it, as their letters in letter order. The revisions run from 1 with no gap;
+      none is saved before its change.
+    - A draft in force covers at least one part. A part is linked and released by changes of its
+      draft, at their times (`linked_at`, `released_at`).
+    - Removal is the last change: it is the draft's time and author (`removed_at`, `removed_by`),
+      it releases every part, its revision names the parts covered until then, and nothing follows
+      it.
+    """
 
     case = models.ForeignKey(
         "cases.Case", on_delete=models.PROTECT, related_name="diagnoses", editable=False
@@ -146,6 +162,13 @@ class Diagnosis(models.Model):
                 | Q(removed_at__isnull=False, removed_by__isnull=False),
                 name="diagnosis_removed_whole",
             ),
+            models.CheckConstraint(
+                condition=Q(removed_at__isnull=True)
+                | Q(removed_at=F("updated_at"), removed_by=F("updated_by")),
+                name="diagnosis_removed_by_its_change",
+                violation_error_message="A removal is the draft's last change: its time and "
+                "author.",
+            ),
         ]
 
     def __str__(self):
@@ -180,7 +203,8 @@ class DiagnosisPart(models.Model):
 class DiagnosisRevision(models.Model):
     """A draft as one save left it, never changed: its text, microscopic description, comment,
     the parts it covered (letters, in order) and who saved it when. The removal of a draft is a
-    revision too (`removed`)."""
+    revision too (`removed`), naming the parts it released. What a revision must hold is
+    Diagnosis's rules."""
 
     diagnosis = models.ForeignKey(
         Diagnosis, on_delete=models.PROTECT, related_name="revisions", editable=False
@@ -189,7 +213,8 @@ class DiagnosisRevision(models.Model):
     text = models.TextField(editable=False)
     microscopic = models.TextField(blank=True, editable=False)
     comment = models.TextField(blank=True, editable=False)
-    parts = models.CharField(max_length=2200, editable=False)  # "A, B"
+    # "A, B": every part of a case fits (cases.models.MAX_PARTS, "A, B, ..., ZZ").
+    parts = models.TextField(editable=False)
     removed = models.BooleanField(default=False, editable=False)
     saved_at = models.DateTimeField(default=timezone.now, editable=False)
     saved_by = models.ForeignKey(
@@ -200,4 +225,5 @@ class DiagnosisRevision(models.Model):
         ordering = ["diagnosis", "number"]
         constraints = [
             models.UniqueConstraint(fields=["diagnosis", "number"], name="diagnosis_revision_once"),
+            models.CheckConstraint(condition=Q(number__gte=1), name="diagnosis_revision_number"),
         ]
