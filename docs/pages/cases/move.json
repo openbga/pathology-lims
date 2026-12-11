@@ -27,12 +27,12 @@
     ]},
     {"title": "Step 1: find the patient", "items": [
       {"label": "The case's patient now", "description": "Patient number, Sex and Age of the patient the case names today. Age is a range for the collection year."},
-      {"label": "Patient number or identifier", "description": "A patient number (PT-000123) or the exact value of an identifier. It is posted, never put in the address, and not kept as typing. A patient found by an identifier is recorded as found."},
+      {"label": "Patient number or identifier", "description": "A patient number (PT-000123) or the exact value of an identifier. It is posted, never put in the address, and not kept as typing; the finder is cleared when you leave the page. A patient found by an identifier is recorded as found."},
       {"label": "Find patient", "description": "Searches active patients other than the case's own. When more than one matches, a Found patients list appears. When many match, use the patient number to narrow the search; when none, check the number or identifier."},
       {"label": "Continue", "description": "Takes the chosen patient to the comparison."}
     ]},
     {"title": "Step 2: compare and move", "items": [
-      {"label": "The case's patient now / Move the case to", "description": "Each side shows Patient number, Sex and Age. A demonstration patient is marked (demonstration)."},
+      {"label": "The case's patient now / Move the case to", "description": "Each side shows Patient number, Sex and Age. The age is the range on the case's collection date, which is what the case takes when it moves. A demonstration patient is marked (demonstration)."},
       {"label": "Name and Date of birth", "description": "Shown only to staff who hold Can view patient information, as a Reveal button for each of the two patients. Each reveal is recorded with your name, may ask Confirm it is you first, and is hidden again when you leave the page. Other staff see no such rows."},
       {"label": "Choose another patient", "description": "Returns to the search."},
       {"label": "Reason for the move", "description": "Required. Kept as written and shown in the histories. Do not write a patient's name or identifiers. Up to 2000 characters."},

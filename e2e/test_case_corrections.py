@@ -90,3 +90,28 @@ def test_correct_cancel_and_move(page: Page, demo, view: View):
     expect(page.get_by_role("main")).to_contain_text("Case moved from another patient")
     expect(page.get_by_role("main")).to_contain_text(moved.number)
     assert not problems, "\n".join(problems)
+
+
+def test_leaving_the_move_finder_clears_the_identifier_typed(page: Page, demo, view: View):
+    """Review CC-10: the finder that was given an identifier's exact value is cleared when the page
+    is left (pagehide), so a page kept by the browser holds no identifier."""
+    from patients.models import PatientIdentifier
+
+    if view.phone:
+        pytest.skip("The clearing does not depend on the width.")
+    identifier = (
+        PatientIdentifier.objects.filter(is_active=True, patient__is_demonstration=True)
+        .order_by("pk")
+        .first()
+    )
+    if identifier is None:
+        pytest.skip("The demonstration holds no identifier.")
+    moved = demo_case("DEMO-REQ-002")
+    sign_in(page, "demo_supervisor", demo.password)
+    page.goto(f"/cases/{moved.pk}/move/")
+    page.get_by_label("Patient number or identifier").fill(identifier.value)
+    page.get_by_role("button", name="Find patient").click()
+    expect(page.get_by_role("heading", level=1)).to_be_visible()
+    page.evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide', {persisted: true}))")
+    field = page.locator('input[name="patient_lookup"]')
+    assert not (field.count() and field.input_value() == identifier.value)

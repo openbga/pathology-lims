@@ -1352,12 +1352,12 @@ def _mover_case(request, pk):
 def _current_patient(reader, facts):
     """The facts of the patient the case names (number, sex, age range, demonstration mark,
     revision), whatever its status, read by its number (patients.selectors)."""
-    return patient_by_number(reader, facts.patient_number)
+    return patient_by_number(reader, facts.patient_number, day=facts.collected_on)
 
 
-def _chosen_patient(reader, pk):
+def _chosen_patient(reader, pk, facts):
     """The facts of the active patient chosen to move the case to, or None."""
-    return offered_patient(reader, pk) if pk is not None else None
+    return offered_patient(reader, pk, day=facts.collected_on) if pk is not None else None
 
 
 def _move_found(request, reader, facts, text):
@@ -1443,7 +1443,7 @@ def case_move(request, pk):
         context["crumbs"] = _case_crumbs(pk, context["case_label"], context["page_title"])
         chosen = None
         if step == "move":
-            chosen = _chosen_patient(reader, _whole(posted.get("to_patient")))
+            chosen = _chosen_patient(reader, _whole(posted.get("to_patient")), facts)
             if chosen is not None:
                 data, stale = _redrawn(
                     request.POST,
@@ -1466,7 +1466,7 @@ def case_move(request, pk):
         if chosen is None and request.method == "GET":
             remembered = request.session.get(MOVE_SESSION) or {}
             if remembered.get("case") == pk:
-                chosen = _chosen_patient(reader, _whole(remembered.get("to")))
+                chosen = _chosen_patient(reader, _whole(remembered.get("to")), facts)
                 if chosen is not None:
                     form = MoveForm(
                         initial={**claims, "to_patient": chosen.pk, "to_revision": chosen.revision}
@@ -1482,7 +1482,7 @@ def case_move(request, pk):
                 find_form = MoveFindForm(posted, found=choices)
                 if find_form.is_valid():
                     to_pk, _revision = find_form.chosen()
-                    chosen = _chosen_patient(reader, to_pk)
+                    chosen = _chosen_patient(reader, to_pk, facts)
                 if chosen is not None:
                     form = MoveForm(
                         initial={

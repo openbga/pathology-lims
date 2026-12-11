@@ -46,6 +46,7 @@ import datetime
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
 from django.utils import timezone
+from django.views.decorators.debug import sensitive_variables
 
 from accounts.acting import hold_actors, scope
 from accounts.models import User
@@ -213,6 +214,9 @@ def _held_case(actor, case_id):
     case = (
         Case.objects.select_for_update(of=("self",))
         .filter(pk__in=case_records(actor).filter(pk=case_id))
+        # The clinical age is patient information: read only by a change that needs it (a new
+        # collection day, a move keep the one they replace).
+        .defer("age_value", "age_unit")
         .first()
     )
     if case is None:
@@ -267,6 +271,14 @@ def _next_in_history(case_id):
         return cursor.fetchone()
 
 
+def _returned(correction):
+    """The correction a service hands back: read again without its marked columns (the label and
+    clinical age it replaced), so a caller never holds one it was not given."""
+    return CaseCorrection.objects.defer(
+        "previous_container_label", "previous_age_value", "previous_age_unit"
+    ).get(pk=correction.pk)
+
+
 def _record(*, actor, case, kind, fields, before, after, reason, part=None, **extra):
     """The correction's record, under the case's lock: dated and numbered by _next_in_history."""
     recorded_at, sequence = _next_in_history(case.pk)
@@ -316,6 +328,7 @@ def _labels(values):
     return labels
 
 
+@sensitive_variables()
 @transaction.atomic
 def correct_case(*, actor, case_id, expected_revision, expected_patient, reason, **details):
     """Correct the accessioning details of case `case_id` (every one of DETAIL_FIELDS given, as
@@ -395,7 +408,7 @@ def _correct_case(
     if case.revision != expected_revision or case.client_id != stored["client_id"]:
         raise _changed(CHANGED_MEANWHILE)
     before = _case_values(case)
-    previous_age = (case.age_value, case.age_unit)
+    previous_age = (case.age_value, case.age_unit) if day_changes else (None, "")
     previous_copy = (case.sex_label, age_range(case.age_range_upper_years, case.age_estimated))
     for column in CASE_COLUMNS:
         setattr(case, column, typed[column])
@@ -482,7 +495,7 @@ def _correct_case(
         after={**after_shown, "revision": case.revision, "correction": correction.pk},
         reason=reason,
     )
-    return correction
+    return _returned(correction)
 
 
 # --- A part's details ---------------------------------------------------------------------------
@@ -541,6 +554,7 @@ def _part_labels(values):
     return labels
 
 
+@sensitive_variables()
 @transaction.atomic
 def correct_part(
     *,
@@ -593,12 +607,15 @@ def correct_part(
         _locked, locked_parts = lock_case_parts(actor=current, case_id=case_id, part_ids=[part_id])
         if not locked_parts:
             raise ValidationError({"part": NOT_A_RECORD})
-        part = Part.objects.get(pk=part_id)
+        # The container label is patient information: read only when the change gives one.
+        labelled = "container_label" in typed
+        parts = Part.objects.all() if labelled else Part.objects.defer("container_label")
+        part = parts.get(pk=part_id)
         if part.revision != expected_revision:
             raise _changed(PART_CHANGED_MEANWHILE)
-        case = Case.objects.get(pk=case_id)
+        case = Case.objects.defer("age_value", "age_unit").get(pk=case_id)
         before = _part_values(part)
-        previous_label = part.container_label
+        previous_label = part.container_label if labelled else ""
         for name, value in typed.items():
             setattr(part, name, value)
         after = _part_values(part)
@@ -617,7 +634,7 @@ def correct_part(
         ):
             raise ValidationError({"fixative": FIXATIVE_NOT_OFFERED})
         try:
-            _check_part(0, part, case)
+            _check_part(0, part, case, skip=() if labelled else ("container_label",))
         except ValidationError as exc:
             raise ValidationError(exc.error_dict if hasattr(exc, "error_dict") else exc) from None
         before_shown = {key: before[key] for key in changed}
@@ -663,12 +680,13 @@ def correct_part(
             },
             reason=reason,
         )
-        return correction
+        return _returned(correction)
 
 
 # --- Cancelling ---------------------------------------------------------------------------------
 
 
+@sensitive_variables()
 @transaction.atomic
 def cancel_case(*, actor, case_id, expected_revision, expected_patient, reason):
     """Cancel case `case_id`, with a reason: it keeps its number and records, leaves every list of
@@ -717,7 +735,7 @@ def cancel_case(*, actor, case_id, expected_revision, expected_patient, reason):
             reason=reason,
         )
         _case_left(current, case.pk)
-        return correction
+        return _returned(correction)
 
 
 # --- Moving to another patient ------------------------------------------------------------------
@@ -727,6 +745,7 @@ def may_move(user):
     return has_role(user, *MOVE_ROLES)
 
 
+@sensitive_variables()
 @transaction.atomic
 def move_case(
     *,
@@ -851,4 +870,4 @@ def move_case(
             reason=reason,
         )
         _case_left(current, case.pk)
-        return correction
+        return _returned(correction)

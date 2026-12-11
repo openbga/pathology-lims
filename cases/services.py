@@ -400,8 +400,9 @@ def _check_case(case, errors):
             errors.setdefault(name, messages)
 
 
-def _check_part(index, part, case):
-    """A part's own checks, against the case's dates."""
+def _check_part(index, part, case, skip=()):
+    """A part's own checks, against the case's dates; fields in `skip` are not checked (a
+    correction that leaves the container label as it is does not read it)."""
     errors = {}
     now = timezone.now()
     if part.removed_at is not None:
@@ -416,7 +417,7 @@ def _check_part(index, part, case):
             errors["fixed_at"] = FIXED_BEFORE_REMOVED
     try:
         part.full_clean(
-            exclude=["case", "procedure", "fixative", "created_by", *errors],
+            exclude=["case", "procedure", "fixative", "created_by", *errors, *skip],
             validate_constraints=False,
         )
     except ValidationError as exc:

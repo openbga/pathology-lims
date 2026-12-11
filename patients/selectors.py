@@ -95,25 +95,27 @@ def patient_schemes():
 
 
 @sensitive_variables()
-def offered_patients(user, pks=None):
+def offered_patients(user, pks=None, day=None):
     """The facts (PatientFacts) of the active patients a new record may name, newest first, for
-    every staff role; only those of `pks` (ids) when given. A page lets a person choose by number or
-    identifier (find_patients) and posts the id; offered_patient checks it."""
+    every staff role; only those of `pks` (ids) when given; the age range on `day` (the
+    laboratory's today by default: a case's collection day for a case's move). A page lets a person
+    choose by number or identifier (find_patients) and posts the id; offered_patient checks it."""
     require_staff(user)
     found = Patient.objects.filter(is_active=True)
     if pks is not None:
         found = found.filter(pk__in=list(pks))
-    return facts_rows(found.order_by("-pk"))
+    return facts_rows(found.order_by("-pk"), day)
 
 
 @sensitive_variables()
-def offered_patient(user, pk):
+def offered_patient(user, pk, day=None):
     """The facts of the active patient with id `pk` (a whole number), or None: what a form that
-    names a patient validates the posted choice against. Every staff role."""
+    names a patient validates the posted choice against; the age range on `day`. Every staff
+    role."""
     require_staff(user)
     if not isinstance(pk, int) or isinstance(pk, bool):
         return None
-    found = offered_patients(user, [pk])
+    found = offered_patients(user, [pk], day)
     return found[0] if found else None
 
 
@@ -154,14 +156,14 @@ def _facts_row(row, day):
 
 
 @sensitive_variables()
-def patient_by_number(user, number):
-    """The facts of the patient whose number `number` names (PatientFacts), or None. Every staff
-    role."""
+def patient_by_number(user, number, day=None):
+    """The facts of the patient whose number `number` names (PatientFacts), or None; the age range
+    on `day` (the laboratory's today by default). Every staff role."""
     require_staff(user)
     number = number_from(number)
     if number is None:
         return None
-    found = facts_rows(Patient.objects.filter(number=number))
+    found = facts_rows(Patient.objects.filter(number=number), day)
     return found[0] if found else None
 
 
