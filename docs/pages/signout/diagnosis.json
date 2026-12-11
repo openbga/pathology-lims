@@ -3,12 +3,12 @@
   "routes": ["signout:diagnosis-new", "signout:diagnosis-edit"],
   "title": "Diagnosis draft",
   "purpose": "Draft or change the diagnosis for one or several parts of a case you are the pathologist of.",
-  "summary": "Write the diagnosis, microscopic description and comment for the parts you choose. Only the case's pathologist drafts. Each save is kept as a revision, and nothing is signed.",
+  "summary": "Write the diagnosis, microscopic description and comment for the parts you choose, beside each part's gross description, blocks and slides. Only the case's pathologist drafts; each save is kept as a revision.",
   "tasks": [
     {
       "title": "Draft a diagnosis",
       "steps": [
-        "Under [[Parts]], tick the parts this diagnosis covers.",
+        "Under [[Parts]], tick the parts this diagnosis covers. Each shows its letter, site and side.",
         "Write the [[Diagnosis]]. Add a [[Microscopic description]] or [[Comment]] if you need them.",
         "Select [[Save the diagnosis]]."
       ]
@@ -27,6 +27,13 @@
       ]
     },
     {
+      "title": "Save after someone else changed the draft",
+      "steps": [
+        "Compare your text with the draft under [[Saved meanwhile]], then select [[Save the diagnosis]] again to save over it.",
+        "If the draft was removed meanwhile, select [[Save the diagnosis]] to keep your text as a new diagnosis of the parts that are free."
+      ]
+    },
+    {
       "title": "Draft for a colleague who signs",
       "steps": [
         "Make sure the case is assigned to you, write the drafts, then have the case reassigned to the pathologist who signs."
@@ -36,18 +43,18 @@
   "good_to_know": [
     "Only the case's pathologist drafts. If the case is assigned to someone else or to nobody, you are sent back to the case page with a note.",
     "A part is covered by one diagnosis at a time. A part another draft covers is not offered until that draft is changed or removed.",
-    "Each save adds a revision to Draft history on the case page. Nothing earlier is overwritten, and a removed draft stays in the history.",
-    "Do not repeat the patient's name or identifiers in the diagnosis, microscopic description or comment. They are kept as written.",
-    "If someone saved the draft after you opened it, nothing is saved. You see the saved text, so compare and save again."
+    "Each save adds a revision to Draft history on the case page, with all three texts. A removed draft stays in the history.",
+    "A refused save keeps what you typed, whatever changed meanwhile. Nothing is saved until you save again.",
+    "Do not repeat the patient's name or identifiers in the diagnosis, microscopic description or comment. They are kept as written."
   ],
   "sections": [
     {
       "title": "Fields",
       "items": [
-        {"label": "Parts", "description": "Required. At least one part, each named once. Parts covered by another diagnosis of the case are not offered. When every part is covered, the page says so and has no Save button; change a draft to free a part."},
-        {"label": "Diagnosis", "description": "Required, up to 4000 characters, in the laboratory's own wording."},
-        {"label": "Microscopic description", "description": "Optional, up to 10000 characters."},
-        {"label": "Comment", "description": "Optional, up to 4000 characters."},
+        {"label": "Parts", "description": "Required. At least one part, each named once, shown as its letter, site and side (where the requisition gives one). Parts covered by another diagnosis of the case are not offered. When every part is covered, the page says so and has no Save button; change a draft to free a part."},
+        {"label": "Diagnosis", "description": "Required, up to 4000 characters, in the laboratory's own wording. A line break counts as one character."},
+        {"label": "Microscopic description", "description": "Optional, up to 10000 characters. A line break counts as one character."},
+        {"label": "Comment", "description": "Optional, up to 4000 characters. A line break counts as one character."},
         {"label": "Save the diagnosis", "description": "Saves a new draft, or a new revision of the draft you are changing. Saving a change with no difference is refused with a note that nothing was changed."}
       ]
     },
@@ -55,8 +62,9 @@
       "title": "Beside the form",
       "items": [
         {"label": "Clinical information", "description": "The case's clinical history and clinical diagnosis, as recorded at accessioning."},
-        {"label": "Gross descriptions", "description": "For each part: its label, site and procedure, and its gross description, or Not grossed yet."},
-        {"label": "Saved meanwhile", "description": "Shown when the draft was saved again after you opened the page. It lists the diagnosis as now saved (revision, parts and text). Your save was refused; save again after comparing."}
+        {"label": "Specimen parts", "description": "For each part, as on the case's review page: its label, Site, Laterality and Procedure, its Gross description (or Not grossed yet) and how it was submitted, its Blocks with their contents (withdrawn ones marked) and its Slides with their stain or kind and their step."},
+        {"label": "Saved meanwhile", "description": "Shown only when the draft was saved again after you opened the page. It shows the draft as saved now: its revision, who saved it and when, its parts, and its Diagnosis, Microscopic description and Comment. Your save was refused; the form now carries that revision, so saving again saves over it."},
+        {"label": "In a dialog", "description": "Add a diagnosis and Change open in the form dialog over the case page, with the side panels beside the form on a wide screen and below it on a narrow one. The page's own address opens the same dialog; without JavaScript it is a page."}
       ]
     },
     {
@@ -65,7 +73,8 @@
         {"label": "Who drafts", "description": "Only the case's current pathologist, and that account must hold the Pathologist role. Supervisors and assistants cannot draft for them."},
         {"label": "Pathologists who will not sign", "description": "A pathologist who will not sign out prepares the drafts on a case assigned to them. The case is then reassigned to the pathologist who signs. Sign-out itself arrives later."},
         {"label": "Open cases only", "description": "Drafting stops once the case is past review: the case is no longer drafted here."},
-        {"label": "Revisions", "description": "Each save is numbered and kept. A draft is changed against the revision the page showed; a later save refuses yours instead of overwriting it. A removed draft cannot be changed."},
+        {"label": "Revisions", "description": "Each save is numbered and kept. A draft is changed against the revision the page showed; a later save refuses yours instead of overwriting it. A removed draft cannot be changed. The database refuses any other write that would leave a draft and its revisions or parts disagreeing."},
+        {"label": "Changed meanwhile", "description": "A refused save is drawn again from the case as it is now, with what you typed. Another save shows Saved meanwhile. A draft removed meanwhile stays removed: the form then adds a new diagnosis of the parts that are free. A case reassigned or past review, or a Pathologist role removed, leaves nothing to save; the page shows your text to copy. A form whose revision the page never wrote says it is out of date."},
         {"label": "Patient information", "description": "The page never shows the patient's name or identifiers. The three texts are kept as written, so do not repeat them there."}
       ]
     }
@@ -75,6 +84,9 @@
     "signout/diagnosis_views.py",
     "signout/forms.py",
     "signout/permissions.py",
-    "signout/templates/signout/diagnosis_form.html"
+    "signout/selectors.py",
+    "core/form_surfaces.py",
+    "signout/templates/signout/diagnosis_form.html",
+    "signout/templates/signout/_part_work.html"
   ]
 }

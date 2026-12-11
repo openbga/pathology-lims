@@ -334,7 +334,11 @@ same filter (`group`, and `pathologist` for another pathologist's worklist).
 locks the case and the parts named, reads the current assignment under the case lock (the writer
 must be the case's pathologist), then locks the case's drafts by id and their part links. A draft
 names the revision the page showed; every save writes a `DiagnosisRevision`, and part links are
-released, never deleted, so a part has one link in force.
+released, never deleted, so a part has one link in force. The database keeps every rule of a draft
+whatever writes the rows (`signout.models.Diagnosis` states them; migrations 0004 and 0005): rows
+are kept as written, and at commit each change agrees with its revision and the links it left.
+Draft wording is read only by `DRAFT_READERS` (`signout.selectors.case_drafts`, `draft_history`);
+other readers get `draft_coverage`, which reads no wording.
 
 ## Patient information
 

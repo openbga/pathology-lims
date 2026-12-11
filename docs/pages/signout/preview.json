@@ -8,7 +8,7 @@
     {
       "title": "Check the drafts as a report",
       "steps": [
-        "Read the [[Report]] and [[Diagnosis]] panels: each part, or group of parts, shows its diagnosis and gross description.",
+        "Read the [[Report]] and [[Diagnosis]] panels: each part, or group of parts, shows its diagnosis, and each part its own gross description.",
         "Select [[Back to the case]] to return to the review page and change a draft."
       ]
     },
@@ -29,7 +29,7 @@
   "good_to_know": [
     "This is not a report. Nothing is signed, issued or sent, and the status reads Draft, not signed.",
     "It reflects the drafts as they are now, so it changes whenever a draft is saved or removed.",
-    "Other staff roles cannot open it. They only see on the case page that a draft exists.",
+    "Other staff roles cannot open it, and it reads no draft for them. They only see on the case page that a draft exists.",
     "The patient's name appears only through Reveal, one reveal at a time, and each reveal is recorded."
   ],
   "sections": [
@@ -46,8 +46,9 @@
     {
       "title": "Diagnosis",
       "items": [
-        {"label": "Sections", "description": "One section per diagnosis, headed by the part designators and each part's site and procedure, in part order. A diagnosis covering several parts appears once."},
-        {"label": "Diagnosis, Gross description, Microscopic description, Comment", "description": "The draft's text and the gross description of each part it covers (Not grossed yet where none). Microscopic description and Comment appear only when written."},
+        {"label": "Sections", "description": "One section per diagnosis, headed by the part letters and each part's source: its site, its side where the requisition gives one, and its procedure, in part order. A diagnosis covering several parts appears once."},
+        {"label": "Diagnosis, Microscopic description, Comment", "description": "The draft's texts. Microscopic description and Comment appear only when written."},
+        {"label": "Gross description", "description": "Each part's own gross description (Not grossed yet where none). In a section covering several parts each is labelled with its part, for example Gross description, part A, so one part's description never runs into another's."},
         {"label": "No diagnosis drafted yet", "description": "Shown for a part no draft covers, and a line names the parts sign-out will need a diagnosis for."}
       ]
     }
@@ -55,6 +56,7 @@
   "sources": [
     "signout/diagnosis_views.py",
     "signout/permissions.py",
+    "signout/selectors.py",
     "signout/templates/signout/preview.html"
   ]
 }

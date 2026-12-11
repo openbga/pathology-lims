@@ -11,7 +11,7 @@
       "title": "Draft a diagnosis",
       "steps": [
         "As the case's pathologist, select [[Add a diagnosis]] and choose the parts it covers.",
-        "Select [[Change]] or [[Remove]] beside a draft to revise or remove it."
+        "Select [[Change]] beside a draft to revise it, or [[Remove]] and confirm to remove it."
       ]
     },
     {
@@ -60,10 +60,11 @@
         {"label": "Missing buttons", "description": "Assign, Reassign, Take this case and Take over are not rendered for roles that cannot use them, nor once the case is past review. A pathologist whose case it already is does not see a take button."},
         {"label": "On a phone", "description": "The page's main action sits in the bottom bar: Add a diagnosis for the case's pathologist while a part has none, Take this case on a case nobody has, Assign or Reassign for supervisors and pathologists' assistants, Take over for a pathologist on a colleague's case. Reassign and Take over open in a form dialog on wider screens."},
         {"label": "Breadcrumb", "description": "Leads to the Worklist for those who use it, and to Cases for other staff roles."},
-        {"label": "Add a diagnosis", "description": "Shown to the case's pathologist while some part has no diagnosis. Opens the diagnosis draft page."},
+        {"label": "Add a diagnosis", "description": "Shown to the case's pathologist while some part has no diagnosis. Opens the diagnosis draft form in the form dialog."},
         {"label": "Preview the report", "description": "Shown to those who read drafts. Opens the report preview, which is not a report."},
-        {"label": "Change", "description": "Beside each draft, for the case's pathologist. Opens the draft to revise."},
-        {"label": "Remove", "description": "Beside each draft, for the case's pathologist. Removes the draft at the revision shown; if it was saved again meanwhile, it is refused and you reopen the page. The removed draft stays in Draft history."}
+        {"label": "Change", "description": "Beside each draft, for the case's pathologist; its name says which draft (Change the diagnosis of parts A, B). Opens the draft to revise, in the form dialog."},
+        {"label": "Remove", "description": "Beside each draft, for the case's pathologist; its name says which draft (Remove the diagnosis of parts A, B). It asks for confirmation first, then removes the draft at the revision shown and frees its parts; if it was saved again meanwhile, it is refused and you reopen the page. The removed draft stays in Draft history."},
+        {"label": "More", "description": "The header shows at most three secondary actions, the main action last. For someone who both assigns and holds the Pathologist role, a fourth (Slides) goes in More."}
       ]
     },
     {
@@ -145,7 +146,7 @@
         },
         {
           "label": "Without the right to read drafts",
-          "description": "Roles other than pathologist, pathologists' assistant and supervisor see only that a diagnosis is being drafted, not its text, and no Preview, Change or Remove."
+          "description": "Roles other than pathologist, pathologists' assistant and supervisor see only that a diagnosis is being drafted, and no Preview, Change or Remove. The page reads only which parts are covered, never the draft's text."
         },
         {
           "label": "Who drafts",
@@ -158,7 +159,7 @@
       "items": [
         {
           "label": "Part",
-          "description": "Each part with Site, Laterality and Procedure."
+          "description": "Each part with Site, Laterality (the side, where the requisition gives one) and Procedure."
         },
         {
           "label": "Gross description",
@@ -179,7 +180,7 @@
       "items": [
         {
           "label": "Entries",
-          "description": "Shown to those who read drafts. Each save is an entry, Diagnosis of part X, revision N, with the text, who and when. A removal adds Diagnosis of part X removed. Entries are never edited, so keep names and identifiers out of the text."
+          "description": "Shown to those who read drafts. Each save is an entry, Diagnosis of part A, revision N (or parts A, B), with its Diagnosis, Microscopic description and Comment (a dash where none was written), who saved it and when. A removal adds Diagnosis of part A removed, with the texts it removed. Entries are never edited, so keep names and identifiers out of the text."
         }
       ]
     },
@@ -221,6 +222,8 @@
     "signout/permissions.py",
     "signout/models.py",
     "signout/templates/signout/case.html",
+    "signout/templates/signout/_part_work.html",
+    "signout/templates/signout/_draft_revision.html",
     "signout/diagnosis.py",
     "signout/diagnosis_views.py",
     "signout/forms.py"

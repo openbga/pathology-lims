@@ -421,20 +421,28 @@ access and cannot start it.
 ## Draft the diagnosis by part
 
 The case's pathologist drafts its diagnosis from the case's **Pathologist** page, which shows the
-clinical history and, for each part, its site, procedure, gross description, blocks and slides.
-**Add a diagnosis** covers one part, or several parts together when one diagnosis describes them,
-with the diagnosis in the laboratory's own wording, an optional **Microscopic description** and an
-optional **Comment**. A part is covered by one diagnosis at a time. **Change** edits a draft and the
-parts it covers; **Remove** takes a draft away and frees its parts. Each save is kept as a revision
-in the case's **Draft history**, a removed draft included. **Preview the report** shows how the
-report would read from the drafts now, and which parts still have no diagnosis; it is not a report,
-and nothing is signed or sent (sign-out is planned).
+clinical history and, for each part, its site, side, procedure, gross description, blocks and
+slides. **Add a diagnosis** covers one part, or several parts together when one diagnosis describes
+them, with the diagnosis in the laboratory's own wording, an optional **Microscopic description**
+and an optional **Comment**. The form opens over the case page, with the clinical information and
+each part's site and side, procedure, gross description, blocks and slides beside it. A part is
+covered by one diagnosis at a time. **Change** edits a draft and the parts it covers; **Remove**
+asks for confirmation, then takes the draft away and frees its parts. Each save is kept as a
+revision in the case's **Draft history**, with its diagnosis, microscopic description and comment,
+a removed draft included. **Preview the report** shows how the report would read from the drafts
+now: each part with its site, side and procedure and its own gross description, and which parts
+still have no diagnosis; it is not a report, and nothing is signed or sent (sign-out is planned).
 
 Only the case's pathologist drafts. A pathologist who will not sign prepares the drafts of a case
 assigned to them, and the case is then reassigned to the pathologist who signs. Pathologists,
 pathologists' assistants and supervisors read drafts; other staff see that a diagnosis is being
-drafted. If the draft was saved from another page after you opened it, nothing is saved: the page
-shows the draft as saved and keeps what you typed.
+drafted, and their pages read nothing of its wording.
+
+A refused save keeps what you typed. If the draft was saved from another page after you opened
+it, nothing is saved: the page shows the draft as saved now, under **Saved meanwhile**, and saving
+again saves over it. If it was removed meanwhile, it stays removed, and what you typed can be saved
+as a new diagnosis of the parts that are free. If the case was reassigned or passed review
+meanwhile, nothing can be saved, and the page shows what you typed so you can copy it.
 
 Write no patient name or identifier in a diagnosis, description or comment: they are kept as
 written in the history.
