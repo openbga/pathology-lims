@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Emergency access (the Administrator role): every use, newest first, filtered by status (Awaiting
+review is every use not yet reviewed, in force ones included) or found by case number or
+username. Context from core.lists.list_response: page_obj (rows of emergency.views._present:
+number, case, person, username, reason, started_at, ended_at, in_force, ended_early, status,
+is_demonstration), filter_form, active_filters, sort.
+{% endcomment %}
+{% block page_intro %}<p class="vr-page-intro">Each use of emergency access, who used it and why, and its review. Someone other than the person who used it reviews each use once it has ended.</p>{% endblock %}
+{% block content %}
+{% panel title="Emergency access" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter uses of emergency access" grid="emergency.uses" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="uses" filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_title="No matching uses" empty_title="No uses of emergency access" empty_body="When someone starts emergency access on a case, the use is listed here for review." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="emergency.uses" data-vr-grid-version="1" aria-label="Uses of emergency access">
+      <thead><tr>
+        {% sort_header label="Use" asc="number" desc="-number" col="number" locked=True %}
+        {% sort_header label="Started" asc="started" desc="-started" col="started" %}
+        {% sort_header label="Case" asc="case" desc="-case" col="case" %}
+        {% sort_header label="Person" asc="person" desc="-person" col="person" %}
+        <th scope="col" data-vr-col="reason" data-vr-col-label="Reason" data-vr-col-priority="low">Reason</th>
+        <th scope="col" data-vr-col="ended" data-vr-col-label="Ends or ended" data-vr-col-priority="low">Ends or ended</th>
+        <th scope="col" data-vr-col="status" data-vr-col-label="Status">Status</th>
+      </tr></thead>
+      <tbody>{% for row in page_obj %}<tr>
+        <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'emergency:use' row.pk %}">{{ row.number }}</a>{% if row.is_demonstration %} (demonstration){% endif %}</th>
+        <td class="vr-nowrap"><time datetime="{{ row.started_at|date:'c' }}">{{ row.started_at|date:"Y-m-d H:i" }}</time></td>
+        <td class="vr-id">{{ row.case }}</td>
+        <td>{{ row.person }} <span class="vr-muted">({{ row.username }})</span></td>
+        <td class="vr-wrap">{{ row.reason }}</td>
+        <td class="vr-nowrap">{% if row.in_force %}Until {% elif row.ended_early %}Ended {% endif %}<time datetime="{{ row.ended_at|date:'c' }}">{{ row.ended_at|date:"Y-m-d H:i" }}</time></td>
+        <td>{% if row.in_force %}{% status label=row.status tone="warning" plain=True %}{% else %}{{ row.status }}{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

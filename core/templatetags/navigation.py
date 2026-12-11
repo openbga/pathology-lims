@@ -94,6 +94,7 @@ STAFF_NAV = (
             "cases:files",
             "cases:collection-age",
             "cases:container-label",
+            "emergency:start",
         ),
     ),
     NavItem(
@@ -183,7 +184,15 @@ STAFF_NAV = (
         "Security settings",
         "security-settings",
         "shield-lock",
-        ("session-limits-edit", "second-factor-edit", "reveal-confirmation-edit"),
+        (
+            "session-limits-edit",
+            "second-factor-edit",
+            "reveal-confirmation-edit",
+            "emergency:settings",
+        ),
+    ),
+    NavItem(
+        "emergency-access", "Emergency access", "emergency:list", "shield-lock", ("emergency:use",)
     ),
     NavItem(
         "reference-data",
@@ -238,6 +247,7 @@ STAFF_SECTIONS = (
         (
             "lab-profile",
             "security-settings",
+            "emergency-access",
             "reference-data",
             "identifier-schemes",
             "record-retention",
@@ -265,6 +275,7 @@ STAFF_MENU_ROLES = {
     "patients": ROLES,  # every staff role reads patients; KEEPER_ROLES (patients.permissions) keep
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
+    "emergency-access": ("admin",),  # emergency.services.REVIEW_ROLES review the uses
     "reference-data": ROLES,  # every staff role reads the lists; catalog.permissions keeps them
     # Every staff role reads the list; the supervisor keeps it, and client services use it most.
     "identifier-schemes": ("supervisor", "client_services"),

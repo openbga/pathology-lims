@@ -7,13 +7,20 @@
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}{% if can_accession %}<a class="btn btn-outline-secondary" href="{% url 'cases:files' case.pk %}">Add files</a>{% endif %}
   {% for label, url in case_actions %}<a class="btn btn-outline-secondary" href="{{ url }}">{{ label }}</a>{% endfor %}
+  {% if emergency_offer %}<a class="btn btn-outline-secondary" href="{% url 'emergency:start' case.pk %}">Use emergency access</a>{% endif %}
 {% endblock %}
 {% block content %}
+{% if emergency_use %}{% notice tone="warning" label="Emergency access" %}
+  {% if emergency_gives %}<p class="mb-2">Your emergency access to this case's patient information is in force until <time datetime="{{ emergency_use.ends_at|date:'c' }}">{{ emergency_use.ends_at|date:"Y-m-d H:i T" }}</time>. Each reveal is recorded as emergency access, and someone else reviews the use.</p>
+  {% elif viewer %}<p class="mb-2">Your emergency access to this case is still open until <time datetime="{{ emergency_use.ends_at|date:'c' }}">{{ emergency_use.ends_at|date:"Y-m-d H:i T" }}</time>, but you can now see patient information with Can view patient information, so reveals are not recorded as emergency access. End it if you no longer need it.</p>
+  {% else %}<p class="mb-2">Your emergency access to this case gives nothing now: your account can no longer use emergency access. End it to close it before its time limit, <time datetime="{{ emergency_use.ends_at|date:'c' }}">{{ emergency_use.ends_at|date:"Y-m-d H:i T" }}</time>.</p>{% endif %}
+  {% url 'emergency:end' emergency_use.pk as end_url %}{% post_button action=end_url label="End emergency access" small=True %}
+{% endnotice %}{% endif %}
 {% record_layout %}
   {% fill lead %}{% panel title="Requisition" %}
     <dl class="vr-facts">
       {% fact label="Case type" value=case.case_type %}{% fact label="Patient" %}<a href="{% url 'patients:detail' case.patient_pk %}">{{ case.patient_number }}</a>{% if case.patient_is_demonstration %} (demonstration){% endif %}{% endfact %}
-      {% if viewer %}{% fact label="Patient name" %}{% url 'patients:reveal' case.patient_pk 'name' as name_url %}{% include "patients/_reveal_button.html" with url=name_url cell="case-patient-name" what="the patient name" masked="" csrf_token=csrf_token only %}{% endfact %}{% endif %}
+      {% if viewer %}{% fact label="Patient name" %}{% include "patients/_reveal_button.html" with url=patient_name_url cell="case-patient-name" what="the patient name" masked="" csrf_token=csrf_token only %}{% endfact %}{% endif %}
       {% fact label="Sex at collection" value=case.sex %}{% fact label="Age at collection" %}
         {% if viewer and case.age %}{% url 'cases:collection-age' case.pk as age_url %}{% include "patients/_reveal_button.html" with url=age_url cell="case-collection-age" what="the clinical age at collection" masked=case.age csrf_token=csrf_token only %}{% else %}{{ case.age|default:"Unknown" }}{% endif %}
       {% endfact %}

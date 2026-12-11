@@ -385,12 +385,14 @@ def test_the_records_facts_state_what_the_release_keeps(db):
 
 
 def test_no_fact_mentions_what_the_frame_does_not_have(db):
-    """The frame has no emergency access and no review queue: no fact states one."""
+    """The frame has no ticket queue: no fact states one. Emergency access is stated by its own
+    two facts only."""
     for group in in_force():
         for item in group.facts:
             text = " ".join([item.key, item.label, item.value, item.note]).lower()
-            for word in ("emergency", "ticket"):
-                assert word not in text, (item.key, word)
+            assert "ticket" not in text, item.key
+            if item.key not in ("emergency-capability", "emergency-access"):
+                assert "emergency" not in text, item.key
 
 
 @pytest.fixture
@@ -406,9 +408,15 @@ def test_the_patient_information_facts_state_what_the_release_keeps(db):
         "patient-capability",
         "patient-fields",
         "patient-reveal-confirmation",
+        "emergency-capability",
+        "emergency-access",
         "patient-kept-out",
         "patient-browser",
     ]
+    stated = fact("emergency-capability")
+    assert stated.label == "Can use emergency access" and stated.value == "0 active staff accounts"
+    stated = fact("emergency-access")
+    assert stated.value == "Cannot be started" and stated.source == "emergency-access"
     stated = fact("patient-capability")
     assert stated.label == "Can view patient information" and stated.source == "accounts"
     assert stated.value == "0 active staff accounts"

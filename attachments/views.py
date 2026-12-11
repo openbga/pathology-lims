@@ -27,6 +27,7 @@ from .downloads import file_response
 from .forms import WithdrawForm
 from .owners import kind_of
 from .services import (
+    downloadable_attachment,
     file_bytes,
     may_withdraw,
     readable_attachment,
@@ -43,23 +44,29 @@ def download(request, pk):
         # then): the access decision and the bytes agree.
         with one_reading():
             account = reading_account(request)
-            attachment = readable_attachment(account, pk)
+            attachment, grant = downloadable_attachment(account, pk)
             protected = kind_of(attachment.owner_type).patient_information
             if not protected:
                 data = file_bytes(attachment)
         if protected:
-            # Decide from current grants and the reveal rule under their locks before reading bytes.
+            # Decide from current grants and the reveal rule under their locks before reading bytes
+            # (an emergency access use is held and read again under its lock).
             with transaction.atomic(), holding(request.user) as current:
                 if current is None:
                     raise Http404
                 share_lock(type(attachment), [pk])
-                attachment = readable_attachment(current, pk)
+                attachment, grant = downloadable_attachment(current, pk, locked=True)
                 if not reveal_confirmation.may_reveal(request):
                     return reveal_confirmation_views.ask(request)
                 data = file_bytes(attachment)
+                use = getattr(grant, "pk", None)
+                if use is not None:
+                    # A download a use gave is recorded while the use is held (core.access).
+                    access.note_read(request, AccessKind.FILE, target=attachment, emergency_use=use)
     except ObjectDoesNotExist as error:
         raise Http404 from error
-    access.note(request, AccessKind.FILE, target=attachment)
+    if getattr(grant, "pk", None) is None:
+        access.note(request, AccessKind.FILE, target=attachment)
     return file_response(
         data,
         content_type=attachment.content_type,

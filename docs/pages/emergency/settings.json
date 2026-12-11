@@ -1,0 +1,100 @@
+{
+  "id": "emergency-settings",
+  "routes": ["emergency:settings"],
+  "title": "Edit emergency access settings",
+  "purpose": "Set the time limit of emergency access, who is told by email when it is used and the reasons staff choose from, with a reason for the change.",
+  "summary": "Set how long emergency access lasts, which roles are told by email when it is used and the reasons to choose from. Only the Administrator role can change these settings, with a reason.",
+  "tasks": [
+    {
+      "title": "Allow emergency access",
+      "steps": [
+        "Enter minutes in [[Time limit]].",
+        "Check the roles under [[Tell the staff with these roles]] and list the choices in [[Reasons to choose from]], one a line.",
+        "Explain the change in [[Reason for this change]].",
+        "Under Confirm it is you, enter what is asked and select [[Save changes]]. You return to Security settings."
+      ]
+    },
+    {
+      "title": "Stop anyone starting emergency access",
+      "steps": [
+        "Empty [[Time limit]], give a [[Reason for this change]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Go back without saving",
+      "steps": [
+        "Select [[Cancel]]. Nothing changes."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "With no time limit, nobody can start emergency access, whoever holds Can use emergency access. Nothing is set until your laboratory sets it.",
+    "A use already in force keeps the end and the reason it was given. New limits apply to uses started afterwards.",
+    "Choosing a role tells only that role: Laboratory supervisor does not tell the Administrator role. The email names the case number only and does not go to the person who used it.",
+    "Your laboratory writes its own emergency access procedure. These settings are the means it uses, and nothing here makes a laboratory compliant.",
+    "If someone saved these settings after you opened the form, your save is refused and what you chose stays. Reload and compare."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only the Administrator role may open this form. It opens from Edit on the Emergency access panel of Security settings and returns there. Changing the settings does not give anyone the right to use emergency access: that is Can use emergency access, which a superuser grants in the admin console."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Time limit",
+          "description": "Minutes from 5 to 480, counted from when a person starts emergency access. Empty means it cannot be started. Outside the range: Choose from 5 to 480 minutes, or leave it empty."
+        },
+        {
+          "label": "Tell the staff with these roles",
+          "description": "Each active staff account with one of these roles and an email address gets a notice when someone starts emergency access, except the person who started it. The notice names the case number only: no patient, no person, no reason. Required when a time limit is set: Choose at least one role to tell, or leave the time limit empty."
+        },
+        {
+          "label": "Reasons to choose from",
+          "description": "One a line, at most 12, each up to 120 characters, with no reason twice (letter case ignored). They are the choices under Why you need it. Required when a time limit is set."
+        },
+        {
+          "label": "Reason for this change",
+          "description": "Required, up to 2,000 characters. Kept with the change in the history on Security settings."
+        },
+        {
+          "label": "Your password",
+          "description": "Under Confirm it is you, when your account has a password. Left empty: Enter your password to save this change. Not accepted: Incorrect password."
+        },
+        {
+          "label": "Authenticator or recovery code",
+          "description": "Under Confirm it is you, when your account has an authenticator app: a code from it, or an unused recovery code, which is then used up."
+        },
+        {
+          "label": "Save changes",
+          "description": "Once you have confirmed it is you, saves the settings with an audit event naming you, the values before and after, and your reason. Saving the values as they stand is refused: Nothing changed: the settings already read this way."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Security settings without saving."
+        }
+      ]
+    },
+    {
+      "title": "Rules and states",
+      "paragraphs": [
+        "Demonstration values may be shown when the deployment was seeded with them; saving them as they read makes them the laboratory's own.",
+        "The form carries the revision of the settings it showed. A change saved by someone else in between refuses yours, keeps your input and asks you to reload and compare.",
+        "Basis: 45 CFR §164.312(a)(2)(ii), emergency access procedure (United States, Required). The laboratory establishes that procedure; the application supplies a time limit, a reason, a record of each reveal and a review."
+      ]
+    }
+  ],
+  "sources": [
+    "emergency/urls.py",
+    "emergency/views.py",
+    "emergency/forms.py",
+    "emergency/services.py",
+    "emergency/models.py",
+    "emergency/notices.py",
+    "emergency/templates/emergency/settings_form.html",
+    "accounts/confirmation.py"
+  ]
+}

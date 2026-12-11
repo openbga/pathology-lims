@@ -34,6 +34,9 @@ class CasesConfig(AppConfig):
             attachable=lambda user, case: can_accession(user),
             page_url=_page,
             display_name=lambda ref: case_label(ref.number, ref.is_demonstration),
+            # A use of emergency access in force on the case lets its person download the case's
+            # files too, each download marked with the use (emergency.access).
+            patient_grant=_emergency_grant,
         )
 
 
@@ -53,6 +56,22 @@ def _readable(user):
         return case_references(user)
     except PermissionDenied:
         return Case.objects.none().values_list("pk", "number", "is_demonstration", named=True)
+
+
+def _emergency_grant(user, owner_id, locked):
+    """The use of emergency access in force on case `owner_id` for `user` (the capability is
+    decided by attachments), from the page's reading, or held and read again under its lock."""
+    from core.ids import whole_number
+    from emergency import access
+
+    case_id = whole_number(str(owner_id))
+    if case_id is None:
+        return None
+    if locked:
+        return access.use_of(access.locked_grant(user, case_id))
+    if not access.is_eligible(user):
+        return None
+    return access.use_in_force(user, case_id)
 
 
 def _page(case, user):

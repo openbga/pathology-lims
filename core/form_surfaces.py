@@ -27,6 +27,8 @@ FORM_SURFACES = {
     "reveal-confirmation-edit": "lg",
     "signout:assign": "lg",
     "signout:take": "lg",
+    "emergency:settings": "lg",
+    "emergency:start": "lg",
 }
 
 

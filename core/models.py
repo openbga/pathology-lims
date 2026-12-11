@@ -372,6 +372,9 @@ class AccessRecord(models.Model):
     object_type = models.CharField(max_length=100)
     object_id = models.CharField(max_length=64)
     request_ref = models.CharField("request ID", max_length=32, blank=True)
+    # The emergency access use (emergency.models.EmergencyUse) that let the account read this,
+    # by id, when one did: the read is marked as emergency access. Staff only (the constraint).
+    emergency_use_id = models.BigIntegerField(null=True, blank=True)
 
     class Meta:
         # Written only by core.access: no model permission to grant, and no admin.
@@ -382,6 +385,11 @@ class AccessRecord(models.Model):
             ),
             models.Index(fields=["account", "-occurred_at"], name="access_record_account"),
             models.Index(fields=["-occurred_at"], name="access_record_recent"),
+            models.Index(
+                fields=["emergency_use_id", "occurred_at"],
+                condition=models.Q(emergency_use_id__isnull=False),
+                name="access_record_emergency",
+            ),
         ]
         constraints = [
             models.CheckConstraint(
@@ -394,6 +402,11 @@ class AccessRecord(models.Model):
             models.CheckConstraint(
                 condition=~models.Q(object_type="") & ~models.Q(object_id=""),
                 name="access_record_object_named",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(emergency_use_id__isnull=True)
+                | models.Q(capacity=AccessCapacity.LABORATORY),
+                name="access_record_emergency_staff",
             ),
         ]
 

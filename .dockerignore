@@ -18,6 +18,7 @@
 !core/**/*.py
 !core/demo_assets/*.png
 !histology/**/*.py
+!emergency/**/*.py
 !jobs/**/*.py
 !patients/**/*.py
 !signout/**/*.py

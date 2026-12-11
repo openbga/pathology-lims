@@ -13,6 +13,14 @@ A feature app registers each model whose records carry files, once, from its App
 a projected row can supply display_name(row) for its file breadcrumb. A kind registered with
 patient_information=True also requires patient-information access and the session's reveal
 confirmation. Only a supervisor can download a withdrawn file.
+
+Patient-information access is "Can view patient information" (core.patient_information.may_view)
+unless the kind gives `patient_grant(user, owner_id, locked)`: what lets `user` see the patient
+information of that record, a truthy grant or None, decided from the page's reading or, with
+`locked`, inside the download's transaction with the account held (cases registers emergency
+access this way). A grant that is an emergency access use (it has a `pk`) marks the download's
+access record with it. Withdrawing a file always needs the capability: emergency access changes
+nothing.
 """
 
 from collections.abc import Callable
@@ -27,16 +35,26 @@ class OwnerKind:
     page_url: Callable
     patient_information: bool = False
     display_name: Callable = str
+    patient_grant: Callable | None = None
 
 
 OWNERS = {}
 
 
-def register(label, *, readable, attachable, page_url, patient_information=False, display_name=str):
+def register(
+    label,
+    *,
+    readable,
+    attachable,
+    page_url,
+    patient_information=False,
+    display_name=str,
+    patient_grant=None,
+):
     """Register `label` (a model label in lower case, "app.model") as a kind of record that carries
     files. Registering the same label again replaces it (tests do)."""
     OWNERS[label] = OwnerKind(
-        label, readable, attachable, page_url, patient_information, display_name
+        label, readable, attachable, page_url, patient_information, display_name, patient_grant
     )
 
 

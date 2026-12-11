@@ -364,8 +364,21 @@ under way and a reveal that starts during a save reads the rule as saved. Client
 are never asked: what they see is shown without a reveal. The reveal then notes its read as an
 access record (below) and answers `no-store`.
 
-Arriving with their own roadmap items: emergency access (`use_emergency_access`) and access review.
-The [safeguards reference](safeguards.md) names what each brings over.
+Emergency access (`emergency/`) is the one other way to a case's patient information. A staff
+account holding **Can use emergency access** (`use_emergency_access`) and not the patient capability
+starts a use on one case (`emergency.services.start`: held account, the person's start lock, the
+settings lock shared, the case FOR SHARE), with a reason from the laboratory's list, its own words
+and Confirm it is you, for the laboratory's time limit (`EmergencySettings`; none set means none can
+start). Every reveal on a case's page decides through `emergency.access.locked_grant`, inside its
+transaction after the acting account is held: the capability, or the person's use in force on that
+case, held FOR SHARE and read again under that lock, while the account may still use emergency
+access (active, a laboratory role, the capability). Ending a use takes it FOR UPDATE, so reveals
+under way finish first. Pages decide what they offer from their one reading
+(`emergency.access.page_grant`). The read is noted with `core.access.note(..., emergency_use=)`,
+which marks the access record (`AccessRecord.emergency_use_id`, staff capacity only). Uses, early
+ends and reviews are append-only rows the database guards; an administrator other than the person
+reviews each once it has ended. Access review arrives with its own roadmap item. The
+[safeguards reference](safeguards.md) describes both.
 
 ## Access records
 

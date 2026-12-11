@@ -1,0 +1,146 @@
+{
+  "id": "emergency-use",
+  "routes": ["emergency:use"],
+  "title": "Emergency access use",
+  "purpose": "Read one use of emergency access: who, which case, why, what it gave, and record its review once it has ended.",
+  "summary": "One use of emergency access: who used it, on which case, when and why, what it gave, and its review. Only the Administrator role can open it and record the review.",
+  "tasks": [
+    {
+      "title": "Review an ended use",
+      "steps": [
+        "Read the reason and [[In their own words]], and the reads under What it gave.",
+        "Choose the [[Outcome]] and describe in [[What you checked and found]] whom you asked and whether the reason held.",
+        "Select [[Record review]]."
+      ]
+    },
+    {
+      "title": "Read a completed review",
+      "steps": [
+        "Open the use from the list. The Review panel shows the outcome, who reviewed, when and what they found."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only the Administrator role reviews, never the person who used it, and only once the use has ended. A use in force is reviewed later.",
+    "A review cannot be changed once recorded. Leave patient information out of what you write.",
+    "What it gave lists each read by time and kind, never what was shown. Each is an access record marked as emergency access.",
+    "If someone else recorded a review while your page was open, yours is refused and their review is shown."
+  ],
+  "sections": [
+    {
+      "title": "The use",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number, marked for a demonstration record. It opens the case."
+        },
+        {
+          "label": "Person",
+          "description": "The person's name and username as they stood when the use started."
+        },
+        {
+          "label": "Roles when used",
+          "description": "The person's laboratory roles at the moment they started it."
+        },
+        {
+          "label": "Reason",
+          "description": "The reason chosen from the laboratory's list."
+        },
+        {
+          "label": "In their own words",
+          "description": "What the person wrote, kept as written. Staff are asked to leave patient information out."
+        }
+      ]
+    },
+    {
+      "title": "When",
+      "items": [
+        {
+          "label": "Started",
+          "description": "The start time, to the second."
+        },
+        {
+          "label": "Time limit",
+          "description": "The minutes the laboratory's time limit gave at that moment. A later change of the settings does not alter it."
+        },
+        {
+          "label": "In force until",
+          "description": "Shown while the use is in force: when its time limit ends. The use ends sooner if the person ends it, or while their account cannot use emergency access (Can use emergency access taken away or past its last day, no laboratory role, or deactivated)."
+        },
+        {
+          "label": "Ended by the person",
+          "description": "Shown when the person ended it before the limit, with the time."
+        },
+        {
+          "label": "Ended: the account could no longer use emergency access",
+          "description": "Shown when a review found the account could no longer use emergency access and recorded that end, at the review's time."
+        },
+        {
+          "label": "Gives nothing",
+          "description": "Shown while the account cannot use emergency access: the use gives nothing, counts as ended and can be reviewed; recording the review records the end. Given back before the time limit and before a review, the use gives again until its time limit."
+        },
+        {
+          "label": "Time limit reached",
+          "description": "Shown when the limit passed without an early end."
+        },
+        {
+          "label": "Request ID",
+          "description": "The request that started the use, for finding it in the logs. Not recorded when none was available."
+        }
+      ]
+    },
+    {
+      "title": "What it gave",
+      "paragraphs": [
+        "A table of the reads recorded under this use, oldest first: When, Read (the kind of access record) and What. What names the kind of information: the patient's name or age at collection, a container label, or a requisition file. It never shows the information itself. No reveal was recorded under this use means the person revealed nothing."
+      ]
+    },
+    {
+      "title": "Review",
+      "items": [
+        {
+          "label": "Outcome",
+          "description": "Required: Appropriate, or Not appropriate: follow-up needed. Choosing is up to the reviewer; the application takes no further action on it."
+        },
+        {
+          "label": "What you checked and found",
+          "description": "Required, up to 2,000 characters. For example whom you asked and whether the reason held. Leave out patient information. Kept with the review as written and it cannot be changed afterwards."
+        },
+        {
+          "label": "Record review",
+          "description": "Saves the review with your name, username and roles at that moment and the time. The review panel then shows it; the use is listed as Reviewed."
+        },
+        {
+          "label": "Reviewed by, Reviewed, What they checked and found",
+          "description": "Shown on a reviewed use: who reviewed it, when and their note."
+        }
+      ]
+    },
+    {
+      "title": "When the form is not offered",
+      "items": [
+        {
+          "label": "This use is still in force",
+          "description": "Review it once it has ended."
+        },
+        {
+          "label": "You used emergency access here",
+          "description": "You cannot review your own use; another administrator does."
+        },
+        {
+          "label": "Not recorded",
+          "description": "A review refused because the use was reviewed or changed after the page was opened, with the reason."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "emergency/urls.py",
+    "emergency/views.py",
+    "emergency/forms.py",
+    "emergency/services.py",
+    "emergency/selectors.py",
+    "emergency/models.py",
+    "emergency/templates/emergency/use_detail.html"
+  ]
+}

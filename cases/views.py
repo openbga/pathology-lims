@@ -15,6 +15,14 @@ The patient is found by patient number or the exact value of an identifier
 "found"), as is each patient a duplicate-identifier notice shows. What is typed to find or record a
 patient goes in a POST body only, is never kept as typing, and is hidden from error reports
 (handles_patient_information). Opening a case's page is noted (kind "record").
+
+Emergency access (emergency.access). A reveal on a case's page (the clinical age at collection, a
+container label; the patient's name is revealed by patients.views.patient_reveal for this case) is
+decided in its own transaction after the acting account is held, by
+emergency.access.locked_grant: "Can view patient information", or the reader's use of emergency
+access in force on this case, held and read again under its lock. A reveal a use gave is noted
+marked with it. The page offers the reveals, the use's end and the start of emergency access from
+its one reading (emergency.access.page_grant).
 """
 
 from django.contrib import messages
@@ -41,7 +49,7 @@ from core.models import AccessKind, AuditEvent
 from core.patient_information import handles_patient_information
 from patients.ages import Age
 from patients.models import Patient
-from patients.permissions import reading_may_see, require_viewer
+from patients.permissions import NEEDS_PERMISSION, reading_may_see
 from patients.selectors import find_patients
 from patients.services import DuplicateIdentifier
 
@@ -457,6 +465,8 @@ def _files(case_pk):
 @transaction.non_atomic_requests  # one_reading opens its own transaction
 @login_required
 def case_detail(request, pk):
+    from emergency import access as emergency
+
     # One reading for the access check and the whole page: facts, parts, files and history agree.
     with one_reading():
         reader = reading_account(request)
@@ -465,6 +475,9 @@ def case_detail(request, pk):
             raise Http404("No such case.")
         roles = menu_reading(request, reader)
         parts = part_rows(reader, pk)
+        reading = {"roles": roles["user_roles"], "capabilities": roles["user_capabilities"]}
+        viewer = reading_may_see(reading["roles"], reading["capabilities"])
+        grant = emergency.page_grant(reader, pk, viewer=viewer, **reading)
         context = {
             "page_title": facts.number,
             "list_url": reverse("cases:list", query=return_list_params(request, CaseFilter)),
@@ -472,7 +485,16 @@ def case_detail(request, pk):
             "case_actions": case_actions(reader, facts),
             "parts": parts,
             "files": _files(pk),
-            "viewer": reading_may_see(roles["user_roles"], roles["user_capabilities"]),
+            # Reveals are offered by the capability or by a use of emergency access in force.
+            "viewer": grant is not None,
+            # The reader's own use still open on this case, whatever now lets it read: its owner
+            # can always end it (and is told when it gives nothing, or the capability decides).
+            "emergency_use": emergency.use_in_force(reader, pk),
+            "emergency_gives": emergency.use_of(grant) is not None,
+            # The name is revealed by the patient's own reveal, decided for this case.
+            "patient_name_url": reverse("patients:reveal", args=[facts.patient_pk, "name"])
+            + f"?case={pk}",
+            "emergency_offer": grant is None and emergency.reading_is_eligible(reader, **reading),
             "can_withdraw": may_withdraw(reader),
             "can_accession": bool(roles["user_roles"].intersection(KEEPER_ROLES)),
             "history": _history(pk, parts),
@@ -517,6 +539,24 @@ def case_files(request, pk):
     )
 
 
+def _reveal_grant(request, reader, pk):
+    """Inside a reveal's transaction, with the acting account held (`reader`): the id of the use of
+    emergency access that lets it reveal the patient information of case `pk`, None when "Can view
+    patient information" does (emergency.access.locked_grant), or PermissionDenied. Refused before
+    the case is looked up, so a reader without a grant learns nothing more; then a case it may not
+    open is a 404."""
+    from emergency import access as emergency
+
+    if reader is None:
+        raise PermissionDenied(NEEDS_PERMISSION)
+    grant = emergency.locked_grant(reader, pk)
+    if grant is None:
+        raise PermissionDenied(NEEDS_PERMISSION)
+    if not readable_cases(reader).filter(pk=pk).exists():
+        raise Http404("No such case.")
+    return emergency.use_id(grant)
+
+
 @handles_patient_information
 @never_cache
 @login_required
@@ -524,9 +564,7 @@ def case_files(request, pk):
 def collection_age(request, pk):
     """Reveal only the frozen clinical age on this case, with a read noted against its patient."""
     with transaction.atomic(), holding(request.user) as reader:
-        if reader is None:
-            raise PermissionDenied
-        require_viewer(reader)
+        use = _reveal_grant(request, reader, pk)
         cases = readable_cases(reader)
         if not reveal_confirmation.may_reveal(request):
             return reveal_confirmation_views.ask(request)
@@ -540,7 +578,10 @@ def collection_age(request, pk):
             answer = "Clinical age unavailable. Check the collection date and the patient record."
         else:
             answer = str(Age(row["age_value"], row["age_unit"], row["age_estimated"]))
-        access.note(request, AccessKind.REVEALED, target=Patient(pk=row["patient_id"]))
+        # Inside the transaction: a read a use gave is recorded while the use is held.
+        access.note_read(
+            request, AccessKind.REVEALED, target=Patient(pk=row["patient_id"]), emergency_use=use
+        )
         context = {"lines": [answer]}
         if request.headers.get("HX-Request"):
             return render(request, "patients/_revealed.html", context)
@@ -564,7 +605,7 @@ def container_label(request, pk, part_pk):
     with transaction.atomic(), holding(request.user) as reader:
         if reader is None:
             raise Http404
-        require_viewer(reader)
+        use = _reveal_grant(request, reader, pk)
         case = get_object_or_404(case_references(reader), pk=pk)
         parts = Part.objects.filter(case_id=case.pk)
         if not parts.filter(pk=part_pk).exists():
@@ -572,7 +613,7 @@ def container_label(request, pk, part_pk):
         if not reveal_confirmation.may_reveal(request):
             return reveal_confirmation_views.ask(request)
         part = get_object_or_404(parts.only("container_label", "designator"), pk=part_pk)
-        access.note(request, AccessKind.REVEALED, target=part)
+        access.note_read(request, AccessKind.REVEALED, target=part, emergency_use=use)
         back = reverse("cases:detail", args=[pk])
         part_label = f"{case.number}-{part.designator}"
         mark = " (demonstration)" if case.is_demonstration else ""

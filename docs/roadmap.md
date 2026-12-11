@@ -119,7 +119,7 @@ Later items add these figures to the dashboard pages that are built:
 | Oral requests past the laboratory's limit | Accessioning and client services: At risk | Cases from an oral request without the written authorization attached, older than the laboratory's limit; the oldest by received time | The item's list of oral requests | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
 | Report versions not delivered | Accessioning and client services: Work | Signed versions with a print or fax recipient and no delivery record; the oldest by signed time | Versions not yet delivered by hand | [Copy-to clinicians and report delivery records](#copy-to-clinicians-and-report-delivery-records) |
 | Amended reports without a client notice | Accessioning and client services: At risk | Amended versions with no record of who at the client was told; the oldest by signed time | Amended reports, client not told | [Amended reports](#amended-reports) |
-| Emergency access uses awaiting review | Administrator: Work | Uses of emergency access not yet reviewed, shown to the people who may review them; the oldest by start | The list of uses, not reviewed | [Emergency access to a case's patient information](#emergency-access-to-a-cases-patient-information) |
+| Emergency access uses awaiting review | Administrator: Work | Uses of emergency access not yet reviewed, shown to the people who may review them; the oldest by start | The list of uses, not reviewed | Emergency access to a case's patient information (built: `emergency.selectors.awaiting_review_figure`, the list `?status=awaiting`) |
 | Outbound messages that failed | Administrator: At risk | Outbox messages in a failed state; the oldest by first attempt | The outbox page, failed | [Outbound message outbox and resend](#outbound-message-outbox-and-resend) |
 
 ## How work is taken from this list
@@ -154,6 +154,7 @@ When an item ships, move it to Built and update [product scope](product.md) and
 | Accounts and sign-in | Administrators create staff and portal accounts. Require an authenticator with recovery codes if needed. The system enforces password and failed sign-in limits, warns before session limits, and lists sessions and sign-in history. Administrators can mark a password as compromised and deactivate an account, keeping a record of its access at deactivation. |
 | Roles and capabilities | The server checks eight staff roles: Administrator, Laboratory supervisor, Accessioning and client services, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist and Billing. Grant the explicit Can view patient information capability to a person or group. A grant can have an end date. |
 | Patient-information safeguards | Every reveal requires Can view patient information, and no staff role implies it. The laboratory can require a second factor and confirmation before the first reveal in a session. Security settings lists patient-information facts. The database protects access records from changes and deletions. Signed-in responses carry browser no-store instructions. Marked values stay out of saved form entries, email, logs and audit payloads. See [safeguards](safeguards.md). |
+| Emergency access | Holders of Can use emergency access, without Can view patient information, open one case's patient information for the laboratory's time limit with a reason from its list, their own words and Confirm it is you. Each reveal is an access record marked as emergency access, a notice names the case number only, and an administrator other than the person reviews each use. No time limit set means it cannot be started. [Emergency access workflow](workflows.md#emergency-access-to-a-cases-patient-information) |
 | Client organizations | Record client specialty, parent organizations, account numbers, sites and contacts with responsibilities. The organization record includes a timeline. Types include practices, clinics, surgery centers, hospitals and health systems, referring laboratories, research institutions, public health agencies and internal departments. |
 | Ordering clinicians | Accessioning and client services staff or supervisors record clinician credentials, phone, fax, email and preferred contact for urgent findings. Link clinicians to their organizations and sites, and end or restore those links while keeping history. Store identifiers exactly as entered and confirm duplicates within their scheme. Search by name or exact identifier, or open an organization's Clinicians panel. The audit history records that names and contacts were entered or changed without their values. Supervisors maintain schemes, and setup loads a starter list. |
 | Patients | Accessioning and client services staff or supervisors record patients with permanent numbers such as `PT-000123`. Keep names, date of birth (estimated if staff enter age), sex from the laboratory's list, contact details and identifiers under the laboratory's schemes. Each identifier can have an issuer. Staff confirm duplicates within a scheme. Find patients by patient number or exact identifier. Only holders of Can view patient information can search by name and date of birth. Staff see the number, sex and age range. Each identifying detail is revealed one at a time and records access. Give a reason for corrections. Deactivate patients while keeping their records. See [safeguards](safeguards.md). |
@@ -327,25 +328,6 @@ demo keeps email off and marks these notices as not sent.
 
 ## Later
 
-### Emergency access to a case's patient information
-
-Let holders of **Can use emergency access** (`use_emergency_access`) confirm their identity and
-temporarily reveal information for a case they cannot otherwise see. Require a reason from a list
-and in their own words. The laboratory sets the time limit and recipients of a notice. Record each
-use and send it to a list for review by another person. Add Emergency access uses awaiting review
-to the [Administrator's dashboard](#dashboards).
-
-- **Basis:** 45 CFR §164.312(a)(2)(ii) (emergency access procedure, Required; the laboratory writes
-  the procedure, the application supplies the means; United States).
-- **Depends on:** Accession a case with its specimen parts (built).
-- **Port from:** OpenBGA Lab Ops `desk/emergency.py`, `desk/emergency_views.py`,
-  `audit_review/emergency.py` and `audit_review/emergency_views.py`, and its `use_emergency_access`
-  capability and migration.
-- **Patient information:** each reveal during a use is an access record marked as emergency access;
-  the reason in the person's own words is narrative and its help says not to name the patient; the
-  notice names the case number only.
-- **Leaves out:** emergency access to change records; access review across records (Access review).
-
 ### Requisition deficiencies and acceptance
 
 Record a requisition deficiency on a case or part using a reason from the supervisor's list and a
@@ -441,7 +423,7 @@ emergency access and changes across records. Filter by person, record, kind of r
 Provide reports by patient or by person and let reviewers sign their findings as text.
 
 - **Basis:** 45 CFR §164.312(b) (audit controls: record and examine activity; United States).
-- **Depends on:** Emergency access to a case's patient information.
+- **Depends on:** Emergency access to a case's patient information (built).
 - **Port from:** OpenBGA Lab Ops `audit_review/access_views.py`, `audit_review/access_report.py`,
   `audit_review/access_reviews.py` and `audit_review/reviews.py`.
 - **Patient information:** the workspace shows patient numbers; the per-patient report reveals the
