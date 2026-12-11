@@ -22,6 +22,29 @@ from histology.models import Block, Slide
 from histology.services import gross_part
 from histology.tests.helpers import accession_case
 
+
+def placed_in_fixative(actor, parts, when):
+    """Set each part's time placed in fixative as a laboratory does once a case is accessioned: by
+    the part's correction (the database lets a part's detail change only with one, cases migration
+    0003)."""
+    from cases import corrections
+    from cases.models import Case
+
+    for part in list(parts):
+        part.refresh_from_db()
+        case = Case.objects.get(pk=part.case_id)
+        corrections.correct_part(
+            actor=actor,
+            case_id=case.pk,
+            part_id=part.pk,
+            expected_revision=part.revision,
+            expected_case_revision=case.revision,
+            expected_patient=case.patient_id,
+            reason="The time placed in fixative, set for the test.",
+            fixed_at=when,
+        )
+
+
 pytestmark = pytest.mark.django_db
 
 GROSSING = ["cases_to_gross", "fixative_too_long"]
@@ -148,9 +171,9 @@ def bench(
 
     to_gross = make(20, parts=2, priority=urgent)
     part = to_gross.parts.order_by("sequence").first()
-    type(part).objects.filter(pk=part.pk).update(fixed_at=now - timedelta(hours=30))
+    placed_in_fixative(accessioner, [part], now - timedelta(hours=30))
     fresh = make(3)
-    type(part).objects.filter(case=fresh).update(fixed_at=now - timedelta(hours=2))
+    placed_in_fixative(accessioner, fresh.parts.all(), now - timedelta(hours=2))
     untimed = make(40)
 
     cutting = make(10, priority=urgent)
@@ -281,7 +304,7 @@ def test_the_fixative_figure_is_absent_until_the_limit_is_set(
     client, make_user, accessioner, accession_args, punch, formalin
 ):
     made = new_case(accessioner, accession_args, punch, formalin, hours=50)
-    made.parts.update(fixed_at=timezone.now() - timedelta(hours=60))
+    placed_in_fixative(accessioner, made.parts.all(), timezone.now() - timedelta(hours=60))
     assistant = make_user("absent-pa", "pathologists_assistant")
     response = dashboard(client, assistant)
     assert list(figures(response)) == ["unassigned_ready_for_review", "cases_to_gross"]
@@ -311,10 +334,12 @@ def test_fixative_limit_boundary(client, make_user, accessioner, accession_args,
     now = timezone.now()
     made = new_case(accessioner, accession_args, punch, formalin, hours=30)
     Lab.objects.filter(pk=1).update(fixative_limit_hours=24)
-    made.parts.update(fixed_at=now - timedelta(hours=24) + timedelta(minutes=5))
+    placed_in_fixative(
+        accessioner, made.parts.all(), now - timedelta(hours=24) + timedelta(minutes=5)
+    )
     assistant = make_user("edge-pa", "pathologists_assistant")
     assert figures(dashboard(client, assistant))["fixative_too_long"]["count"] == 0
-    made.parts.update(fixed_at=now - timedelta(hours=24, minutes=5))
+    placed_in_fixative(accessioner, made.parts.all(), now - timedelta(hours=24, minutes=5))
     assert figures(dashboard(client, assistant))["fixative_too_long"]["count"] == 1
 
 
@@ -339,7 +364,9 @@ def _many(accessioner, accession_args, assistant, histo, he, punch, formalin, co
     """`count` cases spread over the bench's steps, so every figure has rows to count."""
     for index in range(count):
         made = new_case(accessioner, accession_args, punch, formalin, hours=index + 1, parts=2)
-        made.parts.update(fixed_at=timezone.now() - timedelta(hours=30 + index))
+        placed_in_fixative(
+            accessioner, made.parts.all(), timezone.now() - timedelta(hours=30 + index)
+        )
         if index % 4 == 0:
             continue  # nothing grossed
         block = gross(assistant, made, made.parts.order_by("sequence").first())[0]

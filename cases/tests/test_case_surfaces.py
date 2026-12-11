@@ -184,9 +184,11 @@ def test_demonstration_cases_use_only_the_patient_ids_the_seed_supplies(monkeypa
     )
     seed_records(ctx)
     assert case_patients() == expected
+    # A run that supplies a patient finds each example by its own identity (its submission id,
+    # cases.seed.demo_cases): an example seeded already is not accessioned again for it.
     ctx.created["patients"] = (eligible[2],)
     seed_records(ctx)
-    assert case_patients() == [*expected, eligible[2]]
+    assert case_patients() == expected
 
 
 def test_case_patient_model_bindings_only_name_an_identity():
