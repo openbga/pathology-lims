@@ -906,12 +906,16 @@ _norm = corrections.shown_text
 _label_digest = corrections.label_digest
 
 
-def _shown_token(actor, form, case_id, *, initial=None, fields=(), label=None, **claims):
+def _shown_token(
+    actor, form, case_id, *, initial=None, fields=(), label=None, choices=None, **claims
+):
     """The evidence the page issues `actor` (corrections.issue): the record and the claims it was
-    drawn with, and the values of `fields` as `initial` draws them."""
-    values = {name: initial.get(name) for name in fields} if initial is not None else None
+    drawn with, the values of `fields` as `initial` draws them, and what the page shows of the
+    records it refers to (`choices`: corrections.case_choices, part_choices, move_choices)."""
+    values = {name: initial.get(name) for name in fields} if initial is not None else {}
+    values.update(choices or {})
     return corrections.issue(
-        actor=actor, form=form, case_id=case_id, values=values, label=label, **claims
+        actor=actor, form=form, case_id=case_id, values=values or None, label=label, **claims
     )
 
 
@@ -961,6 +965,25 @@ def _display(form, name, text):
             if str(getattr(value, "value", value)) == text:
                 return str(label)
     return text or "Not recorded"
+
+
+def _relabelled(posted, shown, choices):
+    """The choices that read differently now than when the posted page was drawn (renamed,
+    retired, restored: corrections.RELABELLED), each with what it reads now, for the person to
+    check (cases/_changed_meanwhile.html). `choices`: what the page drawn now shows of them."""
+    if shown is None or not choices:
+        return []
+    listed, items = set(), []
+    for key in sorted(choices, key=lambda key: not key.endswith("_row")):
+        name, _, kind = key.rpartition("_")
+        if name in listed or name not in posted.fields:
+            continue
+        if shown.get(key) == corrections.value_digest(key, choices[key]):
+            continue
+        listed.add(name)
+        now = choices[key].partition("#")[2] if kind == "row" else "the choices offered changed"
+        items.append({"label": posted.fields[name].label, "now": now or "Not recorded"})
+    return items
 
 
 def _changed_page(posted, current, fields, *, shown, label=None):
@@ -1024,8 +1047,18 @@ def _correction_form(row, data=None, **kwargs):
     )
 
 
-def _drawn_correction(request, row):
-    """The correction form drawn from the case as read now, with the evidence of what it shows."""
+def _case_choices(row):
+    return corrections.case_choices(
+        site_id=row["site_id"],
+        ordering_clinician_id=row["ordering_clinician_id"],
+        priority_id=row["priority_id"],
+        received_by_id=row["received_by_id"],
+    )
+
+
+def _drawn_correction(request, row, choices=None):
+    """The correction form drawn from the case as read now, with the evidence of what it shows
+    (`choices`: _case_choices of that reading, read here when not given)."""
     initial = initial_correction(row)
     initial["shown"] = _shown_token(
         request.user,
@@ -1033,6 +1066,7 @@ def _drawn_correction(request, row):
         row["pk"],
         initial=initial,
         fields=CASE_FIELDS,
+        choices=_case_choices(row) if choices is None else choices,
         revision=row["revision"],
         patient=row["patient_id"],
     )
@@ -1083,13 +1117,15 @@ def case_correct(request, pk):
                 label = case_label(row["number"], row["is_demonstration"])
                 messages.success(request, f"Case {label} corrected.")
                 return redirect("cases:detail", pk=pk)
-    conflicts, unapplied, patient_now = [], [], None
+    conflicts, unapplied, relabelled, patient_now = [], [], [], None
     with one_reading():
         _reader, row, roles = _keeper_case(request, pk)
         if posted is not None and _is_changed(refused):
+            choices = _case_choices(row)
             data, conflicts, unapplied = _changed_page(
-                posted, _drawn_correction(request, row), CASE_FIELDS, shown=shown
+                posted, _drawn_correction(request, row, choices), CASE_FIELDS, shown=shown
             )
+            relabelled = _relabelled(posted, shown, choices)
             patient_now = _patient_now(row, shown)
             form = _correction_form(row, data)
             form.is_valid()
@@ -1116,6 +1152,7 @@ def case_correct(request, pk):
                 "form": form,
                 "conflicts": conflicts,
                 "unapplied": unapplied,
+                "relabelled": relabelled,
                 "patient_now": patient_now,
                 "crumbs": _case_crumbs(pk, label, title),
                 "cancel_url": reverse("cases:detail", args=[pk]),
@@ -1221,13 +1258,22 @@ def _part_row(reader, pk, part_pk, label=False):
     return row
 
 
-def _part_form(row, holder, data=None, **kwargs):
-    return PartCorrectionForm(
+def _part_form(row, holder, data=None, offered=None, **kwargs):
+    """The part's correction form; `offered` (corrections.part_choices): the procedures and
+    fixatives read with the page's evidence, which the form draws instead of reading them again."""
+    form = PartCorrectionForm(
         data,
         holder=holder,
         current={"procedure_id": row["procedure_id"], "fixative_id": row["fixative_id"]},
         **kwargs,
     )
+    for name, records in (offered or {}).items():
+        field = form.fields[name]
+        empty = [("", field.empty_label)] if field.empty_label is not None else []
+        field.choices = empty + [
+            (field.prepare_value(record), field.label_from_instance(record)) for record in records
+        ]
+    return form
 
 
 @handles_patient_information
@@ -1293,7 +1339,7 @@ def part_correct(request, pk, part_pk):
 
 def _part_page(request, reader, roles, pk, part_pk, posted, refused, shown, *, holder):
     changed = posted is not None and _is_changed(refused)
-    conflicts, unapplied, patient_now = [], [], None
+    conflicts, unapplied, relabelled, patient_now = [], [], [], None
     # The stored label is read, and its reveal recorded, only when the page serves it: drawn for
     # the first time, or drawn again from a new reading. A form drawn again as posted shows what
     # was typed, not the stored label (no read). It is read with the part's other columns, in one
@@ -1306,6 +1352,9 @@ def _part_page(request, reader, roles, pk, part_pk, posted, refused, shown, *, h
     row = _part_row(reader, pk, part_pk, wants_label)
     serves_label = wants_label and row["has_label"]
     stored_label = row["container_label"] if serves_label else ""
+    choices, offered = corrections.part_choices(
+        procedure_id=row["procedure_id"], fixative_id=row["fixative_id"]
+    )
     initial = initial_part(row, stored_label if holder else None)
     initial["shown"] = _shown_token(
         request.user,
@@ -1314,6 +1363,7 @@ def _part_page(request, reader, roles, pk, part_pk, posted, refused, shown, *, h
         initial=initial,
         fields=PART_FIELDS,
         label=stored_label if holder else None,
+        choices=choices,
         revision=row["case__revision"],
         patient=row["case__patient_id"],
         part_id=part_pk,
@@ -1323,24 +1373,25 @@ def _part_page(request, reader, roles, pk, part_pk, posted, refused, shown, *, h
         typed_label = posted.cleaned_data.get("container_label", "") if holder else None
         data, conflicts, unapplied = _changed_page(
             posted,
-            _part_form(row, holder, initial=initial),
+            _part_form(row, holder, initial=initial, offered=offered),
             PART_FIELDS,
             shown=shown,
             label=(stored_label, typed_label) if holder else None,
         )
+        relabelled = _relabelled(posted, shown, choices)
         patient_now = _patient_now(row, shown, key="case__patient")
-        form = _part_form(row, holder, data)
+        form = _part_form(row, holder, data, offered=offered)
         form.is_valid()
         _errors(form, refused)
         # Served only where the page shows the stored label (not the label the person typed).
         serves_label = serves_label and data.get("container_label") == stored_label
     elif posted is not None:
-        form = _part_form(row, holder, request.POST)
+        form = _part_form(row, holder, request.POST, offered=offered)
         form.is_valid()
         if refused is not None:
             _errors(form, refused)
     else:
-        form = _part_form(row, holder, initial=initial)
+        form = _part_form(row, holder, initial=initial, offered=offered)
     if serves_label:
         access.note(request, AccessKind.REVEALED, target=Part(pk=part_pk))
     case = case_label(row["case__number"], row["case__is_demonstration"])
@@ -1358,6 +1409,7 @@ def _part_page(request, reader, roles, pk, part_pk, posted, refused, shown, *, h
             "form": form,
             "conflicts": conflicts,
             "unapplied": unapplied,
+            "relabelled": relabelled,
             "patient_now": patient_now,
             "crumbs": _case_crumbs(pk, case, title),
             "cancel_url": reverse("cases:detail", args=[pk]),
@@ -1484,6 +1536,8 @@ def case_move(request, pk):
                     claim["patient"],
                     claim["patient_revision"],
                     claim["to_revision"],
+                ) or not corrections.shows(
+                    claim, corrections.move_choices(patient_sex=current.sex, to_sex=chosen.sex)
                 )
             else:
                 # The patient chosen is no longer offered, or the comparison cannot be read: said
@@ -1525,6 +1579,7 @@ def case_move(request, pk):
                 patient_revision=current.revision,
                 to=chosen.pk,
                 to_revision=chosen.revision,
+                values=corrections.move_choices(patient_sex=current.sex, to_sex=chosen.sex),
             )
             if step == "move":
                 data = request.POST.copy()

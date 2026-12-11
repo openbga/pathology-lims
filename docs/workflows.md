@@ -480,7 +480,9 @@ now and the details you changed applied, and a detail someone else changed too i
 values for you to decide. A case moved to another patient meanwhile is named by that patient's
 number before anything you typed is offered again. Each page carries a signed record of what it
 showed you, which the server checks when you save: for you, for that case or part, and for at most
-12 hours.
+12 hours. That includes how each choice read (a site, a clinician, a priority, a procedure, a
+patient's sex): one renamed, retired or restored since is shown as it reads now before anything
+is saved.
 Once sign-out arrives, a signed-out case is corrected only by an amendment. Write no patient name or
 identifier in a reason: it is kept as written.
 

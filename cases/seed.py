@@ -445,7 +445,7 @@ def _seed_corrections(ctx, actor):
     own savepoint, once: a case already corrected or cancelled is left alone."""
     from django.db import transaction
 
-    from .corrections import CASE_COLUMNS, cancel_case, correct_case, issue
+    from .corrections import CASE_COLUMNS, cancel_case, case_choices, correct_case, issue
     from .models import CaseCorrection
 
     skipped = 0
@@ -456,6 +456,14 @@ def _seed_corrections(ctx, actor):
             continue
         # The case as this seed read it is what it corrects: its evidence (corrections.issue).
         values = {key: getattr(case, column) for column, key in CASE_COLUMNS.items()}
+        values.update(
+            case_choices(
+                site_id=case.site_id,
+                ordering_clinician_id=case.ordering_clinician_id,
+                priority_id=case.priority_id,
+                received_by_id=case.received_by_id,
+            )
+        )
         shown = issue(
             actor=actor,
             form="cancel" if what == "cancel" else "case",

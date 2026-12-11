@@ -67,7 +67,15 @@ def details(case, by=None, **changes):
             case_id=case.pk,
             revision=case.revision,
             patient=case.patient_id,
-            values={key: getattr(case, column) for column, key in corrections.CASE_COLUMNS.items()},
+            values={
+                **{key: getattr(case, column) for column, key in corrections.CASE_COLUMNS.items()},
+                **corrections.case_choices(
+                    site_id=case.site_id,
+                    ordering_clinician_id=case.ordering_clinician_id,
+                    priority_id=case.priority_id,
+                    received_by_id=case.received_by_id,
+                ),
+            },
         )
     data.update(changes)
     return data
@@ -98,7 +106,12 @@ def part_details(part, by=None, **changes):
             patient=case["patient_id"],
             part_id=part.pk,
             part_revision=part.revision,
-            values={key: getattr(part, column) for column, key in issued.PART_COLUMNS.items()},
+            values={
+                **{key: getattr(part, column) for column, key in issued.PART_COLUMNS.items()},
+                **corrections.part_choices(
+                    procedure_id=part.procedure_id, fixative_id=part.fixative_id
+                )[0],
+            },
             label=part.container_label,
         )
     data.update(changes)

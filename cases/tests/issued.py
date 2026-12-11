@@ -29,6 +29,14 @@ def case_evidence(actor, case_id, *, form="case", revision=NOW, patient=NOW):
     values = None
     if form == "case":
         values = {key: row.get(column) for column, key in corrections.CASE_COLUMNS.items()}
+        values.update(
+            corrections.case_choices(
+                site_id=row.get("site_id"),
+                ordering_clinician_id=row.get("ordering_clinician_id"),
+                priority_id=row.get("priority_id"),
+                received_by_id=row.get("received_by_id"),
+            )
+        )
     return corrections.issue(
         actor=actor,
         form=form,
@@ -67,7 +75,12 @@ def part_evidence(
         patient=case.get("patient_id") if patient is NOW else patient,
         part_id=part_id,
         part_revision=part.get("revision") if revision is NOW else revision,
-        values={key: part.get(column) for column, key in PART_COLUMNS.items()},
+        values={
+            **{key: part.get(column) for column, key in PART_COLUMNS.items()},
+            **corrections.part_choices(
+                procedure_id=part.get("procedure_id"), fixative_id=part.get("fixative_id")
+            )[0],
+        },
         label=part.get("container_label", "") if label is NOW else label,
     )
 
@@ -91,9 +104,22 @@ def move_evidence(
         patient_revision = (_row(Patient, patient, "revision") or {}).get("revision")
     if to_revision is NOW:
         to_revision = (_row(Patient, to, "revision") or {}).get("revision")
+    sexes = (
+        {
+            pk: sex or ""
+            for pk, sex in Patient.objects.filter(pk__in=[patient, to]).values_list(
+                "pk", "sex__name"
+            )
+        }
+        if type(patient) is int and type(to) is int
+        else {}
+    )
     return corrections.issue(
         actor=actor,
         form="move",
+        values=corrections.move_choices(
+            patient_sex=sexes.get(patient, ""), to_sex=sexes.get(to, "")
+        ),
         case_id=case_id,
         revision=case.get("revision") if revision is NOW else revision,
         patient=patient,

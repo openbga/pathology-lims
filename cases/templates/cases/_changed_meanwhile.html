@@ -3,7 +3,9 @@ What a correction page drawn again after a refusal says about the case or part a
 (cases.views._changed_page). Context: patient_now (cases.views._patient_now: the number of the
 patient the case belongs to now, and whether it was moved since the page was drawn; given when it
 is not the patient the page showed, or when that cannot be told), conflicts (details somebody else
-changed too: label, now, typed; the field shows the detail as it is now), unapplied (what was typed
+changed too: label, now, typed; the field shows the detail as it is now), relabelled (choices that
+read differently now, renamed, retired or restored since: label, now; the form keeps what was
+chosen), unapplied (what was typed
 on a page whose evidence could not be trusted, such as a kept draft against an older revision:
 label, typed; nothing of it is in the form).
 {% endcomment %}{% load ui %}
@@ -13,6 +15,10 @@ label, typed; nothing of it is in the form).
 {% if conflicts %}{% notice tone="warning" label="Changed by someone else too" %}
 <p class="mb-2">Somebody else changed these details after you opened the page. The form shows them as they are now. Type your value again if it is still right.</p>
 <ul class="mb-0">{% for item in conflicts %}<li><strong>{{ item.label }}</strong>: now {{ item.now }}; you typed {{ item.typed }}</li>{% endfor %}</ul>
+{% endnotice %}{% endif %}
+{% if relabelled %}{% notice tone="warning" label="Choices that read differently now" %}
+<p class="mb-2">These choices were renamed, retired or restored after you opened the page. The form keeps what you chose; check them before you save again.</p>
+<ul class="mb-0">{% for item in relabelled %}<li><strong>{{ item.label }}</strong>: now {{ item.now }}</li>{% endfor %}</ul>
 {% endnotice %}{% endif %}
 {% if unapplied %}{% notice tone="warning" label="Your changes were not applied" %}
 <p class="mb-2">This page could not tell what you changed from what you saw. The form shows the record as it is now; nothing you typed below is in it. Enter what is still right and save again.</p>

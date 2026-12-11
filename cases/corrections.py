@@ -55,6 +55,7 @@ from accounts.acting import hold_actors, scope
 from accounts.models import User
 from accounts.roles import ROLES, has_role, require_role
 from catalog.models import Fixative, Priority, Procedure
+from catalog.selectors import offered_fixatives, offered_priorities, offered_procedures
 from clients.models import Client, ClientSite, Clinician, ClinicianAffiliation
 from core.audit import record_event
 from core.request_logging import current_request_id
@@ -341,9 +342,83 @@ def _issued(shown, *, form, actor, case_id, part_id=None):
     return claim
 
 
+# --- What a form shows of the records it refers to (review CC-23) -------------------------------
+#
+# A choice reads as its record's label, as the form's field draws it (a site with its
+# organization, a clinician by family name, an account by its name): renaming a record changes
+# what the page showed without changing the case or the part. The evidence holds a keyed digest of
+# each choice as drawn (`<field>_row`: the id and the label), of every option a list draws whole
+# (`<field>_options`) and, for a move, of each patient's sex as the comparison shows it. The
+# services compare them under their locks; a difference is refused (RELABELLED) and the page drawn
+# again as it reads now.
+
+RELABELLED = (
+    "A choice on this page reads differently now: it was renamed, retired or restored after you "
+    "opened the page. Nothing was saved. The page shows it as it reads now; check it and save "
+    "again."
+)
+
+
+def choice_text(field, record):
+    """A choice as form field `field` draws it: the record's id and the field's label for it."""
+    return "" if record is None else f"{record.pk}#{field.label_from_instance(record)}"
+
+
+def options_text(field, records):
+    """The options form field `field` draws, each as choice_text, in id order."""
+    return ";".join(choice_text(field, record) for record in sorted(records, key=lambda r: r.pk))
+
+
+def case_choices(*, site_id, ordering_clinician_id, priority_id, received_by_id):
+    """What a case's correction form shows of the records it refers to, as the evidence keeps it:
+    the site, the ordering clinician, the priority and the receiver chosen now, and the priorities
+    the form offers (the sites, clinicians and accounts are looked up as one types: only the one
+    chosen is drawn)."""
+    from .forms import CaseCorrectionForm
+
+    fields = CaseCorrectionForm.base_fields
+    priorities = list(offered_priorities(priority_id))
+    chosen = {
+        "site": ClientSite.objects.select_related("client").filter(pk=site_id).first(),
+        "ordering_clinician": Clinician.objects.filter(pk=ordering_clinician_id).first(),
+        "priority": next((p for p in priorities if p.pk == priority_id), None),
+        "received_by": User.objects.filter(pk=received_by_id).first(),
+    }
+    shown = {f"{name}_row": choice_text(fields[name], record) for name, record in chosen.items()}
+    shown["priority_options"] = options_text(fields["priority"], priorities)
+    return shown
+
+
+def part_choices(*, procedure_id, fixative_id):
+    """(What a part's correction form shows of the records it refers to, as the evidence keeps it:
+    the procedure and the fixative chosen now and every one the form offers; the offered records,
+    by field, for the form to draw from this one reading)."""
+    from .forms import PartCorrectionForm
+
+    fields = PartCorrectionForm.base_fields
+    offered = {
+        "procedure": (list(offered_procedures(procedure_id)), procedure_id),
+        "fixative": (list(offered_fixatives(fixative_id)), fixative_id),
+    }
+    shown = {}
+    for name, (records, current) in offered.items():
+        chosen = next((record for record in records if record.pk == current), None)
+        shown[f"{name}_row"] = choice_text(fields[name], chosen)
+        shown[f"{name}_options"] = options_text(fields[name], records)
+    return shown, {name: records for name, (records, _current) in offered.items()}
+
+
+def move_choices(*, patient_sex, to_sex):
+    """What a move's comparison shows of the records it refers to: each patient's sex, as read."""
+    return {"patient_sex": patient_sex, "to_sex": to_sex}
+
+
 def _shows(claim, values):
     """Whether the evidence's digests are those of `values` (name to value), every one of them."""
     return all(claim.get(name) == value_digest(name, value) for name, value in values.items())
+
+
+shows = _shows
 
 
 def _person(user_id):
@@ -515,7 +590,14 @@ def correct_case(*, actor, case_id, shown, reason, **details):
     stored = (
         case_records(actor)
         .filter(pk=case_id)
-        .values("client_id", "patient_id", "collected_on")
+        .values(
+            "client_id",
+            "patient_id",
+            "collected_on",
+            "site_id",
+            "ordering_clinician_id",
+            "priority_id",
+        )
         .first()
     )
     if stored is None:
@@ -550,20 +632,20 @@ def _correct_case(current, readings, case_id, stored, claim, reason, typed):
         facts = hold_case_patient(
             actor=current, patient_id=stored["patient_id"], collected_on=typed["collected_on"]
         )
-    # 3. The organization, the site and the clinician the correction names.
+    # 3. The organization, the site and the clinician the correction names, and those the case
+    # names now (the page showed them).
     share_lock(Client, [stored["client_id"]])
-    if typed["site_id"] is not None:
-        share_lock(ClientSite, [typed["site_id"]])
+    share_lock(ClientSite, [typed["site_id"], stored["site_id"]])
+    share_lock(Clinician, [typed["ordering_clinician_id"], stored["ordering_clinician_id"]])
     if typed["ordering_clinician_id"] is not None:
-        share_lock(Clinician, [typed["ordering_clinician_id"]])
         links = list(
             ClinicianAffiliation.objects.filter(
                 clinician_id=typed["ordering_clinician_id"], client_id=stored["client_id"]
             ).values_list("pk", flat=True)
         )
         share_lock(ClinicianAffiliation, links)
-    # 4. The priority.
-    share_lock(Priority, [typed["priority_id"]])
+    # 4. The priority chosen and the one the case names now.
+    share_lock(Priority, [typed["priority_id"], stored["priority_id"]])
     # 5. The case, read under its lock.
     case = _held_case(current, case_id)
     if case.patient_id != claim["patient"] or case.patient_id != stored["patient_id"]:
@@ -575,6 +657,14 @@ def _correct_case(current, readings, case_id, stored, claim, reason, typed):
         or not _shows(claim, _case_values(case))
     ):
         raise _changed(CHANGED_MEANWHILE)
+    shown_choices = case_choices(
+        site_id=case.site_id,
+        ordering_clinician_id=case.ordering_clinician_id,
+        priority_id=case.priority_id,
+        received_by_id=case.received_by_id,
+    )
+    if not _shows(claim, shown_choices):
+        raise _changed(RELABELLED)
     expected_revision = case.revision
     before = _case_values(case)
     previous_age = (case.age_value, case.age_unit) if day_changes else (None, "")
@@ -784,11 +874,14 @@ def correct_part(*, actor, case_id, part_id, shown, reason, **details):
     if "container_label" in typed and not may_view(current):
         raise PermissionDenied(LABEL_NEEDS_PERMISSION)
     with scope(readings):
-        # 4. The procedure and fixative the correction names.
-        if "procedure_id" in typed:
-            share_lock(Procedure, [typed["procedure_id"]])
-        if "fixative_id" in typed:
-            share_lock(Fixative, [typed["fixative_id"]])
+        # 4. The procedure and fixative the correction names, and those the part names now (the
+        # page showed them; read again under the part's lock).
+        named = Part.objects.filter(pk=part_id, case_id=case_id).values(
+            "procedure_id", "fixative_id"
+        )
+        named = named.first() or {"procedure_id": None, "fixative_id": None}
+        share_lock(Procedure, [typed.get("procedure_id"), named["procedure_id"]])
+        share_lock(Fixative, [typed.get("fixative_id"), named["fixative_id"]])
         # 5. The case, then the part, each still what the form showed.
         held = _held_case(current, case_id)
         if held.patient_id != claim["patient"]:
@@ -809,6 +902,11 @@ def correct_part(*, actor, case_id, part_id, shown, reason, **details):
             or (labelled and claim.get("container_label") != label_digest(part.container_label))
         ):
             raise _changed(PART_CHANGED_MEANWHILE)
+        shown_choices, _offered = part_choices(
+            procedure_id=part.procedure_id, fixative_id=part.fixative_id
+        )
+        if not _shows(claim, shown_choices):
+            raise _changed(RELABELLED)
         expected_revision = part.revision
         case = held
         before = _part_values(part)
@@ -1002,6 +1100,9 @@ def move_case(*, actor, case_id, shown, reason):
             raise _changed(CHANGED_MEANWHILE)
         if case.collected_on != stored["collected_on"]:
             raise _changed(CHANGED_MEANWHILE)
+        # Each patient's sex as the comparison showed it (the new patient's sex value is held).
+        if not _shows(claim, move_choices(patient_sex=left.sex, to_sex=joined.sex)):
+            raise _changed(RELABELLED)
         previous_age = (case.age_value, case.age_unit)
         before = {
             "patient": left.number,
