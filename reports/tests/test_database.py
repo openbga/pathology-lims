@@ -1,7 +1,9 @@
-"""The database rules of reports (migrations 0001 and 0002), with raw SQL: what a signature writes
-is kept as signed, and a version or file written by any path must be consistent with its case,
-its report's last version, its content and its sign-off. Each rule is tested beside the write
-that keeps it. Synthetic data only."""
+"""The database rules of reports (migrations 0001 to 0003), with raw SQL: what a signature writes
+is kept as signed; a version or file written by any path must be consistent with its case, its
+report's last version, its content and its sign-off, and follow its case's history in time; a
+report, a version and a sign-off of one are written together; and a signed-out case's drafts are
+kept as signed. Each rule is tested beside the write that keeps it. Each test's raw rows are rolled
+back before Django checks the deferred rules at its end. Synthetic data only."""
 
 import hashlib
 import json
@@ -9,14 +11,18 @@ from datetime import timedelta
 from importlib import import_module
 
 import pytest
-from django.db import DatabaseError, connection, transaction
+from django.db import DatabaseError, IntegrityError, connection, transaction
+from django.db.models import F
 from django.utils import timezone
 
 from core import signoffs
 from core.models import AuditEvent
 from reports.models import Report, ReportFile, ReportVersion
 from reports.tests.conftest import *  # noqa: F403
-from reports.tests.conftest import sign
+from reports.tests.conftest import part_ids, sign
+from signout import diagnosis
+from signout.diagnosis import save_diagnosis
+from signout.models import Diagnosis, DiagnosisPart, DiagnosisRevision
 
 pytestmark = pytest.mark.django_db
 
@@ -32,6 +38,21 @@ def run(sql, params=None):
 def refused(sql, params=None, match=None):
     with pytest.raises(DatabaseError, match=match), transaction.atomic():
         run(sql, params)
+
+
+@pytest.fixture(autouse=True)
+def rolled_back(db):
+    """Undo the test's rows before the test case's own teardown checks every deferred rule (SET
+    CONSTRAINTS ALL IMMEDIATE): a test that leaves a version without its file on purpose would
+    otherwise fail there. The deferred rules are checked by name where a test asks (`at_commit`)."""
+    point = transaction.savepoint()
+    yield
+    transaction.savepoint_rollback(point)
+
+
+def at_commit(*rules):
+    """Check the named deferred rules now, as a commit would (all of them by default)."""
+    run(f"SET CONSTRAINTS {', '.join(rules) or 'ALL'} IMMEDIATE")
 
 
 @pytest.fixture
@@ -104,14 +125,14 @@ def _next_id():
         return cursor.fetchone()[0]
 
 
-def insert_version(case, signer, *, report_id=None, row=None, signoff=None, facts=None):
+def insert_version(case, signer, *, report_id=None, row=None, signoff=None, facts=None, at=None):
     """Insert a version of `case`'s report with raw SQL, consistent unless `row` (columns),
-    `signoff` (the sign-off's own fields) or `facts` (its signed facts) say otherwise. Returns
-    (version id, report id)."""
+    `signoff` (the sign-off's own fields) or `facts` (its signed facts) say otherwise, signed
+    `at` (five seconds ago by default). Returns (version id, report id)."""
     report_id = _report(case) if report_id is None else report_id
     version_id = _next_id()
     content = json.dumps({"case": case.number}, separators=(",", ":"))
-    at = timezone.now() - timedelta(seconds=5)
+    at = timezone.now() - timedelta(seconds=5) if at is None else at
     columns = {
         "id": version_id,
         "report_id": report_id,
@@ -154,6 +175,8 @@ def version_refused(match, *args, **kwargs):
 
 def test_a_consistent_version_is_accepted(another_case, signer):
     version_id, _report_id = insert_version(another_case, signer)
+    insert_file(version_id)
+    at_commit()
     assert ReportVersion.objects.get().pk == version_id
 
 
@@ -330,7 +353,7 @@ def test_one_file_per_version(raw):
 
 # --- Unapplying the migrations ------------------------------------------------------------------
 
-MIGRATIONS = ["0001_initial", "0002_report_database_rules"]
+MIGRATIONS = ["0001_initial", "0002_report_database_rules", "0003_report_history_rules"]
 
 
 def guard(app, name):
@@ -380,3 +403,162 @@ def test_a_report_row_alone_is_kept_too(another_case):
     report_id = _report(another_case)
     assert Report.objects.get().pk == report_id
     refused("DELETE FROM reports_report", match="never changed")
+
+
+# --- A version follows its case's history in time (0003) ----------------------------------------
+
+
+def drafted_at(monkeypatch, signer, case, moment):
+    """Draft a diagnosis of every part of `case`, with the database's clock pinned at `moment`
+    (signout.diagnosis reads it once per change)."""
+    with monkeypatch.context() as pinned:
+        pinned.setattr(diagnosis, "_database_clock", lambda: moment)
+        save_diagnosis(actor=signer, case_id=case.pk, parts=part_ids(case), text="Benign.")
+    return moment
+
+
+def accepted(case, signer, at):
+    version_id, _report_id = insert_version(case, signer, at=at)
+    insert_file(version_id)
+    at_commit()
+    return ReportVersion.objects.get(pk=version_id)
+
+
+def test_a_version_signed_before_its_cases_latest_draft_change_is_refused(
+    assigned, signer, monkeypatch
+):
+    latest = drafted_at(monkeypatch, signer, assigned, timezone.now() - timedelta(minutes=1))
+    version_refused(
+        "times never go backwards", assigned, signer, at=latest - timedelta(microseconds=1)
+    )
+
+
+def test_a_version_tied_with_its_cases_latest_draft_change_is_accepted(
+    assigned, signer, monkeypatch
+):
+    latest = drafted_at(monkeypatch, signer, assigned, timezone.now() - timedelta(minutes=1))
+    assert accepted(assigned, signer, latest).signed_at == latest
+
+
+def test_a_version_dated_after_the_databases_clock_is_refused(another_case, signer):
+    version_refused("never later", another_case, signer, at=timezone.now() + timedelta(hours=1))
+
+
+def test_a_clock_set_back_ties_the_latest_change_and_nothing_later(assigned, signer, monkeypatch):
+    """The case's latest change is dated ahead of the database's clock (another server's clock, or
+    one set back since): a version takes that time, a tie, and not a moment later."""
+    ahead = drafted_at(monkeypatch, signer, assigned, timezone.now() + timedelta(hours=1))
+    version_refused("never later", assigned, signer, at=ahead + timedelta(microseconds=1))
+    assert accepted(assigned, signer, ahead).signed_at == ahead
+
+
+# --- Written together: checked once the transaction is written (0003) ---------------------------
+
+
+def commit_refused(match, *rules):
+    with pytest.raises(IntegrityError, match=match), transaction.atomic():
+        at_commit(*rules)
+
+
+def test_a_report_is_written_with_its_original_version(another_case):
+    _report(another_case)
+    commit_refused("written with its original version", "reports_report_has_its_original")
+
+
+def test_a_version_is_written_with_its_pdf(another_case, signer):
+    version_id, _report_id = insert_version(another_case, signer)
+    commit_refused("written with its PDF", "reports_reportversion_has_its_file")
+    insert_file(version_id)
+    at_commit()
+
+
+@pytest.mark.parametrize(
+    "signoff",
+    [
+        {"record_type": "reports.reportversion", "meaning": "approved"},
+        {"record_type": "cases.case", "meaning": "signed_out"},
+    ],
+    ids=["another sign-off of the version", "signed out, of another record"],
+)
+def test_a_sign_off_of_a_version_is_the_one_it_was_written_with(another_case, signer, signoff):
+    version_id, _report_id = insert_version(another_case, signer)
+    insert_file(version_id)
+    signoffs.sign(signer=signer, record_id=version_id, facts={}, **signoff)
+    commit_refused("the one a report version was written with", "reports_signoff_signs_its_version")
+
+
+# --- A signed-out case's drafts are kept as signed (0003) ---------------------------------------
+
+
+def _first(case):
+    return Diagnosis.objects.filter(case=case).order_by("pk").first()
+
+
+def _new_draft(case, signer, now):
+    Diagnosis.objects.create(
+        case_id=case.pk,
+        text="Added after sign-out.",
+        created_at=now,
+        created_by=signer,
+        updated_at=now,
+        updated_by=signer,
+    )
+
+
+def _changed(case, signer, now):
+    Diagnosis.objects.filter(pk=_first(case).pk).update(
+        text="Changed after sign-out.", revision=F("revision") + 1, updated_at=now
+    )
+
+
+def _removed(case, signer, now):
+    Diagnosis.objects.filter(pk=_first(case).pk).update(
+        removed_at=now,
+        removed_by=signer,
+        revision=F("revision") + 1,
+        updated_at=now,
+        updated_by=signer,
+    )
+
+
+def _linked(case, signer, now):
+    other = part_ids(case)[1]
+    DiagnosisPart.objects.create(diagnosis=_first(case), part_id=other, linked_in=2, linked_at=now)
+
+
+def _released(case, signer, now):
+    DiagnosisPart.objects.filter(diagnosis=_first(case)).update(released_in=2, released_at=now)
+
+
+def _revised(case, signer, now):
+    DiagnosisRevision.objects.create(
+        diagnosis=_first(case),
+        case_id=case.pk,
+        number=2,
+        text="Revised after sign-out.",
+        parts="A",
+        saved_at=now,
+        saved_by=signer,
+    )
+
+
+@pytest.mark.parametrize(
+    "write",
+    [_new_draft, _changed, _removed, _linked, _released, _revised],
+    ids=["added", "changed", "removed", "part linked", "part released", "revision"],
+)
+def test_no_draft_link_or_revision_of_a_signed_out_case_is_written(signed, drafted, signer, write):
+    def rows():
+        return [
+            list(model.objects.filter(**{lookup: drafted.pk}).order_by("pk").values())
+            for model, lookup in (
+                (Diagnosis, "case_id"),
+                (DiagnosisPart, "diagnosis__case_id"),
+                (DiagnosisRevision, "case_id"),
+            )
+        ]
+
+    before = rows()
+    with pytest.raises(IntegrityError, match="kept as they were signed"), transaction.atomic():
+        write(drafted, signer, timezone.now())
+    assert rows() == before
