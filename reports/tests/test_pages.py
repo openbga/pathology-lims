@@ -375,7 +375,8 @@ def test_the_case_pathologist_is_offered_sign_out(client, signer, drafted):
     text = html(client.get(case_url(drafted)))
     assert re.search(rf'<a class="btn btn-primary" href="{sign_url(drafted)}">Sign out</a>', text)
     actions = re.search(r'<div class="vr-page-actions">(.*?)</div>', text, re.S).group(1)
-    assert actions.count("btn-primary") == 1 and actions.index("Sign out") < actions.index("Case")
+    (primary,) = re.findall(r'<a class="btn btn-primary"[^>]*>([^<]*)</a>', actions)
+    assert primary == "Sign out"
 
 
 def test_where_signing_is_not_possible_yet_the_pathologist_page_says_why(
@@ -432,7 +433,7 @@ def test_the_case_page_lists_the_versions_for_every_staff_role(
     client.force_login(make_user(f"case-{role}", role))
     response = client.get(reverse("cases:detail", args=[drafted.pk]))
     text = html(response)
-    assert "Report versions" in text and version_url(signed.number) in text
+    assert 'id="report-versions-heading"' in text and version_url(signed.number) in text
     assert no_patient_value(text)
     for value in stored_checksums():
         assert value not in text
@@ -440,4 +441,5 @@ def test_the_case_page_lists_the_versions_for_every_staff_role(
 
 def test_a_case_without_a_version_lists_none(client, supervisor, drafted):
     client.force_login(supervisor)
-    assert "Report versions" not in html(client.get(reverse("cases:detail", args=[drafted.pk])))
+    text = html(client.get(reverse("cases:detail", args=[drafted.pk])))
+    assert 'id="report-versions-heading"' not in text

@@ -51,9 +51,14 @@ class Seen:
         return [name for name in ASPECTS if getattr(self, name) != getattr(other, name)]
 
 
+def _signer():
+    # No timestamp: the same reading gives the same claim, and a claim does not expire.
+    return signing.Signer(salt=SALT, algorithm="sha256")
+
+
 def issue(seen):
     """The claim of `seen` as the page carries it: signed text."""
-    return signing.dumps(asdict(seen), salt=SALT, compress=False)
+    return _signer().sign_object(asdict(seen))
 
 
 def _whole(value, *, optional=False):
@@ -66,7 +71,7 @@ def read(value):
     if not isinstance(value, str) or not value or len(value) > MAX_LENGTH:
         return None
     try:
-        data = signing.loads(value, salt=SALT)
+        data = _signer().unsign_object(value)
     except signing.BadSignature, ValueError:
         return None
     names = [field.name for field in fields(Seen)]
