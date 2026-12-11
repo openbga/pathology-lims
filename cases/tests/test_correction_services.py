@@ -310,7 +310,7 @@ def test_a_newly_chosen_retired_priority_is_refused_but_a_kept_one_is_accepted(
     stat,
 ):
     urgent = Priority.objects.create(code="URGENT", name="Urgent", position=20)
-    Case.objects.filter(pk=case.pk).update(priority=urgent)
+    correct(accessioner, case, details={"priority": urgent.pk})  # through the service
     Priority.objects.filter(pk=stat.pk).update(is_active=False)
     with pytest.raises(ValidationError) as caught:
         correct(accessioner, case, details={"priority": stat.pk})
@@ -328,7 +328,7 @@ def test_a_newly_chosen_retired_site_is_refused_but_a_kept_one_is_accepted(
     clinic_site,
 ):
     other = ClientSite.objects.create(client=clinic, code="SOUTH", name="South office")
-    Case.objects.filter(pk=case.pk).update(site=clinic_site)
+    correct(accessioner, case, details={"site": clinic_site.pk})  # through the service
     ClientSite.objects.filter(pk=other.pk).update(is_active=False)
     with pytest.raises(ValidationError) as caught:
         correct(accessioner, case, details={"site": other.pk})
@@ -347,7 +347,7 @@ def test_a_newly_chosen_retired_clinician_is_refused_but_a_kept_one_is_accepted(
 ):
     other = Clinician.objects.create(family_name="Zzretired", given_names="Qqretired")
     ClinicianAffiliation.objects.create(clinician=other, client=clinic)
-    Case.objects.filter(pk=case.pk).update(ordering_clinician=clinician)
+    correct(accessioner, case, details={"ordering_clinician": clinician.pk})  # the service
     Clinician.objects.filter(pk=other.pk).update(is_active=False)
     with pytest.raises(ValidationError) as caught:
         correct(accessioner, case, details={"ordering_clinician": other.pk})
@@ -466,9 +466,9 @@ def test_the_audit_event_names_the_clinician_by_id_only(
 ):
     other = Clinician.objects.create(family_name="Zzdoctorfamily", given_names="Qqdoctorgiven")
     ClinicianAffiliation.objects.create(clinician=other, client=clinic)
-    Case.objects.filter(pk=case.pk).update(ordering_clinician=clinician)
+    correct(accessioner, case, details={"ordering_clinician": clinician.pk})  # the service
     record = correct(accessioner, case, details={"ordering_clinician": other.pk})
-    event = AuditEvent.objects.get(action="case.corrected")
+    event = AuditEvent.objects.get(action="case.corrected", after__correction=record.pk)
     assert record.before["ordering_clinician"] == clinician.pk
     assert record.after["ordering_clinician"] == other.pk
     assert event.after["ordering_clinician"] == other.pk

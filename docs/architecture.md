@@ -307,7 +307,10 @@ case_id)` and `part_rows(user, case_id)` for display (`records=True` on the case
 whatever stage it reached, and a stage registered with `closes=True` (sign-out) closes the case to
 corrections. For mutations, hold the acting account and check the operation’s role in the
 transaction. Where needed, lock patients before the case (a move, `cases.corrections`, locks both
-patients FOR UPDATE by id). `cases.services.lock_case_parts` locks the case, refuses a cancelled
+patients FOR UPDATE by id). A correction is the only way to change a case's or a part's
+correctable detail: the database refuses the change unless a correction naming that detail was
+recorded in the same transaction (cases migration 0003), and a part's correction must name a part
+of its own case. `cases.services.lock_case_parts` locks the case, refuses a cancelled
 one, then locks its parts in designator order and refuses a part of another case. It returns a LockedCase (pk,
 revision, status) and LockedPart values (pk, case_id, sequence, designator, revision). Use
 `part_id=part.pk` when writing a related record. Later records lock blocks, slides,

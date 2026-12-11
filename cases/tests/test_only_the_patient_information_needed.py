@@ -107,7 +107,9 @@ def test_ordinary_count_correction_only_fetches_required_columns(accessioner, ca
         )
         if any(column in columns for columns in projections)
     }
-    assert not unnecessary, [q["sql"][:400] for q in captured.captured_queries if "container_label" in q["sql"]]
+    assert not unnecessary, [
+        q["sql"][:400] for q in captured.captured_queries if "container_label" in q["sql"]
+    ]
 
 
 @pytest.mark.parametrize("action", ("correct", "move", "part"))

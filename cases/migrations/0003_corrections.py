@@ -1,6 +1,9 @@
 """Corrections of a case (cases.corrections, CaseCorrection) and its cancellation.
 
-A correction is history: the database refuses to change or delete one. A case's patient changes
+A correction is history: the database refuses to change or delete one, and a part's correction names a
+part of its own case. Every correctable detail of a case or a part (CASE_DETAILS, PART_DETAILS) changes
+only with the correction that names it, recorded in the same transaction, whichever writer changes
+it. A case's patient changes
 only with a move recorded in the same transaction that names the patient it leaves and the one it
 goes to, and its collection day only with a details correction recorded in the same transaction
 that names it; the copied sex and age change only with one of the two, and are then copied again
@@ -133,6 +136,12 @@ BEGIN
         RAISE EXCEPTION 'A correction names the transaction that records it.'
             USING ERRCODE = 'check_violation';
     END IF;
+    IF NEW.part_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM cases_part p WHERE p.id = NEW.part_id AND p.case_id = NEW.case_id
+    ) THEN
+        RAISE EXCEPTION 'A part''s correction names a part of its own case.'
+            USING ERRCODE = 'check_violation';
+    END IF;
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
@@ -181,9 +190,83 @@ CREATE TRIGGER cases_case_is_fixed
 DROP TRIGGER cases_correction_immutable ON cases_casecorrection;
 """
 
+# CC-11: every correctable detail of a case or a part changes only with the correction that names it,
+# recorded in the same transaction, whichever writer makes the change. (column, the key a correction
+# names it by in `fields`.)
+CASE_DETAILS = (
+    ("site_id", "site"),
+    ("ordering_clinician_id", "ordering_clinician"),
+    ("submitter_reference", "submitter_reference"),
+    ("priority_id", "priority"),
+    ("collected_time", "collected_time"),
+    ("received_at", "received_at"),
+    ("received_by_id", "received_by"),
+    ("received_via", "received_via"),
+    ("clinical_history", "clinical_history"),
+    ("clinical_diagnosis", "clinical_diagnosis"),
+    ("requisition_codes", "requisition_codes"),
+)
+PART_DETAILS = (
+    ("site_text", "site_text"),
+    ("laterality", "laterality"),
+    ("procedure_id", "procedure"),
+    ("fixative_id", "fixative"),
+    ("containers", "containers"),
+    ("pieces", "pieces"),
+    ("removed_at", "removed_at"),
+    ("fixed_at", "fixed_at"),
+    ("container_label", "container_label"),
+)
+
+
+def _detail_checks(details, corrected):
+    return "\n".join(
+        f"""    IF NEW.{column} IS DISTINCT FROM OLD.{column} AND NOT {corrected.format(key=key)} THEN
+        RAISE EXCEPTION 'A case''s or part''s detail changes only with the correction that names it.'
+            USING ERRCODE = 'check_violation';
+    END IF;"""
+        for column, key in details
+    )
+
+
+DETAIL_RULES = f"""
+CREATE FUNCTION cases_case_detail_needs_correction() RETURNS trigger AS $$
+BEGIN
+{_detail_checks(CASE_DETAILS, "EXISTS (SELECT 1 FROM cases_casecorrection c WHERE c.case_id = NEW.id AND c.kind = 'details' AND c.fields ? '{key}' AND c.transaction_id = txid_current())")}
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER cases_case_detail_needs_correction
+    BEFORE UPDATE OF {", ".join(column for column, _key in CASE_DETAILS)} ON cases_case
+    FOR EACH ROW EXECUTE FUNCTION cases_case_detail_needs_correction();
+
+CREATE FUNCTION cases_part_detail_needs_correction() RETURNS trigger AS $$
+BEGIN
+{_detail_checks(PART_DETAILS, "EXISTS (SELECT 1 FROM cases_casecorrection c WHERE c.case_id = NEW.case_id AND c.part_id = NEW.id AND c.kind = 'part' AND c.fields ? '{key}' AND c.transaction_id = txid_current())")}
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER cases_part_detail_needs_correction
+    BEFORE UPDATE OF {", ".join(column for column, _key in PART_DETAILS)} ON cases_part
+    FOR EACH ROW EXECUTE FUNCTION cases_part_detail_needs_correction();
+"""
+
+DETAIL_RULES_REVERSE = """
+DROP TRIGGER cases_part_detail_needs_correction ON cases_part;
+DROP FUNCTION cases_part_detail_needs_correction();
+DROP TRIGGER cases_case_detail_needs_correction ON cases_case;
+DROP FUNCTION cases_case_detail_needs_correction();
+"""
+
+
 GUARD = """
 DO $$
 BEGIN
+    -- The count below must see what committed while this waited for the lock: READ COMMITTED.
+    IF current_setting('transaction_isolation') NOT IN ('read committed', 'read uncommitted') THEN
+        RAISE EXCEPTION 'Unapplying cases.0003_corrections requires READ COMMITTED isolation.'
+            USING ERRCODE = 'restrict_violation';
+    END IF;
     LOCK TABLE cases_case, cases_casecorrection IN ACCESS EXCLUSIVE MODE;
     IF EXISTS (SELECT 1 FROM cases_casecorrection)
         OR EXISTS (SELECT 1 FROM cases_case WHERE cancelled_at IS NOT NULL)
@@ -370,5 +453,6 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.RunSQL(RULES, RULES_REVERSE),
+        migrations.RunSQL(DETAIL_RULES, DETAIL_RULES_REVERSE),
         migrations.RunSQL(migrations.RunSQL.noop, GUARD),
     ]
