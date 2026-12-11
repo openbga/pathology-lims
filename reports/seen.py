@@ -16,10 +16,12 @@ them differs (reports.services.CHANGED), so a form signs only what its operator 
 - `work`: histology.checking.histology_work, which grows with every change of the case's
   grossing, blocks, slides (a slide rejected included) and gross photographs;
 - `sources`: reports.content.sources_claim of the revisions of every row outside the case tree
-  that the report prints from (the patient, its active identifiers and their schemes, the client
-  organization, its site, the clinician and the laboratory's profile). A revision moves on with
-  every change, so a change made and undone is seen though the text reads the same again;
-- `signer`: reports.content.signer_claim of the signer's name as the report will print it;
+  that the report prints from (the patient, every one of its identifiers, active or not, and their
+  schemes, the client organization, its site, the clinician and the laboratory's profile). A
+  revision moves on with every change, so a change made and undone is seen though the text reads
+  the same again;
+- `signer`: reports.content.signer_claim of the signer as the report will print them: how many
+  history entries of their account can have changed the name, and the name;
 - `content`: reports.content.seen_claim of the report's content, a digest keyed with the
   deployment's secret, never the bare checksum.
 

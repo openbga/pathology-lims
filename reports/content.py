@@ -15,12 +15,14 @@ identifiers by id, the client organization, its site, the clinician, then the la
 patient's identifiers are read after that lock, never before it. It then locks the case tree and
 builds from the rows it holds.
 
-What the page showed (`sources_claim`). Every row outside the case tree that the report prints
-from is named in the sign page's claim by its revision: the patient, its active identifiers and
-their schemes, the client organization, its site, the clinician (each its `revision`, which every
-change of it moves on) and the laboratory's profile (its row version, PostgreSQL's `xmin`: every
-write of the row, by any path, makes a new one). A change made and undone is a change: the
-revision moved on, whatever the text reads now.
+What the page showed (`sources_claim`, `signer_claim`). Every source of a printed value outside the
+case tree is named in the sign page's claim by a marker that every change of it moves forward and
+nothing moves back: the patient, every one of its identifiers (active or not) and their schemes,
+the client organization, its site, the clinician (each its `revision`), the laboratory's profile
+(its row version, PostgreSQL's `xmin`: every write of the row, by any path, makes a later one), and
+the signer's account (how many of its history entries can have changed the printed name: the
+history only grows). A change made
+and undone is a change: the marker moved on, whatever the text reads now.
 
 The document (FORMAT). Keys are sorted and the JSON has no spaces (`canonical`), so the same rows
 always give the same text and the same checksum. It holds the version (number, sequence, kind),
@@ -193,8 +195,11 @@ def directory_revisions(case_id):
     if row is None:
         return None
     patient_id, client_id, site_id, clinician_id = row
+    # Every identifier the patient has, active or not, with its revision: one added and then
+    # deactivated, or reactivated and deactivated again, is a change, though the active ones read
+    # the same again.
     identifiers = list(
-        PatientIdentifier.objects.filter(patient_id=patient_id, is_active=True)
+        PatientIdentifier.objects.filter(patient_id=patient_id)
         .order_by("pk")
         .values_list("pk", "revision", "scheme_id")
     )
@@ -278,11 +283,30 @@ def sources_claim(revisions):
     return salted_hmac(f"{SEEN_SALT}.sources", canonical(revisions), algorithm="sha256").hexdigest()
 
 
+# The account history entries that can change the name a report prints for its signer: the
+# account made (by setup or the demonstration seed) or changed (account administration).
+NAME_HISTORY = ("account.created", "account.updated", "setup.account_created")
+
+
+def signer_marker(account_id):
+    """How many history entries the signer's account has that can change their printed name: the
+    history is never changed or deleted, so every such change makes it one more, and a sign-in
+    records none."""
+    from core.models import AuditEvent
+
+    return AuditEvent.objects.filter(
+        object_type="accounts.user", object_id=str(account_id), action__in=NAME_HISTORY
+    ).count()
+
+
 @sensitive_variables()
-def signer_claim(name):
-    """The claim of the signer's name as the report will print it (core.signoffs.name_of): a keyed
-    digest, so the page's claim carries no name."""
-    return salted_hmac(f"{SEEN_SALT}.signer", canonical(name), algorithm="sha256").hexdigest()
+def signer_claim(account_id, name):
+    """The claim of the signer as the report will print them: how many history entries of their
+    account can have changed the name (signer_marker), so a name changed and changed back is a
+    change, and the name itself (core.signoffs.name_of), for a change no history entry records.
+    A keyed digest, so the page's claim carries no name."""
+    marked = canonical({"marker": signer_marker(account_id), "name": name})
+    return salted_hmac(f"{SEEN_SALT}.signer", marked, algorithm="sha256").hexdigest()
 
 
 def _address(lab):

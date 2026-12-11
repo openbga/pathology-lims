@@ -466,7 +466,7 @@ def _sign(actor, case_id, seen, verified):
                 handoffs=handoffs(case.pk),
                 work=work,
                 sources=document.sources_claim(document.directory_revisions(case.pk)),
-                signer=document.signer_claim(signer_name),
+                signer=document.signer_claim(current.pk, signer_name),
                 content=document.seen_claim(body),
             ),
         )

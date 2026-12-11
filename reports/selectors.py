@@ -392,7 +392,7 @@ def preview_content(user, case_id, *, reveal=False):
                 handoffs=handoffs(case["pk"]),
                 work=histology_work(case["pk"]),
                 sources=document.sources_claim(document.directory_revisions(case["pk"])),
-                signer=document.signer_claim(name_of(user)),
+                signer=document.signer_claim(user.pk, name_of(user)),
                 content=document.seen_claim(body),
             )
     blockers = tuple(problems)

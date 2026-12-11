@@ -212,7 +212,7 @@ CHANGES = {
         "A record the report names changed, even if it was changed back: the patient, an "
         "identifier, the client, its site, the ordering clinician or the laboratory's profile."
     ),
-    "signer": "Your name as the report prints it changed.",
+    "signer": "Your name as the report prints it was changed, even if it was changed back.",
     "content": "The report's details changed.",
 }
 OUT_OF_DATE = "This page is out of date. Nothing was signed: read the report again, then sign."
