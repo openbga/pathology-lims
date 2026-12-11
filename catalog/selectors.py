@@ -8,7 +8,7 @@ chosen anew is active is decided again by the caller's service, which holds the 
 SHARE under its own locks (catalog.services gives the lock order).
 """
 
-from django.db.models import Q
+from django.db.models import Q, Subquery
 
 from .models import CaseType, Fixative, Priority, Procedure, SexValue, Stain
 from .revisions import frozen, latest_revision
@@ -53,6 +53,15 @@ def default_priority():
     """The priority a new case starts with, or None when the laboratory has marked none. The
     marked priority is always active (a database check)."""
     return Priority.objects.filter(is_default=True).first()
+
+
+def ahead_of_default(path="priority"):
+    """On a queryset whose rows reach a priority by `path` (an ORM path, "priority" on Case): the
+    rows whose priority comes before the default priority in the laboratory's order (a lower
+    position). Worked out in the query from the default as it is marked, so a count and the list
+    it opens read the same default. None of them while no priority is the default."""
+    default = Priority.objects.filter(is_default=True).values("position")[:1]
+    return Q(**{f"{path}__position__lt": Subquery(default)})
 
 
 def unknown_sex_value():

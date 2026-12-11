@@ -58,11 +58,11 @@ from .forms import (
     ScanForm,
     SendBackForm,
     SlideStepForm,
-    StainingFilter,
 )
 from .microtomy import cut_again, replacement_kind
 from .models import SlideKind
 from .permissions import CUT_ROLES, SEND_BACK_ROLES, require_cutter
+from .queues import STAINING_FILTERS
 from .redraw import (
     changed_while_saving,
     claim_given,
@@ -103,13 +103,6 @@ def _errors(form, exc):
             form.add_error(None, error)
 
 
-def _refine(queryset, cleaned):
-    text = (cleaned.get("q") or "").strip()
-    if text:
-        queryset = queryset.filter(number__icontains=text)
-    return queryset
-
-
 @transaction.non_atomic_requests  # one_reading opens its own transaction
 @login_required
 def queue(request):
@@ -121,15 +114,12 @@ def queue(request):
             queryset=queue_rows(reader),
             columns=QUEUE_COLUMNS,
             default_sort="priority",
-            form_class=StainingFilter,
-            search_fields=(),  # in _refine: the case number
-            filter_fields={"priority": "priority"},
             template="histology/staining_queue.html",
             title="Staining and checking",
             placeholder="Case number",
-            inline=("priority",),
+            inline=("priority", "ahead", "waiting"),
             extra=menu_reading(request, reader),
-            refine=_refine,
+            **STAINING_FILTERS,
         )
 
 

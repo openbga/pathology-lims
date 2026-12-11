@@ -8,9 +8,11 @@ order, each with state, state_label, state_tone, label and token (stale-edit tok
 it)), can_manage, lab_token (stale-edit token for removing the logo), contacts (the security
 and privacy contacts, for core/_contacts_panel.html; their names link to the contact form for can_manage),
 directors (the laboratory director contact, alone in a list, for the same panel),
-history (AuditEvent newest first; certificate and contact events carry detail).
+fixative_limit (the longest time in fixative before grossing, "48 hours", or blank when not set),
+history (AuditEvent newest first, each with title; certificate, contact and fixative limit events
+carry detail).
 {% endcomment %}
-{% block page_intro %}<p class="vr-page-intro">The address, contact details, logo, certificates, director and security and privacy contacts of the laboratory.</p>{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">The address, contact details, logo, certificates, director, security and privacy contacts and time limits of the laboratory.</p>{% endblock %}
 {% block page_actions %}{% if can_manage %}<a class="btn btn-outline-secondary" href="{% url 'lab-profile-edit' %}">Edit</a>{% endif %}{% endblock %}
 {% block content %}
 {% if not lab %}
@@ -83,6 +85,14 @@ history (AuditEvent newest first; certificate and contact events carry detail).
   {% endlist_results %}
 {% endpanel %}
 
+{% panel title="Time limits" heading_id="limits-heading" class="mb-3" %}
+    {% fill actions %}{% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lab-fixative-limit-edit' %}">Edit<span class="visually-hidden"> longest time in fixative</span></a>{% endif %}{% endfill %}
+    {% fill footer %}<p class="vr-muted small mb-0">The dashboard and the grossing queue use this limit. They show nothing for it until it is set.</p>{% endfill %}
+    <dl class="vr-facts">
+      {% fact label="Longest time in fixative before grossing" value=fixative_limit empty="Not set" wide=True %}
+    </dl>
+{% endpanel %}
+
 {% panel title="How these details are used" heading_id="rules-heading" class="mb-3" %}
     <ul>
       <li>Staff read the whole profile. Client portal accounts see the address, contact details and logo on their portal home, not the security and privacy contacts or the certificates.</li>
@@ -92,7 +102,9 @@ history (AuditEvent newest first; certificate and contact events carry detail).
 {% endpanel %}
 
 
-{% history_panel events=history newest_first=True empty_title="No changes recorded" empty_body="Changes to the address, contact details, logo, certificates, director and security and privacy contacts are listed here." %}{% endhistory_panel %}
+{% history_panel events=history newest_first=True empty_title="No changes recorded" empty_body="Changes to the address, contact details, logo, certificates, director, security and privacy contacts and time limits are listed here." %}
+  {% for event in history reversed %}{% history_item title=event.title at=event.occurred_at actor=event.actor reason=event.reason detail=event.detail by=None changes=None extra=None %}{% endfor %}
+{% endhistory_panel %}
 
 {% if can_manage %}
 {% if logo %}{% url 'lab-logo-remove' as remove_logo_url %}{% confirm_dialog id="remove-logo" label="Remove logo" action=remove_logo_url body="The client portal shows the laboratory name without a logo. The image stays stored for the profile history." hidden_name="original_state" hidden_value=lab_token %}{% endif %}

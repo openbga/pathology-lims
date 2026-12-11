@@ -4,8 +4,8 @@
     "lab-profile"
   ],
   "title": "Laboratory profile",
-  "purpose": "Read the laboratory's address, contact details, logo, director, security and privacy contacts and certificates as staff and clients see them; the Administrator role changes them.",
-  "summary": "The laboratory's address, contact details, logo, director, security and privacy contacts and certificates. Every staff role can read this page. Only the Administrator role changes it.",
+  "purpose": "Read the laboratory's address, contact details, logo, director, security and privacy contacts, certificates and time limits as staff and clients see them; the Administrator role changes them.",
+  "summary": "The laboratory's address, contact details, logo, director, security and privacy contacts, certificates and time limits. Every staff role can read this page. Only the Administrator role changes it.",
   "tasks": [
     {
       "title": "Look up the laboratory's details",
@@ -15,16 +15,10 @@
       ]
     },
     {
-      "title": "Change the address or contact details",
+      "title": "Change the address, contact details or logo",
       "steps": [
-        "Select [[Edit]], change the details and select [[Save changes]]."
-      ]
-    },
-    {
-      "title": "Replace the logo",
-      "steps": [
-        "In the [[Logo]] panel select [[Replace logo]] (or [[Upload logo]] when there is none).",
-        "Choose a PNG or JPEG file and select the button to save it."
+        "Select [[Edit]] at the top of the page, change the details and select [[Save changes]].",
+        "For the logo, select [[Replace logo]] (or [[Upload logo]] when there is none) in the [[Logo]] panel, choose a PNG or JPEG file and save it."
       ]
     },
     {
@@ -38,6 +32,13 @@
       "title": "Name the security contact, privacy contact or director",
       "steps": [
         "Select the name of the contact in its row, fill in the details and a reason, then select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Set the longest time in fixative before grossing",
+      "steps": [
+        "In the [[Time limits]] panel select [[Edit]].",
+        "Enter the number of hours, or leave it empty to clear it, write the [[Reason]] and select [[Save changes]]."
       ]
     }
   ],
@@ -132,6 +133,22 @@
       ]
     },
     {
+      "title": "Time limits",
+      "paragraphs": [
+        "Limits the laboratory decides for its own work. The application ships no value for any of them: each starts as Not set."
+      ],
+      "items": [
+        {
+          "label": "Longest time in fixative before grossing",
+          "description": "The number of hours, from 1 to 720, from when the tissue was placed in fixative (recorded on the part) to grossing, shown as, for example, 48 hours. Not set when the laboratory has not set one. The dashboard and the grossing queue use it and show nothing for it until it is set."
+        },
+        {
+          "label": "Edit",
+          "description": "Administrators only. Opens the form to set or clear the longest time in fixative, with a reason."
+        }
+      ]
+    },
+    {
       "title": "How these details are used and History",
       "items": [
         {
@@ -140,7 +157,7 @@
         },
         {
           "label": "History",
-          "description": "The 20 most recent profile changes, newest first: address and contact details, logo, certificates and contacts, each with its time and the person. Certificate entries name the authority and number; contact entries name the contact and who it names, now or cleared; contact changes show their reason. No changes recorded is the empty state."
+          "description": "The 20 most recent profile changes, newest first: address and contact details, logo, certificates, contacts and the longest time in fixative, each with its time and the person. Certificate entries name the authority and number; contact entries name the contact and who it names, now or cleared; Longest time in fixative changed entries give the hours before and after, or cleared. Contact and time limit changes show their reason. No changes recorded is the empty state."
         }
       ]
     }

@@ -1,0 +1,366 @@
+"""The histology bench's figures on the dashboards (histology.dashboard): what each role's page
+counts, that every figure opens a list with the same count (and its "ahead" count is that list
+with Priority order ahead of the default), the oldest times, the fixative figure that is absent
+until the laboratory sets its limit, and a page that runs as many queries for 1 case as for 40.
+Synthetic data only."""
+
+from datetime import timedelta
+
+import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
+from django.utils import timezone
+
+from accounts.roles import ROLES
+from catalog.models import Priority
+from core.models import Lab
+from histology.checking import record_checked, record_stained, reject_slide
+from histology.checking import send_back as send_case_back
+from histology.microtomy import Cut, cut_slides
+from histology.models import Block, Slide
+from histology.services import gross_part
+from histology.tests.helpers import accession_case
+
+pytestmark = pytest.mark.django_db
+
+GROSSING = ["cases_to_gross", "fixative_too_long"]
+BENCH = ["blocks_to_cut", "slides_to_stain", "slides_to_check", "slides_to_cut_again", "sent_back"]
+CLIENTS = ["organizations_without_contact"]
+EXPECTED = {
+    "admin": CLIENTS,
+    "supervisor": CLIENTS,
+    "pathologist": GROSSING,
+    "pathologists_assistant": GROSSING,
+    "histotechnologist": BENCH,
+    "cytotechnologist": [],
+    "client_services": CLIENTS,
+    "billing": [],
+}
+PATIENT_NAMES = ("Zzcasefamily", "Qqcasegiven")
+
+
+@pytest.fixture(autouse=True)
+def lab(db):
+    return Lab.objects.create(pk=1, name="Example Laboratory")
+
+
+@pytest.fixture
+def limit(lab):
+    """Longest time in fixative before grossing: 24 hours."""
+    Lab.objects.filter(pk=1).update(fixative_limit_hours=24)
+    return 24
+
+
+@pytest.fixture
+def urgent(db):
+    """A priority the laboratory ranks before Routine (the default): a lower position."""
+    return Priority.objects.create(code="URGENT", name="Urgent", position=1)
+
+
+@pytest.fixture
+def histo(make_user):
+    return make_user("histo-dash", "histotechnologist")
+
+
+def gross(assistant, case, part, notes=("Block",)):
+    gross_part(
+        actor=assistant,
+        case_id=case.pk,
+        part_id=part.pk,
+        description="Received in formalin.",
+        submission="entire",
+        tissue_kept=False,
+        blocks=list(notes),
+    )
+    return list(Block.objects.filter(part=part).order_by("number"))
+
+
+def cut(actor, case, block, stain, count=1):
+    return cut_slides(
+        actor=actor, case_id=case.pk, cuts=[Cut(block.pk, 1, count)], kind="initial", stain=stain
+    )
+
+
+def reject(actor, case, slide, to_cut_again=True):
+    slide.refresh_from_db()
+    reject_slide(
+        actor=actor,
+        case_id=case.pk,
+        slide_id=slide.pk,
+        expected_revision=slide.revision,
+        reason="Folded section.",
+        to_cut_again=to_cut_again,
+    )
+
+
+def new_case(accessioner, accession_args, punch, formalin, *, hours=1, parts=1, **changes):
+    now = timezone.now()
+    received = now - timedelta(hours=hours)
+    return accession_case(
+        actor=accessioner,
+        **accession_args(
+            received_at=received,
+            collected_on=(received - timedelta(days=1)).date(),
+            parts=[
+                {"site_text": f"Skin {n}", "procedure": punch, "fixative": formalin}
+                for n in range(parts)
+            ],
+            **changes,
+        ),
+    )
+
+
+@pytest.fixture
+def bench(
+    accessioner, accession_args, assistant, histo, pathologist, he, urgent, punch, formalin, limit
+):
+    """Cases at every step the figures count, some urgent, some placed in fixative long ago:
+
+    - to_gross: two parts, none grossed, urgent; part A placed in fixative 30 hours ago.
+    - fresh: one part not grossed, placed 2 hours ago; and `untimed`: no time placed in fixative.
+    - cutting: grossed, block A1 without a slide, urgent.
+    - staining: A1-1 and A1-2 cut; A1-2 stained (to check); A1-1 to stain.
+    - again: A1-1 rejected to be cut again, urgent.
+    - back: ready for review, then sent back to histology.
+    """
+    now = timezone.now()
+
+    def make(hours, **changes):
+        return new_case(accessioner, accession_args, punch, formalin, hours=hours, **changes)
+
+    to_gross = make(20, parts=2, priority=urgent)
+    part = to_gross.parts.order_by("sequence").first()
+    type(part).objects.filter(pk=part.pk).update(fixed_at=now - timedelta(hours=30))
+    fresh = make(3)
+    type(part).objects.filter(case=fresh).update(fixed_at=now - timedelta(hours=2))
+    untimed = make(40)
+
+    cutting = make(10, priority=urgent)
+    gross(assistant, cutting, cutting.parts.get())
+
+    staining = make(9)
+    block = gross(assistant, staining, staining.parts.get())[0]
+    first, second = cut(histo, staining, block, he.pk, count=2)
+    record_stained(actor=histo, case_id=staining.pk, slides=[second.pk])
+
+    again = make(8, priority=urgent)
+    block = gross(assistant, again, again.parts.get())[0]
+    (slide,) = cut(histo, again, block, he.pk)
+    record_stained(actor=histo, case_id=again.pk, slides=[slide.pk])
+    reject(histo, again, slide)
+
+    back = make(7)
+    block = gross(assistant, back, back.parts.get())[0]
+    (slide,) = cut(histo, back, block, he.pk)
+    record_stained(actor=histo, case_id=back.pk, slides=[slide.pk])
+    record_checked(actor=histo, case_id=back.pk, slides=[slide.pk])
+    send_case_back(
+        actor=pathologist, case_id=back.pk, reason="Review the section.", seen_handoffs=0
+    )
+    return {
+        "to_gross": to_gross,
+        "fresh": fresh,
+        "untimed": untimed,
+        "cutting": cutting,
+        "staining": staining,
+        "again": again,
+        "back": back,
+    }
+
+
+def dashboard(client, user, **params):
+    client.force_login(user)
+    response = client.get(reverse("dashboard"), params)
+    assert response.status_code == 200
+    return response
+
+
+def figures(response):
+    return {figure["key"]: figure for figure in response.context["figures"]}
+
+
+def listed(client, url):
+    response = client.get(url)
+    assert response.status_code == 200
+    return response.context["page_obj"].paginator.count
+
+
+@pytest.mark.parametrize("role", ROLES)
+def test_each_role_page_shows_the_figures_of_that_role(client, make_user, role, limit):
+    response = dashboard(client, make_user(f"dash-{role}", role))
+    assert response.context["role"] == role
+    assert list(figures(response)) == EXPECTED[role]
+    if not EXPECTED[role]:
+        assert b"This page counts no work for the" in response.content
+
+
+@pytest.mark.parametrize("role", ["pathologists_assistant", "pathologist", "histotechnologist"])
+def test_every_figure_opens_a_list_with_the_same_count(client, make_user, bench, role):
+    response = dashboard(client, make_user(f"count-{role}", role))
+    shown = figures(response)
+    assert list(shown) == EXPECTED[role]
+    for key, figure in shown.items():
+        assert f'href="{figure["url"].replace("&", "&amp;")}"' in response.content.decode()
+        assert listed(client, figure["url"]) == figure["count"], key
+        # The count ahead of the default priority is that list with Priority order added.
+        joiner = "&" if "?" in figure["url"] else "?"
+        assert listed(client, f"{figure['url']}{joiner}ahead=yes") == figure["ahead"], key
+
+
+def test_the_bench_counts_and_oldest_times(client, histo, make_user, bench):
+    pa = figures(dashboard(client, make_user("count-pa", "pathologists_assistant")))
+    # to_gross, fresh and untimed wait at grossing; to_gross alone is urgent.
+    assert (pa["cases_to_gross"]["count"], pa["cases_to_gross"]["ahead"]) == (3, 1)
+    assert pa["cases_to_gross"]["oldest_at"] == bench["untimed"].received_at
+    # Only to_gross's part A was placed in fixative longer ago than 24 hours: the fresh part is
+    # within the limit, the untimed part is not counted at all.
+    assert (pa["fixative_too_long"]["count"], pa["fixative_too_long"]["ahead"]) == (1, 1)
+    part = bench["to_gross"].parts.order_by("sequence").first()
+    part.refresh_from_db()
+    assert pa["fixative_too_long"]["oldest_at"] == part.fixed_at
+
+    bench_figures = figures(dashboard(client, histo))
+    counts = {key: (value["count"], value["ahead"]) for key, value in bench_figures.items()}
+    assert counts == {
+        "blocks_to_cut": (1, 1),  # cutting's A1; the rejected slide's block is not counted
+        "slides_to_stain": (1, 0),  # staining's A1-1
+        "slides_to_check": (1, 0),  # staining's A1-2
+        "slides_to_cut_again": (1, 1),  # again
+        "sent_back": (1, 0),  # back
+    }
+    cutting_block = Block.objects.get(part__case=bench["cutting"])
+    assert bench_figures["blocks_to_cut"]["oldest_at"] == cutting_block.created_at
+    to_stain = Slide.objects.get(part__case=bench["staining"], stained_at__isnull=True)
+    assert bench_figures["slides_to_stain"]["oldest_at"] == to_stain.cut_at
+    to_check = Slide.objects.get(part__case=bench["staining"], stained_at__isnull=False)
+    assert bench_figures["slides_to_check"]["oldest_at"] == to_check.stained_at
+    rejected = Slide.objects.get(part__case=bench["again"])
+    assert bench_figures["slides_to_cut_again"]["oldest_at"] == rejected.rejected_at
+    sent = bench["back"].send_backs.get()
+    assert bench_figures["sent_back"]["oldest_at"] == sent.sent_at
+
+
+def test_demonstration_records_are_counted_and_marked(
+    client, make_user, accessioner, accession_args, punch, formalin, demonstration_patient
+):
+    new_case(
+        accessioner,
+        accession_args,
+        punch,
+        formalin,
+        patient=demonstration_patient,
+        demonstration=True,
+    )
+    new_case(accessioner, accession_args, punch, formalin)
+    response = dashboard(client, make_user("demo-pa", "pathologists_assistant"))
+    figure = figures(response)["cases_to_gross"]
+    assert (figure["count"], figure["demonstration"]) == (2, 1)
+    assert "1 demonstration record<" in response.content.decode()
+
+
+def test_the_fixative_figure_is_absent_until_the_limit_is_set(
+    client, make_user, accessioner, accession_args, punch, formalin
+):
+    made = new_case(accessioner, accession_args, punch, formalin, hours=50)
+    made.parts.update(fixed_at=timezone.now() - timedelta(hours=60))
+    assistant = make_user("absent-pa", "pathologists_assistant")
+    response = dashboard(client, assistant)
+    assert list(figures(response)) == ["cases_to_gross"]
+    assert [section["key"] for section in response.context["sections"]] == ["work"]
+    assert [row["key"] for row in response.context["absent"]] == ["fixative_too_long"]
+    body = response.content.decode()
+    assert "Shown once an administrator sets Longest time in fixative before grossing" in body
+    # Asked for without a limit, the grossing filter is invalid: no rows, never every case.
+    queue = client.get(reverse("histology:queue"), {"fixative": "over"})
+    assert queue.context["page_obj"].paginator.count == 0
+    assert "has not set a longest time in fixative" in queue.content.decode()
+    # The choice is offered only once the limit is set.
+    assert 'name="fixative"' not in client.get(reverse("histology:queue")).content.decode()
+
+    Lab.objects.filter(pk=1).update(fixative_limit_hours=72)
+    response = dashboard(client, assistant)
+    figure = figures(response)["fixative_too_long"]
+    assert figure["count"] == 0 and response.context["absent"] == []
+    assert listed(client, figure["url"]) == 0
+    assert 'name="fixative"' in client.get(reverse("histology:queue")).content.decode()
+    Lab.objects.filter(pk=1).update(fixative_limit_hours=59)
+    assert figures(dashboard(client, assistant))["fixative_too_long"]["count"] == 1
+
+
+def test_fixative_limit_boundary(client, make_user, accessioner, accession_args, punch, formalin):
+    """A part placed in fixative exactly as long ago as the limit is not yet over it."""
+    now = timezone.now()
+    made = new_case(accessioner, accession_args, punch, formalin, hours=30)
+    Lab.objects.filter(pk=1).update(fixative_limit_hours=24)
+    made.parts.update(fixed_at=now - timedelta(hours=24) + timedelta(minutes=5))
+    assistant = make_user("edge-pa", "pathologists_assistant")
+    assert figures(dashboard(client, assistant))["fixative_too_long"]["count"] == 0
+    made.parts.update(fixed_at=now - timedelta(hours=24, minutes=5))
+    assert figures(dashboard(client, assistant))["fixative_too_long"]["count"] == 1
+
+
+def test_without_a_default_priority_nothing_is_ahead(client, make_user, bench):
+    Priority.objects.update(is_default=False)
+    response = dashboard(client, make_user("nodefault-pa", "pathologists_assistant"))
+    figure = figures(response)["cases_to_gross"]
+    assert figure["count"] == 3 and figure["ahead"] == 0
+    assert listed(client, reverse("histology:queue") + "?ahead=yes") == 0
+    assert response.context["default_priority"] == ""
+
+
+@pytest.mark.parametrize("role", ["pathologists_assistant", "histotechnologist", "pathologist"])
+def test_the_page_never_names_the_patient(client, make_user, bench, role):
+    body = dashboard(client, make_user(f"names-{role}", role)).content.decode()
+    for name in PATIENT_NAMES:
+        assert name not in body
+    assert bench["to_gross"].patient.number not in body
+
+
+def _many(accessioner, accession_args, assistant, histo, he, punch, formalin, count):
+    """`count` cases spread over the bench's steps, so every figure has rows to count."""
+    for index in range(count):
+        made = new_case(accessioner, accession_args, punch, formalin, hours=index + 1, parts=2)
+        made.parts.update(fixed_at=timezone.now() - timedelta(hours=30 + index))
+        if index % 4 == 0:
+            continue  # nothing grossed
+        block = gross(assistant, made, made.parts.order_by("sequence").first())[0]
+        if index % 4 == 1:
+            continue  # a block to cut
+        (slide,) = cut(histo, made, block, he.pk)
+        if index % 4 == 2:
+            record_stained(actor=histo, case_id=made.pk, slides=[slide.pk])
+            reject(histo, made, slide)
+
+
+@pytest.mark.parametrize("role", ["pathologists_assistant", "histotechnologist", "supervisor"])
+def test_a_page_runs_as_many_queries_for_one_case_as_for_forty(
+    client,
+    make_user,
+    accessioner,
+    accession_args,
+    assistant,
+    histo,
+    he,
+    punch,
+    formalin,
+    limit,
+    role,
+):
+    reader = make_user(f"queries-{role}", role)
+    client.force_login(reader)
+
+    def queries():
+        client.get(reverse("dashboard"))  # warm caches (content types, permissions)
+        with CaptureQueriesContext(connection) as captured:
+            response = client.get(reverse("dashboard"))
+        assert response.status_code == 200
+        return len(captured.captured_queries), figures(response)
+
+    _many(accessioner, accession_args, assistant, histo, he, punch, formalin, 1)
+    one, few = queries()
+    _many(accessioner, accession_args, assistant, histo, he, punch, formalin, 39)
+    forty, many = queries()
+    assert one == forty
+    if role != "supervisor":
+        assert sum(f["count"] for f in many.values()) > sum(f["count"] for f in few.values())

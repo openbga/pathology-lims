@@ -13,7 +13,11 @@ For a caller in another app (the microtomy queue of "Cut slides and order stains
   `withdrawn_at__isnull=True` for blocks that can still be cut);
 - case_slides(user, case_id) -> SlideRow list with each slide's steps (stained, checked, rejected,
   cut again), and case_send_backs(user, case_id) -> the times the case was sent back;
-- microtomy_queue(user) and staining_queue(user) -> the histology queues' rows.
+- microtomy_queue(user) and staining_queue(user) -> the histology queues' rows;
+- grossing_cases(user), microtomy_blocks(user) and staining_cases(user) -> the same queues'
+  records as Case and Block rows, before the rows are shaped for the page: a count of the queue
+  (the dashboard, histology.dashboard) starts from these and the queue's filters
+  (histology.queues), as the queue's page does.
 """
 
 from dataclasses import dataclass
@@ -36,16 +40,21 @@ def _person(first, last, username):
 # --- The grossing queue -------------------------------------------------------------------------
 
 
+def grossing_cases(user):
+    """The cases `user` may read that have a part not grossed: the grossing queue's records, as
+    Case rows (the dashboard counts these through the queue's own filters)."""
+    from cases.models import Case
+
+    return Case.objects.filter(pk__in=readable_cases(user)).filter(Exists(not_grossed_parts()))
+
+
 def grossing_queue(user):
     """Cases with at least one part not grossed, as queue rows: dicts with the case's number,
     type, organization, priority, receipt and its parts to gross. `queue_rank` orders them by
     priority (the laboratory's order of its priorities) and then by when they were received,
     oldest first."""
-    from cases.models import Case
-
     return (
-        Case.objects.filter(pk__in=readable_cases(user))
-        .filter(Exists(not_grossed_parts()))
+        grossing_cases(user)
         .annotate(
             part_count=Count("parts", distinct=True),
             to_gross=Count("parts", filter=Q(parts__grossing__isnull=True), distinct=True),
@@ -261,22 +270,41 @@ def part_of_case(user, case_id, part_id):
 # --- Microtomy ----------------------------------------------------------------------------------
 
 
+def without_slides():
+    """On Block: no slide has been cut from it yet."""
+    from .models import Slide
+
+    return ~Q(Exists(Slide.objects.filter(block_id=OuterRef("pk"))))
+
+
+def with_slides_to_cut_again():
+    """On Block: a slide cut from it was rejected to be cut again and has not been cut again."""
+    from .models import Slide
+    from .status import waiting_to_be_cut_again
+
+    return Exists(Slide.objects.filter(block_id=OuterRef("pk")).filter(waiting_to_be_cut_again()))
+
+
+def microtomy_blocks(user):
+    """The blocks `user` may read that wait at microtomy: not withdrawn, and with no slide yet or
+    with a rejected slide to cut again. The microtomy queue's records, as Block rows."""
+    return (
+        readable_blocks(user)
+        .filter(withdrawn_at__isnull=True)
+        .filter(without_slides() | Q(with_slides_to_cut_again()))
+    )
+
+
 def microtomy_queue(user):
     """Blocks that are not withdrawn and have no slide yet, or have a rejected slide to cut again
     (`cut_again` true), as queue rows: the case's number, priority and receipt, the block's
     identifier and what it holds. `queue_rank` orders them by
     the case's priority, then its receipt (oldest first), then the part's letter and block number.
     No patient."""
-    from .models import Slide
-    from .status import waiting_to_be_cut_again
-
-    to_cut_again = Slide.objects.filter(block_id=OuterRef("pk")).filter(waiting_to_be_cut_again())
     return (
-        readable_blocks(user)
-        .filter(withdrawn_at__isnull=True)
-        .filter(~Exists(Slide.objects.filter(block_id=OuterRef("pk"))) | Exists(to_cut_again))
+        microtomy_blocks(user)
         .annotate(
-            cut_again=Exists(to_cut_again),
+            cut_again=with_slides_to_cut_again(),
             queue_rank=Window(
                 RowNumber(),
                 order_by=[
@@ -500,13 +528,40 @@ def slide_by_identifier(slides, case_number, text):
 # --- Staining and checking ----------------------------------------------------------------------
 
 
+def slides_of_case(condition):
+    """On Case: the case has a slide that meets `condition` (a Q on Slide)."""
+    from .models import Slide
+
+    return Exists(Slide.objects.filter(part__case_id=OuterRef("pk")).filter(condition))
+
+
+def sent_back():
+    """On Case: it was sent back to histology and not marked ready again."""
+    from .status import open_send_backs
+
+    return Exists(open_send_backs())
+
+
+def staining_cases(user):
+    """The cases `user` may read with slides to stain, to check or to cut again, or sent back to
+    histology: the staining queue's records, as Case rows."""
+    from cases.models import Case
+
+    from .status import waiting_for_check, waiting_for_staining, waiting_to_be_cut_again
+
+    return Case.objects.filter(pk__in=readable_cases(user)).filter(
+        Q(slides_of_case(waiting_for_staining()))
+        | Q(slides_of_case(waiting_for_check()))
+        | Q(slides_of_case(waiting_to_be_cut_again()))
+        | Q(sent_back())
+    )
+
+
 def staining_queue(user):
     """Cases with slides to stain, to check or to cut again, or sent back to histology, as queue
     rows with how many of each. `queue_rank` orders them by priority and then by when they were
     received, oldest first. No patient."""
-    from cases.models import Case
-
-    from .models import SendBack, Slide
+    from .models import Slide
     from .status import waiting_for_check, waiting_for_staining, waiting_to_be_cut_again
 
     def counted(condition):
@@ -521,16 +576,14 @@ def staining_queue(user):
             0,
         )
 
-    open_send_back = SendBack.objects.filter(case_id=OuterRef("pk"), resolved_at__isnull=True)
     return (
-        Case.objects.filter(pk__in=readable_cases(user))
+        staining_cases(user)
         .annotate(
             to_stain=counted(waiting_for_staining()),
             to_check=counted(waiting_for_check()),
             to_cut_again=counted(waiting_to_be_cut_again()),
-            sent_back=Exists(open_send_back),
+            sent_back=sent_back(),
         )
-        .filter(Q(to_stain__gt=0) | Q(to_check__gt=0) | Q(to_cut_again__gt=0) | Q(sent_back=True))
         .annotate(
             queue_rank=Window(
                 RowNumber(), order_by=[F("priority__position").asc(), F("received_at").asc(), "pk"]

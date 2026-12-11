@@ -21,6 +21,8 @@ class DemoPart:
     fixative: str = "NBF"
     laterality: str = ""
     containers: int = 1
+    # Where the requisition gives it: how long before receipt the tissue went into fixative.
+    fixed_hours_before_receipt: int | None = None
 
 
 @dataclass(frozen=True)
@@ -59,7 +61,11 @@ DEMO_CASES = (
         case_type="SURG",
         priority="RUSH",
         hours_ago=2,
-        parts=(DemoPart("Gastric antrum", "EXC", "NBF", "not_applicable"),),
+        parts=(
+            DemoPart(
+                "Gastric antrum", "EXC", "NBF", "not_applicable", fixed_hours_before_receipt=1
+            ),
+        ),
     ),
     DemoCase(
         patient_index=2,
@@ -76,7 +82,7 @@ DEMO_CASES = (
         case_type="DERM",
         priority="STAT",
         hours_ago=4,
-        parts=(DemoPart("Skin, left cheek", "SHAVE", "NBF", "left"),),
+        parts=(DemoPart("Skin, left cheek", "SHAVE", "NBF", "left", fixed_hours_before_receipt=2),),
         received_via="hand",
         clinical_history="Demonstration requisition. Rapidly enlarging pigmented lesion.",
         clinical_diagnosis="Pigmented lesion, rule out atypia",
@@ -137,7 +143,9 @@ DEMO_CASES = (
         hours_ago=16,
         parts=(
             DemoPart("Gallbladder", "RESECT", "NBF", "not_applicable"),
-            DemoPart("Cystic duct margin", "EXC", "NBF", "not_applicable"),
+            DemoPart(
+                "Cystic duct margin", "EXC", "NBF", "not_applicable", fixed_hours_before_receipt=10
+            ),
         ),
         received_via="internal",
         clinical_history="Demonstration requisition. Symptomatic cholelithiasis.",
@@ -152,7 +160,9 @@ DEMO_CASES = (
         parts=(
             DemoPart("Duodenum, second portion", "ENDO", "NBF", "not_applicable"),
             DemoPart("Gastric body", "ENDO", "NBF", "not_applicable"),
-            DemoPart("Distal esophagus", "ENDO", "NBF", "not_applicable"),
+            DemoPart(
+                "Distal esophagus", "ENDO", "NBF", "not_applicable", fixed_hours_before_receipt=1
+            ),
         ),
         clinical_history="Demonstration requisition. Upper endoscopy for chronic dyspepsia.",
         clinical_diagnosis="Gastritis and reflux esophagitis",
@@ -303,6 +313,7 @@ def seed_records(ctx):
             )
         links = affiliations[client.pk]
         link = links[spec.clinician_slot % len(links)] if links else None
+        received = timezone.now() - timedelta(hours=spec.hours_ago)
         try:
             case_type = CaseType.objects.get(code=spec.case_type, is_active=True)
             priority = Priority.objects.get(code=spec.priority, is_active=True)
@@ -314,10 +325,14 @@ def seed_records(ctx):
                     "fixative": Fixative.objects.get(code=part.fixative, is_active=True),
                     "container_label": f"Demo container {number}",
                     "containers": part.containers,
+                    **(
+                        {"fixed_at": received - timedelta(hours=part.fixed_hours_before_receipt)}
+                        if part.fixed_hours_before_receipt is not None
+                        else {}
+                    ),
                 }
                 for number, part in enumerate(spec.parts, start=1)
             ]
-            received = timezone.now() - timedelta(hours=spec.hours_ago)
             accession_case(
                 actor=actor,
                 patient=patients[spec.patient_index],

@@ -4,40 +4,48 @@
     "dashboard"
   ],
   "title": "Dashboard",
-  "purpose": "Start page for laboratory staff: the work waiting for your role and the most recently added client organizations.",
-  "summary": "Your start page. It shows what is waiting for you, if your role has any such work, and the organizations added most recently. Announcements from the laboratory appear at the top.",
+  "purpose": "Start page for laboratory staff: the counts of work waiting for your role, what is at risk, and the most recently added client organizations.",
+  "summary": "Your start page. It counts the work waiting for your role and what is at risk, and lists the newest organizations. Each count opens the list it counts. Announcements appear at the top.",
   "tasks": [
     {
-      "title": "Open the organizations that need a contact",
+      "title": "Open the work waiting for you",
       "steps": [
-        "In [[Your work queues]], select [[Active organizations without an active contact]]. The client list opens already filtered."
+        "In [[Work]], select a figure, such as [[Cases to gross]]. The list opens already filtered, with the same count.",
+        "Read the line under the label for the oldest wait and how many cases are ahead of the default priority."
+      ]
+    },
+    {
+      "title": "See what needs attention",
+      "steps": [
+        "Look at [[At risk]] and select a figure to open the list behind it."
+      ]
+    },
+    {
+      "title": "Switch to another of your roles",
+      "steps": [
+        "If you hold more than one role, open the role menu in the page header and choose a role.",
+        "The page shows that role's figures, and the next visit opens it again."
+      ]
+    },
+    {
+      "title": "See what a figure counts",
+      "steps": [
+        "Select the information button ([[Queue definitions]]) in the first section's header."
       ]
     },
     {
       "title": "Open a recently added organization",
       "steps": [
-        "In [[Recently added organizations]], select the organization's name.",
-        "Select [[All organizations]] for the full list."
-      ]
-    },
-    {
-      "title": "Add an organization",
-      "steps": [
-        "Select [[New organization]] at the top right, enter at least the name and save."
-      ]
-    },
-    {
-      "title": "See what a queue counts",
-      "steps": [
-        "In [[Your work queues]], select the information button ([[Queue definitions]])."
+        "In [[Recently added organizations]], select the organization's name, or select [[All organizations]] for the full list."
       ]
     }
   ],
   "good_to_know": [
-    "The dashboard shows only work your role does. Today that is one queue, for supervisors, accessioning and client services staff and Administrators; other staff roles see recent organizations only.",
-    "The queue count is the same number you get when you open its list, so what you see on the dashboard is what you find there.",
-    "Client portal accounts do not see this page. They are taken to the portal home page.",
-    "Cases, specimens, slides and reports are not part of the application yet, so they have no queues here."
+    "Each staff role has its own page. You can open only the pages of roles you hold, and the page shows only the records you may open.",
+    "A figure and the list it opens show the same count.",
+    "Specimens in fixative too long is not shown until an administrator sets the longest time in fixative on the laboratory profile.",
+    "The page shows counts, case numbers and times only, never patient details. More figures arrive as later work is built.",
+    "Client portal accounts do not see this page. They go to the portal home page."
   ],
   "sections": [
     {
@@ -45,36 +53,90 @@
       "items": [
         {
           "label": "Date line",
-          "description": "Today's date and ISO week number, in the laboratory's time zone, not the browser's."
+          "description": "Today's date and ISO week number, then Calculated with the time the page was worked out, all in the laboratory's time zone, not the browser's. Nothing is stored: every visit works the figures out again."
+        },
+        {
+          "label": "Role menu",
+          "description": "Shown only to a person who holds more than one staff role. It lists the roles you hold and nothing else. Choosing one opens that role's page and remembers the choice for your next visit. The choice changes only what is shown and gives no access. Until you choose, the page of your first role that has figures opens (Cytotechnologist and Billing have none yet, so another of your roles opens first). If a role you chose is later removed from you, that page opens instead, without an error. The administrator role also does the work of the other staff roles, so an administrator has a page for each."
         },
         {
           "label": "New organization",
-          "description": "Shown to Laboratory supervisors, Accessioning and client services staff and Administrators. Opens the form to create a client organization. Other staff roles do not see it."
+          "description": "Shown to Laboratory supervisors, Accessioning and client services staff and Administrators, on pages that show Recently added organizations. Opens the form to create a client organization."
         },
         {
           "label": "Announcements",
-          "description": "Announcements showing now for your account, newest first, each with its tone label, title and message. Nothing is drawn when there are none. Announcements are written on the Announcements page."
+          "description": "Announcements showing now for your account, newest first, each with its tone label, title and message. Nothing is drawn when there are none."
         }
       ]
     },
     {
-      "title": "Your work queues",
+      "title": "Sections and figures",
       "paragraphs": [
-        "The panel appears only when your role has at least one queue. Each queue is a link to the list that holds its records, filtered the same way, with the number of records. A queue at zero is shown in a neutral tone and listed after queues that carry work. When every queue is at zero the panel says Nothing is waiting for you right now."
-      ],
+        "A page has the sections Work and At risk. A Performance section will appear when later work adds figures to it. A section with no figure for your role is left out. Figures are grouped by area (Clients, Grossing, Microtomy, Staining and checking) under the section heading.",
+        "Each figure is a link showing its label and count. Under the label it shows its status (Waiting or Needs attention), then Oldest followed by what the oldest is measured from and how long ago, then the number ahead of the laboratory's default priority (for example, 3 ahead of Routine), then the number of demonstration cases. A figure at zero is neutral and says None waiting. Parts of that line are left out when they do not apply.",
+        "A figure and the list it opens count the same records with the same filters, among the records you may open. A record can be in more than one figure. Ahead of the default priority counts records whose priority is listed before the laboratory's default priority; it is left out when no priority is marked default or none is ahead. Demonstration counts demonstration cases and is left out when there are none.",
+        "Ages are written as under 1 hour, then hours while under a day, then calendar days in the laboratory's time zone.",
+        "When every figure in a section is zero, the section says No work is waiting right now (Work) or Nothing is at risk right now (At risk).",
+        "If a section cannot be worked out, it shows Not calculated with a message that the other sections are shown and you can reload to try again. The other sections are not affected.",
+        "A role with no figures sees Work with a message that the page counts no work for the role yet. Announcements and the lists in the menu are still available. The Pathologist sees the grossing figures for now."
+      ]
+    },
+    {
+      "title": "Work",
       "items": [
         {
-          "label": "Active organizations without an active contact",
-          "description": "Counts active client organizations that have no active contact (an organization with no contacts at all counts). Shown to Laboratory supervisors, Accessioning and client services staff and Administrators. With work waiting it is marked Incomplete. Opens the client list with Status set to Active and Contacts set to No active contact. Add the people the laboratory deals with there."
+          "label": "Cases to gross",
+          "description": "Counts cases with a part that has no grossing record. Seen by Pathologists' assistants and Pathologists. The oldest is by when the case was received. Opens the Grossing queue."
         },
         {
+          "label": "Blocks to cut",
+          "description": "Counts blocks not withdrawn that have no slide yet. Blocks with a slide to cut again are counted under Cases with slides to cut again. Seen by Histotechnologists. The oldest is by when the block was created. Opens Microtomy with Waiting for set to First slides."
+        },
+        {
+          "label": "Cases with slides to stain",
+          "description": "Counts cases with a slide neither stained nor rejected; unstained slides are left aside. Seen by Histotechnologists. The oldest is by when that slide was cut. Opens Staining and checking with Waiting for set to Staining."
+        },
+        {
+          "label": "Cases with slides to check",
+          "description": "Counts cases with a stained slide neither checked nor rejected. Seen by Histotechnologists. The oldest is by when that slide was stained. Opens Staining and checking with Waiting for set to Checking."
+        },
+        {
+          "label": "Active organizations without an active contact",
+          "description": "Counts active client organizations that have no active contact; an organization with no contacts at all counts. Seen by Laboratory supervisors, Accessioning and client services staff and Administrators. It has no oldest time, no ahead count and no demonstration count. Opens the client list with Status set to Active and Contacts set to No active contact. Add the people the laboratory deals with there."
+        }
+      ]
+    },
+    {
+      "title": "At risk",
+      "items": [
+        {
+          "label": "Specimens in fixative too long",
+          "description": "Counts cases with a part not grossed yet that was placed in fixative longer ago than the laboratory's longest time in fixative before grossing. A part without a recorded time placed in fixative is not counted. Seen by Pathologists' assistants and Pathologists. The oldest is by the earliest time placed in fixative. Opens the Grossing queue with Time in fixative set to In fixative longer than the limit. Not shown, not even as zero, until an administrator sets Longest time in fixative before grossing on the laboratory profile; Queue definitions then says it is not shown."
+        },
+        {
+          "label": "Cases with slides to cut again",
+          "description": "Counts cases with a slide rejected to be cut again and not cut again yet. Seen by Histotechnologists. The oldest is by when that slide was rejected. Opens Staining and checking with Waiting for set to Cutting again."
+        },
+        {
+          "label": "Cases sent back to histology",
+          "description": "Counts cases sent back to histology and not marked ready again. Seen by Histotechnologists. The oldest is by when the case was sent back. Opens Staining and checking with Waiting for set to Sent back."
+        }
+      ]
+    },
+    {
+      "title": "Queue definitions",
+      "items": [
+        {
           "label": "Queue definitions",
-          "description": "The information button in the panel header. Opens a side sheet that says a record can appear in more than one queue and explains each queue."
+          "description": "The information button in the first section's header. Opens a side sheet that explains how figures count, how ages are written and what Ahead of the default priority means, then defines each figure on your page with the date and time of its oldest record. A figure that is not shown is listed there as Not shown, with what makes it appear."
         }
       ]
     },
     {
       "title": "Recently added organizations",
+      "paragraphs": [
+        "Shown on every staff role's page, after the sections."
+      ],
       "items": [
         {
           "label": "Organization",
@@ -82,7 +144,7 @@
         },
         {
           "label": "Location",
-          "description": "City and state of the mailing address, or a dash. Shown as its own column on wider screens."
+          "description": "City and state or region of the mailing address, or a dash. Shown as its own column on wider screens."
         },
         {
           "label": "Status",
@@ -97,14 +159,25 @@
           "description": "The empty state. It offers New organization to roles that may add one."
         }
       ]
+    },
+    {
+      "title": "Privacy and access",
+      "paragraphs": [
+        "The dashboard shows counts, case numbers and times only. It never shows a patient's name, birth date, number or identifier, and it does not break counts down by sex, age or diagnosis.",
+        "Client portal accounts are redirected to the portal home page. Accounts with no staff role are refused."
+      ]
     }
   ],
   "sources": [
+    "core/dashboards.py",
     "core/views.py",
-    "core/announcements.py",
+    "templates/core/dashboard.html",
+    "histology/dashboard.py",
+    "clients/dashboard.py",
     "clients/permissions.py",
     "accounts/roles.py",
-    "templates/core/dashboard.html",
+    "docs/roadmap.md",
+    "docs/pages/core/lab-profile.json",
     "templates/includes/dateline.html",
     "templates/includes/announcements.html",
     "templates/includes/list_results.html"

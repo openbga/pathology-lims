@@ -1,6 +1,8 @@
 {
   "id": "histology-microtomy",
-  "routes": ["histology:microtomy"],
+  "routes": [
+    "histology:microtomy"
+  ],
   "title": "Microtomy",
   "purpose": "See which blocks have no slide yet or have a slide to cut again, in the order to cut them, and open their case's slides.",
   "summary": "The blocks that have no slide yet, or a rejected slide to cut again, most urgent first. Open a block to see its case's slides and cut them. Every staff role can read this list; histotechnologists and supervisors cut.",
@@ -16,7 +18,7 @@
       "title": "Find a case's blocks",
       "steps": [
         "Type part of the case number in [[Case number]] and select [[Apply]].",
-        "To narrow further, set [[Priority]]."
+        "To narrow further, set [[Priority]], [[Priority order]] or [[Waiting for]]."
       ]
     }
   ],
@@ -31,32 +33,73 @@
     {
       "title": "Search and filters",
       "items": [
-        {"label": "Case number", "description": "Matches part of a case number. It does not search names, identifiers or the note on a block."},
-        {"label": "Priority", "description": "Limits the list to one priority. Retired priorities stay in the list because older cases name them."}
+        {
+          "label": "Case number",
+          "description": "Matches part of a case number. It does not search names, identifiers or the note on a block."
+        },
+        {
+          "label": "Priority",
+          "description": "Limits the list to one priority. Retired priorities stay in the list because older cases name them."
+        },
+        {
+          "label": "Priority order",
+          "description": "Choose Ahead of the default priority to keep only blocks whose case has a priority listed before the laboratory's default priority."
+        },
+        {
+          "label": "Waiting for",
+          "description": "First slides keeps blocks that have no slide yet. Cutting again keeps blocks with a slide rejected to be cut again and not cut again yet. Any step keeps both."
+        }
       ]
     },
     {
       "title": "Rows and order",
       "items": [
-        {"label": "Which blocks appear", "description": "Every block of a case you may read that is not withdrawn and has no slide, and every block with a slide rejected to be cut again that has not been cut again yet. Slides made from the part directly do not count: they belong to the part, not to a block."},
-        {"label": "Default order", "description": "Highest priority first, then the oldest receipt, then the part's letter and the block's number. Sorting by another column replaces this order until you sort by Priority again."},
-        {"label": "Empty list", "description": "No blocks to cut: blocks appear here when they are submitted at grossing, until a slide is cut from them, and again when one of their slides is rejected to be cut again."}
+        {
+          "label": "Which blocks appear",
+          "description": "Every block of a case you may read that is not withdrawn and has no slide, and every block with a slide rejected to be cut again that has not been cut again yet. Slides made from the part directly do not count: they belong to the part, not to a block."
+        },
+        {
+          "label": "Default order",
+          "description": "The queue works the most urgent priority first: highest priority, then the oldest receipt, then the part's letter and the block's number. Sorting by another column replaces this order until you sort by Priority again."
+        },
+        {
+          "label": "Empty list",
+          "description": "No blocks to cut: blocks appear here when they are submitted at grossing, until a slide is cut from them, and again when one of their slides is rejected to be cut again."
+        }
       ]
     },
     {
       "title": "Columns",
       "items": [
-        {"label": "Block", "description": "The case number and the block's number, such as S26-000123-A1 (a synthetic example). Selecting it opens the case's Slides page. Demonstration cases are marked (demonstration). Slide to cut again is shown under it while a slide of the block was rejected to be cut again."},
-        {"label": "Priority", "description": "The case's priority."},
-        {"label": "Received", "description": "When the laboratory received the case, with how long ago."},
-        {"label": "What it holds", "description": "The note recorded for the block at grossing."}
+        {
+          "label": "Block",
+          "description": "The case number and the block's number, such as S26-000123-A1 (a synthetic example). Selecting it opens the case's Slides page. Demonstration cases are marked (demonstration). Slide to cut again is shown under it while a slide of the block was rejected to be cut again."
+        },
+        {
+          "label": "Priority",
+          "description": "The case's priority."
+        },
+        {
+          "label": "Received",
+          "description": "When the laboratory received the case, with how long ago."
+        },
+        {
+          "label": "What it holds",
+          "description": "The note recorded for the block at grossing."
+        }
       ]
     },
     {
       "title": "Who can use it",
       "items": [
-        {"label": "Reading", "description": "Every staff role. A portal account has no access."},
-        {"label": "Cutting", "description": "Histotechnologists and laboratory supervisors, from the case's Slides page."}
+        {
+          "label": "Reading",
+          "description": "Every staff role. A portal account has no access."
+        },
+        {
+          "label": "Cutting",
+          "description": "Histotechnologists and laboratory supervisors, from the case's Slides page."
+        }
       ]
     }
   ],
@@ -69,6 +112,7 @@
     "histology/templates/histology/microtomy_queue.html",
     "docs/workflows.md",
     "histology/staining_views.py",
-    "histology/checking.py"
+    "histology/checking.py",
+    "histology/queues.py"
   ]
 }

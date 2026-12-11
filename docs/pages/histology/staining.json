@@ -1,6 +1,8 @@
 {
   "id": "histology-staining",
-  "routes": ["histology:staining"],
+  "routes": [
+    "histology:staining"
+  ],
   "title": "Staining and checking",
   "purpose": "See the cases that have slides to stain, to check or to cut again, or that were sent back to histology, and open one.",
   "summary": "The cases with slides still to stain, to check or to cut again, or sent back to histology, most urgent first. Open a case to record its slides. Every staff role can read this list.",
@@ -16,13 +18,14 @@
       "title": "Find a case",
       "steps": [
         "Type part of the case number in [[Case number]] and select [[Apply]].",
-        "To narrow further, set [[Priority]]."
+        "To narrow further, set [[Priority]], [[Priority order]] or [[Waiting for]]."
       ]
     },
     {
       "title": "Find the cases sent back to histology",
       "steps": [
-        "Look for [[Sent back]] in the last column: those cases stay here until histology marks them ready again."
+        "Set [[Waiting for]] to Sent back and select [[Apply]].",
+        "Those cases stay here until histology marks them ready again."
       ]
     }
   ],
@@ -36,35 +39,85 @@
     {
       "title": "Search and filters",
       "items": [
-        {"label": "Case number", "description": "Matches part of a case number. It does not search names or identifiers."},
-        {"label": "Priority", "description": "Limits the list to one priority. Retired priorities stay in the list because older cases name them."}
+        {
+          "label": "Case number",
+          "description": "Matches part of a case number. It does not search names or identifiers."
+        },
+        {
+          "label": "Priority",
+          "description": "Limits the list to one priority. Retired priorities stay in the list because older cases name them."
+        },
+        {
+          "label": "Priority order",
+          "description": "Choose Ahead of the default priority to keep only cases whose priority is listed before the laboratory's default priority."
+        },
+        {
+          "label": "Waiting for",
+          "description": "Staining keeps cases with a slide cut but neither stained nor rejected. Checking keeps cases with a stained slide neither checked nor rejected. Cutting again keeps cases with a slide rejected to be cut again and not cut again yet. Sent back keeps cases sent back to histology and not marked ready again. Any step keeps every case in the queue. Unstained slides are never counted."
+        }
       ]
     },
     {
       "title": "Rows and order",
       "items": [
-        {"label": "Which cases appear", "description": "Every case you may read that has at least one slide to stain, one slide to check or one rejected slide still to cut again, or that has an open send-back."},
-        {"label": "Default order", "description": "Highest priority first, then the oldest receipt. Sorting by another column replaces this order until you sort by Priority again."},
-        {"label": "Empty list", "description": "No slides to stain or check: cases appear here while they have slides to stain, to check or to cut again, or when they are sent back to histology. A case whose slides are all checked is ready for review and leaves this queue."}
+        {
+          "label": "Which cases appear",
+          "description": "Every case you may read that has at least one slide to stain, one slide to check or one rejected slide still to cut again, or that has an open send-back."
+        },
+        {
+          "label": "Default order",
+          "description": "The queue works the most urgent priority first: highest priority, then the oldest receipt. Sorting by another column replaces this order until you sort by Priority again."
+        },
+        {
+          "label": "Empty list",
+          "description": "No slides to stain or check: cases appear here while they have slides to stain, to check or to cut again, or when they are sent back to histology. A case whose slides are all checked is ready for review and leaves this queue."
+        }
       ]
     },
     {
       "title": "Columns",
       "items": [
-        {"label": "Case", "description": "The case number, such as S26-000123 (a synthetic example). Selecting it opens the case's Staining and checking page. Demonstration cases are marked (demonstration)."},
-        {"label": "Priority", "description": "The case's priority."},
-        {"label": "Received", "description": "When the laboratory received the case, with how long ago."},
-        {"label": "To stain", "description": "How many slides are cut but neither stained nor rejected. Unstained slides are not counted."},
-        {"label": "To check", "description": "How many slides are recorded stained but neither checked nor rejected."},
-        {"label": "To cut again", "description": "How many slides were rejected to be cut again and have not been cut again yet."},
-        {"label": "Sent back", "description": "Sent back when the case was sent back to histology and not yet marked ready again; otherwise No."}
+        {
+          "label": "Case",
+          "description": "The case number, such as S26-000123 (a synthetic example). Selecting it opens the case's Staining and checking page. Demonstration cases are marked (demonstration)."
+        },
+        {
+          "label": "Priority",
+          "description": "The case's priority."
+        },
+        {
+          "label": "Received",
+          "description": "When the laboratory received the case, with how long ago."
+        },
+        {
+          "label": "To stain",
+          "description": "How many slides are cut but neither stained nor rejected. Unstained slides are not counted."
+        },
+        {
+          "label": "To check",
+          "description": "How many slides are recorded stained but neither checked nor rejected."
+        },
+        {
+          "label": "To cut again",
+          "description": "How many slides were rejected to be cut again and have not been cut again yet."
+        },
+        {
+          "label": "Sent back",
+          "description": "Sent back when the case was sent back to histology and not yet marked ready again; otherwise No."
+        }
       ]
     },
     {
       "title": "Who can use it",
       "items": [
-        {"label": "Reading", "description": "Every staff role. A portal account has no access."},
-        {"label": "Recording", "description": "Histotechnologists and supervisors record steps from the case's page. Pathologists, pathologists' assistants and supervisors send a case back from it."}
+        {
+          "label": "Reading",
+          "description": "Every staff role. A portal account has no access."
+        },
+        {
+          "label": "Recording",
+          "description": "Histotechnologists and supervisors record steps from the case's page. Pathologists, pathologists' assistants and supervisors send a case back from it."
+        }
       ]
     }
   ],
@@ -75,6 +128,7 @@
     "histology/forms.py",
     "histology/status.py",
     "histology/permissions.py",
-    "histology/templates/histology/staining_queue.html"
+    "histology/templates/histology/staining_queue.html",
+    "histology/queues.py"
   ]
 }

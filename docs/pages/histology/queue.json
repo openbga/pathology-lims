@@ -18,7 +18,7 @@
       "title": "Find a case",
       "steps": [
         "Type part of the case number in [[Case number]] and select [[Apply]].",
-        "To narrow further, set [[Case type]] or [[Priority]]."
+        "To narrow further, set [[Case type]], [[Priority]], [[Priority order]] or [[Time in fixative]]."
       ]
     },
     {
@@ -26,12 +26,20 @@
       "steps": [
         "Read [[Parts to gross]]: 2 of 3 means two of the case's three parts still have no grossing record."
       ]
+    },
+    {
+      "title": "Find the cases that waited too long in fixative",
+      "steps": [
+        "Select [[Time in fixative]], choose [[In fixative longer than the limit]] and select [[Apply]].",
+        "The choice is offered only once an administrator has set the longest time in fixative before grossing."
+      ]
     }
   ],
   "good_to_know": [
     "A case leaves this list when every part is grossed. A case with a part not yet grossed stays, even if its other parts are done.",
     "The list shows no patient information. The case's grossing page shows the patient number, and the name only through Reveal.",
     "Pathologists, pathologists' assistants and laboratory supervisors can gross. Other staff roles can read the queue but see no gross buttons on the case page.",
+    "In fixative longer than the limit is offered only once the laboratory has set its longest time in fixative. A link that uses it before then shows no rows and an error.",
     "Sorting by another column replaces the priority order until you sort by [[Priority]] again."
   ],
   "sections": [
@@ -49,6 +57,14 @@
         {
           "label": "Priority",
           "description": "Limits the list to one priority. Retired priorities stay in the list for the same reason."
+        },
+        {
+          "label": "Priority order",
+          "description": "Choose Ahead of the default priority to keep only cases whose priority is listed before the laboratory's default priority. Any priority order applies no limit."
+        },
+        {
+          "label": "Time in fixative",
+          "description": "Choose In fixative longer than the limit to keep only cases with a part not grossed yet that was placed in fixative longer ago than the laboratory's Longest time in fixative before grossing. A part with no recorded time placed in fixative is not counted. This filter is offered only once an administrator has set the limit on the laboratory profile. A link that asks for it while the limit is not set shows no rows and an error, never every case. Dashboard figures: Cases to gross and Specimens in fixative too long open this queue."
         }
       ]
     },
@@ -61,7 +77,7 @@
         },
         {
           "label": "Initial order",
-          "description": "By priority in the laboratory's order of its priorities, then by received time, oldest first. Ties fall back to the case's internal order."
+          "description": "The queue works the most urgent priority first, by the laboratory's order of priorities, then by received time, oldest first. Ties fall back to the case's internal order."
         },
         {
           "label": "Case number",
@@ -109,6 +125,8 @@
     "histology/selectors.py",
     "histology/forms.py",
     "histology/permissions.py",
-    "histology/templates/histology/queue.html"
+    "histology/templates/histology/queue.html",
+    "histology/queues.py",
+    "docs/pages/core/lab-profile.json"
   ]
 }

@@ -37,7 +37,6 @@ from .forms import (
     BlockCounts,
     CaseCutForm,
     CutForm,
-    MicrotomyFilter,
     PreparationForm,
     stain_choices,
 )
@@ -52,6 +51,7 @@ from .microtomy import (
 )
 from .models import SlideKind
 from .permissions import CUT_ROLES, require_cutter
+from .queues import MICROTOMY_FILTERS
 from .redraw import (
     changed_while_saving,
     claim_given,
@@ -78,13 +78,6 @@ def _slides_url(pk):
     return reverse("histology:slides", kwargs={"pk": pk})
 
 
-def _refine(queryset, cleaned):
-    text = (cleaned.get("q") or "").strip()
-    if text:
-        queryset = queryset.filter(part__case__number__icontains=text)
-    return queryset
-
-
 @transaction.non_atomic_requests  # one_reading opens its own transaction
 @login_required
 def queue(request):
@@ -96,15 +89,12 @@ def queue(request):
             queryset=microtomy_queue(reader),
             columns=QUEUE_COLUMNS,
             default_sort="priority",
-            form_class=MicrotomyFilter,
-            search_fields=(),  # in _refine: the case number
-            filter_fields={"priority": "part__case__priority"},
             template="histology/microtomy_queue.html",
             title="Microtomy",
             placeholder="Case number",
-            inline=("priority",),
+            inline=("priority", "ahead", "waiting"),
             extra=menu_reading(request, reader),
-            refine=_refine,
+            **MICROTOMY_FILTERS,
         )
 
 
