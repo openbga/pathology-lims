@@ -182,7 +182,9 @@ def seed_layout():
         ("DEMO-REQ-014", "in_histology"),
     }
     waiting = unassigned_cases(reviewer)
-    assert waiting.count() == 17
+    # Twenty cases, three assigned, and DEMO-REQ-008, which the seed cancels: in no list of work.
+    assert waiting.count() == 16
+    assert not waiting.filter(submitter_reference="DEMO-REQ-008").exists()
     # The signout seed takes no histology step; the histology seed brings DEMO-REQ-016 to ready
     # for review and leaves it unassigned (the dashboards' Unassigned cases ready for review).
     assert set(
@@ -212,7 +214,8 @@ def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkey
         migrate_to(LATEST)
         assert record_snapshot() == before
         assert not Assignment.objects.exists()
-        assert unassigned_cases(User.objects.get(username="demo_pathologist")).count() == 20
+        # Every case but DEMO-REQ-008, which the seed cancels: in no list of work.
+        assert unassigned_cases(User.objects.get(username="demo_pathologist")).count() == 19
         command("seed_demo")
         seed_layout()
         assert demo.is_sealed(Lab.objects.get())
