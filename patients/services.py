@@ -1153,7 +1153,9 @@ def record_case_move(*, actor, case_number, case_demonstration, left, joined, re
         "case": case_number,
         "case_demonstration": bool(case_demonstration),
         "from_patient": left.number,
+        "from_demonstration": bool(left.is_demonstration),
         "to_patient": joined.number,
+        "to_demonstration": bool(joined.is_demonstration),
     }
     record_event(
         actor=actor, action=CASE_MOVED_AWAY, obj=Patient(pk=left.pk), after=moved, reason=reason

@@ -304,8 +304,9 @@ without knowing about cancellation. `cases.selectors.case_records(user)` include
 for the case's own record (the Cases list, its page, files and reveals). Use `case_facts(user,
 case_id)` and `part_rows(user, case_id)` for display (`records=True` on the case's own page).
 `cases.status.with_status` annotates a scoped queryset; a cancelled case's status is Cancelled
-whatever stage it reached, and a stage registered with `closes=True` (sign-out) closes the case to
-corrections. For mutations, hold the acting account and check the operation’s role in the
+whatever stage it reached (it is registered with `first=True`, tested before every other stage), and
+a stage registered with `closed=True` (sign-out) closes the case to corrections, moves and
+cancellation. For mutations, hold the acting account and check the operation’s role in the
 transaction. Where needed, lock patients before the case (a move, `cases.corrections`, locks both
 patients FOR UPDATE by id). A correction is the only way to change a case's or a part's
 correctable detail: the database refuses the change unless a correction naming that detail was

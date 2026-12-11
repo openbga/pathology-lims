@@ -32,6 +32,10 @@ FORM_SURFACES = {
     # The draft editor keeps the case's clinical information and specimen parts beside the form.
     "signout:diagnosis-new": "xl",
     "signout:diagnosis-edit": "xl",
+    "cases:correct": "lg",
+    "cases:correct-part": "lg",
+    "cases:cancel": "lg",
+    "cases:move": "lg",
 }
 
 

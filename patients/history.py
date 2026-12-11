@@ -258,10 +258,12 @@ def patient_history(user, pk):
             case = after.get("case", "")
             if after.get("case_demonstration"):
                 case = f"{case} (demonstration)"
-            details.append(
-                f"Case {case} moved from {after.get('from_patient', '')} to "
-                f"{after.get('to_patient', '')}."
-            )
+            left, joined = after.get("from_patient", ""), after.get("to_patient", "")
+            if after.get("from_demonstration"):
+                left = f"{left} (demonstration)"
+            if after.get("to_demonstration"):
+                joined = f"{joined} (demonstration)"
+            details.append(f"Case {case} moved from {left} to {joined}.")
         if after.get("confirmed_duplicate_of"):
             others = ", ".join(
                 (f"{shown[pk][0]} (demonstration)" if shown[pk][1] else shown[pk][0])

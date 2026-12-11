@@ -75,12 +75,13 @@ def choices():
 
 
 def open_codes():
-    """The codes of the stages a case is open at, in order."""
-    return [stage.code for stage in STAGES if not stage.closed]
+    """The codes of the stages a case is open at, in order: the stages a case passes, then a stage
+    that takes precedence and is not closed (Cancelled is closed)."""
+    return [stage.code for stage in open_stages()]
 
 
 def open_stages():
-    return [stage for stage in STAGES if not stage.closed]
+    return [stage for stage in STAGES + PRECEDING if not stage.closed]
 
 
 def closed():

@@ -359,6 +359,13 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "signout:diagnosis-edit": reverse(
             "signout:diagnosis-edit", args=[drafted.case_id, drafted.pk]
         ),
+        # A case in work: the administrator does a supervisor's work (correct, cancel, move).
+        "cases:correct": reverse("cases:correct", args=[open_case.pk]),
+        "cases:correct-part": reverse(
+            "cases:correct-part", args=[open_case.pk, open_case.parts.order_by("pk").first().pk]
+        ),
+        "cases:cancel": reverse("cases:cancel", args=[open_case.pk]),
+        "cases:move": reverse("cases:move", args=[open_case.pk]),
     }
     # Starting emergency access is for an account that may use it: the demonstration's billing
     # account, on a demonstration case (after the administrator's loop below).

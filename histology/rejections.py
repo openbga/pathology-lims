@@ -260,7 +260,7 @@ SLIDES_REJECTED_DEFINITION = (
     "checked or rejected in those days (by when each was checked or rejected; a slide both checked "
     f"and rejected in them counts once), beside the {PERIOD_DAYS} days before. Days are calendar "
     "days in the laboratory's time zone. Unstained slides are left out, and so are demonstration "
-    "records unless this is the sealed demonstration database; cancelled cases will be left out "
-    "once cases can be cancelled. The laboratory interprets this figure; it makes no compliance "
+    "records unless this is the sealed demonstration database, and slides of cancelled cases are "
+    "left out. The laboratory interprets this figure; it makes no compliance "
     "claim."
 )
