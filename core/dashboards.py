@@ -276,6 +276,8 @@ def _shown_figure(figure, reading):
         "url": values.get("url") or figure_url(figure),
         "count": count,
         "ahead": values.get("ahead") if figure.ahead else None,
+        # The list of those ahead of the default priority: the same list with Priority order.
+        "ahead_url": figure_url(figure, {**figure.params, "ahead": "yes"}) if figure.ahead else "",
         "oldest_at": oldest,
         "oldest_text": laboratory_time(oldest),
         "oldest_word": figure.oldest_word,

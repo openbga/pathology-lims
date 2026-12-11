@@ -39,11 +39,23 @@ pytestmark = pytest.mark.django_db
 READERS = {"admin", "supervisor", "histotechnologist"}
 PATIENT_NAMES = ("Zzcasefamily", "Qqcasegiven")
 ZONE = "America/New_York"
-# The clock pinned in the evening of the laboratory's day, after midnight UTC and before it.
-PINS = [
-    datetime.datetime(2026, 12, 11, 1, 30, tzinfo=datetime.UTC),
-    datetime.datetime(2026, 12, 10, 23, 30, tzinfo=datetime.UTC),
-]
+
+
+def upcoming(hour, minute=30):
+    """The first HH:MM UTC at least an hour after the test run's clock (timezone.now:
+    the real clock, or the one the 01:30 and 23:30 UTC runs pin): a pin never earlier than the
+    times fixtures record from the clock, whatever day and hour the tests run."""
+    base = timezone.now() + datetime.timedelta(hours=1)
+    moment = base.astimezone(datetime.UTC).replace(
+        hour=hour, minute=minute, second=0, microsecond=0
+    )
+    return moment if moment >= base else moment + datetime.timedelta(days=1)
+
+
+# The clock pinned in the evening of the laboratory's day, after midnight UTC and before it,
+# derived from the clock the tests run at (sibling rule 15): never earlier than a receipt time a
+# fixture takes from that clock.
+PINS = [upcoming(1), upcoming(23)]
 LIST = reverse("histology:rejected")
 
 

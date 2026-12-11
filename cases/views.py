@@ -124,6 +124,10 @@ def _refine(queryset, cleaned):
         queryset = queryset.filter(~Exists(requisition_files()))
     if cleaned.get("clinician") == "none":
         queryset = queryset.filter(ordering_clinician__isnull=True)
+    if cleaned.get("ahead") == "yes":
+        from catalog.selectors import ahead_of_default
+
+        queryset = queryset.filter(ahead_of_default("priority"))
     zone = laboratory_zone()
     if cleaned.get("received_from") and cleaned["received_from"] != datetime.date.min:
         start = datetime.datetime.combine(cleaned["received_from"], datetime.time(), tzinfo=zone)
@@ -177,7 +181,15 @@ def _list(request, reader):
         title="Cases",
         placeholder="Case number or submitter's reference",
         inline=("status", "case_type"),
-        more=("client", "priority", "received_from", "received_to", "files", "clinician"),
+        more=(
+            "client",
+            "priority",
+            "ahead",
+            "received_from",
+            "received_to",
+            "files",
+            "clinician",
+        ),
         extra={"can_accession": can_accession(reader), **menu_reading(request, reader)},
         present=present_rows,
         **LIST_FILTERS,

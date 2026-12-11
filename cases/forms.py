@@ -571,6 +571,13 @@ class CaseFilter(SearchFilter):
     clinician = forms.ChoiceField(
         required=False, choices=[("", "Any"), ("none", "None")], label="Ordering clinician"
     )
+    # As on the histology queues: the cases whose priority comes before the default priority
+    # (catalog.selectors.ahead_of_default), the count a dashboard figure gives beside its own.
+    ahead = forms.ChoiceField(
+        required=False,
+        choices=[("", "Any priority order"), ("yes", "Ahead of the default priority")],
+        label="Priority order",
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

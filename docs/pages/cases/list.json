@@ -65,6 +65,10 @@
           "description": "More filters: None keeps cases with no ordering clinician recorded. Any removes the filter."
         },
         {
+          "label": "Priority order",
+          "description": "More filters: Ahead of the default priority keeps cases whose priority comes before the laboratory's default priority. The dashboards' ahead counts open the list this way."
+        },
+        {
           "label": "Received from and Received to",
           "description": "Either date can stand alone. The end must be on or after the start."
         }

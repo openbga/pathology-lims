@@ -112,6 +112,9 @@ def test_work_in_progress_by_stage_counts_each_open_stage_as_its_list_does(
     for row in figure["rows"]:
         assert listed(client, row["url"]) == row["count"], row["code"]
         assert f'href="{row["url"]}"' in response.content.decode()
+        # Each ahead count opens the same list with Priority order ahead of the default.
+        assert listed(client, row["ahead_url"]) == row["ahead"], row["code"]
+        assert f'href="{row["ahead_url"].replace("&", "&amp;")}"' in response.content.decode()
     assert listed(client, figure["url"]) == figure["count"]  # the Open choice
 
 
@@ -164,6 +167,8 @@ def test_cases_without_a_requisition_file_or_ordering_clinician(
     assert files["oldest_at"] == Case.objects.get(pk=bare.pk).received_at
     for figure in (files, clinicians):
         assert listed(client, figure["url"]) == figure["count"]
+        assert listed(client, figure["ahead_url"]) == figure["ahead"]
+        assert f'href="{figure["ahead_url"].replace("&", "&amp;")}"' in response.content.decode()
 
 
 def test_clinicians_without_an_urgent_findings_contact(client, make_user, accessioner, clinician):
@@ -189,6 +194,8 @@ def test_the_new_list_filters_on_their_own(client, accessioner, accession_args, 
     assert listed(client, url + "?files=none") == 2
     assert listed(client, url + "?status=open") == 2
     assert listed(client, url + "?files=bogus") == 0  # an invalid filter shows no rows
+    assert listed(client, url + "?ahead=yes") == 0  # both are Routine, the default
+    assert listed(client, url + "?ahead=bogus") == 0
     assert listed(client, reverse("clinicians:list") + "?urgent=none") == 1
 
 

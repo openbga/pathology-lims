@@ -12,7 +12,7 @@ Context: figure (core.dashboards._shown_figure), default_priority.
       <tr>
         <th scope="row"><a href="{{ row.url }}">{{ row.label }}</a></th>
         <td class="text-end">{{ row.count|floatformat:"0g" }}</td>
-        {% if default_priority %}<td class="text-end">{{ row.ahead|floatformat:"0g" }}</td>{% endif %}
+        {% if default_priority %}<td class="text-end"><a href="{{ row.ahead_url }}" aria-label="{{ row.ahead|floatformat:'0g' }} {{ row.label }} ahead of {{ default_priority }}">{{ row.ahead|floatformat:"0g" }}</a></td>{% endif %}
         <td class="text-end">{% if row.waited %}<time datetime="{{ row.oldest|date:'c' }}">{{ row.waited }} ago</time>{% else %}—{% endif %}</td>
       </tr>
     {% endfor %}</tbody>

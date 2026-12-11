@@ -3,7 +3,7 @@ attention, accounts without a required second factor and laboratory certificates
 counts what the page it opens shows, on the admin role's page alone, with as many queries for 40
 records as for one, and names nobody. Synthetic data only."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, timedelta
 
 import pytest
 from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
@@ -31,8 +31,21 @@ NOTICES = "notices_needing_attention"
 SECOND_FACTOR = "accounts_without_second_factor"
 CERTIFICATES = "certificates_to_renew"
 KEYS = {JOBS, NOTICES, SECOND_FACTOR, CERTIFICATES}
-# A moment of the laboratory's day (America/New_York by default): 23:30 on 10 December there.
-LATE = datetime(2026, 12, 11, 4, 30, tzinfo=UTC)
+
+
+def recent(hour, minute=30):
+    """The latest HH:MM UTC at least an hour before the test run's clock (timezone.now: the real
+    clock, or the one the 01:30 and 23:30 UTC runs pin). Pinned there, the signed-in session is
+    never older than its idle limit and every record is made relative to the pinned moment, so
+    the tests mean the same whatever day they run (sibling rule 15)."""
+    base = timezone.now() - timedelta(hours=1)
+    moment = base.astimezone(UTC).replace(hour=hour, minute=minute, second=0, microsecond=0)
+    return moment if moment <= base else moment - timedelta(days=1)
+
+
+# A moment of the laboratory's day (America/New_York by default): 23:30 there, before its
+# midnight, while UTC's date is already the next day.
+LATE = recent(4)
 
 
 @pytest.fixture(autouse=True)
@@ -303,16 +316,16 @@ def profile_count(response, today):
 @pytest.mark.parametrize(
     "moment",
     [
-        datetime(2026, 12, 11, 1, 30, tzinfo=UTC),
-        datetime(2026, 12, 11, 23, 30, tzinfo=UTC),
+        recent(1),
+        recent(23),
         LATE,  # just before the laboratory's midnight: its date is a day behind UTC's
-        LATE + timedelta(hours=1),  # just after it
+        LATE + timedelta(hours=1),  # just after it (never after the run's clock)
     ],
 )
 def test_certificates_figure_counts_by_the_due_rule_on_the_laboratorys_date(
     signed_in, monkeypatch, settings, moment
 ):
-    settings.TIME_ZONE = "America/New_York"  # LATE is then 23:30 on the laboratory's 10 December
+    settings.TIME_ZONE = "America/New_York"  # LATE is then 23:30 on the laboratory's day
     pin(monkeypatch, moment)
     today = laboratory_date(moment)
     certificates(today)

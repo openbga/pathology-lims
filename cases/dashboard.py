@@ -57,6 +57,7 @@ def _by_stage(reading):
             "ahead": values[f"ahead_{index}"],
             "oldest": values[f"oldest_{index}"],
             "url": figure_url(figure, {"status": stage.code}),
+            "ahead_url": figure_url(figure, {"status": stage.code, "ahead": "yes"}),
         }
         for index, stage in enumerate(stages)
     ]

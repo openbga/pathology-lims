@@ -216,6 +216,7 @@ def test_every_figure_opens_a_list_with_the_same_count(client, make_user, bench,
         # The count ahead of the default priority is that list with Priority order added.
         joiner = "&" if "?" in figure["url"] else "?"
         assert listed(client, f"{figure['url']}{joiner}ahead=yes") == figure["ahead"], key
+        assert listed(client, figure["ahead_url"]) == figure["ahead"], key
 
 
 def test_the_bench_counts_and_oldest_times(client, histo, make_user, bench):
