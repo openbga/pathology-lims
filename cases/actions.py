@@ -32,7 +32,13 @@ _panels = []
 def register_case_panel(template, read):
     """Register a panel of another app on a case's page: `read(user, facts)`, called in the page's
     reading, returns what the panel shows (passed to `template` as `panel`), or None to leave it
-    out. `read` decides who may see it, as the app's own pages do."""
+    out. `read` decides who may see it, as the app's own pages do. Registering the same template
+    again replaces it in place (an app's ready() may run more than once), so a panel and its
+    heading's id appear once."""
+    for index, (registered, _read) in enumerate(_panels):
+        if registered == template:
+            _panels[index] = (template, read)
+            return
     _panels.append((template, read))
 
 

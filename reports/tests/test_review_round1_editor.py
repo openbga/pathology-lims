@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone as dj_timezone
 
 from accounts import confirmation
-from accounts.tests.test_confirm_identity import limits_data, with_authenticator
+from accounts.tests.test_confirm_identity import limits_data, sign_in_failures, with_authenticator
 from cases.tests.conftest import PASSWORD
 from core import lab_profile, signoffs
 from core.models import SignOff, SignOffMeaning
@@ -260,3 +260,86 @@ def test_case_header_and_signing_page_agree_before_laboratory_setup(
     review = client.get(url(ready_case, "signout:case"))
     assert ("Sign out", url(ready_case)) not in links(review)
     assert NO_LABORATORY in content(main(review))
+
+
+@pytest.mark.parametrize("factor", ["password", "second_factor"])
+def test_handoff_and_factor_error_are_both_told_to_the_original_signer(
+    client, signer, drafted, supervisor, pathologist_two, monkeypatch, factor
+):
+    from reports import views
+
+    if factor == "second_factor":
+        with_authenticator(signer)
+    client.force_login(signer)
+    shown = controls(client.get(url(drafted)))
+    sign = views.sign_out
+
+    def attempt(**values):
+        try:
+            return sign(**values)
+        finally:
+            current = drafted.assignments.get(replaced_by__isnull=True)
+            assign_case(
+                actor=supervisor,
+                case_id=drafted.pk,
+                seen=current.pk,
+                pathologist=pathologist_two.pk,
+                reason="Scheduled coverage.",
+            )
+
+    monkeypatch.setattr(views, "sign_out", attempt)
+    inputs = {"confirm_password" if factor == "password" else "confirm_code": MISTYPED}
+    response = post(client, drafted, shown, **inputs)
+    assert nothing_signed() and sign_in_failures(signer) == [("reauth_failed", factor)]
+    rendered = content(main(response))
+    assert not controls(response)
+    assert rules.NOT_YOURS.format(person=pathologist_two.username) in rendered
+    assert MISTYPED not in rendered and PASSWORD not in rendered
+    error = "Incorrect password." if factor == "password" else "Incorrect code."
+    assert error in rendered, response.context["form"].errors
+
+
+def test_a_blocked_writer_can_take_the_documented_cancel_action(client, signer, assigned):
+    client.force_login(signer)
+    response = client.get(url(assigned))
+    assert rules.NOT_COVERED.format(parts="A, B") in content(main(response))
+    assert not controls(response) and nothing_signed()
+    assert ("Cancel", url(assigned, "signout:case")) in links(response)
+
+
+def test_an_account_without_a_usable_password_is_told_before_being_asked_to_sign(
+    client, signer, drafted
+):
+    from reports.services import NO_PASSWORD
+
+    signer.set_unusable_password()
+    signer.save(update_fields=["password"])
+    client.force_login(signer)
+    response = client.get(url(drafted))
+    assert not controls(response) and NO_PASSWORD in content(main(response)), (
+        "A signer without a usable password is offered a password and Sign out."
+    )
+    review = client.get(url(drafted, "signout:case"))
+    assert ("Sign out", url(drafted)) not in links(review)
+    assert nothing_signed()
+
+
+def test_repeating_a_case_panel_registration_does_not_repeat_its_heading(
+    client, signer, drafted, renderer, monkeypatch
+):
+    from django.apps import apps
+
+    from cases import actions
+
+    client.force_login(signer)
+    assert post(client, drafted, controls(client.get(url(drafted)))).status_code == 302
+    monkeypatch.setattr(actions, "_panels", [])
+    for _ in range(2):
+        apps.get_app_config("reports").ready()
+    page = client.get(url(drafted, "cases:detail"))
+    headings = [
+        node
+        for node in descendants(main(page), "h2")
+        if dict(node.attributes).get("id") == "report-versions-heading"
+    ]
+    assert len(headings) == 1

@@ -14,7 +14,8 @@
       {% fact label="Report version" value=preview.number class="vr-nowrap" %}{% fact label="Meaning" value="Signed out" %}
       {% fact label="Signer" %}{{ signer }} (you){% endfact %}
     </dl>
-    {% if preview.blockers %}<p class="mb-0">Signing out is not possible until the points above are resolved.</p>
+    {% if preview.blockers %}<p>Signing out is not possible until the points above are resolved.</p>
+    <p class="mb-0"><a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a></p>
     {% else %}
     <p>Signing out issues report {{ preview.number }} at once, exactly as shown above, under your name and with the meaning Signed out. A signed version is never changed.</p>
     {% form_page form=form cancel_url=cancel_url submit_label="Sign out" %}

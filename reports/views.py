@@ -305,6 +305,11 @@ def sign(request, pk):
                 stale = changes == [OUT_OF_DATE]
                 if changes:
                     said.insert(0, OUT_OF_DATE if stale else CHANGED)
+                if context["preview"].blockers:
+                    # The form is not drawn while the case cannot be signed: a password or code
+                    # the attempt was told is wrong is said with the refusal instead.
+                    for field in FACTOR_FIELDS.values():
+                        said.extend(form.errors.get(field, []))
                 if not (said or form.errors or context["preview"].blockers):
                     said.append(CHANGED_BACK)
         if issued is not None:

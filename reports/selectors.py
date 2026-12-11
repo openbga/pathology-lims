@@ -172,9 +172,11 @@ def _facts(row, shown):
 
 
 def facts_by_pk(pk, reader):
-    """The facts of version `pk` as `reader` may see them (reports.services returns them to the
-    signer)."""
-    row = _rows(ReportVersion.objects.filter(pk=pk)).get()
+    """The facts of version `pk` of a case `reader` may open, as they may see them
+    (reports.services returns them to the signer). Raises ReportVersion.DoesNotExist for a
+    version outside the reader's cases, PermissionDenied for an account that is not laboratory
+    staff, as version_facts does."""
+    row = _rows(_versions(reader).filter(pk=pk)).get()
     return _facts(row, may_read_content(reader))
 
 
@@ -344,6 +346,7 @@ def _blockers(user, case, assignment, uncovered, signed_number):
         uncovered=uncovered,
         signed_number=signed_number,
         laboratory=laboratory_address(),
+        password=confirmation.read(user).password,
     )
     return [message_of(problem) for problem in problems]
 

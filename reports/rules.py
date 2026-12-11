@@ -6,7 +6,8 @@ Pathologist role itself and the capability Can sign out cases. The case's status
 for review (every slide checked, not sent back to histology): any other status is refused, an
 earlier stage, Signed out, and any stage another app registers, so a cancelled case (Cancelled, a
 closed stage tested before the others, pull request #19) is never signed out. Every part is covered
-by a diagnosis draft in force, and the case has no report version yet. The laboratory's profile
+by a diagnosis draft in force, and the case has no report version yet. The signer's account has a
+usable password, which signing asks for again. The laboratory's profile
 is recorded with its address: the report names the place where the work was done (roadmap), so a
 missing profile or a blank address refuses a sign-out as the other rules do.
 """
@@ -31,6 +32,9 @@ NOT_READY = (
     "back to histology) is signed out."
 )
 NOT_COVERED = "Every part needs a diagnosis before sign-out. Without one: part {parts}."
+NO_PASSWORD = (
+    "Your account has no password, so it cannot sign. Set a password on Change password first."
+)
 NO_LABORATORY = (
     "The laboratory's profile is not recorded, so the report has no laboratory to name. Ask an "
     "administrator to record it."
@@ -51,7 +55,16 @@ def laboratory_address():
 
 
 def refusals(
-    *, signer_pk, roles, capability, status, assignment, uncovered, signed_number, laboratory
+    *,
+    signer_pk,
+    roles,
+    capability,
+    status,
+    assignment,
+    uncovered,
+    signed_number,
+    laboratory,
+    password=True,
 ):
     """Why account `signer_pk` may not sign out a case now, from one reading: a list of exceptions,
     the one a sign-out raises first (empty: it may). `roles` are the account's own role names (not
@@ -59,12 +72,15 @@ def refusals(
     `status` the case's status code; `assignment` its current Assignment (with its pathologist) or
     None; `uncovered` the letters of its parts no draft in force covers, in letter order;
     `signed_number` the number of its signed version, or None; `laboratory` the laboratory's
-    address lines (laboratory_address: None for no profile)."""
+    address lines (laboratory_address: None for no profile); `password` whether the account has a
+    usable password, which a signature asks for again."""
     found = []
     if not is_pathologist(roles):
         found.append(PermissionDenied(NOT_ALLOWED))
     if not capability:
         found.append(PermissionDenied(NO_CAPABILITY))
+    if not password:
+        found.append(ValidationError(NO_PASSWORD, code="no_password"))
     if signed_number is not None or status == SIGNED_OUT:
         found.append(ValidationError(ALREADY.format(number=signed_number or ""), code="signed"))
         return found

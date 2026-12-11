@@ -126,7 +126,7 @@ from . import content as document
 from . import seen as claims
 from .models import Report, ReportFile, ReportVersion, VersionKind
 from .render import Unprintable, render_pdf
-from .rules import NO_LABORATORY, NOT_ALLOWED, laboratory_address, refusals
+from .rules import NO_LABORATORY, NO_PASSWORD, NOT_ALLOWED, laboratory_address, refusals
 from .selectors import draft_history, facts_by_pk
 
 logger = logging.getLogger(__name__)
@@ -141,9 +141,6 @@ NOT_SIGNED_IN = (
 PASSWORD_REQUIRED = "Enter your password to sign out this case."
 CODE_REQUIRED = (
     "Enter a code from your authenticator app, or a recovery code, to sign out this case."
-)
-NO_PASSWORD = (
-    "Your account has no password, so it cannot sign. Set a password on Change password first."
 )
 FACTORS_CHANGED = (
     "Your password or authenticator changed while you were signing. Nothing was signed; sign again."
@@ -445,6 +442,7 @@ def _sign(actor, case_id, seen, verified):
             uncovered=[part.designator for part in parts if part.pk not in covered],
             signed_number=signed_number,
             laboratory=laboratory_address(),
+            password=confirmation.read(current).password,
         )
         if problems:
             raise problems[0]
