@@ -47,6 +47,7 @@ its variables out of error reports.
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 
@@ -228,24 +229,52 @@ def iso_instant(moment):
     return moment.astimezone(UTC).isoformat(timespec="microseconds")
 
 
+# The one form of an instant the document stores: exactly what local_instant writes (an aware
+# datetime's isoformat with microseconds). The date (month 01-12, day 01-31), T, the time with hour
+# 00-23, minute and second 00-59 and six decimals, then the offset +HH:MM or -HH:MM (hour 00-23,
+# minute 00-59) with :SS after it only where the zone's history has seconds (Africa/Monrovia until
+# 1972: -00:44:30). Never a space, a lower-case t, Z, no offset, an offset without a colon,
+# another precision, 24:00 or a leap second. Reports migration 0004 checks the same text (its own
+# copy: a migration imports no application code; reports/tests hold the two to the same text).
+INSTANT_FORM = (
+    "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])"
+    "T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9][.][0-9]{6}"
+    "[+-]([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$"
+)
+
+
 def local_instant(moment):
     """An aware instant as the document stores it: in the laboratory's time zone now
-    (settings.TIME_ZONE, cases.days), with its offset and microseconds."""
-    return moment.astimezone(laboratory_zone()).isoformat(timespec="microseconds")
+    (settings.TIME_ZONE, cases.days), with its offset and microseconds, in INSTANT_FORM."""
+    text = moment.astimezone(laboratory_zone()).isoformat(timespec="microseconds")
+    if not re.fullmatch(INSTANT_FORM, text):
+        raise ValueError("An instant the document cannot store in its one form.")
+    return text
+
+
+def _offset_text(offset):
+    """An offset from UTC as recorded: +05:45, -03:30, and its seconds where it has them
+    (-00:44:30)."""
+    seconds = int(offset.total_seconds())
+    sign = "-" if seconds < 0 else "+"
+    hours, rest = divmod(abs(seconds), 3600)
+    minutes, seconds = divmod(rest, 60)
+    shown = f"{sign}{hours:02d}:{minutes:02d}"
+    return f"{shown}:{seconds:02d}" if seconds else shown
 
 
 def laboratory_display(value):
     """A date, time or instant of the document (ISO text) as a report shows it, as the document
     recorded it: a day as 2026-12-10, a time of day as 14:05, an instant as 2026-12-10 09:05
-    (UTC-05:00) in the offset it was recorded with (local_instant), never converted to the zone in
-    force when it is shown. The offset is shown, so two instants in a repeated hour never read the
-    same. "" for none."""
+    (UTC-05:00) in the offset it was recorded with (local_instant, seconds included where it has
+    them: UTC-00:44:30), read from the parsed offset, never converted to the zone in force when it
+    is shown. The offset is shown, so two instants in a repeated hour never read the same. "" for
+    none."""
     if not value:
         return ""
     if "T" in value:
         recorded = datetime.fromisoformat(value)
-        offset = recorded.strftime("%z")
-        return f"{recorded:%Y-%m-%d %H:%M} (UTC{offset[:3]}:{offset[3:]})"
+        return f"{recorded:%Y-%m-%d %H:%M} (UTC{_offset_text(recorded.utcoffset())})"
     if ":" in value:
         return time.fromisoformat(value).strftime("%H:%M")
     return date.fromisoformat(value).isoformat()

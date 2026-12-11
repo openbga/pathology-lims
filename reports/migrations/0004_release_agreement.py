@@ -19,12 +19,15 @@ facts; this migration checks what those leave to the writer, as each version is 
   case's patient's, and its signature the sign-off's (the signer's id and name, the time, the
   meaning Signed out).
 - Every instant the content stores (the signing time, the receipt) is written in the one form the
-  application writes and its pages read (reports.content.local_instant): the date, `T`, the time
-  with six decimals of a second, and a numeric offset with a colon
-  (2026-12-10T09:05:00.000000-05:00), checked by pattern, and it is the instant it stands for (the
-  version's signing time, the case's receipt). A space or a lower-case `t` between date and time, `Z`, no offset, an offset without a
-  colon, or another precision is refused, though PostgreSQL would read most of them as the same
-  instant.
+  application writes and its pages read (reports.content.INSTANT_FORM, of which `instant_form`
+  below is a copy: a migration imports no application code, and reports/tests hold the two to the
+  same text): the date (month 01-12, day 01-31), `T`, the time with hour 00-23, minute and second
+  00-59 and six decimals, and the offset +HH:MM or -HH:MM, with :SS only where the zone's history
+  has seconds (2026-12-10T09:05:00.000000-05:00, 1971-12-01T11:15:30.000000-00:44:30). It is
+  checked by pattern, and it is the instant it stands for (the version's signing time, the case's
+  receipt). A space or a lower-case `t`, `Z`, no offset, an offset without a colon, another
+  precision, 24:00, a leap second, month 13 or day 32 is refused, though PostgreSQL reads several
+  of them as an instant.
 
 The rows these decide from never change once written (a version, a sign-off, a case's number, a
 patient's number), so a version that passes as it is written still passes at commit. Like 0003's
@@ -147,8 +150,8 @@ DECLARE
     signature jsonb;
     agrees boolean;
     -- The one form of an instant the content stores (reports.content.local_instant).
-    instant_form constant text :=
-        '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{6}[+-][0-9]{2}:[0-9]{2}$';
+    -- reports.content.INSTANT_FORM, the same text (the module docstring).
+    instant_form constant text := '^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9][.][0-9]{6}[+-]([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$';
 BEGIN
     PERFORM reports_require_read_committed(TG_NAME);
     SELECT * INTO signed FROM core_signoff WHERE id = NEW.signoff_id;
