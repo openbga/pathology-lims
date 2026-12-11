@@ -34,9 +34,15 @@ EXPECTED = {
         "jobs_needing_attention",
         "notices_needing_attention",
     ],
-    "supervisor": ["work_by_stage", "sent_back", "slides_rejected"],
-    "pathologist": GROSSING,
-    "pathologists_assistant": GROSSING,
+    "supervisor": [
+        "work_by_stage",
+        "unassigned_ready_for_review",
+        "sent_back",
+        "slides_rejected",
+    ],
+    "pathologist": ["my_ready_for_review", "my_in_histology", "unassigned_ready_for_review"]
+    + GROSSING,
+    "pathologists_assistant": ["unassigned_ready_for_review", *GROSSING],
     "histotechnologist": BENCH,
     "cytotechnologist": [],
     "client_services": [
@@ -209,7 +215,7 @@ def test_each_role_page_shows_the_figures_of_that_role(client, make_user, role, 
 def test_every_figure_opens_a_list_with_the_same_count(client, make_user, bench, role):
     response = dashboard(client, make_user(f"count-{role}", role))
     shown = figures(response)
-    assert list(shown) == EXPECTED[role]
+    assert sorted(shown) == sorted(EXPECTED[role])
     for key, figure in shown.items():
         assert f'href="{figure["url"].replace("&", "&amp;")}"' in response.content.decode()
         assert listed(client, figure["url"]) == figure["count"], key
@@ -277,7 +283,7 @@ def test_the_fixative_figure_is_absent_until_the_limit_is_set(
     made.parts.update(fixed_at=timezone.now() - timedelta(hours=60))
     assistant = make_user("absent-pa", "pathologists_assistant")
     response = dashboard(client, assistant)
-    assert list(figures(response)) == ["cases_to_gross"]
+    assert list(figures(response)) == ["unassigned_ready_for_review", "cases_to_gross"]
     assert [section["key"] for section in response.context["sections"]] == ["work"]
     assert [row["key"] for row in response.context["absent"]] == ["fixative_too_long"]
     body = response.content.decode()

@@ -477,7 +477,7 @@ requirement below is built by exactly one roadmap item.
 | 54 | The supervisor's view of work by stage, cases sent back and slide rework | Laboratory supervisor's dashboard (built) |
 | 55 | Accessioning's view of open cases missing a requisition file or clinician, and contacts to complete | Accessioning and client services dashboard (built) |
 | 56 | The administrator's view of jobs, notices, second factors and certificates | Administrator's dashboard (built) |
-| 57 | The pathologist's view of their cases ready for review and unassigned cases | [Pathologist's dashboard](roadmap.md#pathologists-dashboard) |
+| 57 | The pathologist's view of their cases ready for review and unassigned cases | Pathologist's dashboard (built) |
 | 58 | New reports and cases in progress on the client portal home | [Client portal home with its cases and reports](roadmap.md#client-portal-home-with-its-cases-and-reports) |
 | 59 | Monthly quality indicators with their numerators and denominators | [Quality indicators for supervisors](roadmap.md#quality-indicators-for-supervisors) |
 | 60 | The cytotechnologist's view of cases to screen, workload and rescreens | [Cytotechnologist's dashboard](roadmap.md#cytotechnologists-dashboard) |

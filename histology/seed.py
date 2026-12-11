@@ -8,10 +8,12 @@ DEMO-REQ-008 wait in the grossing queue; DEMO-REQ-003 (one skin part) is grossed
 rejected for a folded section and cut again, and every slide checked, so it is ready for review;
 DEMO-REQ-009 through DEMO-REQ-011 are partially grossed (At grossing); and DEMO-REQ-012 through
 DEMO-REQ-020 are in histology with routine, level, deeper, recut, unstained, special, IHC, ISH and
-cytology touch/smear slides waiting to be stained, except DEMO-REQ-019, whose slides are stained
-and whose deeper section is rejected to be cut again. Each step runs in its own savepoint
-through the audited services, skipped when the laboratory's setup refuses it or an earlier run
-took it.
+cytology touch/smear slides waiting to be stained, except DEMO-REQ-019, whose slides are
+stained and whose deeper section is rejected to be cut again, and DEMO-REQ-016, whose slides are
+stained and checked so that it is ready for review (and left unassigned) by the run that made
+its histology; a demonstration seeded before gets it at its next reset. Each step runs in its
+own savepoint through the audited services, skipped when the laboratory's setup refuses it or an
+earlier run took it.
 
 The cases are accessioned only by a run that creates the demonstration's organizations
 (cases.seed), so they appear when a demonstration is seeded from empty, as the hosted
@@ -322,11 +324,17 @@ def seed_records(ctx):
     }
     if not cases:
         return
+    # Whether DEMO-REQ-016 had no histology at all when this run began (no grossing, block, slide
+    # of any kind or send-back): read once, before this seed makes anything. Only such a case may
+    # be finished below.
+    untouched = _without_histology(cases.get(SECOND_READY_CASE))
     skipped = 0
+    grossed_now = set()  # cases whose every planned part this run grossed itself
     for ref, part_examples in DEMO_GROSSING.items():
         case = cases.get(ref)
         if case is None:
             continue
+        made = 0
         for part, example in zip(case.parts.order_by("sequence"), part_examples, strict=False):
             if Grossing.objects.filter(part=part).exists():
                 continue  # grossed by an earlier run, or by someone since: nothing to add
@@ -343,19 +351,45 @@ def seed_records(ctx):
                         decalcification=example.get("decalcification", ""),
                         blocks=example["blocks"],
                     )
+                made += 1
             except PermissionDenied, ValidationError:
                 skipped += 1
+        if made == len(part_examples):
+            grossed_now.add(ref)
     if skipped and ctx.stdout:
         ctx.stdout.write(
             f"Skipped {skipped} demonstration grossing records: the setup refused them."
         )
-    _seed_slides(ctx, cases)
+    cut_now = _seed_slides(ctx, cases) or {}
     if (to_cut_again := cases.get("DEMO-REQ-019")) is not None:
         _seed_slide_to_cut_again(ctx, to_cut_again)
+    # DEMO-REQ-016 is finished only by the run that made its histology: the case had none when
+    # this run began, and this run made its grossing, blocks and every planned slide; never a case
+    # found already with any histology (whoever made it).
+    second_ready = cases.get(SECOND_READY_CASE)
+    if second_ready is not None and untouched and SECOND_READY_CASE in grossed_now:
+        made_slides = cut_now.get(SECOND_READY_CASE)
+        if made_slides is not None:
+            _seed_second_ready_case(ctx, second_ready, made_slides)
     first = cases.get("DEMO-REQ-001")
     if first is not None:
         _seed_staining(ctx, first)
     _seed_ready_case(ctx)
+
+
+def _without_histology(case):
+    """Whether `case` (or None) has no histology record at all: no grossing record of a part, no
+    block, no slide of any kind (a preparation from the part included) and no send-back."""
+    from .models import Block, SendBack, Slide
+
+    if case is None:
+        return False
+    return not (
+        Grossing.objects.filter(part__case=case).exists()
+        or Block.objects.filter(part__case=case).exists()
+        or Slide.objects.filter(part__case=case).exists()
+        or SendBack.objects.filter(case=case).exists()
+    )
 
 
 def _seed_slides(ctx, cases):
@@ -373,27 +407,31 @@ def _seed_slides(ctx, cases):
         if ctx.stdout:
             missing = "no active demo_histotechnologist" if cutter is None else "no default stain"
             ctx.stdout.write(f"Skipped the demonstration slides: {missing}.")
-        return
+        return {}  # nothing cut: the caller carries on
     stains = {stain.code: stain.pk for stain in Stain.objects.filter(is_active=True)}
     skipped = 0
+    made_whole = {}  # ref: the ids of every slide of its plan, when this run made all of them
     for ref, plan in DEMO_SLIDES.items():
         case = cases.get(ref)
         if case is None:
             continue
+        made, whole = [], True
         parts = {part.sequence: part for part in case.parts.order_by("sequence")}
         for seq, orders in plan.get("preparations", {}).items():
             part = parts.get(seq)
             if part is None or Slide.objects.filter(part=part, block__isnull=True).exists():
+                whole = False
                 continue
             first = 1
             for kind, stain_code, count in orders:
                 stain_id = routine.pk if stain_code == "DEFAULT" else stains.get(stain_code)
                 if stain_id is None:
                     skipped += 1
+                    whole = False
                     continue
                 try:
                     with transaction.atomic():
-                        prepare_from_part(
+                        prepared = prepare_from_part(
                             actor=cutter,
                             case_id=case.pk,
                             part_id=part.pk,
@@ -402,9 +440,11 @@ def _seed_slides(ctx, cases):
                             kind=kind,
                             stain=stain_id,
                         )
+                    made.extend(slide.pk for slide in prepared)
                     first += count
                 except PermissionDenied, ValidationError:
                     skipped += 1
+                    whole = False
         blocks = {
             (block.part.sequence, block.number): block
             for block in Block.objects.filter(
@@ -414,6 +454,7 @@ def _seed_slides(ctx, cases):
         for key, orders in plan.get("blocks", {}).items():
             block = blocks.get(key)
             if block is None or block.slides.exists():
+                whole = False
                 continue
             first = 1
             for kind, stain_code, count in orders:
@@ -425,21 +466,27 @@ def _seed_slides(ctx, cases):
                     stain_id = stains.get(stain_code)
                     if stain_id is None:
                         skipped += 1
+                        whole = False
                         continue
                 try:
                     with transaction.atomic():
-                        cut_slides(
+                        cut = cut_slides(
                             actor=cutter,
                             case_id=case.pk,
                             cuts=[Cut(block.pk, first, count)],
                             kind=kind,
                             stain=stain_id,
                         )
+                    made.extend(slide.pk for slide in cut)
                     first += count
                 except PermissionDenied, ValidationError:
                     skipped += 1
+                    whole = False
+        if whole and made:
+            made_whole[ref] = made
     if skipped and ctx.stdout:
         ctx.stdout.write(f"Skipped {skipped} demonstration slide orders: the setup refused them.")
+    return made_whole
 
 
 def _cutter_and_stain(ctx, what):
@@ -604,3 +651,34 @@ def _seed_slide_to_cut_again(ctx, case):
         )
 
     _step(ctx, "the demonstration slide to cut again", steps)
+
+
+# A second case taken to Ready for review by histology alone, and left unassigned: the signout
+# seed assigns DEMO-REQ-003 (ready) and DEMO-REQ-013 and DEMO-REQ-014 (in histology), so without
+# it no demonstration case is both ready for review and unassigned (the dashboards' Unassigned
+# cases ready for review).
+SECOND_READY_CASE = "DEMO-REQ-016"
+
+
+def _seed_second_ready_case(ctx, case, made):
+    """DEMO-REQ-016's slides stained and checked, in the run that made its histology (seed_records
+    calls this only then): `made` are the ids of the slides this run cut for its plan, and only
+    they are stained and checked. With every part grossed and every block cut, the case is Ready
+    for review. A case whose histology was made before this run, by an earlier run or by a visitor,
+    is never finished here: a second run changes nothing."""
+    from .checking import record_checked, record_stained
+    from .models import Slide, SlideKind
+
+    slides = list(Slide.objects.filter(part__case=case, pk__in=made).order_by("pk"))
+    if len(slides) != len(made) or any(slide.stained_at or slide.rejected_at for slide in slides):
+        return
+    to_stain = [slide.pk for slide in slides if slide.kind != SlideKind.UNSTAINED]
+    cutter, _stain = _cutter_and_stain(ctx, "the demonstration case made ready for review")
+    if cutter is None or not to_stain:
+        return
+
+    def steps():
+        record_stained(actor=cutter, case_id=case.pk, slides=to_stain)
+        record_checked(actor=cutter, case_id=case.pk, slides=to_stain)
+
+    _step(ctx, "the demonstration case made ready for review", steps)

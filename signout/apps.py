@@ -13,6 +13,12 @@ class SignoutConfig(AppConfig):
 
         register_case_action("signout:case", "Pathologist", visible_to=_always)
 
+        # My cases ready for review and in histology, and Unassigned cases ready for review, on
+        # the dashboards (core.dashboards).
+        from .dashboard import register_figures
+
+        register_figures()
+
 
 def _always(user, facts):
     return True

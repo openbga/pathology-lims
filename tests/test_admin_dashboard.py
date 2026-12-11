@@ -43,9 +43,26 @@ def recent(hour, minute=30):
     return moment if moment <= base else moment - timedelta(days=1)
 
 
-# A moment of the laboratory's day (America/New_York by default): 23:30 there, before its
-# midnight, while UTC's date is already the next day.
-LATE = recent(4)
+def late():
+    """The latest 23:30 of the laboratory's own day (its zone, cases.days) at least two hours
+    before the test run's clock, as an instant: just before the laboratory's midnight in winter
+    and summer time alike, whatever day the tests run. Worked out when a test starts."""
+    from cases.days import laboratory_zone
+
+    local = (timezone.now() - timedelta(hours=2)).astimezone(laboratory_zone())
+    moment = local.replace(hour=23, minute=30, second=0, microsecond=0)
+    if moment > local:
+        moment -= timedelta(days=1)
+    return moment.astimezone(UTC)
+
+
+# The moments the certificates test pins, by name; each worked out when the test starts.
+MOMENTS = {
+    "after-utc-midnight": lambda: recent(1),
+    "before-utc-midnight": lambda: recent(23),
+    "before-lab-midnight": late,  # the laboratory's date is a day behind UTC's
+    "after-lab-midnight": lambda: late() + timedelta(hours=1),
+}
 
 
 @pytest.fixture(autouse=True)
@@ -189,9 +206,10 @@ def jobs_page_count(response):
 def test_jobs_figure_counts_what_the_scheduled_jobs_page_shows(
     signed_in, monkeypatch, runs, expected
 ):
-    pin(monkeypatch, LATE)
+    moment = late()
+    pin(monkeypatch, moment)
     for name, (minutes, outcome) in runs.items():
-        state(name, LATE - timedelta(minutes=minutes), outcome)
+        state(name, moment - timedelta(minutes=minutes), outcome)
     item = figures(dashboard(signed_in))[JOBS]
     assert item["count"] == expected
     assert jobs_page_count(opened(signed_in, item)) == expected
@@ -313,19 +331,12 @@ def profile_count(response, today):
     )
 
 
-@pytest.mark.parametrize(
-    "moment",
-    [
-        recent(1),
-        recent(23),
-        LATE,  # just before the laboratory's midnight: its date is a day behind UTC's
-        LATE + timedelta(hours=1),  # just after it (never after the run's clock)
-    ],
-)
+@pytest.mark.parametrize("moment_name", list(MOMENTS))
 def test_certificates_figure_counts_by_the_due_rule_on_the_laboratorys_date(
-    signed_in, monkeypatch, settings, moment
+    signed_in, monkeypatch, settings, moment_name
 ):
-    settings.TIME_ZONE = "America/New_York"  # LATE is then 23:30 on the laboratory's day
+    settings.TIME_ZONE = "America/New_York"
+    moment = MOMENTS[moment_name]()  # after the zone is set: late() reads it
     pin(monkeypatch, moment)
     today = laboratory_date(moment)
     certificates(today)

@@ -314,6 +314,7 @@ def test_a_second_seed_run_reports_no_refusal_of_grossing_it_already_made(monkey
     monkeypatch.setenv("DEMO_PASSWORD", SHARED)
     monkeypatch.delenv("DEMO_ADMIN_PASSWORD", raising=False)
     # One part of each DEMO_GROSSING case listed, and the case ready for review (DEMO-REQ-003).
+    # (DEMO-REQ-016 is taken to Ready for review by staining and checking, not by grossing.)
     expected_grossing = sum(len(parts) for parts in DEMO_GROSSING.values()) + 1
     first = StringIO()
     call_command("seed_demo", stdout=first)
@@ -347,9 +348,12 @@ def test_a_second_seed_run_reports_no_refusal_of_grossing_it_already_made(monkey
         "in_histology",
         "ready_for_review",
     }
-    assert [case.submitter_reference for case in annotated.filter(status="ready_for_review")] == [
-        "DEMO-REQ-003"
-    ]
+    # DEMO-REQ-003, and DEMO-REQ-016, which the seed stains and checks and leaves unassigned (the
+    # dashboards' Unassigned cases ready for review).
+    assert {case.submitter_reference for case in annotated.filter(status="ready_for_review")} == {
+        "DEMO-REQ-003",
+        "DEMO-REQ-016",
+    }
     # Both queues stay under a single page (25 rows) so journeys find rows on page 1.
     assert annotated.filter(status__in=["accessioned", "at_grossing"]).count() < 25
     assert Block.objects.filter(withdrawn_at__isnull=True, slides__isnull=True).count() < 25

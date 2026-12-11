@@ -183,8 +183,11 @@ def seed_layout():
     }
     waiting = unassigned_cases(reviewer)
     assert waiting.count() == 17
-    # The seed takes no histology step: only DEMO-REQ-003 is ready, and its pathologist has it.
-    assert not waiting.filter(status="ready_for_review").exists()
+    # The signout seed takes no histology step; the histology seed brings DEMO-REQ-016 to ready
+    # for review and leaves it unassigned (the dashboards' Unassigned cases ready for review).
+    assert set(
+        waiting.filter(status="ready_for_review").values_list("submitter_reference", flat=True)
+    ) == {"DEMO-REQ-016"}
     assert Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == 20
     events = AuditEvent.objects.filter(object_type="signout.assignment")
     assert sorted(events.values_list("action", flat=True)) == [
