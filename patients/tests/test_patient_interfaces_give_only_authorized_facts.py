@@ -161,6 +161,9 @@ def test_new_public_helpers_and_methods_are_classified():
 PATIENT_LOOKUPS = {
     "cases/selectors.py": {"patient__number", "patient__is_demonstration"},
     "cases/views.py": {"patient__number"},
+    # signout/tests/test_pages.py (worklist and unassigned rows show the number and the
+    # demonstration mark; the name only through the per-row reveal).
+    "signout/selectors.py": {"patient__number", "patient__is_demonstration"},
 }
 
 
@@ -209,6 +212,11 @@ def test_new_patient_consumers_and_modules_require_review():
         ("cases/selectors.py", "patients.ages"): {"age_range"},
         # test_collection_age_reveal: formatting the confirmed, recorded collection-age reveal.
         ("cases/views.py", "patients.ages"): {"Age"},
+        # signout/tests/test_pages.py: the worklist rows show the collection-year range.
+        ("signout/selectors.py", "patients.ages"): {"age_range"},
+        # signout/tests/test_pages.py: the name's reveal button only for holders of the
+        # capability, from the page's reading.
+        ("signout/views.py", "patients.permissions"): {"reading_may_see"},
         # test_age_precision_by_capability: the audit event always takes the range.
         ("cases/services.py", "patients.ages"): {"age_range"},
         # test_wrong_site_clinician_and_stale_patient: type of the supplied patient id only.
