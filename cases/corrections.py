@@ -48,7 +48,6 @@ import datetime
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
-from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from django.views.decorators.debug import sensitive_variables
 
@@ -381,8 +380,11 @@ def _held_case(actor, case_id):
 
 # What other apps end when a case is moved to another patient or cancelled: each hook is called as
 # hook(actor=<the account as held>, case_id=<the case>) in that change's transaction, after the
-# patients' and the case's locks (emergency access ends its uses in force on the case:
-# emergency.apps). Registered once, from an AppConfig.ready().
+# patients' and the case's locks. It takes the locks of what it ends and returns the function that
+# ends it at the change's one time (finish(at)), or None: the time is read once, after every lock
+# (_case_leaving, then _next_in_history), so the change, its correction and what it ends carry the
+# same time, after the work those locks waited for (emergency access ends its uses in force on the
+# case: emergency.apps). Registered once, from an AppConfig.ready().
 CASE_LEFT_HOOKS = []
 
 
@@ -393,25 +395,37 @@ def when_case_left(hook):
     return hook
 
 
-def _case_left(actor, case_id):
+def _case_leaving(actor, case_id):
+    """Each hook's locks, in registration order; the ends they record at the change's time."""
+    finishing = []
     for hook in CASE_LEFT_HOOKS:
-        hook(actor=actor, case_id=case_id)
+        finish = hook(actor=actor, case_id=case_id)
+        if finish is not None:
+            finishing.append(finish)
+    return finishing
 
 
 def _next_in_history(case_id):
     """(when, the number) of the next change in case `case_id`'s history, read once, after the
-    case's lock (every change of a case takes it first, so the order is the lock's): the
-    database's clock, never before the case's last recorded event (its accession included) or
-    correction, whose clock may run a little ahead; and the number after its last correction's. A
-    change waiting for the lock is thus never dated or shown before the change it followed."""
+    case's lock (every change of a case takes it first, so the order is the lock's) and after
+    every other lock the change takes (_case_leaving): the database's clock, never before the
+    case's last recorded event (its accession included) or correction, and never ahead of the
+    database's clock either, which a record a change causes may not be dated beyond (an emergency
+    access end: emergency migration 0002); and the number after its last correction's. A change
+    waiting for the lock is thus never dated or shown before the change it followed, while events
+    a clock running ahead of the database's dated may still sort after it (the case's history
+    mixes the two clocks: review follow-up "One clock for every stored time")."""
     with connection.cursor() as cursor:
         cursor.execute(
             """
-            SELECT GREATEST(
-                statement_timestamp(),
-                (SELECT max(e.occurred_at) FROM core_auditevent e
-                 WHERE e.object_type = 'cases.case' AND e.object_id = %s),
-                (SELECT max(c.recorded_at) FROM cases_casecorrection c WHERE c.case_id = %s)
+            SELECT LEAST(
+                GREATEST(
+                    statement_timestamp(),
+                    (SELECT max(e.occurred_at) FROM core_auditevent e
+                     WHERE e.object_type = 'cases.case' AND e.object_id = %s),
+                    (SELECT max(c.recorded_at) FROM cases_casecorrection c WHERE c.case_id = %s)
+                ),
+                clock_timestamp()
             ),
             COALESCE(
                 (SELECT max(c.sequence) FROM cases_casecorrection c WHERE c.case_id = %s), 0
@@ -430,9 +444,10 @@ def _returned(correction):
     ).get(pk=correction.pk)
 
 
-def _record(*, actor, case, kind, fields, before, after, reason, part=None, **extra):
-    """The correction's record, under the case's lock: dated and numbered by _next_in_history."""
-    recorded_at, sequence = _next_in_history(case.pk)
+def _record(*, actor, case, kind, fields, before, after, reason, part=None, timing=None, **extra):
+    """The correction's record, under the case's lock: dated and numbered by _next_in_history (or
+    `timing`, the (time, number) the change read once already)."""
+    recorded_at, sequence = timing or _next_in_history(case.pk)
     return CaseCorrection.objects.create(
         case=case,
         part=part,
@@ -872,6 +887,10 @@ def cancel_case(*, actor, case_id, shown, reason):
         if case.revision != claim["revision"]:
             raise _changed(CHANGED_MEANWHILE)
         expected_revision = case.revision
+        # What leaves with the case is locked now; then the one time of the cancellation, its
+        # correction and the ends it causes, read after every lock (an end never before it).
+        finishing = _case_leaving(current, case.pk)
+        timing = _next_in_history(case.pk)
         correction = _record(
             actor=current,
             case=case,
@@ -880,8 +899,9 @@ def cancel_case(*, actor, case_id, shown, reason):
             before={"status": "open"},
             after={"status": "cancelled"},
             reason=reason,
+            timing=timing,
         )
-        case.cancelled_at = timezone.now()
+        case.cancelled_at = timing[0]
         case.revision += 1
         case.save(update_fields=["cancelled_at", "revision"])
         record_event(
@@ -896,7 +916,8 @@ def cancel_case(*, actor, case_id, shown, reason):
             },
             reason=reason,
         )
-        _case_left(current, case.pk)
+        for finish in finishing:
+            finish(timing[0])
         return _returned(correction)
 
 
@@ -972,6 +993,9 @@ def move_case(*, actor, case_id, shown, reason):
             "sex_label": joined.sex,
             "age_range": age_range(joined.age_range_upper_years, joined.age_estimated),
         }
+        # What leaves with the case is locked now; then the move's one time (_case_leaving).
+        finishing = _case_leaving(current, case.pk)
+        timing = _next_in_history(case.pk)
         # 6. The record first: the database lets the patient change only with it.
         correction = _record(
             actor=current,
@@ -985,6 +1009,7 @@ def move_case(*, actor, case_id, shown, reason):
             to_patient_id=joined.pk,
             previous_age_value=previous_age[0],
             previous_age_unit=previous_age[1],
+            timing=timing,
         )
         case.patient_id = joined.pk
         case.sex_at_collection_id = joined.sex_id
@@ -1022,5 +1047,6 @@ def move_case(*, actor, case_id, shown, reason):
             joined=joined,
             reason=reason,
         )
-        _case_left(current, case.pk)
+        for finish in finishing:
+            finish(timing[0])
         return _returned(correction)

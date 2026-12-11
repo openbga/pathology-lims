@@ -277,3 +277,50 @@ def test_a_second_client_sees_nothing_after_the_move(
     assert owner.post(name_reveal(a_case)).status_code == 200
     move(supervisor, a_case.pk, other_patient)
     assert owner.post(reverse("cases:collection-age", args=[a_case.pk])).status_code == 403
+
+
+def application_clock(monkeypatch, offset_seconds):
+    """The web process's clock `offset_seconds` from the database's, both ticking (as the review's
+    reproduction of CC-06 sets it)."""
+    import time
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT clock_timestamp()")
+        database_now = cursor.fetchone()[0]
+    began = time.monotonic()
+    monkeypatch.setattr(
+        timezone,
+        "now",
+        lambda: database_now + timedelta(seconds=offset_seconds + time.monotonic() - began),
+    )
+
+
+@pytest.mark.parametrize("offset", [0, 10, -10], ids=["same", "ahead", "behind"])
+def test_a_cancellation_its_correction_and_the_end_it_causes_carry_one_time(
+    monkeypatch, accessioner, user_with_emergency, a_case, make_use, offset
+):
+    """Review CC-06: what a cancellation writes in its transaction carries one time, read after
+    every lock it takes: the cancellation, its correction and the emergency end it causes, which is
+    never dated before it, whichever way the web process's clock runs."""
+    application_clock(monkeypatch, offset)
+    use = make_use(user_with_emergency, a_case)
+    record = cancel(accessioner, a_case.pk)
+    end = EmergencyUseEnd.objects.get(use=use)
+    case = Case.objects.get(pk=a_case.pk)
+    assert record.recorded_at == case.cancelled_at == end.ended_at
+    assert use.started_at <= end.ended_at
+    event = AuditEvent.objects.get(action="case.cancelled", object_id=str(a_case.pk))
+    assert event.after["cancelled_at"] == case.cancelled_at.isoformat()
+
+
+@pytest.mark.parametrize("offset", [0, 10, -10], ids=["same", "ahead", "behind"])
+def test_a_move_and_the_end_it_causes_carry_one_time(
+    monkeypatch, supervisor, user_with_emergency, a_case, other_patient, make_use, offset
+):
+    application_clock(monkeypatch, offset)
+    use = make_use(user_with_emergency, a_case)
+    record = move(supervisor, a_case.pk, other_patient)
+    assert record.recorded_at == EmergencyUseEnd.objects.get(use=use).ended_at

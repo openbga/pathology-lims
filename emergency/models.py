@@ -120,7 +120,8 @@ class EmergencyUse(models.Model):
 class EndCause(models.TextChoices):
     PERSON = "person", "Ended by the person"
     AUTHORITY = "authority", "Ended: the account could no longer use emergency access"
-    # The case was moved to another patient or cancelled (cases.corrections; services.end_for_case).
+    # The case was moved to another patient or cancelled (cases.corrections; services.end_for_case),
+    # at the time of that change.
     CASE = "case", "Ended: the case was moved to another patient or cancelled"
 
 
