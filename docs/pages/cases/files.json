@@ -23,7 +23,8 @@
   "good_to_know": [
     "The picker numbers scans in selection order. After an error, choose the same files again or use the checkbox to leave files out. Downloads use a generated name.",
     "The file control shows the accepted types and size limits. If a file is refused, check its type and size, then choose the files again.",
-    "Accessioning and client services, supervisors and administrators can attach files. A closed case (signed out or cancelled) takes no file: the page says so and offers no form."
+    "Accessioning and client services, supervisors and administrators can attach files.",
+    "A signed-out case takes no file: its page says so and offers no form, and files sent from a page opened earlier are not saved. A cancelled case's Add files address is not found."
   ],
   "sections": [
     {
