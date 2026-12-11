@@ -19,8 +19,8 @@ signout.diagnosis).
   links covering a part at revision N are those linked by a change numbered N or lower and not
   released by one numbered N or lower (`linked_in`, `released_in`). A draft in force covers at
   least one part. signout.diagnosis runs these checks before each change returns (SET CONSTRAINTS
-  ALL IMMEDIATE) so that a refusal reaches the person as a message; other writers meet them at
-  commit.
+  naming these triggers IMMEDIATE, then DEFERRED again, leaving the caller's other constraints as
+  they were) so that a refusal reaches the person as a message; other writers meet them at commit.
 - The draft's revisions are exactly 1 to its number: none missing, none saved before its change.
 - A part link is made and released by changes of its draft: `linked_in` and `released_in` name
   them (the release a later one, a check constraint), and `linked_at` and `released_at` are their
@@ -35,24 +35,37 @@ signout.diagnosis).
   (`case_sequence`, unique per case), at or after the time of every revision of the case before
   it (a tie is accepted). A revision saved without them (a direct write) is given its draft's case
   and that next number; a revision is saved after the one before it in its draft.
+- A part's links follow one another in the case's draft history: a link is made by a revision
+  later in it (a higher `case_sequence`) than the revision that released the part's link before
+  it, whichever draft held that one, so two links of one part never cover it at once (each link
+  spans the case sequences from the revision that made it to the one that released it, and those
+  spans do not meet). Checked by the link's deferred trigger when a link is made or released, on
+  the part's links as the whole transaction leaves them, so whatever order its rows were written
+  in: a revision takes its case sequence as it is saved, and a writer that saves the receiving
+  draft's revision before the release's is refused.
 - The revision's parts hold every part of a case (a text column; "A, ..., ZZ" is 2,780
   characters).
 
 These checks read other rows, so they decide only at READ COMMITTED (as signout.diagnosis does,
 and cases_require_read_committed for cases). signout.diagnosis keeps the same rules and says why it
 refuses; the database refuses whatever else writes the rows. Workflow (who drafts, on which case)
-stays the service's.
+stays the service's. A refusal by a trigger here that checks a row as it is written names that
+trigger (the error's constraint name), as a constraint's refusal names the constraint, so that a
+log can name the rule without repeating its message.
 
-Migrations 0003 to 0005 ship together (none was released alone), so no installation holds drafts
-written before this migration. All the same, rows already written are numbered here
-deterministically, so that the next change and a removal of every existing draft pass the rules:
-each revision takes its draft's case and its place in the case's history in the order the
-revisions were written (their ids, each draft's revisions in number order), whatever their times;
-each link takes the numbers of the revisions that made and released it, read from the parts the
-revisions name. Rows that do not agree with one another that way are refused, naming the draft,
-and nothing is migrated. Rows written before are not checked again otherwise. reset_demo and the
-test runner's flush empty the tables with TRUNCATE, which fires no trigger. Unapplying this
-migration while any draft or its history is recorded is refused.
+This migration runs on tables created in the same `migrate`: 0003 to 0005 reach every
+installation together, and none of them is on `main`. Its numbering of rows already written
+(number_existing_rows) serves only the development databases of this pull request. A database
+that applied an earlier text of this migration must be recreated: Django records 0005 as applied
+and does not run it again, so such a database keeps the columns and rules of that text.
+
+The numbering: each revision takes its draft's case and its place in the case's history in the
+order the revisions were written (their ids, each draft's revisions in number order), whatever
+their times; each link takes the numbers of the revisions that made and released it, read from
+the parts the revisions name. Rows that do not agree with one another that way are refused,
+naming the draft, and nothing is migrated. Rows written before are not checked again otherwise
+(the order of a part's links in the case's history included). reset_demo and the test runner's flush empty the tables with TRUNCATE, which fires no trigger.
+Unapplying this migration while any draft or its history is recorded is refused.
 """
 
 import heapq
@@ -213,16 +226,16 @@ CREATE FUNCTION signout_diagnosis_steps_by_one() RETURNS trigger AS $$
 BEGIN
     IF TG_OP = 'INSERT' AND NEW.revision <> 1 THEN
         RAISE EXCEPTION 'A diagnosis draft starts at revision 1.'
-            USING ERRCODE = 'check_violation';
+            USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
     END IF;
     IF TG_OP = 'UPDATE' AND NEW.revision <> OLD.revision + 1 THEN
         RAISE EXCEPTION 'Each change of a diagnosis draft takes the next revision number.'
-            USING ERRCODE = 'check_violation';
+            USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
     END IF;
     IF TG_OP = 'UPDATE' AND NEW.updated_at < OLD.updated_at THEN
         RAISE EXCEPTION 'Each change of a diagnosis draft is recorded at or after the time of the '
             'one before it.'
-            USING ERRCODE = 'check_violation';
+            USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
     END IF;
     RETURN NEW;
 END;
@@ -250,14 +263,14 @@ BEGIN
         NEW.case_id := draft_case;
     ELSIF NEW.case_id <> draft_case THEN
         RAISE EXCEPTION 'A revision of a diagnosis draft is of its draft''s case.'
-            USING ERRCODE = 'check_violation';
+            USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
     END IF;
     IF NEW.number > 1 AND NOT EXISTS (
         SELECT 1 FROM signout_diagnosisrevision
         WHERE diagnosis_id = NEW.diagnosis_id AND number = NEW.number - 1
     ) THEN
         RAISE EXCEPTION 'A revision of a diagnosis draft is saved after the one before it.'
-            USING ERRCODE = 'check_violation';
+            USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
     END IF;
     SELECT max(case_sequence), max(saved_at) INTO latest_sequence, latest_at
         FROM signout_diagnosisrevision WHERE case_id = NEW.case_id;
@@ -265,12 +278,12 @@ BEGIN
         NEW.case_sequence := coalesce(latest_sequence, 0) + 1;
     ELSIF NEW.case_sequence <> coalesce(latest_sequence, 0) + 1 THEN
         RAISE EXCEPTION 'A revision takes the next number of its case''s draft history.'
-            USING ERRCODE = 'check_violation';
+            USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
     END IF;
     IF NEW.saved_at < latest_at THEN
         RAISE EXCEPTION 'A case''s draft history is recorded in time order: a revision is saved '
             'at or after the time of the case''s latest.'
-            USING ERRCODE = 'check_violation';
+            USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
     END IF;
     RETURN NEW;
 END;
@@ -284,7 +297,7 @@ CREATE FUNCTION signout_diagnosispart_keeps_its_change() RETURNS trigger AS $$
 BEGIN
     IF NEW.linked_in IS DISTINCT FROM OLD.linked_in THEN
         RAISE EXCEPTION 'A part link keeps the change of its draft that made it.'
-            USING ERRCODE = 'check_violation';
+            USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
     END IF;
     RETURN NEW;
 END;
@@ -426,6 +439,12 @@ CREATE CONSTRAINT TRIGGER signout_diagnosisrevision_follows_change
 -- A link is made and released by changes of its draft: by the revisions it names, at their times.
 -- Those revisions are checked again: a link made or released changes the parts covered from the
 -- revision that made or released it on, so one changed without that change disagrees with it.
+-- The links of one part, of any draft of the case, follow one another in the case's draft history:
+-- a link spans the case sequences from the revision that made it to the one that released it (no
+-- end while in force), and two links of a part never meet, so a part is linked again only by a
+-- revision later than the one that released it. Read from the part's links as the transaction
+-- leaves them (NEW may be an earlier version of this link: made here and released later in the
+-- same transaction), once the transaction is written, so whatever order its rows were written in.
 CREATE FUNCTION signout_diagnosispart_follows_change() RETURNS trigger AS $$
 BEGIN
     PERFORM signout_diagnosis_require_read_committed();
@@ -454,6 +473,29 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'A part stays linked while its draft covers it: a change that keeps the '
             'part neither releases nor links it again.'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM signout_diagnosispart this
+        JOIN signout_diagnosisrevision this_made
+            ON this_made.diagnosis_id = this.diagnosis_id AND this_made.number = this.linked_in
+        LEFT JOIN signout_diagnosisrevision this_released
+            ON this_released.diagnosis_id = this.diagnosis_id
+                AND this_released.number = this.released_in
+        JOIN signout_diagnosispart other ON other.part_id = this.part_id AND other.id <> this.id
+        JOIN signout_diagnosisrevision other_made
+            ON other_made.diagnosis_id = other.diagnosis_id AND other_made.number = other.linked_in
+        LEFT JOIN signout_diagnosisrevision other_released
+            ON other_released.diagnosis_id = other.diagnosis_id
+                AND other_released.number = other.released_in
+        WHERE this.id = NEW.id
+            AND (this.released_in IS NULL
+                OR other_made.case_sequence <= this_released.case_sequence)
+            AND (other.released_in IS NULL
+                OR this_made.case_sequence <= other_released.case_sequence)
+    ) THEN
+        RAISE EXCEPTION 'In the case''s draft history a part is linked again only after the change '
+            'that released it: two links of one part never cover it at once.'
             USING ERRCODE = 'check_violation';
     END IF;
     PERFORM signout_diagnosis_revision_covers(NEW.diagnosis_id, NEW.linked_in);

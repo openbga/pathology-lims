@@ -1,16 +1,20 @@
 """One clock reading per change, and the order of a draft's changes and of a case's draft history
 by number (signout.diagnosis, migration 0005): changes at one instant, a clock that reads earlier
-than the case's latest revision, a replacement after the removal that freed its part, the creation
-as the first revision, and a refusal of the database said as an ordinary refusal on the service
-and the pages. The database's clock is pinned through signout.diagnosis._database_clock. Each
-write commits (transactional tests). Synthetic data only."""
+than the case's latest revision, a replacement after the removal that freed its part, a part's
+links in the case's history whatever order one writer's rows are saved in, the creation as the
+first revision, and a refusal of the database said as an ordinary refusal on the service and the
+pages, logged by its rule's name, leaving the caller's constraint modes as they were. The
+database's clock is pinned through signout.diagnosis._database_clock. Each write commits
+(transactional tests). Synthetic data only."""
 
+import logging
 from contextlib import contextmanager
 from datetime import timedelta
+from itertools import permutations
 
 import pytest
 from django.core.exceptions import ValidationError
-from django.db import connection, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.urls import reverse
 from django.utils import timezone
@@ -127,6 +131,158 @@ def test_a_drafts_creation_is_its_first_revision(pathologist, mine, ids):
     assert made.updated_at >= made.created_at
 
 
+# --- A part's links in the case's draft history, whoever writes them ---------------------------
+#
+# Direct model writes, as a writer other than the service may group several changes in one
+# transaction: each change's rows as it is made, its revision saved when the test says (a revision
+# takes the case's next sequence as it is saved).
+
+ORDER = "linked again only after the change that released it"
+
+
+def next_change(row, **fields):
+    """Change draft `row` (a direct write): its next revision, with `fields`, at its last time."""
+    row.revision += 1
+    for name, value in fields.items():
+        setattr(row, name, value)
+    row.save(update_fields=["revision", *fields])
+    return row
+
+
+def revision_of(row, parts, *, removed=False):
+    """The values of the revision of `row` as its last change left it."""
+    return {
+        "diagnosis_id": row.pk,
+        "number": row.revision,
+        "text": row.text,
+        "microscopic": row.microscopic,
+        "comment": row.comment,
+        "parts": parts,
+        "removed": removed,
+        "saved_by_id": row.updated_by_id,
+        "saved_at": row.updated_at,
+    }
+
+
+def new_draft(case, author, when, part_id, text):
+    row = Diagnosis.objects.create(
+        case=case,
+        text=text,
+        created_by=author,
+        created_at=when,
+        updated_by=author,
+        updated_at=when,
+    )
+    row.links.create(part_id=part_id, linked_in=1, linked_at=when)
+    return row
+
+
+def move_along_three_drafts(first, part_id, author, when):
+    """Part `part_id` from draft `first` (which keeps its other part) to a new second draft, which
+    is removed, then to a new third: the rows of those four changes, and their revisions' values in
+    the order that releases the part before each reuse. Returns (revisions, second, third)."""
+    first.links.filter(part_id=part_id).update(released_in=2, released_at=when)
+    next_change(first, text="Part B alone.")
+    revisions = [revision_of(first, "B")]
+    second = new_draft(first.case, author, when, part_id, "Part A, second draft.")
+    revisions.append(revision_of(second, "A"))
+    second.links.filter(part_id=part_id).update(released_in=2, released_at=when)
+    next_change(second, removed_at=when, removed_by=author)
+    revisions.append(revision_of(second, "A", removed=True))
+    third = new_draft(first.case, author, when, part_id, "Part A, third draft.")
+    revisions.append(revision_of(third, "A"))
+    return revisions, second, third
+
+
+def test_a_part_moved_along_three_drafts_in_one_transaction_commits_only_in_order(
+    pin, pathologist, supervisor, mine, ids
+):
+    """Part A from draft 1 to 2 to 3 in one transaction, the four revisions saved in each order a
+    writer can save them in (a draft's own in number order): every order that saves a reuse before
+    the release that freed the part is refused at commit, and nothing of it stays; the order that
+    releases first commits, its history in that order."""
+    a, b = ids
+    instant = pin(timezone.now())
+    first = draft(pathologist, mine, ids, "Parts A and B.")
+    before = records()
+    in_order = (0, 1, 2, 3)
+    orders = [order for order in permutations(range(4)) if order.index(1) < order.index(2)]
+    orders.sort(key=lambda order: order == in_order)  # the one that commits last
+    assert len(orders) == 12
+    for order in orders[:-1]:
+        with pytest.raises(IntegrityError, match=ORDER), transaction.atomic():
+            revisions, _second, _third = move_along_three_drafts(
+                Diagnosis.objects.get(pk=first.pk), a, pathologist, instant
+            )
+            for n in order:
+                DiagnosisRevision.objects.create(**revisions[n])
+        assert records() == before, order
+    with transaction.atomic():
+        revisions, second, third = move_along_three_drafts(
+            Diagnosis.objects.get(pk=first.pk), a, pathologist, instant
+        )
+        for n in in_order:
+            DiagnosisRevision.objects.create(**revisions[n])
+    expected = [(first.pk, 1), (first.pk, 2), (second.pk, 1), (second.pk, 2), (third.pk, 1)]
+    assert [(row.diagnosis_pk, row.number) for row in draft_history(supervisor, mine.pk)] == (
+        expected
+    )
+    assert [row[:3] for row in history(mine)] == [
+        (sequence, *made) for sequence, made in enumerate(expected, start=1)
+    ]
+    assert list(
+        DiagnosisPart.objects.filter(part_id=a)
+        .order_by("pk")
+        .values_list("diagnosis_id", "linked_in", "released_in")
+    ) == [(first.pk, 1, 2), (second.pk, 1, 2), (third.pk, 1, None)]
+    assert first.links.get(part_id=b).released_in is None
+
+
+@pytest.mark.parametrize("changes", [1, 2], ids=["one-change", "two-changes"])
+def test_a_part_released_and_taken_back_by_its_own_draft(
+    changes, pin, pathologist, supervisor, mine, ids
+):
+    """In one change, releasing a part and linking it again is refused as before (a change that
+    keeps a part neither releases nor links it again); across two changes of one transaction it
+    commits, the link again made after the release in the case's history."""
+    a, _b = ids
+    instant = pin(timezone.now())
+    made = draft(pathologist, mine, ids, "Parts A and B.")
+    before = records()
+
+    def write():
+        row = Diagnosis.objects.get(pk=made.pk)
+        row.links.filter(part_id=a).update(released_in=2, released_at=instant)
+        if changes == 2:
+            next_change(row, text="Part B alone.")
+            DiagnosisRevision.objects.create(**revision_of(row, "B"))
+        next_change(row, text="Parts A and B again.")
+        row.links.create(part_id=a, linked_in=row.revision, linked_at=instant)
+        DiagnosisRevision.objects.create(**revision_of(row, "A, B"))
+
+    if changes == 1:
+        with pytest.raises(IntegrityError, match="neither releases nor links it again"):
+            with transaction.atomic():
+                write()
+        assert records() == before
+        return
+    with transaction.atomic():
+        write()
+    assert [(row.diagnosis_pk, row.number) for row in draft_history(supervisor, mine.pk)] == [
+        (made.pk, 1),
+        (made.pk, 2),
+        (made.pk, 3),
+    ]
+    assert [row[:4] for row in history(mine)] == [
+        (1, made.pk, 1, "A, B"),
+        (2, made.pk, 2, "B"),
+        (3, made.pk, 3, "A, B"),
+    ]
+    assert list(
+        made.links.filter(part_id=a).order_by("pk").values_list("linked_in", "released_in")
+    ) == [(1, 2), (3, None)]
+
+
 @pytest.fixture
 def wrong_letters(monkeypatch):
     """wrong_letters(): from now on the service writes each revision naming a part its draft does
@@ -162,6 +318,54 @@ def test_a_database_refusal_is_an_ordinary_refusal_and_saves_nothing(
         change(pathologist, made, ids, "Both parts, saved after the refusal.")
     made.refresh_from_db()
     assert made.revision == 2 and made.text == "Both parts, saved after the refusal."
+
+
+def test_a_refusal_leaves_the_callers_constraint_modes_as_they_were(
+    wrong_letters, pathologist, mine, ids
+):
+    """The change's savepoint defers the draft's rules while it writes; refused, it takes that back
+    with its writes, so a caller that checks every constraint immediately still does."""
+    made = draft(pathologist, mine, ids[:1], "Part A.")
+    wrong_letters()
+    with transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+        with pytest.raises(ValidationError):
+            change(pathologist, made, ids, "Both parts.")
+        # A change of the draft without its revision is refused as the statement ends.
+        with pytest.raises(IntegrityError, match="saved with its revision"):
+            with transaction.atomic():
+                Diagnosis.objects.filter(pk=made.pk).update(revision=2, text="Unrecorded.")
+    made.refresh_from_db()
+    assert made.revision == 1
+
+
+@pytest.mark.parametrize("rule", ["deferred", "as-written"])
+def test_a_database_refusal_is_logged_by_its_sqlstate_and_rule_alone(
+    rule, wrong_letters, pathologist, mine, ids, monkeypatch, caplog
+):
+    """The log names the rule (a deferred rule checked at the end of the change, or the trigger
+    that refused a row as it was written), never the database's message or the typing."""
+    made = draft(pathologist, mine, ids[:1], "Part A.")
+    if rule == "deferred":
+        wrong_letters()
+        name = "signout_diagnosis_change_is_saved"
+    else:
+        moment = diagnosis._moment
+
+        def skipped(case_id):  # a case sequence one past the next
+            now, sequence = moment(case_id)
+            return now, sequence + 1
+
+        monkeypatch.setattr(diagnosis, "_moment", skipped)
+        name = "signout_diagnosisrevision_in_case_order"
+    with caplog.at_level(logging.WARNING, logger="signout.diagnosis"):
+        with pytest.raises(ValidationError) as refused:
+            change(pathologist, made, ids, "Typed synthetic diagnosis.")
+    assert refused.value.messages == [REFUSED]
+    assert [r.getMessage() for r in caplog.records if r.name == "signout.diagnosis"] == [
+        f"diagnosis.refused_by_database sqlstate=23514 constraint={name}"
+    ]
 
 
 # --- The pages ----------------------------------------------------------------------------------

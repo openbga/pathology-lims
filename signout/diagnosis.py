@@ -32,9 +32,10 @@ reuses a part follows the removal that freed it whatever the times say. The audi
 transaction.
 
 The database keeps the same rules (signout.models.Diagnosis; migrations 0004 and 0005) and checks
-some of them at commit. A change runs those checks before it returns, in a savepoint of its own;
-a refusal there (a rule this module missed, or rows written by other means) undoes the change and
-is said as an ordinary refusal (REFUSED), never a server error.
+some of them at commit. A change runs those checks before it returns, in a savepoint of its own,
+naming them (DRAFT_RULES) so that the caller's other constraints keep their mode; a refusal there
+(a rule this module missed, or rows written by other means) undoes the change and is said as an
+ordinary refusal (REFUSED), never a server error.
 
 Patient information. Nothing here reads a patient's details. The diagnosis, microscopic
 description and comment are narrative, audited as written; their help says not to repeat a
@@ -280,24 +281,47 @@ def _sqlstate(exc):
     return getattr(exc.__cause__, "sqlstate", None) or ""
 
 
+# The database's deferred rules of a draft (migration 0005), by name: a change of a draft and its
+# revision agree, a revision follows its change, a link follows the changes that made and
+# released it.
+DRAFT_RULES = (
+    "signout_diagnosis_change_is_saved",
+    "signout_diagnosisrevision_follows_change",
+    "signout_diagnosispart_follows_change",
+)
+DEFER_DRAFT_RULES = f"SET CONSTRAINTS {', '.join(DRAFT_RULES)} DEFERRED"
+
+
 @contextmanager
 def _checked():
-    """The writes of one change, in a savepoint, with the database's deferred rules checked at its
-    end (SET CONSTRAINTS ALL IMMEDIATE, then back to DEFERRED as a transaction starts). A rule
-    the database refuses (SQLSTATE class 23, integrity) undoes the writes and is a refusal like
-    the service's own (REFUSED); the transaction goes on. The log names the rule (its SQLSTATE and
-    first line), never the row, which may hold narrative."""
+    """The writes of one change, in a savepoint, with the database's deferred rules of a draft
+    checked at its end. Only those rules, by name (DRAFT_RULES): deferred while the change is
+    written (a caller may have set every constraint immediate), checked one by one at the end
+    (SET CONSTRAINTS <rule> IMMEDIATE), then deferred again, as a transaction starts. The caller's
+    other constraints keep their mode and their pending checks; a refusal rolls back the savepoint
+    with the modes it set. A rule the database refuses (SQLSTATE class 23, integrity) undoes the
+    writes and is a refusal like the service's own (REFUSED); the transaction goes on. The log
+    names the rule by its SQLSTATE and its constraint or trigger, never by the database's message,
+    which may repeat the row's values."""
+    checking = None
     try:
         with transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute(DEFER_DRAFT_RULES)
             yield
             with connection.cursor() as cursor:
-                cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
-                cursor.execute("SET CONSTRAINTS ALL DEFERRED")
+                for checking in DRAFT_RULES:
+                    cursor.execute(f"SET CONSTRAINTS {checking} IMMEDIATE")
+                checking = None
+                cursor.execute(DEFER_DRAFT_RULES)
     except IntegrityError as exc:
-        if not _sqlstate(exc).startswith("23"):
+        sqlstate = _sqlstate(exc)
+        if not sqlstate.startswith("23"):
             raise
-        rule = getattr(getattr(exc.__cause__, "diag", None), "message_primary", None)
-        logger.warning("diagnosis.refused_by_database sqlstate=%s rule=%s", _sqlstate(exc), rule)
+        # A constraint, or a trigger that names itself (0005), is the error's constraint name; a
+        # deferred rule is the one being checked.
+        rule = getattr(getattr(exc.__cause__, "diag", None), "constraint_name", None) or checking
+        logger.warning("diagnosis.refused_by_database sqlstate=%s constraint=%s", sqlstate, rule)
         raise ValidationError(REFUSED, code="refused") from exc
 
 

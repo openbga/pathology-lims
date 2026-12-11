@@ -133,6 +133,10 @@ class Diagnosis(models.Model):
     - The revisions of all of a case's drafts are numbered once more in the order they were saved
       (DiagnosisRevision.case_sequence, 1, 2, ...): the case's draft history. Their times do not go
       backwards in that order either, and may tie.
+    - A part's links, of whichever drafts, follow one another in that history: a part is linked
+      again only by a revision later than the one that released its link before, so two links of
+      one part never cover it at once. A writer that saves the receiving draft's revision before
+      the release's is refused at commit.
     """
 
     case = models.ForeignKey(
