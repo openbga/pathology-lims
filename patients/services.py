@@ -1101,6 +1101,15 @@ def hold_patients_for_move(
     left = Patient.objects.filter(pk=left_id).values("number", "revision").first()
     if left["revision"] != left_revision:
         raise ValidationError({"patient": PATIENT_CHANGED})
+    # The patient joined, read under its lock before anything else is locked: one changed since the
+    # page showed it (its revision, or the sex value locked above) is refused here, so no lock
+    # outside the written order is taken for a sex value it changed to (the lock order: the sex
+    # value, then the patients).
+    now = Patient.objects.filter(pk=joined_id).values("revision", "sex_id", "is_active").first()
+    if now is None or not now["is_active"]:
+        raise ValidationError({"patient": PATIENT_NOT_OFFERED})
+    if now["revision"] != joined_revision or now["sex_id"] != sex_id:
+        raise ValidationError({"patient": PATIENT_CHANGED})
     joined = hold_case_patient(
         actor=current,
         patient_id=joined_id,
