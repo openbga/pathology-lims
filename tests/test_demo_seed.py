@@ -35,7 +35,8 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         assert has_role(user, role) and user.email.endswith("@example.invalid")
         assert user.client_id is None
     # The demonstration grants Can view patient information to every staff account but billing's,
-    # and Can use emergency access to billing's, directly to the account (no role holds a
+    # and Can use emergency access to billing's and Can sign out cases to the pathologist's,
+    # directly to the account (no role holds a
     # permission), and nothing has a last day.
     assert not Group.objects.filter(permissions__isnull=False).exists()
     granted = User.user_permissions.through.objects.values_list(
@@ -44,6 +45,7 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
     assert sorted(granted) == sorted(
         [(f"demo_{role}", "view_patient_information") for role in ROLES if role != "billing"]
         + [("demo_billing", "use_emergency_access")]
+        + [("demo_pathologist", "sign_out_cases")]
     )
     assert not CapabilityEnd.objects.exists()
     assert not AuditEvent.objects.filter(action="account.capability_end_set").exists()

@@ -592,7 +592,7 @@ Eight invented patients (family names beginning "Demo-", identifiers beginning D
 Demonstration beside its number) show
 identifiers from two issuers, a corrected identifier, an estimated date of birth, a patient named by
 an identifier alone and an inactive patient. Every staff account except `demo_billing` holds Can
-view patient information, so both views of a patient can be seen. The sign-in page lists the shared accounts and their password;
+view patient information, so both views of a patient can be seen. `demo_pathologist` also holds Can sign out cases. The seed signs nothing, because a signature needs the signer's password at a request: DEMO-REQ-003 has a diagnosis draft and is ready to be signed out by a visitor signed in as `demo_pathologist`, who enters the shared password again. The sign-in page lists the shared accounts and their password;
 `demo_admin` keeps a private password. A daily job erases the database and seeds it again, so
 nothing entered there lasts ([Public demonstration](operations.md#public-demonstration)). Use
 synthetic data only.
