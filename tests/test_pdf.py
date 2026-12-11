@@ -336,13 +336,22 @@ def test_a_record_is_harmless_whatever_the_logging_configuration(renderer, libra
         logging.setLogRecordFactory(previous)
 
 
-def test_a_python_warning_from_the_renderer_carries_no_text(renderer):
+@pytest.mark.parametrize("where", ["args", "msg"])
+def test_a_python_warning_from_the_renderer_carries_no_text(renderer, where):
     import logging
 
-    record = logging.getLogRecordFactory()(
-        "py.warnings", 30, "x.py", 1, "%s", (f"/site-packages/weasyprint/x.py:1: {PRIVATE}",), None
-    )
+    text = f"/site-packages/weasyprint/x.py:1: UserWarning: {PRIVATE}"
+    msg, args = ("%s", (text,)) if where == "args" else (text, ())
+    record = logging.getLogRecordFactory()("py.warnings", 30, "x.py", 1, msg, args, None)
     assert PRIVATE not in record.getMessage()
+
+
+def test_an_application_warning_keeps_its_text(renderer):
+    import logging
+
+    text = f"/srv/app/reports/x.py:1: UserWarning: {PRIVATE}"
+    record = logging.getLogRecordFactory()("py.warnings", 30, "x.py", 1, text, (), None)
+    assert PRIVATE in record.getMessage()
 
 
 def test_another_warning_is_counted_but_not_a_failure(renderer, application_log):

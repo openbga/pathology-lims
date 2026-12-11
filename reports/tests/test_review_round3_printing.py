@@ -1,5 +1,6 @@
 """Final independent printing verification, using invented names, text and a valid logo (review
-round 3, the reviewer's module adopted; SO17: the renderer is imported once, at the start)."""
+round 3, the reviewer's module adopted; SO17: the renderer is imported once, at the start; SO01: a
+captured renderer warning reaches no handler)."""
 
 import json
 import os
@@ -8,6 +9,7 @@ import subprocess
 import sys
 import unicodedata
 from textwrap import dedent
+from xml.sax.saxutils import escape
 
 import pytest
 from django.conf import settings
@@ -16,8 +18,8 @@ from reports.render import Unprintable, render_pdf
 from reports.tests.test_render import content
 
 
-def child_observations(code, **env):
-    result = subprocess.run(
+def child_process(code, **env):
+    return subprocess.run(
         [sys.executable, "-B", "-c", dedent(code)],
         cwd=settings.BASE_DIR,
         env={**os.environ, **env},
@@ -26,7 +28,10 @@ def child_observations(code, **env):
         timeout=45,
         check=True,
     )
-    return json.loads(result.stdout.splitlines()[-1])
+
+
+def child_observations(code, **env):
+    return json.loads(child_process(code, **env).stdout.splitlines()[-1])
 
 
 def test_mixed_scripts_and_combining_marks_survive_in_the_finished_file(renderer):
@@ -59,6 +64,51 @@ def test_unsupported_ordinary_and_extension_characters_refuse_all_affected_field
         "part A's gross description",
     )
     assert all(marker not in str(failure.value) for marker in ("\U00031351", "한숲", "森山"))
+
+
+def test_an_actual_captured_renderer_warning_is_redacted_and_an_application_warning_survives(
+    renderer, tmp_path
+):
+    empty = tmp_path / "fonts"
+    empty.mkdir()
+    config = tmp_path / "fonts.conf"
+    config.write_text(
+        f"<fontconfig><dir>{escape(str(empty))}</dir>"
+        f"<cachedir>{escape(str(tmp_path / 'cache'))}</cachedir></fontconfig>"
+    )
+    # Warnings are routed through py.warnings before the application starts: the renderer is
+    # imported at the start (core.apps), and that import is where FontConfig's warning is raised.
+    child = child_process(
+        """
+        import io, json, logging, warnings
+        logging.captureWarnings(True)
+        warnings.simplefilter("always")
+        library = io.StringIO()
+        logging.getLogger("py.warnings").addHandler(logging.StreamHandler(library))
+        import django
+        django.setup()
+        from core import pdf
+        root = io.StringIO()
+        logging.getLogger().addHandler(logging.StreamHandler(root))
+        data = pdf.render_document("<p>Invented report.</p>")
+        warnings.warn("Independent application warning", UserWarning)
+        message = "No fonts configured in FontConfig."
+        print(json.dumps({
+            "written": data.startswith(b"%PDF-"),
+            "application_warning": "Independent application warning" in root.getvalue(),
+            "redacted": "renderer message: font" in library.getvalue(),
+            "raw_in_root": message in root.getvalue(),
+            "raw_in_warning_handler": message in library.getvalue(),
+        }))
+        """,
+        FONTCONFIG_FILE=str(config),
+        XDG_CACHE_HOME=str(tmp_path),
+    )
+    got = json.loads(child.stdout.splitlines()[-1])
+    assert got["written"] and got["application_warning"] and got["redacted"], got
+    assert not got["raw_in_root"] and not got["raw_in_warning_handler"], got
+    # Nor in the application's console log (standard output) or anywhere else the process wrote.
+    assert "No fonts configured in FontConfig." not in child.stdout + child.stderr
 
 
 # Use fresh process imports. The two scheduling points leave the real WeasyPrint import,

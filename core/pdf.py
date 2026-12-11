@@ -371,7 +371,10 @@ def _from_a_library(record):
     if _is_library(record.name):
         return True
     if record.name == "py.warnings":
-        text = " ".join(str(arg) for arg in (record.args or ()))
+        # The warning's text, wherever the logging module put it: in the message (Python 3.14
+        # logs the formatted warning as the message) or in its arguments.
+        args = record.args if isinstance(record.args, tuple) else (record.args,)
+        text = " ".join(str(part) for part in (record.msg, *args))
         return any(f"/{library}/" in text or f"\\{library}\\" in text for library in LIBRARIES)
     return False
 
