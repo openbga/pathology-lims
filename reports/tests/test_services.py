@@ -20,7 +20,7 @@ from core.models import AuditEvent, Lab, SignOff
 from histology.checking import reject_slide, send_back
 from patients.services import update_patient
 from reports import rules, services
-from reports.content import body_checksum, canonical, checksum
+from reports.content import build, canonical, checksum, seen_claim
 from reports.models import Report, ReportFile, ReportVersion
 from reports.selectors import preview_content
 from reports.stage import SIGNED_OUT
@@ -68,12 +68,16 @@ def test_the_case_pathologist_signs_out_and_the_report_is_released(signer, draft
     assert report.case_id == drafted.pk and version.report_id == report.pk
     assert facts.number == version.number == f"{drafted.number}-R1"
     assert (version.sequence, version.kind) == (1, "original")
-    assert version.content_sha256 == checksum(version.content) == facts.content_sha256
+    assert version.content_sha256 == checksum(version.content)
+    # The signer does not hold Can view patient information: told that checksums are recorded,
+    # never their values.
+    assert (facts.content_sha256, facts.pdf_sha256) == (None, None)
+    assert not facts.checksums_shown
     assert version.signed_by_id == signer.pk
     stored = ReportFile.objects.with_pdf().get(version=version)
     data = bytes(stored.pdf)
     assert data.startswith(b"%PDF-") and stored.size == len(data) == facts.size
-    assert stored.pdf_sha256 == facts.pdf_sha256
+    assert len(stored.pdf_sha256) == 64
     # The sign-off: Signed out, of this version, by the signer, at the version's moment.
     sign_off = SignOff.objects.get()
     assert version.signoff_id == sign_off.pk and signoffs.intact(sign_off)
@@ -184,8 +188,30 @@ def test_the_version_signs_what_the_preview_showed(signer, drafted):
     seen = seen_by(signer, drafted)
     sign(signer, drafted, seen=seen)
     content = json.loads(ReportVersion.objects.with_content().get().content)
-    assert body_checksum(content) == seen
+    assert seen_claim(content) == seen
     assert checksum(canonical(content)) == ReportVersion.objects.get().content_sha256
+
+
+def test_the_claim_is_keyed_and_not_the_checksum(signer, drafted, settings):
+    seen = seen_by(signer, drafted)
+    body = build(drafted.pk)
+    # Not the bare checksum of the content, with or without the signature's absence.
+    assert seen != checksum(canonical(body)) and len(seen) == 64
+    # Keyed by the deployment's secret: without the key the same content gives another claim.
+    settings.SECRET_KEY = f"{settings.SECRET_KEY}-another"
+    assert seen_claim(body) != seen
+
+
+def test_a_signer_who_holds_the_capability_is_given_the_checksums(
+    viewer_signer, supervisor, ready_case, lab
+):
+    assign_case(actor=supervisor, case_id=ready_case.pk, pathologist=viewer_signer.pk, seen=None)
+    for pk in part_ids(ready_case):
+        save_diagnosis(actor=viewer_signer, case_id=ready_case.pk, parts=[pk], text="Nevus.")
+    facts = sign(viewer_signer, ready_case)
+    version = ReportVersion.objects.get()
+    assert facts.content_sha256 == version.content_sha256 and facts.checksums_shown
+    assert facts.pdf_sha256 == ReportFile.objects.get().pdf_sha256
 
 
 def test_a_demonstration_case_is_marked_in_the_content(

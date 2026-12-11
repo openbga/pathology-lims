@@ -21,8 +21,8 @@ each covers, the diagnosis, microscopic description and comment), and the demons
 the case and the patient. Dates are ISO: a day as YYYY-MM-DD, a time of day as HH:MM:SS, an
 instant in UTC with microseconds; `laboratory_display` shows any of them in the laboratory's time
 zone with no format of one country. `signed` adds the signature (the signer and the signing time):
-the body is the document without it, and `body_checksum` is what the sign page previews and the
-sign-out compares (`seen`).
+the body is the document without it, and `seen_claim`, a keyed digest of the body, is the claim
+the sign page carries and the sign-out compares (`seen`).
 
 Patient information. The document holds the patient's identity: it is a medical record, kept as
 the version's content (marked as patient information, reports.apps) and shown only to readers
@@ -35,6 +35,7 @@ import json
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 
+from django.utils.crypto import salted_hmac
 from django.views.decorators.debug import sensitive_variables
 
 from cases.days import laboratory_zone
@@ -155,11 +156,18 @@ def checksum(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+SEEN_SALT = "reports.sign_out.seen"
+
+
 @sensitive_variables()
-def body_checksum(document):
-    """The checksum of the document without its signature: what the sign page previews."""
+def seen_claim(document):
+    """The sign page's claim of what it showed (`seen`): a keyed digest (the deployment's
+    SECRET_KEY, Django's salted_hmac with SHA-256) of the document without its signature, built
+    here for the page and again under the sign-out's locks. Not the bare checksum: the document
+    holds the patient's name, identifier and age, and a plain SHA-256 of it lets someone who
+    already knows a patient confirm a guess; without the key nobody can."""
     body = {key: value for key, value in document.items() if key != "signature"}
-    return checksum(canonical(body))
+    return salted_hmac(SEEN_SALT, canonical(body), algorithm="sha256").hexdigest()
 
 
 def _address(lab):

@@ -10,8 +10,12 @@ patient's identity, so:
   laboratory's first-reveal confirmation is decided (core.reveal_confirmation.may_reveal), and
   notes the read with the answer (core.access.note: a download as "Downloaded a file", the
   version as its target; reports.views.download);
-- every other staff role sees that the version exists: its number, kind, signer, time and
-  checksums (`case_versions`, `version_facts`: VersionFacts, which holds no content);
+- every other staff role sees that the version exists: its number, kind, signer and time, and
+  that its checksums are recorded (`case_versions`, `version_facts`: VersionFacts, which holds no
+  content). The checksum values go only to readers who may read the content: a plain SHA-256 of
+  a document that holds the patient's name, identifier and age lets someone who already knows a
+  patient confirm a guess, so for everyone else the facts carry None in their place
+  (VersionFacts.restricted);
 - a client portal account reads nothing here yet (Reports in the client portal is a later item):
   every read starts from cases.selectors.readable_cases, which refuses it.
 
@@ -21,15 +25,17 @@ signed. A version is named by its number alone (S26-000123-R1): it is the file's
 download's address.
 
 The preview (`preview_content`) is the content a sign-out of the case would sign now, built by the
-same builder from one reading (reports.content.build), with its checksum (`sha256`: the `seen` a
-sign-out compares) and the refusals a sign-out would make now (reports.rules). It shows the
-patient's names, identifier value and clinical age only when asked to reveal them, to a reader who
-may (the caller decides the reveal and notes it); the checksum always covers them.
+same builder from one reading (reports.content.build), with its claim (`seen`: the keyed digest
+reports.content.seen_claim, which a sign-out builds again under its locks and compares) and the
+refusals a sign-out would make now (reports.rules). It shows the patient's names, identifier value
+and clinical age only when asked to reveal them, to a reader who may (the caller decides the reveal
+and notes it); the claim always covers them, and without the deployment's key it confirms
+nothing about them.
 """
 
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from django.core.exceptions import PermissionDenied
@@ -65,7 +71,8 @@ class Damaged(Exception):
 
 @dataclass(frozen=True)
 class VersionFacts:
-    """That a version exists, as every staff role may see it: never its content."""
+    """That a version exists, as every staff role may see it: never its content. The checksums
+    are None for a reader who may not read the content (`restricted`)."""
 
     pk: int
     number: str
@@ -78,8 +85,8 @@ class VersionFacts:
     signer: str
     signed_by_pk: int
     signed_at: datetime
-    content_sha256: str
-    pdf_sha256: str
+    content_sha256: str | None
+    pdf_sha256: str | None
     size: int
 
     @property
@@ -94,6 +101,16 @@ class VersionFacts:
     def filename(self):
         """The PDF's file name: the version's number only."""
         return f"{self.number}.pdf"
+
+    @property
+    def checksums_shown(self):
+        """Whether these facts carry the checksum values (a reader of the content)."""
+        return self.content_sha256 is not None
+
+    def restricted(self):
+        """These facts without the checksum values: that they are recorded (every version's
+        are, the database checks it) is all a reader without the capability is told."""
+        return replace(self, content_sha256=None, pdf_sha256=None)
 
 
 _COLUMNS = (
@@ -113,13 +130,17 @@ _COLUMNS = (
 )
 
 
-def _facts(row):
-    return VersionFacts(*row)
+def _facts(row, shown):
+    """VersionFacts of a row, with the checksums when `shown` (the reader may read the content)."""
+    facts = VersionFacts(*row)
+    return facts if shown else facts.restricted()
 
 
-def facts_by_pk(pk):
-    """The facts of version `pk`, whoever reads (reports.services returns them to the signer)."""
-    return _facts(ReportVersion.objects.filter(pk=pk).values_list(*_COLUMNS).get())
+def facts_by_pk(pk, reader):
+    """The facts of version `pk` as `reader` may see them (reports.services returns them to the
+    signer)."""
+    row = ReportVersion.objects.filter(pk=pk).values_list(*_COLUMNS).get()
+    return _facts(row, may_read_content(reader))
 
 
 def _versions(user):
@@ -139,7 +160,8 @@ def case_versions(user, case_id):
     Case.DoesNotExist for an id that names no case, PermissionDenied for an account that is not
     laboratory staff."""
     rows = _versions(user).filter(report__case_id=_case_id(case_id)).order_by("sequence")
-    return [_facts(row) for row in rows.values_list(*_COLUMNS)]
+    shown = may_read_content(user)
+    return [_facts(row, shown) for row in rows.values_list(*_COLUMNS)]
 
 
 def version_facts(user, number):
@@ -151,7 +173,7 @@ def version_facts(user, number):
     row = _versions(user).filter(number=number).values_list(*_COLUMNS).first()
     if row is None:
         raise ReportVersion.DoesNotExist
-    return _facts(row)
+    return _facts(row, may_read_content(user))
 
 
 def may_read_content(user):
@@ -215,8 +237,9 @@ class Preview:
 
     # The version it would be (S26-000123-R1).
     number: str
-    # The checksum of the content: what the sign page posts back as `seen`. "" with no content.
-    sha256: str
+    # The claim of the content (reports.content.seen_claim, a keyed digest, never the bare
+    # checksum): what the sign page posts back as `seen`. "" with no content.
+    seen: str
     # The content (reports.content), the patient's names, identifier value and clinical age left
     # out (None) unless `revealed`. None when the laboratory's profile is not recorded.
     content: dict | None
@@ -265,6 +288,28 @@ def _reading(user, case_id):
     return case, assignment, uncovered, signed_number
 
 
+def _blockers(user, case, assignment, uncovered, signed_number):
+    """The refusals a sign-out of `case` by `user` would make now, in words."""
+    problems = refusals(
+        signer_pk=user.pk,
+        roles=own_roles(user),
+        capability=has_capability(user, SIGN_OUT_CAPABILITY),
+        status=case["status"],
+        assignment=assignment,
+        uncovered=uncovered,
+        signed_number=signed_number,
+    )
+    return [message_of(problem) for problem in problems]
+
+
+def signing_blockers(user, case_id):
+    """Why `user` may not sign out case `case_id` (one `user` may open) now, in words: empty when
+    they may. The rules of a sign-out (reports.rules) without building the content, for a page that
+    offers Sign out or says why not; call it inside the page's reading. Raises Case.DoesNotExist
+    for a case the reader may not open."""
+    return tuple(_blockers(user, *_reading(user, case_id)))
+
+
 @sensitive_variables()
 def preview_content(user, case_id, *, reveal=False):
     """The Preview of a sign-out of case `case_id` (one `user` may open) by `user` now, read in one
@@ -281,28 +326,18 @@ def preview_content(user, case_id, *, reveal=False):
             raise PermissionDenied(NO_DRAFTS)
         if reveal and not may_view(user):
             raise PermissionDenied(NOT_A_READER)
-        problems = refusals(
-            signer_pk=user.pk,
-            roles=own_roles(user),
-            capability=has_capability(user, SIGN_OUT_CAPABILITY),
-            status=case["status"],
-            assignment=assignment,
-            uncovered=uncovered,
-            signed_number=signed_number,
-        )
+        problems = _blockers(user, case, assignment, uncovered, signed_number)
         try:
             body = document.build(case["pk"])
         except Lab.DoesNotExist:
             body = None
             problems.append(NO_LABORATORY)
         asks_code = confirmation.read(user).app
-    blockers = tuple(
-        problem if isinstance(problem, str) else message_of(problem) for problem in problems
-    )
+    blockers = tuple(problems)
     if body is None:
         return Preview(
             number=version_number(case["number"], 1),
-            sha256="",
+            seen="",
             content=None,
             revealed=False,
             blockers=blockers,
@@ -310,7 +345,7 @@ def preview_content(user, case_id, *, reveal=False):
         )
     return Preview(
         number=body["version"]["number"],
-        sha256=document.body_checksum(body),
+        seen=document.seen_claim(body),
         content=body if reveal else document.withheld(body),
         revealed=reveal,
         blockers=blockers,

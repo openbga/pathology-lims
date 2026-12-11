@@ -42,7 +42,7 @@ def fresh(user):
 
 
 def seen_of(user, case):
-    return preview_content(fresh(user), case.pk).sha256
+    return preview_content(fresh(user), case.pk).seen
 
 
 def signing(user, case, seen):

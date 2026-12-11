@@ -138,7 +138,7 @@ def signed_in(user):
 
 
 def seen_by(user, case):
-    return preview_content(user, case.pk).sha256
+    return preview_content(user, case.pk).seen
 
 
 def sign(user, case, *, password=PASSWORD, otp=None, seen=None, request_user=None):

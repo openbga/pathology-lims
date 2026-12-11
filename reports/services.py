@@ -16,10 +16,11 @@ The case is Ready for review (histology.status: every slide checked, not sent ba
 covered by a diagnosis draft in force (signout.diagnosis), and the case has no report version yet.
 Each is decided from readings taken under the locks below, and refused with a message.
 
-What was signed. `seen` is the checksum of the content as the sign page previewed it
-(reports.selectors.preview_content: reports.content.body_checksum of the same builder). The content
-is built again from the rows the sign-out holds; if its checksum differs, the case changed since
-the page was drawn and nothing is signed. The signed content adds the signer and the moment of
+What was signed. `seen` is the sign page's claim of the content it previewed
+(reports.selectors.preview_content: reports.content.seen_claim of the same builder, a keyed digest,
+never the bare checksum, which would let someone who knows a patient confirm a guess). The content
+is built again from the rows the sign-out holds; if its claim differs, the case changed since the
+page was drawn and nothing is signed. The signed content adds the signer and the moment of
 signing; the PDF is rendered from it alone (reports.render). The sign-off's signed facts name the
 case number, the version number and the checksums of the content and the PDF; the audit event the
 version's number, sequence and kind, the checksums, the PDF's size, the sign-off and the time.
@@ -53,7 +54,8 @@ or clinician by then is refused as changed.
 
 Patient information. The content and the PDF hold the patient's identity (a medical record, marked
 as patient information, reports.apps). What leaves this module is the version's facts
-(reports.selectors.VersionFacts): number, signer, time and checksums, never content. Every function
+(reports.selectors.VersionFacts): number, signer and time, never content, and the checksums only to
+a signer who holds Can view patient information. Every function
 here that holds the password, the code or the content keeps its variables out of error reports.
 """
 
@@ -152,7 +154,7 @@ def _typed(name, value, *, required):
 
 
 def _seen(value):
-    """The checksum the sign page showed: 64 lower-case hexadecimal digits. Anything else cannot
+    """The claim the sign page carried: 64 lower-case hexadecimal digits. Anything else cannot
     say what the signer read, so it is refused as a change."""
     if not isinstance(value, str) or not CHECKSUM.fullmatch(value):
         raise ValidationError(CHANGED, code="changed")
@@ -321,7 +323,7 @@ def _sign(actor, case_id, seen, verified):
             )
         except Lab.DoesNotExist as exc:
             raise ValidationError(NO_LABORATORY) from exc
-        if not hmac.compare_digest(document.body_checksum(body), seen):
+        if not hmac.compare_digest(document.seen_claim(body), seen):
             raise ValidationError(CHANGED, code="changed")
         return _write(current, case.pk, body)
 
@@ -390,15 +392,16 @@ def _write(current, case_pk, body):
             "signed_at": document.iso_instant(signed_at),
         },
     )
-    return facts_by_pk(version.pk)
+    return facts_by_pk(version.pk, current)
 
 
 @sensitive_variables("password", "otp")
 def sign_out(*, actor, case_id, password, otp=None, seen):
     """Sign out case `case_id` as `actor`, the account signed in on the request, with `password`
     (and `otp`, an authenticator or recovery code, where the account has an authenticator app),
-    signing the content whose checksum the sign page showed (`seen`). Returns the new version's
-    reports.selectors.VersionFacts; raises ValidationError (keyed "password" or "otp" for a
+    signing the content the sign page showed (`seen`, its reports.content.seen_claim). Returns the
+    new version's reports.selectors.VersionFacts, as `actor` may read them (checksums only with Can
+    view patient information); raises ValidationError (keyed "password" or "otp" for a
     factor) or PermissionDenied, having signed nothing."""
     case_id = _pk(case_id, Case, "case")
     password = _typed("password", password, required=True)

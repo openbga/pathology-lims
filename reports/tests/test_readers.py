@@ -17,7 +17,7 @@ from accounts.roles import ROLES
 from cases.models import Case
 from core.models import AccessRecord, RevealConfirmationRule
 from reports import rules, selectors
-from reports.content import body_checksum, build
+from reports.content import build, canonical, checksum, seen_claim
 from reports.models import ReportFile, ReportVersion
 from reports.tests.conftest import *  # noqa: F403
 from reports.tests.conftest import IDENTIFIER_VALUE, grant_sign_out, part_ids, sign
@@ -63,11 +63,45 @@ def test_every_staff_role_sees_that_the_version_exists(make_user, signed, drafte
         "Original",
     )
     assert facts.signer == "signer" and facts.signed_at == ReportVersion.objects.get().signed_at
-    assert facts.content_sha256 == ReportVersion.objects.get().content_sha256
-    assert facts.pdf_sha256 == ReportFile.objects.get().pdf_sha256
+    # That the checksums are recorded, never their values.
+    assert (facts.content_sha256, facts.pdf_sha256) == (None, None)
+    assert not facts.checksums_shown
     assert selectors.version_facts(reader, facts.number) == facts
     # The facts hold no content.
     assert "content" not in {field.name for field in fields(selectors.VersionFacts)}
+
+
+def stored_checksums():
+    return {ReportVersion.objects.get().content_sha256, ReportFile.objects.get().pdf_sha256}
+
+
+@pytest.mark.parametrize("role", ROLES)
+def test_no_selector_answer_carries_a_checksum_to_a_reader_without_the_capability(
+    make_user, signed, drafted, signer, role
+):
+    reader = make_user(f"no-sums-{role}", role)
+    answers = [
+        selectors.case_versions(reader, drafted.pk),
+        selectors.version_facts(reader, signed.number),
+        selectors.facts_by_pk(signed.pk, reader),
+        signed,  # what the sign-out returned to its signer, who lacks the capability too
+    ]
+    try:  # the roles that read drafts: the preview carries a keyed claim, never a checksum
+        answers.append(selectors.preview_content(reader, drafted.pk))
+    except PermissionDenied:
+        pass
+    text = repr(answers)
+    for value in stored_checksums():
+        assert value not in text
+
+
+def test_a_holder_of_the_capability_sees_the_checksums(holder, signed, drafted):
+    (facts,) = selectors.case_versions(holder, drafted.pk)
+    assert facts.checksums_shown
+    assert facts.content_sha256 == ReportVersion.objects.get().content_sha256
+    assert facts.pdf_sha256 == ReportFile.objects.get().pdf_sha256
+    assert selectors.version_facts(holder, signed.number) == facts
+    assert selectors.readable_version(holder, signed.number) == facts
 
 
 def test_a_portal_account_or_an_account_without_a_role_reads_no_version(
@@ -115,9 +149,9 @@ def test_the_signer_without_the_capability_does_not_read_what_they_signed(signer
 
 def test_a_holder_downloads_the_pdf_as_stored(holder, signed):
     facts, data = selectors.version_pdf(holder, signed.number)
-    assert facts == signed
+    assert facts.restricted() == signed
     assert data == bytes(ReportFile.objects.with_pdf().get().pdf)
-    assert hashlib.sha256(data).hexdigest() == signed.pdf_sha256
+    assert hashlib.sha256(data).hexdigest() == facts.pdf_sha256
 
 
 def test_a_damaged_content_is_not_shown(holder, signed):
@@ -235,7 +269,8 @@ def test_the_preview_withholds_the_patient_and_checksums_everything(signer, draf
     assert patient["number"] and patient["sex"] == "Female"
     assert not preview.revealed and preview.blockers == ()
     assert preview.number == f"{drafted.number}-R1"
-    assert preview.sha256 == body_checksum(build(drafted.pk))
+    assert preview.seen == seen_claim(build(drafted.pk))
+    assert preview.seen != checksum(canonical(build(drafted.pk)))
     assert IDENTIFIER_VALUE not in json.dumps(preview.content)
 
 
@@ -243,7 +278,7 @@ def test_a_holder_reveals_the_patient_in_the_preview(viewer_signer, supervisor, 
     assign_case(actor=supervisor, case_id=ready_case.pk, pathologist=viewer_signer.pk, seen=None)
     preview = selectors.preview_content(viewer_signer, ready_case.pk, reveal=True)
     assert preview.revealed and preview.content["patient"]["family_name"] == "Zzcasefamily"
-    assert preview.sha256 == selectors.preview_content(viewer_signer, ready_case.pk).sha256
+    assert preview.seen == selectors.preview_content(viewer_signer, ready_case.pk).seen
 
 
 def test_revealing_needs_the_capability(signer, drafted):
@@ -303,7 +338,7 @@ def test_the_preview_says_whether_a_code_is_asked(signer, drafted, make_user):
 def test_without_the_laboratory_profile_the_preview_says_so(signer, drafted, lab):
     lab.delete()
     preview = selectors.preview_content(signer, drafted.pk)
-    assert preview.content is None and preview.sha256 == ""
+    assert preview.content is None and preview.seen == ""
     assert selectors.NO_LABORATORY in preview.blockers
 
 
