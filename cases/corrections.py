@@ -579,6 +579,7 @@ def _correct_case(current, readings, case_id, stored, claim, reason, typed):
     before = _case_values(case)
     previous_age = (case.age_value, case.age_unit) if day_changes else (None, "")
     previous_copy = (case.sex_label, age_range(case.age_range_upper_years, case.age_estimated))
+    stored_receipt = case.received_at
     for column in CASE_COLUMNS:
         setattr(case, column, typed[column])
     after = _case_values(case)
@@ -620,7 +621,7 @@ def _correct_case(current, readings, case_id, stored, claim, reason, typed):
             try:
                 _check_part(0, part, case, skip=("container_label",))
             except ValidationError:
-                field = "collected_on" if "collected_on" in changed else "received_at"
+                field = _date_a_part_refuses(part, case, changed, stored_receipt)
                 errors[field] = PARTS_OUTSIDE_DATES.format(letter=part.designator)
                 break
     if errors:
@@ -678,6 +679,25 @@ def _correct_case(current, readings, case_id, stored, claim, reason, typed):
         reason=reason,
     )
     return _returned(correction)
+
+
+def _date_a_part_refuses(part, case, changed, stored_receipt):
+    """The corrected date that `part` no longer fits, for the field its error goes under: the
+    collection day when the part is refused against it with the receipt as it was, else the
+    receipt (each of the part's date rules names one of the two)."""
+    if "received_at" not in changed:
+        return "collected_on"
+    if "collected_on" not in changed:
+        return "received_at"
+    typed_receipt = case.received_at
+    case.received_at = stored_receipt
+    try:
+        _check_part(0, part, case, skip=("container_label",))
+    except ValidationError:
+        return "collected_on"
+    finally:
+        case.received_at = typed_receipt
+    return "received_at"
 
 
 # --- A part's details ---------------------------------------------------------------------------

@@ -69,3 +69,33 @@ def test_corrected_case_dates_remain_consistent_with_existing_part_removal(
 def test_dates_the_parts_still_fit_are_saved(accessioner, review_case):
     record = edit_case(review_case, accessioner, received_at=at(COLLECTION + timedelta(days=1), 16))
     assert record.fields == ["received_at"]
+
+
+def test_inconsistent_receipt_is_identified_when_both_case_dates_are_edited(
+    review_case, accessioner
+):
+    """The review's reproduction (CC-26), adopted: the collection day a day earlier, the receipt
+    an hour before the part's removal; only the receipt conflicts."""
+    with pytest.raises(ValidationError) as refused:
+        edit_case(
+            review_case,
+            accessioner,
+            collected_on=COLLECTION - timedelta(days=1),
+            received_at=at(COLLECTION, 11),
+        )
+    assert not CaseCorrection.objects.filter(case=review_case).exists()
+    assert set(refused.value.message_dict) == {"received_at"}
+
+
+def test_a_collection_day_after_the_removal_is_named_when_both_dates_are_edited(
+    review_case, accessioner
+):
+    with pytest.raises(ValidationError) as refused:
+        edit_case(
+            review_case,
+            accessioner,
+            collected_on=COLLECTION + timedelta(days=1),
+            received_at=at(COLLECTION + timedelta(days=1), 16),
+        )
+    assert set(refused.value.message_dict) == {"collected_on"}
+    assert not CaseCorrection.objects.filter(case=review_case).exists()
