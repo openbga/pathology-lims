@@ -56,11 +56,14 @@ with a `RenderError` that says so.
 import hashlib
 import io
 import logging
+import os
+import sys
+import tempfile
 import threading
 import unicodedata
 import weakref
 from collections import Counter
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -170,12 +173,43 @@ NOT_AVAILABLE = (
 )
 
 
+@contextmanager
+def _silenced():
+    """Capture everything written to the process's standard output and standard error, by Python
+    or by a native library writing to file descriptors 1 and 2, and drop it. The renderer's
+    import prints an installation notice where the native libraries are missing; it happens as
+    the application starts, so without this it would land in front of what a command writes for
+    a program to read (`manage.py dumpdata > file`)."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.flush()
+        except AttributeError, OSError, ValueError:
+            pass
+    with tempfile.TemporaryFile() as sink:
+        saved = []
+        try:
+            for descriptor in (1, 2):
+                try:
+                    copy = os.dup(descriptor)
+                except OSError:  # not open in this process
+                    continue
+                saved.append((descriptor, copy))
+                os.dup2(sink.fileno(), descriptor)
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                yield
+        finally:
+            for descriptor, copy in saved:
+                os.dup2(copy, descriptor)
+                os.close(copy)
+
+
 def load_renderer():
     """Import WeasyPrint once, when the application starts (core.apps), before anything is served.
-    Its import sets Pillow's process-wide tolerance of truncated images; the setting is put back
-    as Pillow ships it here, under a lock, so no request ever imports the renderer, and a second
-    caller waits for the first instead of importing. Where the libraries are missing the error is
-    kept, and the first render raises it as a RenderError; the start does not fail."""
+        Its import sets Pillow's process-wide tolerance of truncated images; the setting is put back
+        as Pillow ships it here, under a lock, so no request ever imports the renderer, and a second
+        caller waits for the first instead of importing. Where the libraries are missing the error is
+        kept, and the first render raises it as a RenderError; the start does not fail. The import
+    writes nothing to standard output or standard error (_silenced)."""
     global _RENDERER, _RENDERER_ERROR
     with _LOADING:
         if _RENDERER is not None or _RENDERER_ERROR is not None:
@@ -185,9 +219,11 @@ def load_renderer():
 
         tolerant = ImageFile.LOAD_TRUNCATED_IMAGES
         try:
-            from weasyprint import CSS, HTML
-            from weasyprint.text.fonts import FontConfiguration
-            from weasyprint.urls import FatalURLFetchingError, URLFetcher, URLFetcherResponse
+            # Nothing the import writes reaches the process's output, whether it succeeds or not.
+            with _silenced():
+                from weasyprint import CSS, HTML
+                from weasyprint.text.fonts import FontConfiguration
+                from weasyprint.urls import FatalURLFetchingError, URLFetcher, URLFetcherResponse
         except (ImportError, OSError) as exc:
             _RENDERER_ERROR = exc
         else:
