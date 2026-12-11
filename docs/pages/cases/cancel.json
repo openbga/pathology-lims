@@ -14,7 +14,7 @@
   ],
   "good_to_know": [
     "Cancelling cannot be undone.",
-    "A cancelled case leaves the grossing, microtomy and staining queues, the worklists and every list of work, and its work pages are no longer offered: no diagnosis is drafted on it any more. Its page stays readable. Emergency access on it ends, and the use still awaits its review.",
+    "A cancelled case leaves every queue, worklist and list of work, and no diagnosis is drafted on it. Its page stays readable. Emergency access on it ends; the use still awaits its review.",
     "Accessioning and client services staff and Laboratory supervisors cancel. Administrators do a supervisor's work.",
     "The reason is kept as written. Do not write the patient's name or identifiers in it."
   ],
@@ -25,7 +25,7 @@
     ]},
     {"title": "What cancelling does", "items": [
       {"label": "What is kept", "description": "The case keeps its number, its parts, files and history. Who cancelled it, when and why are recorded and shown in its history."},
-      {"label": "What changes", "description": "The case's status becomes Cancelled. It leaves the grossing, microtomy and staining queues and every list of work, and its work pages are no longer offered. The Cases list still shows it with the status Cancelled."},
+      {"label": "What changes", "description": "The case's status becomes Cancelled. It leaves the grossing, microtomy and staining queues, the worklists and every list of work, and its work pages are no longer offered: no diagnosis is drafted on it any more. The Cases list still shows it with the status Cancelled."},
       {"label": "Cannot be undone", "description": "There is no action to reopen a cancelled case. Accession the specimens again if work should go on."}
     ]},
     {"title": "Form", "items": [
