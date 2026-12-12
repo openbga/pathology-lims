@@ -199,6 +199,14 @@
           "description": "Laboratory supervisors. Each case with at least one open hold counts once, including holds on individual parts. The oldest is by the time the earliest outstanding hold was raised. Opens Requisition holds."
         },
         {
+          "label": "My significant findings without a call",
+          "description": "Pathologists. Counts cases currently assigned to you with at least one significant finding awaiting a recorded communication, including signed-out cases. Reassignment transfers the work immediately. The oldest is by the earliest flag still waiting. Opens Outstanding findings, Mine."
+        },
+        {
+          "label": "Significant findings without a call",
+          "description": "Laboratory supervisors. Counts each case once when at least one significant finding awaits a recorded communication, including signed-out cases and cases without an active assignee. The oldest is by the earliest flag still waiting. Opens Outstanding findings, All."
+        },
+        {
           "label": "Amended reports without a client notice",
           "description": "Accessioning and client services. Counts each signed amendment with no current record of who at the ordering client was told, even if another amendment replaced it. Voiding the last contact returns the version to the count. Email notices, PDF downloads and report delivery do not count as a contact. The oldest is by signing time. Ahead uses the case priority. Opens Amended reports with Client notice set to Client not told."
         },

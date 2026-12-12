@@ -4,6 +4,7 @@ from . import (
     addendum_views,
     amendment_queues,
     amendment_views,
+    call_queue,
     call_views,
     contact_views,
     delivery_queue,
@@ -39,6 +40,7 @@ urlpatterns = [
     re_path(
         rf"^{ENTRY}/void/$", contact_views.contact_action, {"action": "void"}, name="contact_void"
     ),
+    path("outstanding-findings/", call_queue.outstanding_findings, name="outstanding_findings"),
     path("undelivered/", delivery_queue.undelivered, name="undelivered"),
     path("cases/<int:pk>/call-log/", call_views.call_log, name="call_log"),
     path(

@@ -9,6 +9,7 @@ from catalog.services import create_amendment_category
 from core import demo
 from core.models import Lab
 
+from .call_seed import seed_call_logs
 from .delivery import add_copy
 from .delivery_selectors import active_affiliations, copy_review
 from .models import AmendmentCategory, DeliveryMethod
@@ -44,6 +45,11 @@ def seed_setup(ctx):
 
 
 def seed_records(ctx):
+    seed_call_logs(ctx)
+    _seed_copies(ctx)
+
+
+def _seed_copies(ctx):
     # Use this run's directory. A later seed leaves designations and withdrawals as staff left them.
     client = ctx.created.get("clients", {}).get("EXDERM")
     if client is None:

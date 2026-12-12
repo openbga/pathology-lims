@@ -1,0 +1,74 @@
+{
+  "id": "reports-outstanding-findings",
+  "routes": ["reports:outstanding_findings"],
+  "title": "Outstanding findings",
+  "purpose": "Find cases with significant findings awaiting a recorded communication and open their call logs.",
+  "summary": "See which cases still have a significant finding awaiting a recorded communication. Open a case number to review the finding in its call log.",
+  "tasks": [
+    {
+      "title": "Review the oldest outstanding case",
+      "steps": [
+        "On your Dashboard, open [[My significant findings without a call]] or [[Significant findings without a call]].",
+        "Sort by [[Oldest flag]] with the oldest first, then select the [[Case number]] to open its call log."
+      ]
+    },
+    {
+      "title": "Find a case or narrow the list",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Enter all or part of the case number in [[Search]], or choose a [[Priority order]].",
+        "Select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Each case appears once, even when more than one finding is waiting.",
+    "Signing out a case leaves its outstanding findings on this list. Cancelling the case removes it.",
+    "A recorded conversation clears only the finding it is linked to. Voiding its last recorded conversation returns that finding to the list.",
+    "Earlier findings remain visible if the patient or ordering site changes. Open the call log to review them."
+  ],
+  "sections": [
+    {
+      "title": "Reading the list",
+      "items": [
+        {"label": "Case number", "description": "Opens the case's Call log. Demonstration cases have a mark beside their number."},
+        {"label": "Oldest flag", "description": "The earliest flag on the case still awaiting a recorded communication, in laboratory time. The dashboard uses the same time to measure how long the oldest case has waited."},
+        {"label": "Priority", "description": "The case priority. Sorting follows the laboratory's priority order."},
+        {"label": "No outstanding findings", "description": "No case in this list has an outstanding significant finding."}
+      ]
+    },
+    {
+      "title": "Which cases appear",
+      "items": [
+        {"label": "Mine", "description": "Pathologists see cases currently assigned to them, including signed-out cases. Reassigning a case changes whose list it appears on."},
+        {"label": "All", "description": "Laboratory supervisors and administrators see all cases with outstanding findings, including signed-out cases and cases without an active assignee."},
+        {"label": "Cases", "description": "Choose Mine or All if you hold both roles."},
+        {"label": "Outstanding", "description": "A significant finding stays outstanding until a recorded phone or in-person conversation is linked to it or the flag is retracted. Ordinary communications leave the flag outstanding. If its last linked conversation is voided, it becomes outstanding again."}
+      ]
+    },
+    {
+      "title": "Finding and arranging cases",
+      "items": [
+        {"label": "Search", "description": "Enter up to 200 characters of a case number."},
+        {"label": "Priority order", "description": "Any priority order includes every priority. Ahead of the default priority includes cases listed before the laboratory's default."},
+        {"label": "Filter and sort", "description": "On a phone, open this panel to search, filter or sort. The controls appear above the list on larger screens."},
+        {"label": "Apply", "description": "Apply the selected filters together. Remove an active filter or select Clear all to reset search and priority while keeping Mine or All. If no cases match or a filter is invalid, revise or clear the filters."},
+        {"label": "Sort by", "description": "The initial sort is Oldest flag, earliest first. Select a heading to change the sort, and select it again to reverse the order."},
+        {"label": "Rows per page", "description": "Choose 25, 50 or 100 and select Show. The count covers all matching cases. The page remembers your sort and page size."},
+        {"label": "Columns", "description": "Choose which columns to show and their order. Case number stays visible. Reset columns restores the original layout."}
+      ]
+    }
+  ],
+  "sources": [
+    "reports/urls.py",
+    "reports/call_queue.py",
+    "reports/call_selectors.py",
+    "reports/dashboard.py",
+    "reports/templates/reports/outstanding_findings.html",
+    "core/lists.py",
+    "core/grids.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html"
+  ]
+}

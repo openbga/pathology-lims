@@ -117,6 +117,7 @@ STAFF_NAV = (
             "reports:copies",
             "reports:copy_add",
             "reports:copy_withdraw",
+            "reports:outstanding_findings",
             "reports:call_log",
             "reports:finding_raise",
             "reports:finding_retract",
