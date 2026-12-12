@@ -128,7 +128,7 @@ from accounts import confirmation
 from accounts.acting import hold_actors, scope
 from accounts.models import User
 from accounts.roles import SIGN_OUT_CAPABILITY, has_capability
-from cases.models import Case
+from cases.models import DESIGNATOR_PATTERN, Case
 from cases.selectors import readable_cases
 from cases.services import lock_case_parts
 from cases.status import with_status
@@ -714,6 +714,25 @@ def _changed_addendum():
 
 
 @sensitive_variables()
+def _check_part_groups(frozen):
+    """Only unambiguous part letters may leave a protected document as editor choices."""
+    letters = [part["designator"] for part in frozen["parts"]]
+    if len(letters) != len(set(letters)) or any(
+        not re.fullmatch(DESIGNATOR_PATTERN, letter) for letter in letters
+    ):
+        raise Damaged
+    remaining = set(letters)
+    for row in frozen["diagnoses"]:
+        group = row["parts"]
+        if not isinstance(group, list) or not group:
+            raise Damaged
+        for letter in group:
+            if letter not in remaining:
+                raise Damaged
+            remaining.remove(letter)
+
+
+@sensitive_variables()
 def _target_content(target):
     """Verify the target internally, including any row written before the release triggers.
 
@@ -761,6 +780,7 @@ def _target_content(target):
             raise Damaged
         # Exercise both readers of the frozen fields, without rendering or returning
         # the report. Early versions could omit fields the PDF needs to reproduce.
+        _check_part_groups(frozen)
         presentation(frozen)
         if any(not isinstance(value, str) for _, value in printed_fields(frozen)):
             raise Damaged
