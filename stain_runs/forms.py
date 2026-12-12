@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 
 from core.forms import SearchFilter, StyledForm
 from core.lookups import RemoteSelectMultiple
+from histology.forms import priority_order_field
 from signout.forms import NarrativeField
 from stations.forms import CheckForm, EvidenceForm
 
@@ -22,6 +23,10 @@ class RunFilter(SearchFilter):
         required=False,
         choices=[("", "All statuses"), ("open", "Open"), ("ended", "Ended")],
     )
+
+
+class RepeatFilter(SearchFilter):
+    ahead = priority_order_field()
 
 
 class SlideChoice(forms.ModelMultipleChoiceField):

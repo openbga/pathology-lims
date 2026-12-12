@@ -33,6 +33,7 @@
       "items": [
         {"label": "Step", "description": "Where the slide stands now."},
         {"label": "Stain", "description": "The slide's stain (None for unstained) and kind."},
+        {"label": "Control", "description": "The recorded result, control slide reference and applicable reaction statuses stay with the slide. Other runs shows earlier and abandoned runs and their reasons. A run number opens its roster when readable."},
         {"label": "Cut, Stained, Checked", "description": "Who and when, shown for the steps recorded."}
       ]
     },
@@ -65,6 +66,8 @@
     }
   ],
   "sources": [
+    "histology/templates/histology/_slide_control.html",
+    "histology/templates/histology/_control_visit.html",
     "histology/urls.py",
     "histology/staining_views.py",
     "histology/checking.py",

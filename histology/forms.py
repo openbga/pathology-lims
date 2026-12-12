@@ -166,7 +166,7 @@ AHEAD = "yes"
 OVER_LIMIT = "over"
 
 
-def _ahead_field():
+def priority_order_field():
     """Priority order: only the rows whose priority comes before the default priority
     (catalog.selectors.ahead_of_default), the count a dashboard figure gives beside its own."""
     return forms.ChoiceField(
@@ -191,7 +191,7 @@ class QueueFilter(SearchFilter):
     priority = forms.ModelChoiceField(
         queryset=Priority.objects.none(), required=False, empty_label="Any priority"
     )
-    ahead = _ahead_field()
+    ahead = priority_order_field()
     fixative = forms.ChoiceField(
         label="Time in fixative",
         required=False,
@@ -407,7 +407,7 @@ class MicrotomyFilter(SearchFilter):
     priority = forms.ModelChoiceField(
         queryset=Priority.objects.none(), required=False, empty_label="Any priority"
     )
-    ahead = _ahead_field()
+    ahead = priority_order_field()
     waiting = forms.ChoiceField(
         label="Waiting for",
         required=False,

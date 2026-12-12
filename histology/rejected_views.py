@@ -7,6 +7,8 @@ The filters are histology.rejections' (REJECTED_FILTERS), the same the superviso
 rejected figure counts through. No patient: the case number, the slide's identifier and stain.
 """
 
+from functools import partial
+
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 
@@ -38,7 +40,7 @@ def rejected_list(request):
             placeholder="Case number",
             inline=("rejected_from", "rejected_to", "kind"),
             more=("demonstration",),
-            present=present_rows,
+            present=partial(present_rows, reader=reader),
             extra=menu_reading(request, reader),
             **REJECTED_FILTERS,
         )

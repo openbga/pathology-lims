@@ -33,6 +33,7 @@
       "items": [
         {"label": "Rejected", "description": "Why the slide was rejected, who rejected it and when."},
         {"label": "Stain", "description": "Choose the stain. When the rejected slide's stain is no longer offered in the catalog, nothing is chosen for you: choose the stain for the new slide. A stain changed after the page was drawn is shown as it is now, said so."},
+        {"label": "Control", "description": "The recorded result, control slide reference and applicable reaction statuses stay with the slide. Other runs shows earlier and abandoned runs and their reasons. A run number opens its roster when readable."},
         {"label": "New slide", "description": "The number the new slide gets, such as A1-3, and its kind: a recut from a block, unstained for an unstained slide, the same preparation from a part."}
       ]
     },
@@ -65,6 +66,8 @@
     }
   ],
   "sources": [
+    "histology/templates/histology/_slide_control.html",
+    "histology/templates/histology/_control_visit.html",
     "histology/urls.py",
     "histology/staining_views.py",
     "histology/microtomy.py",

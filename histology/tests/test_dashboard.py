@@ -14,6 +14,7 @@ from django.utils import timezone
 
 from accounts.roles import ROLES
 from catalog.models import Priority
+from catalog.services import create_stain
 from core.models import Lab
 from histology.checking import record_checked, record_stained, reject_slide
 from histology.checking import send_back as send_case_back
@@ -21,6 +22,8 @@ from histology.microtomy import Cut, cut_slides
 from histology.models import Block, Slide
 from histology.services import gross_part
 from histology.tests.helpers import accession_case
+from stain_runs.models import Result
+from stain_runs.tests.helpers import close, scan, start
 
 
 def placed_in_fixative(actor, parts, when):
@@ -48,7 +51,14 @@ def placed_in_fixative(actor, parts, when):
 pytestmark = pytest.mark.django_db
 
 GROSSING = ["cases_to_gross", "fixative_too_long"]
-BENCH = ["blocks_to_cut", "slides_to_stain", "slides_to_check", "slides_to_cut_again", "sent_back"]
+BENCH = [
+    "blocks_to_cut",
+    "slides_to_stain",
+    "slides_to_check",
+    "slides_to_cut_again",
+    "slides_to_stain_again",
+    "sent_back",
+]
 CLIENTS = ["organizations_without_contact"]
 EXPECTED = {
     "admin": [
@@ -270,6 +280,7 @@ def test_the_bench_counts_and_oldest_times(client, histo, make_user, bench):
         "slides_to_stain": (1, 0),  # staining's A1-1
         "slides_to_check": (1, 0),  # staining's A1-2
         "slides_to_cut_again": (1, 1),  # again
+        "slides_to_stain_again": (0, 0),
         "sent_back": (1, 0),  # back
     }
     cutting_block = Block.objects.get(part__case=bench["cutting"])
@@ -411,3 +422,75 @@ def test_a_page_runs_as_many_queries_for_one_case_as_for_forty(
     assert one == forty
     if role != "supervisor":
         assert sum(f["count"] for f in many.values()) > sum(f["count"] for f in few.values())
+
+
+def test_repeat_figure_and_priority_list_match_with_one_and_forty_rows(
+    client,
+    accessioner,
+    accession_args,
+    assistant,
+    histo,
+    punch,
+    formalin,
+    urgent,
+    supervisor,
+    demonstration_patient,
+):
+    stain = create_stain(
+        actor=supervisor,
+        code="CTRL",
+        name="Example control stain",
+        kind="special",
+        needs_control=True,
+    )
+    priority_case = new_case(
+        accessioner,
+        accession_args,
+        punch,
+        formalin,
+        priority=urgent,
+        patient=demonstration_patient,
+        demonstration=True,
+    )
+    block = gross(assistant, priority_case, priority_case.parts.get())[0]
+    (first,) = cut(histo, priority_case, block, stain.pk)
+    old = start(histo, first)
+    scan(histo, old, first)
+    close(histo, old, "unacceptable")
+    ended = Result.objects.get(run_id=old).ended_at
+    client.force_login(histo)
+
+    def read():
+        client.get(reverse("dashboard"))
+        with CaptureQueriesContext(connection) as queries:
+            response = client.get(reverse("dashboard"))
+        figure = figures(response)["slides_to_stain_again"]
+        section = next(
+            section for section in response.context["sections"] if section["key"] == "at_risk"
+        )
+        assert figure in section["figures"]
+        assert figure["oldest_at"] == ended
+        assert figure["demonstration"] == figure["ahead"] == 1
+        assert listed(client, figure["url"]) == figure["count"]
+        assert listed(client, figure["ahead_url"]) == 1
+        assert listed(client, figure["url"] + "?ahead=invalid") == 0
+        return len(queries), figure["count"]
+
+    small, count = read()
+    assert count == 1
+    routine_case = new_case(accessioner, accession_args, punch, formalin)
+    block = gross(assistant, routine_case, routine_case.parts.get())[0]
+    later = cut(histo, routine_case, block, stain.pk, count=39)
+    run_id = start(histo, *later)
+    for slide in later:
+        scan(histo, run_id, slide)
+    close(histo, run_id, "missing")
+    large, count = read()
+    assert large == small and count == 40
+
+    planned = start(histo, first)
+    assert listed(client, reverse("stain_runs:repeat")) == 40
+    scan(histo, planned, first)
+    figure = figures(client.get(reverse("dashboard")))["slides_to_stain_again"]
+    assert figure["count"] == 39 and figure["demonstration"] == figure["ahead"] == 0
+    assert figure["oldest_at"] == Result.objects.get(run_id=run_id).ended_at

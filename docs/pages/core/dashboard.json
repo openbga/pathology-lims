@@ -26,7 +26,7 @@
     {
       "title": "See what needs attention",
       "steps": [
-        "Look at [[At risk]] and select a figure to open the list or page behind it."
+        "In [[At risk]], select a figure. On the Histotechnologist page, [[Slides to stain again after a control]] opens [[Control not acceptable]] in Stain runs."
       ]
     },
     {
@@ -125,7 +125,7 @@
         },
         {
           "label": "Cases with slides to check",
-          "description": "Counts cases with a stained slide neither checked nor rejected. Seen by Histotechnologists. The oldest is by when that slide was stained. Opens Staining and checking with Waiting for set to Checking."
+          "description": "Counts cases with a stained slide neither checked nor rejected, including slides blocked by a control. Seen by Histotechnologists. The oldest is by when that slide was stained. Opens Staining and checking with Waiting for set to Checking."
         },
         {
           "label": "Cases without a requisition file",
@@ -163,6 +163,10 @@
         {
           "label": "Cases with slides to cut again",
           "description": "Counts cases with a slide rejected to be cut again and not cut again yet. Seen by Histotechnologists. The oldest is by when that slide was rejected. Opens Staining and checking with Waiting for set to Cutting again."
+        },
+        {
+          "label": "Slides to stain again after a control",
+          "description": "Counts eligible slides whose latest counted run ended with an unacceptable or missing result. The oldest is by that run’s end time. A plan alone does not remove a slide. Opens Control not acceptable in Stain runs. The ahead link applies Priority order to the same list. Seen on the Histotechnologist page."
         },
         {
           "label": "Cases sent back to histology",
@@ -257,6 +261,8 @@
     }
   ],
   "sources": [
+    "stain_runs/selectors.py",
+    "stain_runs/views.py",
     "core/dashboards.py",
     "core/views.py",
     "templates/core/dashboard.html",
