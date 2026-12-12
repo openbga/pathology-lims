@@ -425,8 +425,9 @@ def test_a_real_render_embeds_only_the_served_families(renderer):
 
 def test_the_document_names_only_the_served_families():
     assert "sans-serif" not in pdf.BASE_STYLESHEET and "serif" not in pdf.BASE_STYLESHEET
-    assert pdf.BASE_STYLESHEET.endswith(
+    assert (
         'html { font-family: "Report Overpass", "Report Overpass Ext", "Report DejaVu Sans"; }\n'
+        in pdf.BASE_STYLESHEET
     )
     urls = {face.url for face in pdf.FACES}
     assert urls == set(pdf.resources())

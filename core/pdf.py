@@ -18,8 +18,9 @@ and bold (Bitstream Vera licence and public domain, static/vendor/dejavu-2.37), 
 of their own ("Report Overpass", "Report Overpass Ext", "Report DejaVu Sans"), so no face installed
 on the host can answer to them. One family per file, or per weight of one face: no two files share
 a family, weight and style. The document names only these families, in that order, with no system
-or generic family after them. The same files serve a workstation, continuous integration and the
-image.
+or generic family after them, and every glyph-substitution feature the faces carry is switched off
+(SUBSTITUTIONS): a character is drawn by its own glyph, whatever stands beside it. The same files
+serve a workstation, continuous integration and the image.
 
 What can be printed is a declared list, ACCEPTED, never what the renderer says
 (`check_printable`): before a render the caller passes every value it prints, by field, and each
@@ -143,10 +144,25 @@ def _face_rule(face):
     )
 
 
-# Added to every render below the document's own styles (user origin): the faces, and their
-# families as the only ones the document names.
+# Every glyph-substitution feature the served faces carry (their GSUB tables), switched off by
+# name: a character is drawn by its own glyph and by nothing else. Left on, Overpass's contextual
+# alternates drew "->" and "|v" as arrows, and its ligatures and fractions, DejaVu's ligatures and
+# localized forms would draw other sequences as one glyph or another letter's. " RQD" is DejaVu's
+# required feature for N'Ko, which HarfBuzz applies whatever the settings; it reaches no accepted
+# character. Positioning (GPOS: kerning, marks) stays. A test reads the faces' tables and fails on a
+# feature missing here.
+SUBSTITUTIONS = (
+    " RQD", "aalt", "calt", "case", "ccmp", "dlig", "dnom", "fina", "frac", "hlig", "init", "liga",
+    "locl", "medi", "numr", "pnum", "rlig", "salt", "tnum",
+)  # fmt: skip
+# Added to every render below the document's own styles (user origin, the feature settings
+# important, so no document's own setting turns one back on): the faces, their families as the
+# only ones the document names, and no substitution.
 BASE_STYLESHEET = "".join(_face_rule(face) for face in FACES) + (
     "html { font-family: " + ", ".join(f'"{family}"' for family in FAMILIES) + "; }\n"
+    "html, html * { font-feature-settings: "
+    + ", ".join(f'"{tag}" 0' for tag in SUBSTITUTIONS)
+    + " !important; }\n"
 )
 MAX_PDF_BYTES = 10 * 1024 * 1024
 # Schemes a URL in an `allowed` map may not use: a served resource never looks like a fetch.
@@ -340,7 +356,11 @@ def _points(text):
 # U+1FFD on macOS (the text read back parts them from what follows: a space or a new line); the
 # digraph letters DŽ, Lj, Nj (U+01C4-01CC: drawn as two letters, read back as a space and the
 # second). Format characters (the zero-width space, the soft hyphen, joiners, bidirectional
-# controls) are not drawn, so cannot come back: they are not on it either.
+# controls) are not drawn, so cannot come back: they are not on it either. Nor is a character whose
+# composed form is another (the Greek letters with oxia, the Ohm, Kelvin and Ångström signs, the
+# en and em quads: U+0374, U+037E, U+0387, U+1F71-1FFB of them, U+2000-2001, U+2126, U+212A-212B):
+# a value is printed composed, so it prints as that other, which is on the list; given as itself,
+# the shaper drew it with the other's glyph.
 ACCEPTED = _points(
     "U+0020-005F, U+0061-007E, U+00A0-00A7, U+00A9-00AC, U+00AE, U+00B0-00B3, U+00B5-00B7, "
     "U+00B9-017F, U+0181, U+0186-018A, U+018E-0194, U+0196-0199, U+019D, U+01A0-01A1, U+01A4-01A5, "
@@ -348,18 +368,20 @@ ACCEPTED = _points(
     "U+0237, U+0242-0245, U+024B-024C, U+0250-0254, U+0256-0257, U+0259, U+025B, U+025F-0261, "
     "U+0263, U+0265-0266, U+0268-0269, U+026E-026F, U+0272, U+0279, U+027D-027E, U+0283, "
     "U+0288-028E, U+0292, U+0294-0295, U+029E, U+02A1-02A4, U+02A6-02A7, U+02A9-02AC, U+02B0, "
-    "U+02B2, U+02B7-02BA, U+02BC, U+02CD, U+02D6, U+02D8-02D9, U+02DB, U+02E1-02E3, U+0370-0377, "
-    "U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03E1, U+03F0-0482, U+048A-0525, "
-    "U+1E04-1E05, U+1E0C-1E0F, U+1E12-1E13, U+1E20-1E21, U+1E24-1E25, U+1E2E-1E2F, U+1E36-1E37, "
-    "U+1E3C-1E3F, U+1E44-1E47, U+1E4A-1E4D, U+1E50-1E53, U+1E62-1E63, U+1E6C-1E71, U+1E80-1E85, "
-    "U+1E92-1E93, U+1E9E, U+1EA0-1EF9, U+1F00-1F15, U+1F18-1F1D, U+1F20-1F45, U+1F48-1F4D, "
-    "U+1F50-1F57, U+1F59, U+1F5B, U+1F5D, U+1F5F-1F7D, U+1F80-1FB4, U+1FB6-1FC4, U+1FC6-1FD3, "
-    "U+1FD6-1FDB, U+1FDD-1FEE, U+1FF2-1FF4, U+1FF6-1FFC, U+1FFE, U+2000-200A, U+2013-2014, "
-    "U+2018-201A, U+201C-201E, U+2022, U+2026, U+202F, U+2032-2033, U+2039-203A, U+2044, U+205F, "
-    "U+2070-2071, U+2074-208E, U+2090-209C, U+20A1-20BF, U+2100-2109, U+210B-2149, U+214B, U+214E, "
-    "U+2150-2185, U+2189, U+2190-22FF, U+2C64, U+2C6D, U+2C72-2C73, U+A644-A647, U+A64C-A64D, "
-    "U+A650-A651, U+A654-A657, U+A662-A66E, U+A68A-A68D, U+A694-A695, U+A698-A699, U+A78B-A78D, "
-    "U+A7AA, U+FB00-FB06"
+    "U+02B2, U+02B7-02BA, U+02BC, U+02CD, U+02D6, U+02D8-02D9, U+02DB, U+02E1-02E3, U+0370-0373, "
+    "U+0375-0377, U+037A-037D, U+037F, U+0384-0386, U+0388-038A, U+038C, U+038E-03A1, U+03A3-03E1, "
+    "U+03F0-0482, U+048A-0525, U+1E04-1E05, U+1E0C-1E0F, U+1E12-1E13, U+1E20-1E21, U+1E24-1E25, "
+    "U+1E2E-1E2F, U+1E36-1E37, U+1E3C-1E3F, U+1E44-1E47, U+1E4A-1E4D, U+1E50-1E53, U+1E62-1E63, "
+    "U+1E6C-1E71, U+1E80-1E85, U+1E92-1E93, U+1E9E, U+1EA0-1EF9, U+1F00-1F15, U+1F18-1F1D, "
+    "U+1F20-1F45, U+1F48-1F4D, U+1F50-1F57, U+1F59, U+1F5B, U+1F5D, U+1F5F-1F70, U+1F72, U+1F74, "
+    "U+1F76, U+1F78, U+1F7A, U+1F7C, U+1F80-1FB4, U+1FB6-1FBA, U+1FBC-1FBD, U+1FBF-1FC4, "
+    "U+1FC6-1FC8, U+1FCA, U+1FCC-1FD2, U+1FD6-1FDA, U+1FDD-1FE2, U+1FE4-1FEA, U+1FEC-1FED, "
+    "U+1FF2-1FF4, U+1FF6-1FF8, U+1FFA, U+1FFC, U+1FFE, U+2002-200A, U+2013-2014, U+2018-201A, "
+    "U+201C-201E, U+2022, U+2026, U+202F, U+2032-2033, U+2039-203A, U+2044, U+205F, U+2070-2071, "
+    "U+2074-208E, U+2090-209C, U+20A1-20BF, U+2100-2109, U+210B-2125, U+2127-2129, U+212C-2149, "
+    "U+214B, U+214E, U+2150-2185, U+2189, U+2190-22FF, U+2C64, U+2C6D, U+2C72-2C73, U+A644-A647, "
+    "U+A64C-A64D, U+A650-A651, U+A654-A657, U+A662-A66E, U+A68A-A68D, U+A694-A695, U+A698-A699, "
+    "U+A78B-A78D, U+A7AA, U+FB00-FB06"
 )
 # Laid out, never drawn: a value's line breaks and tabs.
 LAID_OUT = frozenset("\t\n\r")

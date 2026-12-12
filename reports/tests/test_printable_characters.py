@@ -23,16 +23,25 @@ from reports.tests.conftest import poppler_program
 REPORT = Path(settings.BASE_DIR, "reports/templates/reports/report.html")
 
 
-def test_every_accepted_character_comes_back_as_itself_in_every_weight(renderer):
-    data = proof.render()
-    text = subprocess.run(
+def read_text(data):
+    return subprocess.run(
         [poppler_program("pdftotext"), "-raw", "-", "-"],
         input=data,
         capture_output=True,
         check=True,
     ).stdout.decode()
-    failed = proof.misprinted(text)
-    assert not failed, [f"U+{point:04X} at {weight}: {came!r}" for point, weight, came in failed]
+
+
+def named(failed):
+    return [f"{proof.label(key)} at {weight}: {came!r}" for key, weight, came in failed]
+
+
+def test_every_accepted_character_and_named_sequence_prints_as_itself_in_every_weight(renderer):
+    data = proof.render()
+    # On the page: one glyph per character, each the character's own, as the file shows them.
+    assert not proof.misdrawn(data), named(proof.misdrawn(data))
+    # In the text read back.
+    assert not proof.misprinted(read_text(data)), named(proof.misprinted(read_text(data)))
     # Printed from each served family (the Latin Extended letters from their own), and no other.
     listing = subprocess.run(
         [poppler_program("pdffonts"), "-"], input=data, capture_output=True, check=True
@@ -42,6 +51,20 @@ def test_every_accepted_character_comes_back_as_itself_in_every_weight(renderer)
     latin = {face for face in faces if face.startswith("Report-Overpass")} - extended
     wide = {face for face in faces if face.startswith("Report-DejaVu-Sans")}
     assert latin and extended and wide and faces == latin | extended | wide, faces
+
+
+def test_the_glyph_proof_sees_a_substitution_whose_text_reads_back_as_typed(renderer, monkeypatch):
+    # 6a28ac0's stylesheet: the faces' substitution features left on. Overpass draws "->" as an
+    # arrow, and the text still reads back "->": only the glyphs shown tell.
+    switched = re.search(r"html, html \* \{ font-feature-settings:[^}]*\}\n", pdf.BASE_STYLESHEET)
+    monkeypatch.setattr(pdf, "BASE_STYLESHEET", pdf.BASE_STYLESHEET.replace(switched[0], ""))
+    arrows = [line for line in proof.sequence_lines() if "->" in line[2] or "|v" in line[2]]
+    data = proof.render(arrows)
+    misdrawn = {(key, weight) for key, weight, _ in proof.misdrawn(data, arrows)}
+    misprinted = {(key, weight) for key, weight, _ in proof.misprinted(read_text(data), arrows)}
+    right = next(key for key, _, text in arrows if text == "->")
+    assert {(right, weight) for weight in proof.WEIGHTS} <= misdrawn - misprinted
+    assert misdrawn == {(key, weight) for key, weight, _ in arrows}
 
 
 def test_every_accepted_letter_typed_as_its_parts_comes_back_composed_in_every_weight(renderer):
@@ -55,14 +78,9 @@ def test_every_accepted_letter_typed_as_its_parts_comes_back_composed_in_every_w
         and not unicodedata.decomposition(chr(point)).startswith("<")
     }
     data = proof.render(of, spell=composed)
-    text = subprocess.run(
-        [poppler_program("pdftotext"), "-raw", "-", "-"],
-        input=data,
-        capture_output=True,
-        check=True,
-    ).stdout.decode()
-    failed = proof.misprinted(text, of)
-    assert not failed, [f"U+{point:04X} at {weight}: {came!r}" for point, weight, came in failed]
+    assert not proof.misdrawn(data, of, spell=composed)
+    failed = proof.misprinted(read_text(data), of)
+    assert not failed, named(failed)
 
 
 def test_the_proof_holds_every_accepted_character_in_each_weight_a_report_prints_a_value_in():
@@ -70,9 +88,100 @@ def test_the_proof_holds_every_accepted_character_in_each_weight_a_report_prints
     # parts' headings (700, also the headings' default).
     weights = {int(weight) for weight in re.findall(r"font-weight:\s*(\d+)", REPORT.read_text())}
     assert weights | {400, 700} == set(proof.WEIGHTS)
-    assert {(point, weight) for point, weight, _ in proof.lines()} == {
+    assert {(point, weight) for point, weight, _ in proof.character_lines()} == {
         (point, weight) for point in pdf.ACCEPTED for weight in proof.WEIGHTS
     }
+    assert {weight for _, weight, _ in proof.sequence_lines()} == set(proof.WEIGHTS)
+
+
+def gsub_features(face):
+    return {
+        record.FeatureTag for record in TTFont(face.path())["GSUB"].table.FeatureList.FeatureRecord
+    }
+
+
+def test_every_substitution_feature_of_every_served_face_is_switched_off():
+    carried = set().union(*(gsub_features(face) for face in pdf.FACES))
+    assert carried and set(pdf.SUBSTITUTIONS) == carried
+    rule = re.search(
+        r"html, html \* \{ font-feature-settings: ([^}]*) !important; \}", pdf.BASE_STYLESHEET
+    )
+    assert rule and {f'"{tag}" 0' for tag in carried} == set(rule[1].split(", "))
+    # Positioning stays: no GPOS feature is named.
+    for face in pdf.FACES:
+        positioning = {
+            r.FeatureTag for r in TTFont(face.path())["GPOS"].table.FeatureList.FeatureRecord
+        }
+        assert not positioning & set(pdf.SUBSTITUTIONS)
+
+
+def test_a_required_feature_no_setting_switches_off_reaches_no_accepted_character():
+    # HarfBuzz applies a script's required feature whatever the settings (DejaVu's " RQD", for
+    # N'Ko). Every glyph its lookups and the lookups they call can match is none of an accepted
+    # character's.
+    for face in pdf.FACES:
+        font = TTFont(face.path())
+        table = font["GSUB"].table
+        own = {name for point, name in font.getBestCmap().items() if point in pdf.ACCEPTED}
+        required = set()
+        for script in table.ScriptList.ScriptRecord:
+            systems = [script.Script.DefaultLangSys] + [
+                r.LangSys for r in script.Script.LangSysRecord
+            ]
+            for system in filter(None, systems):
+                if system.ReqFeatureIndex != 0xFFFF:
+                    feature = table.FeatureList.FeatureRecord[system.ReqFeatureIndex].Feature
+                    required |= set(feature.LookupListIndex)
+        reached, pending = set(), list(required)
+        while pending:
+            index = pending.pop()
+            if index in reached:
+                continue
+            reached.add(index)
+            lookup = table.LookupList.Lookup[index]
+            for sub in lookup.SubTable:
+                sub = getattr(sub, "ExtSubTable", sub)
+                glyphs = set(getattr(sub, "mapping", {}) or {}) | set(
+                    getattr(sub, "ligatures", {}) or {}
+                )
+                for coverage in [
+                    getattr(sub, "Coverage", None),
+                    *getattr(sub, "InputCoverage", []),
+                ]:
+                    glyphs |= set(coverage.glyphs) if coverage else set()
+                for name in ("InputClassDef", "BacktrackClassDef", "LookAheadClassDef"):
+                    definition = getattr(sub, name, None)
+                    glyphs |= set(definition.classDefs) if definition else set()
+                assert not glyphs & own, (face.file, index, sorted(glyphs & own)[:5])
+                for rules in getattr(sub, "ChainSubClassSet", None) or []:
+                    for rule in rules.ChainSubClassRule if rules else []:
+                        pending += [record.LookupListIndex for record in rule.SubstLookupRecord]
+        assert not required or reached
+
+
+def test_the_sequences_are_those_the_substitution_rules_name():
+    found = dict(proof.sequences())
+    # Overpass's contextual arrows, with the arrows they were drawn as.
+    assert {text: found[text] for text in ("->", "<-", "<->", "^|", "|v", "^|v")} == dict(
+        zip(("->", "<-", "<->", "^|", "|v", "^|v"), "→←↔↑↓↕", strict=True)
+    )
+    # The ligatures of both faces, the fractions, the localized forms.
+    for text in (
+        "ff",
+        "fi",
+        "fl",
+        "ffi",
+        "ffl",
+        "st",
+        "\u017ft",
+        "!?",
+        "1/2",
+        "l\u00b7l",
+        "\u00edj",
+    ):
+        assert text in found, text
+    assert all(len(text) > 1 and all(ord(c) in pdf.ACCEPTED for c in text) for text in found)
+    assert len(proof.sequence_lines()) == 3 * sum(1 + 2 * bool(former) for former in found.values())
 
 
 def test_a_letter_is_one_character_no_combining_mark_is_accepted():
@@ -97,14 +206,16 @@ def test_a_space_is_proven_as_a_blank_between_two_letters():
 
 
 # Every space (Zs) a served face holds, but the Ogham space mark, which DejaVu Sans draws as a
-# stroke; no face holds the ideographic space (U+3000).
-SPACES = {0x0020, 0x00A0, *range(0x2000, 0x200B), 0x202F, 0x205F}
+# stroke, and the en and em quads, which compose to the en and em spaces; no face holds the
+# ideographic space (U+3000).
+SPACES = {0x0020, 0x00A0, *range(0x2002, 0x200B), 0x202F, 0x205F}
 
 
 def test_the_spaces_on_the_list_are_the_blanks_a_served_face_holds():
     every = {point for point in range(0x3001) if unicodedata.category(chr(point)) == "Zs"}
     assert every & pdf.ACCEPTED == SPACES
-    assert every - SPACES == {0x1680, 0x3000}
+    # The en and em quads compose (NFC) to the en and em spaces, and print as those.
+    assert every - SPACES == {0x1680, 0x3000, 0x2000, 0x2001}
     held = set()
     for face in pdf.FACES:
         font = TTFont(face.path())
@@ -113,12 +224,12 @@ def test_the_spaces_on_the_list_are_the_blanks_a_served_face_holds():
             held.add(point)
             if point in SPACES:  # a blank glyph: no outline
                 assert font["glyf"][cmap[point]].numberOfContours == 0, f"U+{point:04X}"
-    assert held == SPACES | {0x1680}
+    assert held == SPACES | {0x1680, 0x2000, 0x2001}
 
 
 def proof_as_read(**changed):
     """The proof's text as pdftotext would give it back, with `changed` lines ({line: text})."""
-    lines = [f"{point:04X}/{weight} [{text}]" for point, weight, text in proof.lines()]
+    lines = [f"{proof.label(key)}/{weight} [{text}]" for key, weight, text in proof.lines()]
     return "\n".join(changed.get(line, line) for line in lines)
 
 
@@ -147,10 +258,21 @@ def test_the_command_checks_the_text_read_back(tmp_path):
     assert "U+0100 at weight 400" in err.getvalue()
 
 
-def test_the_command_writes_the_proof(renderer, tmp_path):
+def test_the_command_writes_the_proof_and_checks_its_glyphs(renderer, tmp_path, monkeypatch):
     path = tmp_path / "proof.pdf"
     call_command("print_proof", str(path), stdout=io.StringIO())
     assert path.read_bytes().startswith(b"%PDF-")
+    out = io.StringIO()
+    call_command("print_proof", str(path), glyphs=True, stdout=out)
+    assert "drawn with its own glyphs" in out.getvalue()
+    # Printed with the faces' substitutions on (6a28ac0's stylesheet): the glyph check fails.
+    switched = re.search(r"html, html \* \{ font-feature-settings:[^}]*\}\n", pdf.BASE_STYLESHEET)
+    monkeypatch.setattr(pdf, "BASE_STYLESHEET", pdf.BASE_STYLESHEET.replace(switched[0], ""))
+    call_command("print_proof", str(path), stdout=io.StringIO())
+    err = io.StringIO()
+    with pytest.raises(CommandError, match="not drawn with their own glyphs"):
+        call_command("print_proof", str(path), glyphs=True, stderr=err)
+    assert "sequence Q" in err.getvalue()
 
 
 def test_no_two_served_files_share_a_family_weight_and_style():
@@ -158,7 +280,7 @@ def test_no_two_served_files_share_a_family_weight_and_style():
     assert len({(face.family, face.weight) for face in pdf.FACES}) == len(pdf.FACES)
     assert pdf.FAMILIES == tuple(dict.fromkeys(face.family for face in pdf.FACES))
     stack = ", ".join(f'"{family}"' for family in pdf.FAMILIES)
-    assert pdf.BASE_STYLESHEET.endswith(f"html {{ font-family: {stack}; }}\n")
+    assert f"html {{ font-family: {stack}; }}\n" in pdf.BASE_STYLESHEET
     assert "font-style" not in pdf.BASE_STYLESHEET
 
 
