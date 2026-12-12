@@ -417,48 +417,55 @@ def test_the_seed_adds_no_patient_when_the_laboratory_already_has_patients(demo,
 # --- the demonstration accounts' authority -----------------------------------------------------
 
 
+# Expected memberships and direct grants, independent of the seed's own role lists.
+DEMO_AUTHORITY = {
+    "demo_admin": ({"admin"}, {"view_patient_information"}),
+    "demo_supervisor": ({"supervisor"}, {"review_access_records", "view_patient_information"}),
+    "demo_pathologist": ({"pathologist"}, {"sign_out_cases", "view_patient_information"}),
+    "demo_pathologists_assistant": ({"pathologists_assistant"}, {"view_patient_information"}),
+    "demo_histotechnologist": ({"histotechnologist"}, {"view_patient_information"}),
+    "demo_cytotechnologist": ({"cytotechnologist"}, {"view_patient_information"}),
+    "demo_client_services": ({"client_services"}, {"view_patient_information"}),
+    "demo_billing": ({"billing"}, {"use_emergency_access"}),
+    "demo_client": (set(), set()),
+    "demo_client_site": (set(), set()),
+}
+
+
 def test_every_staff_demo_account_but_billing_holds_the_patient_permission(demo):
     demo()
     for role in ROLES:
         user = User.objects.get(username=f"demo_{role}")
         assert has_capability(user, "view_patient_information") is (role != "billing"), role
+        assert has_capability(user, "review_access_records") is (role == "supervisor"), role
+        # The account's creation history records its exact role and every direct permission.
+        event = AuditEvent.objects.get(action="account.created", object_id=str(user.pk))
+        roles, capabilities = DEMO_AUTHORITY[user.username]
+        assert event.after["groups"] == sorted(roles), role
+        expected = sorted(f"accounts.{code}" for code in capabilities)
+        assert event.after["permissions"] == expected, role
     for user in User.objects.filter(client__isnull=False):
         assert not has_capability(user, "view_patient_information")
+        assert not has_capability(user, "review_access_records")
     # Granted to the accounts themselves, never to a role.
     assert (
         not User.objects.get(username="demo_supervisor")
         .groups.filter(permissions__isnull=False)
         .exists()
     )
-    # The history of each account says what it was given.
-    for role in ROLES:
-        event = AuditEvent.objects.get(
-            action="account.created", object_id=str(User.objects.get(username=f"demo_{role}").pk)
-        )
-        # Billing's account holds Can use emergency access instead (emergency access demo); the
-        # pathologist's holds Can sign out cases too (sign-out demo).
-        expected = (
-            ["accounts.use_emergency_access"]
-            if role == "billing"
-            else ["accounts.view_patient_information"]
-        )
-        if role == "pathologist":
-            expected = ["accounts.sign_out_cases", "accounts.view_patient_information"]
-        assert event.after["permissions"] == expected, role
 
 
 def test_the_announced_authority_says_the_same_and_matches_the_accounts(demo):
     demo()
-    holders = {f"demo_{role}" for role in ROLES if role != "billing"}
+    announced = [name for name, _ in seed_demo.ANNOUNCED_ACCOUNTS]
+    assert sorted(announced) == sorted(DEMO_AUTHORITY.keys() - {"demo_admin"})
     for name, summary in seed_demo.ANNOUNCED_ACCOUNTS:
         authority = seed_demo.seeded_authority(name)
-        expected = {"view_patient_information"} if name in holders else set()
-        if name == "demo_billing":
-            expected = {"use_emergency_access"}
-        if name == "demo_pathologist":
-            expected = expected | {"sign_out_cases"}
+        roles, expected = DEMO_AUTHORITY[name]
+        assert authority["roles"] == roles, name
         assert authority["capabilities"] == expected, name
         assert seed_demo.held_authority(User.objects.get(username=name)) == authority, name
+        assert ("reviews access" in summary) is (name == "demo_supervisor"), name
         if name in ("demo_client", "demo_client_site"):
             assert "patient" not in summary
         elif name == "demo_billing":
