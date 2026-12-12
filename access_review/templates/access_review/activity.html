@@ -9,7 +9,10 @@
 {% elif report == "person" %}{% page_meta %}<li>{% if target.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive or unavailable" tone="neutral" plain=True %}{% endif %}</li><li>Account {{ target.pk }}</li>{% endpage_meta %}{% endif %}
 {% endblock %}
 {% block page_intro %}<p class="vr-page-intro">{% if report == "patient" %}Activity tied to this patient number, including case and identifier moves in either direction.{% elif report == "person" %}Reads, emergency uses and changes made by this account.{% else %}Review reads, emergency uses and changes, or open a report by selecting a person or patient number.{% endif %}</p>{% endblock %}
-{% block page_actions %}{% if form %}<div data-vr-forget-content><a class="btn btn-primary" href="#sign">Review and sign</a></div>{% endif %}{% endblock %}
+{% block page_actions %}
+{% if latest_url %}<a class="btn btn-outline-secondary" href="{{ latest_url }}">Latest activity</a>{% endif %}
+{% if form %}<div data-vr-forget-content><a class="btn btn-primary" href="#sign">Review and sign</a></div>{% endif %}
+{% endblock %}
 {% block content %}
 {% if not report %}{% section_tabs "access-review" %}{% endif %}
 <div data-vr-forget-content data-vr-forget-text="Hidden after leaving the page. Reopen the report to review the entries.">
@@ -24,8 +27,8 @@
 {% if form.errors %}{% notice tone="danger" label="Not signed" blocking=True %}Check the entries again and <a href="#sign">correct the form</a> before signing.{% endnotice %}{% endif %}
 {% if unsaved %}{% notice tone="warning" label="Not signed" blocking=True %}There is no selection to sign. Your text is shown here once.<p class="vr-wrap">{{ unsaved|linebreaksbr }}</p>{% endnotice %}{% endif %}
 {% panel title="Activity" hidden_title=True table=True class="mb-3" %}
-  {% grid_toolbar label="Filter activity" no_search=True grid="access_review.activity" %}
-  {% list_results items=page_obj noun="entries" filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_title="No matching activity" no_results_body="Try a different person, record or date range." empty_title="No activity recorded" empty_body="Reads, emergency uses and changes will appear here as they are recorded." %}
+  {% grid_toolbar label="Filter activity" no_search=True grid="access_review.activity" hidden=paging_fields clear_url=clear_url %}
+  {% list_results items=page_obj noun="entries" filtered=active_filters invalid=filter_form.errors clear_url=clear_url no_results_title="No matching activity" no_results_body="Try a different person, record or date range." empty_title="No activity recorded" empty_body="Reads, emergency uses and changes will appear here as they are recorded." %}
     {% include "access_review/_entries.html" with rows=page_obj sortable=True sort=sort request=request only %}
   {% endlist_results %}
 {% endpanel %}

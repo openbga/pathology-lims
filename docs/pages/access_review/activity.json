@@ -11,7 +11,7 @@
         "On a phone, open [[Filter and sort]]. Choose the activity you need.",
         "Open [[More filters]]. Choose [[Record type]] and enter the exact [[Record key]] shown in the table.",
         "Set [[From]] and [[Through]] if needed. Select [[Apply]].",
-        "Open [[References]] to match entries from the same request."
+        "Open [[References]] to match entries from the same request. Select [[Latest activity]] to start again with new entries."
       ]
     },
     {
@@ -41,7 +41,7 @@
     }
   ],
   "good_to_know": [
-    "Signing covers one page, including hidden columns and references. A later entry or a different page needs a separate review.",
+    "Paging excludes your new visits. Signing covers one page, including hidden columns and references. Emergency use status and read counts are checked again at signing.",
     "Leave patient names, identifiers and clinical details out of your findings. Signed text is permanent.",
     "Older reads can have an unknown patient after a case or identifier moves. You can still find them by person or record.",
     "An administrator reviews each emergency use separately. Signing here leaves that decision unchanged.",
@@ -67,7 +67,8 @@
         {"label": "Patient number", "description": "Under More filters, choose a number to include only entries linked to it. This filter never searches names. Open the number in the results to see its report."},
         {"label": "Record type and Record key", "description": "Choose the type on its own or add the whole key shown beside that type under Record. A key needs its type. These are internal record references. Use the separate patient filter for a patient number."},
         {"label": "From and Through", "description": "Both dates are optional. Each includes the full laboratory day. Through must be on or after From."},
-        {"label": "Apply and Clear all", "description": "Apply combines all the filters. Clear an individual filter or select Clear all to start over in this report. On a phone open Filter and sort first. Correct any highlighted filter before viewing results. If no entries match, widen your dates or clear a filter."},
+        {"label": "Apply and Clear all", "description": "Apply combines the filters. Clear all removes them from the same list. On a phone open Filter and sort first. Correct any highlighted filter before viewing results. If no entries match, widen your dates or clear a filter."},
+        {"label": "Latest activity", "description": "Return to the first page with the latest entries, including your own visits. Your filters stay in place even when the list expires after eight hours or cannot be verified. If a filter is invalid, correct it and select Apply first. Unsigned text is lost when you leave."},
         {"label": "When, Columns and Rows per page", "description": "Entries start newest first. Select When to change the order. Choose 25, 50 or 100 entries per page and use the page controls to move between pages. Columns changes what you see without changing what you sign."}
       ]
     },
@@ -86,12 +87,12 @@
     {
       "title": "Review and sign",
       "items": [
-        {"label": "Selection and Shown", "description": "Check the filters, laboratory time zone, order, page, page size and time the entries were shown. The signature covers the exact entries on this page. It excludes later arrivals, including the record of opening this report. There is nothing to sign on an empty page. If you return with Back and the entries are hidden, reopen the report."},
+        {"label": "Selection and Shown", "description": "Check when the list opened, its filters, laboratory time zone, order, page, page size and when the entries were shown. The signature covers the exact entries on this page. It excludes later arrivals, including the record of opening this report. There is nothing to sign on an empty page. If you return with Back and the entries are hidden, reopen the report."},
         {"label": "Meaning", "description": "Reviewed means you reviewed those entries. This does not record the administrator's decision on an emergency use."},
         {"label": "Findings", "description": "Required text, up to 4,000 characters. Describe the checks you made and what you found. Omit patient names, identifiers and clinical details. The page does not keep unsigned typing across a session limit."},
         {"label": "Your password and Authenticator or recovery code", "description": "Enter your current password every time. If you have an authenticator, also enter a current code or an unused recovery code. A code can be consumed even when a change to the selection prevents signing."},
         {"label": "Sign findings and Cancel", "description": "Signing permanently records your text, the selection and entries, your identity and roles and the time. Cancel returns to the current filters and discards your typing."},
-        {"label": "Not signed", "description": "The selection expires after eight hours. If an entry changed or the selection expired, check the entries shown now before signing again. Correct any fields and reenter your password and code. If you already signed, open Signed findings to see the saved review."}
+        {"label": "Not signed", "description": "If an entry changed, including an emergency use reaching its time limit, check the current entries before signing again. Correct any fields and reenter your password and code. If the list expired, open Latest activity. If you already signed, open Signed findings to see the saved review."}
       ]
     }
   ],
@@ -123,6 +124,7 @@
     "emergency/selectors.py",
     "access_review/tests/test_history.py",
     "access_review/tests/test_merges.py",
+    "access_review/tests/test_paging.py",
     "access_review/tests/test_reports.py",
     "access_review/tests/test_pages.py",
     "access_review/tests/test_signing.py"

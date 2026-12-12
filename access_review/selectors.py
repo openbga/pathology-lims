@@ -1,5 +1,7 @@
 """Bounded projections shared by the workspace, reports and the signing check."""
 
+from datetime import datetime
+
 from django.conf import settings
 from django.db.models import Count
 from django.utils import timezone
@@ -41,7 +43,7 @@ def instant(when):
     return timezone.localtime(when, laboratory_zone()).isoformat(timespec="microseconds")
 
 
-def _uses(ids):
+def _uses(ids, at):
     if not ids:
         return {}
     counts = {
@@ -52,7 +54,7 @@ def _uses(ids):
     }
     details = {}
     for use in (
-        uses()
+        uses(at=at)
         .filter(pk__in=ids)
         .values(
             "pk",
@@ -154,6 +156,10 @@ def _summary(scope, people, patients):
         facts.append(f"From {scope['date_from']}")
     if "date_to" in scope:
         facts.append(f"Through {scope['date_to']}")
+    if "snapshot" in scope:
+        opened = datetime.fromisoformat(scope["snapshot"]["started"])
+        local = timezone.localtime(opened, laboratory_zone())
+        facts.append(f"List opened {local:%Y-%m-%d %H:%M:%S %z}")
     facts.extend(
         [
             settings.TIME_ZONE,
@@ -164,7 +170,7 @@ def _summary(scope, people, patients):
     return " · ".join(facts)
 
 
-def selection(reader, scope, *, keys=None):
+def selection(reader, scope, *, keys=None, at=None):
     """All the facts the reviewer can examine and sign. Later arrivals outside these exact
     keys cannot change an earlier selection, including the reviewer's own visit."""
     # rows checks the staff role and grant before this selection reads anything.
@@ -177,7 +183,7 @@ def selection(reader, scope, *, keys=None):
         patient["pk"]: patient
         for patient in Patient.objects.filter(pk__in=ids).values("pk", "number", "is_demonstration")
     }
-    emergencies = _uses({row["use_id"] for row in rows if row["source"] == "emergency"})
+    emergencies = _uses({row["use_id"] for row in rows if row["source"] == "emergency"}, at)
     return {
         "scope": scope,
         "summary": _summary(scope, people, patients),

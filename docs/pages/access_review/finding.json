@@ -33,7 +33,7 @@
         {"label": "Reviewed", "description": "The signature matches the stored review. Only staff with Can review access records can open it. Each opening leaves an access record. Return to Signed findings to find another review. Reopen the review if Back returns you to a page with hidden entries."},
         {"label": "Could not verify", "description": "The signature or its link to the review could not be confirmed. The text and entries are withheld. Give the review number to your administrator."},
         {"label": "Reviewer, Roles at signing and Signed", "description": "The person's name, username and roles at signing, with the date and time of the signature."},
-        {"label": "Selection and Shown", "description": "The filters, laboratory time zone, sort order, page and page size, and the time the page was shown. Later entries are outside this review."},
+        {"label": "Selection and Shown", "description": "When the list opened, the filters, laboratory time zone, order, page and page size, and when the reviewer saw that page. Later entries are outside this review."},
         {"label": "Findings", "description": "The reviewer's permanent text. No one can edit it. A new review is signed separately on Activity."}
       ]
     },

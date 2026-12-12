@@ -1,8 +1,11 @@
 """Activity, the two reports and signed findings. Read and render in one snapshot. Only a
 patient report offers a reveal, authorized anew on its own POST."""
 
+from urllib.parse import urlencode
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core import signing
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.http import Http404, HttpResponseBadRequest
@@ -17,7 +20,7 @@ from accounts.models import User
 from accounts.roles import PATIENT_CAPABILITY, has_capability, require_capability
 from core import access, reveal_confirmation, reveal_confirmation_views
 from core.concurrency import one_reading, reading_account
-from core.grids import GridRequest, active_filters, shown
+from core.grids import GridRequest, active_filters, chosen_query, shown
 from core.ids import whole_number
 from core.lab_profile_views import _service_errors
 from core.lists import list_response, presented_page_of, toolbar_context
@@ -27,7 +30,7 @@ from histology.rejections import on_days
 from patients.models import Patient
 
 from . import activity, selectors, services
-from .forms import ActivityFilter, FindingFilter, SignForm
+from .forms import ActivityFilter, ActivityPaging, FindingFilter, SignForm
 from .models import Finding, WorkspaceVisit
 from .permissions import require_reviewer
 
@@ -82,9 +85,63 @@ def _scope(cleaned, grid, report, target):
     }
 
 
+def _salt(request, reader):
+    # Bind the token to this account and report without putting either in its payload.
+    return f"access_review.paging.{reader.pk}.{request.path}"
+
+
+def _latest(request):
+    """Keep the validated filters on this report, starting again on the first page."""
+    params = chosen_query(request)
+    params.pop("page", None)
+    params.pop("snapshot", None)
+    return request.path + ("?" + params.urlencode() if params else "")
+
+
 def _filters(request, reader, report, target, grid):
-    form = ActivityFilter(request.GET, types=selectors.record_types(reader), report=report)
-    return form, _scope(form.cleaned_data, grid, report, target) if form.is_valid() else None
+    params = request.GET.copy()
+    tokens = params.pop("snapshot", [])
+    form = ActivityFilter(params, types=selectors.record_types(reader), report=report)
+    scope = _scope(form.cleaned_data, grid, report, target) if form.is_valid() else None
+    # Validate filters separately. An expired list cannot show any rows, but its
+    # valid filters can still start a new list. Never discard invalid filters silently.
+    latest = _latest(request) if scope is not None else None
+    if not tokens:
+        return form, scope, None, latest
+    try:
+        if len(tokens) != 1 or len(tokens[0]) > 512:
+            raise signing.BadSignature
+        upper = signing.loads(tokens[0], salt=_salt(request, reader), max_age=services.MAX_AGE)
+    except signing.BadSignature:
+        message = "This list expired or could not be verified. "
+        message += (
+            "Open Latest activity to start again."
+            if latest
+            else "Correct the filters and select Apply to start again."
+        )
+        if request.method == "POST":
+            message = f"{services.STALE} {message}"
+        form.add_error("source", message)
+        return form, None, None, latest
+    if scope is not None:
+        scope["snapshot"] = upper
+    return form, scope, tokens[0], latest
+
+
+def _paging(request, token):
+    """Use the grid's ordinary carry-through for pages, sort, size and filter chips.
+    Clear all keeps the same upper bounds."""
+    request.GET = request.GET.copy()
+    request.GET.pop("snapshot", None)
+    clear = request.path
+    hidden = []
+    if token:
+        request.GET["snapshot"] = token
+        clear += "?" + urlencode({"snapshot": token})
+        hidden = [
+            field for field in ActivityPaging(initial=request.GET) if field.name in request.GET
+        ]
+    return {"clear_url": clear, "paging_fields": hidden}
 
 
 def _address(request, scope):
@@ -116,7 +173,7 @@ def _post(request, person, patient, grid):
     with one_reading():
         reader = _reader(request)
         report, target = _target(person, patient)
-        _, scope = _filters(request, reader, report, target, grid)
+        _, scope, _, _ = _filters(request, reader, report, target, grid)
         if scope is None:
             raise ValidationError("Correct the filters before signing.")
         form = SignForm(request.POST, asks_code=confirmation.read(reader).app)
@@ -160,8 +217,7 @@ def workspace(request, *, person=None, patient=None):
     with one_reading():
         reader = _reader(request)
         report, target = _target(person, patient)
-        filters, scope = _filters(request, reader, report, target, grid)
-        chips = active_filters(request, filters)
+        filters, scope, token, latest = _filters(request, reader, report, target, grid)
         title = "Access review"
         if report == "patient":
             title = f"Patient activity · {target.number}"
@@ -172,13 +228,18 @@ def workspace(request, *, person=None, patient=None):
         facts = {}
         if scope:
             shown(request, grid)
-            total = activity.count(reader, scope)
+            total, upper = activity.count_and_snapshot(reader, scope)
+            if not token:
+                token = signing.dumps(upper, salt=_salt(request, reader))
+                scope["snapshot"] = upper
             last = max(1, (total + grid.per_page - 1) // grid.per_page)
             scope["page"] = min(last, scope["page"])
             facts, evidence = services.review_page(reader, scope)
             page = presented_page_of(
                 facts["rows"], number=scope["page"], count=total, per_page=grid.per_page
             )
+        paging = _paging(request, token)
+        chips = active_filters(request, filters)
         inline = [key for key in ("source", "person", "kind") if key in filters.fields]
         more = [key for key in filters.fields if key not in inline]
         address = _address(request, scope) if scope else request.path
@@ -189,6 +250,7 @@ def workspace(request, *, person=None, patient=None):
             "related": selectors.related_reports(reader, target) if report == "patient" else (),
             "can_reveal": report == "patient" and has_capability(reader, PATIENT_CAPABILITY),
             "workspace_url": reverse("access_review:workspace"),
+            "latest_url": latest,
             "address": address,
             "page_obj": page,
             "filter_form": filters,
@@ -198,6 +260,7 @@ def workspace(request, *, person=None, patient=None):
             "facts": facts,
             "form": _redraw(request, reader, evidence, refusal) if evidence else None,
             "unsaved": request.POST.get("findings", "") if not evidence else "",
+            **paging,
             **toolbar_context(filters, chips, inline=inline, more=more),
         }
         response = render(request, "access_review/activity.html", context)

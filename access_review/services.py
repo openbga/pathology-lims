@@ -27,6 +27,7 @@ from core.audit import record_event
 from core.concurrency import at_read_committed
 from core.models import SignOffMeaning
 from core.request_logging import current_request_id
+from emergency import access as emergency_access
 from emergency.models import EmergencyUse
 from jobs.locks import share_lock
 from patients.models import Patient
@@ -168,7 +169,7 @@ def _held_reviewer(actor, claim, verified):
 
 
 @sensitive_variables()
-def _write(current, facts):
+def _write(current, facts, at):
     # The signature names the finding and the immutable finding names that signature. Reserve
     # the key without a mutable, unsigned intermediate row (as for a signed report version).
     with connection.cursor() as cursor:
@@ -180,6 +181,7 @@ def _write(current, facts):
         record_type=Finding._meta.label_lower,
         record_id=pk,
         facts=facts,
+        signed_at=at,
         request_ref=current_request_id(),
     )
     finding = Finding.objects.create(
@@ -219,7 +221,10 @@ def sign_findings(*, actor, scope, evidence, findings, password, code=None):
     with transaction.atomic(durable=True):
         current = _held_reviewer(current, claim, verified)
         claim = _verify_claim(evidence, current, scope)
-        facts = selection(current, scope, keys=claim["keys"])
+        # Lock waits can outlast an emergency use. Its status and the signature must
+        # describe the same decision, after the wait, on the database clock.
+        at = emergency_access.decision_time()
+        facts = selection(current, scope, keys=claim["keys"], at=at)
         if not constant_time_compare(_digest(facts), claim["digest"]):
             raise ValidationError(STALE)
         facts.update(
@@ -227,7 +232,7 @@ def sign_findings(*, actor, scope, evidence, findings, password, code=None):
         )
         try:
             with transaction.atomic():
-                return _write(current, facts)
+                return _write(current, facts, at)
         except IntegrityError:
             if Finding.objects.filter(submission=claim["submission"]).exists():
                 raise ValidationError(DUPLICATE) from None
