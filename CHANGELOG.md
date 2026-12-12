@@ -91,19 +91,20 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 - **Added:** Order further work from case review (2026-12-12, Worklist)
 
-  Pathologists can request further work on a block or slide and report work ordered after sign-out in an addendum.
+  Pathologists can request one new output from a block or slide. Histology can record the output and complete the order. Open orders block first sign-out.
 
   <details><summary>Technical notes</summary>
 
   Pause requests and jobs, let active writes finish and stop the old processes.
-  Run `manage.py migrate` before starting the updated application. Use PostgreSQL
+  Run `python manage.py migrate --noinput` before starting the updated application. Use PostgreSQL
   `READ COMMITTED` for these changes.
 
   `further_work.0001_initial` adds orders and events. `further_work.0002_history`
   protects that history and blocks sign-out while orders remain open.
   `reports.0014_further_completion` links an addendum to the completion it reports.
-  The migrations leave existing slides and signed versions unchanged. The database
-  refuses to remove recorded orders or issued links on reversal.
+  Existing slides and signed versions need no backfill. The database refuses to reverse
+  migrations that protect recorded order history or addendum links after use. See the
+  further-work upgrade in the operations guide.
 
   </details>
 
@@ -147,12 +148,6 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 - **Added:** Report further work in an addendum (2026-12-12)
 
   Pathologists can link a completed order to its signed results. Earlier reports and PDFs stay as issued.
-
-  <details><summary>Technical notes</summary>
-
-  Drain old writers before enabling further work. Run `python manage.py migrate` to apply reports.0014 after further_work.0002. Earlier versions need no backfill. The migration cannot be reversed after an addendum reports a linked order.
-
-  </details>
 
 - **Added:** Review access to records and sign your findings (2026-12-12, Access review)
 
