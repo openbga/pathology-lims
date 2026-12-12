@@ -8,6 +8,21 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Amend a signed report (2026-12-12)
+
+  Pathologists with Can sign out cases can correct a signed report and keep every earlier version available.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations and replace the application and notice workers before issuing amendments.
+  A supervisor must enter the laboratory's amendment categories. The migrations refuse
+  reversal once a category or amendment history exists.
+
+  Correcting the printed collection date or time keeps the age recorded on the signed
+  report. It does not recalculate age from the current patient record.
+
+  </details>
+
 - **Added:** Choose copy recipients and record report delivery (2026-12-12, Cases)
 
   Choose copy recipients, confirm immediate portal access and track each signed version’s print and fax deliveries.
@@ -338,6 +353,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   migration joins the case receipt index and patient merge migrations without changing stored data.
 
   </details>
+
+- **Added:** Manage amendment categories (2026-12-12, Amendment categories)
+
+  Laboratory supervisors can maintain the client-visible categories used on amended reports. Signed reports keep their original category wording.
 
 - **Added:** See work on portal Home (2026-12-12, Client portal)
 
