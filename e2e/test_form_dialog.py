@@ -316,7 +316,9 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from cases.models import Case
     from signout.models import Diagnosis
     from signout.services import assign_case
+    from snippets.models import Snippet, Target
 
+    snippet = Snippet.objects.get(owner__isnull=True, target=Target.COMMENT, code="DEMO-NOTE")
     admin = User.objects.get(username="demo_admin")
     admin.groups.add(Group.objects.get(name="pathologist"))
     open_case = Case.objects.get(submitter_reference="DEMO-REQ-012", is_demonstration=True)
@@ -367,6 +369,9 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
             "cases:correct-part", args=[open_case.pk, open_case.parts.order_by("pk").first().pk]
         ),
         "cases:cancel": reverse("cases:cancel", args=[open_case.pk]),
+        "snippets:create": reverse("snippets:create"),
+        "snippets:edit": reverse("snippets:edit", args=[snippet.pk]),
+        "snippets:retire": reverse("snippets:retire", args=[snippet.pk]),
     }
     # Starting emergency access is for an account that may use it: the demonstration's billing
     # account, on a demonstration case (after the administrator's loop below).

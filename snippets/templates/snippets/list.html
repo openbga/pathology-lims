@@ -21,7 +21,7 @@
       <tbody>
         {% for row in page_obj %}
         <tr>
-          <th scope="row"><a class="vr-row-link" href="{% url 'snippets:detail' row.pk %}{% if list_query %}?list={{ list_query|urlencode:'' }}{% endif %}">/{{ row.code }}<span class="visually-hidden">, {{ row.get_target_display }}, {{ row.scope.label }}{% if row.procedure_label %}, {{ row.procedure_label }}{% endif %}</span></a></th>
+          <th scope="row"><a class="vr-row-link" href="{% url 'snippets:detail' row.pk %}{% if list_query %}?list={{ list_query|urlencode:'' }}{% endif %}" aria-label="/{{ row.code }}, {{ row.get_target_display }}, {{ row.scope.label }}{% if row.procedure_label %}, {{ row.procedure_label }}{% endif %}">/{{ row.code }}</a></th>
           <td>{{ row.get_target_display }}</td>
           <td>{{ row.scope.label }}</td>
           <td>{{ row.procedure_label|default:"—" }}</td>
