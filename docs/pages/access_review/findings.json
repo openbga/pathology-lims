@@ -50,6 +50,7 @@
   "sources": [
     "access_review/urls.py",
     "static/js/app.js",
+    "static/js/forget-on-leave.js",
     "e2e/test_access_review.py",
     "access_review/permissions.py",
     "access_review/views.py",
