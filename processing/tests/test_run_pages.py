@@ -4,11 +4,12 @@ import pytest
 from django.urls import reverse
 
 from cases.tests.issued import cancel_case
+from core.concurrency import one_reading
 from core.models import AccessKind, AccessRecord
 from custody.models import CustodyEvent
 from custody.tests.helpers import location
 from histology.services import withdraw_block
-from processing import selectors
+from processing import selectors, views
 from processing.models import Attempt, Embedding, End, Expected, Member, Run
 from processing.tests.helpers import scan, start
 
@@ -197,6 +198,28 @@ def test_withdrawn_roster_row_remains_visible_without_a_scan_control(
     assert b"Withdrawn" in stale.content and b"No eligible cassettes to scan" in stale.content
     assert row.item.identifier.encode() in stale.content
     assert client.post(url("end", pk), confirmed(client.get(url("end", pk)))).status_code == 302
+
+
+@pytest.mark.parametrize("method", ["get", "post"])
+def test_embedding_rechecks_the_role_before_reading_the_block(
+    client, histotechnologist, billing, case, material, monkeypatch, method
+):
+    client.force_login(histotechnologist)
+    address = url("embed", case.pk, material.block.pk)
+
+    def lose_processing_role():
+        # Keep case access but remove the processing role after the initial check.
+        histotechnologist.groups.set(billing.groups.all())
+        return one_reading()
+
+    monkeypatch.setattr(views, "one_reading", lose_processing_role)
+    response = getattr(client, method)(address)
+    assert response.status_code == 403
+    assert not AccessRecord.objects.filter(request_ref=response.wsgi_request.request_id).exists()
+    assert not Embedding.objects.exists()
+    history = client.get(reverse("cases:detail", args=[case.pk]))
+    assert history.status_code == 200 and b"Processing and embedding" in history.content
+    assert address.encode() not in history.content
 
 
 def test_roles_separate_direct_work_and_case_history(
