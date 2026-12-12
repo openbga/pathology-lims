@@ -7,6 +7,7 @@ from accounts.roles import ROLE_LABELS, ROLES
 
 from .forms import REASON_HELP
 from .lab_profile import (
+    CALL_LOG_REASON_MAX,
     CASE_DELAY_RANGE,
     FIXATIVE_LIMIT_RANGE,
     IDENTITY_FIELDS,
@@ -19,6 +20,7 @@ from .models import (
     FIXATIVE_LIMIT_MAX_HOURS,
     MAX_LOGO_BYTES,
     ORAL_LIMIT_MAX_DAYS,
+    CallLogPlacement,
     Lab,
     LabCertificate,
 )
@@ -182,6 +184,27 @@ class CaseDelayForm(TimeLimitForm):
     case_delay_days = _limit_field("case_delay_days", CASE_DELAY_MAX_DAYS, "days", CASE_DELAY_RANGE)
     groups = (
         ("Time limit", ["case_delay_days"]),
+        ("Reason for the change", ["reason"]),
+    )
+
+
+class CallLogPlacementForm(GroupedForm, forms.Form):
+    call_log_placement = forms.ChoiceField(
+        label="Call log on reports",
+        choices=CallLogPlacement.choices,
+        error_messages={
+            "required": "Choose where to print the call log.",
+            "invalid_choice": "Choose where to print the call log.",
+        },
+    )
+    reason = forms.CharField(
+        label="Reason",
+        max_length=CALL_LOG_REASON_MAX,
+        help_text=REASON_HELP + " Leave out patient information.",
+        widget=forms.Textarea(attrs={"rows": 2, "class": "form-control"}),
+    )
+    groups = (
+        ("Placement", ["call_log_placement"]),
         ("Reason for the change", ["reason"]),
     )
 

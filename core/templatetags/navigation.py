@@ -244,6 +244,7 @@ STAFF_NAV = (
             "lab-fixative-limit-edit",
             "lab-oral-limit-edit",
             "lab-case-delay-edit",
+            "lab-call-log-edit",
         ),
     ),
     NavItem(

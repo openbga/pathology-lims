@@ -111,6 +111,7 @@ urlpatterns = [
         lab_profile_views.lab_case_delay_edit,
         name="lab-case-delay-edit",
     ),
+    path("lab/profile/call-log/", lab_profile_views.lab_call_log_edit, name="lab-call-log-edit"),
     path(
         "lab/profile/logo/<str:sha256>/",
         lab_profile_views.lab_logo_image,

@@ -4,8 +4,8 @@
     "lab-profile"
   ],
   "title": "Laboratory profile",
-  "purpose": "Read the laboratory's address, contact details, logo, director, security and privacy contacts, certificates and time limits as staff and clients see them; the Administrator role changes them.",
-  "summary": "The laboratory's address, contact details, logo, director, security and privacy contacts, certificates and time limits. Every staff role can read this page. Only the Administrator role changes it.",
+  "purpose": "Read the laboratory’s identity, contacts, certificates, time limits and report settings.",
+  "summary": "Every staff role can read the laboratory's identity, contacts, certificates, time limits and report settings. Administrators can change them.",
   "tasks": [
     {
       "title": "Look up the laboratory's details",
@@ -35,10 +35,11 @@
       ]
     },
     {
-      "title": "Set or clear a time limit",
+      "title": "Change a laboratory setting",
       "steps": [
         "In [[Time limits]], select [[Edit]] beside the limit you want to change.",
         "Enter whole hours for fixative or whole calendar days for case delay or oral authorization. Leave the field empty to clear the limit.",
+        "To change where the call log prints, select [[Edit call log on reports]] in [[Reports]] and choose a placement.",
         "Write the [[Reason]] and select [[Save changes]]."
       ]
     }
@@ -158,6 +159,22 @@
       ]
     },
     {
+      "title": "Reports",
+      "items": [
+        {
+          "label": "Call log on reports",
+          "description": "The placement for future report issues. Do not print is the default. After diagnoses or Before signature includes the call log there when there is a conversation to print. Previously issued reports keep the copy signed at the time."
+        },
+        {
+          "label": "Edit call log on reports",
+          "description": "Administrators only. Opens the placement form. A change requires a reason."
+        }
+      ],
+      "paragraphs": [
+        "When printing is enabled, all authorized recipients of future reports can see the speaker’s and recipient’s professional names, the time and method, what was communicated, and whether it was read back."
+      ]
+    },
+    {
       "title": "How these details are used and History",
       "items": [
         {
@@ -166,7 +183,7 @@
         },
         {
           "label": "History",
-          "description": "The 20 most recent profile changes, newest first, show the time and person for changes to the address, contact details, logo, certificates, contacts and time limits. Certificate entries give the authority and number. Contact entries identify the contact and who holds the role or show when it was cleared. Time limit entries show the hours or days before and after a change, or when the limit was cleared. Contact and time limit changes show their reason. No changes recorded means there is no history yet."
+          "description": "The 20 most recent profile changes, newest first, show the time and person for changes to the address, contact details, logo, certificates, contacts, time limits and call log placement. Certificate entries give the authority and number. Contact entries identify the contact and who holds the role or show when it was cleared. Time limit and placement entries show what changed. Contact, time limit and placement entries show their reason. No changes recorded means there is no history yet."
         }
       ]
     }

@@ -16,7 +16,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from accounts.roles import require_role, require_staff, roles_and_capabilities
 from cases.days import laboratory_date
@@ -26,6 +26,7 @@ from . import lab_profile as service
 from .concurrency import one_reading, protect_form, reading_account, record_token
 from .due import due_state
 from .lab_profile_forms import (
+    CallLogPlacementForm,
     CaseDelayForm,
     FixativeLimitForm,
     LabCertificateForm,
@@ -34,7 +35,7 @@ from .lab_profile_forms import (
     LabLogoForm,
     OralAuthorizationLimitForm,
 )
-from .models import Lab, LabCertificate, LabContact
+from .models import CallLogPlacement, Lab, LabCertificate, LabContact
 from .templatetags.ui import action_label
 
 CERTIFICATE_ACTIONS = (
@@ -45,6 +46,7 @@ CERTIFICATE_ACTIONS = (
 CONTACT_ACTION = "lab.contact_changed"
 # History titles that read better than the action code (core.templatetags.ui.action_label).
 HISTORY_TITLES = {
+    service.CALL_LOG_ACTION: "Call log on reports changed",
     service.CASE_DELAY_ACTION: "Case delay limit changed",
     service.FIXATIVE_LIMIT_ACTION: "Longest time in fixative changed",
     service.ORAL_LIMIT_ACTION: "Oral authorization limit changed",
@@ -53,6 +55,11 @@ HISTORY_LIMIT = 20
 # A contact form opened from another page returns there: the fixed marker in ?from= names a
 # route, so no address is ever taken from the request.
 CONTACT_RETURNS = {"security": "security-settings"}
+CALL_LOG_PRINT_HELP = (
+    "When printing is enabled, all authorized recipients of future reports can see the "
+    "speaker’s and recipient’s professional names, the time and method, what was communicated, "
+    "and whether it was read back."
+)
 
 
 def _lab():
@@ -95,6 +102,10 @@ def _history():
             event.detail = _limit_change(event, "oral_authorization_limit_days", "day")
         elif event.action == service.CASE_DELAY_ACTION:
             event.detail = _limit_change(event, "case_delay_days", "day")
+        elif event.action == service.CALL_LOG_ACTION:
+            old = CallLogPlacement(event.before["call_log_placement"]).label
+            new = CallLogPlacement(event.after["call_log_placement"]).label
+            event.detail = f"{old}, now {new}"
         event.title = HISTORY_TITLES.get(event.action) or action_label(event.action)
     return events
 
@@ -193,6 +204,7 @@ def lab_profile(request):
             "fixative_limit": limit_text(lab),
             "oral_limit": oral_limit_text(lab),
             "case_delay": case_delay_text(lab),
+            "call_log_print_help": CALL_LOG_PRINT_HELP,
             "contacts": service.contacts() if lab else [],
             "directors": [service.director()] if lab else [],
             "history": _history() if lab else [],
@@ -366,6 +378,42 @@ def lab_case_delay_edit(request):
         label="Case delay limit",
         note="The supervisor dashboard and Quality indicators use this limit for open cases "
         "and first sign-outs. A change applies to every month shown.",
+    )
+
+
+@transaction.non_atomic_requests
+@_never_stored
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def lab_call_log_edit(request):
+    with one_reading():
+        require_role(reading_account(request), *service.PROFILE_ROLES)
+        lab = _lab()
+    form = None
+    if lab is not None:
+        form = CallLogPlacementForm(
+            request.POST if request.method == "POST" else None,
+            initial={"call_log_placement": lab.call_log_placement},
+        )
+        protect_form(form, lab)
+        if request.method == "POST" and form.is_valid():
+            try:
+                service.save_call_log_placement(
+                    actor=request.user,
+                    placement=form.cleaned_data["call_log_placement"],
+                    reason=form.cleaned_data["reason"],
+                    expected_state=form.cleaned_data["original_state"],
+                )
+            except ValidationError as exc:
+                _service_errors(form, exc)
+            else:
+                return _saved(request, True, "Call log on reports saved.")
+    return _form_page(
+        request,
+        form,
+        title="Edit call log on reports",
+        submit_label="Save changes",
+        notes=(CALL_LOG_PRINT_HELP,),
     )
 
 

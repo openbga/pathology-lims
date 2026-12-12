@@ -53,6 +53,12 @@ class LabLogo(models.Model):
         ]
 
 
+class CallLogPlacement(models.TextChoices):
+    OFF = "off", "Do not print"
+    AFTER_DIAGNOSES = "after_diagnoses", "After diagnoses"
+    BEFORE_SIGNATURE = "before_signature", "Before signature"
+
+
 class Lab(models.Model):
     id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
     name = models.CharField(max_length=160)
@@ -117,9 +123,26 @@ class Lab(models.Model):
         ),
     )
 
+    call_log_placement = models.CharField(
+        "Call log on reports",
+        max_length=16,
+        choices=CallLogPlacement.choices,
+        default=CallLogPlacement.OFF,
+        db_default=CallLogPlacement.OFF,
+    )
+    # Signing reviews bind this as well as placement, so changing the choice back still
+    # requires new review.
+    call_log_revision = models.PositiveBigIntegerField(default=1, db_default=1)
+
     class Meta:
         constraints = [
             models.CheckConstraint(condition=models.Q(id=1), name="single_lab"),
+            models.CheckConstraint(
+                condition=models.Q(
+                    call_log_placement__in=CallLogPlacement.values, call_log_revision__gte=1
+                ),
+                name="lab_call_log_placement_valid",
+            ),
             models.CheckConstraint(
                 condition=models.Q(case_delay_days__isnull=True)
                 | models.Q(case_delay_days__gte=1, case_delay_days__lte=CASE_DELAY_MAX_DAYS),
