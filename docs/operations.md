@@ -154,8 +154,10 @@ by a search by name and each patient found by an identifier writes one. A trigge
 delete a row. Records are kept with no retention period and no setting to remove them. Every file
 download (`attachments:download`) writes one; this release has no page that lists the rows. If a
 record cannot be written (the database refuses the insert), the page is not sent and the request
-fails with a server error, logged by `pathology_lims.request` with its request ID. Change events
-(`core_auditevent.request_ref`) keep the same request ID.
+fails with a server error, logged by `pathology_lims.request` with its request ID. A portal case
+page records the case and each signed version shown. Patient names shown and PDF downloads also
+leave records in the client capacity. Change events (`core_auditevent.request_ref`) keep the same
+request ID.
 
 This release sends no Django error report: `config/logging.py` replaces Django's handlers,
 including the one that mails `ADMINS`, and with `DEBUG` off the error page shows nothing of the
@@ -208,24 +210,53 @@ Enable `SECURE_HSTS_INCLUDE_SUBDOMAINS` only if all subdomains support HTTPS.
 
 Production mail is disabled until configured, and the configuration is provider-neutral: set
 the SMTP values in [.env.example](../.env.example) and verify delivery with a test account.
-Store credentials in the host's secret settings. Set `PUBLIC_URL` to the external HTTPS origin
-so sign-in links reach the correct deployment. "Email me a sign-in code" and password reset by
-email are offered only once a real `EMAIL_BACKEND` is set.
+Store credentials in the host's secret settings. Set `PUBLIC_URL` to the laboratory's public
+HTTPS origin, for example `https://portal.example.com`. Leave credentials, a path, a query and
+a fragment out of the origin. If unset, notice links use the Render external URL or an allowed
+host. Report-ready delivery fails with `InvalidPortalOrigin` when it cannot use a public HTTPS
+origin. Correct the setting in the web service and scheduler before the next retry.
+"Email me a sign-in code" and password reset by email are offered only once a real
+`EMAIL_BACKEND` is set.
 
-Reports and patient details never travel by email, and a notice about a case names its number
-only. Notices today are the security notices about a person's sign-in factors (an authenticator added
-or removed, new recovery codes, a password marked as compromised). Each names the laboratory, the
-username, what changed and when, never a code or secret. Each is recorded with the change and sent
-after the change commits. An SMTP failure leaves the change in place: the notice waits and the
-scheduled jobs retry it. The `pathology_lims.notifications` logger records each failed attempt
-with the notice id, the recipient's account id and the error's class, never an address or the
-server's message. Administrators see failed notices and those waiting to be retried on the
-Scheduled jobs page. With `EMAIL_BACKEND` set to the dummy backend, notices are recorded as not
-sent and are never sent later, even after mail is configured. `EMAIL_TIMEOUT` (10 seconds by
-default) bounds how long a send waits for the mail server. The attempt right after a change stops
-at the first notice the server does not take, and once one timeout has been spent, so a slow
-server delays a save by about one timeout, and the rest wait for the scheduled jobs. A run of
-`send_notices` stops after three failed sends in a row and leaves the rest for the next run.
+Security notices give the laboratory name, username, sign-in factor change and time. They
+carry no code or secret. A [report-ready notice](workflows.md#report-ready-notices) gives the
+laboratory name, case number and portal link. Reports and patient details stay in the application. Eligible recipients are
+recorded with sign-out, and the mailer checks the queued recipient's current address, access or
+contact responsibility, and the mailbox opt-out on each attempt. A recipient who no longer
+qualifies is marked as not sent. Signing and portal release are complete before delivery.
+Administrators can see notices waiting to retry or failed under **Scheduled jobs**. Report-ready
+entries there omit the case and recipient details. The `pathology_lims.notifications` log
+records the notice ID and error class. For account notices it also records the recipient's
+account ID. Email addresses and mail server messages stay out of the log.
+
+With the dummy email backend, for demonstration cases or in the sealed demo, eligible
+report-ready notices are recorded as not sent and are never sent later. Other notices also
+stay unsent when the dummy backend is in use. `EMAIL_TIMEOUT` (10 seconds by default) bounds
+each wait for the mail server. The attempt after a change stops after its first failed send or
+once it has spent one timeout. The rest wait for scheduled jobs. A run of `send_notices` stops
+after three failed sends in a row and leaves the rest for the next run. If a process stops
+after the mail server accepted a message but before success was saved, a retry can send it again.
+
+### Upgrade for report-ready notices
+
+To start notices at a known cutover, pause sign-out and stop the previous scheduled jobs process.
+Apply the database migrations before starting the updated web and scheduled jobs processes.
+Resume sign-out with both processes on the new release. A sign-out on an older web process
+issues the report without queuing these notices. An older scheduler cannot deliver the new notice
+type and can use up retry attempts if it picks one up. Use the same database, public origin, mail
+settings and signing key for both updated processes.
+
+Existing reports, signatures and access records stay as recorded. In-scope historical reports
+are available in the portal, and the New reports count uses their original signing time. No
+notice is queued retroactively for a report signed before cutover. Existing accounts begin with
+notices on. Once report notices, saved preferences or their history exist, the migrations that
+would remove them refuse to reverse.
+
+Before rotating `SECRET_KEY` on a standard installation, let pending report-ready notices finish.
+A keyed marker lets a retry recognize a mailbox that already received the same version. A
+deployment that supplies custom Django settings can keep the previous key in
+`SECRET_KEY_FALLBACKS` until any such notices finish. The standard environment configuration
+does not expose that setting.
 
 ## Scheduled jobs
 
@@ -247,8 +278,8 @@ hours but stays in the database until a run removes it. Feature work adds its pe
 
 On Render, a cron job with the web service's image works: schedule `*/5 * * * *`, command
 `python manage.py run_scheduled_jobs`, and the web service's `DATABASE_URL`, `SECRET_KEY`,
-`TIME_ZONE` and mail settings. It is a separate paid service that `render.yaml` does not create.
-Deploy it from the same release as the web service.
+`TIME_ZONE`, `PUBLIC_URL` and mail settings. It is a separate paid service that `render.yaml`
+does not create. Deploy it from the same release as the web service.
 
 ## Logs
 
@@ -289,7 +320,8 @@ Use a dedicated deployment with synthetic data: the seed creates "Example Pathol
 client organizations, staff accounts, two portal accounts, the reference lists, clinicians and
 invented patients marked as demonstration records; every staff account but `demo_billing` holds
 Can view patient information. Never put a real
-patient record or a real pathology report on a demonstration. To display shared sign-in credentials,
+patient record or a real pathology report on a demonstration. The demo starts with no signed
+reports. It records any eligible report-ready notices as unsent. To display shared sign-in credentials,
 run `seed_demo --announce-accounts` with a public `DEMO_PASSWORD` and a different,
 private `DEMO_ADMIN_PASSWORD`. The seed checks that announced accounts have the expected
 permissions, organization and site access. It publishes credentials only when it can verify

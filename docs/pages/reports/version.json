@@ -27,10 +27,10 @@
   ],
   "good_to_know": [
     "A version never changes. A correction would be a later version; addenda and amendments are planned.",
-    "Only staff with Can view patient information read the content and download the PDF: both hold the patient's identity. Emergency access does not open them. Each reading is recorded.",
+    "Staff need Can view patient information to read the content or download the PDF. Emergency access does not open them. Each reading is recorded.",
     "Other staff who may open the case see the number, signer and time, and [[Checksums]] reads Checksum recorded. The checksums and the PDF's size go only to those who may read the content.",
     "If the stored report no longer matches its checksum, the page shows nothing of it and the download sends nothing. Tell your administrator.",
-    "A client portal account cannot open this page yet."
+    "Authorized client accounts can download the signed PDF from Cases in the portal."
   ],
   "sections": [
     {
@@ -65,7 +65,7 @@
       "items": [
         {"label": "Content and PDF", "description": "Laboratory staff who hold Can view patient information, no role implying it."},
         {"label": "Facts only", "description": "Every other staff role that may open the case, including a person with emergency access on it: number, kind, signer, time and that a checksum is recorded."},
-        {"label": "Portal accounts", "description": "None yet. Reports in the client portal are planned."}
+        {"label": "Portal accounts", "description": "Client accounts use Cases in the portal to download signed PDFs. Their current grant must cover the case at the ordering organization. A case with no site requires whole-organization access."}
       ]
     }
   ],
@@ -75,6 +75,8 @@
     "reports/selectors.py",
     "reports/models.py",
     "reports/templates/reports/version.html",
-    "reports/templates/reports/_document.html"
+    "reports/templates/reports/_document.html",
+    "clients/portal_case_views.py",
+    "clients/portal_cases.py"
   ]
 }

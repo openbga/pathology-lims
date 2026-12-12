@@ -111,7 +111,7 @@
         <div class="prose">
           <p>What happens if a tissue section folds? In the <a href="https://openbga-pathology-lims.onrender.com/">public demo</a>, sign in as <code>demo_pathologist</code> and search Cases for <code>DEMO-REQ-003</code>. Open the case and choose Pathologist.</p>
           <p>Look for two slides from block A1. The histotechnologist rejected slide A1-1 and cut a replacement, A1-2. Both stay on record. Once the replacement passed its check, the case was ready for the pathologist to review.</p>
-          <p>After sign-out, only staff with permission to view patient information can read the report. <a href="roadmap/#reports-in-the-client-portal">Report access for referring practices</a> is planned.</p>
+          <p>After sign-out, staff with permission to view patient information can read the report. Authorized portal users at the ordering practice can download the signed PDF.</p>
           <p>The software records staff actions and blocks steps taken out of order. Slide interpretation and diagnosis stay with the pathologist. The laboratory remains responsible for its accreditation, compliance, certification and validation. The project makes no medical-device claim.</p>
         </div>
       </div>
@@ -185,10 +185,10 @@
             <p>Set case types and number prefixes, procedures, fixatives, priorities, patient sex values and stains. Staff can retire an entry while keeping its code. If a stain's control requirement changes, earlier slides keep the revision used at the bench.</p>
           </li>
           <li>
-            <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Reports in the client portal</h3>
-            <p>A referring practice could retrieve signed reports for its cases. Someone with access to one clinic would see only that clinic's cases.</p>
-            <p class="more"><a href="roadmap/#reports-in-the-client-portal">Portal reports</a> · <a href="roadmap/#report-ready-notices">Notices</a></p>
+            <p>Referring practices can find their cases, check open work and download signed reports within their current access. With email configured, eligible recipients receive a case number and a portal link.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#what-a-portal-account-sees">What a portal account sees</a></p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
@@ -228,10 +228,10 @@
       <div class="wrap">
         <div class="section-intro">
           <h2 id="next-title">Next on the roadmap</h2>
-          <p>Today a referring practice can check its sites and contacts. The next step is to let the practice retrieve signed reports for its cases.</p>
+          <p>The next step is to record requisition problems, contact the referring practice and hold work until staff resolve the problem.</p>
         </div>
         <!-- roadmap:next -->
-        <p class="journey-note">The planned email would link to the portal and identify the case by number. It would contain no patient details or report attachment. <a href="roadmap/#next">Read the client portal plans</a></p>
+        <p class="journey-note"><a href="roadmap/#later">See what follows on the roadmap</a></p>
       </div>
     </section>
 
@@ -277,14 +277,14 @@
           <div class="feature-text">
             <p class="eyebrow">Client portal</p>
             <h3>What clients see</h3>
-            <p>The portal home shows clients what the laboratory has on file for them and how to contact it.</p>
+            <p>Clients can open new reports or cases in progress from Home. They can also check their sites and contacts, find the laboratory's details and change their report notice preference.</p>
           </div>
           <figure class="shot">
             <div class="window"><picture>
               <source media="(prefers-color-scheme: dark)" srcset="assets/shots/portal-dark-1440.webp">
               <img src="assets/shots/portal-1440.webp" width="1440" height="900" loading="lazy" decoding="async"
-                   alt="The practice's portal home lists two sites, two contacts and the demo laboratory's phone, email and address."></picture></div>
-            <figcaption>Portal home with access to the whole practice.</figcaption>
+                   alt="Portal Home shows 0 new reports and 5 cases in progress above the practice's directory. The Report notices panel shows the preference and says email is off."></picture></div>
+            <figcaption>Portal Home with whole-practice access before a demo report is signed.</figcaption>
           </figure>
         </div>
 
@@ -298,7 +298,7 @@
             <div class="window"><picture>
               <source media="(prefers-color-scheme: dark)" srcset="assets/shots/phone-portal-dark-780.webp">
               <img src="assets/shots/phone-portal-780.webp" width="780" height="1688" loading="lazy" decoding="async"
-                   alt="The practice's details and first site stack in one column above a bottom bar with a Home button."></picture></div>
+                   alt="On a phone, the practice's name and access details appear above the Work panel, which lists 0 new reports and 5 cases in progress."></picture></div>
             <figcaption>The portal home at 390 pixels wide.</figcaption>
           </figure>
         </div>

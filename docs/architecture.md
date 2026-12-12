@@ -40,9 +40,9 @@ safeguards ([safeguards](safeguards.md)).
 | `config` | Runtime settings, URL configuration, logging and the digests the security settings compare |
 | `accounts` | User identities, roles, explicit capabilities and their end dates, authentication and its limits, sessions, sign-in history, the second-factor rule's enforcement, compromised passwords, Confirm it is you (before a change to access or security settings), deactivation records, kept typing, the account administration console and the initial setup command |
 | `core` | Laboratory profile (logo, certificates, privacy, security and laboratory director contacts), the security settings facts (patient information among them), session limits, the second-factor rule and the rule for confirming before the first reveal of patient information, the marking of fields that hold patient information, audit events, access records, sign-offs, record retention statement, navigation, preferences, page help, lists and grids, announcements, What's new and the changelog, PDF rendering, shared controls, request logging and limits, security headers, error pages and the demonstration commands |
-| `clients` | Client organizations with parent organizations, sites, contacts, portal accounts and portal access, the staff timeline of an organization's changes, the portal home page, ordering clinicians with their identifiers and organization links, and the laboratory's identifier schemes |
+| `clients` | Client organizations with parent organizations, sites, contacts, portal accounts and portal access, the staff timeline of an organization's changes, the portal home and cases, report notice preferences, ordering clinicians with their identifiers and organization links, and the laboratory's identifier schemes |
 | `attachments` | Upload inspection, file metadata and bytes, withdrawal, authorized downloads and the download answer every file download uses, for the record kinds that feature work registers |
-| `jobs` | The notification outbox, the scheduled jobs command and its registry, and the account the jobs act as |
+| `jobs` | The notification outbox and report-ready delivery, the scheduled jobs command and its registry, and the account the jobs act as |
 | `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, format `pl.stain-revision/1`), the starter for `setup_lab`, and the selectors the records that use them read |
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
@@ -121,15 +121,20 @@ the grant before the end and commits after it is a holder's change, since nothin
 end, and paths that bypass `save()` (`QuerySet.update`, raw SQL) take no gate.
 
 Use the same scoped query in lists, pages, lookups, counts and actions. Portal reads start from
-`clients.portal` (`client_scope`, `current_access`, `portal_sites`, `portal_contacts`): every query
-starts from the signed-in account's own organization, a record of another organization is
-indistinguishable from a missing one (404), staff accounts are refused (403), and an account with
-no grant, an ended grant or a grant left from another organization sees only what it sent itself,
-no site and only the contacts who serve the whole organization. An account's kind is fixed for
-life (a database trigger refuses turning one into the other), and moving a portal account to
-another organization resets its portal access in the same transaction (`clients/signals.py`).
-Checking a record's URL alone is insufficient for a file download: the registered owner's
-`readable` selector must also pass (`attachments/owners.py`).
+the signed-in account's organization in `clients.portal`. Portal views refuse staff accounts
+(403) and return 404 for a case or report outside the current grant. A whole-organization grant
+covers its non-cancelled cases. A site grant covers its non-cancelled cases at the active sites
+it names. Without a current grant the directory shows the organization and active contacts
+serving the whole organization. Cases, reports and sites require a grant. Moving an account to
+another organization resets its portal grant in the same transaction (`clients/signals.py`).
+An account's kind is fixed by the database.
+
+The case list, detail, home counts and PDF download share the selectors in
+[`clients/portal_cases.py`](../clients/portal_cases.py). Each request authorizes a fresh account
+in one database snapshot. Case search posts terms so they stay out of URLs and saved preferences.
+PDF downloads check the version's scope and then verify the stored file's size and checksum.
+Other attachments use the registered owner's `readable` selector
+([`attachments/owners.py`](../attachments/owners.py)).
 
 A form that changes roles, capabilities, security settings or another account's sign-in factors
 mixes in `accounts.confirmation.ConfirmIdentity`: in the account administration the account, new
@@ -452,8 +457,11 @@ an account's kind never changes), the kind of read (`record`, `history`, `access
 record read (`object_type` as a model label and `object_id`, generic so that any app's records fit),
 and the request ID that `core.request_logging` generates, never what was shown. Feature views call
 `access.note` once access is decided and what they show is read; `attachments.views.download` does
-for every file download, after the bytes are read. A refusal raised before the note records
-nothing. `AccessBindMiddleware`, the innermost middleware, moves what the view noted onto the answer
+for every file download, after the bytes are read. The case list notes each patient name
+shown in the client capacity. A portal case page also notes the case and each signed version
+it shows. A PDF download notes that version. The New reports figure uses these version reads
+after signing for the signed-in account. A refusal raised before the note records nothing.
+`AccessBindMiddleware`, the innermost middleware, moves what the view noted onto the answer
 it returned and drops it when the view raised (`process_exception`); `AccessRecordMiddleware`,
 inside the request log middleware and outside the session middleware, writes in one statement what
 the answer it is about to send carries, so a page drawn in `one_reading` writes after its reading
@@ -711,6 +719,11 @@ laboratory director is a third `LabContact` kind; `core.lab_profile.contacts()`,
 settings and the profile's contacts panel list, leaves it out, and `director()` reads it, so that
 signed records can show the name beside a signature. Naming a director gives no one any right.
 
+The report's signer and displayed signing time come from the signed record, including for
+historical reports. Portal queues use the indexed signing timestamp to measure the window
+from midnight 29 dates ago in the laboratory's time zone through calculation time. Opening a report
+through the portal leaves the frozen content, signature and PDF as issued.
+
 ## Scheduled jobs and the outbox
 
 `manage.py run_scheduled_jobs` runs every job in [the registry](../jobs/registry.py) once, in
@@ -745,15 +758,24 @@ possible ([jobs/locks.py](../jobs/locks.py)), so an attempt never waits while ho
 writer needs. A failed attempt is counted and retried later; delivery is at least once. [The
 outbox](../jobs/outbox.py)
 
-The one notice topic today is `accounts.security`: the compromised mark, the admin console's
-authenticator removal and the person's own two-factor pages record one notice per change, with
-event codes, the actor kind, factor types and the time. allauth's Activate, Generate and Deactivate
+The `accounts.security` topic covers the compromised mark, the admin console's authenticator
+removal and the person's own two-factor pages. It records one notice per change with event codes,
+the actor kind, factor types and the time. allauth's Activate, Generate and Deactivate
 views are served by `accounts.mfa_views` at allauth's paths and names (`accounts/mfa_urls.py`,
 included before allauth's URLs), running allauth's flow in one transaction that locks the account's
 row first and records the audit event and the notice with it. At each attempt the handler holds the
 account's row shared and sends only while it exists, is active and has an email address, worded
 from a fixed allow-list with the security contact read then. [Security
 notices](../accounts/security_notices.py) and [two-factor views](../accounts/mfa_views.py)
+
+The `reports.ready` topic records the eligible recipient and signed version with sign-out and
+resolves the recipient's current mailbox and eligibility again at delivery. The outbox stores the
+recipient and version IDs, case number and fixed event code. After a send succeeds it keeps a
+keyed marker for the mailbox and version to recognize earlier delivery if addresses converge.
+It keeps no recipient address, message body or report data. The account preference records each
+change with its audit event and refuses a stale toggle. The report and sign-off remain as issued
+even if the notice is not sent. See [`jobs/report_notices.py`](../jobs/report_notices.py) and
+[email operations](operations.md#email).
 
 ## Stored records and files
 

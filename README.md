@@ -14,8 +14,10 @@ The project has its frame and the first records of a pathology laboratory: clien
 the clinicians who order work for them, and patients with their identifiers, whose identifying
 details only staff with an explicit permission reveal, one at a time and each recorded. Staff can
 accession a case with its requisition and specimen parts, gross it into blocks, cut slides, stain
-and check them, see the case become ready for review, assign it to a pathologist, draft its diagnosis, and sign it out to issue its report as a PDF. Reports in the client portal are planned. See the
-[product scope](docs/product.md), the [roadmap](docs/roadmap.md) and the
+and check them, see the case become ready for review, assign it to a pathologist, draft its
+diagnosis, and sign it out to issue its report as a PDF. Authorized clients can download the
+signed PDF in the portal as soon as it is issued. See the [product scope](docs/product.md),
+the [roadmap](docs/roadmap.md) and the
 [safeguards](docs/safeguards.md).
 
 [Project site](https://openbga.github.io/pathology-lims/) · [Try the public demo](https://openbga-pathology-lims.onrender.com/) · [Deployment guide](#deploy-to-render) · [Roadmap](docs/roadmap.md)
@@ -29,7 +31,7 @@ and check them, see the case become ready for review, assign it to a pathologist
 | Cases | Accession a case for a new or recorded patient. Record the sending organization, clinician, receipt details and specimen parts. Find the numbered case and its attached requisition in Cases. Correct accessioning details and parts with a reason, cancel a case (it keeps its number and leaves every work queue), and, as a supervisor, move a case to another patient; each correction keeps what it replaced. |
 | Patients | Record patients with a number of their own (`PT-000123`), names, date of birth or an age, sex from the laboratory's list, address and phone, and identifiers stored exactly as written under the laboratory's own schemes with who issued them. Every staff role sees a patient's number, sex and age range; staff granted **Can view patient information** reveal each identifying detail on its own, each reveal recorded, and search by name. Anyone finds a patient by number or by an identifier's whole value. A number another patient already holds under the same scheme is saved only once the person confirms it is a different patient. |
 | Sign-out and reports | The case's pathologist drafts the diagnosis by part and, holding **Can sign out cases**, signs the case out with their password entered again. Signing issues the report as a frozen version with its PDF and checksums, which never changes. Staff who may view patient information read and download it, and each download is recorded. |
-| Client portal | Give a client's people portal accounts that see the whole organization or only listed sites, until an optional last day. The portal home shows the organization, the sites and contacts the account may see, and the laboratory. |
+| Client portal | Give referring practices whole-organization or selected-site access, with an optional last day. Clients can find cases, download signed PDFs and open their new reports or cases in progress from Home. With email configured, eligible recipients receive a case number and portal link. Portal users can turn report notices off on Home. |
 | Laboratory setup | Keep the laboratory profile: address, logo, certificates as recorded, laboratory director, and security and privacy contacts. Publish announcements for staff, clients and the sign-in page. State the laboratory's record retention. |
 | Accounts and security | Staff roles (Administrator, Laboratory supervisor, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist, Accessioning and client services, Billing) and explicit capabilities with end dates. Authenticator apps and recovery codes, a laboratory rule for who must have a second factor, session limits, sign-in history, a list of where an account is signed in, deactivation records, and a password rule that refuses common passwords and any password a superuser marked as compromised. |
 | Patient information safeguards | The capability **Can view patient information**, a second-factor rule for the staff who hold it, an optional confirmation before the first reveal in a session, access records for sensitive reads, answers to signed-in sessions that browsers never store, and patient fields kept out of kept typing, email, logs and audit payloads. Emergency access: holders of **Can use emergency access** open one case's patient information for the laboratory's time limit, with a reason and Confirm it is you, each reveal recorded and each use reviewed by an administrator. [Safeguards](docs/safeguards.md) lists what exists and what arrives later. |
@@ -41,7 +43,10 @@ and check them, see the case become ready for review, assign it to a pathologist
 The public demo has example records for "Example Pathology Laboratory". Its sign-in page lists
 shared accounts and a password. Choose `demo_client_services` to work with the client
 organizations and invented patients (every staff account except `demo_billing` may reveal their
-details) or `demo_client` to see a dermatology practice's portal. Use synthetic data only. The demo resets daily.
+details) or `demo_client` to see a dermatology practice's portal. The demo starts with no
+signed reports and sends no report-ready email. To try a download, follow the
+[demo sign-out walkthrough](docs/workflows.md#the-public-demonstration). Use synthetic data
+only. The demo resets daily.
 [Open the demo](https://openbga-pathology-lims.onrender.com/)
 
 ## Try it with Docker
@@ -133,8 +138,10 @@ prefixes, procedures, fixatives, priorities and patient sex values). Under **Set
 view patient information** is granted to a person or a role group in the admin console, and no
 role has it; so is **Can use emergency access**, which can be used only once Security settings has
 an emergency access time limit, the roles told and your reasons. Add client organizations, sites and contacts, then grant portal access to the
-appropriate organization or sites. Review the starter **Identifier schemes** and record the
-clinicians who order work, then the patients. The help icon on each page explains its fields and permissions.
+appropriate organization or sites. For report-ready notices, configure SMTP and set
+`PUBLIC_URL` to the laboratory's public HTTPS origin. See [email setup](docs/operations.md#email).
+Review the starter **Identifier schemes** and record the clinicians who order work, then the
+patients. The help icon on each page explains its fields and permissions.
 
 ## Deploy to Render
 
@@ -147,8 +154,9 @@ deploying. Automatic deploys are off. In the web service shell, run the `setup_l
 above to create the first administrator.
 
 Render's assigned HTTPS hostname is configured automatically. For a custom domain, set
-`ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`. Configure SMTP to enable password-reset and sign-in
-email. To retry notices and remove kept typing on time, run
+`ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`. Configure SMTP for password resets, sign-in email
+and report-ready notices. Set `PUBLIC_URL` to the laboratory's public HTTPS origin. To retry
+notices and remove kept typing on time, run
 `python manage.py run_scheduled_jobs` every few minutes, for example from a Render cron job
 ([Scheduled jobs](docs/operations.md#scheduled-jobs)). The process and database health endpoints
 are `/health/` and `/ready/`. Back up PostgreSQL and test a restore before storing laboratory
