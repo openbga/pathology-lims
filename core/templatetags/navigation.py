@@ -328,11 +328,24 @@ STAFF_NAV = (
         "list-check",
         tuple(
             f"catalog:{kind}-{page}"
-            for kind in ("case-type", "procedure", "fixative", "priority", "sex-value", "stain")
+            for kind in (
+                "case-type",
+                "procedure",
+                "fixative",
+                "priority",
+                "sex-value",
+                "stain",
+                "marker-choice",
+                "marker-panel",
+            )
             for page in ("list", "create", "detail", "edit")
             if (kind, page) != ("case-type", "list")
         )
-        + ("catalog:stain-revision",),
+        + (
+            "catalog:stain-revision",
+            "catalog:marker-choice-history",
+            "catalog:marker-panel-history",
+        ),
     ),
     NavItem(
         "deficiency-reasons",
@@ -590,6 +603,8 @@ SECTION_TABS = {
             Tab("Priorities", "catalog:priority-list"),
             Tab("Sex values", "catalog:sex-value-list"),
             Tab("Stains", "catalog:stain-list"),
+            Tab("Marker result choices", "catalog:marker-choice-list"),
+            Tab("Marker panels", "catalog:marker-panel-list"),
         ),
     ),
     "stain-runs": TabSet(

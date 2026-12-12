@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Revision history · {{ record.name }} · {{ kind.title }} · OpenBGA Pathology LIMS{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs section=kind.section tab=kind.title tab_url=list_url record=record.name record_url=record_url current=page_title %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>Code <span class="vr-id">{{ record.code }}</span></li>{% endpage_meta %}{% endblock %}
+{% block content %}
+{% history_panel title="Saved revisions" events=history %}
+  {% for revision, members in history %}
+    {% with number=revision.sequence|stringformat:"d" %}
+      {% history_item title="Revision "|add:number at=revision.created_at actor=revision.created_by reason=revision.reason extra="catalog/_marker_revision.html" %}
+    {% endwith %}
+  {% endfor %}
+{% endhistory_panel %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=record.name %}{% endblock %}

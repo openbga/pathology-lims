@@ -511,6 +511,12 @@ def test_section_tabs_stay_under_one_item_and_mark_the_open_list(
             assert current == [tab.label], (tab.url_name, current)
 
 
+@pytest.mark.parametrize("kind", ["marker-choice", "marker-panel"])
+def test_marker_reference_routes_stay_under_reference_data(kind):
+    for action in ("list", "create", "detail", "edit", "history"):
+        assert ROUTE_ITEMS[f"catalog:{kind}-{action}"] == "reference-data"
+
+
 def test_follow_up_tabs_respect_direct_pathologist_membership_and_signing_capability(
     client, staff, signing_pathologist
 ):

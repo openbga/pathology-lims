@@ -1,0 +1,34 @@
+{% load ui %}
+{% with label="Filter "|add:noun new_label="New "|add:kind.noun empty_title="No "|add:noun|add:" yet" error_body="Correct the highlighted filter above to see "|add:noun|add:"." no_results_title="No "|add:noun|add:" match these filters" %}
+{% panel title=kind.title heading_id="marker-list-heading" table=True hidden_title=True %}
+  {% grid_toolbar label=label grid=grid invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun=noun filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body=error_body no_results_title=no_results_title empty_title=empty_title empty_body=kind.empty_body action_url=create_url action_label=new_label %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="{{ grid }}" data-vr-grid-version="1" aria-labelledby="marker-list-heading">
+      <thead>
+        <tr>
+          {% sort_header label="Name" asc="name" desc="-name" col="name" locked=True %}
+          {% if not is_panel %}{% sort_header label="Order" asc="position" desc="-position" col="position" %}{% endif %}
+          {% sort_header label="Code" asc="code" desc="-code" col="code" %}
+          {% sort_header label="Status" asc="is_active" desc="-is_active" col="is_active" %}
+        </tr>
+      </thead>
+      {% chosen_query_string as list_query %}<tbody>
+        {% for row in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link" href="{% url kind.route|add:'-detail' row.pk %}{% if list_query %}?list={{ list_query|urlencode:"" }}{% endif %}">{{ row.name }}</a></th>
+          {% if not is_panel %}<td>{{ row.position }}</td>{% endif %}
+          <td class="vr-id">{{ row.code }}</td>
+          <td>
+            {% if not row.is_active %}{% status label="Retired" tone="neutral" plain=True %}
+            {% elif is_panel and not row.ready %}{% status label="Needs review" tone="warning" plain=True %}
+            {% else %}{% status label="Active" tone="success" plain=True %}{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endwith %}

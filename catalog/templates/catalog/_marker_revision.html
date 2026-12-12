@@ -1,0 +1,8 @@
+<p>{{ revision.name }} · {% if revision.is_active %}Active{% else %}Retired{% endif %}{% if not is_panel %} · Order {{ revision.position }}{% endif %}</p>
+{% if is_panel %}
+<ol>
+  {% for stain in members %}
+  <li><p class="mb-0"><a href="{% url 'catalog:stain-revision' stain.stain_id stain.sequence %}">{{ stain.name }} ({{ stain.code }}), revision {{ stain.sequence }}</a> · {{ stain.kind_label }}</p></li>
+  {% endfor %}
+</ol>
+{% endif %}

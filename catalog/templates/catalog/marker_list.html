@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load ui navigation %}
+{% comment %}Reference data list for marker result choices or panels. Rows are staff-visible records. Panel availability includes the current state of its saved stains.{% endcomment %}
+{% block title %}{{ kind.title }} · Reference data · OpenBGA Pathology LIMS{% endblock %}
+{% block page_actions %}{% if can_keep_catalog %}<a class="btn btn-primary" href="{{ create_url }}">{% icon name="plus-lg" %}New {{ kind.noun }}</a>{% endif %}{% endblock %}
+{% block content %}
+{% section_tabs "reference-data" %}
+{% include "catalog/_marker_grid.html" with noun=kind.title|lower %}
+{% endblock %}

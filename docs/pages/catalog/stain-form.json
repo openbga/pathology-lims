@@ -16,10 +16,17 @@
       ]
     },
     {
+      "title": "Enter marker details",
+      "steps": [
+        "Choose Immunohistochemistry or In situ hybridization in [[Kind]].",
+        "Enter any [[Clone]], [[Supplier]] or [[Protocol note]] the laboratory uses."
+      ]
+    },
+    {
       "title": "Change a stain",
       "steps": [
         "Change the details, then write the [[Reason for change]].",
-        "Select [[Save changes]]. A change to the name, kind, control slide need or note adds a revision."
+        "Select [[Save changes]]. A change to the name, kind, control slide need, note or marker details adds a revision."
       ]
     },
     {
@@ -41,14 +48,15 @@
     "Only Laboratory supervisors and Administrators can open this form. Other staff can read the lists.",
     "The code never changes once saved, so choose it with care. A retired stain keeps its code taken.",
     "One stain is the default for new blocks. Marking another moves the mark; the default cannot be unmarked or retired.",
-    "Each saved change of the code, name, kind, control slide need or note adds a numbered revision that never changes.",
+    "Clear any clone, supplier and protocol note values before saving a kind other than IHC or ISH.",
     "Do not put a patient's name in the note. If someone else changed the stain after you opened the form, saving is refused and your typing stays."
   ],
   "sections": [
     {
       "title": "Fields",
       "paragraphs": [
-        "The form is grouped as Stain or procedure, Default, Status and, when editing, Change record. The new form has no Status or reason, so a new stain starts active. The edit form shows the code above the form as text."
+        "The form is grouped as Stain or procedure, Marker details for IHC and ISH, Default, Status and, when editing, Change record. The new form has no Status or reason, so a new stain starts active. The edit form shows the code above the form as text.",
+        "Marker details for IHC and ISH appear for those kinds. The fields also stay visible when you switch away from IHC or ISH with entered details, so you can clear them. With JavaScript turned off the fields stay visible and saving still requires you to clear them for other kinds."
       ],
       "items": [
         {
@@ -61,7 +69,7 @@
         },
         {
           "label": "Kind",
-          "description": "Required. What kind of stain or procedure it is: Routine, Special stain, Immunohistochemistry, In situ hybridization or Other procedure. Used to filter the list."
+          "description": "Required. What kind of stain or procedure it is: Routine, Special stain, Immunohistochemistry, In situ hybridization or Other procedure. Used to filter the list. Clear the clone, supplier and protocol note before saving a kind other than Immunohistochemistry or In situ hybridization."
         },
         {
           "label": "Needs a control slide",
@@ -70,6 +78,18 @@
         {
           "label": "Note for staff",
           "description": "Optional, up to 2000 characters. What staff should know when they order or perform the stain. Do not name a patient here. The note is part of what a revision records."
+        },
+        {
+          "label": "Clone",
+          "description": "Internal clone label, optional for Immunohistochemistry and In situ hybridization. Up to 120 characters. Leave out patient names and identifiers."
+        },
+        {
+          "label": "Supplier",
+          "description": "Internal supplier name, optional for Immunohistochemistry and In situ hybridization. Up to 120 characters. Leave out patient names and identifiers."
+        },
+        {
+          "label": "Protocol note",
+          "description": "Internal setup note, optional for Immunohistochemistry and In situ hybridization. Up to 2000 characters. It stays separate from the general note for staff and from report wording. Leave out patient names and identifiers."
         },
         {
           "label": "Default for new blocks",
@@ -88,7 +108,7 @@
     {
       "title": "Revisions",
       "paragraphs": [
-        "Saving writes the stain's next numbered revision when its code, name, kind, control slide need or note differs from the latest revision. Adding a stain writes revision 1. A save that changes only the default mark or the status writes no revision. A revision is never changed or deleted, so slides and orders (later roadmap items) keep the revision they were made against even after the stain changes."
+        "Saving writes the stain's next numbered revision when its name, kind, control slide need, note or marker details differs from the latest revision. Adding a stain writes revision 1. A save that changes only the default mark or the status writes no revision. A revision is never changed or deleted, so slides and orders keep the revision they were made against even after the stain changes."
       ]
     },
     {
@@ -143,6 +163,8 @@
     "templates/core/record_form.html",
     "templates/includes/grouped_fields.html",
     "core/forms.py",
-    "catalog/usage.py"
+    "catalog/usage.py",
+    "catalog/templates/catalog/stain_form.html",
+    "static/js/stain-form.js"
   ]
 }

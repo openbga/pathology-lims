@@ -23,6 +23,11 @@ checksum. Context (catalog.views.stain_revision, drawn from one reading): stain,
     {% fact label="Kind" value=frozen.kind_label %}
     {% fact label="Needs a control slide" value=frozen.needs_control|yesno:"Yes,No" %}
     {% fact label="Note for staff" value=frozen.note empty="No note" wide=True %}
+    {% if has_marker_details %}
+    {% fact label="Clone" value=frozen.clone %}
+    {% fact label="Supplier" value=frozen.supplier %}
+    {% fact label="Protocol note" value=frozen.protocol_note wide=True %}
+    {% endif %}
   </dl>
 {% endpanel %}
 {% panel title="Revision" heading_id="revision-heading" class="mt-3" %}

@@ -3,12 +3,30 @@
 revision the page was drawn from."""
 
 from django import forms
+from django.core import signing
+from django.db.models import Value
+from django.db.models.functions import Lower
 
 from core.forms import REASON_HELP, ActiveFilter, GroupedForm, StyledForm
 from reports.models import AmendmentCategory
 from requisitions.models import DeficiencyReason
 
-from .models import CaseKind, CaseType, Fixative, Priority, Procedure, SexValue, Stain, StainKind
+from .models import (
+    MARKER_FIELDS,
+    MARKER_KINDS,
+    CaseKind,
+    CaseType,
+    Fixative,
+    MarkerChoice,
+    MarkerPanel,
+    Priority,
+    Procedure,
+    SexValue,
+    Stain,
+    StainKind,
+    StainRevision,
+)
+from .revisions import frozen
 from .services import normalise_code
 
 
@@ -208,6 +226,10 @@ class StainForm(MarkedListForm):
                 ("note", "col-12"),
             ),
         ),
+        (
+            "Marker details for IHC and ISH",
+            (("clone", "col-md-6"), ("supplier", "col-md-6"), ("protocol_note", "col-12")),
+        ),
         ("Default", (("is_default", "col-12"),)),
         ("Status", (("is_active", "col-12"),)),
         ("Change record", (("reason", "col-12"),)),
@@ -215,9 +237,25 @@ class StainForm(MarkedListForm):
 
     class Meta:
         model = Stain
-        fields = ["name", "code", "kind", "needs_control", "note", "is_default"]
+        fields = ["name", "code", "kind", "needs_control", "note", *MARKER_FIELDS, "is_default"]
         field_classes = {"code": CodeField}
-        widgets = {"note": forms.Textarea(attrs={"rows": 3})}
+        widgets = {
+            "note": forms.Textarea(attrs={"rows": 3}),
+            "protocol_note": forms.Textarea(attrs={"rows": 3}),
+        }
+        help_texts = {
+            "protocol_note": "Internal setup note. Leave out patient details.",
+        }
+
+    def clean(self):
+        data = super().clean()
+        if data.get("kind") and data["kind"] not in MARKER_KINDS:
+            for name in MARKER_FIELDS:
+                if data.get(name):
+                    self.add_error(
+                        name, "Clear this field before choosing a kind other than IHC or ISH."
+                    )
+        return data
 
 
 class StainEditForm(StainForm):
@@ -225,11 +263,182 @@ class StainEditForm(StainForm):
     reason = _reason_field()
 
     class Meta(StainForm.Meta):
-        fields = ["name", "kind", "needs_control", "note", "is_default", "is_active"]
+        fields = [
+            "name",
+            "kind",
+            "needs_control",
+            "note",
+            *MARKER_FIELDS,
+            "is_default",
+            "is_active",
+        ]
         help_texts = {
+            **StainForm.Meta.help_texts,
             "is_default": "Ordered on a new block unless someone picks another. Marking this "
             "stain moves the mark here; to move it away, mark another stain.",
             "is_active": _retire_help("stain") + " The default stain cannot be retired.",
+        }
+
+
+class MarkerReferenceForm(GroupedForm, StyledForm, forms.ModelForm):
+    """Only active entries reserve their name. Keep duplicate feedback on the name field."""
+
+    def clean(self):
+        data = super().clean()
+        if data.get("name") and data.get("is_active", True):
+            model = self._meta.model
+            names = model.objects.filter(is_active=True).alias(folded_name=Lower("name"))
+            if (
+                names.filter(folded_name=Lower(Value(data["name"])))
+                .exclude(pk=self.instance.pk)
+                .exists()
+            ):
+                self.add_error("name", self.duplicate_name)
+        return data
+
+
+class MarkerChoiceForm(MarkerReferenceForm):
+    duplicate_name = "Another active marker result already has this name."
+    groups = (
+        (
+            "Marker result choice",
+            (("name", "col-md-8"), ("code", "col-md-4"), ("position", "col-md-4")),
+        ),
+        ("Status", (("is_active", "col-12"),)),
+        ("Change record", (("reason", "col-12"),)),
+    )
+
+    class Meta:
+        model = MarkerChoice
+        fields = ["name", "code", "position"]
+        field_classes = {"code": CodeField}
+
+
+class MarkerChoiceEditForm(MarkerChoiceForm):
+    expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    reason = _reason_field()
+    reason.help_text = f"{REASON_HELP} Leave out patient details."
+
+    class Meta(MarkerChoiceForm.Meta):
+        fields = ["name", "position", "is_active"]
+        help_texts = {"is_active": _retire_help("choice") + " Recorded results keep their wording."}
+
+
+class MarkerPanelForm(MarkerReferenceForm):
+    """Enter a distinct position for each selected marker, in ascending order."""
+
+    duplicate_name = "Another active marker panel already has this name."
+    evidence_salt = "catalog.marker-panel-options"
+    option_prefix = "marker_position_"
+    evidence_error = "The marker list could not be verified. Reload and review the panel."
+    marker_evidence = forms.CharField(widget=forms.HiddenInput, label="Reviewed markers")
+    groups = (
+        ("Marker panel", (("name", "col-md-8"), ("code", "col-md-4"))),
+        ("Status", (("is_active", "col-12"),)),
+        ("Change record", (("reason", "col-12"),)),
+    )
+
+    class Meta:
+        model = MarkerPanel
+        fields = ["name", "code"]
+        field_classes = {"code": CodeField}
+
+    def __init__(self, *args, actor_id, offered=(), members=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.binding = [actor_id, self.instance.pk]
+        if self.is_bound:
+            # A refused POST keeps its original choices and their signed counts, even if the
+            # available markers have since changed. Never issue fresh evidence on a POST.
+            try:
+                binding, self.reviewed_revision, self.reviewed = signing.loads(
+                    self.data.get("marker_evidence", ""), salt=self.evidence_salt
+                )
+                if binding != self.binding:
+                    raise signing.BadSignature
+            except signing.BadSignature:
+                self.reviewed_revision, self.reviewed = None, {}
+                self.evidence_valid = False
+            else:
+                self.evidence_valid = True
+            by_id = StainRevision.objects.in_bulk(int(pk) for pk in self.reviewed)
+            offered = [by_id[int(pk)] for pk in self.reviewed if int(pk) in by_id]
+        else:
+            self.reviewed_revision = self.instance.revision if self.instance.pk else None
+            self.reviewed = {str(row.pk): row.retirements for row in offered}
+            self.initial["marker_evidence"] = signing.dumps(
+                [self.binding, self.reviewed_revision, self.reviewed],
+                salt=self.evidence_salt,
+                compress=True,
+            )
+            self.evidence_valid = True
+        positions = {
+            row.stain_revision.pk: row.position for row in members if row.status == "current"
+        }
+        self.option_ids = {}
+        for row in offered:
+            name = f"{self.option_prefix}{row.pk}"
+            stain = frozen(row)
+            self.option_ids[name] = row.pk
+            self.fields[name] = forms.IntegerField(
+                label=f"{stain.name} ({stain.code}), revision {row.sequence}",
+                help_text=stain.kind_label,
+                required=False,
+                min_value=1,
+                initial=positions.get(row.pk),
+                widget=forms.NumberInput(attrs={"class": "form-control"}),
+            )
+
+    @property
+    def marker_fields(self):
+        return [self[name] for name in self.option_ids]
+
+    def clean(self):
+        data = super().clean()
+        if (
+            not self.evidence_valid
+            or data.get("expected_revision") != self.reviewed_revision
+            or any(
+                key.startswith(self.option_prefix) and key not in self.option_ids
+                for key in self.data
+            )
+        ):
+            self.add_error("marker_evidence", self.evidence_error)
+            return data
+        if data.get("is_active") is False:
+            # Retirement keeps the last saved membership, even if it contains stale markers.
+            return data
+        selected = {}
+        for name, pk in self.option_ids.items():
+            position = data.pop(name, None)
+            if position is not None:
+                if position in selected:
+                    self.add_error(name, "Use each position only once.")
+                selected[position] = pk
+        if not selected:
+            self.add_error(None, "Enter a position for at least one marker.")
+        ids = [selected[position] for position in sorted(selected)]
+        data["member_revision_ids"] = ids
+        data["expected_retirements"] = [self.reviewed[str(pk)] for pk in ids]
+        return data
+
+    def service_data(self):
+        return {
+            name: value
+            for name, value in self.cleaned_data.items()
+            if name != "marker_evidence" and name not in self.option_ids
+        }
+
+
+class MarkerPanelEditForm(MarkerPanelForm):
+    expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    reason = _reason_field()
+    reason.help_text = f"{REASON_HELP} Leave out patient details."
+
+    class Meta(MarkerPanelForm.Meta):
+        fields = ["name", "is_active"]
+        help_texts = {
+            "is_active": "Clear to retire this panel and keep its saved marker order. "
+            "To save a new order, keep the panel active.",
         }
 
 

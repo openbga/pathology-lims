@@ -391,6 +391,8 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from django.contrib.auth.models import Group
 
     from cases.models import Case
+    from catalog.selectors import offered_marker_stains
+    from catalog.services import create_marker_choice, create_marker_panel
     from custody.models import Location
     from custody.tests.helpers import move
     from histology.microtomy import Cut, cut_slides
@@ -405,6 +407,13 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     snippet = Snippet.objects.get(owner__isnull=True, target=Target.COMMENT, code="DEMO-NOTE")
     admin = User.objects.get(username="demo_admin")
     admin.groups.add(Group.objects.get(name="pathologist"))
+    marker_choice = create_marker_choice(actor=admin, code="DIALOG", name="Example dialog result")
+    marker_panel = create_marker_panel(
+        actor=admin,
+        code="DIALOG",
+        name="Example dialog panel",
+        member_revision_ids=[offered_marker_stains().first().pk],
+    )
     open_case = Case.objects.get(submitter_reference="DEMO-REQ-012", is_demonstration=True)
     open_part = open_case.parts.get(sequence=1)
     bench = Location.objects.get(code="DEMO-GROSS")
@@ -445,6 +454,12 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
             "catalog:amendment-category-edit",
             args=[AmendmentCategory.objects.get(code="DEMO-DIAGNOSIS").pk],
         ),
+        "catalog:marker-choice-create": reverse("catalog:marker-choice-create"),
+        "catalog:marker-choice-edit": reverse(
+            "catalog:marker-choice-edit", args=[marker_choice.pk]
+        ),
+        "catalog:marker-panel-create": reverse("catalog:marker-panel-create"),
+        "catalog:marker-panel-edit": reverse("catalog:marker-panel-edit", args=[marker_panel.pk]),
         "clients:client-create": reverse("clients:client-create"),
         "clients:client-edit": reverse("clients:client-edit", args=[client.pk]),
         "clients:contact-create": reverse("clients:contact-create", args=[client.pk]),

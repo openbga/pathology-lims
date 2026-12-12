@@ -1,0 +1,96 @@
+{
+  "id": "catalog-marker-choice-detail",
+  "routes": [
+    "catalog:marker-choice-detail"
+  ],
+  "title": "Marker result choice",
+  "purpose": "See the current marker result choice and open its saved revisions.",
+  "summary": "Laboratory wording that staff can choose for marker results. Clients can see the wording on reports. Open Revision history to see earlier versions.",
+  "tasks": [
+    {
+      "title": "See what the laboratory uses",
+      "steps": [
+        "Read the status beside the code.",
+        "Read the saved wording and order in [[Marker result choice]]."
+      ]
+    },
+    {
+      "title": "Review earlier versions",
+      "steps": [
+        "Select [[Revision history]] to see who saved each version and why."
+      ]
+    },
+    {
+      "title": "Change or retire this entry",
+      "steps": [
+        "Select [[Edit marker result choice]].",
+        "Make the change or clear [[Active]], enter a [[Reason for change]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read this page. Laboratory supervisors and administrators maintain the list.",
+    "The code stays fixed after the first save. Retired entries still hold their code.",
+    "Recorded results keep the choice they were recorded with."
+  ],
+  "sections": [
+    {
+      "title": "Header",
+      "items": [
+        {
+          "label": "Code",
+          "description": "The fixed laboratory code."
+        },
+        {
+          "label": "Active / Retired",
+          "description": "Retired entries remain in Reference data and on the records that used them. Active entries can be offered for new work."
+        },
+        {
+          "label": "Edit marker result choice",
+          "description": "Opens the edit form for supervisors and administrators."
+        },
+        {
+          "label": "Revision history",
+          "description": "Opens all saved revisions, including earlier names, status changes and reasons."
+        },
+        {
+          "label": "Marker result choices",
+          "description": "Returns to the list, with the search, filters, sort and page you came from when available."
+        }
+      ]
+    },
+    {
+      "title": "Marker result choice",
+      "items": [
+        {
+          "label": "Code",
+          "description": "The fixed laboratory code."
+        },
+        {
+          "label": "Name",
+          "description": "The result wording that clients can see on reports."
+        },
+        {
+          "label": "Order",
+          "description": "A whole number from 0 to 999. Lower numbers come first, then name and record order break ties. The new form starts at 0."
+        }
+      ]
+    },
+    {
+      "title": "Page footer",
+      "paragraphs": [
+        "Gives the record's name, when the page was produced and who viewed it."
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/views.py",
+    "catalog/models.py",
+    "catalog/forms.py",
+    "catalog/services.py",
+    "catalog/permissions.py",
+    "catalog/selectors.py",
+    "catalog/templates/catalog/record_detail.html"
+  ]
+}

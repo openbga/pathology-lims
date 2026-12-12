@@ -4,7 +4,7 @@ type: added
 impact: high
 title: Set up marker results and panels
 area: Reference data
-link: catalog:case-type-list
+link: catalog:marker-choice-list
 ---
 Supervisors and administrators can enter marker details, define result choices and group markers into ordered panels.
 

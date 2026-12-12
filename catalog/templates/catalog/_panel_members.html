@@ -1,0 +1,22 @@
+{% load ui %}
+{% comment %}Compare the panel's frozen membership with the current marker list, in saved order.{% endcomment %}
+{% panel title="Saved markers" heading_id="panel-markers-heading" table=True %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="panel-markers-heading">
+      <thead>
+        <tr><th scope="col">Saved marker</th><th scope="col">Kind</th><th scope="col">Order</th><th scope="col">Available revision</th><th scope="col">Marker status</th></tr>
+      </thead>
+      <tbody>
+        {% for member, current in panel_members %}
+        <tr>
+          <th scope="row"><a class="vr-row-link" href="{% url 'catalog:stain-revision' member.stain.stain_id member.stain.sequence %}">{{ member.stain.name }} ({{ member.stain.code }}), revision {{ member.stain.sequence }}</a></th>
+          <td>{{ member.stain.kind_label }}</td>
+          <td>{{ member.position }}</td>
+          <td>{% if current %}<a href="{% url 'catalog:stain-revision' current.stain_id current.sequence %}">{% if current.sequence != member.stain.sequence %}{{ current.name }}, {% endif %}revision {{ current.sequence }}</a>{% if current.kind != member.stain.kind %}<span class="vr-sub">{{ current.kind_label }}</span>{% endif %}{% else %}Unavailable{% endif %}</td>
+          <td>{{ member.status_label }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endpanel %}

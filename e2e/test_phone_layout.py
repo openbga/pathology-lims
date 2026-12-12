@@ -174,6 +174,8 @@ LISTS = [
             "priorities",
             "sex-values",
             "stains",
+            "marker-choices",
+            "marker-panels",
             "amendment-categories",
         )
     ),
@@ -221,7 +223,19 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
     the sort links."""
     from test_amendment_contacts import amended_demo
 
+    from accounts.models import User
+    from catalog.selectors import offered_marker_stains
+    from catalog.services import create_marker_choice, create_marker_panel
+
     post_announcement()
+    actor = User.objects.get(username="demo_admin")
+    create_marker_choice(actor=actor, code="PHONE", name="Example phone result")
+    create_marker_panel(
+        actor=actor,
+        code="PHONE",
+        name="Example phone panel",
+        member_revision_ids=[offered_marker_stains().first().pk],
+    )
     case, _ = amended_demo(demo.password)
     page.set_viewport_size(phone)
     signed_in = None

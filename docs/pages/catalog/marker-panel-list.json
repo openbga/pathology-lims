@@ -1,0 +1,132 @@
+{
+  "id": "catalog-marker-panel-list",
+  "routes": [
+    "catalog:marker-panel-list"
+  ],
+  "title": "Marker panels",
+  "purpose": "Find, open or add marker panels in Reference data.",
+  "summary": "Ordered groups of IHC and ISH stains for requests. Supervisors and administrators can add, change and retire entries.",
+  "tasks": [
+    {
+      "title": "Find a marker panel",
+      "steps": [
+        "Enter a name or code in [[Search]] and select [[Apply]].",
+        "Select its name to open the record."
+      ]
+    },
+    {
+      "title": "Add a marker panel",
+      "steps": [
+        "Select [[New marker panel]], fill in the form and select [[Create marker panel]]."
+      ]
+    },
+    {
+      "title": "Find retired marker panels",
+      "steps": [
+        "Set [[Status]] to Retired and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read this page. Laboratory supervisors and administrators maintain the list.",
+    "Every saved change keeps an attributed revision. Retired records remain available in Reference data.",
+    "Changing, retiring or restoring a saved marker can make the whole panel unavailable."
+  ],
+  "sections": [
+    {
+      "title": "Reference data tabs",
+      "paragraphs": [
+        "Reference data is in the Setup group. Its tabs are Case types, Procedures, Fixatives, Priorities, Sex values, Stains, Marker result choices and Marker panels."
+      ]
+    },
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches any part of the name or code, ignoring case. Retired records match too unless you filter by status."
+        },
+        {
+          "label": "Status",
+          "description": "Active includes panels that need review. Retired shows panels taken out of use. All statuses and All include both."
+        },
+        {
+          "label": "Apply",
+          "description": "Applies the filters and returns to page 1."
+        },
+        {
+          "label": "Clear all",
+          "description": "Returns to the unfiltered list. Removing one filter chip clears that criterion."
+        },
+        {
+          "label": "New marker panel",
+          "description": "Opens the new form for supervisors and administrators. The empty state offers the same action to those roles."
+        },
+        {
+          "label": "Name link",
+          "description": "Opens the record. Its list breadcrumb returns to the same filters, sort and page."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "paragraphs": [
+        "Panels sort by name by default."
+      ],
+      "items": [
+        {
+          "label": "Name",
+          "description": "Always visible. Select it to open the record."
+        },
+        {
+          "label": "Code",
+          "description": "The laboratory's fixed short code, in capitals."
+        },
+        {
+          "label": "Status",
+          "description": "Active, Needs review or Retired. Status sorts by whether the panel is active."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "paragraphs": [
+        "An invalid filter shows no records. Fix the highlighted filter to see the list. With no matching records, Clear all restores the unfiltered list. A newly set up laboratory has no entries in this list."
+      ],
+      "items": [
+        {
+          "label": "Column headings",
+          "description": "Sort matching records across pages."
+        },
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns for your account. The name stays visible. Reset columns restores the defaults."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100. Changing the size returns to page 1."
+        },
+        {
+          "label": "Pagination",
+          "description": "First, Previous, Next and Last keep the search, filters and sort."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/views.py",
+    "catalog/models.py",
+    "catalog/forms.py",
+    "catalog/services.py",
+    "catalog/permissions.py",
+    "catalog/selectors.py",
+    "core/templatetags/navigation.py",
+    "catalog/templates/catalog/marker_list.html",
+    "catalog/templates/catalog/_marker_grid.html",
+    "core/lists.py",
+    "core/grids.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html"
+  ]
+}
