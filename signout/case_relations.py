@@ -11,12 +11,13 @@ from django.views.decorators.debug import sensitive_variables
 
 from accounts.acting import holding
 from cases.selectors import open_cases, readable_cases
-from catalog.models import CaseKind
+from catalog.models import CaseKind, CaseType
 from core import reveal_confirmation
 from core.audit import record_event
 from core.concurrency import at_read_committed
 from core.patient_information import may_view
 from core.request_logging import current_request_id
+from jobs.locks import share_lock
 from patients.merging import linked_patient_ids
 from patients.models import Patient
 
@@ -89,41 +90,45 @@ def read_relation(reader, case_id, prior_id):
     if not can_relate(reader):
         raise PermissionDenied(NOT_ALLOWED)
     _ids(case_id, prior_id)
-    row = peer_rows(open_cases(reader).filter(pk=case_id, case_type__kind__in=KINDS)).first()
+    row = peer_rows(open_cases(reader).filter(pk=case_id)).first()
     if row is None:
         raise ValidationError(NOT_OFFERED)
     case = CasePeer(*row)
     if not assigned_to(reader, case_id):
         raise PermissionDenied(NOT_ALLOWED)
     family = linked_patient_ids(reader, case.patient_id)
-    row = peer_rows(
-        previous_peers(reader, case, family).filter(pk=prior_id, case_type__kind__in=KINDS)
-    ).first()
+    row = peer_rows(previous_peers(reader, case, family).filter(pk=prior_id)).first()
     if row is None:
         raise ValidationError(NOT_OFFERED)
     prior = CasePeer(*row)
     head = _peak(case, prior)
-    action = RelationAction.WITHDRAW if _active(head, case, prior) else RelationAction.LINK
+    if _active(head, case, prior):
+        action = RelationAction.WITHDRAW
+    elif case.case_kind in KINDS and prior.case_kind in KINDS:
+        action = RelationAction.LINK
+    else:
+        raise ValidationError(NOT_OFFERED)
     return RelationReading(case, prior, family, head, action)
 
 
 def relation_actions(reader, history):
     """The actions beside eligible prior cases, using one query for all current link heads."""
-    if not can_relate(reader) or history.anchor.case_kind not in KINDS:
+    if not can_relate(reader):
         return {}
-    prior = {item.case.pk: item.case for item in history.rows if item.case.case_kind in KINDS}
+    prior = {item.case.pk: item.case for item in history.rows}
     heads = {
         row["prior_id"]: row
         for row in PreviousCaseRelation.objects.filter(
             case_id=history.anchor.pk, prior_id__in=prior, successor__isnull=True
         ).values("prior_id", "action", "case_move_id", "prior_move_id")
     }
-    return {
-        pk: RelationAction.WITHDRAW
-        if _active(heads.get(pk), history.anchor, peer)
-        else RelationAction.LINK
-        for pk, peer in prior.items()
-    }
+    actions = {}
+    for pk, peer in prior.items():
+        if _active(heads.get(pk), history.anchor, peer):
+            actions[pk] = RelationAction.WITHDRAW
+        elif history.anchor.case_kind in KINDS and peer.case_kind in KINDS:
+            actions[pk] = RelationAction.LINK
+    return actions
 
 
 def pair_link_index(reader, reading):
@@ -173,7 +178,7 @@ def _agree(reader, reading, seen):
 @sensitive_variables()
 @transaction.atomic
 def change_relation(*, actor, case_id, prior_id, action, reason, seen):
-    """Record the action agreed to under actor, patient, and case locks, in that order."""
+    """Record the reviewed action under actor, patient, case type and case locks."""
     if not at_read_committed():
         raise RuntimeError("Previous-case links require READ COMMITTED.")
     reason = reason.strip() if isinstance(reason, str) else ""
@@ -192,6 +197,7 @@ def change_relation(*, actor, case_id, prior_id, action, reason, seen):
             .select_for_update()
             .values_list("pk", flat=True)
         )
+        share_lock(CaseType, (before.case.case_type_id, before.prior.case_type_id))
         list(
             readable_cases(current)
             .filter(pk__in=(case_id, prior_id))

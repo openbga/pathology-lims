@@ -19,7 +19,7 @@ from signout.services import assign_case
 from signout.tests.conftest import *  # noqa: F403 - synthetic case and staff fixtures
 from signout.tests.conftest import gross_all
 from signout.tests.diagnosis_helpers import *  # noqa: F403 - assigned case and its part ids
-from signout.tests.diagnosis_helpers import change, draft, refused, remove
+from signout.tests.diagnosis_helpers import change, draft, post_diagnosis, refused, remove
 
 pytestmark = pytest.mark.django_db
 
@@ -76,9 +76,14 @@ def test_a_diagnosis_posted_after_the_cancellation_keeps_the_typing_with_nothing
         else ("signout:diagnosis-new", [mine.pk], 0, ids[1:])
     )
     client.force_login(pathologist)
-    assert client.get(reverse(route, args=args)).status_code == 200  # the form, opened
+    url = reverse(route, args=args)
+    opened = client.get(url)
+    assert opened.status_code == 200
+    claim = opened.context["form"]["patient_context"].value()
     cancel(accessioner, mine)
-    response = client.post(reverse(route, args=args), posted(parts, revision, "Zzlate typing."))
+    response = client.post(
+        url, {**posted(parts, revision, "Zzlate typing."), "patient_context": claim}
+    )
     body = response.content.decode()
     assert response.status_code == 200
     assert "Zzlate typing." in body and "Zzseen." in body
@@ -98,7 +103,7 @@ def test_a_form_posted_on_a_cancelled_case_by_someone_never_its_pathologist_is_r
     cancel(accessioner, mine)
     client.force_login(pathologist_two)
     url = reverse("signout:diagnosis-new", args=[mine.pk])
-    response = client.post(url, posted(ids, 0, "Zzstranger typing."))
+    response = post_diagnosis(client, url, posted(ids, 0, "Zzstranger typing."))
     assert response.status_code == 403
     assert b"Zzstranger typing." not in response.content
 

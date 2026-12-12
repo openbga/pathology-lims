@@ -9,7 +9,7 @@ from django.urls import reverse
 from signout import diagnosis_views
 from signout.tests.conftest import *  # noqa: F403 - synthetic staff and case fixtures
 from signout.tests.diagnosis_helpers import *  # noqa: F403 - assigned case and its parts
-from signout.tests.diagnosis_helpers import change, draft, remove
+from signout.tests.diagnosis_helpers import change, draft, post_diagnosis, remove
 from signout.tests.test_review_diagnosis_round1_interface import content, descendants
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -63,7 +63,7 @@ def test_redraw_of_a_blank_field_accepts_a_checked_part_that_has_become_availabl
     claim = opened.context["form"]["revision"].value()
     other = draft(pathologist, mine, ids[1:], "Temporary draft for B.")
     just_before_redraw(monkeypatch, lambda: remove(pathologist, other))
-    response = client.post(url, {"revision": claim, "parts": ids, "text": ""})
+    response = post_diagnosis(client, url, {"revision": claim, "parts": ids, "text": ""})
     form = draft_form(response)
     assert checked_parts(form) == set(ids)
     assert "text" in response.context["form"].errors
@@ -85,7 +85,7 @@ def test_stale_comparison_after_an_unchanged_submission_reports_the_new_differen
         for name in ("revision", "parts", "text", "microscopic", "comment")
     }
     just_before_redraw(monkeypatch, lambda: change(pathologist, saved, ids, "Expanded wording."))
-    response = client.post(url, posted)
+    response = post_diagnosis(client, url, posted)
     assert save_available(draft_form(response))
     changed = response.context["saved_now"]
     form = response.context["form"]

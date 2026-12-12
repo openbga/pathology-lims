@@ -764,3 +764,272 @@ def test_relation_entry_needs_no_confirmation_but_existing_history_does(
         ).count()
         == 2
     )
+
+
+@pytest.mark.parametrize("editing", [False, True], ids=["add", "change"])
+@pytest.mark.parametrize("when", ["move", "return", "merge", "during-save"])
+def test_editor_refuses_another_patient_assignment_with_unchanged_draft_and_pathologist(
+    client,
+    editor,
+    peers,
+    ready_case,
+    supervisor,
+    patient,
+    other_patient,
+    editing,
+    when,
+    monkeypatch,
+):
+    from cases.tests.test_patient_merges import merge
+    from emergency.tests.test_case_moves_and_cancellations import move
+    from signout import diagnosis_views
+    from signout.models import Assignment, Diagnosis
+
+    old = peers()
+    new = peers(patient=other_patient)
+    actor = editor(ready_case)
+    part_ids = list(ready_case.parts.values_list("pk", flat=True))
+    existing = (
+        save_diagnosis(
+            actor=actor, case_id=ready_case.pk, parts=part_ids, text="Existing synthetic draft."
+        )
+        if editing
+        else None
+    )
+    url = (
+        reverse("signout:diagnosis-edit", args=[ready_case.pk, existing.pk])
+        if editing
+        else _new(ready_case)
+    )
+    assignment = Assignment.objects.get(case_id=ready_case.pk).pk
+    client.force_login(actor)
+    opened = client.get(url)
+    assert old.number.encode() in opened.content and new.number.encode() not in opened.content
+    original = opened.context["form"].initial
+    typed = "Entered against the earlier patient reading."
+    posted = {**original, "parts": part_ids, "text": typed}
+    if when == "merge":
+        merge(supervisor, other_patient, patient)
+    elif when == "during-save":
+        real = diagnosis_views.save_diagnosis
+
+        def changed_during_save(**data):
+            move(supervisor, ready_case.pk, other_patient)
+            monkeypatch.setattr(diagnosis_views, "save_diagnosis", real)
+            return real(**data)
+
+        monkeypatch.setattr(diagnosis_views, "save_diagnosis", changed_during_save)
+    else:
+        move(supervisor, ready_case.pk, other_patient)
+        if when == "return":
+            move(supervisor, ready_case.pk, patient)
+
+    refused = client.post(url, posted)
+    assert refused.status_code == 409
+    for private in (typed, old.number, new.number, "Existing synthetic draft."):
+        assert private.encode() not in refused.content
+    assert b"Reopen the diagnosis editor" in refused.content
+    assert client.post(url, posted).status_code == 409
+    assert Assignment.objects.get(case_id=ready_case.pk).pk == assignment
+    if editing:
+        existing.refresh_from_db()
+        assert existing.revision == 1 and existing.text == "Existing synthetic draft."
+    else:
+        assert not Diagnosis.objects.filter(case_id=ready_case.pk)
+
+    fresh = client.get(refused.context["restart"])
+    refreshed = fresh.context["form"].initial
+    assert refreshed["patient_context"] != original["patient_context"]
+    assert (
+        client.post(
+            url, {**refreshed, "parts": part_ids, "text": "Reviewed against the current case."}
+        ).status_code
+        == 302
+    )
+
+
+@pytest.mark.parametrize("damaged", ["source", "supplement"])
+def test_one_damaged_current_edition_hides_all_wording_for_that_case(
+    client,
+    editor,
+    peers,
+    ready_case,
+    synthetic_pdf,
+    damaged,
+):
+    from reports.tests.test_readers import tamper
+
+    prior = peers(ready=True)
+    unaffected = peers(hours=-14, ready=True)
+    actor = editor(ready_case)
+    editor(prior)
+    editor(unaffected)
+    original = _sign(actor, prior, "Historical original wording.")
+    latest = amendment(actor, prior, original, values=(("diagnosis:A", "Latest shared wording."),))
+    supplement = addendum(actor, prior, latest, text="Relevant supplemental findings.")
+    independent = _sign(actor, unaffected, "Independent signed wording.")
+    client.force_login(actor)
+    before = client.get(_new(ready_case))
+    assert (
+        b"Latest shared wording." in before.content
+        and b"Relevant supplemental findings." in before.content
+    )
+
+    stopped = latest if damaged == "source" else supplement
+    # Invalid JSON makes the ordering of checksum verification and parsing observable.
+    tamper("UPDATE reports_reportversion SET content = %s WHERE id = %s", ["invalid{", stopped.pk])
+    after = client.get(_new(ready_case))
+    assert after.status_code == 200
+    assert b"Signed wording unavailable for this case." in after.content
+    assert b"Independent signed wording." in after.content
+    for withheld in (
+        b"Historical original wording.",
+        b"Latest shared wording.",
+        b"Relevant supplemental findings.",
+    ):
+        assert withheld not in after.content
+    assert list(
+        AccessRecord.objects.filter(
+            request_ref=after["X-Request-ID"], object_type="reports.reportversion"
+        ).values_list("object_id", flat=True)
+    ) == [str(independent.pk)]
+
+
+def test_changed_case_kind_requires_review_and_allows_withdrawal_only(
+    client,
+    editor,
+    peers,
+    ready_case,
+    supervisor,
+    surgical,
+):
+    from catalog.models import CaseKind
+    from catalog.services import update_case_type
+
+    prior = peers()
+    actor = editor(ready_case)
+    first = _change(actor, ready_case, prior)
+    reviewed = read_relation(actor, ready_case.pk, prior.pk)
+    old_claim = evidence(actor, reviewed)
+    update_case_type(
+        actor=supervisor,
+        case_type_id=surgical.pk,
+        expected_revision=surgical.revision,
+        reason="Change the synthetic case type.",
+        kind=CaseKind.CONSULTATION,
+    )
+    client.force_login(actor)
+    [shown] = client.get(_new(ready_case)).context["previous_cases"]
+    assert shown["relation_action"] == "withdraw"
+    assert shown["relation_url"]
+    with pytest.raises(ValidationError, match="link changed"):
+        change_relation(
+            actor=actor,
+            case_id=ready_case.pk,
+            prior_id=prior.pk,
+            action="withdraw",
+            reason="Old review.",
+            seen=old_claim,
+        )
+    withdrawal = client.get(shown["relation_url"])
+    response = client.post(
+        shown["relation_url"],
+        {**withdrawal.context["form"].initial, "reason": "Withdraw after the type changed."},
+        follow=True,
+    )
+    assert response.status_code == 200
+    assert response.redirect_chain == [(reverse("signout:case", args=[ready_case.pk]), 302)]
+    second = PreviousCaseRelation.objects.get(previous_id=first)
+    assert second.action == "withdraw"
+    assert b"Withdraw after the type changed." in response.content
+    [shown] = client.get(_new(ready_case)).context["previous_cases"]
+    assert shown["relation_url"] is None
+
+
+@pytest.mark.django_db(transaction=True)
+def test_catalog_change_committing_before_case_type_lock_invalidates_the_link(
+    editor,
+    peers,
+    ready_case,
+    supervisor,
+    surgical,
+    monkeypatch,
+):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from django.db import connections
+
+    from catalog.models import CaseKind
+    from catalog.services import update_case_type
+    from signout import case_relations
+
+    prior = peers()
+    actor = editor(ready_case)
+    reviewed = read_relation(actor, ready_case.pk, prior.pk)
+    original = case_relations.share_lock
+
+    def change_type():
+        try:
+            update_case_type(
+                actor=supervisor,
+                case_type_id=surgical.pk,
+                expected_revision=surgical.revision,
+                reason="The synthetic type changed while saving.",
+                kind=CaseKind.CONSULTATION,
+            )
+        finally:
+            connections.close_all()
+
+    def before_lock(*args, **kwargs):
+        with ThreadPoolExecutor(max_workers=1) as other:
+            other.submit(change_type).result(timeout=10)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(case_relations, "share_lock", before_lock)
+    with pytest.raises(ValidationError, match="link changed"):
+        change_relation(
+            actor=actor,
+            case_id=ready_case.pk,
+            prior_id=prior.pk,
+            action="link",
+            reason="Reviewed before the type change.",
+            seen=evidence(actor, reviewed),
+        )
+    assert not PreviousCaseRelation.objects.exists()
+
+
+@pytest.mark.confirmation
+def test_confirmation_returns_to_the_guarded_case_open_after_prior_moves(
+    client,
+    editor,
+    peers,
+    ready_case,
+    supervisor,
+    other_patient,
+):
+    from emergency.tests.test_case_moves_and_cancellations import move
+
+    prior_case = peers(hours=-8)
+    older_case = peers(hours=-12)
+    actor = editor(ready_case)
+    editor(prior_case)
+    _change(actor, prior_case, older_case)
+    RevealConfirmationRule.objects.create(pk=1, first_reveal=True, revision=1)
+    assert (
+        client.post(
+            reverse("account_login"), {"login": actor.username, "password": PASSWORD}
+        ).status_code
+        == 302
+    )
+    shown = client.get(_new(ready_case)).context["previous_cases"]
+    guarded = next(row["url"] for row in shown if row["number"] == prior_case.number)
+    prior_reading = client.get(guarded)
+    confirm = prior_reading.context["confirm_link_history"]
+    assert confirm == reverse("account-confirm-reveal", query={"next": guarded})
+    move(supervisor, prior_case.pk, other_patient)
+    answered = client.post(
+        reverse("account-confirm-reveal"), {"next": guarded, "confirm_password": PASSWORD}
+    )
+    assert answered.url == guarded
+    assert client.get(answered.url).status_code == 404
+    assert client.get(reverse("signout:case", args=[prior_case.pk])).status_code == 200

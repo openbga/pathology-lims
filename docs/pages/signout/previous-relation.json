@@ -26,7 +26,7 @@
     "The new tab leaves your diagnosis draft open. The case number opens the full case review under the usual case permissions.",
     "Both cases must be eligible histology or cytology cases from this laboratory, including non-gynecologic and gynecologic cytology. Signed earlier cases can be linked.",
     "A link and its withdrawal remain in history with the staff account, date and reason. They do not change issued reports.",
-    "A case moved to a different patient stops using its previous links. The earlier history is retained.",
+    "Moving a case to a different patient ends its previous links. If either case type changes, the current case's pathologist can still withdraw an existing link while the case is open.",
     "Leave out patient names and identifiers. The reason stays in private link history."
   ],
   "sections": [
@@ -37,7 +37,7 @@
         {"label": "Previous case", "description": "The earlier case, belonging to the same patient through a current patient record or a local merge. A cancelled or later case is ineligible."},
         {"label": "Reason", "description": "Required to link or withdraw. Use up to 1,000 characters."},
         {"label": "Save link", "description": "Records the association and the reason. If either case or the link changed while the page was open, review the current cases before trying again."},
-        {"label": "Withdraw link", "description": "Records the withdrawal and reason. The earlier link remains in history."},
+        {"label": "Withdraw link", "description": "Records the withdrawal and reason in history. If the case types can no longer be linked, returns to case review."},
         {"label": "Link history", "description": "Lists saved changes for this pair and their current patient assignment, newest first."},
         {"label": "Confirm to read link history", "description": "When the laboratory asks, open confirmation in a new tab to read existing history. You can enter a reason without confirmation."},
         {"label": "Cancel", "description": "Returns to case review in this tab without saving a link change."}

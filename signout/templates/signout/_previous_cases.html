@@ -8,7 +8,9 @@
       {% panel_section rule=True %}
         <h3><a class="btn btn-link" href="{{ item.url }}" target="_blank" rel="noopener">{{ item.number }}<span class="visually-hidden"> (opens in a new tab)</span></a></h3>
         {% if item.signed %}
-          {% if item.findings %}
+          {% if item.findings.damaged %}
+            <p>Signed wording unavailable for this case.</p>
+          {% elif item.findings %}
             <div data-vr-forget-content data-vr-forget-text="Signed findings hidden after leaving the page. Reopen the diagnosis editor to read them.">
             <h4 class="h6">Signed diagnosis · {{ item.findings.diagnosis_number }}</h4>
             {% for finding in item.findings.diagnoses %}<p class="text-break"><strong>Part{{ finding.parts|length|pluralize }} {{ finding.parts|join:", " }}</strong><br>{{ finding.wording|linebreaksbr }}</p>{% empty %}<p>No diagnosis in the signed report.</p>{% endfor %}

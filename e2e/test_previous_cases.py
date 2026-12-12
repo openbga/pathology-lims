@@ -138,3 +138,53 @@ def test_previous_cases_keep_the_active_draft_and_clear_private_content_on_navig
     expect(history).not_to_contain_text(SIGNED)
     expect(diagnosis).to_have_value(UNSAVED)
     assert not problems, "\n".join(problems)
+
+
+@pytest.mark.parametrize("handover", [False, True], ids=["still-assigned", "reassigned"])
+def test_a_case_move_replaces_the_open_editor_with_a_fresh_review_link(page: Page, demo, handover):
+    from test_diagnosis import part_box, pathologist
+
+    from emergency.tests.test_case_moves_and_cancellations import move
+    from signout.models import Assignment
+    from signout.services import assign_case
+
+    cases = demo_cases(["DEMO-REQ-001", "DEMO-REQ-003", "DEMO-REQ-016"])
+    current, other, prior = (
+        cases[reference] for reference in ("DEMO-REQ-001", "DEMO-REQ-003", "DEMO-REQ-016")
+    )
+    actor = User.objects.get(username="demo_pathologist")
+    supervisor = User.objects.get(username="demo_supervisor")
+    give(current, actor)
+    sign_in(page, actor.username, demo.password)
+    page.goto(reverse("signout:case", args=[current.pk]))
+    page.get_by_role("link", name="Add a diagnosis", exact=True).click()
+    dialog = page.get_by_role("dialog")
+    expect(dialog.get_by_role("region", name="Previous cases")).to_contain_text(prior.number)
+    part_box(dialog, "A").check()
+    field(dialog, "Diagnosis").fill(UNSAVED)
+    move(supervisor, current.pk, other.patient)
+    if handover:
+        assignment = Assignment.objects.get(case_id=current.pk)
+        colleague = pathologist("previous_case_handover")
+        assign_case(
+            actor=supervisor,
+            case_id=current.pk,
+            pathologist=colleague.pk,
+            seen=assignment.pk,
+            reason="Synthetic handover after correction.",
+        )
+    dialog.get_by_role("button", name="Save the diagnosis", exact=True).click()
+    expect(dialog.get_by_text("Nothing was saved", exact=True)).to_be_visible()
+    expect(field(dialog, "Diagnosis")).to_have_count(0)
+    expect(dialog).not_to_contain_text(prior.number)
+    assert UNSAVED not in dialog.inner_text()
+    if handover:
+        dialog.get_by_role("link", name="Open the case", exact=True).click()
+        expect(dialog).to_have_count(0)
+        expect(page.get_by_role("link", name="Add a diagnosis", exact=True)).to_have_count(0)
+    else:
+        dialog.get_by_role("link", name="Reopen the diagnosis editor").click()
+        expect(field(dialog, "Diagnosis")).to_have_value("")
+        expect(dialog.get_by_role("region", name="Previous cases")).not_to_contain_text(
+            prior.number
+        )

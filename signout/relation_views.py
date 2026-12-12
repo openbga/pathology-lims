@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
@@ -92,7 +92,14 @@ def _recorded_items(request, reader, snapshot):
         return {}, None
     rows, confirm = case_relations.recorded_link_events(request, reader, snapshot)
     if confirm:
-        return {}, reverse("account-confirm-reveal", query={"next": request.path})
+        query = {}
+        if request.method == "GET" and "previous_claim" in request.GET:
+            # The opening check already validated these values in the page's reading.
+            query = {name: request.GET[name] for name in ("previous_from", "previous_claim")}
+        target = reverse(
+            request.resolver_match.view_name, kwargs=request.resolver_match.kwargs, query=query
+        )
+        return {}, reverse("account-confirm-reveal", query={"next": target})
     by_prior = defaultdict(list)
     for pk, prior_id, original_patient, action, at, username, reason in rows:
         by_prior[prior_id].append(HistoryItem(RelationAction(action).label, at, username, reason))
@@ -151,4 +158,12 @@ def previous_relation(request, pk, prior_pk):
     messages.success(
         request, "Previous case linked." if linking else "Previous-case link withdrawn."
     )
+    if not linking:
+        # A withdrawal can end the only action left for a pair whose case types changed.
+        with one_reading():
+            reader = reading_account(request)
+            try:
+                case_relations.read_relation(reader, pk, prior_pk)
+            except PermissionDenied, ValidationError:
+                return redirect("signout:case", pk=pk)
     return redirect("signout:previous-relation", pk=pk, prior_pk=prior_pk)

@@ -25,7 +25,14 @@ from signout.diagnosis import REFUSED
 from signout.models import Diagnosis, DiagnosisPart, DiagnosisRevision
 from signout.selectors import draft_history
 from signout.tests.diagnosis_helpers import *  # noqa: F403 - assigned case and its part ids
-from signout.tests.diagnosis_helpers import change, columns_before_0005, draft, events, remove
+from signout.tests.diagnosis_helpers import (
+    change,
+    columns_before_0005,
+    draft,
+    events,
+    post_diagnosis,
+    remove,
+)
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -387,7 +394,8 @@ def test_a_change_and_a_remove_at_one_instant_answer_as_usual(pin, client, patho
     instant = pin(timezone.now())
     made = draft(pathologist, mine, ids[:1], "Part A.")
     client.force_login(pathologist)
-    changed = client.post(
+    changed = post_diagnosis(
+        client,
         edit_url(made),
         {"revision": 1, "parts": ids[1:], "text": "Part B.", "microscopic": "", "comment": ""},
     )
@@ -411,7 +419,8 @@ def refused_change(wrong_letters, client, pathologist, mine, ids):
     before = records()
     wrong_letters()
     client.force_login(pathologist)
-    response = client.post(
+    response = post_diagnosis(
+        client,
         edit_url(made),
         {
             "revision": 1,

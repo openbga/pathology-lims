@@ -4,7 +4,7 @@ import django.db.models.deletion
 from django.conf import settings
 from django.db import migrations, models
 
-# Case-related changes use READ COMMITTED, with sorted patients followed by sorted cases.
+# Case-related changes use READ COMMITTED and hold case types before cases.
 # The case locks serialize both writers and the case moves, corrections and sign-outs they use.
 # Open-case and role policy stays in the service. SQL also guards the stored facts and chain.
 RULES = """
@@ -20,6 +20,10 @@ BEGIN
         RAISE EXCEPTION 'Previous-case links require READ COMMITTED.'
             USING ERRCODE = 'restrict_violation';
     END IF;
+    PERFORM 1 FROM catalog_casetype
+        WHERE id IN (
+            SELECT case_type_id FROM cases_case WHERE id IN (NEW.case_id, NEW.prior_id)
+        ) ORDER BY id FOR SHARE;
     PERFORM 1 FROM cases_case
         WHERE id IN (NEW.case_id, NEW.prior_id) ORDER BY id FOR UPDATE;
     SELECT id, patient_id, received_at, cancelled_at, is_demonstration, case_type_id
@@ -43,10 +47,11 @@ BEGIN
        OR NOT same_patient
        OR focal.patient_id IS DISTINCT FROM NEW.case_patient_id
        OR earlier.patient_id IS DISTINCT FROM NEW.prior_patient_id
-       OR (SELECT count(*) FROM catalog_casetype
+       OR (NEW.action = 'link' AND EXISTS (
+           SELECT 1 FROM catalog_casetype
            WHERE id IN (focal.case_type_id, earlier.case_type_id)
-             AND kind IN ('surgical', 'gyn_cytology', 'nongyn_cytology'))
-           <> (CASE WHEN focal.case_type_id = earlier.case_type_id THEN 1 ELSE 2 END)
+             AND kind NOT IN ('surgical', 'gyn_cytology', 'nongyn_cytology')
+       ))
        OR NEW.case_move_id IS DISTINCT FROM (
            SELECT id FROM cases_casecorrection WHERE case_id = focal.id AND kind = 'move'
                AND merge_id IS NULL ORDER BY sequence DESC LIMIT 1

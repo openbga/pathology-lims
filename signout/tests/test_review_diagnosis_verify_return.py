@@ -10,7 +10,7 @@ from signout.diagnosis import NOT_ALLOWED
 from signout.selectors import pathologist_label
 from signout.services import assign_case
 from signout.tests.diagnosis_helpers import *  # noqa: F403 - synthetic case fixtures
-from signout.tests.diagnosis_helpers import draft
+from signout.tests.diagnosis_helpers import draft, post_diagnosis
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -50,7 +50,9 @@ def test_redraw_after_a_temporary_refusal_describes_the_current_writer(
                 pathologist.groups.add(group)
 
     monkeypatch.setattr(diagnosis_views, "save_diagnosis", during_submit)
-    response = client.post(url, {"revision": 1, "parts": ids, "text": "New synthetic text."})
+    response = post_diagnosis(
+        client, url, {"revision": 1, "parts": ids, "text": "New synthetic text."}
+    )
     assert response.status_code == 200
     saved.refresh_from_db()
     assert saved.revision == 1 and saved.text == "Initially saved."

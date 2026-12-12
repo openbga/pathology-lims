@@ -191,6 +191,7 @@ class DiagnosisForm(StyledForm, forms.Form):
     are the case's parts as (id, label) the page offers."""
 
     revision = forms.IntegerField(widget=forms.HiddenInput, min_value=0, max_value=2**31 - 1)
+    patient_context = forms.CharField(widget=forms.HiddenInput, min_length=64, max_length=64)
     parts = forms.TypedMultipleChoiceField(
         coerce=int,
         widget=forms.CheckboxSelectMultiple,

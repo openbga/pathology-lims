@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from django.core import signing
 from django.db import transaction
 from django.db.models import Case as DatabaseCase
-from django.db.models import Exists, F, Func, JSONField, OuterRef, Q, Subquery, When
+from django.db.models import CharField, Exists, F, Func, JSONField, OuterRef, Q, Subquery, When
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Cast
 from django.http import Http404
@@ -40,6 +40,7 @@ class CasePeer:
     received_at: object
     is_demonstration: bool
     case_kind: str
+    case_type_id: int
     revision: int
     correction_id: int | None
     move_id: int | None
@@ -51,7 +52,15 @@ class CasePeer:
 
     @property
     def binding(self):
-        return self.pk, self.patient_id, self.revision, self.correction_id, self.version_id
+        return (
+            self.pk,
+            self.patient_id,
+            self.case_type_id,
+            self.case_kind,
+            self.revision,
+            self.correction_id,
+            self.version_id,
+        )
 
 
 @dataclass(frozen=True)
@@ -86,6 +95,7 @@ class SignedFindings:
     diagnoses: tuple[DiagnosisFinding, ...]
     additions: tuple[SupplementalFinding, ...]
     version_ids: tuple[int, ...]
+    damaged: bool = False
 
 
 def peer_rows(cases):
@@ -104,6 +114,7 @@ def peer_rows(cases):
         "received_at",
         "is_demonstration",
         "case_type__kind",
+        "case_type_id",
         "revision",
         "history_correction",
         "history_move",
@@ -226,6 +237,8 @@ def _same_peer(peer):
     return Q(
         pk=peer.pk,
         patient_id=peer.patient_id,
+        case_type_id=peer.case_type_id,
+        case_type__kind=peer.case_kind,
         revision=peer.revision,
         history_correction=peer.correction_id,
         history_version=peer.version_id,
@@ -241,6 +254,28 @@ def unchanged_peers(reader, *peers):
         history_correction=Subquery(corrections.values("pk")[:1]),
         history_version=Subquery(versions.values("pk")[:1]),
     ).filter(Q(*(_same_peer(peer) for peer in peers), _connector=Q.OR))
+
+
+class _ReportChecksum(Func):
+    """The database's raw-text checksum, before any JSON cast or projection."""
+
+    output_field = CharField()
+    template = "encode(sha256(convert_to(%(expressions)s, 'UTF8')), 'hex')"
+
+
+def _current_editions(scoped):
+    """Select the shared source and surviving additions using only immutable version links."""
+    ordered = scoped.order_by("report_id", "sequence").values_list(
+        "pk", "kind", "replaces_id", "replaced_by__pk", "current_source"
+    )
+    additions = {}
+    needed = []
+    for pk, kind, replaces, replacement, source in ordered:
+        adds = kind == VersionKind.ADDENDUM or additions.get(replaces, False)
+        additions[pk] = adds
+        if pk == source or (replacement is None and adds):
+            needed.append(pk)
+    return needed
 
 
 @sensitive_variables()
@@ -265,17 +300,35 @@ def _findings(reader, history):
     current_sources = ReportVersion.objects.filter(
         report_id=OuterRef("report_id"), kind__in=(VersionKind.ORIGINAL, VersionKind.AMENDMENT)
     ).order_by("-sequence")
-    editions = (
+    scoped = (
         ReportVersion.objects.filter(report__case_id__in=allowed_cases)
         .annotate(current_source=Subquery(current_sources.values("pk")[:1]))
         .filter(Exists(anchor))
-        .filter(Q(pk=F("current_source")) | Q(replaced_by__isnull=True))
-        .alias(document=Cast("content", JSONField()))
+    )
+    needed = _current_editions(scoped)
+    if not needed:
+        return {}
+    editions = (
+        scoped.filter(pk__in=needed)
+        .annotate(
+            changed_digest=_ReportChecksum(F("content")),
+        )
+        .annotate(
+            damaged=DatabaseCase(
+                When(content_sha256=F("changed_digest"), then=False),
+                default=True,
+            )
+        )
+        .alias(
+            document=DatabaseCase(
+                When(damaged=False, then=Cast("content", JSONField())),
+                output_field=JSONField(),
+            )
+        )
         .annotate(
             addition=KeyTextTransform.from_lookup("document__addition__text"),
             preserved=KeyTextTransform.from_lookup("document__amendment__preserved__text"),
         )
-        .filter(Q(pk=F("current_source")) | Q(addition__isnull=False) | Q(preserved__isnull=False))
         .annotate(
             diagnoses=DatabaseCase(
                 When(pk=F("current_source"), then=_OnlyDiagnoses(F("document"))),
@@ -295,6 +348,7 @@ def _findings(reader, history):
             "pk",
             "number",
             "current_source",
+            "damaged",
             "diagnoses",
             "addition",
             "results",
@@ -304,11 +358,13 @@ def _findings(reader, history):
         )
     )
     findings = {}
+    damaged_cases = set()
     for (
         case_id,
         pk,
         number,
         source,
+        damaged,
         groups,
         text,
         results,
@@ -316,6 +372,9 @@ def _findings(reader, history):
         kept_results,
         kept_number,
     ) in editions:
+        if damaged:
+            damaged_cases.add(case_id)
+            continue
         item = findings.get(case_id, SignedFindings("", (), (), ()))
         if pk == source:
             item = replace(
@@ -338,6 +397,8 @@ def _findings(reader, history):
                 ),
             )
         findings[case_id] = replace(item, version_ids=(*item.version_ids, pk))
+    for case_id in damaged_cases:
+        findings[case_id] = SignedFindings("", (), (), (), damaged=True)
     return findings
 
 

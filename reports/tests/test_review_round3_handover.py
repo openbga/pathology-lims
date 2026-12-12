@@ -17,6 +17,7 @@ from core.models import AuditEvent, SignOff
 from reports.models import ReportFile, ReportVersion
 from reports.tests.conftest import sign
 from signout.models import Assignment, DiagnosisRevision
+from signout.tests.diagnosis_helpers import post_diagnosis
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("renderer")]
 REASON = "Synthetic requisition withdrawn."
@@ -185,7 +186,7 @@ def test_draft_change_for_a_missing_draft_is_404_and_a_real_draft_stays_intact(
     missing = reverse("signout:diagnosis-edit", args=[drafted.pk, draft.pk + 9999])
     assert client.get(missing).status_code == client.post(missing, posted).status_code == 404
     real = reverse("signout:diagnosis-edit", args=[drafted.pk, draft.pk])
-    refusal = client.post(real, posted)
+    refusal = post_diagnosis(client, real, posted)
     body = refusal.content.decode()
     assert (
         refusal.status_code == 200 and ENTERED in body and "Save the diagnosis</button>" not in body

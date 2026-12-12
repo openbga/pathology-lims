@@ -349,6 +349,10 @@
         return;
       }
       currentUrl = page.getAttribute("data-vr-form-url") || currentUrl;
+      // An identity change can replace the editor with a warning that carries none of its input.
+      if (page.querySelector("[data-vr-form-input-cleared]") && !page.querySelector("form")) {
+        dirty = false;
+      }
       retryUrl = null;
       var header = page.querySelector(".vr-page-header");
       if (header) {
