@@ -1,12 +1,20 @@
 """The count is explicit, shared on the case, and tied to one reading of its slides."""
 
 import pytest
+from django.contrib.messages import get_messages
+from django.urls import reverse
 
+from cases.closing import CLOSED_PAGE, CLOSED_POST
+from cases.tests import issued
+from cases.tests.test_corrections import details_of
+from core.models import AuditEvent
+from core.security_headers import DEFAULT_PERMISSIONS_POLICY
 from histology.checking import record_stained, reject_slide
+from reports.tests.conftest import sign
 from stations import services
 from stations.models import Inventory, Scan
 from stations.tests.helpers import start
-from stations.tests.test_pages import content, start_data, submit, token, url
+from stations.tests.test_pages import content, reads, start_data, submit, token, url
 
 pytestmark = pytest.mark.django_db
 
@@ -140,3 +148,60 @@ def test_a_material_change_after_verification_suppresses_the_old_outcome(
     page = submit(client, path, client.get(path), f"{case.number}-A1-1")
     assert "Work changed" in content(page) and "Match" not in content(page)
     assert "Verify identifier" in content(page)
+
+
+@pytest.mark.parametrize("closed", ["Cancelled", "Signed out"])
+@pytest.mark.parametrize("action", ["start", "refresh", "invalid"])
+def test_closure_between_inventory_submission_and_response(
+    client, slide_case, supervisor, signer, renderer, monkeypatch, closed, action
+):
+    case, _ = slide_case
+    client.force_login(supervisor)
+    path = url(case, "assembly")
+    if action == "refresh":
+        start(supervisor, case)
+        issued.correct_case(
+            actor=supervisor,
+            case_id=case.pk,
+            reason="Corrected the reference.",
+            **details_of(case, submitter_reference="EXAMPLE-REVISED"),
+        )
+    page = client.get(path)
+    assert page.context["assembly"].changed == (action == "refresh")
+    data = start_data(page)
+    if action == "invalid":
+        data["token"] = "invalid"
+    start_inventory = services.start_inventory
+
+    def close_after_attempt(**kwargs):
+        try:
+            return start_inventory(**kwargs)
+        finally:
+            if closed == "Cancelled":
+                issued.cancel_case(actor=supervisor, case_id=case.pk, reason="Synthetic duplicate.")
+            else:
+                sign(signer, case)
+
+    monkeypatch.setattr(services, "start_inventory", close_after_attempt)
+    response = client.post(path, data)
+    expected = {"start": 1, "refresh": 2, "invalid": 0}[action]
+    assert Inventory.objects.filter(case=case).count() == expected
+    assert AuditEvent.objects.filter(action=services.STARTED).count() == expected
+    assert not Scan.objects.exists() and not reads(response)
+    assert response["Permissions-Policy"] == DEFAULT_PERMISSIONS_POLICY
+    assert response.status_code == 302 and response.url == reverse("cases:detail", args=[case.pk])
+    message = CLOSED_PAGE if expected else CLOSED_POST
+    assert [str(m) for m in get_messages(response.wsgi_request)] == [
+        f"{message.format(status=closed)} Case {case.number}."
+    ]
+    assert client.get(response.url).status_code == 200
+    assert client.get(path).status_code == (404 if closed == "Cancelled" else 302)
+
+
+def test_invalid_inventory_submission_still_hides_a_missing_case(client, supervisor):
+    client.force_login(supervisor)
+    missing = 2**63 - 1
+    path = reverse("stations:check", args=[missing, "assembly", "case", missing])
+    response = client.post(path, {"action": "start", "token": "invalid"})
+    assert response.status_code == 404 and not reads(response)
+    assert not Inventory.objects.exists()
