@@ -9,7 +9,7 @@ from django import forms
 from django.db.models import Max
 
 from cases.uploads import RequisitionFiles
-from catalog.models import CaseType, Priority
+from catalog.models import MARKER_KINDS, CaseType, Priority
 from core.forms import REASON_HELP, SearchFilter, StyledForm
 from core.ids import whole_number
 
@@ -247,11 +247,14 @@ def stain_choices():
     from catalog.selectors import offered_stains
 
     rows = offered_stains().annotate(current=Max("revisions__sequence"))
-    return [
-        (stain_choice(stain.pk, stain.current), f"{stain.name} ({stain.code})")
-        for stain in rows
-        if stain.current
-    ]
+    choices = []
+    for stain in rows:
+        if stain.current:
+            label = f"{stain.name} ({stain.code})"
+            if stain.kind in MARKER_KINDS:
+                label += f", revision {stain.current}"
+            choices.append((stain_choice(stain.pk, stain.current), label))
+    return choices
 
 
 class StainField(forms.ChoiceField):

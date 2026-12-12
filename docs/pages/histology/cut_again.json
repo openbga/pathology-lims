@@ -57,7 +57,7 @@
         {"label": "Part rejected", "description": "The part takes no further work. Open Requisition deficiencies on the case page to review its status. The page has no save action."},
         {"label": "Not waiting", "description": "A slide that is not rejected to be cut again returns to the case with a note. One already cut again is refused, naming the new slide."},
         {"label": "Numbers moved", "description": "Slides were added to the block or part meanwhile: its next slide is now A1-3, not A1-2. Nothing was saved and the page shows the new number."},
-        {"label": "Stain", "description": "When choosing a stain, review a changed selection before saving again. An ordered slide keeps the revision shown on its order."},
+        {"label": "Stain", "description": "IHC and ISH options include their revision number. If your choice changed, the form keeps the selection at its current revision. Open Stains in Reference data, find its code and review the named revision before saving again. An ordered slide keeps the revision shown on its order."},
         {"label": "Order changed", "description": "A form that no longer matches the order records nothing. If the pathologist cancelled the order, the rejected slide still needs its replacement. Review the current stain choice and slide number."},
         {"label": "Server clock behind", "description": "If the server time is earlier than the last step on the order, no replacement is recorded. When the clock catches up, check the slide number and stain again before saving."},
         {"label": "Role", "description": "Other staff roles are refused and see no buttons. A slide of another case is not found."},

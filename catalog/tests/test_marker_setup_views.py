@@ -2,6 +2,8 @@
 
 import pytest
 from django.contrib.auth.models import Group
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from catalog import services
@@ -58,6 +60,35 @@ def test_laboratory_marker_lists_start_empty(client, keeper, kind, noun):
     page = client.get(url(kind, "list"))
     assert f"No {noun} yet".encode() in page.content
     assert not page.context["page_obj"].object_list
+
+
+@pytest.mark.parametrize("kind", ["marker-choice", "marker-panel"])
+def test_marker_reference_list_query_budget_is_independent_of_page_size(
+    client, keeper, marker_revisions, kind
+):
+    client.force_login(keeper)
+    for number in range(105):
+        details = {
+            "actor": keeper,
+            "code": f"BUDGET{number}",
+            "name": f"Example reference entry {number:03d}",
+        }
+        if kind == "marker-panel":
+            services.create_marker_panel(
+                **details, member_revision_ids=[revision.pk for revision in marker_revisions]
+            )
+        else:
+            services.create_marker_choice(**details)
+    path = url(kind, "list")
+    with CaptureQueriesContext(connection) as few:
+        small = client.get(path, {"per_page": "25"})
+    with CaptureQueriesContext(connection) as many:
+        large = client.get(path, {"per_page": "100"})
+    assert small.status_code == large.status_code == 200
+    assert len(small.context["page_obj"]) == 25
+    assert len(large.context["page_obj"]) == 100
+    assert len(many) <= len(few) + 1, (len(few), len(many))
+    assert len(many) <= 25
 
 
 @pytest.mark.parametrize("role", KEEPERS + READ_ONLY)

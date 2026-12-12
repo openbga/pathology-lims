@@ -82,7 +82,8 @@ STAIN_REQUIRED = "Choose the stain."
 STAIN_NOT_OFFERED = "Choose an active stain from the list."
 STAIN_CHANGED = (
     "The stain was changed in the catalog after this page was drawn. It is now {name} ({code}), "
-    "{control}{note}. Check it, then save again."
+    "revision {revision}, {control}{note}. In Reference data, open Stains and review "
+    "Revision {revision} for {code} before saving again."
 )
 NO_STAIN_WHEN_UNSTAINED = "An unstained slide has no stain."
 ORDER_CHANGED = "The further work order changed. Review the replacement slide again."
@@ -216,12 +217,13 @@ def _revision(stain_id, seen=None):
 
 def stain_changed(revision):
     """What a person is told when the stain they chose was changed after the form showed it: the
-    stain as `revision` holds it now, the control slide and the note included, since a change of
-    either leaves the stain's name as it was."""
+    stain as `revision` holds it now. Identify the revision even when the label, control slide
+    and general note are unchanged, and direct staff to its catalog details."""
     frozen = stain_as_frozen(revision)
     return STAIN_CHANGED.format(
         name=frozen.name,
         code=frozen.code,
+        revision=frozen.sequence,
         control="with a control slide" if frozen.needs_control else "without a control slide",
         note=f", note: {frozen.note}" if frozen.note else ", no note",
     )

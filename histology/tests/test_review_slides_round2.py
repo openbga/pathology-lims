@@ -9,7 +9,7 @@ import pytest
 from django.urls import reverse
 
 from catalog.models import Stain
-from catalog.services import update_stain
+from catalog.services import create_stain, update_stain
 from histology.microtomy import Cut, cut_slides
 from histology.models import Block, Slide
 
@@ -131,6 +131,47 @@ def test_the_stains_own_refusal_says_it_once(
     first = client.post(url, data)
     said = stain_errors(first)
     assert len(said) == 1 and "PAS with diastase (PAS)" in said[0]
+
+
+@pytest.mark.parametrize("kind", ["ihc", "ish"])
+def test_marker_metadata_only_change_shows_the_new_revision_before_resubmission(
+    client, histotechnologist, supervisor, case, blocks, kind
+):
+    stain = create_stain(
+        actor=supervisor,
+        name="Synthetic marker",
+        code="EX-MARKER",
+        kind=kind,
+        needs_control=True,
+        note="Example general note.",
+    )
+    url = reverse("histology:cut", args=[case.pk, blocks[0].pk])
+    client.force_login(histotechnologist)
+    page = client.get(url)
+    assert b"Synthetic marker (EX-MARKER), revision 1" in page.content
+    data = rendered_inputs(page.content.decode())
+    data.update({"stain": f"{stain.pk}.1", "kind": "level", "count": "2"})
+
+    edit(supervisor, stain, clone="New synthetic clone")
+    refused = client.post(url, data)
+    assert refused.status_code == 200
+    assert not Slide.objects.exists()
+    (message,) = stain_errors(refused)
+    assert "Synthetic marker (EX-MARKER), revision 2" in message
+    assert "In Reference data, open Stains and review Revision 2 for EX-MARKER" in message
+    assert "Example general note." in message and "with a control slide" in message
+    assert "Synthetic marker (EX-MARKER), revision 2" in refused.content.decode()
+
+    catalog = reverse("catalog:stain-revision", args=[stain.pk, 2])
+    assert b"New synthetic clone" in client.get(catalog).content
+    resent = rendered_inputs(refused.content.decode())
+    assert resent["stain"] == f"{stain.pk}.2" and resent["count"] == "2"
+    assert client.post(url, data).status_code == 200
+    assert not Slide.objects.exists()
+    assert client.post(url, resent).status_code == 302
+    assert list(
+        Slide.objects.order_by("number").values_list("stain_revision__sequence", flat=True)
+    ) == [2, 2]
 
 
 def test_a_redraw_with_the_stain_unchanged_says_nothing_of_it(

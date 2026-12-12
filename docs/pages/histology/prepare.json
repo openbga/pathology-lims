@@ -26,7 +26,7 @@
   "good_to_know": [
     "Preparations follow the part (A-1, A-2) and are numbered apart from the slides of the part's blocks (A1-1).",
     "If someone records preparations on this part before you save, nothing is saved and the form shows the new numbers.",
-    "A retired stain is refused, and so is a stain changed in the catalog while the form was open: the form then shows it as it is now.",
+    "A stale stain selection is refused. If the stain is still active, the form names its current revision. Check that revision under Stains in Reference data before saving again.",
     "Each preparation keeps the stain's catalog revision, who made it and when: record only the preparations you made."
   ],
   "sections": [
@@ -43,7 +43,7 @@
         },
         {
           "label": "Stain",
-          "description": "Choose the stain. A stain no longer offered in the catalog is named, with Choose an active stain from the list. A stain changed in the catalog meanwhile is shown as it is now, said so."
+          "description": "Choose the stain. IHC and ISH options show their revision number. A changed choice stays selected at its current revision. Open Stains in Reference data, find its code and check that revision before saving again. If the stain was retired, the form asks you to choose an active one."
         }
       ]
     },

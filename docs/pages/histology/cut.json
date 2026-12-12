@@ -30,7 +30,7 @@
   ],
   "good_to_know": [
     "If someone records slides on this block before you save, nothing is saved and the form shows the new numbers.",
-    "A retired stain is refused, and so is one changed in the catalog while the form is open: the form then shows the stain as it is now. Check it, then save again.",
+    "A stale stain selection is refused. If the stain is still active, the form names its current revision. Check that revision under Stains in Reference data before saving again.",
     "The slide keeps the stain's catalog revision as the form showed it. A later change of the stain does not change the slide.",
     "Each slide is recorded as cut by you: record only the slides you cut.",
     "A warning lists rejected slides of this block waiting to be cut again, with a link for each that can be cut again now. Slides cut on this form are not recorded in place of them."
@@ -41,7 +41,7 @@
       "items": [
         {"label": "Slides", "description": "How many slides to cut, 1 to 50. They are numbered one after another from the first number in the note, such as A1-3, A1-4."},
         {"label": "Kind", "description": "Initial (the default), Level, Deeper, Recut or Unstained."},
-        {"label": "Stain", "description": "Choose the stain (not chosen for a stained kind). A stain no longer offered in the catalog is named, with Choose an active stain from the list. A stain changed in the catalog meanwhile is shown as it is now, said so."},
+        {"label": "Stain", "description": "Choose a stain for a stained slide. IHC and ISH options include their revision number. If the selected stain changed, your selection shows its current revision. Open Stains in Reference data, find its code and check the named revision before saving again. If it was retired, the form asks you to choose an active stain."},
         {"label": "First number", "description": "Not shown as a field. The form remembers the first number it showed, and the save is refused if it has moved."}
       ]
     },
