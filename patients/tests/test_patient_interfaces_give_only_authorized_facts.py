@@ -199,6 +199,9 @@ PATIENT_LOOKUPS = {
     # test_label_marks_demonstration_case_or_patient uses the demonstration flag only for DEMO.
     "labels/selectors.py": {"patient__revision", "patient__is_demonstration"},
     "labels/services.py": {"patient__is_demonstration"},
+    # reports/tests/test_delivery.py::test_patient_correction_invalidates_private_copy_evidence
+    # binds the revision to an opaque token and checks that reviews disclose no patient details.
+    "reports/delivery_selectors.py": {"patient__revision"},
 }
 
 

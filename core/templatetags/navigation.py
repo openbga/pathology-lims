@@ -114,6 +114,9 @@ STAFF_NAV = (
             "requisitions:solicit",
             "requisitions:authorize",
             "requisitions:authorization-withdraw",
+            "reports:copies",
+            "reports:copy_add",
+            "reports:copy_withdraw",
         ),
     ),
     NavItem(
@@ -122,6 +125,13 @@ STAFF_NAV = (
         "requisitions:deficiencies",
         "file-earmark-text",
         ("requisitions:holds", "requisitions:oral-requests"),
+    ),
+    NavItem(
+        "report-delivery",
+        "Versions not yet delivered by hand",
+        "reports:undelivered",
+        "envelope",
+        ("reports:delivery", "reports:delivery_record", "reports:delivery_void"),
     ),
     NavItem(
         "grossing",
@@ -317,6 +327,7 @@ STAFF_SECTIONS = (
         (
             "cases",
             "deficiencies",
+            "report-delivery",
             "grossing",
             "microtomy",
             "staining",
@@ -351,6 +362,7 @@ STAFF_MENU_ROLES = {
     "clinicians": ROLES,  # every staff role reads clinicians; CLINICIAN_ROLES change them
     "cases": ROLES,
     "deficiencies": ("supervisor", "client_services"),
+    "report-delivery": ("supervisor", "client_services"),
     # histology.permissions.GROSS_ROLES gross; every staff role reads a case's grossing page.
     "grossing": ("supervisor", "pathologist", "pathologists_assistant"),
     # histology.permissions.CUT_ROLES cut; every staff role reads a case's slides page.

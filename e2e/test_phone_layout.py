@@ -17,6 +17,7 @@ STAFF = [
     "/",
     "/cases/",
     "/cases/new/",
+    "/reports/undelivered/",
     "/clients/",
     "/clients/?active=yes&contacts=none",
     "/clients/{organization}/",
@@ -145,6 +146,7 @@ LISTS = [
     "/cases/oral-requests/",
     "/quality-indicators/{month}/open/all/?days=20&at={at}",
     "/cases/delayed/in_histology/?days=20&received_before={before}",
+    "/reports/undelivered/",
     "/clients/",
     "/lab/announcements/",
     *(
@@ -200,7 +202,17 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
     """Owner requirement: on a phone the rows come first. The toolbar and the sort row collapse
     behind one "Filter and sort" button that opens a bottom sheet holding the whole toolbar and
     the sort links."""
+    from accounts.models import User
+    from cases.seed import demo_cases
+    from reports.seed import EXAMPLE
+    from reports.tests.conftest import sign
+
     post_announcement()
+    sign(
+        User.objects.get(username="demo_pathologist"),
+        demo_cases([EXAMPLE])[EXAMPLE],
+        password=demo.password,
+    )
     page.set_viewport_size(phone)
     signed_in = None
     problems = []
