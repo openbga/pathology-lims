@@ -66,6 +66,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Security:** Hide signed reports on leaving the page (2026-12-12)
+
+  Reopen the version to read a signed report after leaving its page. This checks your access again.
+
 - **Added:** Print container, cassette and slide labels (2026-12-12, Label layouts)
 
   Set the label stock for each type, open PDFs from Grossing or Microtomy and record the reason for each reprint.
@@ -140,6 +144,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   The oral authorization limit starts unset. Administrators can set it in calendar days from
   receipt. Written authorization can be added to an existing request after sign-out. Its downloads
   require explicit patient information access. Reverse migrations protect recorded history.
+
+  </details>
+
+- **Added:** Track unsigned amendments and who was told (2026-12-12, Amended reports)
+
+  Pathologists can resume their own unsigned amendments from Worklist. Accessioning staff can find amendments awaiting client contact and record who told whom, how and when.
+
+  <details><summary>Technical notes</summary>
+
+  Run `python manage.py migrate` before starting the updated application. Reports migration 0011 adds the contact history and protects it against changes and deletion. Once an entry or its audit history exists, the migration cannot be reversed. Earlier signed amendments start with no recorded contact. An email notice, download or delivery never supplies a contact record.
 
   </details>
 
@@ -361,6 +375,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 - **Added:** Manage amendment categories (2026-12-12, Amendment categories)
 
   Laboratory supervisors can maintain the client-visible categories used on amended reports. Signed reports keep their original category wording.
+
+- **Added:** Review monthly report amendments (2026-12-12, Quality indicators)
+
+  Review amendment counts and rates by reason, then open the exact amended versions and first reports behind each count.
 
 - **Added:** See work on portal Home (2026-12-12, Client portal)
 
