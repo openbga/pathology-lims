@@ -226,6 +226,10 @@ def test_staff_addendum_marks_worklist():
     assert ROUTE_ITEMS["reports:add_addendum"] == "worklist"
 
 
+def test_staff_amendment_marks_worklist():
+    assert ROUTE_ITEMS["reports:amend"] == "worklist"
+
+
 def test_shared_routes_name_declared_routes_and_other_items():
     for route, alternatives in SHARED_ROUTES.items():
         assert route in ROUTE_ITEMS, route

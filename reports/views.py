@@ -72,7 +72,7 @@ from accounts.roles import effective_roles, has_role
 from attachments.downloads import file_response
 from cases.models import Case
 from cases.permissions import can_accession
-from cases.selectors import case_facts
+from cases.selectors import case_facts, readable_cases
 from core import access, reveal_confirmation, reveal_confirmation_views
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
@@ -84,7 +84,8 @@ from patients.permissions import reading_may_see
 from signout.permissions import LIST_ROLES, can_read_drafts
 
 from . import seen as claims
-from .forms import SignForm
+from .amendments import can_amend
+from .forms import FACTOR_FIELDS, SignForm
 from .models import ReportVersion
 from .render import presentation
 from .rules import ALREADY, HELD
@@ -107,6 +108,11 @@ DAMAGED = (
 )
 
 
+def _patient_id(reader, facts):
+    """The closed case keeps its original patient, including after a patient merge."""
+    return readable_cases(reader).values_list("patient_id", flat=True).get(pk=facts.case_pk)
+
+
 @never_cache
 @handles_patient_information
 @login_required
@@ -121,12 +127,13 @@ def download(request, number):
             if not reveal_confirmation.may_reveal(request):
                 return reveal_confirmation_views.ask(request)
             facts, data = version_pdf(current, number)
+            patient_id = _patient_id(current, facts)
         except ObjectDoesNotExist as error:
             raise Http404 from error
         except Damaged:
             logger.error("report version %s: the PDF does not match its checksum", number)
             return HttpResponse(DAMAGED, status=500, content_type="text/plain; charset=utf-8")
-    access.note(request, AccessKind.FILE, target=ReportVersion(pk=facts.pk))
+    access.note(request, AccessKind.FILE, target=ReportVersion(pk=facts.pk), patient_id=patient_id)
     return file_response(
         data, content_type="application/pdf", size=facts.size, filename=facts.filename
     )
@@ -135,8 +142,6 @@ def download(request, number):
 # --- The sign page ------------------------------------------------------------------------------
 
 NOT_A_DRAFT_READER = "Your role does not permit this action."
-# A refusal's field (reports.services) and the form's field that shows it.
-FACTOR_FIELDS = {"password": PASSWORD_FIELD, "otp": CODE_FIELD}
 
 
 def _section(reader):
@@ -359,12 +364,14 @@ def version(request, number):
         reader = reading_account(request)
         try:
             facts = version_facts(reader, number)
+            patient_id = _patient_id(reader, facts)
         except (ReportVersion.DoesNotExist, PermissionDenied) as exc:
             raise Http404("No such report version.") from exc
         roles = menu_reading(request, reader)
         holder = may_read_content(reader)
         can_manage_copies = can_accession(reader)
-        may_add = can_add_addendum(reader)
+        may_add = not facts.replaced_by_number and can_add_addendum(reader)
+        may_amend = not facts.replaced_by_number and can_amend(reader)
         section = _section(reader)
     content = None
     confirm_url = None
@@ -390,9 +397,9 @@ def version(request, number):
     if not holder:
         facts = facts.restricted()
     target = ReportVersion(pk=facts.pk)
-    access.note(request, AccessKind.RECORD, target=target)
+    access.note(request, AccessKind.RECORD, target=target, patient_id=patient_id)
     if content is not None:
-        access.note(request, AccessKind.REVEALED, target=target)
+        access.note(request, AccessKind.REVEALED, target=target, patient_id=patient_id)
     return render(
         request,
         "reports/version.html",
@@ -407,6 +414,7 @@ def version(request, number):
             "reader": holder,
             "can_manage_copies": can_manage_copies,
             "may_add": may_add,
+            "may_amend": may_amend,
             "doc": presentation(content) if content is not None else None,
             "confirm_url": confirm_url,
             "damaged": damaged,

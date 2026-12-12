@@ -9,6 +9,7 @@ without them.
 """
 
 from django import forms
+from django.forms.utils import ErrorDict
 
 from accounts.confirmation import (
     CODE_FIELD,
@@ -26,6 +27,17 @@ from .services import CODE_REQUIRED, PASSWORD_REQUIRED
 
 PASSWORD_HELP = "Signing asks for your password each time. It is not kept."
 CODE_HELP = "Your account has an authenticator app, so signing asks for a code from it as well."
+FACTOR_FIELDS = {"password": PASSWORD_FIELD, "otp": CODE_FIELD}
+
+
+def factor_error(refusal):
+    return hasattr(refusal, "error_dict") and set(refusal.error_dict) <= set(FACTOR_FIELDS)
+
+
+def errors_of(refusal):
+    if hasattr(refusal, "message_dict"):
+        return refusal.message_dict.items()
+    return [(None, refusal.messages)]
 
 
 class SignForm(StyledForm, forms.Form):
@@ -65,6 +77,19 @@ class SignForm(StyledForm, forms.Form):
 
     def code_field(self):
         return self[CODE_FIELD] if CODE_FIELD in self.fields else None
+
+    @classmethod
+    def review(cls, preview, *, refusal=None, **initial):
+        """Draw a new confirmation from the checked review. Never bind the posted factors."""
+        form = cls(initial={"seen": preview.seen, **initial}, asks_code=preview.asks_code)
+        if refusal is not None:
+            form._errors = ErrorDict()
+            form.cleaned_data = {}
+            for name, errors in errors_of(refusal):
+                field = FACTOR_FIELDS.get(name)
+                for error in errors:
+                    form.add_error(field if field in form.fields else None, error)
+        return form
 
 
 ADDENDUM_HELP = "Leave out patient names, identifiers and other identifying details."

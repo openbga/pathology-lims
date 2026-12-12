@@ -6,24 +6,26 @@
   <li>Case {{ target.case_number }}</li>
   {% if target.case_is_demonstration %}<li>Demonstration record</li>{% endif %}
 {% endpage_meta %}{% endblock %}
-{% block page_intro %}<p class="vr-page-intro">Use an addendum to add information to a signed report. The earlier findings remain current and the case stays signed out.</p>{% endblock %}
+{% block page_intro %}{% if not target.replaced_by_number %}<p class="vr-page-intro">Add new information without changing the signed findings. To correct a finding, choose Amend report on the version page.</p>{% endif %}{% endblock %}
 {% block page_actions %}
-  <button class="btn btn-primary" type="submit" form="addendum-form">{% if preview %}Sign addendum{% else %}Review addendum{% endif %}</button>
+  {% if not target.replaced_by_number %}<button class="btn btn-primary" type="submit" form="addendum-form">{% if preview %}Sign addendum{% else %}Review addendum{% endif %}</button>{% endif %}
 {% endblock %}
 {% block content %}
+{% if target.replaced_by_number %}{% include "reports/_replaced.html" with version=target only %}{% else %}
 {% record_layout %}
   {% fill lead %}{% panel title="Report being supplemented" %}
     <dl class="vr-facts">
       {% fact label="Supplements" %}<a class="btn btn-sm btn-link" href="{{ cancel_url }}">{{ target.number }}</a>{% endfact %}
       {% fact label="Kind" value=target.kind_label %}
-      {% if original.pk != target.pk %}
+      {% if source.pk != target.pk %}
         {% fact label="Target signed by" value=target.signer %}
         {% fact label="Target signed" %}<time datetime="{{ target.recorded_signed_at }}">{{ target.signed_display }}</time>{% endfact %}
       {% endif %}
-      {% fact label="Original report" %}{% if original.pk == target.pk %}{{ original.number }}{% else %}<a class="btn btn-sm btn-link" href="{% url 'reports:version' original.number %}">{{ original.number }}</a>{% endif %}{% endfact %}
-      {% fact label="Original signed by" value=original.signer %}
-      {% fact label="Original signed" %}<time datetime="{{ original.recorded_signed_at }}">{{ original.signed_display }}</time>{% endfact %}
+      {% fact label="Source report" %}{% if source.pk == target.pk %}{{ source.number }}{% else %}<a class="btn btn-sm btn-link" href="{% url 'reports:version' source.number %}">{{ source.number }}</a>{% endif %}{% endfact %}
+      {% fact label="Source signed by" value=source.signer %}
+      {% fact label="Source signed" %}<time datetime="{{ source.recorded_signed_at }}">{{ source.signed_display }}</time>{% endfact %}
     </dl>
+    {% if source.pk != target.pk %}<p>The addendum supplements {{ target.number }}. It copies the shared findings from {{ source.number }}.</p>{% endif %}
   {% endpanel %}{% endfill %}
   {% if preview %}
     {% panel title="Review addendum" %}
@@ -52,9 +54,10 @@
     {% endpanel %}
   {% else %}
     {% panel title="Enter addendum" %}
-      <p>Enter the information you are adding. Use an addendum only when the diagnosis and earlier findings stay current.</p>
+      <p>Enter only the new information. The case stays signed out.</p>
       {% form_page form=form id="addendum-form" cancel_url=cancel_url no_submit=True %}{% endform_page %}
     {% endpanel %}
   {% endif %}
 {% endrecord_layout %}
+{% endif %}
 {% endblock %}

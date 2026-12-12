@@ -45,6 +45,7 @@
   {% endpanel %}{% endfill %}
   {% if latest_version %}{% notice tone="info" label="Latest report version" %}{{ latest_version.kind_label }} <a href="{% url 'reports:version' latest_version.number %}">{{ latest_version.number }}</a> was signed by {{ latest_version.signer }} at <time datetime="{{ latest_version.recorded_signed_at }}">{{ latest_version.signed_display }}</time>.{% endnotice %}{% endif %}
   {% if versions %}{% include "reports/_versions.html" with versions=versions may_add=may_add only %}{% endif %}
+  {% if signed_version.earlier_findings %}{% notice tone="warning" label="Original case record" %}The case details, diagnosis drafts and specimen parts here still show the original case. Check <a href="{% url 'reports:version' signed_version.latest_source_number %}">{{ signed_version.latest_source_number }}</a> for corrections to the report.{% endnotice %}{% endif %}
   {% panel title="Clinical information" %}
     <dl class="vr-facts">{% fact label="Clinical history" value=case.clinical_history %}{% fact label="Clinical diagnosis" value=case.clinical_diagnosis %}</dl>
   {% endpanel %}
@@ -66,7 +67,7 @@
       {% empty %}<p>No diagnosis is drafted yet.{% if can_draft %} Select Add a diagnosis to draft one for a part or for several parts together.{% endif %}</p>
       {% endfor %}
       {% if drafts and uncovered %}<p class="mb-0">No diagnosis yet for part{{ uncovered|length|pluralize }} {% for part in uncovered %}{{ part.designator }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
-    {% elif signed_version %}<p>This case is signed out: its diagnosis is in report <a href="{% url 'reports:version' signed_version.number %}">{{ signed_version.number }}</a>.</p>
+    {% elif signed_version %}<p>This case is signed out. Its diagnosis is in report <a href="{% url 'reports:version' signed_version.latest_source_number %}">{{ signed_version.latest_source_number }}</a>.</p>
     {% elif draft_count %}<p>A diagnosis is being drafted. Pathologists, pathologists' assistants and supervisors read drafts.</p>
     {% else %}<p>No diagnosis is drafted yet.</p>{% endif %}
   {% endpanel %}

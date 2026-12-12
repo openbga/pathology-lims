@@ -1,0 +1,3 @@
+{% comment %}An exact earlier issue and its direct replacement. Pass version only.{% endcomment %}
+{% load ui %}
+{% notice tone="warning" label="Replaced" blocking=True %}{{ version.number }} was replaced by <a href="{% url 'reports:version' version.replaced_by_number %}">{{ version.replaced_by_number }}</a>. Open the replacement to check the corrections. This earlier issue stays available as signed and cannot be amended or supplemented.{% endnotice %}

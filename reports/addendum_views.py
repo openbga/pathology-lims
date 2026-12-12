@@ -4,7 +4,6 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.forms.utils import ErrorDict
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -22,16 +21,17 @@ from core.lab_profile_views import menu_reading
 from core.models import AccessKind
 from core.patient_information import handles_patient_information
 
-from .forms import AddendumDraftForm, AddendumReviewForm
-from .models import ReportVersion, version_number
+from .forms import FACTOR_FIELDS, AddendumDraftForm, AddendumReviewForm, errors_of, factor_error
+from .models import ReportVersion
 from .selectors import version_facts
 from .services import ADDENDUM_CHANGED, can_add_addendum, preview_addendum, sign_addendum
 from .stage import SIGNED_OUT
-from .views import FACTOR_FIELDS, _case_url, _section
+from .views import _case_url, _section
 
 
+@one_reading()
 def _reading(request, number):
-    """The case, exact target and original signature as the same staff reading sees them."""
+    """The case, exact target and source of shared findings in the same staff reading."""
     reader = reading_account(request)
     if not can_add_addendum(reader):
         raise PermissionDenied(
@@ -39,10 +39,10 @@ def _reading(request, number):
         )
     try:
         target = version_facts(reader, number).restricted()
-        original = (
+        source = (
             target
-            if target.sequence == 1
-            else version_facts(reader, version_number(target.case_number, 1)).restricted()
+            if target.number == target.latest_source_number
+            else version_facts(reader, target.latest_source_number).restricted()
         )
         patient_id = (
             with_status(readable_cases(reader))
@@ -62,7 +62,7 @@ def _reading(request, number):
             ("Add addendum", None),
         ],
         "target": target,
-        "original": original,
+        "source": source,
         "cancel_url": cancel,
         **menu_reading(request, reader),
     }
@@ -71,34 +71,15 @@ def _reading(request, number):
 
 def _review_form(preview, refusal=None):
     """Carry only the reviewed narrative and evidence. Draw the factors empty on every answer."""
-    form = AddendumReviewForm(
-        initial={
-            "seen": preview.seen,
-            "text": preview.text,
-            "results": preview.results,
-        },
-        asks_code=preview.asks_code,
+    return AddendumReviewForm.review(
+        preview, refusal=refusal, text=preview.text, results=preview.results
     )
-    if refusal is not None:
-        form._errors = ErrorDict()
-        form.cleaned_data = {}
-        for field, errors in _errors(refusal):
-            field = FACTOR_FIELDS.get(field)
-            for error in errors:
-                form.add_error(field if field in form.fields else None, error)
-    return form
-
-
-def _errors(refusal):
-    if hasattr(refusal, "message_dict"):
-        return refusal.message_dict.items()
-    return [(None, refusal.messages)]
 
 
 def _draft_form(text, results, refusal=None):
     form = AddendumDraftForm({"step": "preview", "text": text, "results": results})
     if refusal is not None:
-        for field, errors in _errors(refusal):
+        for field, errors in errors_of(refusal):
             if field in FACTOR_FIELDS:
                 field = None
             for error in errors:
@@ -111,13 +92,9 @@ def _preview(reader, target, text, results):
     return preview_addendum(reader, target.case_pk, target.pk, text=text, results=results)
 
 
-def _factor_error(refusal):
-    return hasattr(refusal, "error_dict") and set(refusal.error_dict) <= set(FACTOR_FIELDS)
-
-
 def _retry_review(refusal, reader, target, text, results, seen):
     """Keep a refused confirmation only if all its evidence still agrees with this reading."""
-    if not _factor_error(refusal) and getattr(refusal, "code", None) not in {
+    if not factor_error(refusal) and getattr(refusal, "code", None) not in {
         "limit",
         "not_rendered",
     }:
@@ -134,7 +111,7 @@ def _retry_review(refusal, reader, target, text, results, seen):
 def _note_reading(request, context, patient_id):
     case_id = context["target"].case_pk
     access.note(request, AccessKind.RECORD, target=Case(pk=case_id), patient_id=patient_id)
-    for key in ("target", "original"):
+    for key in ("target", "source"):
         access.note(
             request,
             AccessKind.RECORD,
@@ -155,23 +132,24 @@ def add_addendum(request, number):
     results = request.POST.get("results", "") if posted else ""
     confirming = step == "confirm" and request.POST.get("edit") != "1"
     preview = None
-    with one_reading():
-        reader, context, patient_id = _reading(request, number)
-        target = context["target"]
-        form = _draft_form(text, results) if posted else AddendumDraftForm()
-        if step == "preview" and form.is_valid():
-            try:
-                preview = _preview(
-                    reader, target, form.cleaned_data["text"], form.cleaned_data["results"]
-                )
-            except ValidationError as refusal:
-                form = _draft_form(text, results, refusal)
-            else:
-                form = _review_form(preview)
-        elif posted and step not in {"preview", "confirm"}:
-            form = _draft_form(text, results, ValidationError(ADDENDUM_CHANGED))
-
-    if confirming:
+    reader, context, patient_id = _reading(request, number)
+    target = context["target"]
+    form = _draft_form(text, results) if posted else AddendumDraftForm()
+    if target.replaced_by_number:
+        form = None
+    elif step == "preview" and form.is_valid():
+        try:
+            preview = _preview(
+                reader, target, form.cleaned_data["text"], form.cleaned_data["results"]
+            )
+        except ValidationError as refusal:
+            reader, context, patient_id = _reading(request, number)
+            form = _draft_form(text, results, refusal)
+        else:
+            form = _review_form(preview)
+    elif posted and step not in {"preview", "confirm"}:
+        form = _draft_form(text, results, ValidationError(ADDENDUM_CHANGED))
+    elif confirming:
         seen = request.POST.get("seen", "")
         try:
             made = sign_addendum(
@@ -185,13 +163,12 @@ def add_addendum(request, number):
                 seen=seen,
             )
         except ValidationError as refusal:
-            with one_reading():
-                reader, context, patient_id = _reading(request, number)
-                preview = _retry_review(refusal, reader, context["target"], text, results, seen)
+            reader, context, patient_id = _reading(request, number)
+            preview = _retry_review(refusal, reader, context["target"], text, results, seen)
             if preview is not None:
                 form = _review_form(preview, refusal)
             else:
-                if _factor_error(refusal):
+                if factor_error(refusal):
                     refusal = ValidationError(ADDENDUM_CHANGED)
                 form = _draft_form(text, results, refusal)
         else:
@@ -199,6 +176,11 @@ def add_addendum(request, number):
             messages.success(request, f"Addendum {made.number} is issued.")
             return redirect("reports:version", number=made.number)
 
+    if preview is not None and preview.source_id != context["source"].pk:
+        # A correction landed between the page reading and the separate protected preview.
+        reader, context, patient_id = _reading(request, number)
+        form = _draft_form(text, results, ValidationError(ADDENDUM_CHANGED))
+        preview = None
     _note_reading(request, context, patient_id)
     context.update(form=form, preview=preview)
     return render(request, "reports/addendum.html", context)

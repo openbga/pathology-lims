@@ -1,0 +1,341 @@
+"""Correct an exact signed issue without reopening the case or reading its live details.
+
+The page reading covers only the signed case, version links and menu. Each editor,
+review, save and confirmation runs in its own transaction. Only the protected
+editor and review can return the author's proposed identifying values.
+"""
+
+from dataclasses import dataclass
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.http import Http404
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils.crypto import constant_time_compare
+from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_variables
+from django.views.decorators.http import require_http_methods
+
+from accounts.confirmation import CODE_FIELD, PASSWORD_FIELD
+from cases.models import Case
+from cases.selectors import readable_cases
+from cases.status import with_status
+from core import access, reveal_confirmation_views
+from core.concurrency import one_reading, reading_account
+from core.lab_profile_views import menu_reading
+from core.models import AccessKind
+from core.patient_information import handles_patient_information, may_view
+
+from . import amendments
+from .amendment_fields import BAD_SELECTION
+from .amendment_forms import (
+    AmendmentForm,
+    AmendmentReviewForm,
+    identity_entries,
+    selected_category,
+)
+from .forms import factor_error
+from .models import AmendmentCategory, AmendmentDraft, ReportVersion, VersionKind
+from .selectors import VersionFacts, case_versions, version_facts
+from .stage import SIGNED_OUT
+from .views import _case_url, _section
+
+STALE = "The draft or its source changed. Nothing was saved. Check the current draft below."
+CONFIRM_FIELDS = {"csrfmiddlewaretoken", "step", "revision", "seen", PASSWORD_FIELD, CODE_FIELD}
+
+
+@dataclass(repr=False)
+class _Page:
+    target: VersionFacts
+    source: VersionFacts
+    addition: str | None
+    draft_id: int | None
+    patient_id: int
+    categories: list
+    context: dict
+
+    def note(self, request, *, revealed=False):
+        targets = [
+            Case(pk=self.target.case_pk),
+            ReportVersion(pk=self.target.pk),
+            ReportVersion(pk=self.source.pk),
+        ]
+        if self.draft_id:
+            draft = AmendmentDraft(pk=self.draft_id)
+            targets.append(draft)
+            if revealed:
+                access.note(request, AccessKind.REVEALED, target=draft, patient_id=self.patient_id)
+        for target in targets:
+            access.note(request, AccessKind.RECORD, target=target, patient_id=self.patient_id)
+
+
+def _addition(reader, target):
+    """Follow only public issue links to name an addendum kept through repeated corrections."""
+    if target.replaces_number:
+        versions = {v.number: v for v in case_versions(reader, target.case_pk)}
+        while target.replaces_number:
+            target = versions[target.replaces_number]
+    return target.number if target.kind == VersionKind.ADDENDUM else None
+
+
+@one_reading()
+def _reading(request, number):
+    reader = reading_account(request)
+    if not amendments.can_amend(reader):
+        raise PermissionDenied(amendments.NOT_ALLOWED)
+    try:
+        target = version_facts(reader, number).restricted()
+        source = (
+            target
+            if target.number == target.latest_source_number
+            else version_facts(reader, target.latest_source_number).restricted()
+        )
+        patient_id = (
+            with_status(readable_cases(reader))
+            .filter(pk=target.case_pk, status=SIGNED_OUT)
+            .values_list("patient_id", flat=True)
+            .get()
+        )
+    except (Case.DoesNotExist, ReportVersion.DoesNotExist) as exc:
+        raise Http404("No such signed report version.") from exc
+    draft_id = (
+        AmendmentDraft.objects.filter(target_id=target.pk, opened_by=reader)
+        .values_list("pk", flat=True)
+        .first()
+    )
+    categories = [
+        (selected_category(pk, revision), f"{name} ({code})")
+        for pk, revision, name, code in AmendmentCategory.objects.filter(
+            is_active=True
+        ).values_list("pk", "revision", "name", "code")
+    ]
+    cancel = reverse("reports:version", args=[number])
+    context = {
+        "page_title": "Amend report",
+        "crumbs": [
+            _section(reader),
+            (target.case_number, _case_url(target.case_pk)),
+            (number, cancel),
+            ("Amend report", None),
+        ],
+        "cancel_url": cancel,
+        "amend_url": reverse("reports:amend", args=[number]),
+        "may_identify": may_view(reader),
+        **menu_reading(request, reader),
+    }
+    return _Page(
+        target, source, _addition(reader, target), draft_id, patient_id, categories, context
+    )
+
+
+@sensitive_variables()
+def _show(request, page, *, form=None, editor=None, preview=None, problem="", unsaved=()):
+    showing_identity = (
+        preview.has_identity
+        if preview
+        else bool(editor and any(field.identity for field in editor.fields))
+    )
+    page.note(request, revealed=showing_identity)
+    changes = []
+    if preview:
+        # JSON object order is not document order. Use the verified frozen group order.
+        changes = [
+            (field.label, preview.values[field.key])
+            for field in editor.fields
+            if field.key in preview.values
+        ]
+    return render(
+        request,
+        "reports/amend.html",
+        {
+            **page.context,
+            "target": page.target,
+            "source": page.source,
+            "addition": page.addition,
+            "has_categories": bool(page.categories),
+            "editor": editor,
+            "form": form,
+            "preview": preview,
+            "changes": changes,
+            "unsaved": unsaved,
+            "date_changed": preview and "collected_on" in preview.values,
+            "showing_identity": showing_identity,
+            "can_review": editor
+            and editor.changes
+            and not (editor.category_changed or editor.source_changed or form.errors),
+            "problem": problem,
+        },
+    )
+
+
+def _open(request, page):
+    form = AmendmentForm(
+        request.POST if request.method == "POST" else None, categories=page.categories
+    )
+    if form.is_valid():
+        try:
+            draft = amendments.open_amendment(
+                actor=request.user,
+                case_id=page.target.case_pk,
+                target_id=page.target.pk,
+                **form.selection(),
+            )
+        except ValidationError as refusal:
+            page = _reading(request, page.target.number)
+            form = AmendmentForm(request.POST, categories=page.categories)
+            form.refused(refusal)
+        else:
+            page.draft_id = draft.pk
+            page.note(request)
+            return redirect(page.context["amend_url"])
+    return _show(request, page, form=form)
+
+
+def _editor(request, page, *, identity):
+    return amendments.amendment_editor(
+        request.user, page.target.case_pk, page.target.pk, identity=identity
+    )
+
+
+@sensitive_variables()
+def _review(request, page, editor, refusal=None):
+    preview = amendments.preview_amendment(
+        request.user, page.target.case_pk, page.target.pk, expected_revision=editor.revision
+    )
+    if refusal is not None and not constant_time_compare(
+        request.POST.get("seen", ""), preview.seen
+    ):
+        raise ValidationError(amendments.CHANGED, code="changed")
+    form = AmendmentReviewForm.review(preview, revision=preview.revision, refusal=refusal)
+    return _show(request, page, form=form, editor=editor, preview=preview)
+
+
+@sensitive_variables()
+def _confirm(request, page, editor):
+    post = request.POST
+    if post.keys() - CONFIRM_FIELDS or post.get("revision") != str(editor.revision):
+        raise ValidationError(amendments.CHANGED, code="changed")
+    issued = amendments.sign_amendment(
+        actor=request.user,
+        case_id=page.target.case_pk,
+        target_id=page.target.pk,
+        expected_revision=editor.revision,
+        password=post.get(PASSWORD_FIELD, ""),
+        otp=post.get(CODE_FIELD) or None,
+        seen=post.get("seen", ""),
+    )
+    page.note(request)
+    messages.success(request, f"Amended report {issued.number} replaces {page.target.number}.")
+    return redirect("reports:version", number=issued.number)
+
+
+@sensitive_variables()
+def _edit(request, page, editor, step, refusal=None):
+    post = request.POST
+    data = post if step in {"save", "identity", "preview"} else None
+    if data is not None and (
+        post.get("revision") != str(editor.revision) or post.get("source") != str(editor.source_id)
+    ):
+        # Do not put stale entries on a fresh revision. Keep only visible, authorized
+        # replacement fields for comparison and never return posted hidden values.
+        unsaved = [
+            (field.label, post.get(field.key, "") or "Clear")
+            for field in editor.fields
+            if post.get(field.key) or post.get(f"clear_{field.key}")
+        ]
+        if post.get("reason"):
+            unsaved.insert(0, ("Reason", post["reason"]))
+        return _show(
+            request,
+            page,
+            editor=editor,
+            problem=STALE,
+            unsaved=unsaved,
+            form=AmendmentForm(categories=page.categories, editor=editor),
+        )
+    form = AmendmentForm(data, categories=page.categories, editor=editor)
+    if refusal is not None:
+        if data is not None:
+            form.refused(refusal)
+            return _show(request, page, editor=editor, form=form)
+        return _show(request, page, editor=editor, form=form, problem=" ".join(refusal.messages))
+    if step == "confirm":
+        return _confirm(request, page, editor)
+    if step in {"save", "preview"} and form.is_valid():
+        if step == "preview":
+            if form.matches_save():
+                return _review(request, page, editor)
+            form.add_error(None, "Save your changes before reviewing this amendment.")
+        else:
+            revision = amendments.save_amendment(
+                actor=request.user,
+                case_id=page.target.case_pk,
+                target_id=page.target.pk,
+                expected_revision=editor.revision,
+                source_id=editor.source_id,
+                values=form.cleaned_data["values"],
+                **form.selection(),
+            )
+            page.note(request)
+            messages.success(request, f"Draft revision {revision.revision} saved.")
+            return redirect(page.context["amend_url"])
+    return _show(request, page, editor=editor, form=form)
+
+
+@sensitive_variables()
+def _draft(request, page, step):
+    identity = step == "identity" or identity_entries(request.POST)
+    try:
+        editor = _editor(request, page, identity=identity)
+        if editor.source_id != page.source.pk:
+            raise ValidationError(amendments.CHANGED, code="changed")
+        return _edit(request, page, editor, step)
+    except ValidationError as exc:
+        refusal = exc
+    # Read again after a refusal, including a protected read before redisplaying
+    # identifying input. A replacement is final even if it landed during this POST.
+    page = _reading(request, page.target.number)
+    if page.target.replaced_by_number:
+        return _show(request, page)
+    try:
+        editor = _editor(request, page, identity=identity)
+    except ValidationError as error:
+        return _show(request, page, problem=" ".join(error.messages))
+    if editor.source_id != page.source.pk:
+        return _show(request, page, problem=amendments.CHANGED)
+    if step == "confirm" and (
+        factor_error(refusal) or getattr(refusal, "code", None) in {"limit", "not_rendered"}
+    ):
+        try:
+            return _review(request, page, editor, refusal)
+        except ValidationError:
+            refusal = ValidationError(amendments.CHANGED)
+    return _edit(request, page, editor, step, refusal)
+
+
+@handles_patient_information
+@never_cache
+@require_http_methods(["GET", "POST"])
+@transaction.non_atomic_requests
+@login_required
+def amend(request, number):
+    page = _reading(request, number)
+    if page.target.replaced_by_number:
+        return _show(request, page)
+    step = request.POST.get("step") if request.method == "POST" else None
+    if request.method == "POST" and (
+        step not in {"open", "save", "identity", "preview", "confirm"}
+        or any(len(values) != 1 for _, values in request.POST.lists())
+    ):
+        return _show(request, page, problem=BAD_SELECTION)
+    if step == "open" or page.draft_id is None:
+        if step not in {None, "open"}:
+            raise PermissionDenied("Open your own amendment before editing or signing.")
+        return _open(request, page)
+    try:
+        return _draft(request, page, step)
+    except amendments.RevealRequired:
+        return reveal_confirmation_views.ask(request)

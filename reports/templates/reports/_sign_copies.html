@@ -8,11 +8,12 @@
       <tbody>{% for row in destinations %}
         <tr>
           {% include "reports/_party_cells.html" with row=row only %}
-          <td>{% if row.valid %}Selected{% elif addendum %}{% status label="Directory changed" tone="warning" plain=True %}{% else %}{% status label="Unavailable" tone="warning" plain=True %}{% endif %}</td>
+          <td>{% if row.valid %}Selected{% elif addendum or amendment %}{% status label="Directory changed" tone="warning" plain=True %}{% else %}{% status label="Unavailable" tone="warning" plain=True %}{% endif %}</td>
         </tr>
       {% endfor %}</tbody>
     </table></div>
   {% endlist_results %}
-  {% fill footer %}{% if addendum %}The ordering organization also receives the addendum. The addendum uses the copy recipients recorded on the original report, except any that were withdrawn. Portal copies give eligible accounts access. Staff deliver Print and Fax copies separately.
-  {% else %}Signing fixes these destinations separately from the PDF. An active Portal copy gives eligible accounts access to this report and later addenda. Staff deliver Print and Fax copies separately.{% endif %}{% endfill %}
+  {% fill footer %}{% if amendment %}The ordering organization receives the amended report. Additional recipients come from the original report, except for withdrawn copies. Eligible accounts receive Portal access. Staff deliver each Print and Fax copy separately. Delivery does not record who was told about the correction.
+  {% elif addendum %}The ordering organization also receives the addendum. The addendum uses the copy recipients recorded on the original report, except any that were withdrawn. Portal copies give eligible accounts access. Staff deliver Print and Fax copies separately.
+  {% else %}Signing fixes these destinations separately from the PDF. An active Portal copy gives eligible accounts access to this report and later addenda and amendments. Staff deliver Print and Fax copies separately.{% endif %}{% endfill %}
 {% endpanel %}

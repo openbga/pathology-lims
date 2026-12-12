@@ -56,7 +56,7 @@ from datetime import datetime
 
 from django.contrib.postgres.expressions import ArraySubquery
 from django.core.exceptions import PermissionDenied
-from django.db.models import Exists, Max, OuterRef
+from django.db.models import Max, OuterRef, Subquery
 from django.db.models.expressions import RawSQL
 from django.views.decorators.debug import sensitive_variables
 
@@ -66,7 +66,7 @@ from cases.models import Case, Part, case_label
 from cases.selectors import readable_cases
 from cases.status import with_status
 from core.concurrency import one_reading
-from core.models import Lab, SignOffMeaning
+from core.models import Lab
 from core.patient_information import may_view
 from core.signoffs import name_of
 from histology.checking import handoffs, histology_work
@@ -115,6 +115,17 @@ class VersionFacts:
     # These describe the surrounding versions and can change without changing this version.
     addenda_numbers: tuple[str, ...] = field(default=(), compare=False)
     is_latest: bool = field(default=True, compare=False)
+    replaces_number: str | None = None
+    replaced_by_number: str | None = field(default=None, compare=False)
+    source_number: str | None = None
+    latest_number: str | None = field(default=None, compare=False)
+    latest_source_number: str | None = field(default=None, compare=False)
+
+    @property
+    def earlier_findings(self):
+        """The report whose findings this issue carries has since been corrected."""
+        shared = self.source_number if self.kind == VersionKind.ADDENDUM else self.number
+        return shared != self.latest_source_number
 
     @property
     def kind_label(self):
@@ -122,9 +133,7 @@ class VersionFacts:
 
     @property
     def meaning(self):
-        if self.kind == VersionKind.ADDENDUM:
-            return SignOffMeaning.ADDENDUM_SIGNED.label
-        return SignOffMeaning.SIGNED_OUT.label
+        return document.SIGNATURE_MEANINGS[self.kind].label
 
     @property
     def signed_display(self):
@@ -169,7 +178,11 @@ _COLUMNS = (
     "recorded_signed_at",
     "supplements__number",
     "addenda_numbers",
-    "is_latest",
+    "replaces__number",
+    "replaced_by__number",
+    "source_number",
+    "latest_number",
+    "latest_source_number",
 )
 # The content's own signing time, read in SQL: the one value of the content every reader of the
 # facts sees, since it holds nothing of the patient.
@@ -180,19 +193,38 @@ RECORDED_SIGNED_AT = RawSQL(
 
 def _rows(queryset):
     siblings = ReportVersion.objects.filter(report_id=OuterRef("report_id"))
+    # An addendum copies the shared findings in force when it was signed. An amendment
+    # corrects those findings. Both name the exact version the pathologist chose separately.
+    newest = siblings.order_by("-sequence")
+    shared = newest.filter(kind__in=[VersionKind.ORIGINAL, VersionKind.AMENDMENT])
     return queryset.annotate(
         recorded_signed_at=RECORDED_SIGNED_AT,
         addenda_numbers=ArraySubquery(
             siblings.filter(supplements_id=OuterRef("pk")).order_by("sequence").values("number")
         ),
-        is_latest=~Exists(siblings.filter(sequence__gt=OuterRef("sequence"))),
+        source_number=Subquery(
+            shared.filter(sequence__lt=OuterRef("sequence")).values("number")[:1]
+        ),
+        latest_number=Subquery(newest.values("number")[:1]),
+        latest_source_number=Subquery(shared.values("number")[:1]),
     ).values_list(*_COLUMNS)
 
 
 def _facts(row, shown):
     """VersionFacts of a row, with the checksums when `shown` (the reader may read the content)."""
-    *version, target, addenda, latest = row
-    facts = VersionFacts(*version, target, tuple(addenda), latest)
+    pk, number, *version, addenda, replaces, replaced_by, source, latest, current = row
+    facts = VersionFacts(
+        pk,
+        number,
+        *version,
+        addenda_numbers=tuple(addenda),
+        is_latest=latest == number,
+        replaces_number=replaces,
+        replaced_by_number=replaced_by,
+        source_number=source,
+        latest_number=latest,
+        latest_source_number=current,
+    )
     return facts if shown else facts.restricted()
 
 

@@ -1,19 +1,25 @@
 {% comment %}
 A case's report versions as a table card: each version's number (its page), signer and time (as
-its content recorded it, in the laboratory's offset when it was signed), and its addendum relationship.
+its content recorded it, in the laboratory's offset when it was signed), and its relationships.
 Never a checksum or content. Parameters (include ... with ... only): versions, a list of
 reports.selectors.VersionFacts, first first, and optional may_add.
 {% endcomment %}{% load ui %}
+{% with current=versions.0.latest_source_number original=versions.0.number %}
+{% if current != original %}{% notice tone="info" label="Latest shared findings" %}Read <a href="{% url 'reports:version' current %}">{{ current }}</a> for the corrected report. Earlier copies of the findings are historical. Read each unreplaced addendum for its additional findings.{% endnotice %}{% endif %}
 {% panel title="Report versions" heading_id="report-versions-heading" count=versions|length table=True %}
   {% list_results items=versions empty_title="No report version yet" empty_body="The case's pathologist issues the report by signing it out." %}
     <div class="vr-table-wrap"><table class="table table-hover vr-table">
-      <thead><tr><th scope="col">Version</th><th scope="col">Kind</th><th scope="col">Supplements</th><th scope="col">Signed by</th><th scope="col">Signed</th></tr></thead>
+      <thead><tr><th scope="col">Version</th><th scope="col">Kind</th><th scope="col">Supplements</th>{% if current != original %}<th scope="col">Replaces</th><th scope="col">Replaced by</th>{% endif %}<th scope="col">Signed by</th><th scope="col">Signed</th></tr></thead>
       <tbody>
         {% for version in versions %}
         <tr>
           <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'reports:version' version.number %}">{{ version.number }}</a></th>
-          <td>{{ version.kind_label }}{% if version.is_latest %} · Latest{% endif %}{% if version.addenda_numbers %} · Supplemented{% endif %}</td>
+          <td>{{ version.kind_label }}{% if version.is_latest %} · Latest{% endif %}{% if version.addenda_numbers %} · Supplemented{% endif %}{% if version.replaced_by_number %} · Replaced{% elif version.earlier_findings %} · Earlier findings{% endif %}</td>
           <td>{% if version.supplements_number %}<a href="{% url 'reports:version' version.supplements_number %}">{{ version.supplements_number }}</a>{% else %}—{% endif %}</td>
+          {% if current != original %}
+          <td>{% if version.replaces_number %}<a href="{% url 'reports:version' version.replaces_number %}">{{ version.replaces_number }}</a>{% else %}—{% endif %}</td>
+          <td>{% if version.replaced_by_number %}<a href="{% url 'reports:version' version.replaced_by_number %}">{{ version.replaced_by_number }}</a>{% else %}—{% endif %}</td>
+          {% endif %}
           <td>{{ version.signer }}</td>
           <td class="vr-nowrap"><time datetime="{{ version.recorded_signed_at }}">{{ version.signed_display }}</time></td>
         </tr>
@@ -21,5 +27,6 @@ reports.selectors.VersionFacts, first first, and optional may_add.
       </tbody>
     </table></div>
   {% endlist_results %}
-  {% fill footer %}{% if may_add %}To add information, open the report version you want to supplement and select Add addendum.{% endif %}{% endfill %}
+  {% fill footer %}{% if may_add %}Open the exact version you need. Select Add addendum to add information or Amend report to correct a printed detail. Follow Replaced by for a version that has been replaced.{% endif %}{% endfill %}
 {% endpanel %}
+{% endwith %}
