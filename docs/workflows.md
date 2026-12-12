@@ -34,14 +34,15 @@ them out. The other clinical work (screening) is planned.
 
 Capabilities are explicit permissions for steps that need a named person rather than a role. They
 can be given to a person (with a last day) or to a role group in the admin console, and no role
-implies one. This release defines two. **Can view patient information** is the one the frame's
+implies one. **Can view patient information** is the one the frame's
 [patient-information safeguards](safeguards.md) rest on: a second-factor rule for its holders, an
 optional confirmation before the first reveal in a session, and access records. Its holders reveal
 a patient's identifying details one at a time; without it a page shows the patient number, sex and
 age. **Can use emergency access** lets a person without it open one case's patient information for
-a limited time ([below](#emergency-access-to-a-cases-patient-information)). **Can sign out cases** lets the case's pathologist sign it out and issue its report. Staff and
-Superuser status open only the admin console, which is
-deployment-owner work, and give no role.
+a limited time ([Emergency access](#emergency-access-to-a-cases-patient-information)).
+**Can review access records** lets staff open [Access review](#review-access-and-sign-findings).
+**Can sign out cases** lets the case's pathologist sign it out and issue its report. Staff and
+Superuser status open only the admin console, which is deployment-owner work, and give no role.
 
 ## Signing in and accounts
 
@@ -116,7 +117,8 @@ shown. Client portal accounts are sent to the portal home instead.
    retention** (edited in the admin console). The statement schedules nothing.
 5. In **Accounts & roles** (the admin console) create the staff accounts and give each its roles.
    Give **Can view patient information** only to the people who need it, to a person (with an
-   optional last day) or to a role group; no role has it.
+   optional last day) or to a role group. Give **Can review access records** separately to staff
+   who will review activity across the laboratory.
 6. Run `run_scheduled_jobs` every few minutes from the host's scheduler so notices are retried
    and kept typing is removed on time ([Scheduled jobs](operations.md#scheduled-jobs)). The
    **Scheduled jobs** page shows each job's last run.
@@ -459,6 +461,40 @@ console.
 The notice names the case number only. Holders of Can view patient information need no emergency
 access and cannot start it.
 
+## Review access and sign findings
+
+Staff with **Can review access records** can open **Access review** to see recorded reads,
+emergency uses and changes across the laboratory, including recorded activity in the client
+portal. No staff role grants this permission automatically.
+
+1. Choose an activity and narrow it by person, patient number, kind of read, record type or
+   date. To find one record, enter its exact key with the record type. Expand **References** to match entries from the same request.
+   Open a username or patient number to see its report.
+2. After a merge, follow **Linked patient reports** to open each number's own history. A case
+   move or identifier transfer appears under both numbers. A duplicate identifier retired during
+   a merge is also visible under both numbers. Earlier reads keep their original
+   links when known. An older read with an unknown patient can still appear by person or
+   record. To see the patient's current name on their report, select **Reveal**. This also
+   requires **Can view patient information**, and the laboratory's reveal confirmation applies.
+   Each reveal leaves an access record.
+3. For emergency access, expand the use number to check its end, read count and administrator
+   review status. An administrator other than the user records the outcome separately under
+   [Emergency access](#emergency-access-to-a-cases-patient-information) in **Setup**.
+4. Check every entry on the page, including hidden columns and references. Select **Review and
+   sign** and enter your findings. Leave out patient names, identifiers and clinical details.
+   Enter your password again and an authenticator or recovery code if asked, then select
+   **Sign findings**. The saved review opens.
+
+Paging excludes the visits you make while using that list. An older entry can still appear if
+the activity was recorded in a transaction that finished after the list opened. Select
+**Latest activity** to start again with new entries, including your visits.
+
+Signing checks the exact entries shown on that page, including emergency use status and read
+counts. If an entry changed or the selection expired after eight hours, review the latest
+entries and sign again. A saved review keeps the entries, filters, findings, signer, roles and
+time exactly as signed. **Signed findings** opens saved reviews. The revealed name stays off
+the signed review.
+
 ## Draft the diagnosis by part
 
 The case's pathologist drafts its diagnosis from the case's **Pathologist** page, which shows the
@@ -643,8 +679,11 @@ Eight invented patients (family names beginning "Demo-", identifiers beginning D
 Demonstration beside its number) show
 identifiers from two issuers, a corrected identifier, an estimated date of birth, a patient named by
 an identifier alone and an inactive patient. Every staff account except `demo_billing` holds Can
-view patient information, so both views of a patient can be seen. `demo_pathologist` also holds Can sign out cases. The seed signs nothing, because a signature needs the signer's password at a request: DEMO-REQ-003 has a diagnosis draft and is ready to be signed out by a visitor signed in as `demo_pathologist`, who enters the shared password again. The sign-in page lists the shared accounts and their password;
-`demo_admin` keeps a private password. A daily job erases the database and seeds it again, so
+view patient information, so both views of a patient can be seen. `demo_supervisor` also holds
+**Can review access records**, and `demo_pathologist` holds **Can sign out cases**. Visitors can
+open Access review as the supervisor or sign out DEMO-REQ-003 as the pathologist. Signing
+requires entering the shared password again. The sign-in page lists the shared accounts and
+their password. `demo_admin` keeps a private password. A daily job erases the database and seeds it again, so
 nothing entered there lasts ([Public demonstration](operations.md#public-demonstration)). Use
 synthetic data only.
 
