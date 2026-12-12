@@ -118,6 +118,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Review previous cases while drafting (2026-12-12, Worklist)
+
+  Pathologists can read signed diagnoses from earlier local cases and link relevant histology or cytology cases with a reason.
+
+  <details><summary>Technical notes</summary>
+
+  Run the new sign-out migration before using previous-case links. It adds append-only link and withdrawal history. Reversal is available before any link history has been recorded.
+
+  </details>
+
 - **Added:** Sign an addendum to a report (2026-12-12)
 
   Pathologists with Can sign out cases can issue additional findings while keeping earlier versions and their findings available.
