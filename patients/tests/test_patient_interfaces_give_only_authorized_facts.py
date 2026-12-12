@@ -366,6 +366,9 @@ def test_new_patient_consumers_and_modules_require_review():
         # test_duplicate_patient_confirmation_is_bound_to_the_received_identifier:
         # holder numbers and the confirmation of this exact duplicate.
         ("cases/views.py", "patients.services"): {"DuplicateIdentifier", "read_confirmation"},
+        # reports/tests/test_call_history.py, test_call_holds_only_the_case_patient_key:
+        # before locking the case, the recorder holds its patient by key against moves.
+        ("reports/calls.py", "patients.models"): {"Patient"},
         # A signed report version freezes the patient's names and first active identifier, read
         # under the sign-out's locks (reports.content.build, hold_sources). They leave the
         # reports app only to staff with a role who hold the capability, and never in a payload:
