@@ -111,7 +111,7 @@
         },
         {
           "label": "Mismatch",
-          "description": "Compare Expected with Scanned. A known identifier from the wrong source or case does not count. Check the item and scan again for the same selection."
+          "description": "Compare Scanned with Expected. The notice shows the first expected slide. Select the number of other slides to see the full list below the field. A mismatch leaves the count unchanged. Check the label and scan again."
         },
         {
           "label": "Work changed",
@@ -119,7 +119,7 @@
         },
         {
           "label": "Recorded scans",
-          "description": "The station records each attempt, including misses, with your account, time, selected work, any item found and result. Sending the same submission again adds no second event. The text you enter is never saved."
+          "description": "The station records each attempt, including misses, with your account, time, selected work, any item found and result. Sending the same submission again adds no second event. The text you enter is never saved. Scans recorded before a case closes stay in its history."
         },
         {
           "label": "Access",
@@ -138,6 +138,7 @@
     "stations/services.py",
     "stations/submissions.py",
     "stations/templates/stations/workspace.html",
+    "stations/templates/stations/_expected.html",
     "templates/includes/scan_camera.html",
     "static/js/scan_camera.js",
     "stations/tests/test_pages.py",

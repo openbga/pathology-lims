@@ -95,7 +95,7 @@
         },
         {
           "label": "Recorded scans",
-          "description": "The station records each attempt, including misses, with your account, time, selected work, any item found and result. Sending the same submission again adds no second event. The text you enter is never saved."
+          "description": "The station records each attempt, including misses, with your account, time, selected work, any item found and result. Sending the same submission again adds no second event. The text you enter is never saved. Scans recorded before a case closes stay in its history."
         },
         {
           "label": "Access",
@@ -114,6 +114,7 @@
     "stations/services.py",
     "stations/submissions.py",
     "stations/templates/stations/workspace.html",
+    "stations/templates/stations/_expected.html",
     "templates/includes/scan_camera.html",
     "static/js/scan_camera.js",
     "stations/tests/test_pages.py",

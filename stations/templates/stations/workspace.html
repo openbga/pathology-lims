@@ -33,13 +33,23 @@
   {% endif %}
 {% endblock %}
 {% block content %}
+  {% if assembly %}
+    {% if assembly.changed %}
+      {% notice tone="warning" label="Inventory changed" blocking=True %}The previous count no longer applies. Review the current list{% if assembly.rows %} and refresh the inventory to count from zero{% endif %}.{% endnotice %}
+    {% elif not assembly.inventory_id and assembly.rows %}
+      <p>Review the expected slides, then start an inventory to count them one at a time.</p>
+    {% endif %}
+    {% if assembly.uncut or assembly.recuts %}
+      {% notice tone="info" label="Outstanding work" %}{{ assembly.uncut }} block{{ assembly.uncut|pluralize }} without slides · {{ assembly.recuts }} recut{{ assembly.recuts|pluralize }} pending. See the <a href="{% url 'histology:slides' page.case_id %}">Slides page</a>.{% endnotice %}
+    {% endif %}
+  {% endif %}
   {% if problem %}
     {% notice id="scan-result" tone="danger" blocking=True %}{{ problem }}{% endnotice %}
   {% elif result.outcome == "mismatch" %}
     {% notice id="scan-result" tone="danger" label="Mismatch" blocking=True %}
       <div class="row g-2">
         <div class="col-6"><strong>Expected</strong>
-          {% for item in page.expected %}<div class="vr-id vr-id-wrap">{{ item.identifier }}</div>{% endfor %}
+          <div>{% include "stations/_expected.html" with items=page.expected only %}</div>
         </div>
         <div class="col-6"><strong>Scanned</strong>
           <div class="vr-id vr-id-wrap">{{ result.item.identifier }}</div>
@@ -53,16 +63,6 @@
   {% elif result.outcome == "already" %}
     {% notice id="scan-result" tone="info" label="Already scanned" %}<span class="vr-id vr-id-wrap">{{ result.item.identifier }}</span> counts once in this inventory.{% endnotice %}
   {% endif %}
-  {% if assembly %}
-    {% if assembly.changed %}
-      {% notice tone="warning" label="Inventory changed" blocking=True %}The previous count no longer applies. Review the current list{% if assembly.rows %} and refresh the inventory to count from zero{% endif %}.{% endnotice %}
-    {% elif not assembly.inventory_id and assembly.rows %}
-      <p>Review the expected slides, then start an inventory to count them one at a time.</p>
-    {% endif %}
-    {% if assembly.uncut or assembly.recuts %}
-      {% notice tone="info" label="Outstanding work" %}{{ assembly.uncut }} block{{ assembly.uncut|pluralize }} without slides · {{ assembly.recuts }} recut{{ assembly.recuts|pluralize }} pending. See the <a href="{% url 'histology:slides' page.case_id %}">Slides page</a>.{% endnotice %}
-    {% endif %}
-  {% endif %}
   {% if form %}
     {% form_page form=form id="scan-form" action=request.path no_submit=True no_required_note=True %}
       {{ form.token }}
@@ -75,7 +75,7 @@
         {% elif page.source.kind == "block" %}<legend>Scan the cassette</legend>
         {% else %}<legend>Scan the {{ page.source.kind.label|lower }}</legend>{% endif %}
         {% if page and not assembly and result.outcome != "mismatch" %}
-          <p><strong>Expected</strong> {% for item in page.expected %}<span class="vr-id vr-id-wrap">{{ item.identifier }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+          <p><strong>Expected</strong> {% include "stations/_expected.html" with items=page.expected only %}</p>
         {% endif %}
         {% field field=form.identifier %}
         {% include "includes/scan_camera.html" only %}
@@ -84,5 +84,14 @@
   {% elif not assembly %}
     {% notice tone="info" %}{% if page.station == "grossing" %}No cassettes recorded for this part.{% else %}No slides recorded for this {{ page.source.kind.label|lower }}.{% endif %} Return to the {{ bench_label }} to see the work on this case.{% endnotice %}
   {% endif %}
-  {% if assembly %}{% include "stations/_inventory.html" %}{% endif %}
+  {% if assembly %}
+    {% include "stations/_inventory.html" %}
+  {% elif page.expected|length > 1 %}
+    {% panel id="expected-items" count=page.expected|length %}
+      {% fill title %}{% if page.station == "grossing" %}Expected cassettes{% else %}Expected slides{% endif %}{% endfill %}
+      <ul class="list-unstyled d-flex flex-wrap gap-3">
+        {% for item in page.expected %}<li class="vr-id vr-id-wrap">{{ item.identifier }}</li>{% endfor %}
+      </ul>
+    {% endpanel %}
+  {% endif %}
 {% endblock %}

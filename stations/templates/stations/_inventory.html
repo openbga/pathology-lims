@@ -1,5 +1,5 @@
 {% load ui %}
-{% panel title="Expected slides" count=assembly.rows|length table=True %}
+{% panel title="Expected slides" id="expected-items" count=assembly.rows|length table=True %}
   {% if assembly.rows %}
     {% if assembly.inventory_id and not assembly.changed %}
       {% panel_section %}<p>Inventory started by {{ assembly.started_by }} · <time datetime="{{ assembly.started_at|date:'c' }}">{{ assembly.started_at|date:"Y-m-d H:i T" }}</time></p>{% endpanel_section %}

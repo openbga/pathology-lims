@@ -11,7 +11,10 @@ from test_documentation import help_id, open_help
 from test_phone_layout import PHONES, check
 from test_scan_camera import FEED
 
+from accounts.models import User
 from cases.models import Case
+from catalog.models import Stain
+from histology.microtomy import Cut, cut_slides
 from histology.models import Slide
 from labels.models import Barcode
 from labels.render import _symbol
@@ -144,6 +147,58 @@ def test_open_a_record_and_verify_all_five_stations(page, sign_in_as, view):
     enter(page, f"{direct.number}-A-1", "Match")
     page.get_by_role("link", name="Check source again").click()
     expect(page.locator("main").get_by_text("Source verified")).to_have_count(0)
+    assert page.console_errors == []
+
+
+def test_long_slide_lists_keep_the_result_in_view_on_autofocus(page, sign_in_as, view):
+    sign_in_as("histotechnologist")
+    case = example(1)
+    block = case.parts.get(sequence=1).blocks.get(number=1)
+    cut_slides(
+        actor=User.objects.get(username="demo_histotechnologist"),
+        case_id=case.pk,
+        cuts=[Cut(block.pk, 3, 40)],
+        kind="level",
+        stain=Stain.objects.get(is_default=True).pk,
+    )
+    cassette = f"{case.number}-A1"
+    slides = [f"{cassette}-{number}" for number in range(1, 43)]
+    wrong = f"{example(15).number}-A-1"
+    result = page.locator("#scan-result")
+    identifier = field(page, "Identifier")
+
+    def verify(value, outcome):
+        enter(page, value, outcome)
+        expect(result).to_be_in_viewport(ratio=1)
+        expect(identifier).to_be_in_viewport(ratio=1)
+        if outcome != "No record found.":
+            expect(result.get_by_text(value, exact=True)).to_be_in_viewport(ratio=1)
+        if outcome == "Mismatch":
+            expect(result.get_by_text(slides[0], exact=True)).to_be_in_viewport(ratio=1)
+            if view.phone:
+                problems = []
+                check(page, "42 expected slides", problems)
+                assert not problems, problems
+            expected = page.get_by_role("region", name="Expected slides").locator(".vr-id")
+            expect(expected).to_have_text(slides)
+            assert expected.first.bounding_box()["y"] > identifier.bounding_box()["y"]
+            result.get_by_role("link", name="41 others").click()
+            expect(expected.first).to_be_in_viewport()
+            expect(expected.last).to_be_visible()
+            identifier.focus()
+
+    page.goto(reverse("stations:check", args=[case.pk, "microtomy", "block", block.pk]))
+    expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
+    verify(cassette, "Match")
+    verify(wrong, "Mismatch")
+    verify("EXAMPLE-UNREADABLE", "No record found.")
+    verify(slides[-1], "Match")
+
+    page.goto(reverse("stations:check", args=[case.pk, "assembly", "case", case.pk]))
+    page.get_by_role("button", name="Start inventory", exact=True).click()
+    verify(wrong, "Mismatch")
+    verify(slides[-1], "Match")
+    verify(slides[-1], "Already scanned")
     assert page.console_errors == []
 
 

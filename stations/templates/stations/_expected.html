@@ -1,0 +1,4 @@
+<span class="vr-id vr-id-wrap">{{ items.0.identifier }}</span>
+{% if items|length > 1 %}
+  {% with others=items|length|add:"-1" %}or <a href="#expected-items">{{ others }} other{{ others|pluralize }}</a>{% endwith %}
+{% endif %}
