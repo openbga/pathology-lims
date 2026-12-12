@@ -1,0 +1,86 @@
+{
+  "id": "custody-location-form",
+  "routes": [
+    "custody:location-create",
+    "custody:location-edit"
+  ],
+  "title": "Location form",
+  "purpose": "Create, rename, retire or reactivate a custody location.",
+  "summary": "Enter the place staff will see when recording custody. Editing a location requires a reason.",
+  "tasks": [
+    {
+      "title": "Add a location",
+      "steps": [
+        "Enter the [[Name]] and permanent [[Code]], then choose a [[Kind]].",
+        "Select [[Create location]]."
+      ]
+    },
+    {
+      "title": "Change or retire a location",
+      "steps": [
+        "Change the name or kind, or clear [[Active]] to retire it.",
+        "Enter the [[Reason for change]], then select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only laboratory supervisors and administrators can create or edit a location.",
+    "Two active locations cannot share a name, ignoring case. Retired locations keep their own codes.",
+    "A location used in custody cannot change between inside and outside the laboratory. Create a new location for that change.",
+    "Retiring a location leaves prior events intact and permits moves from it.",
+    "If someone saves a change first, use Reload location to review it before editing again."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Name",
+          "description": "Required, up to 120 characters. Staff see the current name when choosing a location. Each older event keeps the name in use at the time."
+        },
+        {
+          "label": "Code",
+          "description": "Required when adding a location. Letters become capitals. The code is permanent and appears in the header when editing."
+        },
+        {
+          "label": "Kind",
+          "description": "Required. Bench, Processor, Office, Storage or Outside the laboratory."
+        },
+        {
+          "label": "Active",
+          "description": "Edit only. Clear to retire, or select to reactivate. New locations start active."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Required when editing, up to 1,000 characters. The reason is kept with the audited change."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Create location / Save changes",
+          "description": "Adds a location or saves its changed details and returns to Locations. A save that changes nothing is refused."
+        },
+        {
+          "label": "Reload location",
+          "description": "On a stale edit, opens the current values. Until you reload, the form keeps your unsaved typing."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Locations without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "custody/urls.py",
+    "custody/views.py",
+    "custody/forms.py",
+    "custody/models.py",
+    "custody/services.py",
+    "custody/templates/custody/location_form.html",
+    "templates/core/record_form.html"
+  ]
+}

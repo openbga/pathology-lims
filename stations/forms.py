@@ -41,3 +41,32 @@ class ScanForm(EvidenceForm):
         if len(self.data.getlist("identifier")) != 1 or parse(identifier) is None:
             identifier = ""
         return {"token": token, "identifier": identifier}
+
+
+class CheckForm(ScanForm):
+    location_id = forms.RegexField(
+        regex=r"\A[1-9][0-9]{0,18}\Z",
+        required=False,
+        strip=False,
+        label="Verify at location",
+        help_text="Optional for this scan. Leave blank to keep the current location.",
+        widget=forms.Select,
+    )
+
+    def show_locations(self, locations):
+        field = self.fields["location_id"]
+        field.widget.choices = [("", "No location selected"), *((p.pk, str(p)) for p in locations)]
+        if not locations:
+            field.help_text = (
+                "No active internal locations are available. You can still verify the identifier."
+            )
+
+    def submission(self):
+        submission = super().submission()
+        if len(self.data.getlist("location_id")) > 1 or "location_id" not in self.cleaned_data:
+            raise ValidationError(INVALID)
+        location_id = self.cleaned_data["location_id"]
+        place = int(location_id) if location_id else None
+        if place is not None and place >= 2**63:
+            raise ValidationError(INVALID)
+        return {**submission, "location_id": place}

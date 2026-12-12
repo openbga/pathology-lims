@@ -115,6 +115,9 @@ STAFF_NAV = (
             "requisitions:solicit",
             "requisitions:authorize",
             "requisitions:authorization-withdraw",
+            "custody:history",
+            "custody:handover",
+            "custody:correct",
         ),
     ),
     NavItem(
@@ -287,6 +290,13 @@ STAFF_NAV = (
         "upc",
         ("labels:layout-detail", "labels:layout-edit"),
     ),
+    NavItem(
+        "locations",
+        "Locations",
+        "custody:location-list",
+        "layers",
+        ("custody:location-create", "custody:location-edit"),
+    ),
     NavItem("record-retention", "Record retention", "record-retention", "archive"),
     NavItem("scheduled-jobs", "Scheduled jobs", "jobs:overview", "arrow-counterclockwise"),
     NavItem(
@@ -339,6 +349,7 @@ STAFF_SECTIONS = (
             "deficiency-reasons",
             "identifier-schemes",
             "label-layouts",
+            "locations",
             "record-retention",
             "scheduled-jobs",
             "announcements",
@@ -374,6 +385,7 @@ STAFF_MENU_ROLES = {
     "identifier-schemes": ("supervisor", "client_services"),
     "deficiency-reasons": ("supervisor", "client_services"),
     "label-layouts": ("supervisor",),  # labels.permissions.MANAGE_ROLES
+    "locations": ("supervisor", "admin"),  # custody.permissions
     "record-retention": ("admin",),
     "scheduled-jobs": ("admin",),
     "announcements": ("admin",),

@@ -1,0 +1,4 @@
+{% load ui %}
+{% if closed %}<li>{% status label="Case closed" tone="neutral" plain=True %}</li>{% elif row.status %}<li>{% status label=row.status tone="neutral" plain=True %}</li>{% endif %}
+<li>{{ row.item.kind.label }} <span class="vr-id vr-id-wrap">{{ row.item.identifier }}</span></li>
+{% if is_demonstration %}<li>Demonstration record</li>{% endif %}

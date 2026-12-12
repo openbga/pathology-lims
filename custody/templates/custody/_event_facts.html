@@ -1,0 +1,12 @@
+<div>Recorded by {{ event.actor }}</div>
+{% if event.legacy %}
+  <div>Location not recorded at this scan.</div>
+{% else %}
+  <div>From {% include "custody/_place.html" with place=event.source only %} to {% include "custody/_place.html" with place=event.destination only %}</div>
+  {% if event.action == "Observed" %}<div>No location change recorded.</div>{% endif %}
+  {% if event.relinquished_by %}<div>Relinquished by {{ event.relinquished_by }}</div>{% endif %}
+  {% if event.received_by %}<div>Received by {{ event.received_by }}</div>{% endif %}
+  {% if event.handler %}<div>Staff handler {{ event.handler }}</div>{% endif %}
+  {% if event.recorded_at %}<div>Recorded <time datetime="{{ event.recorded_at|date:'c' }}">{{ event.recorded_at|date:"Y-m-d H:i T" }}</time></div>{% endif %}
+  {% if event.pk %}<div>Event {{ event.pk }}{% if event.corrects_id %} · Corrects event {{ event.corrects_id }}{% endif %}</div>{% endif %}
+{% endif %}

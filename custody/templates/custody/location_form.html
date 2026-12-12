@@ -1,0 +1,16 @@
+{% extends "core/record_form.html" %}
+{% load ui %}
+{% block page_meta %}
+  {% if place %}{% page_meta %}
+    <li>{% if place.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</li>
+    <li><span class="vr-id vr-id-wrap">{{ place.code }}</span> · <span class="vr-break-anywhere">{{ place.name }}</span></li>
+  {% endpage_meta %}{% endif %}
+{% endblock %}
+{% block content %}
+  {% if stale %}
+    {% notice tone="warning" label="Location changed" blocking=True %}
+      <a href="{{ request.get_full_path }}">Reload location</a> to review the current values and enter your changes again.
+    {% endnotice %}
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

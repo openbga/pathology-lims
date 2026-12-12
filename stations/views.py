@@ -21,7 +21,7 @@ from core.patient_information import handles_patient_information
 from core.security_headers import DEFAULT_PERMISSIONS_POLICY
 
 from . import selectors, services, submissions
-from .forms import EvidenceForm, ScanForm
+from .forms import CheckForm, EvidenceForm, ScanForm
 from .models import Kind, Outcome, Station
 
 CAMERA_POLICY = DEFAULT_PERMISSIONS_POLICY.replace("camera=()", "camera=(self)")
@@ -36,10 +36,13 @@ BENCH = {
 }
 
 
-def _display(request, *, token, problem="", result=None, **context):
+def _display(request, *, token, problem="", result=None, page=None, **context):
     # Never draw the bound form, including on failure. Associate the result with the new field
     # so a keyboard user hears it on autofocus after a full-page POST.
-    form = ScanForm(initial={"token": token}) if token else None
+    form_type = CheckForm if page else ScanForm
+    form = form_type(initial={"token": token}) if token else None
+    if form and page:
+        form.show_locations(page.locations)
     if form and (problem or result):
         attrs = form.fields["identifier"].widget.attrs
         attrs["aria-describedby"] = "scan-result id_identifier_helptext"
@@ -48,7 +51,7 @@ def _display(request, *, token, problem="", result=None, **context):
     response = render(
         request,
         "stations/workspace.html",
-        {**context, "form": form, "problem": problem, "result": result},
+        {**context, "form": form, "page": page, "problem": problem, "result": result},
     )
     if form:
         response["Permissions-Policy"] = CAMERA_POLICY
@@ -123,6 +126,7 @@ def _check(request, pk, shown, **scope):
                     scope["station"] != Station.ASSEMBLY
                     or request.POST.getlist("action") != ["start"]
                     or "identifier" in request.POST
+                    or "location_id" in request.POST
                 ):
                     raise ValidationError(submissions.INVALID)
                 services.start_inventory(
@@ -130,7 +134,7 @@ def _check(request, pk, shown, **scope):
                 )
                 return redirect("stations:check", **scope)
             result = services.verify(
-                actor=request.user, **scope, **ScanForm(request.POST).submission()
+                actor=request.user, **scope, **CheckForm(request.POST).submission()
             )
         except ValidationError as exc:
             if getattr(exc, "code", None) == "closed":

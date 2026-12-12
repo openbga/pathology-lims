@@ -34,7 +34,8 @@
     {
       "title": "Follow the case through the laboratory",
       "steps": [
-        "Select Grossing at the top of the page. Once a part is grossed, Slides and Staining and checking appear beside it.",
+        "Select Grossing at the top of the page. Once a part is grossed, Slides and Staining and checking appear beside it. To send a case that is ready for review back to histology, open Staining and checking.",
+        "Under [[Material custody]], select an item identifier to open its custody history.",
         "Choose Pathologist to read the assignment or open the case for review.",
         "Once signed, select a version number in [[Report versions]]. Staff with Can view patient information can read the report and download its PDF."
       ]
@@ -78,6 +79,10 @@
         {
           "label": "Clinical information",
           "description": "Clinical history, clinical diagnosis and diagnosis codes transcribed from the requisition."
+        },
+        {
+          "label": "Material custody",
+          "description": "One row per part, block and slide, including inactive items. The row shows Location, Last staff handler, Last handled and Last handling entry. Unknown means no current location is known. Retired locations keep their code and show their current name. Select the item identifier for Custody history, including on a closed case."
         },
         {
           "label": "Specimen parts",
@@ -226,6 +231,9 @@
     "requisitions/tests/test_resolved.py",
     "requisitions/templates/requisitions/_deficiencies.html",
     "requisitions/templates/requisitions/_oral.html",
-    "requisitions/templates/requisitions/_contacts.html"
+    "requisitions/templates/requisitions/_contacts.html",
+    "custody/selectors.py",
+    "custody/templates/custody/_case_panel.html",
+    "custody/templates/custody/_place.html"
   ]
 }

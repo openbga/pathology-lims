@@ -1,0 +1,1 @@
+{% if place %}<span class="vr-id vr-id-wrap">{{ place.code }}</span> · <span class="vr-break-anywhere">{{ place.name }}</span>{% if place.is_active == False %} (Retired){% endif %}{% else %}Unknown{% endif %}

@@ -146,6 +146,7 @@ LISTS = [
     "/quality-indicators/{month}/open/all/?days=20&at={at}",
     "/cases/delayed/in_histology/?days=20&received_before={before}",
     "/clients/",
+    "/custody/locations/",
     "/lab/announcements/",
     *(
         f"/reference-data/{prefix}/"

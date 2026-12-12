@@ -238,6 +238,7 @@ def test_scan_printed_symbols_in_the_actual_station_form(page, sign_in_as, view)
             "csrfmiddlewaretoken": [csrf],
             "token": [token],
             "identifier": [identifier],
+            "location_id": [""],
         }
     assert len([r for r in requests if r.method == "POST"]) == 2
     assert Scan.objects.filter(case=case, station="microtomy", outcome="matched").count() == 2

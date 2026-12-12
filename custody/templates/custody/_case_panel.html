@@ -1,0 +1,29 @@
+{% load ui %}
+{% panel title="Material custody" table=True %}
+  {% if panel %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="material-custody-heading">
+        <thead><tr>
+          <th scope="col">Item</th><th scope="col">Location</th><th scope="col">Last staff handler</th>
+          <th scope="col">Last handled</th><th scope="col">Last handling entry</th>
+        </tr></thead>
+        <tbody>
+          {% for row in panel %}
+            <tr>
+              <th scope="row">
+                <a class="vr-row-link vr-id vr-id-wrap" href="{% url 'custody:history' row.item.case_id row.item.kind row.item.pk %}" aria-label="Custody history for {{ row.item.identifier }}">{{ row.item.identifier }}</a>
+                <div class="vr-muted">{{ row.item.kind.label }}{% if row.status %} · {{ row.status }}{% endif %}</div>
+              </th>
+              <td>{% include "custody/_place.html" with place=row.location only %}</td>
+              <td>{{ row.handler|default:"—" }}</td>
+              <td>{% if row.handled_at %}<time datetime="{{ row.handled_at|date:'c' }}">{{ row.handled_at|date:"Y-m-d H:i T" }}</time>{% else %}—{% endif %}</td>
+              <td>{{ row.action|default:"—" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {% empty_state kind="empty" title="No material recorded yet" %}
+  {% endif %}
+{% endpanel %}
