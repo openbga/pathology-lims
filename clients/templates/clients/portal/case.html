@@ -7,6 +7,14 @@
 {% endpage_meta %}{% endblock %}
 {% block content %}
 <div data-vr-forget-content data-vr-forget-text="Details hidden after leaving this page. Open the case again to see them.">
+{% if case.hold_reasons %}
+  {% notice tone="hold" label="Requisition hold" blocking=True %}
+    <ul>
+      {% for reason in case.hold_reasons %}<li class="text-break">{{ reason }}</li>{% endfor %}
+    </ul>
+    <p>Contact the laboratory.</p>
+  {% endnotice %}
+{% endif %}
 {% record_layout %}
   {% fill lead %}
     {% panel title="Case details" %}

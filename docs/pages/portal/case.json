@@ -3,7 +3,7 @@
   "routes": ["portal:case"],
   "title": "Case details",
   "purpose": "Check one case and download the signed report version you need.",
-  "summary": "Check the case number, patient and collection date. The current signed report appears first, followed by any earlier versions.",
+  "summary": "Check the case details and any reasons the case is on hold. The current signed report appears first, followed by any earlier versions.",
   "tasks": [
     {
       "title": "Download a signed report",
@@ -21,6 +21,13 @@
       ]
     },
     {
+      "title": "Check why a case is on hold",
+      "steps": [
+        "If the status is [[On hold]], read the reasons under [[Requisition hold]].",
+        "Use [[Home]] to find contact details and ask the laboratory about the case."
+      ]
+    },
+    {
       "title": "Find another case",
       "steps": ["Select [[Cases]] to return to the list and start a new search."]
     }
@@ -34,7 +41,8 @@
     {
       "title": "Case details",
       "items": [
-        {"label": "Case number and status", "description": "The heading is the laboratory's case number. Received means the laboratory has recorded the case. In progress covers later work before sign-out. Signed out means the pathologist has issued the report. Demonstration marks invented records."},
+        {"label": "Case number and status", "description": "The heading is the laboratory's case number. Received means the laboratory has recorded the case. In progress covers later work before sign-out. On hold marks an unresolved requisition hold on the case or at least one specimen part. Signed out means the pathologist has issued the report. Demonstration marks invented records."},
+        {"label": "Requisition hold", "description": "Lists the laboratory's reason labels as recorded when each outstanding hold began. Contact the laboratory about the case. When the laboratory resolves all holds, this notice disappears on your next visit."},
         {"label": "Patient name", "description": "The patient's current family and given names, or Name not recorded if the laboratory has no name on file. Viewing a name leaves a record of access to that patient."},
         {"label": "Your reference", "description": "The reference your organization gave on the request, or Not recorded."},
         {"label": "Collected", "description": "The specimen collection date on the request."},
@@ -64,6 +72,7 @@
     "clients/portal_urls.py", "clients/portal.py", "clients/portal_case_views.py", "clients/portal_cases.py",
     "clients/templates/clients/portal/case.html", "templates/layouts/portal.html", "cases/status.py",
     "reports/stage.py", "reports/models.py", "reports/selectors.py", "reports/content.py",
-    "attachments/downloads.py", "core/access.py", "clients/tests/test_portal_cases.py"
+    "attachments/downloads.py", "core/access.py", "requisitions/status.py",
+    "clients/tests/test_portal_cases.py", "clients/tests/test_portal_home.py"
   ]
 }

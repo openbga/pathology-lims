@@ -26,6 +26,7 @@ from reports.selectors import Damaged, portal_pdf
 
 from .portal import client_read
 from .portal_cases import (
+    ON_HOLD,
     QUEUES,
     UNOPENED,
     VERSION_CASE_PATH,
@@ -117,6 +118,11 @@ def cases(request):
                 found, lambda rows: [_present(request, unopened_case_facts(row)) for row in rows]
             )
         else:
+            if queue == ON_HOLD:
+                no_results_title = "No cases on hold"
+                no_results_body = (
+                    "Cases appear here while a requisition problem holds any part of the case."
+                )
             found = grid.page(case_rows(request.user, grid.query, queue), columns)
             page = presented_page(found, lambda rows: [_present(request, row) for row in rows])
         if queue:
@@ -137,9 +143,9 @@ def cases(request):
             chips.append(
                 {"name": "q", "label": "Search", "value": "Applied", "remove_url": remove_url}
             )
-            # The search is needed only to re-post the matching list for sorting or paging.
-            # A typo, unrelated name or invalid value never travels back with an empty result.
-            if page:
+            # Keep a recognized search for paging, sorting or removing the queue. Never echo
+            # an unrecognized name or reference, even when a valid queue makes the list empty.
+            if page or (queue and case_rows(request.user, grid.query).exists()):
                 query = grid.query
     # An empty list has no pager, so carry its validated size in the search form.
     size = form.cleaned_data.get("per_page")

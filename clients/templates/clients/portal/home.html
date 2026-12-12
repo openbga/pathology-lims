@@ -6,7 +6,7 @@ may see, the contacts on file, and how to reach the laboratory. Context (clients
 client (the account's own organization, never another), sites (clients.portal.portal_sites),
 access (its portal access in force, or None), contacts (clients.portal.portal_contacts), logo (the
 laboratory's current logo facts, or None); lab from the workspace context. Work contains the
-case and report counts, links and states when the account has access. Calculated_at and
+Work and At risk sections with counts, links and states when the account has access. Calculated_at and
 calculated_text give the time the figures were worked out. Report_notices and report_notice_state
 are this account's choice and original-state token. Report_mail_enabled is the deployment setting.
 {% endcomment %}
@@ -16,22 +16,31 @@ are this account's choice and original-state token. Report_mail_enabled is the d
 {% block content %}
 {% announcements %}
 {% if work %}
-  {% panel title="Work" heading_id="portal-work-heading" flush=True class="mb-3" %}
-    {% fill actions %}{% include "core/_dashboard_definitions_button.html" only %}{% endfill %}
-    <div class="vr-dashboard-queues">
-      {% if work.failed %}
-        {% notice tone="danger" label="Not calculated" %}Some counts could not be calculated just now. Reload the page to try again.{% endnotice %}
+  {% for section in work.sections %}
+    {% panel title=section.label heading_id=section.heading_id flush=True class="mb-3" %}
+      {% fill actions %}{% if section.key == "work" %}{% include "core/_dashboard_definitions_button.html" only %}{% endif %}{% endfill %}
+      {% if section.failed %}
+        {% panel_section %}
+          {% notice tone="danger" label="Not calculated" %}Some counts could not be calculated just now. Reload the page to try again.{% endnotice %}
+        {% endpanel_section %}
       {% endif %}
-      {% if work.figures %}
-        <ul class="vr-queue-list" aria-labelledby="portal-work-heading">
-          {% for figure in work.figures %}
-            {% include "core/_dashboard_queue.html" with figure=figure default_priority=work.default_priority only %}
-          {% endfor %}
-        </ul>
+      {% if section.figures %}
+        <div class="vr-dashboard-queues">
+          <ul class="vr-queue-list" aria-labelledby="{{ section.heading_id }}">
+            {% for figure in section.figures %}
+              {% include "core/_dashboard_queue.html" with figure=figure default_priority=work.default_priority only %}
+            {% endfor %}
+          </ul>
+        </div>
       {% endif %}
-      {% if work.clear %}<p class="vr-form-note" role="status">No work is waiting right now.</p>{% endif %}
-    </div>
-  {% endpanel %}
+      {% if section.key == "work" and section.clear %}
+        {% panel_section %}<p class="vr-form-note" role="status">No work is waiting right now.</p>{% endpanel_section %}
+      {% endif %}
+      {% if section.contact_lab %}
+        {% panel_section %}<p class="vr-form-note">Contact the laboratory about cases on hold.</p>{% endpanel_section %}
+      {% endif %}
+    {% endpanel %}
+  {% endfor %}
   {% include "core/_dashboard_definitions.html" with figures=work.definitions default_priority=work.default_priority only %}
 {% endif %}
 <div class="row g-3">

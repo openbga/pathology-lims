@@ -4,8 +4,8 @@
     "portal:home"
   ],
   "title": "Client portal home",
-  "purpose": "Find new reports and cases in progress, choose report notices and check contact details.",
-  "summary": "Check for new signed reports and cases still in progress. Choose whether to receive report notices by email. Find your organization’s sites and contacts and the laboratory’s contact details.",
+  "purpose": "Find new reports, cases in progress and cases on hold. Choose report notices and check contact details.",
+  "summary": "Check for new signed reports, cases in progress and cases on hold. Find your organization’s sites and contacts and the laboratory’s contact details.",
   "tasks": [
     {
       "title": "Find new reports",
@@ -15,10 +15,11 @@
       ]
     },
     {
-      "title": "Check cases in progress",
+      "title": "Check open cases",
       "steps": [
-        "Select [[Cases in progress]] in [[Work]].",
-        "Select the case number to see its details."
+        "Select [[Cases in progress]] in [[Work]] to see all your open cases.",
+        "Select [[Cases held for a requisition problem]] in [[At risk]] to see which cases need attention.",
+        "On [[Cases]], select the case number to see its details."
       ]
     },
     {
@@ -45,7 +46,7 @@
   "good_to_know": [
     "Report notices start on. Emails give the case number and a link to the portal. You still need access to open the report.",
     "You cannot change the organization details, sites or contacts here. The laboratory keeps them.",
-    "With access to the whole organization or active listed sites, you see Work. If your grant ends, the organization, organization-wide contacts and laboratory details remain available.",
+    "With access to the whole organization or active listed sites, you see Work and At risk. If your grant ends, the organization, organization-wide contacts and laboratory details remain available.",
     "New reports counts what you have yet to open. Another person's opens leave your count unchanged. The demonstration starts with no signed reports. A demo pathologist can sign one.",
     "Announcements from the laboratory appear at the top and cannot be dismissed. Staff-only notes about your organization and its sites are never shown here."
   ],
@@ -83,11 +84,11 @@
         },
         {
           "label": "Queue definitions",
-          "description": "Opens a sheet that explains both Work counts, the time window and how each wait is measured. The definitions are available even if a count could not be loaded. Select Close Queue definitions or press Escape to return."
+          "description": "Opens a sheet that explains the Work and At risk counts, the report time window and how each wait is measured. The definitions are available even if a count could not be loaded. Select Close Queue definitions or press Escape to return."
         },
         {
           "label": "Cases in progress",
-          "description": "Cases received by the laboratory that are still open, including cases marked Received. Opens In progress. Signed out and cancelled cases are excluded."
+          "description": "Cases received by the laboratory that are still open, including cases marked Received or On hold. Opens In progress. Signed out and cancelled cases are excluded."
         },
         {
           "label": "Oldest signed, Oldest received",
@@ -107,11 +108,35 @@
         },
         {
           "label": "None waiting",
-          "description": "A queue with no matching records shows zero. When both queues are empty, Work also says No work is waiting right now."
+          "description": "A queue with no matching records shows zero. When both Work queues are empty, Work also says No work is waiting right now."
         },
         {
           "label": "Not calculated",
           "description": "A count could not be loaded. Any available count and the directory stay visible. Reload the page to try again."
+        }
+      ]
+    },
+    {
+      "title": "At risk",
+      "paragraphs": [
+        "At risk appears between Work and the directory while you have whole-organization access or access to at least one active site. The laboratory's contact details are in Your laboratory."
+      ],
+      "items": [
+        {
+          "label": "Cases held for a requisition problem",
+          "description": "Counts each case once when it has any open requisition hold on the case or any of its specimen parts. Opens Cases with On hold selected so you can read the laboratory's reason labels. The same case can also appear in Cases in progress. A nonblocking administrative issue does not add a case to this figure."
+        },
+        {
+          "label": "Oldest raised",
+          "description": "How long the oldest requisition hold still open has waited since the laboratory raised it. The age uses the laboratory's clock. The number of cases ahead of the default priority and the number of demonstration cases also appear when any match."
+        },
+        {
+          "label": "None waiting",
+          "description": "No case your account can open has an active requisition hold. The zero count still opens the On hold queue."
+        },
+        {
+          "label": "Not calculated",
+          "description": "Reload the page to calculate the hold count again. Work and the directory remain available."
         }
       ]
     },
