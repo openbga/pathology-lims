@@ -26,7 +26,7 @@
       "title": "Confirm the plan",
       "items": [
         {"label": "Change selection", "description": "Returns to the names and keeps choices still eligible. Some cassettes are unavailable lists the identifiers and reasons you can still see. A general notice covers cassettes the page can no longer open."},
-        {"label": "Start run", "description": "Checks that the reviewed cassettes and their processing history still match, and records the roster, names, staff member and start time. If the review changed, check the refreshed choices and confirm again."},
+        {"label": "Start run", "description": "Checks that the reviewed cassettes and their processing history still match, and records the roster, names, staff member and start time. If a cassette becomes unavailable, the form keeps the eligible choices and explains the change. Select Review run and confirm the revised list before starting."},
         {"label": "Cancel", "description": "Leaves the form without starting a run."},
         {"label": "Who may start runs", "description": "Histotechnologists, laboratory supervisors and administrators."}
       ]

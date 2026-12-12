@@ -16,6 +16,7 @@ from test_scan_camera import FEED
 from accounts.models import User
 from cases.seed import demo_cases
 from custody.models import Location
+from histology.services import withdraw_block
 from labels.models import Barcode
 from labels.render import _symbol
 from processing import services
@@ -77,14 +78,17 @@ def use_camera(page, view, identifier):
     assert_empty_scan(page)
 
 
-def close_saved_embedding(page, dialog, destination):
+def close_embedding_dialog(page, dialog, destination, *, return_link=None):
     expect(dialog.locator("#vr-form-content")).to_have_attribute("aria-busy", "false")
     with page.expect_response(
         lambda response: (
             response.request.method == "GET" and urlsplit(response.url).path == destination
         )
     ):
-        page.keyboard.press("Escape")
+        if return_link:
+            dialog.get_by_role("link", name=return_link, exact=True).click()
+        else:
+            page.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
 
 
@@ -208,7 +212,16 @@ def test_review_scan_end_and_embed(page, sign_in_as, view):
     dialog.get_by_role("button", name="Record embedding", exact=True).click()
     expect(dialog.get_by_text("Embedding recorded", exact=True)).to_be_visible()
     assert Embedding.objects.filter(block_id=missing.pk, actor=actor).exists()
-    close_saved_embedding(page, dialog, reverse("cases:detail", args=[missing.part.case_id]))
+    if view.phone:
+        assert (
+            dialog.get_by_role("link", name="Go to Case", exact=True).bounding_box()["height"] >= 44
+        )
+    close_embedding_dialog(
+        page,
+        dialog,
+        reverse("cases:detail", args=[missing.part.case_id]),
+        return_link="Go to Case" if view.theme == "light" else None,
+    )
     expect(
         block_row.get_by_text(f"Recorded by {actor.get_full_name()}", exact=False)
     ).to_be_visible()
@@ -233,6 +246,15 @@ def test_keyboard_scan_without_javascript(browser, browser_context_args, demo):
             "btn btn-primary"
         )
         expect(page.get_by_role("button", name="Use camera")).to_be_hidden()
+        page.get_by_role("link", name=f"Record embedding for {scan.item.identifier}").click()
+        page.get_by_role("button", name="Record embedding", exact=True).click()
+        expect(page.get_by_text("Embedding recorded", exact=True)).to_be_visible()
+        page.get_by_role("link", name="Go to Processing run", exact=True).click()
+        expect(
+            page.get_by_role("heading", level=1, name=f"Processing run {run.pk}")
+        ).to_be_visible()
+        saved = page.locator(f"#expected-cassette-{scan.expected_id}")
+        expect(saved).to_contain_text(f"Recorded by {actor.get_full_name()}")
     assert workspace(actor, run_id=run.pk).missing == 0
 
 
@@ -258,7 +280,7 @@ def test_escape_after_embedding_refreshes_the_selected_cassette_for_scanning(pag
     expect(dialog).to_be_visible()
     dialog.get_by_role("button", name="Record embedding", exact=True).click()
     expect(dialog.get_by_text("Embedding recorded", exact=True)).to_be_visible()
-    close_saved_embedding(page, dialog, reverse("processing:workspace", args=[pk]))
+    close_embedding_dialog(page, dialog, reverse("processing:workspace", args=[pk]))
     expect(page.locator("#scan-form")).to_contain_text(selected.item.identifier)
     expect(page.locator("#scan-form [name=token]")).not_to_have_value(previous_token)
     assert_empty_scan(page)
@@ -284,8 +306,38 @@ def test_escape_after_embedding_refreshes_the_selected_cassette_for_scanning(pag
     page.get_by_role("link", name=f"Record embedding for {first.item.identifier}").click()
     dialog.get_by_role("button", name="Record embedding", exact=True).click()
     expect(dialog.get_by_text("Embedding recorded", exact=True)).to_be_visible()
-    close_saved_embedding(page, dialog, reverse("processing:workspace", args=[pk]))
+    close_embedding_dialog(page, dialog, reverse("processing:workspace", args=[pk]))
     expect(page.locator("#scan-form")).to_have_count(0)
     expect(page.locator(f"#expected-cassette-{first.expected_id}")).to_be_focused()
     assert len(workspace(actor, run_id=pk).attempts) == 2
+    assert page.console_errors == []
+
+
+def test_escape_refreshes_case_when_embedding_became_unavailable(page, sign_in_as):
+    sign_in_as("histotechnologist")
+    actor = User.objects.get(username="demo_histotechnologist")
+    supervisor = User.objects.get(username="demo_supervisor")
+    example = demo_cases(["DEMO-REQ-001"])["DEMO-REQ-001"]
+    block = available(actor).filter(part__case=example, part__sequence=2).last()
+    fragment = f"processing-block-{block.pk}"
+    page.goto(reverse("cases:detail", args=[example.pk], fragment=fragment))
+    row = page.locator(f"#{fragment}")
+    row.get_by_role("link", name=f"Record embedding for {block.identifier}").click()
+    dialog = page.get_by_role("dialog", name="Record embedding")
+    expect(dialog).to_be_visible()
+    expect(dialog.get_by_role("button", name="Record embedding", exact=True)).to_be_enabled()
+    withdraw_block(
+        actor=supervisor,
+        case_id=example.pk,
+        block_id=block.pk,
+        expected_revision=block.revision,
+        reason="Synthetic correction",
+    )
+    dialog.get_by_role("button", name="Record embedding", exact=True).click()
+    expect(dialog.get_by_text("Embedding unavailable", exact=True)).to_be_visible()
+    close_embedding_dialog(page, dialog, reverse("cases:detail", args=[example.pk]))
+    expect(row).to_be_focused()
+    expect(row.get_by_text("Withdrawn", exact=True)).to_be_visible()
+    expect(row.get_by_role("link", name="Record embedding", exact=False)).to_have_count(0)
+    assert not Embedding.objects.filter(block_id=block.pk).exists()
     assert page.console_errors == []

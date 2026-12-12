@@ -16,6 +16,6 @@
   {% elif row.status %}
     {% notice tone="warning" label="Embedding unavailable" blocking=True %}{% if problem %}{{ problem }}{% else %}This cassette is {{ row.status|lower }}.{% endif %}{% endnotice %}
   {% endif %}
-  {% if not form %}<p><a href="{{ return_url }}"{% if form_dialog and row.embedded_at %} data-vr-embedding-return{% endif %}>Go to {{ return_label }}</a></p>{% endif %}
+  {% if not form %}<p><a class="btn btn-outline-secondary" href="{{ return_url }}"{% if form_dialog %} data-vr-form-close data-vr-embedding-return{% endif %}>Go to {{ return_label }}</a></p>{% endif %}
 {% endblock %}
 {% block extra_js %}{% if form_dialog %}<script src="{% static 'js/processing_embed.js' %}" defer></script>{% endif %}{% endblock %}
