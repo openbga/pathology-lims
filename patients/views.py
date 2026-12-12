@@ -1098,7 +1098,7 @@ def patient_duplicates(request):
         if refusal is not None:
             return refusal
         if set(request.GET) - {"basis", "page", "sort", "per_page"}:
-            return redirect(request.path)
+            return redirect("patients:duplicates")
         can_merge = merging.may_merge(actor)
         return list_response(
             request,
@@ -1246,7 +1246,7 @@ def patient_merges(request):
         reader = reading_account(request)
         require_staff(reader)
         if set(request.GET) - {"page", "sort", "per_page"}:
-            return redirect(request.path)
+            return redirect("patients:merges")
         return list_response(
             request,
             queryset=PatientMerge.objects.values(

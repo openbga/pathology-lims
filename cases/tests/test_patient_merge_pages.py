@@ -48,6 +48,15 @@ def reads(user, kind=None):
     return set(rows.values_list("object_id", flat=True))
 
 
+@pytest.mark.parametrize("route", ["patients:duplicates", "patients:merges"])
+def test_unexpected_filter_redirects_to_the_clean_list(client, holder, route):
+    client.force_login(holder)
+    url = reverse(route)
+    response = client.get(url, {"page": 2, "q": "unexpected"})
+    assert response.status_code == 302
+    assert response["Location"] == url
+
+
 def test_possible_duplicates_for_a_holder_by_name_and_by_identifier(
     client, holder, supervisor, patient, duplicate, mrn
 ):
