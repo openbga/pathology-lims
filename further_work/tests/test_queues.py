@@ -131,10 +131,18 @@ def test_unsigned_orders_follow_assignment_and_current_priority(
     )
 
     client.force_login(signer)
-    assert [row["url"] for row in rows(queue(client, "waiting"))] == [
+    waiting = queue(client, "waiting")
+    assert [row["url"] for row in rows(waiting)] == [
         reverse("further_work:detail", args=[other.pk, other_order.pk]),
         reverse("further_work:detail", args=[case.pk, oldest.pk]),
     ]
+    body = waiting.content.decode()
+    case_url = reverse("signout:case", args=[case.pk])
+    oldest_url = reverse("further_work:detail", args=[case.pk, oldest.pk])
+    newer_url = reverse("further_work:detail", args=[case.pk, newer.pk])
+    assert f'href="{case_url}">{case.number}</a>' in body
+    assert f'href="{oldest_url}">{order_number(case.number, oldest.sequence)}</a>' in body
+    assert f'href="{newer_url}"' not in body
     mine = dashboard(client, WAITING)
     assert (mine["count"], mine["ahead"], mine["oldest_at"]) == (2, 1, oldest.ordered_at)
     assert len(rows(queue(client, url=mine["url"]))) == 2

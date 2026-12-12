@@ -4,13 +4,13 @@
     "further_work:waiting"
   ],
   "title": "Further work",
-  "purpose": "See your cases with open further-work orders. The list links to the oldest open order for each case.",
-  "summary": "See your cases with open further-work orders. The list links to the oldest open order for each case.",
+  "purpose": "Open your cases with further work waiting and see the oldest open order for each case.",
+  "summary": "Open your cases with further work waiting and see the oldest open order for each case.",
   "tasks": [
     {
-      "title": "Open a case's oldest order",
+      "title": "Review a case or its oldest open order",
       "steps": [
-        "Select a case number to open its oldest open order.",
+        "Select the case number to open case review, or select the [[Oldest open order]] number to open that order.",
         "Return to [[Further work]] in Worklist to see what else is waiting."
       ]
     },
@@ -30,7 +30,7 @@
   "good_to_know": [
     "Before sign-out, a case follows its current assignment. Reassignment moves the case to the new pathologist’s list.",
     "After sign-out, a case appears for the pathologist who placed the open order while they hold Can sign out cases.",
-    "Rows use case and order identifiers. Order details open on a separate page."
+    "Each case appears once, even if several orders are open. Case review lists the other orders."
   ],
   "sections": [
     {
@@ -84,11 +84,11 @@
       "items": [
         {
           "label": "Case number",
-          "description": "Opens the oldest open order you are responsible for on that case. Each case appears once."
+          "description": "Opens case review, where you can see the orders for the case. Each case appears once."
         },
         {
           "label": "Oldest open order",
-          "description": "The identifier of the order that determines the case's place in the list."
+          "description": "Opens the earliest open order you are responsible for on this case. The order determines the time shown for the case."
         },
         {
           "label": "Request",

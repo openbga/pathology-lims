@@ -13,11 +13,13 @@ from django.views.decorators.http import require_http_methods, require_safe
 
 from cases.models import Case
 from cases.selectors import case_records
+from cases.status import status_of
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from custody.material import valid_id
 from histology.permissions import can_check
 from reports.services import can_add_addendum
+from reports.stage import SIGNED_OUT
 from signout.permissions import can_take
 
 from . import evidence, links, selectors, services
@@ -58,6 +60,15 @@ def _review_error(form, exc):
     return ""
 
 
+def _matches_order_review(user, case_id, previous_token, current_token):
+    try:
+        previous = evidence.read(user, "place", case_id, None, previous_token)
+    except ValidationError:
+        return False
+    current = evidence.read(user, "place", case_id, None, current_token)
+    return previous.reading == current.reading
+
+
 @transaction.non_atomic_requests
 @login_required
 @require_http_methods(["GET", "HEAD", "POST"])
@@ -72,7 +83,8 @@ def order(request, case_id):
             _visible_case(user, case_id)
             if not can_take(user):
                 raise PermissionDenied
-        form = OrderForm(request.POST)
+            signed = status_of(user, case_id) == SIGNED_OUT
+        form = OrderForm(request.POST, signed=signed)
         if form.is_valid():
             try:
                 saved = services.place(actor=user, case_id=case_id, **form.cleaned_data)
@@ -97,13 +109,21 @@ def order(request, case_id):
     if form is None:
         target = request.GET.get("target")
         form = OrderForm(
+            signed=options.signed,
             initial={
                 "token": options.token,
                 "target_id": next(
                     (row.pk for row in options.targets if str(row.pk) == target), None
                 ),
-            }
+            },
         )
+    elif (
+        not stale
+        and options.signed
+        and not _matches_order_review(user, case_id, form["token"].value(), options.token)
+    ):
+        # A missing report version can also come from a form reviewed before R1.
+        stale = evidence.CHANGED
     form.show_options(options)
     return render(
         request,

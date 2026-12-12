@@ -89,6 +89,7 @@ def present(rows):
     return [
         {
             "case_number": row["case_number"],
+            "case_url": reverse("signout:case", args=[row["case_id"]]),
             "number": order_number(row["case_number"], row["sequence"]),
             "ordered_at": row["ordered_at"],
             "priority_name": row["priority_name"],

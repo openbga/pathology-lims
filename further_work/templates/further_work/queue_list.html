@@ -9,7 +9,7 @@
     <thead><tr>
       {% if waiting_list %}{% sort_header label="Case number" asc="case" desc="-case" col="case" locked=True %}
       <th scope="col" data-vr-col="order">Oldest open order</th>
-      {% else %}<th scope="col" data-vr-col="order" data-vr-locked="true">Order</th>
+      {% else %}<th scope="col" data-vr-col="order" data-vr-col-locked>Order</th>
       {% sort_header label="Case number" asc="case" desc="-case" col="case" %}{% endif %}
       <th scope="col" data-vr-col="request">Request</th>
       <th scope="col" data-vr-col="mode">When requested</th>
@@ -18,8 +18,8 @@
     </tr></thead>
     <tbody>{% for row in page_obj %}<tr>
       {% if waiting_list %}
-      <th scope="row" class="vr-id"><a class="vr-row-link" href="{{ row.url }}">{{ row.case_number }}</a>{% if row.demonstration %} (demonstration){% endif %}</th>
-      <td>{{ row.number }}</td>
+      <th scope="row" class="vr-id"><a class="vr-row-link" href="{{ row.case_url }}">{{ row.case_number }}</a>{% if row.demonstration %} (demonstration){% endif %}</th>
+      <td><a class="vr-id" href="{{ row.url }}">{{ row.number }}</a></td>
       {% else %}
       <th scope="row" class="vr-id"><a class="vr-row-link" href="{{ row.url }}">{{ row.number }}</a>{% if row.demonstration %} (demonstration){% endif %}</th>
       <td>{{ row.case_number }}</td>

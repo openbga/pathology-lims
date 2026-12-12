@@ -54,7 +54,7 @@ def _list(request, *, select, title, empty_title, empty_body, waiting=False, ben
                 "waiting_list": waiting,
                 "bench_list": bench,
                 "list_noun": "cases" if waiting else "orders",
-                "grid_name": request.resolver_match.view_name,
+                "grid_name": request.resolver_match.view_name.replace(":", "."),
             },
             present=present,
             **(BENCH_FILTERS if bench else ORDER_FILTERS),

@@ -7,6 +7,7 @@ from helpers import field, sign_in
 from playwright.sync_api import expect
 from test_dashboard import figure_count, list_total
 from test_diagnosis import switch_to
+from test_documentation import help_id, open_help
 from test_report_addenda import check_layout
 from test_sign_out import header
 
@@ -15,7 +16,7 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 @pytest.fixture
 def queue_examples(demo):
-    """Place two synthetic orders through the ordinary services on fresh demo cases."""
+    """Place synthetic orders through the ordinary services on fresh demo cases."""
     from accounts.models import User
     from cases.days import laboratory_date
     from cases.seed import demo_cases
@@ -90,21 +91,55 @@ def queue_examples(demo):
             )
             sign(actor, case, password=demo.password)
             target_id = ReportVersion.objects.get(report__case=case).pk
-        placed = services.place(
+        fields = dict(
             actor=actor,
             case_id=case.pk,
-            token=selectors.options(actor, case.pk).token,
             kind=Kind.UNSTAINED,
             source=f"block:{block.pk}",
             reason="Synthetic further-work example for the queues.",
             target_id=target_id,
         )
+        placed = services.place(**fields, token=selectors.options(actor, case.pk).token)
+        if not signed:
+            services.place(**fields, token=selectors.options(actor, case.pk).token)
         examples[signed] = (
             case.number,
             order_number(case.number, placed.sequence),
             case.patient.number,
         )
     return examples
+
+
+def _check_columns(page, view, table, identifier):
+    def columns():
+        if view.phone:
+            page.get_by_role("button", name="Filter and sort").click()
+        page.get_by_role("button", name="Columns", exact=True).click()
+        return page.get_by_role("dialog", name="Columns", exact=True)
+
+    def locked(dialog):
+        key = dialog.get_by_role("checkbox", name=identifier, exact=True)
+        expect(key).to_be_checked()
+        expect(key).to_be_disabled()
+
+    dialog = columns()
+    locked(dialog)
+    mode = dialog.get_by_role("checkbox", name="When requested", exact=True)
+    expect(mode).to_be_checked()
+    with page.expect_response(
+        lambda reply: reply.url.endswith(reverse("preference")) and reply.request.method == "POST"
+    ) as saved:
+        mode.uncheck()
+    assert saved.value.ok
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+    page.reload()
+    dialog = columns()
+    expect(mode).not_to_be_checked()
+    locked(dialog)
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+    expect(table.locator('thead [data-vr-col="mode"]')).to_have_count(0)
 
 
 def test_waiting_to_bench_and_shared_addendum(page, demo, queue_examples, view):
@@ -121,11 +156,29 @@ def test_waiting_to_bench_and_shared_addendum(page, demo, queue_examples, view):
         link = work.get_by_role("link", name=case_number, exact=True)
         expect(link).to_be_visible()
         expect(page.get_by_role("main")).not_to_contain_text(patient_number)
-    check_layout(page, view, "Further work", links=(work.get_by_role("link", name=unsigned[0]),))
+    check_layout(
+        page, view, "Further work", links=(work.get_by_role("link", name=unsigned[0], exact=True),)
+    )
     expect(page.get_by_role("link", name="Further work", exact=True)).to_have_attribute(
         "aria-current", "page"
     )
     my_list_url = page.url
+    _check_columns(page, view, work, "Case number")
+    opencase = work.get_by_role("link", name=unsigned[0], exact=True)
+    oldest = work.get_by_role("link", name=unsigned[1], exact=True)
+    newer_number = f"{unsigned[0]}-FWORK-2"
+    check_layout(page, view, "Further work links", links=(opencase, oldest))
+    expect(work.get_by_role("link", name=newer_number, exact=True)).to_have_count(0)
+    open_help(page)
+    assert help_id(page) == "further-work-waiting"
+    expect(page.locator("#vr-documentation")).to_contain_text("Oldest open order")
+    page.get_by_role("button", name="Close documentation").press("Enter")
+    opencase.press("Enter")
+    expect(page.get_by_role("heading", level=1, name=unsigned[0], exact=True)).to_be_visible()
+    expect(page.get_by_role("link", name=newer_number, exact=True)).to_be_visible()
+    page.goto(my_list_url)
+    oldest.press("Enter")
+    expect(page.get_by_role("heading", level=1, name=unsigned[1], exact=True)).to_be_visible()
 
     switch_to(page, "demo_histotechnologist", demo.password)
     expect(page).to_have_url(dashboard_url)
@@ -138,6 +191,7 @@ def test_waiting_to_bench_and_shared_addendum(page, demo, queue_examples, view):
     expect(page).to_have_url(reverse("further_work:queue", query={"kind": "levels"}))
     assert list_total(page) == level_total
     queue = page.get_by_role("table", name="Further work to cut and stain", exact=True)
+    _check_columns(page, view, queue, "Order")
     link = queue.get_by_role("link", name=signed[1], exact=True)
     check_layout(page, view, "Further work to cut and stain", links=(link,))
     expect(queue).not_to_contain_text(signed[2])
@@ -159,6 +213,7 @@ def test_waiting_to_bench_and_shared_addendum(page, demo, queue_examples, view):
     expect(waiting.get_by_role("link", name=unsigned[0], exact=True)).to_be_visible()
     page.get_by_role("link", name="Awaiting addendum", exact=True).press("Enter")
     awaiting = page.get_by_role("table", name="Awaiting addendum", exact=True)
+    _check_columns(page, view, awaiting, "Order")
     completed = awaiting.get_by_role("link", name=signed[1], exact=True)
     check_layout(page, view, "Awaiting addendum", links=(completed,))
     completed.press("Enter")

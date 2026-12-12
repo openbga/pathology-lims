@@ -46,6 +46,10 @@
           "description": "The order's full number and the full identifier of the selected block or slide."
         },
         {
+          "label": "The server clock is behind the recorded work. Try again later.",
+          "description": "The action was not saved. Review the order and its current history before you try again later."
+        },
+        {
           "label": "Cancel",
           "description": "Returns to the order without recording the action."
         }

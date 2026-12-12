@@ -7,7 +7,7 @@ from core.models import AccessKind, AccessRecord, AuditEvent
 from further_work import services
 from further_work.models import EventKind, Kind, Order
 from reports.tests.conftest import *  # noqa: F403
-from reports.tests.conftest import grant_sign_out
+from reports.tests.conftest import grant_sign_out, sign
 from signout.services import assign_case
 
 from .test_domain import action, placement
@@ -133,6 +133,53 @@ def test_denial_after_role_loss_and_portal_denial(
     assert not order.events.exists()
     client.force_login(make_user("example-portal", client=clinic))
     assert client.get(detail_url).status_code == 403
+
+
+def test_signed_order_requires_report_version_and_keeps_the_reviewed_input(client, issued, signer):
+    case, slide, version = issued
+    client.force_login(signer)
+    order_url = _url("order", case.pk)
+    get = client.get(order_url)
+    assert get.context["form"].fields["target_id"].required
+    fields = _order_fields(case, slide, _token(get), target_id="")
+
+    refused = client.post(order_url, fields)
+    assert refused.status_code == 200
+    form = refused.context["form"]
+    assert form.has_error("target_id", "required")
+    assert 'id="id_target_id_error"><li>Choose a report version.</li>' in refused.content.decode()
+    assert not refused.context["stale"]
+    for name in ("token", "source", "kind", "revision_id", "reason"):
+        assert str(form[name].value()) == str(fields[name])
+    assert not Order.objects.exists()
+    assert not AuditEvent.objects.filter(action="further_work.ordered").exists()
+
+    assert client.post(order_url, fields | {"target_id": version.pk}).status_code == 302
+    assert Order.objects.get().target_id == version.pk
+
+
+def test_unsigned_order_form_overtaken_by_first_sign_out_requires_fresh_review(
+    client, slide_case, signer, synthetic_pdf
+):
+    case, slide = slide_case
+    client.force_login(signer)
+    order_url = _url("order", case.pk)
+    get = client.get(order_url)
+    assert not get.context["form"].fields["target_id"].required
+    fields = _order_fields(case, slide, _token(get))
+
+    signed = sign(signer, case)
+    for changes in ({}, {"target_id": signed.pk}):
+        stale = client.post(order_url, fields | changes)
+        assert stale.status_code == 200
+        assert stale.context["stale"]
+        body = stale.content.decode()
+        assert "Reload order form" in body
+        assert "Choose a report version." not in body
+        assert fields["reason"] not in body
+        assert fields["token"] not in body
+    assert not Order.objects.exists()
+    assert not AuditEvent.objects.filter(action="further_work.ordered").exists()
 
 
 def test_signed_order_preselects_exact_target_and_links_only_reportable_completion(

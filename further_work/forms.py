@@ -54,6 +54,11 @@ class OrderForm(ReviewForm):
     replaces_id = reference_field("Replaces order")
     reason = reason_field()
 
+    def __init__(self, *args, signed, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["target_id"].required = signed
+        self.fields["target_id"].error_messages["required"] = "Choose a report version."
+
     def show_options(self, options):
         self.fields["source"].widget.choices = [
             ("", "Choose material"),

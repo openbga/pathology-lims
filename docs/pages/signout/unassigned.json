@@ -5,7 +5,7 @@
   ],
   "title": "Unassigned cases",
   "purpose": "See the open cases that need a pathologist, and take one or open it to assign it.",
-  "summary": "The open cases that need a pathologist: none assigned, or one who can no longer take cases. Pathologists can take a case here; supervisors and assistants open it to assign.",
+  "summary": "Find cases that need a pathologist, including cases in Further work. Pathologists can take a case here. Supervisors and assistants can open it to assign or reassign it.",
   "tasks": [
     {
       "title": "Take a case nobody has",
@@ -24,21 +24,21 @@
     {
       "title": "Deal with a case whose pathologist cannot take it",
       "steps": [
-        "Read the [[Pathologist]] column: it says the account is inactive or no longer holds the Pathologist role.",
+        "Read the [[Pathologist]] column to see whether the account is inactive or has lost the Pathologist role.",
         "Open the case and select [[Reassign]], or as a pathologist select [[Take over]] on the row and give a reason."
       ]
     },
     {
       "title": "Narrow the list",
       "steps": [
-        "Type part of a case number in [[Case number]], or set [[Stage]], then select [[Apply]]."
+        "Enter part of a [[Case number]] or choose a [[Stage]], such as [[Further work]], then select [[Apply]]."
       ]
     }
   ],
   "good_to_know": [
     "[[Take]] works in one step and asks for no reason. If someone assigns or takes the case first, nothing is saved and you see a message.",
     "Only pathologists see the actions column. Supervisors and assistants assign from the case's review page.",
-    "A case leaves this list when it is assigned to an active pathologist, when it goes past review, and when it is cancelled.",
+    "A case leaves this list when it is assigned to an active pathologist, signed out or cancelled.",
     "The list shows the patient's number. Holders of Can view patient information reveal a name one row at a time with [[Reveal]]; each reveal is recorded."
   ],
   "sections": [
@@ -47,15 +47,15 @@
       "items": [
         {
           "label": "Not assigned",
-          "description": "An open case (Ready for review or earlier) with no pathologist."
+          "description": "A case in Ready for review, Further work or a stage before review with no pathologist."
         },
         {
           "label": "Account inactive",
-          "description": "The case's current pathologist has been deactivated. They remain the recorded pathologist and keep the case on their own worklist, but it also waits here until reassigned."
+          "description": "The assigned pathologist's account was deactivated. The case still appears on that pathologist's worklist and also waits here until an eligible pathologist takes it or someone reassigns it."
         },
         {
           "label": "No longer holds the Pathologist role",
-          "description": "The same for a pathologist whose role was removed."
+          "description": "The assigned account lost the Pathologist role. The case also waits here until an eligible pathologist takes it or someone reassigns it."
         },
         {
           "label": "Every open case has a pathologist",
@@ -72,7 +72,7 @@
         },
         {
           "label": "Stage",
-          "description": "Ready for review, Still in histology, or both (the default)."
+          "description": "Any worklist stage is the default. Choose Ready for review, Further work for cases with open further-work orders, or Still in histology for stages before review."
         },
         {
           "label": "Case type",
@@ -97,11 +97,11 @@
         },
         {
           "label": "Status",
-          "description": "Ready for review, or the stage before it. Sortable. Requisition hold marks an open hold on the case or a part. A held case can be Ready for review, and sign-out waits for the hold to be resolved."
+          "description": "Ready for review, Further work, or a stage before review. Sortable. Requisition hold marks an open hold on the case or a part. Sign-out waits for the hold to be resolved."
         },
         {
           "label": "Priority",
-          "description": "The priority given at accessioning. The default sort puts cases ready for review first, then priority, then oldest receipt."
+          "description": "The current case priority. The default sort puts Ready for review first, then Further work, then earlier stages. Within each group it sorts by priority, then oldest receipt."
         },
         {
           "label": "Received",
@@ -158,7 +158,7 @@
         },
         {
           "label": "Take over",
-          "description": "Shown to pathologists on rows whose pathologist can no longer take cases. Opens the Take over page, where a reason is required."
+          "description": "Shown to pathologists when the assigned account is inactive or has lost the Pathologist role, including on cases in Further work. Opens the Take over page, where a reason is required."
         },
         {
           "label": "Actions",
@@ -184,6 +184,7 @@
     "signout/urls.py",
     "signout/views.py",
     "signout/selectors.py",
+    "further_work/status.py",
     "signout/services.py",
     "signout/permissions.py",
     "signout/forms.py",
