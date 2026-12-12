@@ -75,6 +75,8 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
 .label { font-weight: 600; }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
 {% if amendment or addition.original.amended %}.text, .identity, h3 { white-space: pre-wrap; }
+/* Keep preserved spaces and tabs from widening the facts columns beyond the page. */
+table.facts { table-layout: fixed; }
 {% endif %}{% if amendment %}.changes { margin: 0 0 2mm; padding-left: 5mm; }
 {% endif %}
 {% if addition %}.addendum-text { white-space: pre-wrap; }
