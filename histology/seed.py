@@ -661,13 +661,7 @@ CONTROL_REPEAT_CASE = "DEMO-REQ-015"
 
 def _seed_second_ready_case(ctx, case, made):
     """Finish the slides this seed cut, using an acceptable run for each required revision."""
-    from collections import defaultdict
-
-    from catalog.revisions import frozen
-    from stain_runs.models import Reaction
-
-    from .checking import record_checked, record_stained
-    from .models import Slide, SlideKind
+    from .models import Slide
 
     slides = list(
         Slide.objects.filter(part__case=case, pk__in=made)
@@ -676,9 +670,28 @@ def _seed_second_ready_case(ctx, case, made):
     )
     if len(slides) != len(made) or any(slide.stained_at or slide.rejected_at for slide in slides):
         return
-    to_stain = [slide for slide in slides if slide.kind != SlideKind.UNSTAINED]
     cutter, _stain = _cutter_and_stain(ctx, "the demonstration case made ready for review")
-    if cutter is None or not to_stain:
+    if cutter is None:
+        return
+    _step(
+        ctx,
+        "the demonstration case made ready for review",
+        lambda: finish_demo_slides(cutter, case.pk, slides),
+    )
+
+
+def finish_demo_slides(actor, case_id, slides):
+    """Record staining and checking for new synthetic slides inside the caller's savepoint."""
+    from collections import defaultdict
+
+    from catalog.revisions import frozen
+    from stain_runs.models import Reaction
+
+    from .checking import record_checked, record_stained
+    from .models import SlideKind
+
+    to_stain = [slide for slide in slides if slide.kind != SlideKind.UNSTAINED]
+    if not to_stain:
         return
     ordinary = []
     controls = defaultdict(list)
@@ -688,14 +701,11 @@ def _seed_second_ready_case(ctx, case, made):
         else:
             ordinary.append(slide.pk)
 
-    def steps():
-        if ordinary:
-            record_stained(actor=cutter, case_id=case.pk, slides=ordinary)
-        for keys in controls.values():
-            _seed_control_run(cutter, "Demo stainer A", keys, Reaction.ACCEPTABLE)
-        record_checked(actor=cutter, case_id=case.pk, slides=[slide.pk for slide in to_stain])
-
-    _step(ctx, "the demonstration case made ready for review", steps)
+    if ordinary:
+        record_stained(actor=actor, case_id=case_id, slides=ordinary)
+    for keys in controls.values():
+        _seed_control_run(actor, "Demo stainer A", keys, Reaction.ACCEPTABLE)
+    record_checked(actor=actor, case_id=case_id, slides=[slide.pk for slide in to_stain])
 
 
 def _seed_repeat_control(ctx, case, made):
