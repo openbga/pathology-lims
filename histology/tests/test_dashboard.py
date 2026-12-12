@@ -64,9 +64,15 @@ EXPECTED = {
         "sent_back",
         "requisition_holds",
         "slides_rejected",
+        "significant_findings_without_call",
     ],
-    "pathologist": ["my_ready_for_review", "my_in_histology", "unassigned_ready_for_review"]
-    + GROSSING,
+    "pathologist": [
+        "my_ready_for_review",
+        "my_in_histology",
+        "unassigned_ready_for_review",
+        "my_significant_findings_without_call",
+        *GROSSING,
+    ],
     "pathologists_assistant": ["unassigned_ready_for_review", *GROSSING],
     "histotechnologist": BENCH,
     "cytotechnologist": [],
@@ -237,6 +243,28 @@ def test_each_role_page_shows_the_figures_of_that_role(client, make_user, role, 
     assert sorted(figures(response)) == sorted(EXPECTED[role])
     if not EXPECTED[role]:
         assert b"This page counts no work for the" in response.content
+
+
+@pytest.mark.parametrize(
+    "role, key, scope",
+    [
+        ("supervisor", "significant_findings_without_call", "all"),
+        ("pathologist", "my_significant_findings_without_call", "mine"),
+    ],
+)
+def test_empty_outstanding_findings_figures_open_their_scoped_lists(
+    client, make_user, routine, role, key, scope
+):
+    response = dashboard(client, make_user(f"findings-{role}", role))
+    figure = figures(response)[key]
+    url = reverse("reports:outstanding_findings", query={"scope": scope})
+    ahead_url = reverse("reports:outstanding_findings", query={"scope": scope, "ahead": "yes"})
+    assert (figure["url"], figure["ahead_url"]) == (url, ahead_url)
+    assert (figure["count"], figure["ahead"]) == (0, 0)
+    body = response.content.decode()
+    for link in (url, ahead_url):
+        assert f'href="{link.replace("&", "&amp;")}"' in body
+        assert listed(client, link) == 0
 
 
 @pytest.mark.parametrize("role", ["pathologists_assistant", "pathologist", "histotechnologist"])
