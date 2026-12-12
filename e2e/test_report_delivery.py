@@ -27,6 +27,11 @@ def _press(scope, name, role="link"):
 def _help(page, entry, label, *, dialog=False):
     scope = page.locator("#vr-form-dialog" if dialog else ".vr-topbar")
     trigger = scope.locator("[data-vr-documentation-toggle]")
+    if dialog:
+        # The title can appear before the form settles and places initial focus.
+        expect(scope.locator("#vr-form-content")).to_have_attribute("aria-busy", "false")
+        trigger.focus()
+        expect(trigger).to_be_focused()
     trigger.press("Enter")
     panel = page.locator("#vr-documentation")
     expect(panel).to_be_visible()
