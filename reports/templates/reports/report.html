@@ -84,6 +84,14 @@ table.facts { table-layout: fixed; }
 .addendum-heading, .original-heading { font-size: 12pt; }
 .original-heading { margin-top: 8mm; }
 .original-intro { break-after: avoid; }
+{% endif %}{% if call_log %}.report-call-log .vr-panel-body { margin-bottom: 3mm; }
+.report-call-log dl, .report-call-log dd { margin: 0; }
+.report-call-log .vr-facts > div { margin-bottom: 0.6mm; }
+.report-call-log dt { display: inline; font-weight: 600; margin-right: 2mm; }
+.report-call-log dd { display: inline; }
+.report-call-log .vr-verbatim { white-space: pre-wrap; }
+.report-call-log .vr-fact-wide dt { display: block; break-after: avoid; }
+.report-call-log .vr-fact-wide dd { display: block; }
 {% endif %}/* The signature and the end line are one block: the end line never stands on a page alone. */
 .closing { break-inside: avoid; }
 .signature { margin-top: 6mm; }
@@ -143,7 +151,7 @@ table.facts { table-layout: fixed; }
   <h3>Further-work results</h3>
   <p class="text addendum-text">{{ addition.results }}</p>
   {% endif %}
-  <p class="addendum-signature">{{ addition.meaning }} by <span class="label">{{ addition.signer }}</span> at {{ addition.signed_at }}.</p>
+{% if addition.original and call_log.placement == "before_signature" %}{% include "reports/_call_log.html" with call_log=call_log only %}{% endif %}  <p class="addendum-signature">{{ addition.meaning }} by <span class="label">{{ addition.signer }}</span> at {{ addition.signed_at }}.</p>
 </section>
 
 {% endif %}{% if addition.original %}<h2 class="original-heading">{{ addition.original.heading }}</h2>
@@ -158,7 +166,7 @@ table.facts { table-layout: fixed; }
 </div>
 {% endfor %}
 
-{% if microscopic %}
+{% if call_log.placement == "after_diagnoses" %}{% include "reports/_call_log.html" with call_log=call_log only %}{% endif %}{% if microscopic %}
 <h2>Microscopic description</h2>
 {% for entry in microscopic %}
 <div class="entry">
@@ -191,7 +199,7 @@ table.facts { table-layout: fixed; }
 {% endif %}<h2>Clinical history</h2>
 <p class="text">{% if clinical_history %}{{ clinical_history }}{% else %}None given{% endif %}</p>
 
-<div class="closing">
+{% if call_log.placement == "before_signature" and not addition.original %}{% include "reports/_call_log.html" with call_log=call_log only %}{% endif %}<div class="closing">
 <div class="signature">
   {% if amendment %}<h2>Amendment signature</h2>
   <p>{{ meaning }} by <span class="label">{{ signer }}</span> at {{ signed_at }}.</p>

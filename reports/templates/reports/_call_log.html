@@ -1,0 +1,18 @@
+{% comment %}
+The call log of one report issue. Pass call_log=reports.content.display_call_log(section) only.
+The caller determines placement. This partial shows only the conversations that will print.
+{% endcomment %}{% load ui %}
+{% panel title="Call log" heading_id="report-call-log-heading" class="report-call-log" flush=True %}
+  {% for entry in call_log.entries %}
+  {% panel_section rule=forloop.counter0 %}
+    <h3><time datetime="{{ entry.occurred_at }}">{{ entry.occurred_display }}</time></h3>
+    <dl class="vr-facts">
+      {% fact label="Method" value=entry.method_label %}
+      {% fact label="Communicated by" value=entry.speaker_name class="vr-verbatim" %}
+      {% fact label="Received by" value=entry.recipient_name class="vr-verbatim" %}
+      {% fact label="Read-back" value=entry.read_back_label %}
+      {% fact label="What was communicated" value=entry.message wide=True class="vr-verbatim" %}
+    </dl>
+  {% endpanel_section %}
+  {% endfor %}
+{% endpanel %}

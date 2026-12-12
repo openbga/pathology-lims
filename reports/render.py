@@ -22,10 +22,11 @@ from django.template.loader import render_to_string
 from django.views.decorators.debug import sensitive_variables
 
 from cases.models import case_label
+from core.models import CallLogPlacement
 from core.pdf import UnprintableText, check_printable, render_document
 from patients.ages import Age
 
-from .content import laboratory_display
+from .content import display_call_log, laboratory_display
 from .models import VersionKind
 
 TEMPLATE = "reports/report.html"
@@ -108,6 +109,7 @@ def presentation(content):
         "parts": parts,
         "gross_parts": [part for part in parts if part["gross"] or not part.get("rejected")],
         "affected_parts": [part for part in parts if part.get("dispositions")],
+        "call_log": display_call_log(content.get("call_log")),
         **(_signature(signature) if signature else {"signer": "", "signed_at": ""}),
     }
     if kind == VersionKind.ADDENDUM:
@@ -167,14 +169,32 @@ def _signature_fields(label, signature):
 
 
 @sensitive_variables()
-def _addition_fields(number, addition, signature):
+def _addition_fields(number, addition, signature, *, before_signature=()):
     return [
         ("the addendum number", number),
         ("the supplemented report number", addition["target"]),
         ("the addendum text", addition["text"]),
         ("the further-work results", addition["results"]),
+        *before_signature,
         *_signature_fields("addendum", signature),
     ]
+
+
+@sensitive_variables()
+def _call_log_fields(call_log):
+    fields = []
+    for entry in call_log.get("entries", ()):
+        fields.extend(
+            (
+                ("the call log's time", entry["occurred_display"]),
+                ("the call log's method", entry["method_label"]),
+                ("the call log's speaker name", entry["speaker_name"]),
+                ("the call log's recipient name", entry["recipient_name"]),
+                ("the call log's read-back", entry["read_back_label"]),
+                ("the call log's communicated text", entry["message"]),
+            )
+        )
+    return fields
 
 
 @sensitive_variables()
@@ -184,6 +204,9 @@ def printed_fields(content):
     case, patient = content["case"], content["patient"]
     identifier = patient["identifier"] or {}
     signature = content.get("signature") or {}
+    call_log = display_call_log(content.get("call_log")) or {}
+    call_fields = _call_log_fields(call_log)
+    before_signature = call_log.get("placement") == CallLogPlacement.BEFORE_SIGNATURE
     fields = [
         ("the laboratory's name", content["laboratory"]["name"]),
         ("the laboratory's address", " ".join(content["laboratory"]["address"])),
@@ -200,7 +223,12 @@ def printed_fields(content):
         addition = content["addition"]
         original = addition["original"]
         amended = original["version"]["kind"] == VersionKind.AMENDMENT
-        fields += _addition_fields(content["version"]["number"], addition, signature)
+        fields += _addition_fields(
+            content["version"]["number"],
+            addition,
+            signature,
+            before_signature=call_fields if before_signature else (),
+        )
         label = "the amended report number" if amended else "the original report number"
         fields.append((label, original["version"]["number"]))
     elif kind == VersionKind.AMENDMENT:
@@ -224,8 +252,12 @@ def printed_fields(content):
         fields += [
             (f"the diagnosis of {parts}", entry["diagnosis"]),
             (f"the comment on {parts}", entry["comment"]),
-            (f"the microscopic description of {parts}", entry["microscopic"]),
         ]
+    if call_log.get("placement") == CallLogPlacement.AFTER_DIAGNOSES:
+        fields += call_fields
+    for entry in content["diagnoses"]:
+        parts = _parts_label(entry["parts"])
+        fields.append((f"the microscopic description of {parts}", entry["microscopic"]))
     for part in content["parts"]:
         label = _parts_label([part["designator"]])
         fields += [
@@ -241,6 +273,8 @@ def printed_fields(content):
                 (f"{label}'s disposition", decision["disposition"]),
             ]
     fields.append(("the clinical history", case["clinical_history"]))
+    if before_signature and kind != VersionKind.ADDENDUM:
+        fields += call_fields
     if kind == VersionKind.ADDENDUM:
         fields += _signature_fields("amendment" if amended else "original", original["signature"])
     elif kind == VersionKind.AMENDMENT:
