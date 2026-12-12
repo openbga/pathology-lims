@@ -7,7 +7,7 @@
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
   {% if closed %}<button type="button" class="btn btn-outline-secondary" disabled aria-describedby="copies-closed">Add copy recipient</button>
-  {% else %}<a class="btn btn-primary" href="{% url 'reports:copy_add' case.pk %}">{% icon name="plus-lg" %} Add copy recipient</a>{% endif %}
+  {% else %}<a class="btn btn-primary" href="{% url 'reports:copy_add' case.pk %}?revision={{ case.revision }}">{% icon name="plus-lg" %} Add copy recipient</a>{% endif %}
 {% endblock %}
 {% block content %}
 {% record_layout %}

@@ -2,7 +2,7 @@
 
 import re
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from html import unescape
 from types import SimpleNamespace
 
@@ -16,6 +16,7 @@ from cases.tests import issued as case_changes
 from cases.tests.conftest import PASSWORD
 from clients.models import Client, ClientSite, Clinician, ClinicianAffiliation
 from core.models import AccessRecord, AuditEvent
+from patients.services import create_patient, update_patient
 from reports import delivery_selectors
 from reports.delivery_forms import DeliveryForm
 from reports.models import CopyRecipient, CopyWithdrawal, ManualDelivery, ReportDestination
@@ -39,6 +40,10 @@ def html(page):
 
 def seen(page):
     return re.search(r'name="seen" value="([^"]+)"', html(page))[1]
+
+
+def case_seen(page):
+    return re.search(r'name="case_seen" value="([a-f0-9]{64})"', html(page))[1]
 
 
 def assert_private(page):
@@ -127,9 +132,11 @@ def test_lookup_pages_exact_active_links_and_validates_selection(
     assert len(client.get(url_lookup, {"q": "Annex"}).json()["results"]) == 1
     affiliation(supervisor, link, False)
     assert client.get(url_lookup, {"q": "Annex"}).json()["results"] == []
+    adding = url("copy_add", drafted.pk)
+    evidence = case_seen(client.get(adding))
     for pk in (link.pk, "invalid", "9" * 40):
         response = client.post(
-            url("copy_add", drafted.pk), {"affiliation_id": pk, "method": "portal"}
+            adding, {"case_seen": evidence, "affiliation_id": pk, "method": "portal"}
         )
         assert response.context["form"].has_error("affiliation_id")
     assert not CopyRecipient.objects.exists()
@@ -172,7 +179,11 @@ def test_identical_directory_names_stay_distinct_from_selection_through_signed_d
     }
     adding = url("copy_add", drafted.pk)
     for item in (link, matching):
-        choice = {"affiliation_id": item.pk, "method": "print"}
+        choice = {
+            "case_seen": case_seen(client.get(adding)),
+            "affiliation_id": item.pk,
+            "method": "print",
+        }
         review = client.post(adding, choice)
         check(review, item)
         assert client.post(adding, choice | {"seen": seen(review)}).status_code == 302
@@ -204,8 +215,9 @@ def test_review_then_confirm_exact_case_and_destination_with_fresh_evidence(
         str(drafted.pk),
         drafted.patient_id,
     )
-    selecting = {"affiliation_id": link.pk, "method": "portal"}
+    selecting = {"case_seen": case_seen(choose), "affiliation_id": link.pk, "method": "portal"}
     review = client.post(new, selecting)
+    assert case_seen(review) == case_seen(choose)
     assert_private(review)
     for label in (
         link.clinician.display_name,
@@ -249,6 +261,100 @@ def test_review_then_confirm_exact_case_and_destination_with_fresh_evidence(
     )
 
 
+def assert_stopped(page, case):
+    assert_private(page)
+    assert "Check the case again" in html(page)
+    assert "moved to another patient" in html(page)
+    assert "Return to case" in html(page)
+    assert reverse("cases:detail", args=[case.pk]) in html(page)
+    for control in ("case_seen", "seen", "confirm_portal", "affiliation_id", "method"):
+        assert f'name="{control}"' not in html(page)
+    assert not CopyRecipient.objects.exists()
+    assert not delivery_selectors.open_portal_copies().exists()
+    assert not AuditEvent.objects.filter(action="case.copy_added").exists()
+
+
+@pytest.mark.parametrize("when", ["choosing", "correcting", "confirming", "saving"])
+def test_move_after_chooser_opens_blocks_review_and_confirmation(
+    client, accessioner, supervisor, drafted, female, link, when, monkeypatch
+):
+    from reports import delivery
+
+    client.force_login(accessioner)
+    new = url("copy_add", drafted.pk)
+    detail = client.get(url("copies", drafted.pk))
+    chooser_link = re.search(r'href="([^"]+/copies/add/[^"]*)"', html(detail))[1]
+    assert chooser_link == f"{new}?revision={drafted.revision}"
+    chooser = client.get(chooser_link)
+    choice = {"case_seen": case_seen(chooser), "affiliation_id": link.pk, "method": "portal"}
+    if when == "correcting":
+        incomplete = client.post(new, choice | {"method": ""})
+        assert incomplete.context["form"].has_error("method")
+        assert case_seen(incomplete) == choice["case_seen"]
+        assert link.clinician.display_name in html(incomplete)
+    if when in {"confirming", "saving"}:
+        review = client.post(new, choice)
+        choice.update(seen=seen(review), confirm_portal="on")
+    other = create_patient(
+        actor=supervisor, sex=female, family_name="Zzrecipientmove", birth_date=date(1980, 2, 1)
+    )
+
+    def move():
+        case_changes.move_case(
+            actor=supervisor, case_id=drafted.pk, to_patient=other.pk, reason=REASON
+        )
+
+    if when == "saving":
+        add_copy = delivery.add_copy
+
+        def move_before_service(**values):
+            move()
+            return add_copy(**values)
+
+        monkeypatch.setattr(delivery, "add_copy", move_before_service)
+    else:
+        move()
+    refused = client.post(new, choice, HTTP_X_VR_FORM="1")
+    assert_stopped(refused, drafted)
+    assert "Zzrecipientmove" not in html(refused)
+    assert noted(refused).get().patient_at_read_id == other.pk
+    assert_stopped(client.get(chooser_link), drafted)
+    assert_stopped(client.post(new, choice | {"method": ""}), drafted)
+    case_changes.move_case(
+        actor=supervisor, case_id=drafted.pk, to_patient=drafted.patient_id, reason=REASON
+    )
+    assert_stopped(client.post(new, choice), drafted)
+    assert case_seen(client.get(new)) != choice["case_seen"]
+
+
+def test_chooser_rejects_changed_patient_or_missing_forged_and_transplanted_evidence(
+    client, accessioner, supervisor, drafted, another_case, patient, link
+):
+    client.force_login(accessioner)
+    new = url("copy_add", drafted.pk)
+    chooser = client.get(new)
+    original = case_seen(chooser)
+    selection = {"affiliation_id": link.pk, "method": "print"}
+    assert_stopped(client.post(new, selection), drafted)
+    assert_stopped(client.post(new, selection | {"case_seen": "0" * 64}), drafted)
+    selection["case_seen"] = original
+    assert_stopped(client.post(url("copy_add", another_case.pk), selection), another_case)
+    client.force_login(supervisor)
+    assert_stopped(client.post(new, selection), drafted)
+    client.force_login(accessioner)
+    update_patient(
+        actor=supervisor,
+        patient_id=patient.pk,
+        expected_revision=patient.revision,
+        reason=REASON,
+        family_name="Zzprivatecorrection",
+    )
+    refused = client.post(new, selection)
+    assert_stopped(refused, drafted)
+    assert "Zzprivatecorrection" not in html(refused)
+    assert case_seen(client.get(new)) != original
+
+
 def test_cancellation_ends_copy_actions_including_a_review_already_in_progress(
     client, accessioner, drafted, link
 ):
@@ -256,7 +362,11 @@ def test_cancellation_ends_copy_actions_including_a_review_already_in_progress(
     recipient = add(accessioner, drafted, link)
     adding = url("copy_add", drafted.pk)
     removing = url("copy_withdraw", drafted.pk, recipient.pk)
-    choice = {"affiliation_id": link.pk, "method": "print"}
+    choice = {
+        "case_seen": case_seen(client.get(adding)),
+        "affiliation_id": link.pk,
+        "method": "print",
+    }
     reviewed = seen(client.post(adding, choice))
     withdrawal = seen(client.get(removing))
     case_changes.cancel_case(actor=accessioner, case_id=drafted.pk, reason=REASON)
@@ -273,7 +383,11 @@ def test_print_review_obsolete_link_blocks_signature_until_withdrawn(
 ):
     client.force_login(accessioner)
     adding = url("copy_add", drafted.pk)
-    selection = {"affiliation_id": link.pk, "method": "print"}
+    selection = {
+        "case_seen": case_seen(client.get(adding)),
+        "affiliation_id": link.pk,
+        "method": "print",
+    }
     review = client.post(adding, selection)
     assert "confirm_portal" not in html(review)
     assert "manual delivery after signing" in html(review)

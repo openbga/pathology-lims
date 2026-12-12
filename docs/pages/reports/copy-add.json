@@ -17,7 +17,8 @@
       "Select [[Add copy recipient]]."
     ]},
     {"title": "Stop before sharing", "steps": [
-      "If anything looks wrong, select [[Cancel]]. Start again from [[Copy recipients]]."
+      "If anything looks wrong, select [[Cancel]]. Start again from [[Copy recipients]].",
+      "If [[Check the case again]] appears, select [[Return to case]]. Check the patient and order before choosing any recipient again."
     ]}
   ],
   "good_to_know": [
@@ -31,7 +32,9 @@
       {"label": "Case and Ordering organization", "description": "Check both before sharing. A demonstration case is marked. This action is limited to Accessioning and client services staff, Laboratory supervisors and Administrators on an open case."},
       {"label": "Clinician and destination", "description": "Required. Search the active organization links by words in the clinician’s name, organization or site. Each result names the clinician, organization and exact site or Whole organization. Use the directory record numbers to tell matching names apart. The clinician, link, organization and any site must all be active."},
       {"label": "Delivery method", "description": "Required. Choose Portal, Print or Fax. You can choose another method for the same clinician and destination. The same selection and method cannot be added twice while in force."},
-      {"label": "Review recipient", "description": "Shows Clinician, Organization, Site and Delivery method together before any change. If the review is out of date, check the current details before confirming again."}
+      {"label": "Review recipient", "description": "Shows Clinician, Organization, Site and Delivery method together before any change. Correct missing fields here. If the recipient details changed, check them again before confirming."},
+      {"label": "Check the case again", "description": "Stops this selection if the case, patient or order changed, or the original form cannot be verified. The case may have moved to another patient. No recipient is added and no access is granted."},
+      {"label": "Return to case", "description": "Opens the current case. If asked, discard the earlier selection. After checking the case, open Copy recipients and start again. An earlier choice cannot carry over to a different patient."}
     ]},
     {"title": "Confirm and save", "items": [
       {"label": "Share this case now", "description": "Portal requires the box confirming that this organization may see the case and signed report. The account needs a current grant for the selected site or the whole organization. A selection without a site requires a whole-organization grant. The clinician’s own email address gives no access."},

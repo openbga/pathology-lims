@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 from helpers import field, sign_in
 from playwright.sync_api import Page, expect
+from test_case_corrections import demo_case
 from test_diagnosis import editor, switch_to, thumb
 from test_documentation import help_id
 from test_keyboard_focus import assert_focus_ring
@@ -108,6 +109,55 @@ def _record(page, view, name, endpoint, *, other=False):
     _press(dialog, "Record delivery", "button")
     expect(dialog).to_be_hidden()
     expect(_row(page, name)).to_contain_text("Delivered")
+
+
+def test_case_move_stops_the_open_chooser_and_the_portal_confirmation(page: Page, demo, view: View):
+    from accounts.models import User
+    from cases.tests.issued import move_case
+    from patients.models import Patient
+    from reports.models import CopyRecipient
+
+    case = demo_case("DEMO-REQ-002")
+    supervisor = User.objects.get(username="demo_supervisor")
+    other = (
+        Patient.objects.filter(is_demonstration=True, is_active=True)
+        .exclude(pk=case.patient_id)
+        .order_by("pk")
+        .first()
+    )
+    sign_in(page, "demo_client_services", demo.password)
+    detail = reverse("cases:detail", args=[case.pk])
+    page.goto(detail)
+    for button, target in (("Review recipient", other.pk), ("Add copy recipient", case.patient_id)):
+        _press(page, "Copy recipients")
+        _press(page, "Add copy recipient")
+        dialog = editor(page, "Add copy recipient")
+        _pick(dialog, "Clinician and destination", "Tanaka surgery", "Example-Tanaka")
+        method = dialog.get_by_role("combobox", name="Delivery method")
+        method.press_sequentially("Portal")
+        expect(method).to_contain_text("Portal")
+        if button == "Add copy recipient":
+            _press(dialog, "Review recipient", "button")
+            confirm = dialog.locator("#id_confirm_portal")
+            expect(confirm).to_be_enabled()
+            confirm.press("Space")
+        move_case(
+            actor=supervisor, case_id=case.pk, to_patient=target, reason="Synthetic correction."
+        )
+        _press(dialog, button, "button")
+        expect(dialog).to_contain_text("Check the case again")
+        expect(dialog).to_contain_text("moved to another patient")
+        expect(dialog).not_to_contain_text(other.number)
+        expect(
+            dialog.locator("button[type=submit], input[name=case_seen], input[name=seen]")
+        ).to_have_count(0)
+        assert not CopyRecipient.objects.filter(case=case).exists()
+        check_layout(page, view, "Changed case")
+        _press(dialog, "Return to case")
+        discard = page.get_by_role("dialog", name="Discard unsaved changes?")
+        _press(discard, "Discard changes", "button")
+        expect(page).to_have_url(re.compile(re.escape(detail) + "$"))
+    assert page.console_errors == []
 
 
 @pytest.mark.confirmation
