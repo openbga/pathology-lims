@@ -45,6 +45,7 @@ that changes nothing is refused. Each refuses to run at an isolation stricter th
 """
 
 import datetime
+from dataclasses import dataclass
 
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -62,7 +63,12 @@ from core.audit import record_event
 from core.request_logging import current_request_id
 from jobs.locks import share_lock
 from patients.ages import age_range
-from patients.services import hold_case_patient, hold_patients_for_move, record_case_move
+from patients.services import (
+    MOVE_DEMONSTRATION,
+    hold_case_patient,
+    hold_patients_for_move,
+    record_case_move,
+)
 
 from .models import Case, CaseCorrection, CorrectionKind, Laterality, Part
 from .permissions import require_accessioner
@@ -447,8 +453,9 @@ def _held_case(actor, case_id):
     return case
 
 
-# What other apps end when a case is moved to another patient or cancelled: each hook is called as
-# hook(actor=<the account as held>, case_id=<the case>) in that change's transaction, after the
+# What other apps end on a case move, a cancellation or a closed case linked by a merge.
+# Each hook runs with the acting account, the case id and whether the case was linked by a
+# merge without being moved. It runs in the change's transaction, after the
 # patients' and the case's locks. It takes the locks of what it ends and returns the function that
 # ends it at the change's one time (finish(at)), or None: the time is read once, after every lock
 # (_case_leaving, then _next_in_history), so the change, its correction and what it ends carry the
@@ -458,17 +465,17 @@ CASE_LEFT_HOOKS = []
 
 
 def when_case_left(hook):
-    """Register `hook` to run when a case is moved to another patient or cancelled."""
+    """Register `hook` for a case move, cancellation or closed case linked by a merge."""
     if hook not in CASE_LEFT_HOOKS:
         CASE_LEFT_HOOKS.append(hook)
     return hook
 
 
-def _case_leaving(actor, case_id):
+def _case_leaving(actor, case_id, *, linked_by_merge=False):
     """Each hook's locks, in registration order; the ends they record at the change's time."""
     finishing = []
     for hook in CASE_LEFT_HOOKS:
-        finish = hook(actor=actor, case_id=case_id)
+        finish = hook(actor=actor, case_id=case_id, linked_by_merge=linked_by_merge)
         if finish is not None:
             finishing.append(finish)
     return finishing
@@ -1097,62 +1104,8 @@ def move_case(*, actor, case_id, shown, reason):
         # Each patient's sex as the comparison showed it (the new patient's sex value is held).
         if not _shows(claim, move_choices(patient_sex=left.sex, to_sex=joined.sex)):
             raise _changed(RELABELLED)
-        previous_age = (case.age_value, case.age_unit)
-        before = {
-            "patient": left.number,
-            "sex_label": case.sex_label,
-            "age_range": age_range(case.age_range_upper_years, case.age_estimated),
-        }
-        after = {
-            "patient": joined.number,
-            "sex_label": joined.sex,
-            "age_range": age_range(joined.age_range_upper_years, joined.age_estimated),
-        }
-        # What leaves with the case is locked now; then the move's one time (_case_leaving).
-        finishing = _case_leaving(current, case.pk)
-        timing = _next_in_history(case.pk)
-        # 6. The record first: the database lets the patient change only with it.
-        correction = _record(
-            actor=current,
-            case=case,
-            kind=CorrectionKind.MOVE,
-            fields=["patient", "sex_label", "age_range"],
-            before=before,
-            after=after,
-            reason=reason,
-            from_patient_id=left.pk,
-            to_patient_id=joined.pk,
-            previous_age_value=previous_age[0],
-            previous_age_unit=previous_age[1],
-            timing=timing,
-        )
-        case.patient_id = joined.pk
-        case.sex_at_collection_id = joined.sex_id
-        case.sex_label = joined.sex
-        case.age_range_upper_years = joined.age_range_upper_years
-        case.age_estimated = joined.age_estimated
-        case.age_value = None  # the database copies the clinical age on the collection day
-        case.age_unit = ""
-        case.revision += 1
-        case.save(
-            update_fields=[
-                "patient_id",
-                "sex_at_collection_id",
-                "sex_label",
-                "age_range_upper_years",
-                "age_estimated",
-                "age_value",
-                "age_unit",
-                "revision",
-            ]
-        )
-        record_event(
-            actor=current,
-            action="case.moved",
-            obj=case,
-            before={**before, "revision": expected_revision},
-            after={**after, "revision": case.revision, "correction": correction.pk},
-            reason=reason,
+        correction = _apply_move(
+            current, case, left_id=left.pk, left_number=left.number, joined=joined, reason=reason
         )
         record_case_move(
             actor=current,
@@ -1162,6 +1115,149 @@ def move_case(*, actor, case_id, shown, reason):
             joined=joined,
             reason=reason,
         )
-        for finish in finishing:
-            finish(timing[0])
         return _returned(correction)
+
+
+@sensitive_variables()
+def _apply_move(current, case, *, left_id, left_number, joined, reason, merge=None):
+    """An open case, locked and checked against the comparison by the caller."""
+    expected_revision = case.revision
+    previous_age = (case.age_value, case.age_unit)
+    before = {
+        "patient": left_number,
+        "sex_label": case.sex_label,
+        "age_range": age_range(case.age_range_upper_years, case.age_estimated),
+    }
+    after = {
+        "patient": joined.number,
+        "sex_label": joined.sex,
+        "age_range": age_range(joined.age_range_upper_years, joined.age_estimated),
+    }
+    # What leaves with the case is locked now; then the move's one time (_case_leaving).
+    finishing = _case_leaving(current, case.pk)
+    timing = _next_in_history(case.pk)
+    # 6. The record first: the database lets the patient change only with it.
+    correction = _record(
+        actor=current,
+        case=case,
+        kind=CorrectionKind.MOVE,
+        fields=["patient", "sex_label", "age_range"],
+        before=before,
+        after=after,
+        reason=reason,
+        from_patient_id=left_id,
+        to_patient_id=joined.pk,
+        previous_age_value=previous_age[0],
+        previous_age_unit=previous_age[1],
+        timing=timing,
+        merge=merge,
+    )
+    case.patient_id = joined.pk
+    case.sex_at_collection_id = joined.sex_id
+    case.sex_label = joined.sex
+    case.age_range_upper_years = joined.age_range_upper_years
+    case.age_estimated = joined.age_estimated
+    case.age_value = None  # the database copies the clinical age on the collection day
+    case.age_unit = ""
+    case.revision += 1
+    case.save(
+        update_fields=[
+            "patient_id",
+            "sex_at_collection_id",
+            "sex_label",
+            "age_range_upper_years",
+            "age_estimated",
+            "age_value",
+            "age_unit",
+            "revision",
+        ]
+    )
+    # For a patient merge only the safe patient numbers go into the event. The correction
+    # itself keeps the before and after collection facts on the same terms as an ordinary move.
+    extra = {}
+    if merge is not None:
+        before, after = {"patient": left_number}, {"patient": joined.number}
+        extra = {"merge": merge.pk}
+    record_event(
+        actor=current,
+        action="case.moved",
+        obj=case,
+        before={**before, "revision": expected_revision},
+        after={**after, "revision": case.revision, "correction": correction.pk, **extra},
+        reason=reason,
+    )
+    for finish in finishing:
+        finish(timing[0])
+    return correction
+
+
+@dataclass(frozen=True)
+class _MergeCase:
+    pk: int
+    number: str
+    revision: int
+    patient_id: int
+    status: str
+    closed: bool
+    is_demonstration: bool
+
+
+def cases_of_patient(actor, patient_id, *, lock=False):
+    """Project the source record's cases for a merge. Re-read status after any lock wait."""
+    from patients.merging import may_merge
+
+    from .selectors import cases_for_patient
+    from .status import is_closed, with_status
+
+    if not may_merge(actor):
+        raise PermissionDenied
+    cases = cases_for_patient(actor, patient_id).order_by("pk")
+    if lock:
+        list(cases.select_for_update(of=("self",)))
+    return tuple(
+        _MergeCase(pk, number, revision, patient, status, is_closed(status), demo)
+        for pk, number, revision, patient, status, demo in with_status(cases).values_list(
+            "pk", "number", "revision", "patient_id", "status", "is_demonstration"
+        )
+    )
+
+
+@sensitive_variables()
+def move_cases_for_merge(*, actor, merge, listed):
+    """Apply the comparison in the merge transaction, under patient and case locks.
+
+    A closed case never changes its patient, collection snapshot, corrections or report.
+    It follows the transitive patient link. End emergency uses on affected cases, including
+    signed cases whose original patient has just become a merged record.
+    """
+    from patients.merging import may_merge
+
+    if not may_merge(actor) or actor.pk != merge.merged_by_id:
+        raise PermissionDenied
+    joined_on = {}
+    for row in listed:
+        if row.closed:
+            finishing = _case_leaving(actor, row.pk, linked_by_merge=True)
+            if finishing:
+                at, _sequence = _next_in_history(row.pk)
+                for finish in finishing:
+                    finish(at)
+            continue
+        case = _held_case(actor, row.pk)
+        if case.patient_id != merge.merged_id or case.revision != row.revision:
+            raise changed()
+        if case.collected_on not in joined_on:
+            joined_on[case.collected_on] = hold_case_patient(
+                actor=actor, patient_id=merge.kept_id, collected_on=case.collected_on
+            )
+        if case.is_demonstration != joined_on[case.collected_on].is_demonstration:
+            raise ValidationError({"patient": MOVE_DEMONSTRATION})
+        _apply_move(
+            actor,
+            case,
+            left_id=merge.merged_id,
+            left_number=merge.merged_number,
+            joined=joined_on[case.collected_on],
+            reason=merge.reason,
+            merge=merge,
+        )

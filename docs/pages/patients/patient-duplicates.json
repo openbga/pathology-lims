@@ -1,0 +1,52 @@
+{
+  "id": "patients-patient-duplicates",
+  "routes": ["patients:duplicates"],
+  "title": "Possible duplicates",
+  "purpose": "Review patient numbers that share an active identifier or the same name and date of birth.",
+  "summary": "Staff with Can view patient information can compare records that might belong to one person. A match is a reason to check the records, never an automatic merge.",
+  "tasks": [
+    {"title": "Check a possible duplicate", "steps": [
+      "Look at the records with the same [[Group]] number. Read [[Match]] to see what they share.",
+      "Select [[Reveal]] beside each name you need to check.",
+      "Open a patient number to check other details or identifiers."]},
+    {"title": "Narrow the list", "steps": [
+      "On a phone, open [[Filter and sort]].",
+      "Choose [[Identifier]] or [[Name and date of birth]] under [[Match by]] and select [[Apply]].",
+      "Select [[Clear all]] to see both kinds of match again."]},
+    {"title": "Compare two records before merging", "steps": [
+      "If you have the supervisor role and the permission, check the patient number marked [[Record to keep]].",
+      "In the duplicate's row, select the link under [[Merge]] to review both records.",
+      "To choose a different pair, select [[Merge two records]] and enter their patient numbers."]}
+  ],
+  "good_to_know": [
+    "You may need to confirm your identity first. Each patient shown is recorded under your account, even before you reveal a name.",
+    "A patient may appear in more than one group. A shared identifier can belong to different people.",
+    "Inactive patients can appear here. A record already merged into another stays out of the list.",
+    "Each reveal is recorded separately. The previous name disappears when you reveal another. Leaving clears the groups. Reload to see fresh matches if you come back with Back."
+  ],
+  "sections": [
+    {"title": "Matches and access", "items": [
+      {"label": "Match by", "description": "All matches includes both rules. A patient can appear once per shared identifier and again for a name match. Demonstration records are compared only with each other."},
+      {"label": "Identifier", "description": "Two or more records hold the same active identifier under the same scheme and issuer. The whole value and issuer must match, ignoring case, spaces and hyphens. The list shows the scheme only."},
+      {"label": "Name and date of birth", "description": "The family name and given names match exactly, ignoring letter case and surrounding spaces, and the recorded dates of birth are equal. Both records need a family name and date of birth."},
+      {"label": "Access records", "description": "Only staff with Can view patient information can open this list. The laboratory's first reveal confirmation applies. Each page records patients matched by identifier as found and patients matched by name and date of birth as revealed. A repeated match of the same kind for one patient on the same page counts once."}
+    ]},
+    {"title": "Columns and actions", "items": [
+      {"label": "Patient", "description": "Open the patient number to see that record. Demonstration marks an invented record. Patients within a group appear oldest first."},
+      {"label": "Group", "description": "Rows with the same number belong together in this view. Groups sort by their oldest patient record, oldest first by default. Select this heading to reverse the order."},
+      {"label": "Match", "description": "What the records in this group have in common. No identifier value or date of birth appears here."},
+      {"label": "Status, Sex, Age", "description": "The patient's active or inactive status, recorded sex and age range. An estimated age is marked."},
+      {"label": "Name", "description": "Reveal shows one name. The page hides it when you reveal another detail or leave."},
+      {"label": "Merge", "description": "Requires the Laboratory supervisor role and Can view patient information. The first active record is proposed as the record to keep. The other rows open a comparison with it. If every record is inactive, reactivate the one to keep before merging."},
+      {"label": "Merge two records", "description": "With the same supervisor access, choose any pair by patient number. They need not appear together on this list."},
+      {"label": "Merged records", "description": "Open the history of completed merges."}
+    ]},
+    {"title": "Table controls", "items": [
+      {"label": "Filter and sort", "description": "Opens the controls on a phone. Apply starts at the first page. Clear all removes the filter. Invalid choices show an error and no results."},
+      {"label": "Rows per page", "description": "Choose 25, 50 or 100 complete groups per page. The initial size is 25. Use the page links to continue through the list."},
+      {"label": "Columns", "description": "Choose which optional columns to show and their order."},
+      {"label": "No possible duplicates", "description": "No eligible records matched either rule. A filtered list can also be empty. Clear the filter to check the other rule."}
+    ]}
+  ],
+  "sources": ["patients/urls.py", "patients/views.py", "patients/forms.py", "patients/selectors.py", "patients/models.py", "patients/merging.py", "patients/templates/patients/patient_duplicates.html", "patients/templates/patients/_reveal_button.html", "static/js/app.js", "core/access.py", "core/grids.py", "templates/includes/grid_toolbar.html", "cases/tests/test_patient_merge_pages.py"]
+}

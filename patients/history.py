@@ -23,7 +23,7 @@ from accounts.roles import require_staff
 from core.models import AuditEvent
 from core.patient_information import may_view
 
-from .models import ADDRESS_FIELDS, Patient, PatientCorrection, PatientIdentifier
+from .models import ADDRESS_FIELDS, Patient, PatientCorrection, PatientIdentifier, PatientMerge
 from .permissions import require_viewer
 
 FIELD_LABELS = {
@@ -57,12 +57,16 @@ TITLES = {
     "patient.reactivated": "Patient reactivated",
     "patient.case_moved_away": "Case moved to another patient",
     "patient.case_moved_here": "Case moved from another patient",
+    "patient.merged_into": "Merged into another record",
+    "patient.merged_here": "Another record merged into this one",
 }
 IDENTIFIER_TITLES = {
     "patient_identifier.added": "Identifier added",
     "patient_identifier.deactivated": "Identifier deactivated",
     "patient_identifier.reactivated": "Identifier reactivated",
     "patient_identifier.corrected": "Identifier corrected",
+    "patient_identifier.moved_by_merge": "Identifier moved by a merge",
+    "patient_identifier.retired_by_merge": "Duplicate identifier deactivated by a merge",
 }
 
 
@@ -186,6 +190,11 @@ def _earlier_lines(correction, detail):
 
 
 @sensitive_variables()
+def _marked_number(number, demonstration):
+    return f"{number} (demonstration)" if demonstration else number
+
+
+@sensitive_variables()
 def patient_history(user, pk):
     """The change history of patient `pk`, oldest first, for any staff role: its own events and
     its identifiers', each a dict (title, at, actor: an Attribution, reason, changes, detail,
@@ -196,10 +205,20 @@ def patient_history(user, pk):
     schemes = dict(
         PatientIdentifier.objects.filter(patient_id=pk).values_list("pk", "scheme__name")
     )
+    # A transfer changes today's holder, not which record an earlier correction belonged to.
+    # Each old event names its patient at the time. Both ends see the transfer itself, even
+    # after another merge. Keep the indexed path for patients with no transfers.
+    merges = list(
+        PatientMerge.objects.filter(Q(merged_id=pk) | Q(kept_id=pk)).values_list("pk", flat=True)
+    )
+    identifiers = Q(object_type="patients.patientidentifier")
+    if merges:
+        identifiers &= Q(after__patient=pk) | Q(after__merge__in=merges)
+    else:
+        identifiers &= Q(object_id__in=[str(i) for i in schemes])
     events = list(
         AuditEvent.objects.filter(
-            Q(object_type="patients.patient", object_id=str(pk))
-            | Q(object_type="patients.patientidentifier", object_id__in=[str(i) for i in schemes])
+            Q(object_type="patients.patient", object_id=str(pk)) | identifiers
         ).order_by("occurred_at", "pk")
     )
     names = {
@@ -235,7 +254,18 @@ def patient_history(user, pk):
         if event.object_type == "patients.patientidentifier":
             scheme = after.get("scheme_name") or schemes.get(int(event.object_id), "identifier")
             title = f"{IDENTIFIER_TITLES.get(event.action, event.action)}: {scheme}"
-            if after.get("replaced_by"):
+            if event.action in (
+                "patient_identifier.moved_by_merge",
+                "patient_identifier.retired_by_merge",
+            ):
+                title = IDENTIFIER_TITLES[event.action]
+                left = _marked_number(after["from_patient"], after.get("demonstration"))
+                joined = _marked_number(after["to_patient"], after.get("demonstration"))
+                if event.action == "patient_identifier.moved_by_merge":
+                    details.append(f"Moved from {left} to {joined}.")
+                else:
+                    details.append(f"Deactivated on {left} because {joined} already held it.")
+            elif after.get("replaced_by"):
                 details.append("Replaced by the corrected identifier added with it.")
             elif after.get("corrects"):
                 details.append("Added as the correction of an earlier identifier.")
@@ -264,6 +294,24 @@ def patient_history(user, pk):
             if after.get("to_demonstration"):
                 joined = f"{joined} (demonstration)"
             details.append(f"Case {case} moved from {left} to {joined}.")
+        if event.action in ("patient.merged_into", "patient.merged_here"):
+            merged = _marked_number(after["merged"], after.get("demonstration"))
+            kept = _marked_number(after["kept"], after.get("demonstration"))
+            details.append(f"{merged} merged into {kept}.")
+            demo_cases = set(after.get("demonstration_cases", ()))
+            if cases := after["cases"]:
+                moved = ", ".join(_marked_number(n, n in demo_cases) for n in cases)
+                details.append(f"Open cases moved to {kept}: {moved}.")
+            if linked := after["linked_cases"]:
+                closed = ", ".join(_marked_number(n, n in demo_cases) for n in linked)
+                details.append(
+                    f"Closed cases linked with the original patient unchanged: {closed}."
+                )
+            if after.get("confirmed_different_numbers"):
+                details.append("Other active holders were confirmed as different patients.")
+            details.append(f"Identifiers moved: {after['identifiers_moved']}.")
+            if after["identifiers_left"]:
+                details.append(f"Duplicate identifiers deactivated: {after['identifiers_left']}.")
         if after.get("confirmed_duplicate_of"):
             others = ", ".join(
                 (f"{shown[pk][0]} (demonstration)" if shown[pk][1] else shown[pk][0])

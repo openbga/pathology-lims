@@ -39,7 +39,7 @@ SURFACE = {
     selectors: set(
         "offered_schemes patient_schemes offered_patients offered_patient number_from "
         "facts_rows patient_by_number find_patients find_by_name facts recorded_details "
-        "recorded identifier_rows case_facts".split()
+        "recorded identifier_rows case_facts possible_duplicates".split()
     ),
     history: {"correction_details", "earlier_lines", "patient_history"},
     ages: {
@@ -83,7 +83,7 @@ def test_new_patient_reexports_require_an_adapter():
             "require_patient_keeper IdentifierFacts facts_rows range_upper_years CasePatient"
         ),
         selectors: "age_text lab_today Patient PatientIdentifier require_viewer",
-        history: "Patient PatientCorrection PatientIdentifier require_viewer",
+        history: "Patient PatientCorrection PatientIdentifier PatientMerge require_viewer",
         ages: "",
         seed: (
             "lab_today years_before Patient PatientIdentifier DuplicateIdentifier "
@@ -120,6 +120,13 @@ def test_new_public_helpers_and_methods_are_classified():
         ),
         "history": "Attribution.get_full_name Attribution.get_username",
         "masking": "mask key_digest",
+        # The merge service, its page's signed evidence and the hook other apps register
+        # (cases/tests/test_patient_merges.py; test_new_patient_names_reach_their_documented_
+        # result.py covers the duplicates list).
+        "merging": (
+            "may_merge merge_evidence merge_patients when_patients_merged linked_patient_ids "
+            "_Comparison.moved _Comparison.linked _Comparison.retired _Comparison.moving"
+        ),
         "models": (
             "format_number Patient.address_lines PatientIdentifierQuerySet.bulk_create "
             "PatientIdentifier.masked PatientIdentifier.save PatientCorrection.address_lines"
@@ -134,7 +141,8 @@ def test_new_public_helpers_and_methods_are_classified():
             "patient_view patient_list patient_find patient_detail patient_reveal "
             "identifier_reveal correction_reveal patient_create patient_edit "
             "patient_status identifier_add "
-            "identifier_status identifier_correct"
+            "identifier_status identifier_correct "
+            "patient_duplicates patient_merge patient_merges"
         ),
     }
     consumer_modules = {mod.__name__.split(".")[-1] for mod in SURFACE}
@@ -203,7 +211,7 @@ def test_new_patient_consumers_and_modules_require_review():
     """Static complement to dynamic response tests. Discover project-side imports and SQL too."""
     root = Path(__file__).resolve().parents[2]
     reviewed = set(
-        "ages apps forms history masking models permissions seed selectors services "
+        "ages apps forms history masking merging models permissions seed selectors services "
         "setup urls views __init__".split()
     )
     additions = {
@@ -216,6 +224,13 @@ def test_new_patient_consumers_and_modules_require_review():
     approved = {
         # test_accession_offers_only_patient_identifier_schemes: reference choices, no patients.
         ("cases/forms.py", "patients.selectors"): {"offered_schemes"},
+        # cases/tests/test_patient_merges.py (test_the_cases_hook_is_registered_once,
+        # test_a_merge_moves_cases_and_identifiers_and_keeps_the_merged_record): `cases`
+        # registers what a merge moves, its cases by id and number, moved under the merge's locks.
+        ("cases/apps.py", "patients.merging"): {"when_patients_merged"},
+        # The case history follows immutable links to the survivor. Both callbacks gate the role.
+        ("cases/selectors.py", "patients.merging"): {"linked_patient_ids"},
+        ("cases/corrections.py", "patients.merging"): {"may_merge"},
         # test_age_precision_by_capability: pure rendering of the authorized collection facts.
         ("cases/selectors.py", "patients.ages"): {"age_range"},
         # test_collection_age_reveal: formatting the confirmed, recorded collection-age reveal.
@@ -268,6 +283,7 @@ def test_new_patient_consumers_and_modules_require_review():
         # histories by number only (record_case_move: test_a_move_names_the_new_patient_and_
         # records_itself_in_three_histories), all in cases/tests/test_correction_services.py.
         ("cases/corrections.py", "patients.services"): {
+            "MOVE_DEMONSTRATION",
             "hold_case_patient",
             "hold_patients_for_move",
             "record_case_move",

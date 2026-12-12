@@ -459,6 +459,12 @@ def test_unapplying_the_rules_refuses_while_a_patient_exists_and_leaves_them_in_
             "patients_identifier_is_kept",
             "patients_correction_is_kept",
             "patients_number_counter_only_grows",
+            # 0003: merging a duplicate record into the one kept.
+            "patients_patient_merge_rules",
+            "patients_merge_is_kept",
+            "patients_merge_names_two_records",
+            "patients_merge_is_linked",
+            "patients_identifier_holder",
         }
     refused(
         "DELETE FROM patients_patient",

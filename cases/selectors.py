@@ -48,6 +48,17 @@ def case_records(user):
     return Case.objects.values_list("pk", flat=True)
 
 
+def cases_for_patient(user, patient_id):
+    """All staff-readable case ids in this patient's merged history, including closed cases.
+
+    Intersect with readable_cases or open_cases where the workflow excludes cancelled or
+    signed-out cases. A case's own patient remains the patient recorded on that case.
+    """
+    from patients.merging import linked_patient_ids
+
+    return case_records(user).filter(patient_id__in=linked_patient_ids(user, patient_id))
+
+
 def readable_cases(user):
     """Primary keys of the cases in the laboratory's work this active laboratory staff member may
     open: every case but a cancelled one. What lists, counts or changes work starts here."""

@@ -77,7 +77,11 @@
         },
         {
           "label": "Ended: the case was moved to another patient or cancelled",
-          "description": "Shown when someone moved the case to another patient or cancelled it while the use was in force: the use ended then, at that time, and gives nothing more. Reveals made before stay listed."
+          "description": "The use ended when someone moved the case to another patient or cancelled it. This includes an open case moved during a patient merge. Reveals made before the change stay listed."
+        },
+        {
+          "label": "Ended because a patient merge linked this closed case",
+          "description": "A supervisor merged the patient record. The closed case keeps its original patient and any signed report. Emergency access ended when the case was linked to the current record. Earlier reads remain available for review."
         },
         {
           "label": "Gives nothing",
@@ -149,6 +153,7 @@
     "emergency/views.py",
     "emergency/forms.py",
     "emergency/services.py",
+    "cases/corrections.py",
     "emergency/selectors.py",
     "emergency/models.py",
     "emergency/templates/emergency/use_detail.html"

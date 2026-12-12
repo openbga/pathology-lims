@@ -423,3 +423,87 @@ class CasePatient:
     age_range_upper_years: int | None
     age_estimated: bool
     is_demonstration: bool = False
+
+
+# --- Possible duplicates (patients.views.patient_duplicates) ------------------------------------
+
+
+@dataclass(frozen=True)
+class DuplicateGroup:
+    """Patient records that may be one person: they share an active identifier (`basis`
+    "identifier", `scheme` the scheme's name, never the value) or have the same name and date of
+    birth (`basis` "name"). `patients` are PatientFacts, oldest record first."""
+
+    basis: str
+    scheme: str
+    patients: tuple
+
+
+@sensitive_variables()
+def possible_duplicates(user, *, basis="", page=1, per_page=25, descending=False):
+    """One page of complete groups. Match keys stay in the database, including in the union.
+
+    An identifier matches by scheme, issuer and whole normalized value. Names require a family
+    name and date of birth, with exact family and given names ignoring case and outer spaces.
+    Inactive records are eligible, merged ones are not. Separate demonstration and real records.
+    """
+    from django.contrib.postgres.aggregates import ArrayAgg
+    from django.core.paginator import Paginator
+    from django.db.models import BigIntegerField, Count, F, Min, Value
+    from django.db.models.functions import Lower, Trim
+
+    from core.lists import presented_page_of
+
+    require_viewer(user)
+    shared = (
+        PatientIdentifier.objects.filter(is_active=True, patient__merged_into__isnull=True)
+        .values("scheme_id", "issuer_key", "value_key", "patient__is_demonstration")
+        .annotate(
+            scheme_key=F("scheme_id"),
+            holders=ArrayAgg("patient_id", distinct=True, order_by="patient_id"),
+            count=Count("patient_id", distinct=True),
+            first=Min("patient_id"),
+            origin=Min("pk"),
+        )
+        .filter(count__gt=1)
+        .order_by()
+        .values_list("first", "scheme_key", "origin", "holders")
+    )
+    named = (
+        Patient.objects.filter(merged_into__isnull=True, birth_date__isnull=False)
+        .annotate(family=Lower(Trim("family_name")), given=Lower(Trim("given_names")))
+        .exclude(family="")
+        .values("family", "given", "birth_date", "is_demonstration")
+        .annotate(
+            scheme_key=Value(None, output_field=BigIntegerField()),
+            holders=ArrayAgg("pk", order_by="pk"),
+            count=Count("pk"),
+            first=Min("pk"),
+            origin=Min("pk"),
+        )
+        .filter(count__gt=1)
+        .order_by()
+        .values_list("first", "scheme_key", "origin", "holders")
+    )
+    matches = {"identifier": shared, "name": named, "": shared.union(named, all=True)}[basis]
+    ordered = matches.order_by("-first" if descending else "first", "scheme_key", "origin")
+    current = Paginator(ordered, per_page).get_page(page)
+    groups = list(current.object_list)
+    ids = {pk for _, _, _, holders in groups for pk in holders}
+    facts = {row.pk: row for row in facts_rows(Patient.objects.filter(pk__in=ids))}
+    schemes = dict(
+        IdentifierScheme.objects.filter(
+            pk__in={scheme for _, scheme, _, _ in groups if scheme}
+        ).values_list("pk", "name")
+    )
+    rows = [
+        DuplicateGroup(
+            basis="identifier" if scheme_id else "name",
+            scheme=schemes.get(scheme_id, ""),
+            patients=tuple(facts[pk] for pk in holders),
+        )
+        for _, scheme_id, _, holders in groups
+    ]
+    return presented_page_of(
+        rows, number=current.number, count=current.paginator.count, per_page=per_page
+    )

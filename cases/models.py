@@ -381,6 +381,14 @@ class CaseCorrection(models.Model):
         blank=True,
         related_name="+",
     )
+    # The merge of patient records this move was part of (patients.merging), when it was one.
+    merge = models.ForeignKey(
+        "patients.PatientMerge",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="case_moves",
+    )
     reason = models.TextField(max_length=2000, help_text=NARRATIVE_HELP)
     recorded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
@@ -407,6 +415,10 @@ class CaseCorrection(models.Model):
                 condition=Q(kind__in=CorrectionKind.values), name="case_correction_kind"
             ),
             models.CheckConstraint(condition=~Q(reason=""), name="case_correction_reason"),
+            models.CheckConstraint(
+                condition=Q(merge__isnull=True) | Q(kind=CorrectionKind.MOVE),
+                name="case_correction_merge_is_a_move",
+            ),
             models.CheckConstraint(
                 condition=(Q(kind=CorrectionKind.PART) & Q(part__isnull=False))
                 | (~Q(kind=CorrectionKind.PART) & Q(part__isnull=True)),

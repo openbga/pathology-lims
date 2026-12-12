@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One page of matched groups. A patient may occur in several groups. Each kind of match is
+recorded per patient on this page. The identifier and matching keys stay off the page.
+{% endcomment %}
+{% block page_actions %}
+<a class="btn btn-outline-secondary" href="{% url 'patients:merges' %}">Merged records</a>
+{% if can_merge %}<a class="btn btn-primary" href="{% url 'patients:merge' %}">Merge two records</a>{% endif %}
+{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Each group shares an identifier or a name and date of birth. Every match you open is recorded.</p>{% endblock %}
+{% block content %}
+<div data-vr-forget-content data-vr-forget-text="Hidden after leaving the page. Reload to check for possible duplicates again.">
+{% panel title=page_title hidden_title=True table=True %}
+  {% grid_toolbar label="Filter possible duplicates" grid="patients.duplicates" no_search=True invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="groups" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No possible duplicates" empty_body="No unmerged records share an active identifier or the same name and date of birth." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="patients.duplicates" data-vr-grid-version="1" aria-label="Possible duplicates">
+      <thead><tr>
+        <th scope="col" data-vr-col="patient" data-vr-col-locked>Patient</th>
+        {% sort_header label="Group" asc="first" desc="-first" col="first" locked=True %}
+        <th scope="col" data-vr-col="basis" data-vr-col-locked>Match</th>
+        <th scope="col" data-vr-col="status">Status</th>
+        <th scope="col" data-vr-col="sex">Sex</th>
+        <th scope="col" data-vr-col="age">Age</th>
+        <th scope="col" data-vr-col="name">Name</th>
+        {% if can_merge %}<th scope="col" data-vr-col="merge" data-vr-col-locked>Merge</th>{% endif %}
+      </tr></thead>
+      <tbody>{% for group in page_obj %}{% for row in group.rows %}<tr>
+        <th scope="row"><a class="vr-row-link" href="{% url 'patients:detail' row.facts.pk %}">{% include "patients/_number.html" with patient=row.facts %}</a></th>
+        <td>{{ group.index }}</td>
+        <td>{{ group.why }}</td>
+        <td>{{ row.facts.is_active|yesno:"Active,Inactive" }}</td>
+        <td>{{ row.facts.sex }}</td>
+        <td>{{ row.facts.age_text }}</td>
+        <td>{% url 'patients:reveal' row.facts.pk 'name' as reveal_url %}{% include "patients/_reveal_button.html" with url=reveal_url cell=row.cell what="the name" %}</td>
+        {% if can_merge %}<td>{% if row.merge_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ row.merge_url }}">Merge into {{ group.kept.number }}</a>{% elif not group.kept %}Keep an active record{% else %}Record to keep{% endif %}</td>{% endif %}
+      </tr>{% endfor %}{% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+</div>
+{% endblock %}
