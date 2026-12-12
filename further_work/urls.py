@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 
 from . import views
 
@@ -8,3 +8,5 @@ urlpatterns = [
     path("cases/<int:case_id>/order/", views.order, name="order"),
     path("cases/<int:case_id>/orders/<int:order_id>/", views.detail, name="detail"),
 ]
+
+urlpatterns += [path("", include("further_work.queue_urls"))]
