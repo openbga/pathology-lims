@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load navigation ui %}
+{% block page_actions %}{% if bench_list %}<a class="btn btn-outline-secondary" href="{% url 'histology:staining' %}">Staining and checking</a>{% endif %}{% endblock %}
+{% block content %}
+{% if not bench_list %}{% section_tabs "worklist" %}{% endif %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter further work" grid=grid_name %}
+  {% list_results items=page_obj noun=list_noun filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title=empty_title empty_body=empty_body %}
+  <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="{{ grid_name }}" data-vr-grid-version="1" aria-label="{{ page_title }}">
+    <thead><tr>
+      {% if waiting_list %}{% sort_header label="Case number" asc="case" desc="-case" col="case" locked=True %}
+      <th scope="col" data-vr-col="order">Oldest open order</th>
+      {% else %}<th scope="col" data-vr-col="order" data-vr-locked="true">Order</th>
+      {% sort_header label="Case number" asc="case" desc="-case" col="case" %}{% endif %}
+      <th scope="col" data-vr-col="request">Request</th>
+      <th scope="col" data-vr-col="mode">When requested</th>
+      {% sort_header label="Ordered" asc="ordered" desc="-ordered" col="ordered" %}
+      {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
+    </tr></thead>
+    <tbody>{% for row in page_obj %}<tr>
+      {% if waiting_list %}
+      <th scope="row" class="vr-id"><a class="vr-row-link" href="{{ row.url }}">{{ row.case_number }}</a>{% if row.demonstration %} (demonstration){% endif %}</th>
+      <td>{{ row.number }}</td>
+      {% else %}
+      <th scope="row" class="vr-id"><a class="vr-row-link" href="{{ row.url }}">{{ row.number }}</a>{% if row.demonstration %} (demonstration){% endif %}</th>
+      <td>{{ row.case_number }}</td>
+      {% endif %}
+      <td>{{ row.kind_label }}</td>
+      <td>{{ row.mode_label }}</td>
+      <td><time datetime="{{ row.ordered_at|date:'c' }}">{{ row.ordered_at|date:"Y-m-d H:i" }}</time></td>
+      <td>{{ row.priority_name }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}
