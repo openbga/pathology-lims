@@ -1,0 +1,124 @@
+"""Keep full test runs opt-in and the demo deployment check on main."""
+
+import os
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+
+WORKFLOWS = Path(__file__).resolve().parents[1] / ".github/workflows"
+
+
+def workflow(name):
+    # BaseLoader keeps the trigger key "on" as a string.
+    return yaml.load((WORKFLOWS / name).read_text(), Loader=yaml.BaseLoader)
+
+
+def test_automatic_checks_run_one_application_job_and_smoke_test_main():
+    checks = workflow("checks.yml")
+    assert set(checks["on"]) == {"pull_request", "push"}
+    assert checks["on"]["push"]["branches"] == ["main"]
+    assert checks["on"]["pull_request"] == {
+        "branches": ["main"],
+        "types": ["opened", "synchronize", "reopened", "labeled", "unlabeled"],
+    }
+    assert not (WORKFLOWS / "changelog.yml").exists()
+    assert "concurrency" not in checks  # An unrelated label must not cancel a running check.
+    jobs = checks["jobs"]
+    assert set(jobs) == {"application", "container-smoke"}
+    application = jobs["application"]
+    assert application["if"] == (
+        "github.event_name == 'pull_request' "
+        "&& (!github.event.label || github.event.label.name == 'no-changelog')"
+    )
+    assert application["concurrency"]["cancel-in-progress"] == "true"
+    assert "strategy" not in application
+    commands = "\n".join(step.get("run", "") for step in application["steps"])
+    assert "playwright" not in commands
+    assert [line for line in commands.splitlines() if "pytest" in line] == [
+        "uv run pytest -q tests/test_dockerignore.py"
+    ]
+    assert "changelog --check" in commands and "makemigrations --check" in commands
+    steps = application["steps"]
+    assert steps[0]["with"]["fetch-depth"] == "0"
+    assert [step["run"] for step in steps if "if" in step] == [
+        "uv run python manage.py migrate --noinput"
+    ]
+    assert next(step["if"] for step in steps if "if" in step) == (
+        "steps.changes.outputs.migrations == 'true'"
+    )
+    smoke = jobs["container-smoke"]
+    assert smoke["if"] == "github.event_name == 'push'"
+    assert any("manage.py print_proof --glyphs" in step.get("run", "") for step in smoke["steps"])
+
+
+@pytest.mark.parametrize(
+    ("paths", "exempt", "migrations", "missing_note"),
+    [
+        (
+            ["README.md", "cases/tests/test_views.py", ".github/workflows/checks.yml"],
+            False,
+            False,
+            False,
+        ),
+        (["docs/pages/cases/detail.json"], False, False, True),
+        (["cases/views.py"], False, False, True),
+        (["cases/views.py"], True, False, False),
+        (["cases/migrations/0001.py"], True, True, False),
+        (["cases/views.py", "changelog.d/change.md"], False, False, False),
+        (["cases/migrations/0001.py", "changelog.d/change.md"], False, True, False),
+    ],
+)
+def test_release_note_and_migration_decisions(tmp_path, paths, exempt, migrations, missing_note):
+    steps = workflow("checks.yml")["jobs"]["application"]["steps"]
+    changes = next(step for step in steps if step.get("id") == "changes")
+    assert changes["env"]["EXEMPT"] == (
+        "${{ contains(github.event.pull_request.labels.*.name, 'no-changelog') "
+        "|| github.event.pull_request.user.login == 'dependabot[bot]' }}"
+    )
+    env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+
+    def git(*args):
+        subprocess.run(["git", *args], cwd=tmp_path, env=env, check=True)
+
+    git("init", "-q")
+    git("config", "user.name", "Test")
+    git("config", "user.email", "test@example.invalid")
+    git("commit", "--allow-empty", "-qm", "Base")
+    for path in paths:
+        file = tmp_path / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text("Change")
+    git("add", ".")
+    git("commit", "-qm", "Change")
+
+    output = tmp_path / "outputs"
+    result = subprocess.run(
+        ["bash", "-e", "-c", changes["run"]],
+        cwd=tmp_path,
+        env=dict(
+            env,
+            BASE_SHA="HEAD^",
+            HEAD_SHA="HEAD",
+            EXEMPT=str(exempt).lower(),
+            RUNNER_TEMP=str(tmp_path),
+            GITHUB_OUTPUT=str(output),
+        ),
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == int(missing_note), result.stderr
+    assert ("::error::" in result.stdout) == missing_note
+    assert output.read_text().strip() == f"migrations={str(migrations).lower()}"
+
+
+def test_only_manual_runs_start_the_full_suites():
+    full = workflow("full-tests.yml")
+    assert set(full["on"]) == {"workflow_dispatch"}
+    for name, suite in (("unit", "tools/ci/unit_test_files.py"), ("browser", "e2e/pytest.ini")):
+        job = full["jobs"][name]
+        assert job["env"]["REQUIRE_WEASYPRINT"] == "1"
+        commands = "\n".join(step.get("run", "") for step in job["steps"])
+        assert commands.index("collectstatic") < commands.index("pytest")
+        assert suite in commands

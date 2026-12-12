@@ -24,14 +24,19 @@ updates promptly.
 
 ## What is checked
 
-Every pull request goes through the checks below, and they run again each week on `main`, so a
-vulnerability published later for something already in use is reported. The secret scan also runs
-on every push of a branch or a tag. The workflows are [`security.yml`](.github/workflows/security.yml),
-[`secrets.yml`](.github/workflows/secrets.yml) and [`codeql.yml`](.github/workflows/codeql.yml).
+All four checks run weekly on `main` and can also be started manually.
+
+| Event | Additional runs |
+| --- | --- |
+| Push to any branch or tag | [Secret scan](.github/workflows/secrets.yml) |
+| Push to `main` | [Static analysis](.github/workflows/codeql.yml) as well as the secret scan |
+| Pull request from a fork | Secret scan, plus static analysis when the target is `main` |
+| Pull request into `main` that changes dependencies, vendored files, container configuration, files under `.github/`, action definitions or scanner inputs | [Dependency audit and image scan](.github/workflows/security.yml) |
+| Published release | Dependency audit, image scan and attachment of the software bill of materials |
 
 | Check | What it covers | What fails it |
 | --- | --- | --- |
-| Static analysis (CodeQL, security-extended queries) | The application's Python code, its own JavaScript under `static/js/`, and the GitHub Actions workflows. Tests, browser journeys and the vendored third-party files are left out | A pull request that adds an alert at the repository's failure threshold. Alerts are listed in the repository's Security tab |
+| Static analysis (CodeQL, security-extended queries) | The application's Python code, its own JavaScript under `static/js/`, and the GitHub Actions workflows. Tests, browser journeys and the vendored third-party files are left out | A new alert at the repository's failure threshold on a fork pull request into `main`. On `main`, alerts appear in the Security tab without failing the analysis job |
 | Dependency audit (Grype) | Every package in `uv.lock`, in all dependency groups; the browser packages under `static/vendor/`, recorded in its `package-lock.json`; the actions the workflows use, directly or through a local composite action, an action or reusable workflow inside a repository (such as `github/codeql-action/init`) under its repository's name | Any published vulnerability, fixed or not, and an action whose pinned commit is not the release its version comment names |
 | Secret scan (gitleaks) | Every commit in the history of the change, merge commits included, read as text and file by file. The scan uses gitleaks' default rules without the default list of files it never scans by name (such as `package-lock.json` files and SVG images), so no file is skipped for its name | A match for gitleaks' default rules that is not a listed synthetic test value, and any `.gitleaksignore` file |
 | Container image (Grype) | The image the Dockerfile builds: the operating system and its packages, Python, the installed Python packages, every other program anywhere in the image that no Debian package installed as it is now (such as uv), and the vendored browser packages | A vulnerability rated High or Critical by its advisory for which a fixed version is published |
@@ -44,7 +49,7 @@ run against a known finding: package versions with published vulnerabilities, or
 token. If the listing is incomplete, or the known finding is not reported, the check fails instead
 of passing.
 
-Each run also builds a software bill of materials (SBOM) of the container image, in SPDX 2.3 and
+Each image scan builds a software bill of materials (SBOM) of the container image, in SPDX 2.3 and
 CycloneDX 1.6 JSON, and keeps it with the run for 90 days as the `sbom` artifact once it has passed
 the comparison above. When a release is published on GitHub, that SBOM is attached to the release
 as `pathology-lims-<tag>.spdx.json` and `pathology-lims-<tag>.cdx.json`.
@@ -78,9 +83,8 @@ version and its checksum.
   passes over licence and source assignments in files ending in `.bb`, `.bbappend`, `.bbclass` or
   `.inc`, whatever their language, and the GitHub token rules pass over one third-party README.
 - GitHub starts no workflow for a push whose commit message asks it to skip them (`[skip ci]` and
-  its variants), nor for a push of more than three tags at once. Such commits are scanned for
-  secrets when a pull request, a later push or the weekly run reaches them; a secret pushed that
-  way and removed before then is not reported.
+  its variants), nor for a push of more than three tags at once. A later secret scan covers
+  those commits only if they are still reachable from the revision it checks.
 - The SBOM describes the image built by the check. An image built elsewhere or later can contain
   newer operating-system packages, because the base image tag is updated for security fixes.
 - Licences of dependencies are not checked. The SBOM lists those its tool can identify.

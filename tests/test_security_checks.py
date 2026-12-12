@@ -664,11 +664,33 @@ DOWNLOAD_SYFT = {"id": "syft", "uses": "anchore/sbom-action/download-syft"}
 DOWNLOAD_GRYPE = {"id": "grype", "uses": "anchore/scan-action/download-grype"}
 SCHEDULE = [{"cron": "41 5 * * 1"}]
 READ_ONLY = {"contents": "read"}
+FORK_PRS_ONLY = (
+    "github.event_name != 'pull_request' || "
+    "github.event.pull_request.head.repo.full_name != github.repository"
+)
 
 SECURITY_WORKFLOW = {
     "name": "security",
     "on": {
-        "pull_request": None,
+        "pull_request": {
+            "branches": ["main"],
+            "paths": [
+                ".github/**",
+                "**/action.yml",
+                "**/action.yaml",
+                "tools/security/**",
+                ".syft.yaml",
+                ".grype.yaml",
+                "uv.lock",
+                "pyproject.toml",
+                ".python-version",
+                "static/vendor/**",
+                "Dockerfile",
+                ".dockerignore",
+                "Dockerfile.dockerignore",
+                "compose.yaml",
+            ],
+        },
         "schedule": SCHEDULE,
         "workflow_dispatch": None,
         "release": {"types": ["published"]},
@@ -837,6 +859,7 @@ SECRETS_WORKFLOW = {
     "jobs": {
         "secrets": {
             "name": "secret scan",
+            "if": FORK_PRS_ONLY,
             "runs-on": "ubuntu-latest",
             "timeout-minutes": 10,
             "env": {
@@ -929,7 +952,7 @@ CODEQL_WORKFLOW = {
     "name": "codeql",
     "on": {
         "push": {"branches": ["main"]},
-        "pull_request": None,
+        "pull_request": {"branches": ["main"]},
         "schedule": [{"cron": "17 5 * * 1"}],
         "workflow_dispatch": None,
     },
@@ -941,6 +964,7 @@ CODEQL_WORKFLOW = {
     "jobs": {
         "analyze": {
             "name": "analyze (${{ matrix.language }})",
+            "if": FORK_PRS_ONLY,
             "runs-on": "ubuntu-latest",
             "timeout-minutes": 30,
             "permissions": {"contents": "read", "security-events": "write"},
@@ -1087,7 +1111,7 @@ def test_write_permissions_appear_only_where_intended():
             ("pages", "deploy"),
             ("id-token", "deploy"),
         }
-    assert not write_grants(texts["checks.yml"]) and not write_grants(texts["changelog.yml"])
+    assert not write_grants(texts["checks.yml"]) and not write_grants(texts["full-tests.yml"])
     assert not write_grants(texts["secrets.yml"])
 
 
@@ -1920,6 +1944,8 @@ WORKFLOW_MUTATIONS = {
     ("security.yml", "tool downloaded elsewhere"): replace(
         "anchore/scan-action/download-grype", "anchore/scan-action"
     ),
+    ("security.yml", "missing lockfile trigger"): drop_line('      - "uv.lock"'),
+    ("security.yml", "all PR targets"): drop_line("    branches: [main]"),
     ("security.yml", "a push trigger"): replace("\non:\n", "\non:\n  push:\n"),
     ("security.yml", "quoted 'if': false on a step"): after(
         "      - name: Audit them\n", "        'if': false\n"
@@ -2038,6 +2064,9 @@ WORKFLOW_MUTATIONS = {
     ("secrets.yml", "checksum changed"): replace("551f6fc8", "661f6fc8"),
     ("secrets.yml", "push trigger removed"): replace('  push:\n    branches: ["**"]\n', ""),
     ("secrets.yml", "push limited to main"): replace('branches: ["**"]', "branches: [main]"),
+    ("secrets.yml", "fork scans skipped"): replace(
+        FORK_PRS_ONLY, "github.event_name != 'pull_request'"
+    ),
     ("secrets.yml", "schedule removed"): drop_line("cron:"),
     ("secrets.yml", "concurrency added"): after(
         TOP, "concurrency:\n  group: x\n  cancel-in-progress: true\n"
@@ -2064,7 +2093,10 @@ WORKFLOW_MUTATIONS = {
     ),
     ("codeql.yml", "if added"): after(JOB_FIELDS, "    'if': false\n"),
     ("codeql.yml", "build mode"): replace("build-mode: none", "build-mode: autobuild"),
-    ("codeql.yml", "pull request trigger removed"): drop_line("  pull_request:"),
+    ("codeql.yml", "pull request trigger removed"): replace(
+        "  pull_request:\n    branches: [main]\n", ""
+    ),
+    ("codeql.yml", "duplicate analysis on local PRs"): drop_line(FORK_PRS_ONLY),
     ("codeql.yml", "no longer cancels on a pull request only"): replace(
         "${{ github.event_name == 'pull_request' }}", "true"
     ),

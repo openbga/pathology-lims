@@ -170,7 +170,7 @@ or patient records. For the separate, destructive demo reset job, see [Public de
 
 See the [contributor guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md).
 Please report vulnerabilities privately using the [security policy](SECURITY.md), which also
-lists the security checks every change goes through.
+lists the security checks and when they run.
 
 ## Project and support
 

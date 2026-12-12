@@ -83,7 +83,7 @@ test sessions, set `TEST_DATABASE_NAME` to a unique disposable database name beg
 Tests that render a PDF skip where WeasyPrint's system libraries are missing
 ([Local development](README.md#local-development)), and tests that read a finished PDF skip where
 Poppler's programs (`pdftotext`, `pdffonts`, `pdftoppm`) are missing: `brew install poppler` on
-macOS, `apt-get install poppler-utils` on Debian. CI installs both and sets
+macOS, `apt-get install poppler-utils` on Debian. The manual unit test jobs install both and set
 `REQUIRE_WEASYPRINT=1`, so that either missing fails instead. Set it too when you change PDF
 output. With Homebrew on macOS, run
 `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib REQUIRE_WEASYPRINT=1 .venv/bin/python -m pytest`.
@@ -101,15 +101,27 @@ uv run --group e2e python manage.py collectstatic --noinput
 uv run --group e2e pytest -c e2e/pytest.ini e2e
 ```
 
-On Linux, add `--with-deps` to the browser installation command. CI runs the application checks,
-browser journeys and a container test for a fresh database migration, sign-in, static assets
-and health endpoints.
+On Linux, add `--with-deps` to the browser installation command.
+
+### What runs on GitHub
+
+Run the test suite and the browser journeys that cover your change locally. Include the results
+in the pull request. To run both full suites on GitHub, select **Actions → full tests → Run
+workflow** and choose the branch.
+
+| When | What the [checks workflow](.github/workflows/checks.yml) runs |
+| --- | --- |
+| Pull request into `main` | One job checks Ruff lint and formatting, Django, migration drift, release notes, the generated changelog, static assets and Docker's list of application packages. It applies migrations to an empty database only when migration files change. |
+| Push to `main` | The container test builds the image and checks a fresh migration, PDF printing, demo setup, the sign-in page, static assets and health endpoints. |
+
+Adding or removing `no-changelog` reruns the pull request job. That label and Dependabot exempt
+the change only from adding a release note.
 
 ### Security checks
 
-Every pull request also runs the security checks listed in the
-[security policy](SECURITY.md#what-is-checked): static analysis, a dependency audit, a secret scan
-and a container image scan. To run the last three before pushing, install
+The [security policy](SECURITY.md#what-is-checked) lists when GitHub runs static analysis,
+the dependency audit, the secret scan and the container image scan. To run the last three
+locally, install
 [gitleaks](https://github.com/gitleaks/gitleaks), [Grype](https://github.com/anchore/grype) and
 [Syft](https://github.com/anchore/syft). The commands write their output under `build/`, which Git
 ignores. The dependency audit lists a copy of the files Git would commit, so that local state such

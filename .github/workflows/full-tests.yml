@@ -1,0 +1,98 @@
+name: full tests
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: full-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+# Each job has its own PostgreSQL database. Split the suites by file to keep
+# individual jobs within their time limits.
+jobs:
+  unit:
+    name: unit (${{ matrix.shard }} of 4)
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: pathology_lims
+          POSTGRES_PASSWORD: pathology_lims
+          POSTGRES_DB: pathology_lims
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U pathology_lims" --health-interval 5s --health-retries 10
+    env:
+      DEBUG: "true"
+      REQUIRE_WEASYPRINT: "1"
+      DATABASE_URL: postgresql://pathology_lims:pathology_lims@127.0.0.1:5432/pathology_lims
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.7"
+      - name: Retry package downloads on transient mirror errors
+        run: printf '%s\n' 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries
+      - name: Install PDF runtime libraries
+        run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core poppler-utils
+      - run: uv sync --frozen
+      - name: Collect static assets for template-serving tests
+        run: uv run python manage.py collectstatic --noinput
+      - name: Unit tests in this job's share of the test files
+        # The list is written by its own command so that a failure stops the step, and an empty
+        # share is refused: pytest given no files would run the whole suite.
+        run: |
+          uv run python tools/ci/unit_test_files.py > "$RUNNER_TEMP/unit-test-files"
+          mapfile -t files < <(awk -v s=${{ matrix.shard }} 'NR % 4 == s % 4' "$RUNNER_TEMP/unit-test-files")
+          test ${#files[@]} -gt 0
+          uv run pytest "${files[@]}"
+
+  browser:
+    name: browser (${{ matrix.shard }} of 3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: pathology_lims
+          POSTGRES_PASSWORD: pathology_lims
+          POSTGRES_DB: pathology_lims_browser
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U pathology_lims" --health-interval 5s --health-retries 10
+    env:
+      DEBUG: "true"
+      REQUIRE_WEASYPRINT: "1"
+      DATABASE_URL: postgresql://pathology_lims:pathology_lims@127.0.0.1:5432/pathology_lims_browser
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.7"
+      - name: Retry package downloads on transient mirror errors
+        run: printf '%s\n' 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries
+      - name: Install PDF runtime libraries
+        run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core
+      - run: uv sync --frozen --group e2e
+      - name: Install Chromium (full browser and headless shell) and system dependencies
+        run: uv run --group e2e playwright install --with-deps chromium
+      - name: Collect assets with strict production manifest storage
+        run: uv run --group e2e python manage.py collectstatic --noinput
+      - name: Isolated browser journeys (one worker, disposable test database)
+        run: |
+          mapfile -t files < <(printf '%s\n' e2e/test_*.py | awk -v s=${{ matrix.shard }} 'NR % 3 == s % 3')
+          test ${#files[@]} -gt 0
+          uv run --group e2e pytest -c e2e/pytest.ini "${files[@]}"

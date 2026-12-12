@@ -177,7 +177,7 @@ When an item ships, move it to Built and update [product scope](product.md) and
 | Stain and procedure catalog | Keep routine and special stains, immunohistochemistry, in situ hybridization and other procedures. Record whether each needs a control slide and add a staff note. Choose one default stain for new blocks. Changes to name, kind, required control and note create permanent numbered revisions with checksums. Slides and orders keep the revision they used. Retire entries while retaining them. |
 | Audit and access records | The append-only change history records who made a change and its request ID. Access records track what readers opened. Sign-offs keep the exact signed content and a checksum. |
 | Platform | The application has help on each page, announcements, What's new and a changelog. Attachments get format checks and a checksum. One command runs scheduled jobs, including email retries. The demo resets its invented records. |
-| Release checks | Pull requests run linting, formatting, unit and browser tests, migration and deployment checks, page-help coverage, static analysis, dependency auditing and a secrets scan. |
+| Release checks | Pull requests check formatting, lint, Django, migrations, release notes, static assets and packaging. The full unit and browser suites run locally or on demand. Pushes to main test the application image and run static analysis and a secret scan. Dependency and image audits run on relevant changes, weekly and at release. |
 
 ## Why this order
 

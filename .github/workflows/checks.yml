@@ -3,23 +3,23 @@ on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 permissions:
   contents: read
-concurrency:
-  group: checks-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+
+# Run the unit and browser suites locally or start full-tests.yml by hand.
 jobs:
   application:
-    # The unit test files are split by name order into jobs (tools/ci/unit_test_files.py lists
-    # the files `pytest` collects), each with its own database and the static checks. Raise the
-    # number of jobs when one takes longer than about half its limit.
-    name: application (${{ matrix.shard }} of 4)
-    timeout-minutes: 60
+    # Ignore unrelated labels before joining the group that cancels superseded runs.
+    if: >-
+      github.event_name == 'pull_request'
+      && (!github.event.label || github.event.label.name == 'no-changelog')
+    concurrency:
+      group: checks-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:17
@@ -31,83 +31,71 @@ jobs:
         options: --health-cmd "pg_isready -U pathology_lims" --health-interval 5s --health-retries 10
     env:
       DEBUG: "true"
-      REQUIRE_WEASYPRINT: "1"
       DATABASE_URL: postgresql://pathology_lims:pathology_lims@127.0.0.1:5432/pathology_lims
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - name: Check the release note and identify migration changes
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EXEMPT: >-
+            ${{ contains(github.event.pull_request.labels.*.name, 'no-changelog')
+            || github.event.pull_request.user.login == 'dependabot[bot]' }}
+        run: |
+          range="$BASE_SHA...$HEAD_SHA"
+          # Include both sides of moves, even a migration moved out of its directory.
+          git diff --name-only --no-renames -z "$range" > "$RUNNER_TEMP/changed-paths"
+          migrations=false
+          source=false
+          while IFS= read -r -d '' path; do
+            case "$path" in
+              */migrations/*) migrations=true ;;
+            esac
+            # Page help ships with the application. Contributor docs and tests do not.
+            case "$path" in
+              docs/pages/*) source=true ;;
+              tests/* | e2e/* | */tests/* | docs/* | .github/* | .agents/* \
+                | website/* | tools/* | changelog.d/*) ;;
+              */*) source=true ;;
+              *.md | .gitignore | .dockerignore | .python-version) ;;
+              *) source=true ;;
+            esac
+          done < "$RUNNER_TEMP/changed-paths"
+          echo "migrations=$migrations" >> "$GITHUB_OUTPUT"
+
+          if [ "$source" = false ] || [ "$EXEMPT" = true ]; then exit 0; fi
+          added="$(git diff --name-only --diff-filter=A "$range" -- 'changelog.d/*.md')"
+          if [ -z "$added" ]; then
+            echo "::error::Add a release note under changelog.d/ and regenerate CHANGELOG.md" \
+              "(see CONTRIBUTING.md). For internal changes, explain why and request the no-changelog label."
+            exit 1
+          fi
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.7"
-      - name: Retry package downloads on transient mirror errors
-        run: printf '%s\n' 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries
-      - name: Install PDF runtime libraries
-        run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core poppler-utils
       - run: uv sync --frozen
       - run: uv run ruff check . && uv run ruff format --check .
       - run: uv run python manage.py check
       - run: uv run python manage.py makemigrations --check --dry-run
       - name: CHANGELOG.md matches changelog.d/
         run: uv run python manage.py changelog --check
-      - run: uv run python manage.py migrate --noinput
-      - name: Collect static assets for template-serving tests
-        run: uv run python manage.py collectstatic --noinput
-      - name: Unit tests in this job's share of the test files
-        # The list is written by its own command so that a failure stops the step, and an empty
-        # share is refused: pytest given no files would run the whole suite.
-        run: |
-          uv run python tools/ci/unit_test_files.py > "$RUNNER_TEMP/unit-test-files"
-          mapfile -t files < <(awk -v s=${{ matrix.shard }} 'NR % 4 == s % 4' "$RUNNER_TEMP/unit-test-files")
-          test ${#files[@]} -gt 0
-          uv run pytest "${files[@]}"
-
-  browser:
-    # The journeys run at several views each, split by file into jobs. Each job has its own
-    # database, so the split changes nothing about isolation: one worker and one disposable test
-    # database per job. Raise the number of jobs when one takes longer than about half its limit.
-    name: browser (${{ matrix.shard }} of 3)
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: pathology_lims
-          POSTGRES_PASSWORD: pathology_lims
-          POSTGRES_DB: pathology_lims_browser
-        ports: ["5432:5432"]
-        options: --health-cmd "pg_isready -U pathology_lims" --health-interval 5s --health-retries 10
-    env:
-      DEBUG: "true"
-      REQUIRE_WEASYPRINT: "1"
-      DATABASE_URL: postgresql://pathology_lims:pathology_lims@127.0.0.1:5432/pathology_lims_browser
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.13.7"
-      - name: Retry package downloads on transient mirror errors
-        run: printf '%s\n' 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries
-      - name: Install PDF runtime libraries
-        run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core
-      - run: uv sync --frozen --group e2e
-      - name: Install Chromium (full browser and headless shell) and system dependencies
-        run: uv run --group e2e playwright install --with-deps chromium
-      - name: Collect assets with strict production manifest storage
-        run: uv run --group e2e python manage.py collectstatic --noinput
-      - name: Isolated browser journeys (one worker, disposable test database)
-        run: |
-          mapfile -t files < <(printf '%s\n' e2e/test_*.py | awk -v s=${{ matrix.shard }} 'NR % 3 == s % 3')
-          uv run --group e2e pytest -c e2e/pytest.ini "${files[@]}"
+      - name: Apply changed migrations to an empty database
+        if: steps.changes.outputs.migrations == 'true'
+        run: uv run python manage.py migrate --noinput
+      - run: uv run python manage.py collectstatic --noinput
+      - name: Check that Docker includes every installed app
+        run: uv run pytest -q tests/test_dockerignore.py
 
   container-smoke:
+    # Check the packaged application, including the PDF printing proof, on main.
+    if: github.event_name == 'push'
+    concurrency:
+      group: checks-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
