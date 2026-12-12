@@ -15,15 +15,16 @@
       "Use [[Add copy recipient]] to make a fresh selection if needed."
     ]},
     {"title": "Check a signed version", "steps": [
-      "Follow the Report delivery link in the [[Signed out]] notice.",
-      "Check each destination and record any print or fax delivery there."
+      "In the [[Signed out]] notice, follow the Report delivery link for the version you sent.",
+      "Check each destination. Record print and fax deliveries separately for the original report and each addendum."
     ]}
   ],
   "good_to_know": [
     "Portal gives eligible accounts case access as soon as you confirm. Print and Fax give no portal access.",
     "An unavailable selection blocks sign-out. Ending and restoring an organization link still requires a fresh selection.",
     "An active Portal copy covers the report and later addenda. After signing, withdrawing a Portal copy closes that route for every version.",
-    "Cancelling a case or moving it to a different patient withdraws existing selections. Moving it back does not restore them."
+    "Cancelling or moving an open case withdraws its copies, including when a patient merge moves it. Moving it back does not restore them.",
+    "A patient merge leaves signed reports, copy recipients and pending deliveries in place."
   ],
   "sections": [
     {"title": "Order and selections", "items": [
@@ -33,11 +34,11 @@
       {"label": "Status", "description": "Selected means the link remains available before signing. Unavailable means the link ended, was restored or a directory record became inactive. Check the Cannot sign yet notice. At sign-out identifies instructions fixed with the signature. Open Report delivery to see names as signed."},
       {"label": "Add copy recipient", "description": "Opens the selection and review steps for an open case. If the case changed after this page opened, check it again before choosing a recipient. Disabled after signing."},
       {"label": "Withdraw copy recipient", "description": "Under Action, opens a reason form. After signing only a Portal copy can be withdrawn. That withdrawal ends this route for the case and every version. The order or another active selection can still provide access. Print and Fax read Fixed at sign-out."},
-      {"label": "History", "description": "Each addition and withdrawal shows the original destination, person and time, oldest first. Withdrawals include the recorded reason."}
+      {"label": "History", "description": "Each addition and withdrawal shows the original destination, person and time, oldest first. Withdrawals include the reason. A move during a patient merge withdraws all selections on the open case. Check the patient and order before choosing recipients again."}
     ]},
     {"title": "Access", "paragraphs": [
       "Only Accessioning and client services staff, Laboratory supervisors and Administrators can open this page. Each opening records access to the case. Cancelled cases leave this workflow."
     ]}
   ],
-  "sources": ["reports/urls.py", "reports/apps.py", "reports/delivery_views.py", "reports/delivery_selectors.py", "reports/delivery.py", "reports/copies.py", "reports/templates/reports/copies.html", "reports/templates/reports/_party_cells.html", "reports/templates/reports/_directory_name.html", "reports/templates/reports/_copy_event.html", "cases/permissions.py", "cases/selectors.py", "cases/corrections.py"]
+  "sources": ["reports/urls.py", "reports/apps.py", "reports/delivery_views.py", "reports/delivery_selectors.py", "reports/delivery.py", "reports/copies.py", "reports/templates/reports/copies.html", "reports/templates/reports/_party_cells.html", "reports/templates/reports/_directory_name.html", "reports/templates/reports/_copy_event.html", "cases/permissions.py", "cases/selectors.py", "cases/corrections.py", "reports/tests/test_delivery_merges.py"]
 }

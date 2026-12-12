@@ -2,19 +2,23 @@
 
 import pytest
 from django.core.exceptions import PermissionDenied
+from django.test import Client as HttpClient
 
 from access_review import activity, selectors
 from access_review.models import Finding
 from cases.tests.test_patient_merges import duplicate as duplicate
 from cases.tests.test_patient_merges import merge
 from clients.tests import test_copy_portal
-from core.models import AuditEvent
+from clients.tests.test_portal_cases import pdf
+from core.models import AccessCapacity, AccessKind, AccessRecord, AuditEvent
 from emergency.tests.test_case_moves_and_cancellations import move
 from emergency.tests.test_case_moves_and_cancellations import other_patient as other_patient
-from reports import delivery
-from reports.models import ReportVersion
+from reports import content, delivery
+from reports.models import ReportFile, ReportVersion
+from reports.tests import test_addendum_staff as staff
+from reports.tests.addenda import addendum
 from reports.tests.conftest import *  # noqa: F403 - real accession and sign-out fixtures
-from reports.tests.conftest import sign
+from reports.tests.conftest import IDENTIFIER_VALUE, sign
 from reports.tests.test_delivery import ENDPOINT, REASON, add, recording, withdrawal
 from reports.tests.test_delivery import link as link
 
@@ -140,6 +144,94 @@ def test_signed_delivery_and_portal_withdrawal_follow_the_issued_version_only(
         link.clinician.family_name,
     ):
         assert value not in str(report)
+
+
+def test_addendum_and_portal_reads_follow_the_signed_patient_after_a_merge(
+    client,
+    reader,
+    supervisor,
+    accessioner,
+    identified,
+    duplicate,
+    drafted,
+    signer,
+    renderer,
+    link,
+    portal_reader,
+):
+    selected = add(accessioner, drafted, link)
+    first = sign(signer, drafted)
+    target = addendum(signer, drafted, first)
+    portal = HttpClient()
+    portal.force_login(portal_reader)
+
+    def download(version):
+        response = portal.get(pdf(version))
+        assert response.status_code == 200
+        assert response.content == bytes(ReportFile.objects.with_pdf().get(version=version.pk).pdf)
+        note = AccessRecord.objects.get(request_ref=response["X-Request-ID"])
+        assert note.account_id == portal_reader.pk and note.capacity == AccessCapacity.CLIENT
+        assert note.kind == AccessKind.FILE
+        assert (note.object_type, note.object_id) == ("reports.reportversion", str(version.pk))
+        return "read", str(note.pk)
+
+    keys = {download(first), download(target)}
+    assert keys <= entries(reader, patient=identified.pk).keys()
+    merge(supervisor, duplicate, identified)
+    client.force_login(signer)
+    review = staff.preview(client, target.number)
+    assert review.status_code == 200
+    issued = staff.confirm(client, target.number, staff.claim(review))
+    assert issued.status_code == 302
+    latest = ReportVersion.objects.get(sequence=3, supplements_id=target.pk)
+    for response in (review, issued):
+        notes = list(AccessRecord.objects.filter(request_ref=response["X-Request-ID"]))
+        assert len(notes) == 3
+        assert {(row.object_type, row.object_id) for row in notes} == {
+            ("cases.case", str(drafted.pk)),
+            ("reports.reportversion", str(first.pk)),
+            ("reports.reportversion", str(target.pk)),
+        }
+        for row in notes:
+            assert row.account_id == signer.pk and row.capacity == AccessCapacity.LABORATORY
+            assert row.kind == AccessKind.RECORD and row.patient_at_read_id == identified.pk
+            keys.add(("read", str(row.pk)))
+    keys.update(download(version) for version in (first, target, latest))
+    delivery.withdraw_copy(**withdrawal(accessioner, selected))
+    for version in (first, target, latest):
+        denied = portal.get(pdf(version))
+        assert denied.status_code == 404
+        assert not AccessRecord.objects.filter(request_ref=denied["X-Request-ID"]).exists()
+
+    keys.update(copy_events(drafted, selected))
+    for version in ReportVersion.objects.all():
+        action = "report.signed_out" if version.sequence == 1 else "report.addendum_signed"
+        keys.add(event_key(action, version))
+    shown = entries(reader, patient=identified.pk)
+    assert keys.isdisjoint(entries(reader, patient=duplicate.pk))
+    for key in keys:
+        assert shown[key]["case_id"] == drafted.pk and not shown[key]["inferred"]
+        assert shown[key]["patient"]["pk"] == identified.pk
+    event = AuditEvent.objects.get(action="report.addendum_signed", object_id=str(latest.pk))
+    assert not event.before and not event.reason
+    assert event.after == {
+        "case": drafted.number,
+        "number": latest.number,
+        "sequence": 3,
+        "kind": "addendum",
+        "signoff": latest.signoff_id,
+        "signed_at": content.iso_instant(latest.signed_at),
+        "supplements": target.pk,
+        "destinations": [latest.destinations.get(recipient=selected).pk],
+    }
+    for value in (
+        identified.family_name,
+        IDENTIFIER_VALUE,
+        staff.RESULTS,
+        link.site.name,
+        latest.content_sha256,
+    ):
+        assert value not in str(shown)
 
 
 def test_patient_permission_and_portal_copy_give_no_review_authority(

@@ -30,7 +30,7 @@
   ],
   "good_to_know": [
     "A pathologist with Can sign out cases can add to a case signed by a colleague.",
-    "The case stays signed out. The original diagnosis and all earlier signatures stay in their signed versions.",
+    "The case stays signed out. Earlier diagnoses and signatures stay in place. Even after a patient merge, the addendum uses the patient details signed with the original report.",
     "The original report and any issued addendum can be supplemented more than once.",
     "A refusal keeps your text for retry when the case is still available and you still have access. Type your password and any code again.",
     "The addendum uses the original copy recipients except those withdrawn before signing. On a phone, Review addendum and Sign addendum sit in the bottom bar."
@@ -63,7 +63,7 @@
     {
       "title": "Copy recipients",
       "items": [
-        {"label": "Clinician, Organization, Site and Method", "description": "The original version's recorded copy recipients and delivery methods, except recipients withdrawn before signing. The ordering organization also receives the report."},
+        {"label": "Clinician, Organization, Site and Method", "description": "The original version's recipients and delivery methods, except copies withdrawn before signing. A patient merge leaves those destinations in place. The ordering organization also receives the report. Staff must deliver and record each Print or Fax copy of this addendum separately."},
         {"label": "Status", "description": "Selected, or Directory changed if an original recipient's directory record is no longer current. The addendum keeps the recorded destination while the selection is in effect."},
         {"label": "No additional recipients", "description": "Only the ordering organization is designated."}
       ]
@@ -85,6 +85,8 @@
     "reports/forms.py",
     "reports/services.py",
     "reports/copies.py",
+    "reports/content.py",
+    "reports/tests/test_delivery_merges.py",
     "reports/templates/reports/addendum.html",
     "reports/templates/reports/_sign_copies.html"
   ]

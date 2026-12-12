@@ -20,7 +20,8 @@
   "good_to_know": [
     "Every laboratory staff role can see this list. The numbers link to the two records as they were paired at the time.",
     "A later merge can give the patient a different current number. The earlier entry stays as recorded.",
-    "Signed and cancelled cases remain under the original number. Their links lead back to those cases without changing a signed report."
+    "Moving an open case withdraws its copy selections. Check the patient and order before choosing recipients again.",
+    "Signed and cancelled cases remain under the original number. The merge leaves signed reports, destinations and delivery history unchanged."
   ],
   "sections": [
     {"title": "Columns", "items": [
@@ -40,5 +41,5 @@
       {"label": "No merged records", "description": "No supervisor has completed a merge yet. The sorting and column controls appear after the first merge."}
     ]}
   ],
-  "sources": ["patients/urls.py", "patients/views.py", "patients/models.py", "patients/merging.py", "patients/templates/patients/patient_merges.html", "patients/templates/patients/patient_detail.html", "core/grids.py", "templates/includes/grid_toolbar.html"]
+  "sources": ["patients/urls.py", "patients/views.py", "patients/models.py", "patients/merging.py", "patients/templates/patients/patient_merges.html", "patients/templates/patients/patient_detail.html", "core/grids.py", "templates/includes/grid_toolbar.html", "cases/corrections.py", "reports/delivery.py", "reports/tests/test_delivery_merges.py"]
 }

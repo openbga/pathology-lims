@@ -24,7 +24,7 @@
   ],
   "good_to_know": [
     "A merge is permanent. The record you keep retains its own details. The duplicate keeps its history and stays inactive.",
-    "Signed and cancelled cases remain under the original patient number. Issued reports stay as signed.",
+    "Open cases that move lose their copy selections. Signed and cancelled cases keep their original patient number. Signed reports keep their destinations.",
     "A matching active identifier already on the record you keep stays active there. The duplicate copy becomes inactive.",
     "Emergency access ends for the duplicate's cases, including closed cases linked to the record you keep.",
     "If a record changes or the comparison expires, review the current records and confirm again."
@@ -43,8 +43,8 @@
       {"label": "Patient number, Sex, Age, Status", "description": "The number opens the patient's page. Compare the recorded sex, age range and active or inactive status. Demonstration identifies an invented patient."},
       {"label": "Name, Date of birth", "description": "Reveal shows one value at a time and records each read. Revealing a date of birth also shows today's clinical age when available."},
       {"label": "Keep the other record", "description": "The link at the top names the other patient number. Select it to switch the two records before you enter the reason."},
-      {"label": "Cases that move", "description": "The duplicate's open cases by number. Each case gets a correction with the supervisor and reason. The case takes the kept patient's collection facts, as in a patient correction. Emergency access to the affected cases ends. An open case can move only to a patient of the same kind, laboratory or demonstration."},
-      {"label": "Closed cases linked", "description": "Signed and cancelled cases stay on their original records, even through later merges. Their numbers remain accessible from the current patient. Issued reports and signed patient details stay unchanged."},
+      {"label": "Cases that move", "description": "The duplicate's open cases by number. Each case gets a correction with the supervisor and reason and takes the kept patient's collection facts. Emergency access ends. The move withdraws all copy selections, including Portal copies. Check the patient and order before choosing recipients again. Both records must be of the same kind, laboratory or demonstration."},
+      {"label": "Closed cases linked", "description": "Signed and cancelled cases stay on their original records, even through later merges. Their numbers remain accessible from the current patient. Signed reports keep their patient details, copy destinations and delivery history. Pending deliveries remain due. Later addenda use the original patient details."},
       {"label": "Identifiers", "description": "The counts show how many identifiers move and how many are deactivated. All move with their existing status except active copies already held under the same scheme, issuer and value. Those copies stay inactive on the duplicate."}
     ]},
     {"title": "Confirming a merge", "items": [
@@ -57,5 +57,5 @@
       {"label": "Changes and expiry", "description": "The comparison belongs to you and this pair in this order for one hour. Changes to either patient, their identifiers or the duplicate's cases can stop the save. Review the updated comparison and check the reason before confirming again."}
     ]}
   ],
-  "sources": ["patients/urls.py", "patients/views.py", "patients/forms.py", "patients/merging.py", "patients/services.py", "patients/selectors.py", "accounts/roles.py", "cases/corrections.py", "cases/selectors.py", "patients/templates/patients/patient_merge.html", "patients/templates/patients/patient_merge_choose.html", "patients/templates/patients/patient_detail.html", "cases/tests/test_patient_merge_history.py", "cases/tests/test_patient_merge_pages.py"]
+  "sources": ["patients/urls.py", "patients/views.py", "patients/forms.py", "patients/merging.py", "patients/services.py", "patients/selectors.py", "accounts/roles.py", "cases/corrections.py", "cases/selectors.py", "patients/templates/patients/patient_merge.html", "patients/templates/patients/patient_merge_choose.html", "patients/templates/patients/patient_detail.html", "cases/tests/test_patient_merge_history.py", "cases/tests/test_patient_merge_pages.py", "reports/delivery.py", "reports/tests/test_delivery_merges.py"]
 }
