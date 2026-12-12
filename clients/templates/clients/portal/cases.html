@@ -22,7 +22,13 @@
           {% for case in page_obj %}
           <tr>
             <th scope="row"><a class="vr-row-link" href="{% url 'portal:case' case.pk %}">{{ case.number }}</a>{% if case.is_demonstration %}<span class="vr-sub">Demonstration</span>{% endif %}</th>
-            <td>{% status label=case.status tone=case.tone plain=True %}</td>
+            <td>
+              {% status label=case.status tone=case.tone plain=True %}
+              {% if case.hold_reasons %}
+                {% for reason in case.hold_reasons %}<span class="vr-sub text-break">{{ reason }}</span>{% endfor %}
+                <span class="vr-sub">Contact the laboratory.</span>
+              {% endif %}
+            </td>
             <td class="text-break"><span>{{ case.patient_name|default:"Name not recorded" }}{% if case.patient_is_demonstration %}<span class="vr-sub">Demonstration</span>{% endif %}</span></td>
             <td class="text-break">{{ case.reference|default:"—" }}</td>
             <td><time datetime="{{ case.collected_on|date:'Y-m-d' }}">{{ case.collected_on|date:"Y-m-d" }}</time></td>

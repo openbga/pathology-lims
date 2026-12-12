@@ -17,6 +17,7 @@ from cases.tests import issued
 from cases.tests.test_corrections import details_of
 from clients import portal_case_views
 from clients.models import ClientSite, PortalAccess
+from clients.portal_cases import ON_HOLD
 from core import access, patient_information
 from core.models import AccessRecord, UserPreference
 from histology.tests.helpers import accession_case
@@ -70,7 +71,13 @@ def numbers(response):
 
 
 def test_only_signed_in_active_portal_accounts(client, make_user, clinic, case):
-    urls = (cases(), detail(case), reverse("portal:download", args=[case.number + "-R1"]))
+    urls = (
+        reverse("portal:home"),
+        cases(),
+        reverse("portal:cases", query={"queue": ON_HOLD}),
+        detail(case),
+        reverse("portal:download", args=[case.number + "-R1"]),
+    )
     for url in urls:
         response = client.get(url)
         assert response.status_code == 302 and reverse("account_login") in response.url

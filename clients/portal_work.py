@@ -9,7 +9,7 @@ from django.db.models import F
 from catalog.selectors import default_priority
 from core import dashboards
 
-from .portal_cases import IN_PROGRESS, UNOPENED, in_progress, unopened_reports
+from .portal_cases import IN_PROGRESS, ON_HOLD, UNOPENED, held_cases, in_progress, unopened_reports
 
 logger = logging.getLogger(__name__)
 
@@ -53,27 +53,41 @@ REPORTS = replace(
     ahead="report__case__priority",
     demonstration="report__case__is_demonstration",
 )
-WORK_FIGURES = (REPORTS, CASES)
+HELD = replace(
+    CASES,
+    key="cases-held",
+    label="Cases held for a requisition problem",
+    section=dashboards.AT_RISK,
+    icon="pause-circle-fill",
+    definition=(
+        "One row per case with an open requisition hold on the case or any of its parts. "
+        "The oldest hold is measured from when the laboratory raised the earliest hold still open."
+    ),
+    rows=lambda reading: held_cases(reading.reader),
+    params={"queue": ON_HOLD},
+    oldest=lambda: F("oldest_hold"),
+    oldest_word="raised",
+    tone="warning",
+)
+FIGURES = (REPORTS, CASES, HELD)
 
 
 def work_for(user, now):
     """A failure leaves the directory and any successful figure available."""
     reading = dashboards.Reading(reader=user, roles=frozenset(), now=now)
-    figures, failed = [], False
+    figures = {key: [] for key, _ in dashboards.SECTIONS}
+    failed = set()
+    measurable = FIGURES
     try:
         with transaction.atomic():
             priority = default_priority()
     except DatabaseError as error:
         logger.error("portal.work_failed error=%s", type(error).__name__)
-        return {
-            "figures": [],
-            "definitions": WORK_FIGURES,
-            "failed": True,
-            "clear": False,
-            "default_priority": "",
-        }
+        priority = None
+        measurable = ()
+        failed.update(figure.section for figure in FIGURES)
 
-    for figure in WORK_FIGURES:
+    for figure in measurable:
         try:
             with transaction.atomic():
                 values = dashboards.measure(figure, reading)
@@ -81,9 +95,9 @@ def work_for(user, now):
             logger.error(
                 "portal.figure_failed figure=%s error=%s", figure.key, type(error).__name__
             )
-            failed = True
+            failed.add(figure.section)
             continue
-        figures.append(
+        figures[figure.section].append(
             {
                 **values,
                 "key": figure.key,
@@ -98,10 +112,25 @@ def work_for(user, now):
                 "status": dashboards.TONES[figure.tone],
             }
         )
+    sections = []
+    for key, label in dashboards.SECTIONS:
+        rows = figures[key]
+        if not rows and key not in failed:
+            continue
+        waiting = any(row["count"] for row in rows)
+        sections.append(
+            {
+                "key": key,
+                "heading_id": f"portal-{key.replace('_', '-')}-heading",
+                "label": label,
+                "figures": rows,
+                "failed": key in failed,
+                "clear": not waiting and key not in failed,
+                "contact_lab": key == dashboards.AT_RISK and waiting,
+            }
+        )
     return {
-        "figures": figures,
-        "definitions": WORK_FIGURES,
-        "failed": failed,
-        "clear": not failed and not any(figure["count"] for figure in figures),
+        "sections": sections,
+        "definitions": FIGURES,
         "default_priority": priority.name if priority else "",
     }

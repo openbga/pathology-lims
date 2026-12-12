@@ -24,6 +24,34 @@ def count(link):
     return int(link.locator(".vr-queue-count").inner_text().split()[0])
 
 
+def check_held_queue(page, view, case, other, reason, foreign_reason):
+    risk = page.get_by_role("region", name="At risk", exact=True)
+    tile = risk.get_by_role("link", name=re.compile("^Cases held for a requisition problem"))
+    assert count(tile) == 1
+    expect(tile).to_contain_text("1 demonstration record")
+    expect(tile).to_contain_text("Oldest raised")
+    expect(risk).to_contain_text("Contact the laboratory about cases on hold.")
+    for private in (case.patient.family_name, case.patient.number, reason, foreign_reason):
+        if private:
+            expect(page.get_by_role("main")).not_to_contain_text(private)
+    assert_focus_ring(tile)
+    if view.phone:
+        assert tile.bounding_box()["height"] >= 44
+    tile.press("Enter")
+    expect(page).to_have_url(re.compile(r"/portal/cases/\?queue=on-hold$"))
+    table = page.get_by_role("table", name="Cases", exact=True)
+    rows = table.locator("tbody tr")
+    expect(rows).to_have_count(1)
+    row = rows.filter(has_text=case.number)
+    expect(row).to_contain_text("On hold")
+    expect(row).to_contain_text(reason)
+    expect(row).to_contain_text("Contact the laboratory.")
+    expect(table).not_to_contain_text(other.number)
+    expect(table).not_to_contain_text(foreign_reason)
+    check_layout(page, view, "Cases on hold")
+    return row
+
+
 def check_report_notices(page, view):
     from clients.models import ReportNoticePreference
 
@@ -54,11 +82,18 @@ def test_demo_work_queues_and_unopened_report(page: Page, demo, view: View, mail
     from jobs.models import Notice, NoticeStatus, NotSentReason
     from jobs.registry import REPORT_READY
     from reports.models import ReportVersion
+    from requisitions.status import holds
 
     reference = "DEMO-REQ-003"
-    case = demo_cases([reference])[reference]
+    examples = demo_cases([reference, "DEMO-REQ-004", "DEMO-REQ-005"])
+    case = examples[reference]
+    derm_hold, surgery_hold = examples["DEMO-REQ-004"], examples["DEMO-REQ-005"]
     patient = case.patient.family_name
-    assert case.client.account_number == "EXDERM"
+    derm_reason, surgery_reason = "Mismatched label", "Missing requisition"
+    assert case.client.account_number == derm_hold.client.account_number == "EXDERM"
+    assert surgery_hold.client.account_number == "EXCH"
+    assert holds(derm_hold.pk).get(reason_name=derm_reason).part.designator == "A"
+    assert holds(surgery_hold.pk).get(reason_name=surgery_reason).part_id is None
 
     sign_in(page, "demo_client", demo.password)
     check_report_notices(page, view)
@@ -80,6 +115,8 @@ def test_demo_work_queues_and_unopened_report(page: Page, demo, view: View, mail
     expect(sheet).to_be_visible()
     expect(sheet).to_contain_text("One row per version signed today")
     expect(sheet).to_contain_text("The oldest case is measured from receipt")
+    expect(sheet).to_contain_text("One row per case with an open requisition hold")
+    expect(sheet).to_contain_text("the earliest hold still open")
     check_layout(page, view, "Queue definitions")
     page.keyboard.press("Escape")
     expect(sheet).to_be_hidden()
@@ -89,10 +126,33 @@ def test_demo_work_queues_and_unopened_report(page: Page, demo, view: View, mail
     documentation = page.locator("#vr-documentation")
     expect(documentation).to_contain_text("New reports")
     expect(documentation).to_contain_text("Cases in progress")
+    expect(documentation).to_contain_text("Cases held for a requisition problem")
     expect(documentation).to_contain_text("Queue definitions")
     expect(documentation).to_contain_text("Turn off notices")
     documentation.get_by_role("button", name="Close documentation").click()
     expect(documentation).to_be_hidden()
+
+    held_row = check_held_queue(page, view, derm_hold, surgery_hold, derm_reason, surgery_reason)
+    open_help(page)
+    assert help_id(page) == "portal-cases"
+    expect(documentation).to_contain_text("Find cases on hold")
+    documentation.get_by_role("button", name="Close documentation").click()
+    expect(documentation).to_be_hidden()
+    held_row.get_by_role("link", name=derm_hold.number, exact=True).press("Enter")
+    expect(page.get_by_role("heading", level=1, name=derm_hold.number)).to_be_visible()
+    notice = page.get_by_role("alert").filter(has_text="Requisition hold")
+    expect(notice).to_contain_text(derm_reason)
+    expect(notice).to_contain_text("Contact the laboratory.")
+    expect(page.get_by_role("main")).not_to_contain_text(surgery_reason)
+    check_layout(page, view, "Case details on hold")
+    open_help(page)
+    assert help_id(page) == "portal-case"
+    expect(documentation).to_contain_text("Check why a case is on hold")
+    documentation.get_by_role("button", name="Close documentation").click()
+    expect(documentation).to_be_hidden()
+    page.get_by_role("navigation", name="Portal").get_by_role(
+        "link", name="Home", exact=True
+    ).click()
     progress.press("Enter")
     expect(page).to_have_url(re.compile(r"/portal/cases/\?queue=in-progress$"))
     cases_table = page.get_by_role("table", name="Cases")
@@ -191,6 +251,8 @@ def test_demo_work_queues_and_unopened_report(page: Page, demo, view: View, mail
 
     switch_to(page, "demo_client_site", demo.password)
     assert count(reports) == 0
+    check_held_queue(page, view, surgery_hold, derm_hold, surgery_reason, derm_reason)
+    nav.get_by_role("link", name="Home", exact=True).click()
     reports.press("Enter")
     expect(page.get_by_role("main")).not_to_contain_text(case.number)
     assert page.goto(reverse("portal:case", args=[case.pk])).status == 404

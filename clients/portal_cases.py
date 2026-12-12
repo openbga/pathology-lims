@@ -7,6 +7,7 @@ active sites it names. There are no client-submitted cases. The staff selectors 
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
+from django.contrib.postgres.expressions import ArraySubquery
 from django.db.models import Exists, F, OuterRef, Q, Subquery, TextField
 from django.db.models.functions import Cast
 from django.views.decorators.debug import sensitive_variables
@@ -20,12 +21,19 @@ from reports.content import laboratory_display
 from reports.models import ReportVersion
 from reports.selectors import RECORDED_SIGNED_AT
 from reports.stage import SIGNED_OUT
+from requisitions.status import holds
 
 from .portal import client_scope, current_access, grants_in_force, portal_sites
 
 IN_PROGRESS = "in-progress"
+ON_HOLD = "on-hold"
 UNOPENED = "not-opened"
-QUEUES = (("", "All cases"), (IN_PROGRESS, "In progress"), (UNOPENED, "Not opened by me"))
+QUEUES = (
+    ("", "All cases"),
+    (IN_PROGRESS, "In progress"),
+    (ON_HOLD, "On hold"),
+    (UNOPENED, "Not opened by me"),
+)
 CASE_FIELDS = (
     "pk",
     "number",
@@ -74,6 +82,18 @@ def in_progress(user):
     return portal_cases(user).exclude(closed())
 
 
+def _case_holds():
+    return holds(OuterRef("pk")).order_by("raised_at", "pk")
+
+
+def held_cases(user):
+    """One row per available held case, including holds on any of its parts."""
+    oldest = _case_holds().values("raised_at")[:1]
+    return (
+        portal_cases(user).annotate(oldest_hold=Subquery(oldest)).filter(oldest_hold__isnull=False)
+    )
+
+
 def report_window_start(now):
     """Midnight 29 laboratory dates ago, including any intervening clock change."""
     first_date = laboratory_date(now) - timedelta(days=29)
@@ -115,11 +135,15 @@ def _searched(rows, search, case_path=""):
 
 @sensitive_variables()
 def case_rows(user, search="", queue=""):
-    cases = in_progress(user) if queue == IN_PROGRESS else portal_cases(user)
-    # A correlated subquery of the already scoped case. No file, content or history is loaded.
+    select = {IN_PROGRESS: in_progress, ON_HOLD: held_cases}.get(queue, portal_cases)
+    cases = select(user)
+    # These subqueries return only the current version number and frozen reason labels.
     latest = ReportVersion.objects.filter(report__case_id=OuterRef("pk")).order_by("-sequence")
     return with_status(_searched(cases, search)).values(
-        *CASE_FIELDS, "status", current=Subquery(latest.values("number")[:1])
+        *CASE_FIELDS,
+        "status",
+        current=Subquery(latest.values("number")[:1]),
+        hold_reasons=ArraySubquery(_case_holds().values("reason_name")),
     )
 
 
@@ -151,6 +175,7 @@ class CaseRow:
     collected_on: date
     status: str
     tone: str
+    hold_reasons: tuple[str, ...]
     current: str | None
     signed_at: datetime | None
     signed_display: str
@@ -163,6 +188,9 @@ def case_row(row):
         ACCESSIONED: ("Received", "info"),
         SIGNED_OUT: ("Signed out", "success"),
     }.get(row["status"], ("In progress", "progress"))
+    hold_reasons = tuple(row.get("hold_reasons", ()))
+    if hold_reasons:
+        status, tone = "On hold", "hold"
     names = (row["patient__family_name"], row["patient__given_names"])
     return CaseRow(
         pk=row["pk"],
@@ -174,6 +202,7 @@ def case_row(row):
         collected_on=row["collected_on"],
         status=status,
         tone=tone,
+        hold_reasons=hold_reasons,
         current=row["current"],
         signed_at=row.get("signed_at"),
         signed_display=laboratory_time(row.get("signed_at")),
