@@ -6,7 +6,7 @@ from django.urls import reverse
 from custody.models import CustodyEvent
 from custody.tests.helpers import edit, location
 from stations.models import Outcome, Scan
-from stations.tests.test_pages import content, token, url
+from stations.tests.test_pages import content, reads, token, url
 
 pytestmark = pytest.mark.django_db
 
@@ -68,3 +68,29 @@ def test_retired_choice_reaches_service_as_stale_observation(client, case, mater
     assert Scan.objects.get().outcome == Outcome.STALE
     event = CustodyEvent.objects.get()
     assert event.proposed_location_id == bench.pk and event.destination_id is None
+
+
+def test_unoffered_place_on_mismatch_shows_only_the_selected_case(
+    client, case, another_case, material, supervisor
+):
+    location(supervisor)
+    client.force_login(supervisor)
+    path = url(case, "embedding", material.block)
+    shown = client.get(path)
+    other = location(supervisor, "LATER")
+    rejected = client.post(
+        path,
+        {
+            "token": token(shown),
+            "identifier": another_case.parts.get().label,
+            "location_id": other.pk,
+        },
+    )
+    assert "This form is out of date" in content(rejected)
+    assert another_case.number not in content(rejected)
+    assert reads(rejected) == [str(case.pk)]
+    assert "no-store" in rejected["Cache-Control"]
+    assert token(rejected) != token(shown)
+    assert rejected.context["form"]["location_id"].value() in ("", None)
+    assert rejected.context["form"]["identifier"].value() in ("", None)
+    assert not Scan.objects.exists() and not CustodyEvent.objects.exists()

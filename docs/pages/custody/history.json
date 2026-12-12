@@ -35,7 +35,7 @@
       "items": [
         {
           "label": "Location",
-          "description": "The current location's code and name. Unknown means no current location is known. Retired marks a place that can no longer be selected."
+          "description": "The current location's code and name. Unknown means no current location is known. You can keep a retired location when correcting the handler. You cannot move an item to it."
         },
         {
           "label": "Last staff handler and Last handled",
@@ -77,7 +77,7 @@
         },
         {
           "label": "No active locations",
-          "description": "A supervisor can add or reactivate a location. Verification scans can still run with no location selected."
+          "description": "A supervisor can add or reactivate a location. You can still correct the last handling entry or verify an identifier without selecting a location."
         }
       ]
     }

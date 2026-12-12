@@ -256,3 +256,59 @@ def test_duplicate_location_race_fails_as_an_input_error(supervisor, collision):
             pending.result(timeout=20)
     assert collision in error.value.message_dict
     assert Location.objects.get() == first
+
+
+@pytest.mark.parametrize("rollback", [True, False])
+def test_catalog_writers_serialize_before_allocating_revision_keys(
+    case, material, supervisor, rollback
+):
+    bench = location(supervisor)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with transaction.atomic():
+            earlier = location(supervisor, "EARLIER")
+            boundary = earlier.revisions.get().pk
+            pending = waiting(pool, location, supervisor, "LATER")
+            with connection.cursor() as cursor:
+                # A trigger on the revision itself would be too late: its identity
+                # would already have been allocated in the blocked transaction.
+                cursor.execute(
+                    "SELECT pg_sequence_last_value("
+                    "pg_get_serial_sequence('custody_locationrevision', 'id')::regclass)"
+                )
+                assert cursor.fetchone()[0] == boundary
+            args = scan_args(
+                supervisor, target(case, "embedding", material.block), f"{case.number}-A1"
+            )
+            if rollback:
+                transaction.set_rollback(True)
+        later = pending.result(timeout=20)
+    assert later.revisions.get().pk > boundary
+    with pytest.raises(ValidationError, match="Review the location"):
+        verify(**args, location_id=later.pk)
+    assert not Scan.objects.exists()
+    assert verify(**args, location_id=bench.pk).verified_at.code == bench.code
+    assert CustodyEvent.objects.get().destination.location == bench
+
+
+def test_handler_correction_rechecks_the_retired_place_after_wait(
+    case, material, supervisor, assistant
+):
+    bench = location(supervisor)
+    previous = move(supervisor, case, material.slide, bench)
+    retired = edit(supervisor, bench, is_active=False)
+    post = moves(
+        supervisor,
+        case,
+        material.slide,
+        retired,
+        assistant,
+        correction=True,
+        reason="Wrong handler.",
+    )
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with transaction.atomic():
+            edit(supervisor, retired, name="Renamed retired bench")
+            pending = waiting(pool, handover, **post)
+        with pytest.raises(ValidationError, match="changed"):
+            pending.result(timeout=20)
+    assert CustodyEvent.objects.get() == previous

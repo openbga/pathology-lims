@@ -32,19 +32,25 @@ def hold_locations(case_id, item, location_id, submission):
 
 def placement(location_id, submission):
     """A retired or edited choice is stale. A choice never available here is invalid."""
-    places = evidence.offered(internal=True)
-    if evidence.options(places) != submission.locations:
-        if (
-            not LocationRevision.objects.filter(location_id=location_id, is_active=True)
-            .exclude(kind=LocationKind.EXTERNAL)
-            .exists()
-        ):
-            raise ValidationError(INVALID)
-        return None
-    chosen = next((place for place in places if place.pk == location_id), None)
-    if not chosen:
+    # Old digest-only pages cannot prove membership after a catalog change. Exact
+    # retries have already returned before this point, and blank scans skip placement.
+    stamp = submission.locations
+    if not isinstance(stamp, str) or not stamp.startswith("internal:"):
         raise ValidationError(INVALID)
-    return LocationRevision.objects.get(location=chosen, revision=chosen.revision)
+    boundary = stamp.removeprefix("internal:")
+    if not boundary.isascii() or not boundary.isdigit() or not material.valid_id(int(boundary)):
+        raise ValidationError(INVALID)
+    # Check eligibility *after* finding the last revision at the signed boundary.
+    # A currently active location could have been retired when the page was read.
+    offered = (
+        LocationRevision.objects.filter(location_id=location_id, pk__lte=int(boundary))
+        .select_related("location")
+        .order_by("-revision")
+        .first()
+    )
+    if not offered or not offered.is_active or offered.kind == LocationKind.EXTERNAL:
+        raise ValidationError(INVALID)
+    return offered if offered.location.revision == offered.revision else None
 
 
 def still_current(entry):

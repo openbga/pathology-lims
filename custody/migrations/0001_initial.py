@@ -26,6 +26,9 @@ BEGIN
         RAISE EXCEPTION 'A used location cannot switch between inside and outside.'
             USING ERRCODE = 'check_violation';
     END IF;
+    -- A signed station menu can cite its last visible revision only if no earlier
+    -- revision can commit later. Serialize writers before INSERT allocates its key.
+    LOCK TABLE custody_locationrevision IN SHARE ROW EXCLUSIVE MODE;
     INSERT INTO custody_locationrevision(location_id, revision, code, name, kind, is_active)
     VALUES (NEW.id, NEW.revision, NEW.code, NEW.name, NEW.kind, NEW.is_active);
     RETURN NEW;
@@ -184,11 +187,15 @@ BEGIN
         RAISE EXCEPTION 'This action does not match its parties, evidence and locations.'
             USING ERRCODE = 'check_violation';
     END IF;
-    -- An explicit destination must be current. An observed or unchanged location may be retired.
+    -- A handler correction can keep the exact current revision of a retired place.
+    -- Every new destination must be active.
     IF ((NEW.action = 'verified' AND NEW.proposed_location_id IS NOT NULL)
         OR (NEW.submission_id IS NOT NULL AND NEW.destination_id IS NOT NULL)) AND NOT EXISTS (
             SELECT 1 FROM custody_location WHERE id = dest.location_id
-            AND revision = dest.revision AND is_active
+            AND revision = dest.revision AND (
+                is_active OR (correcting AND NEW.source_id = NEW.destination_id
+                              AND NEW.handler_specified AND NEW.handler_id <> prior.handler_id)
+            )
         )
     THEN
         RAISE EXCEPTION 'Choose an active destination.' USING ERRCODE = 'check_violation';

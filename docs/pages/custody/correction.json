@@ -18,14 +18,15 @@
     {
       "title": "Correct the staff handler",
       "steps": [
-        "Set [[Corrected staff handler]].",
-        "Check [[Corrected location]] and enter the [[Reason for correction]].",
+        "Leave [[Corrected location]] at [[Keep current location]] or [[Unknown]], as shown.",
+        "Select the right person in [[Corrected staff handler]].",
+        "Enter the [[Reason for correction]].",
         "Select [[Record correction]]."
       ]
     }
   ],
   "good_to_know": [
-    "Choose Unknown when the corrected location is unknown.",
+    "You can keep the current location even if it has retired. Choose [[Unknown]] if the location was unknown.",
     "Leaving the staff picker blank keeps the recorded staff handler.",
     "The correction has its own recorder, time and reason. The earlier event stays in history.",
     "A changed item or location requires a fresh review before you can save the correction."
@@ -36,7 +37,7 @@
       "items": [
         {
           "label": "Corrected location",
-          "description": "An active location or Unknown. If the former location retired, explicitly choose the corrected value."
+          "description": "Keep current location preserves the recorded place, even if retired. To change it, choose an active location or Unknown. You cannot move the item to another retired location."
         },
         {
           "label": "Corrected staff handler",
@@ -48,7 +49,7 @@
         },
         {
           "label": "Record correction",
-          "description": "Appends a correction and returns to Custody history. Only the last handling entry can be corrected, while the case and material still allow handling."
+          "description": "Change the location, the staff handler or both. Only the last handling entry can be corrected, while the case and material still allow handling. Saving adds a correction and returns to Custody history."
         },
         {
           "label": "Cancel",

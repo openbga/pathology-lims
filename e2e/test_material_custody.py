@@ -10,8 +10,9 @@ from test_stations import example
 
 from accounts.models import User
 from core.lookups import staff_label
-from custody.models import Location
-from custody.tests.helpers import edit
+from custody.models import CustodyEvent, Location
+from custody.tests.helpers import edit, location, move
+from stations.models import Scan
 from stations.tests.helpers import target
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -129,3 +130,82 @@ def test_retiring_a_location_rejects_a_pending_scan(page, sign_in_as):
     expect(page.get_by_role("heading", level=1, name="Custody history")).to_be_visible()
     expect(page.get_by_text("No active locations", exact=True)).to_be_visible()
     expect(page.get_by_role("link", name="Record handling", exact=True)).to_have_count(0)
+
+
+def test_correct_the_handler_while_the_cabinet_is_retired(page, sign_in_as, view):
+    sign_in_as("supervisor")
+    case = example(1)
+    block = case.parts.get(sequence=1).blocks.get(number=1)
+    supervisor = User.objects.get(username="demo_supervisor")
+    receiver = User.objects.get(username="demo_histotechnologist")
+    cabinet = Location.objects.get(code="DEMO-CABINET")
+    move(supervisor, case, block, cabinet)
+    for place in Location.objects.filter(is_active=True):
+        edit(supervisor, place, is_active=False)
+
+    page.goto(reverse("custody:history", args=[case.pk, "block", block.pk]))
+    expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
+    expect(page.get_by_role("link", name="Record handling", exact=True)).to_have_count(0)
+    current = page.locator("#main").get_by_role("region", name="Current custody")
+    expect(current).to_contain_text(f"{cabinet} (Retired)")
+    handled = current.locator("time").get_attribute("datetime")
+    page.get_by_role("link", name="Correct handling", exact=True).click()
+    dialog = page.get_by_role("dialog", name="Correct handling")
+    keep = field(dialog, "Corrected location")
+    expect(native_select(keep)).to_have_value(str(cabinet.pk))
+    expect(dialog).to_contain_text("Keep current location")
+    dialog.locator("[data-vr-documentation-toggle]").click()
+    panel = page.locator("#vr-documentation")
+    expect(panel).to_be_visible()
+    assert help_id(page) == "custody-correction"
+    expect(panel.locator("#vr-help-tasks")).to_contain_text("Keep current location")
+    panel.get_by_role("button", name="Close documentation", exact=True).click()
+    pick(field(dialog, "Corrected staff handler"), label=staff_label(receiver))
+    field(dialog, "Reason for correction").fill("Wrong handler recorded.")
+    dialog.get_by_role("button", name="Record correction", exact=True).click()
+    expect(dialog).to_be_hidden()
+    expect(current).to_contain_text(f"{cabinet} (Retired)")
+    expect(current).to_contain_text(receiver.get_full_name())
+    expect(current.locator("time")).to_have_attribute("datetime", handled)
+    expect(page.get_by_role("region", name="Recorded events")).to_contain_text(
+        "Wrong handler recorded."
+    )
+    assert not page.console_errors
+
+
+def test_form_that_never_offered_a_new_location_rejects_it_and_restores_focus(page, sign_in_as):
+    sign_in_as("supervisor")
+    case = example(1)
+    block = case.parts.get(sequence=1).blocks.get(number=1)
+    page.goto(reverse("stations:check", kwargs=target(case, "embedding", block)))
+    token = page.locator("#scan-form [name=token]")
+    earlier = token.input_value()
+    before = Scan.objects.count(), CustodyEvent.objects.count()
+    new = location(User.objects.get(username="demo_supervisor"), "ADDED")
+    page.reload()
+    pick(field(page, "Verify at location"), label=str(new))
+    # Submit the newer selection with the signed page that preceded the addition.
+    token.evaluate("(field, old) => field.value = old", earlier)
+    identifier = field(page, "Identifier")
+    identifier.fill(f"{case.number}-A1")
+    identifier.press("Enter")
+    expect(page.locator("#scan-result")).to_contain_text("This form is out of date")
+    expect(identifier).to_be_focused()
+    expect(identifier).to_have_value("")
+    expect(native_select(field(page, "Verify at location"))).to_have_value("")
+    assert (Scan.objects.count(), CustodyEvent.objects.count()) == before
+    pick(field(page, "Verify at location"), label=str(new))
+    identifier.fill(f"{case.number}-A1")
+    identifier.press("Enter")
+    expect(page.locator("#scan-result")).to_contain_text(f"Verified at {new} by")
+    assert not page.console_errors
+
+
+def test_staining_help_distinguishes_single_and_batch_checks(page, sign_in_as):
+    sign_in_as("supervisor")
+    page.goto(reverse("histology:staining-case", args=[example(1).pk]))
+    open_help(page)
+    assert help_id(page) == "histology-staining-case"
+    steps = page.locator("#vr-documentation #vr-help-tasks")
+    expect(steps).to_contain_text("records you as the last handler and keeps the current location")
+    expect(steps).to_contain_text("Record checked. This leaves custody unchanged.")
