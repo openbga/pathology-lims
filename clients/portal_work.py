@@ -23,6 +23,7 @@ CASES = dashboards.Figure(
     unit="case",
     definition=(
         "Cases the laboratory has received that are still open, including cases marked Received. "
+        "Each case counts once, whether ordered or shared as a portal copy. "
         "The oldest case is measured from receipt."
     ),
     rows=lambda reading: in_progress(reading.reader),

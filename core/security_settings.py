@@ -1058,8 +1058,9 @@ def _patient(facts):
             "correction replaced, and the content and PDF of signed report versions. Staff use "
             "the permission above to reveal one value at a time, and to open or download a "
             "report version. Portal accounts can see patient names and download signed reports "
-            "for cases their organization ordered, within their current site access. Cases "
-            "without a site require whole-organization access. Each reveal and download leaves "
+            "for their organization's orders and portal copies within their current access. "
+            "Site access checks the ordering site or the copy destination. An order or copy "
+            "without a site requires whole-organization access. Each reveal and download leaves "
             "an access record. Opening a portal case also records the case and each signed "
             "version listed.",
         ),

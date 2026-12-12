@@ -1,8 +1,8 @@
 """The client portal: the pages a client portal account sees.
 
-Every query starts from the signed-in account's own client organization (`user.client_id`); a
-record of another organization is indistinguishable from a missing one (404). Staff accounts are
-refused (403). Feature apps add portal pages with `client_required` and the same scoping.
+Every query starts from the signed-in account's own organization (`user.client_id`). A case
+can belong to its scope through an order or an explicit portal copy. A record outside that
+scope is indistinguishable from a missing one (404). Staff accounts are refused (403).
 """
 
 from functools import wraps
@@ -76,7 +76,11 @@ def current_access(user):
     """
     if not user.is_authenticated or user.client_id is None or not user.is_active:
         return None
-    access = grants_in_force(user.client_id).filter(user=user).first()
+    access = (
+        grants_in_force(user.client_id)
+        .filter(user=user, user__client_id=user.client_id, user__is_active=True)
+        .first()
+    )
     if access is None or not access.applies_to(user):
         return None
     if not access.whole_organization and not access.sites.exists():
@@ -84,16 +88,21 @@ def current_access(user):
     return access
 
 
+def access_and_sites(user):
+    """Resolve the grant once for both the organization and its active sites."""
+    access = current_access(user)
+    if access is None:
+        return None, ClientSite.objects.none()
+    sites = client_scope(ClientSite.objects.filter(is_active=True), user)
+    if not access.whole_organization:
+        sites = sites.filter(pk__in=access.sites.values("pk"))
+    return access, sites
+
+
 def portal_sites(user):
     """Active sites of the account's organization that it may see: all of them with a
     whole-organization grant, the listed ones with a site grant, none without a grant."""
-    sites = client_scope(ClientSite.objects.filter(is_active=True), user)
-    access = current_access(user)
-    if access is None:
-        return sites.none()
-    if access.whole_organization:
-        return sites
-    return sites.filter(pk__in=access.sites.values("pk"))
+    return access_and_sites(user)[1]
 
 
 def portal_contacts(user):
@@ -120,8 +129,8 @@ def home(request):
 
     user = request.user
     client = user.client
-    grant = current_access(user)
-    sites = list(portal_sites(user).order_by("name", "pk"))
+    grant, sites = access_and_sites(user)
+    sites = list(sites.order_by("name", "pk"))
     now = timezone.now()
     work = work_for(user, now) if grant and (grant.whole_organization or sites) else None
     laboratory = Lab.objects.filter(pk=1).first()

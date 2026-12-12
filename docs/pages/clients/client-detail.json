@@ -220,8 +220,8 @@
     {
       "title": "Portal accounts",
       "paragraphs": [
-        "Portal accounts appear with active accounts first, then by email address. Access covers patient names and signed reports for cases this organization ordered. Cancelled cases are excluded.",
-        "The whole organization includes cases without a site, all active sites and all active contacts. Site access limits cases to active listed sites. It includes active contacts who serve any listed site or the whole organization.",
+        "Portal accounts appear with active accounts first, then by email address. Access covers patient names and signed reports for this organization's orders and portal copies. Print and fax copies give no portal access. Cancelled cases are excluded.",
+        "Use the ordering site for an order and the selected destination site for a portal copy. The whole organization includes orders and copies without a site, all active sites and all active contacts. Site access limits cases to active listed sites. It includes active contacts who serve any listed site or the whole organization.",
         "Without current access, an account sees no sites, cases or reports. Organization details and active contacts who serve the whole organization stay visible."
       ],
       "items": [
@@ -289,6 +289,8 @@
     "templates/includes/record_foot.html",
     "clients/portal.py",
     "clients/portal_cases.py",
+    "reports/delivery_selectors.py",
+    "clients/tests/test_copy_portal.py",
     "clients/clinician_selectors.py",
     "clients/clinician_urls.py",
     "clients/clinician_views.py"

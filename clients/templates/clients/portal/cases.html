@@ -21,7 +21,14 @@
         <tbody>
           {% for case in page_obj %}
           <tr>
-            <th scope="row"><a class="vr-row-link" href="{% url 'portal:case' case.pk %}">{{ case.number }}</a>{% if case.is_demonstration %}<span class="vr-sub">Demonstration</span>{% endif %}</th>
+            <th scope="row">
+              <a class="vr-row-link" href="{% url 'portal:case' case.pk %}">{{ case.number }}</a>
+              {% if case.copy_only %}
+                <span class="vr-sub">Portal copy{% if case.is_demonstration %} · Demonstration{% endif %}</span>
+              {% elif case.is_demonstration %}
+                <span class="vr-sub">Demonstration</span>
+              {% endif %}
+            </th>
             <td>
               {% status label=case.status tone=case.tone plain=True %}
               {% if case.hold_reasons %}
