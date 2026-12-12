@@ -30,6 +30,7 @@
 !custody/**/*.py
 !processing/**/*.py
 !stain_runs/**/*.py
+!further_work/**/*.py
 !changelog.d/*.md
 !docs/pages/**/*.json
 !static/**

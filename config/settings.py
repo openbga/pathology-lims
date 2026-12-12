@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "custody",
     "processing",
     "stain_runs",
+    "further_work",
     "signout",
     "emergency",
     "access_review",
