@@ -62,6 +62,7 @@ class Workspace:
     expected: tuple[Item, ...]
     token: str
     assembly: Assembly | None
+    material: str
 
 
 @dataclass(frozen=True)
@@ -312,4 +313,5 @@ def workspace(user, *, case_id, station, kind, item_id, confirmed=None):
         work.expected,
         token,
         assembly,
+        work.material,
     )

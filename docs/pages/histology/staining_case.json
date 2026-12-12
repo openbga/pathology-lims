@@ -56,6 +56,7 @@
         {"label": "Status and priority", "description": "The case's current status label (Ready for review is shown in green) and its priority."},
         {"label": "N of M slides checked", "description": "Slides checked out of the expected slides. Expected slides exclude unstained slides, rejected slides and slides from rejected parts."},
         {"label": "Demonstration record", "description": "Shown for demonstration cases."},
+        {"label": "Case assembly", "description": "Histotechnologists, supervisors and administrators can count the slides for review on an open case. Each inventory tracks scanned and missing slides separately from staining, checking and case status."},
         {"label": "Send back to histology", "description": "Shown only while the case is Ready for review, to pathologists, pathologists' assistants and supervisors. Opens the form that sends it back."},
         {"label": "Slides page", "description": "Opens the case's Slides page, where slides are cut. The breadcrumb Staining and checking returns to the queue."}
       ]
@@ -95,6 +96,7 @@
         {"label": "Step", "description": "Cut, to stain; Stained, to check; Checked; Unstained, kept in histology; Rejected, to cut again; Rejected, cut again as the new slide; or Rejected, not cut again. A rejected slide also shows its reason, who and when."},
         {"label": "Stain", "description": "The stain as the catalog held it when the slide was cut (None for an unstained slide), with the kind."},
         {"label": "Cut, Stained, Checked", "description": "Who and when for each step. Not stained and Not checked show a step not yet recorded."},
+        {"label": "Verify identifier", "description": "Opens an identity check for this slide. Histotechnologists, supervisors and administrators can scan the full label on an open case, except on rejected slides or slides set aside unstained. To record a check after staining, use Check slide or Record checked."},
         {"label": "Reject", "description": "Histotechnologists and supervisors only. Opens the reject form. Not offered on a rejected slide. This action is also unavailable for slides from rejected parts."},
         {"label": "Cut again", "description": "Histotechnologists and supervisors only, on a slide rejected to be cut again that has not been cut again. Opens the cut again form. This action is unavailable for slides from rejected parts."}
       ]
@@ -120,6 +122,9 @@
   ],
   "sources": [
     "histology/urls.py",
+    "stations/views.py",
+    "stations/permissions.py",
+    "stations/selectors.py",
     "histology/staining_views.py",
     "histology/checking.py",
     "histology/selectors.py",

@@ -48,7 +48,7 @@
   {% panel title="Specimen parts" %}
     {% for part, requisition_part in specimen_parts %}
     {% panel_section rule=forloop.counter0 %}
-      <h3>{{ part.label }}</h3>
+      <h3 id="part-{{ part.pk }}" tabindex="-1">{{ part.label }}</h3>
       {% if requisition_part.rejected %}<p>{% status label="Rejected" tone="warning" plain=True %}</p>
       {% elif requisition_part.holding and not cancelled %}<p>{% status label="On requisition hold" tone="warning" plain=True %}</p>{% endif %}
       {% if can_correct %}<p><a class="btn btn-sm btn-outline-secondary" href="{% url 'cases:correct-part' case.pk part.pk %}">Correct part {{ part.designator }}</a></p>{% endif %}

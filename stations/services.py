@@ -5,7 +5,7 @@ case serialize at lock_case_parts. General lookups, including misses, serialize 
 of the same signed submission. No check changes histology or moves an item.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
@@ -32,6 +32,8 @@ class ScanResult:
     outcome: Outcome
     item: Item | None
     confirmed: int | None
+    material: str
+    inventory_id: int | None
 
 
 def _hold(actor):
@@ -49,7 +51,7 @@ def _result(scan, item):
         confirmed = scan.confirmed_id
         if confirmed is None and scan.outcome == Outcome.MATCHED:
             confirmed = scan.pk
-    return ScanResult(Outcome(scan.outcome), item, confirmed)
+    return ScanResult(Outcome(scan.outcome), item, confirmed, scan.material, scan.inventory_id)
 
 
 def _retry(user, submission, item):
@@ -154,7 +156,11 @@ def verify(*, actor, token, identifier, case_id, station, kind, item_id):
     retry = _retry(current, submission, item)
     if retry:
         # Keep the original history but never present an obsolete match as current.
-        return ScanResult(Outcome.STALE, item, None) if outcome == Outcome.STALE else retry
+        return (
+            replace(retry, outcome=Outcome.STALE, confirmed=None)
+            if outcome == Outcome.STALE
+            else retry
+        )
     return _record(current, target, submission, item, outcome)
 
 

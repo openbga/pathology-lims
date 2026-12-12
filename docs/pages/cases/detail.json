@@ -81,7 +81,7 @@
         },
         {
           "label": "Specimen parts",
-          "description": "Each part shows its full identifier, specimen site, laterality, procedure, fixative, counts and recorded removal and fixation times."
+          "description": "Each part shows its full identifier, specimen site, laterality, procedure, fixative, counts and recorded removal and fixation times. Opening a part from Scan takes you to that part’s heading."
         },
         {
           "label": "Container label",
@@ -199,6 +199,7 @@
   ],
   "sources": [
     "cases/urls.py",
+    "stations/views.py",
     "cases/views.py",
     "cases/forms.py",
     "cases/selectors.py",
