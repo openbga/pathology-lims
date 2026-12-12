@@ -218,6 +218,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Set up marker results and panels (2026-12-12, Reference data)
+
+  Supervisors and administrators can enter marker details, define result choices and group markers into ordered panels.
+
+  <details><summary>Technical notes</summary>
+
+  Run catalog migration 0006. Existing stain revisions and checksums stay unchanged. Upgrade all readers and stop earlier writers before entering marker details. Reversal is blocked once marker history exists.
+
+  </details>
+
 - **Added:** Sign an addendum to a report (2026-12-12)
 
   Pathologists with Can sign out cases can issue additional findings while keeping earlier versions and their findings available.
