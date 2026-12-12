@@ -37,7 +37,7 @@
 {% endrecord_layout %}
 {% history_panel events=page.events empty_title="No steps recorded yet" %}
   {% for entry in page.events %}
-    {% history_item title=entry.kind.label at=entry.recorded_at actor=entry.actor reason=entry.reason detail=entry.output %}
+    {% history_item title=entry.kind.label at=entry.recorded_at reason=entry.reason extra="further_work/_event_evidence.html" %}
   {% endfor %}
 {% endhistory_panel %}
 {% endblock %}

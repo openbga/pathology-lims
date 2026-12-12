@@ -1,0 +1,11 @@
+<div>By {{ entry.actor }}</div>
+{% if entry.output %}<div>Output · {{ entry.output }}</div>{% endif %}
+{% if entry.run_id %}<div>Run {{ entry.run_id }}</div>{% elif entry.stainer %}<div>Run {{ entry.pk }}</div>{% endif %}
+{% if entry.stainer %}<div>Stainer · {{ entry.stainer }}</div>{% endif %}
+{% if entry.fluorescent is not None %}<div>Fluorescent · {{ entry.fluorescent|yesno:"Yes,No" }}</div>{% endif %}
+{% if entry.observation %}<div>Identifier · {{ entry.observation }}</div>{% endif %}
+{% if entry.outcome %}<div>Outcome · {{ entry.outcome }}</div>{% endif %}
+{% if entry.control_reference %}<div>Control slide reference · {{ entry.control_reference }}</div>{% endif %}
+{% if entry.reaction %}<div>Reaction · {{ entry.reaction }}</div>{% endif %}
+{% if entry.positive %}<div>Positive reaction · {{ entry.positive }}</div>{% endif %}
+{% if entry.negative %}<div>Negative reaction · {{ entry.negative }}</div>{% endif %}
