@@ -182,7 +182,7 @@ CREATE FUNCTION further_work_signable() RETURNS trigger AS $$
 DECLARE
     subject bigint;
 BEGIN
-    PERFORM cases_require_read_committed();
+    PERFORM reports_require_read_committed(TG_NAME);
     SELECT case_id INTO subject FROM reports_report WHERE id = NEW.report_id;
     PERFORM FROM cases_case WHERE id = subject FOR UPDATE;
     IF further_work_open(subject) OR EXISTS (
