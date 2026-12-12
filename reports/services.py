@@ -15,6 +15,11 @@ frozen content and the original destinations still in force. Neither rebuilds th
 report from the live case. Confirmation also binds the latest issue, so another
 signature or a withdrawal requires review again.
 
+An amendment replaces the selected version and signs the author's final revision
+(reports.amendments). Both kinds of later issue use the shared details of the last
+amendment, or the original if there has been no correction. A surviving addendum
+remains the source of its own added text only.
+
 Who signs the original, and when (reports.rules). Only the case's assigned pathologist
 (signout.models) may sign the original. Both release paths require the Pathologist role itself
 and the capability Can sign out cases (accounts.roles, `sign_out_cases`) as the account is held;
@@ -202,11 +207,12 @@ REFUSED = (
 )
 AUDIT_ACTION = "report.signed_out"
 ADDENDUM_ACTION = "report.addendum_signed"
+AMENDMENT_ACTION = "report.amendment_signed"
 ADDENDUM_CHANGED = (
     "The addendum, report or recipients changed. Review the addendum again before signing."
 )
 DAMAGED_TARGET = (
-    "The signed version could not be verified. No addendum was signed. Tell your administrator."
+    "The signed version could not be verified. Nothing was signed. Tell your administrator."
 )
 RECORD_TYPE = "reports.reportversion"
 
@@ -217,7 +223,6 @@ REPORT_RULES = (
     "reports_signoff_signs_its_version",
     "reports_version_has_destinations",
 )
-DEFER_REPORT_RULES = f"SET CONSTRAINTS {', '.join(REPORT_RULES)} DEFERRED"
 
 
 # --- Boundaries ---------------------------------------------------------------------------------
@@ -383,11 +388,16 @@ def _database_clock():
         return cursor.fetchone()[0]
 
 
-def _moment(case_id):
+def _moment(case_id, *, revision=None):
     """The one time of a sign-out of case `case_id`, read once under its locks: the database's
     clock, or the latest time of the case's history (its draft revisions, its report's versions)
     where the clock reads earlier: a tie."""
     now = _database_clock()
+    if revision is not None and now < revision.saved_at:
+        raise ValidationError(
+            "The clock precedes the saved amendment. Nothing was signed. Try again later.",
+            code="clock",
+        )
     times = [
         DiagnosisRevision.objects.filter(case_id=case_id).aggregate(at=Max("saved_at"))["at"],
         ReportVersion.objects.filter(report__case_id=case_id).aggregate(at=Max("signed_at"))["at"],
@@ -416,23 +426,24 @@ def _rule_of(exc, checking):
 
 
 @contextmanager
-def _checked():
+def _checked(rules=REPORT_RULES):
     """The writes of one sign-out, in a savepoint, with the database's deferred rules of a report
     (REPORT_RULES) checked one by one at its end (SET CONSTRAINTS <rule> IMMEDIATE), then deferred
     again. A rule the database refuses (SQLSTATE class 23, integrity), as a row is written or at
     that check, undoes the writes and is said as an ordinary refusal (REFUSED). The log names the
     rule by its SQLSTATE and name, never by the database's message."""
     checking = None
+    defer = f"SET CONSTRAINTS {', '.join(rules)} DEFERRED"
     try:
         with transaction.atomic():
             with connection.cursor() as cursor:
-                cursor.execute(DEFER_REPORT_RULES)
+                cursor.execute(defer)
             yield
             with connection.cursor() as cursor:
-                for checking in REPORT_RULES:
+                for checking in rules:
                     cursor.execute(f"SET CONSTRAINTS {checking} IMMEDIATE")
                 checking = None
-                cursor.execute(DEFER_REPORT_RULES)
+                cursor.execute(defer)
     except IntegrityError as exc:
         sqlstate = _sqlstate(exc)
         if not sqlstate.startswith("23"):
@@ -544,11 +555,26 @@ def _sign(actor, case_id, seen, verified):
 
 
 @sensitive_variables()
-def _write(current, case_pk, body, signer_name, destinations, *, report=None, supplements_id=None):
+def _write(
+    current,
+    case_pk,
+    body,
+    signer_name,
+    destinations,
+    *,
+    report=None,
+    supplements_id=None,
+    replaces_id=None,
+    amendment_revision=None,
+):
     """Sign `body` as `current` (named `signer_name`, as the page showed it) at the change's one
     time, render it, and write the report, the sign-off, the version, its file and the audit
     event."""
-    signed_at = _moment(case_pk)
+    signed_at = (
+        _moment(case_pk, revision=amendment_revision)
+        if amendment_revision is not None
+        else _moment(case_pk)
+    )
     content = document.signed(
         body, signer_id=current.pk, signer_name=signer_name, signed_at=signed_at
     )
@@ -593,6 +619,8 @@ def _write(current, case_pk, body, signer_name, destinations, *, report=None, su
             number=number,
             kind=body["version"]["kind"],
             supplements_id=supplements_id,
+            replaces_id=replaces_id,
+            amendment_revision=amendment_revision,
             content=text,
             content_sha256=content_sha256,
             signoff=sign_off,
@@ -601,11 +629,25 @@ def _write(current, case_pk, body, signer_name, destinations, *, report=None, su
         )
         ReportFile.objects.create(version=version, pdf=pdf, pdf_sha256=pdf_sha256, size=len(pdf))
         frozen = copies.freeze(version, destinations)
+        links = {}
+        action = AUDIT_ACTION
+        if supplements_id is not None:
+            action = ADDENDUM_ACTION
+            links = {"supplements": supplements_id}
+        if amendment_revision is not None:
+            action = AMENDMENT_ACTION
+            links = {
+                "replaces": replaces_id,
+                "source": amendment_revision.source_id,
+                "draft": amendment_revision.draft_id,
+                "amendment_revision": amendment_revision.pk,
+                "category": amendment_revision.category_id,
+            }
         # No checksum or size: who reads an audit history need not hold Can view patient
         # information (the module docstring).
         record_event(
             actor=current,
-            action=ADDENDUM_ACTION if supplements_id is not None else AUDIT_ACTION,
+            action=action,
             obj=version,
             after={
                 "case": case_number,
@@ -614,7 +656,7 @@ def _write(current, case_pk, body, signer_name, destinations, *, report=None, su
                 "kind": version.kind,
                 "signoff": sign_off.pk,
                 "signed_at": document.iso_instant(signed_at),
-                **({"supplements": supplements_id} if supplements_id is not None else {}),
+                **links,
                 **({"destinations": [row.pk for row in frozen]} if frozen else {}),
             },
         )
@@ -650,6 +692,8 @@ class AddendumPreview:
 
     number: str
     target_number: str
+    source_id: int
+    source_number: str
     signer: str
     text: str
     results: str
@@ -734,23 +778,52 @@ def _target_content(target):
     return frozen
 
 
+@dataclass(frozen=True, repr=False)
+class _FrozenVersions:
+    target: ReportVersion
+    source: ReportVersion
+    target_content: dict
+    source_content: dict
+    latest: dict
+
+
+@sensitive_variables()
+def _frozen_versions(report, target_id, *, changed):
+    """Read and verify both issues. Only a replacement can change the shared fields."""
+    versions = (
+        ReportVersion.objects.with_content()
+        .select_related("signoff", "file")
+        .defer("file__pdf")
+        .filter(report=report)
+    )
+    target = versions.filter(pk=target_id, replaced_by__isnull=True).first()
+    if target is None:
+        raise changed()
+    target_content = _target_content(target)
+    latest = report.versions.order_by("-sequence").values("pk", "sequence").first()
+    source = (
+        versions.filter(kind__in=[VersionKind.ORIGINAL, VersionKind.AMENDMENT])
+        .order_by("-sequence")
+        .first()
+    )
+    if source is None:
+        raise ValidationError(DAMAGED_TARGET, code="damaged")
+    source_content = target_content if source.pk == target.pk else _target_content(source)
+    return _FrozenVersions(target, source, target_content, source_content, latest)
+
+
 @sensitive_variables()
 def _proposal(current, case, report, target_id, text, results, *, verified=None):
     """Construct the private body and the limited review from one reading or under the locks."""
     if case.status != SIGNED_OUT or report is None:
         raise _changed_addendum()
-    target = (
-        ReportVersion.objects.with_content()
-        .select_related("signoff", "file")
-        .defer("file__pdf")
-        .filter(report=report, pk=target_id)
-        .first()
-    )
-    if target is None:
-        raise _changed_addendum()
-    latest = report.versions.order_by("-sequence").values("pk", "sequence").first()
+    versions = _frozen_versions(report, target_id, changed=_changed_addendum)
     body = document.addendum(
-        _target_content(target), sequence=latest["sequence"] + 1, text=text, results=results
+        versions.target_content,
+        source=versions.source_content,
+        sequence=versions.latest["sequence"] + 1,
+        text=text,
+        results=results,
     )
     signer = signoffs.name_of(current)
     destinations = copies.for_addendum(report.pk)
@@ -766,15 +839,18 @@ def _proposal(current, case, report, target_id, text, results, *, verified=None)
         "case": case.pk,
         "revision": case.revision,
         "report": report.pk,
-        "target": target.pk,
-        "latest": latest,
+        "target": versions.target.pk,
+        "source": versions.source.pk,
+        "latest": versions.latest,
         "content": document.seen_claim(body),
         "copies": document.sources_claim({"copies": copies.revisions(case.pk)}, destinations),
     }
     seen = salted_hmac("reports.addendum.seen", document.canonical(evidence), algorithm="sha256")
     return AddendumPreview(
         number=body["version"]["number"],
-        target_number=target.number,
+        target_number=versions.target.number,
+        source_id=versions.source.pk,
+        source_number=versions.source.number,
         signer=signer,
         text=text,
         results=results,

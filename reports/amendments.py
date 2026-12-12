@@ -1,0 +1,521 @@
+"""Reasoned corrections to issued versions of a signed-out case.
+
+One draft belongs to its opener and the exact version they chose. Its revisions
+are append-only. A replacement ends all work on that target. A correction to
+another target leaves the draft in place but changes the shared source. The
+author must reapply their changes against that version before they can sign.
+
+Ordinary reads use one snapshot. To return identifying values, hold the acting
+account, check its explicit grant and apply the laboratory's reveal setting.
+Views note the reads with the answer. Writes take the same locks as sign-out,
+with the category before the case and the draft after the report. For a signature,
+confirmation commits separately before the transaction that issues the version.
+"""
+
+import hmac
+from contextlib import contextmanager
+from dataclasses import dataclass
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.utils.crypto import salted_hmac
+from django.views.decorators.debug import sensitive_variables
+
+from accounts import confirmation
+from accounts.acting import holding
+from accounts.models import User
+from accounts.roles import PATIENT_CAPABILITY, require_capability
+from cases.models import Case
+from cases.selectors import readable_cases
+from cases.services import LockedCase, lock_case_parts
+from cases.status import with_status
+from core import reveal_confirmation, signoffs
+from core.audit import record_event
+from core.concurrency import at_read_committed, one_reading
+from core.models import SignOffMeaning
+from jobs.locks import share_lock
+
+from . import amendment_fields, copies, services
+from . import content as document
+from .models import (
+    AMENDMENT_REASON_MAX,
+    AmendmentCategory,
+    AmendmentDraft,
+    AmendmentRevision,
+    Report,
+    ReportVersion,
+)
+from .rules import NO_PASSWORD, checked_text
+from .stage import SIGNED_OUT
+
+OPENED = "report.amendment_opened"
+SAVED = "report.amendment_saved"
+CHANGED = "The report, draft or recipients changed. Review your changes again."
+CATEGORY_CHANGED = "Choose an active amendment category and check its current wording."
+NOT_ALLOWED = "Amending a report needs the Pathologist role and Can sign out cases."
+REQUIRED = {
+    "password": "Enter your password to sign the amendment.",
+    "otp": "Enter a code from your authenticator app or a recovery code to sign the amendment.",
+}
+
+
+class RevealRequired(PermissionDenied):
+    """The page must ask for the laboratory's first-reveal confirmation."""
+
+
+@dataclass(frozen=True, repr=False)
+class _State:
+    current: User
+    case: Case | LockedCase
+    report: Report
+    versions: services._FrozenVersions
+    draft: AmendmentDraft | None
+    head: AmendmentRevision | None
+
+
+@dataclass(frozen=True, repr=False)
+class _Saved:
+    draft_id: int
+    revision: int
+    target_id: int
+    target_number: str
+    source_id: int
+    source_number: str
+    category_id: int
+    category_revision: int
+    category_code: str
+    category_name: str
+    reason: str
+    has_identity: bool
+    changes: tuple[str, ...]
+    values: dict[str, str]
+
+
+@dataclass(frozen=True, repr=False)
+class Editor(_Saved):
+    saved_source_number: str
+    source_changed: bool
+    category_changed: bool
+    fields: tuple[amendment_fields.Field, ...]
+
+
+@dataclass(frozen=True, repr=False)
+class Preview(_Saved):
+    number: str
+    signer: str
+    meaning: str
+    destinations: tuple[copies.Selection, ...]
+    asks_code: bool
+    ordering_organization: str
+    ordering_site: str | None
+    seen: str
+
+
+def can_amend(user):
+    """Assignment governs only the original signature."""
+    return services.can_add_addendum(user)
+
+
+def _changed():
+    return ValidationError(CHANGED, code="changed")
+
+
+def _actor(actor):
+    if not isinstance(actor, User) or type(actor.pk) is not int:
+        raise PermissionDenied(NOT_ALLOWED)
+
+
+def _require_author(current):
+    if current is None or not can_amend(current):
+        raise PermissionDenied(NOT_ALLOWED)
+
+
+def _require_identity(current):
+    require_capability(current, PATIENT_CAPABILITY)
+    request = services._signer(current)
+    if not reveal_confirmation.may_reveal(request):
+        raise RevealRequired
+
+
+def _ids(case_id, target_id):
+    return services._pk(case_id, Case, "case"), services._pk(target_id, ReportVersion, "target")
+
+
+def _check_revision(revision):
+    if type(revision) is not int or not 1 <= revision <= 2**31 - 1:
+        raise _changed()
+
+
+def _selection(category_id, category_revision):
+    _check_revision(category_revision)
+    category = AmendmentCategory.objects.filter(
+        pk=category_id, revision=category_revision, is_active=True
+    ).first()
+    if category is None:
+        raise ValidationError({"category": CATEGORY_CHANGED})
+    return category
+
+
+def _draft(current, report, target_id, *, lock=False):
+    drafts = AmendmentDraft.objects.filter(
+        opened_by=current, target_id=target_id, target__report=report
+    )
+    if lock:
+        drafts = drafts.select_for_update(of=("self",))
+    return drafts.first()
+
+
+def _head(draft, expected_revision):
+    if draft is None:
+        raise PermissionDenied("Only the pathologist who opened this amendment can work on it.")
+    head = (
+        draft.revisions.select_related("category", "source")
+        .defer("source__content")
+        .order_by("-revision")
+        .first()
+    )
+    if head is None or (expected_revision is not None and head.revision != expected_revision):
+        raise _changed()
+    return head
+
+
+@contextmanager
+@sensitive_variables()
+def _locked(
+    actor,
+    case_id,
+    target_id,
+    *,
+    expected_revision=None,
+    category_id=None,
+    opening=False,
+    identity=False,
+    verified=None,
+):
+    """Also used for a protected read, outside the page's repeatable-read snapshot."""
+    _actor(actor)
+    if not at_read_committed():
+        raise ValidationError(services.ISOLATION)
+    account = services._held_signer(actor, verified) if verified else holding(actor)
+    with account as current:
+        _require_author(current)
+        if identity:
+            _require_identity(current)
+        held = document.hold_sources(case_id)
+        if held is None:
+            raise _changed()
+        if category_id is None:
+            # Only a lock hint. Reject a changed head below, after the case and draft locks.
+            category_id = (
+                AmendmentRevision.objects.filter(
+                    draft__opened_by=current,
+                    draft__target_id=target_id,
+                    draft__target__report__case_id=case_id,
+                    draft__target__report__case_id__in=readable_cases(current),
+                )
+                .order_by("-revision")
+                .values_list("category_id", flat=True)
+                .first()
+            )
+        share_lock(AmendmentCategory, [category_id])
+        case, _ = lock_case_parts(actor=current, case_id=case_id, open_only=False)
+        report = (
+            Report.objects.select_for_update()
+            .filter(case_id=case.pk, case_id__in=readable_cases(current))
+            .first()
+        )
+        if case.status != SIGNED_OUT or report is None:
+            raise _changed()
+        draft = _draft(current, report, target_id, lock=True)
+        _require_author(current)
+        if not held.same_case_rows(document.sources_of(case.pk)):
+            raise _changed()
+        head = None if opening else _head(draft, expected_revision)
+        if head is not None:
+            if (verified or identity) and category_id != head.category_id:
+                raise _changed()
+            if head.has_identity and not identity:
+                _require_identity(current)
+        versions = services._frozen_versions(report, target_id, changed=_changed)
+        yield _State(current, case, report, versions, draft, head)
+
+
+@contextmanager
+@sensitive_variables()
+def _reading(actor, case_id, target_id, *, expected_revision=None, identity=False):
+    _actor(actor)
+    if not identity:
+        with one_reading():
+            current = User.objects.filter(pk=actor.pk).first()
+            _require_author(current)
+            case = (
+                with_status(Case.objects.filter(pk=case_id, pk__in=readable_cases(current)))
+                .only("pk", "revision")
+                .first()
+            )
+            if case is None or case.status != SIGNED_OUT:
+                raise _changed()
+            report = Report.objects.get(case_id=case_id)
+            draft = _draft(current, report, target_id)
+            head = _head(draft, expected_revision)
+            if not head.has_identity:
+                versions = services._frozen_versions(report, target_id, changed=_changed)
+                yield _State(current, case, report, versions, draft, head)
+                return
+            expected_revision = head.revision
+    # Re-read under the access gate before returning even the author's own identity entries.
+    with (
+        transaction.atomic(),
+        _locked(
+            actor, case_id, target_id, expected_revision=expected_revision, identity=True
+        ) as state,
+    ):
+        yield state
+
+
+@sensitive_variables()
+def _append(state, category, reason, *, values, changes):
+    head = state.head
+    saved_at = services._database_clock()
+    if head is not None and saved_at < head.saved_at:
+        raise ValidationError("The clock precedes the last save. Try again later.", code="clock")
+    with services._checked(("reports_amendment_has_revision",)):
+        draft = state.draft or AmendmentDraft.objects.create(
+            target_id=state.versions.target.pk, opened_by_id=state.current.pk, opened_at=saved_at
+        )
+        revision = AmendmentRevision.objects.create(
+            draft=draft,
+            revision=head.revision + 1 if head else 1,
+            saved_by_id=state.current.pk,
+            saved_at=saved_at,
+            source_id=state.versions.source.pk,
+            category=category,
+            category_code=category.code,
+            category_name=category.name,
+            category_revision=category.revision,
+            reason=reason,
+            amendment_values=values,
+            changes=changes,
+            has_identity=bool(values.keys() & amendment_fields.IDENTITY_KEYS),
+        )
+        record_event(
+            actor=state.current,
+            action=SAVED if head else OPENED,
+            obj=state.versions.target,
+            after={
+                "draft": draft.pk,
+                "amendment_revision": revision.pk,
+                "revision": revision.revision,
+                "source": revision.source_id,
+                "category": category.pk,
+                "category_revision": category.revision,
+                "saved_at": document.iso_instant(saved_at),
+            },
+        )
+    return revision
+
+
+@sensitive_variables()
+@transaction.atomic
+def open_amendment(*, actor, case_id, target_id, category_id, category_revision, reason):
+    """A duplicate opening resumes the same draft without overwriting its reason or changes."""
+    case_id, target_id = _ids(case_id, target_id)
+    category_id = services._pk(category_id, AmendmentCategory, "category")
+    with _locked(actor, case_id, target_id, category_id=category_id, opening=True) as state:
+        if state.draft is not None:
+            return state.draft
+        category = _selection(category_id, category_revision)
+        reason = checked_text(reason, "reason", AMENDMENT_REASON_MAX)
+        return _append(state, category, reason, values={}, changes=[]).draft
+
+
+@sensitive_variables()
+def _saved(state):
+    """No original narrative, identifier, checksum or password leaves this service."""
+    versions, head = state.versions, state.head
+    values = head.amendment_values
+    if bool(values.keys() & amendment_fields.IDENTITY_KEYS) != head.has_identity:
+        raise ValidationError(services.DAMAGED_TARGET, code="damaged")
+    return {
+        "draft_id": head.draft_id,
+        "revision": head.revision,
+        "target_id": versions.target.pk,
+        "target_number": versions.target.number,
+        "source_id": versions.source.pk,
+        "source_number": versions.source.number,
+        "category_id": head.category_id,
+        "category_revision": head.category_revision,
+        "category_code": head.category_code,
+        "category_name": head.category_name,
+        "reason": head.reason,
+        "has_identity": head.has_identity,
+        "changes": tuple(head.changes),
+        "values": values,
+    }
+
+
+def _category_changed(head):
+    return not head.category.is_active or head.category.revision != head.category_revision
+
+
+@sensitive_variables()
+def amendment_editor(actor, case_id, target_id, *, identity=False):
+    """Available selectors and the opener's own saved input, including stale work."""
+    case_id, target_id = _ids(case_id, target_id)
+    if type(identity) is not bool:
+        raise _changed()
+    with _reading(actor, case_id, target_id, identity=identity) as state:
+        head = state.head
+        return Editor(
+            **_saved(state),
+            saved_source_number=head.source.number,
+            source_changed=head.source_id != state.versions.source.pk,
+            category_changed=_category_changed(head),
+            fields=amendment_fields.fields(
+                state.versions.source_content, identity=identity or head.has_identity
+            ),
+        )
+
+
+@sensitive_variables()
+@transaction.atomic
+def save_amendment(
+    *,
+    actor,
+    case_id,
+    target_id,
+    expected_revision,
+    source_id,
+    category_id,
+    category_revision,
+    reason,
+    values,
+):
+    """Save the whole proposed correction against the specific shared fields reviewed."""
+    case_id, target_id = _ids(case_id, target_id)
+    source_id = services._pk(source_id, ReportVersion, "source")
+    category_id = services._pk(category_id, AmendmentCategory, "category")
+    _check_revision(expected_revision)
+    values = amendment_fields.submitted(values)
+    with _locked(
+        actor, case_id, target_id, expected_revision=expected_revision, category_id=category_id
+    ) as state:
+        if source_id != state.versions.source.pk:
+            raise _changed()
+        head = state.head
+        if not head.has_identity and values.keys() & amendment_fields.IDENTITY_KEYS:
+            _require_identity(state.current)
+        category = _selection(category_id, category_revision)
+        reason = checked_text(reason, "reason", AMENDMENT_REASON_MAX)
+        _, proposed, changes = amendment_fields.correction(state.versions.source_content, values)
+        if (
+            head.source_id == source_id
+            and head.category_id == category_id
+            and head.category_revision == category_revision
+            and head.reason == reason
+            and head.amendment_values == proposed
+        ):
+            raise ValidationError("These changes are already saved.", code="no_changes")
+        return _append(state, category, reason, values=proposed, changes=changes)
+
+
+@sensitive_variables()
+def _proposal(state, *, verified=None):
+    current, versions, head = state.current, state.versions, state.head
+    if head.source_id != versions.source.pk or _category_changed(head):
+        raise _changed()
+    saved = _saved(state)
+    corrected, values, changes = amendment_fields.correction(
+        versions.source_content, saved["values"]
+    )
+    if values != saved["values"] or changes != head.changes:
+        raise ValidationError(services.DAMAGED_TARGET, code="damaged")
+    body = document.amendment(
+        versions.target_content,
+        source=versions.source_content,
+        sequence=versions.latest["sequence"] + 1,
+        corrected=corrected,
+        category={
+            "id": head.category_id,
+            "revision": head.category_revision,
+            "code": head.category_code,
+            "name": head.category_name,
+        },
+        reason=head.reason,
+        changes=changes,
+    )
+    signer = signoffs.name_of(current)
+    destinations = copies.for_addendum(state.report.pk)
+    factors = services._check_factors(current, verified) if verified else confirmation.read(current)
+    if not factors.password:
+        raise ValidationError(NO_PASSWORD, code="no_password")
+    evidence = {
+        "actor": current.pk,
+        "signer": document.signer_claim(current.pk, signer),
+        "meaning": SignOffMeaning.AMENDMENT_SIGNED,
+        "factors": [factors.password_hash, sorted(factors.apps), sorted(factors.authenticators)],
+        "case": state.case.pk,
+        "revision": state.case.revision,
+        "report": state.report.pk,
+        "target": versions.target.pk,
+        "source": versions.source.pk,
+        "latest": versions.latest,
+        "draft": head.draft_id,
+        "head": [head.pk, head.revision],
+        "content": document.seen_claim(body),
+        "copies": document.sources_claim({"copies": copies.revisions(state.case.pk)}, destinations),
+    }
+    seen = salted_hmac("reports.amendment.seen", document.canonical(evidence), algorithm="sha256")
+    return Preview(
+        **saved,
+        number=body["version"]["number"],
+        signer=signer,
+        meaning=SignOffMeaning.AMENDMENT_SIGNED.label,
+        destinations=destinations,
+        asks_code=factors.app,
+        ordering_organization=body["client"]["name"],
+        ordering_site=body["client"]["site"],
+        seen=seen.hexdigest(),
+    ), body
+
+
+@sensitive_variables()
+def preview_amendment(actor, case_id, target_id, *, expected_revision):
+    """Review a stored proposal. A fresh source or category needs an explicit new save."""
+    case_id, target_id = _ids(case_id, target_id)
+    _check_revision(expected_revision)
+    with _reading(actor, case_id, target_id, expected_revision=expected_revision) as state:
+        preview, _ = _proposal(state)
+        return preview
+
+
+@sensitive_variables()
+def sign_amendment(*, actor, case_id, target_id, expected_revision, password, otp=None, seen):
+    """Release only the exact reviewed revision, using the current signer's own request."""
+    request = services._signer(actor)
+    case_id, target_id = _ids(case_id, target_id)
+    _check_revision(expected_revision)
+    if not isinstance(seen, str) or len(seen) != 64 or not seen.isascii():
+        raise _changed()
+    password = services._typed("password", password, required=True, messages=REQUIRED)
+    otp = services._typed("otp", otp, required=False, messages=REQUIRED)
+    verified = services._confirm_signer(request, actor.pk, password, otp, messages=REQUIRED)
+    with (
+        transaction.atomic(durable=True),
+        _locked(
+            actor, case_id, target_id, expected_revision=expected_revision, verified=verified
+        ) as state,
+    ):
+        preview, body = _proposal(state, verified=verified)
+        if not hmac.compare_digest(seen, preview.seen):
+            raise _changed()
+        return services._write(
+            state.current,
+            case_id,
+            body,
+            preview.signer,
+            preview.destinations,
+            report=state.report,
+            replaces_id=target_id,
+            amendment_revision=state.head,
+        )

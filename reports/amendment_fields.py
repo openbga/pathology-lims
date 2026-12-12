@@ -1,0 +1,188 @@
+"""The editable fields of a verified frozen report.
+
+Keys name exact part groups. Build the list, the new content and the labels together
+so that a form cannot retarget a diagnosis by changing a row index. A revision holds
+only entered changes. Neither the list nor an error carries a source value.
+"""
+
+import re
+from copy import deepcopy
+from dataclasses import dataclass
+from datetime import date, datetime, time
+
+from django.core.exceptions import ValidationError
+from django.views.decorators.debug import sensitive_variables
+
+from cases.days import wall_time
+from clients.models import identifier_key
+from signout.models import COMMENT_MAX, DIAGNOSIS_MAX
+
+from .rules import checked_text
+
+NO_CHANGES = "Change at least one printed detail before reviewing this amendment."
+BAD_SELECTION = "Choose each field once from the fields of this report."
+INVALID_DATE = "Enter a valid collection date in the form YYYY-MM-DD."
+INVALID_TIME = "Enter a valid collection time in the form HH:MM."
+
+
+@dataclass(frozen=True)
+class Field:
+    key: str
+    label: str
+    limit: int
+    required: bool
+    identity: bool = False
+
+
+_CASE = (
+    Field("collected_on", "Collection date", 10, True),
+    Field("collected_time", "Collection time", 5, False),
+    Field("clinical_history", "Clinical history", 4000, False),
+)
+_NAMES = (
+    Field("family_name", "Family name", 80, False, True),
+    Field("given_names", "Given names", 120, False, True),
+)
+_IDENTIFIER = (
+    Field("identifier_scheme", "Identifier scheme", 120, False, True),
+    Field("identifier_issuer", "Identifier issuer", 120, False, True),
+    Field("identifier_value", "Identifier", 60, False, True),
+)
+IDENTITY_KEYS = frozenset(field.key for field in _NAMES + _IDENTIFIER)
+
+
+@sensitive_variables()
+def submitted(values):
+    """Keep the selection explicit, including intentional clears of optional fields."""
+    if not isinstance(values, (tuple, list)):
+        raise ValidationError({"values": BAD_SELECTION})
+    result = {}
+    for pair in values:
+        if not isinstance(pair, (tuple, list)) or len(pair) != 2:
+            raise ValidationError({"values": BAD_SELECTION})
+        key, value = pair
+        if not isinstance(key, str) or key in result:
+            raise ValidationError({"values": BAD_SELECTION})
+        result[key] = value
+    return result
+
+
+@sensitive_variables()
+def _entries(source):
+    """Yield metadata and a reference to each exact leaf in document order."""
+    for row in source["diagnoses"]:
+        parts = row["parts"]
+        key = ",".join(parts)
+        label = ", ".join(parts)
+        yield (
+            Field(f"diagnosis:{key}", f"Diagnosis ({label})", DIAGNOSIS_MAX, True),
+            row,
+            "diagnosis",
+        )
+        yield Field(f"comment:{key}", f"Comment ({label})", COMMENT_MAX, False), row, "comment"
+    for row in source["parts"]:
+        letter = row["designator"]
+        yield Field(f"site:{letter}", f"Site ({letter})", 200, True), row, "site"
+    for field in _CASE:
+        yield field, source["case"], field.key
+    patient = source["patient"]
+    for field in _NAMES:
+        yield field, patient, field.key
+    for field in _IDENTIFIER:
+        yield field, patient["identifier"], field.key.removeprefix("identifier_")
+
+
+@sensitive_variables()
+def fields(source, *, identity):
+    return tuple(field for field, _, _ in _entries(source) if identity or not field.identity)
+
+
+@sensitive_variables()
+def _collection(case):
+    """Check the proposed day and clock reading against the receipt in the signed document."""
+    try:
+        day = date.fromisoformat(case["collected_on"])
+        if day.isoformat() != case["collected_on"]:
+            raise ValueError
+    except ValueError:
+        raise ValidationError({"collected_on": INVALID_DATE}) from None
+    received = datetime.fromisoformat(case["received_at"])
+    if day > received.date():
+        raise ValidationError({"collected_on": "Collection cannot be after receipt."})
+    if case["collected_time"] is not None:
+        try:
+            taken = wall_time(datetime.combine(day, time.fromisoformat(case["collected_time"])))
+            if taken > received:
+                raise ValidationError({"collected_time": "Collection cannot be after receipt."})
+        except ValueError, OverflowError:
+            raise ValidationError({"collected_time": INVALID_TIME}) from None
+
+
+@sensitive_variables()
+def _time(value):
+    if not value:
+        return None
+    try:
+        if re.fullmatch(r"[0-9]{2}:[0-9]{2}", value):
+            return time.fromisoformat(value).isoformat()
+    except ValueError:
+        pass
+    raise ValidationError({"collected_time": INVALID_TIME})
+
+
+@sensitive_variables()
+def _identity(patient):
+    identifier = patient["identifier"]
+    if not any(identifier.values()):
+        patient["identifier"] = None
+        if not patient["family_name"]:
+            raise ValidationError({"family_name": "Give a family name or an identifier."})
+    elif not identifier["scheme"]:
+        raise ValidationError({"identifier_scheme": "Give the scheme for the identifier."})
+    elif not identifier_key(identifier["value"]):
+        raise ValidationError({"identifier_value": "Give an identifier with a letter or digit."})
+
+
+@sensitive_variables()
+def correction(source, values):
+    """Apply the specified replacements to a copy. The source stays untouched."""
+    corrected = deepcopy(
+        {
+            name: value
+            for name, value in source.items()
+            if name not in {"version", "signature", "addition", "amendment"}
+        }
+    )
+    patient = corrected["patient"]
+    if patient["identifier"] is None:
+        patient["identifier"] = {"scheme": "", "issuer": "", "value": ""}
+    proposed = {}
+    changes = []
+    entries = {field.key: (field, owner, leaf) for field, owner, leaf in _entries(corrected)}
+    if values.keys() - entries.keys():
+        raise ValidationError({"values": BAD_SELECTION})
+    for key, (field, owner, leaf) in entries.items():
+        if key not in values:
+            continue
+        value = checked_text(values[key], key, field.limit, required=field.required)
+        if (
+            "\n" in value
+            and not key.startswith(("comment:", "diagnosis:"))
+            and key != "clinical_history"
+        ):
+            raise ValidationError({key: "Enter this detail on one line."})
+        stored = _time(value) if key == "collected_time" else value
+        if stored != owner[leaf]:
+            proposed[key] = value
+            owner[leaf] = stored
+            changes.append(field.label)
+    if not proposed:
+        raise ValidationError(NO_CHANGES, code="no_changes")
+    if proposed.keys() & {"collected_on", "collected_time"}:
+        _collection(corrected["case"])
+    if proposed.keys() & IDENTITY_KEYS:
+        _identity(patient)
+    else:
+        # An absent identifier has no scheme, issuer or value in a signed report.
+        patient["identifier"] = source["patient"]["identifier"]
+    return corrected, proposed, changes
