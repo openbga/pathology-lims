@@ -47,6 +47,7 @@ safeguards ([safeguards](safeguards.md)).
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
 | `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions and the report preview |
+| `snippets` | Personal and shared plain text by narrative field, procedure scope for shared gross text, and attributed revisions for edits and retirement |
 | `reports` | Sign-out of a case, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, and the starter patient identifier schemes |
 
@@ -376,6 +377,12 @@ them) and a case's draft history by `DiagnosisRevision.case_sequence`. The servi
 deferred rules before a change returns, so a refusal is an ordinary message, not a server error.
 Draft wording is read only by `DRAFT_READERS` (`signout.selectors.case_drafts`, `draft_history`);
 other readers get `draft_coverage`, which reads no wording.
+
+Grossing and diagnosis editors read eligible snippet choices with the same snapshot as the case.
+Insertion copies the chosen wording locally in the browser. Saved narratives store the resulting
+text independently of the snippet. The grossing service checks the procedure shown by the editor
+against the part under lock, so a save based on an earlier procedure is refused and the redrawn
+form can show the current procedure and its choices.
 
 ## Patient information
 

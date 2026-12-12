@@ -283,6 +283,14 @@ grype sbom:build/pathology-lims.cdx.json --config .grype.yaml
 
 The project's checks cover its source and image, not your host, configuration or network.
 
+## Text snippet migrations
+
+Apply `snippets.0001_initial` and `snippets.0002_editorial_history` with the normal deployment
+migration command. The first creates the snippet and revision tables. The second adds the
+PostgreSQL rules that protect identities and editorial history. Both refuse reversal when a
+snippet, snippet revision or snippet audit event exists, including after retirement. Keep the
+migrations applied once the laboratory has used snippets.
+
 ## Public demonstration
 
 Use a dedicated deployment with synthetic data: the seed creates "Example Pathology Laboratory",
@@ -296,7 +304,8 @@ permissions, organization and site access. It publishes credentials only when it
 that the demonstration was initialized from an empty database. Run again, the seed continues
 only the example cases it recognizes by their own identity, whatever visitors corrected since; on
 a demonstration whose cases an earlier release seeded, it adds no case and no work until the next
-reset.
+reset. The seed adds invented text snippets only to a sealed demonstration database. A regular
+laboratory adds its own wording under **Setup**, **Text snippets**.
 
 For a scheduled reset, set `ALLOW_DEMO_RESET=true` **only on the demonstration reset job**.
 The reset (`reset_demo --noinput --announce-accounts`) erases application records, including

@@ -166,6 +166,18 @@ def test_roadmap_summary_preserves_workflow_links_and_labels_direct_links_to_pla
         assert f'<a class="status" href="#{stage}">{label}</a>' in card
 
 
+def test_text_snippets_appear_in_built_and_link_to_the_workflow(site):
+    heading = "Text snippets for gross and diagnosis"
+    anchor = "text-snippets-for-gross-and-diagnosis"
+    guide = f"{builder.SOURCE_URL}docs/workflows.md#{anchor}"
+    roadmap = (site / "roadmap" / "index.html").read_text()
+    built = roadmap.split('id="built"', 1)[1].split("</section>", 1)[0]
+    assert f'<a href="{guide}">{heading}</a>' in built
+    assert f'<li id="{anchor}">' not in roadmap
+    assert f'<a href="{guide}">Use text snippets</a>' in (site / "index.html").read_text()
+    assert f"## {heading}" in (ROOT / "docs/workflows.md").read_text().splitlines()
+
+
 def test_roadmap_has_its_own_search_and_sharing_metadata(site):
     page = (site / "roadmap" / "index.html").read_text()
     title = re.search(r"<title>(.+?)</title>", page)[1]

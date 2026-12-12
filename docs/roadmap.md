@@ -27,6 +27,7 @@ slides, assignments, drafts or attached files.
 | [Slide cutting and stains](workflows.md#cut-slides-and-order-stains-on-them) | The microtomy queue lists blocks waiting for slides by priority and receipt time. Staff can record slides for one block or the first slides for a whole case. Slides `A1-1` and `A1-2` come from block A1. A touch preparation or smear made directly from part A starts at `A-1`. Each record keeps the slide type, who cut it and when, and the stain revision in use. The laboratory's default stain is preselected. A block with slides cannot be withdrawn. |
 | [Slide checks and recuts](workflows.md#record-stained-slides-and-mark-the-case-ready) | Staff record staining and checks against the block, in groups or one slide at a time. They can type or scan a slide identifier. The queue follows priority and receipt time. Each step records who did it and when. If a section folds, staff can reject the slide with a reason and request a recut. The replacement gets its own number and stays linked to the rejected slide. |
 | [Diagnosis by specimen part](workflows.md#draft-the-diagnosis-by-part) | The assigned pathologist can draft a separate diagnosis for each part or cover parts A and B together. Each part belongs to one draft at a time. The pathologist can add a microscopic description and comment alongside the clinical history, gross descriptions, blocks and slides. The preview shows which parts still need a diagnosis. Each save or removal stays in the draft history. Pathologists, pathologists' assistants and supervisors can read drafts. The laboratory chooses the wording (42 CFR §493.1273(e), United States). |
+| [Text snippets for gross and diagnosis](workflows.md#text-snippets-for-gross-and-diagnosis) | Authorized editors can insert reusable wording in gross descriptions, diagnoses, microscopic descriptions and comments. Pathologists keep personal snippets. Supervisors and administrators maintain shared snippets, including gross text for a procedure. Editors save the wording they review as part of the case narrative. |
 | [Sign-out and PDF reports](workflows.md#sign-out-a-case-and-issue-the-report) | Only the assigned pathologist with **Can sign out cases** can sign. If another pathologist will sign, staff first reassign the case. The signer enters their password again and a code if they use an authenticator. Sign-out closes the case and creates the first report version, for example `S26-000123-R1`. The content and PDF stay as signed, each with a SHA-256 checksum. Staff with **Can view patient information** can read and download the report. The system records each read and download. Other staff see the version number, signer and time. |
 | [Pathologist assignment and worklists](workflows.md#assign-a-case-to-a-pathologist) | Supervisors and pathologists' assistants assign cases. Pathologists can take an unassigned case or take over a colleague's with a reason. The history keeps each assignment, who made it, when and why it changed. Worklists show cases ready for review first, then those still in histology, ordered by priority and receipt. Each row shows the case type, client, parts, days since receipt, patient number, sex and age range. Staff with permission can reveal a name one row at a time. The Unassigned cases list also flags a case when its pathologist loses the role or has an inactive account. |
 | [Case corrections and cancellations](workflows.md#correct-move-or-cancel-a-case) | Before sign-out, accessioning staff and supervisors can correct case and part details or cancel a case. Each change needs a reason and preserves the original entry. A cancelled case keeps its number and leaves the work queues. Only a supervisor or administrator can move a case to another patient. Both patient histories record the move by number. Corrections after sign-out require [amendments](#amended-reports), which are planned. |
@@ -396,17 +397,6 @@ a reason.
 - **Patient information:** the list follows rule 1; opening an earlier case is an access record.
 - **Leaves out:** cases from other laboratories; correlation records (Correlation with histology
   and the five-year look-back).
-
-### Text snippets for gross and diagnosis
-
-Insert snippets into gross descriptions, diagnoses, microscopic descriptions or comments by typing
-a short code. Pathologists keep personal snippets and supervisors maintain shared snippets,
-including gross descriptions by procedure.
-
-- **Depends on:** Diagnosis by part (built).
-- **Patient information:** none; help says snippets must not hold patient details.
-- **Leaves out:** fields inside snippets that fill from the case; structured templates (Structured
-  report templates).
 
 ### Further work ordered from the microscope
 

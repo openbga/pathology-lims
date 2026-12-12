@@ -451,7 +451,7 @@ requirement below is built by exactly one roadmap item.
 | 26 | Amendments with reason and notification record | [Amended reports](roadmap.md#amended-reports) |
 | 27 | A call log for significant findings | [Significant findings and the call log](roadmap.md#significant-findings-and-the-call-log) |
 | 28 | The patient's previous cases at review | [Previous cases of the patient](roadmap.md#previous-cases-of-the-patient) |
-| 29 | Text snippets for gross descriptions and diagnoses | [Text snippets for gross and diagnosis](roadmap.md#text-snippets-for-gross-and-diagnosis) |
+| 29 | Text snippets for gross descriptions and diagnoses | [Built — text snippets for gross and diagnosis](workflows.md#text-snippets-for-gross-and-diagnosis) |
 | 30 | Levels, recuts, deeper sections and special stains ordered from the microscope | [Further work ordered from the microscope](roadmap.md#further-work-ordered-from-the-microscope) |
 | 31 | Immunohistochemistry and in situ hybridization with results by marker | [Immunohistochemistry and in situ hybridization](roadmap.md#immunohistochemistry-and-in-situ-hybridization) |
 | 32 | Tests sent to another laboratory and their reports kept unchanged | [Send-out tests to another laboratory](roadmap.md#send-out-tests-to-another-laboratory) |

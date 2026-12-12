@@ -308,7 +308,9 @@ numbers, so the cassettes can be checked first. **Withdraw** removes a block mad
 a reason, while no slide has been cut from it; it keeps its number, which is never given again.
 **Correct gross description** changes the description with a reason; who grossed the part and when
 stay as recorded. Gross photographs are added to a grossed part as files, and only holders of
-**Can view patient information** open them.
+**Can view patient information** open them. Staff can use
+[text snippets](#text-snippets-for-gross-and-diagnosis) in **Gross description** when grossing a
+part or correcting its description.
 
 Write no patient name or identifier in the description, a block's note or a reason: they are kept
 as written in the history.
@@ -451,6 +453,61 @@ cancelled meanwhile, nothing can be saved, and the page shows what you typed so 
 
 Write no patient name or identifier in a diagnosis, description or comment: they are kept as
 written in the history.
+
+## Text snippets for gross and diagnosis
+
+Pathologists, pathologists' assistants, laboratory supervisors and administrators can insert
+snippets in **Gross description** when recording or correcting grossing. The assigned pathologist
+can use them in **Diagnosis**, **Microscopic description** and **Comment** when drafting or
+changing a diagnosis.
+
+### Set up a snippet
+
+Open **Text snippets** under **Setup** and select **New snippet**. Accounts assigned the
+**Pathologist** role manage their own **Personal** snippets. Laboratory supervisors and
+administrators manage **Shared** snippets. An account with both kinds of access can manage
+shared entries and its own personal entries. Personal snippets and their history are private
+to their owner.
+
+| Field | What to enter |
+| --- | --- |
+| **Scope** | Choose **Personal** for your own use or **Shared** for staff who can edit the selected field. |
+| **Narrative field** | Choose **Gross description**, **Diagnosis**, **Microscopic description** or **Comment**. |
+| **Code** | Enter 1 to 24 characters. Start with a letter A–Z, then use letters, digits or hyphens. Leave off the slash. Codes match regardless of capitalization. |
+| **Procedure** | For a shared gross snippet, choose an active procedure or **Any procedure**. Leave this blank for other snippets if the form shows it. A matching snippet can still serve parts recorded under a procedure that has since been retired. |
+| **Snippet text** | Enter up to 2,000 characters of reusable plain text. Leave out patient names, identifiers and case details. |
+
+Select **Create snippet**. The code, scope, field and procedure are fixed once created. To revise
+the wording, open the code, select **Edit snippet**, enter the new wording and **Reason for
+change**, then select **Save changes**. To take the wording out of use, select **Retire snippet**,
+give a **Reason for retirement** and confirm with **Retire snippet**. **History** keeps the text,
+who recorded it, when and the reasons. Leave patient information out of those reasons. A retired
+entry keeps its code reserved for the same scope, owner, field and procedure. Retirement is
+permanent. If the snippet changes while you edit it, the page keeps your input. Copy the text you
+want to keep, then reload to review the current version before saving.
+
+### Insert wording in a case
+
+1. In an editable field, open **Available snippets** to see the codes and wording. If there are no
+   choices, the field says **No snippets are available for this field.** If several entries share
+   a code, your active personal snippet comes first. In **Gross description**, active shared
+   wording for this part's procedure comes before active shared wording for **Any procedure**.
+2. Type a code with its slash, such as `/DEMO-NOTE`. Put the cursor inside or just after the code,
+   or select the whole code including the slash. Press **Alt+Enter** or tap **Insert snippet** on
+   a phone. This replaces just the code and puts the cursor after the inserted wording. If
+   scripting is unavailable, copy the wording from **Available snippets** into the field.
+3. If the code is unavailable, the selection covers other text or the wording would put the field
+   over its character limit, your text stays as typed. Review and edit inserted wording, then save
+   the grossing or draft when ready.
+
+The editor offers the choices it had when it was drawn. Reopen it to see changes to snippet wording
+or retirement. If someone changes the part's procedure while a grossing form is open, the save is
+refused and the form shows the current procedure and matching snippets with your typing preserved.
+Review the procedure and any wording you inserted before saving again.
+
+Insertion copies plain text into the field. Saving records the wording you reviewed. Later
+edits and retirements leave saved case narratives, draft history and signed reports as recorded.
+The roadmap covers [structured report templates](roadmap.md#structured-report-templates).
 
 ## Sign out a case and issue the report
 
@@ -611,6 +668,12 @@ view patient information, so both views of a patient can be seen. `demo_patholog
 `demo_admin` keeps a private password. A daily job erases the database and seeds it again, so
 nothing entered there lasts ([Public demonstration](operations.md#public-demonstration)). Use
 synthetic data only.
+
+To try a snippet in a freshly seeded sealed demo, sign in as `demo_pathologist`. In **Cases**,
+search for `DEMO-REQ-003`, open the case and select **Pathologist**. Open **Change** for the
+diagnosis of part A. At the end of **Comment**, start a new line and type `/DEMO-NOTE`. Press
+**Alt+Enter** or tap **Insert snippet** to see it become “Demonstration comment.” Select **Cancel**
+to leave the example draft as it was. [Set up and use text snippets](#text-snippets-for-gross-and-diagnosis)
 
 ## Planned work
 
