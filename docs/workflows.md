@@ -1054,7 +1054,7 @@ and check the proposal again before signing.
 | View | Rows and links |
 | --- | --- |
 | Pathologist dashboard, **My cases waiting for further work** | Opens **Worklist > Further work**. Before sign-out, each case assigned to you with an open order appears once. After sign-out, each case with an open order you placed appears while you hold **Can sign out cases**. The earliest qualifying order sets the age. The case number opens **Pathologist** and the order number opens the order. |
-| Histotechnologist dashboard, **Further work to cut and stain** | Opens **Staining and checking > Further work to cut and stain** with the corresponding **Request group**. One row per open order before or after sign-out. The oldest order in each group sets its age. **Levels and recuts** includes deeper sections and unstained slides. The other groups are **Special stains**, **Immunohistochemistry** and **In situ hybridization**. |
+| Histotechnologist dashboard, **Further work to cut and stain** | Select a request group name to open **Staining and checking > Further work to cut and stain** filtered to that **Request group**. One row per open order before or after sign-out. The oldest order in each group sets its age. **Levels and recuts** includes deeper sections and unstained slides. The other groups are **Special stains**, **Immunohistochemistry** and **In situ hybridization**. |
 | **Worklist > Awaiting addendum** | A shared list for pathologists with **Can sign out cases**. The order number opens the completed order for signing. Issued and withdrawn completions leave this list. |
 
 The two dashboard figures count only cases the reader can open. Select the count ahead of
@@ -1677,11 +1677,12 @@ case. Existing visits and changes to the example remain until the demo resets.
    to open **Pathologist**. **Further work** shows order 1 completed and order 2
    waiting for output. As `demo_supervisor`, **Work in progress by stage** shows one case
    at **Further work**.
-2. As `demo_histotechnologist`, find **Further work to cut and stain** on the dashboard
-   and select the **Levels and recuts** count. Open order 2. Select **Record output** and
-   confirm the identifier ending in `A2-2`. Follow **Staining and checking**, select the
-   new slide under **To stain** and choose **Record stained**. Then select the slide
-   under **To check** and choose **Record checked**. The order shows **Completed**.
+2. As `demo_histotechnologist`, select **Levels and recuts** in the dashboard's
+   **Further work to cut and stain** table. In the filtered list, select the number for
+   order 2. Select **Record output** and confirm the identifier ending in `A2-2`.
+   Follow **Staining and checking**, select the new slide under **To stain** and choose
+   **Record stained**. Select the slide under **To check** and choose **Record checked**.
+   The order shows **Completed**.
 3. Return as `demo_pathologist`. `DEMO-REQ-017` is now **Ready for review**. As
    `demo_supervisor`, the **Further work** row has no waiting case.
 4. To try work after sign-out, find `DEMO-REQ-003` in **Cases** as `demo_pathologist`.
@@ -1689,8 +1690,9 @@ case. Existing visits and changes to the example remain until the demo resets.
    version and select **Order further work**. Review
    **Report version**, choose an active block and **Unstained slide**, enter a synthetic
    reason and place the order.
-5. As `demo_histotechnologist`, open the order under **Levels and recuts** and **Record
-   output**. The order gets a separate identifier and moves to **Awaiting addendum**.
+5. As `demo_histotechnologist`, select **Levels and recuts** in the same dashboard table.
+   Select the new order number, then **Record output**. The order gets a separate identifier
+   and moves to **Awaiting addendum**.
    As `demo_pathologist`, open it from **Worklist > Awaiting addendum**, select **Add
    addendum**, and enter synthetic wording in **Addendum text** and **Further-work results**.
    Review the target and the order and output numbers, then sign. Check **Issued in**
