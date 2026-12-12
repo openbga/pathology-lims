@@ -84,6 +84,17 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Scan labels at the bench (2026-12-12, Scan)
+
+  Open a record by label, verify identifiers at five stations and see which slides are missing during case assembly.
+
+  <details><summary>Technical notes</summary>
+
+  Apply stations migration 0001 and collect static assets for the local QR and Code 128 reader.
+  Camera scanning requires HTTPS and browser permission. Keyboard and scanner entry remain available.
+
+  </details>
+
 - **Added:** Track requisition holds and oral requests (2026-12-12, Deficiencies)
 
   Record case or part holds, client contacts and decisions. Follow up on oral requests and let authorized
