@@ -40,6 +40,7 @@ from attachments.models import Attachment
 from cases.models import Case
 from cases.status import label_of
 from core.audit import record_event, snapshot
+from custody import events as custody
 from jobs.locks import share_lock
 
 from .microtomy import MAX_SLIDE_NUMBER, _hold, _lock_case, _pk, _read_committed, waiting
@@ -229,11 +230,13 @@ def record_stained(*, actor, case_id, slides):
 
 
 @transaction.atomic
-def record_checked(*, actor, case_id, slides):
+def record_checked(*, actor, case_id, slides, by_scan=False):
     """Record the slides named (of one case) checked against their block now by the acting
     account. Each must be stained. All or none."""
     case_id = _pk(case_id, Case, "case")
     slide_ids = _slide_ids(slides)
+    if type(by_scan) is not bool or (by_scan and len(slide_ids) != 1):
+        raise ValidationError("Scan one slide at a time.")
     current, readings = _hold(actor)
     with scope(readings):
         _case, locked = _lock_slides(current, case_id, slide_ids)
@@ -253,7 +256,8 @@ def record_checked(*, actor, case_id, slides):
                         )
                     }
                 )
-        now = timezone.now()
+        seen = custody.position(case_id, "slide", slide_ids[0]) if by_scan else None
+        now = seen.occurred_at if seen else timezone.now()
         done = []
         for slide, code in locked.values():
             before = _audited(slide, code)
@@ -268,6 +272,8 @@ def record_checked(*, actor, case_id, slides):
                 before=before,
                 after=_audited(slide, code),
             )
+            if seen:
+                custody.checked(actor=current, case_id=case_id, slide=slide, seen=seen)
             done.append(slide)
         return done
 

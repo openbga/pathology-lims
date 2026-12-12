@@ -25,6 +25,7 @@
 !reports/**/*.py
 !signout/**/*.py
 !stations/**/*.py
+!custody/**/*.py
 !changelog.d/*.md
 !docs/pages/**/*.json
 !static/**

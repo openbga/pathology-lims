@@ -12,6 +12,8 @@ from datetime import datetime
 from cases.models import Case, Part
 from cases.selectors import open_cases
 from core.signoffs import name_of
+from custody import evidence as custody_evidence
+from custody.models import Location
 from histology.models import Block, Slide, SlideKind
 from histology.status import blocks_without_slides, waiting_to_be_cut_again
 
@@ -63,6 +65,7 @@ class Workspace:
     token: str
     assembly: Assembly | None
     material: str
+    locations: tuple[Location, ...]
 
 
 @dataclass(frozen=True)
@@ -299,8 +302,18 @@ def workspace(user, *, case_id, station, kind, item_id, confirmed=None):
     work = expectation(user, target, confirmed)
     assembly = _assembly(user, target, work) if station == Station.ASSEMBLY else None
     token = ""
+    locations = ()
     if work.expected and (assembly is None or (work.inventory and not work.changed)):
-        token = submissions.issue(user, target, work.material, work.confirmed, work.inventory_id)
+        locations = custody_evidence.offered(internal=True)
+        token = submissions.issue(
+            user,
+            target,
+            work.material,
+            work.confirmed,
+            work.inventory_id,
+            locations=custody_evidence.options(locations),
+            heads=custody_evidence.station_heads(work.expected) if locations else "",
+        )
     return Workspace(
         case_id,
         work.number,
@@ -314,4 +327,5 @@ def workspace(user, *, case_id, station, kind, item_id, confirmed=None):
         token,
         assembly,
         work.material,
+        locations,
     )

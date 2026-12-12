@@ -78,6 +78,12 @@ class Scan(models.Model):
 
     class Meta:
         default_permissions = ()
+        indexes = [
+            models.Index(
+                fields=("scanned_case_id", "scanned_kind", "scanned_id"),
+                name="stations_scanned_item",
+            ),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=Q(

@@ -297,7 +297,7 @@ def scan(request, pk):
             form.add_error("identifier", problem)
         else:
             try:
-                record_checked(actor=request.user, case_id=pk, slides=[row.pk])
+                record_checked(actor=request.user, case_id=pk, slides=[row.pk], by_scan=True)
             except ValidationError as exc:
                 for error in exc.messages:
                     form.add_error("identifier", error)
