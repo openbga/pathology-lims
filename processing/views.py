@@ -328,6 +328,7 @@ def embed(request, case_id, block_id):
 
     with one_reading():
         user = reading_account(request)
+        require_processor(user)
         row = _read_block(user, case_id, block_id)
         _note(request, [row.item])
         form = EvidenceForm(initial={"token": row.embed_token}) if row.embed_token else None
