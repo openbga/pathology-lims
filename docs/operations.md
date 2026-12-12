@@ -6,8 +6,9 @@ cover recovery, access controls and the optional public demonstration.
 ## What is protected
 
 PostgreSQL holds the application state, including accounts and MFA credentials, client
-records, attachment bytes, laboratory logos, audit events and access records, and the patients'
-identifying details and identifiers, and so do its dumps and backups.
+records, attachment bytes, laboratory logos, audit events, access records, access review visits
+and signed findings, and patients' identifying details and identifiers. Dumps and backups include
+the same information.
 The application encrypts none of it. Back up the entire database. The container filesystem is
 disposable.
 
@@ -32,6 +33,24 @@ The patient, case and emergency access migrations protect the permanent merge re
 corrections and the end reason for emergency access on a linked closed case. PostgreSQL refuses
 to reverse a migration if doing so would discard one of those records. Use the
 [recovery procedure](#recover-production) if a restore is needed.
+
+## Upgrade for access review
+
+Back up PostgreSQL and apply migrations before serving the new application, as for patient
+merges. The new **Can review access records** permission is left unassigned on an existing
+installation. Grant it in the admin console to the staff who review records across the laboratory.
+Grant **Can view patient information** separately to reviewers who need to reveal a patient's name.
+
+The upgrade adds nullable patient links to the access record and emergency use tables.
+New reads of cases, identifiers and related records capture the patient linked to the
+record at the time it was read when that link could change. New emergency uses keep the case's patient at their start. Existing rows
+remain as recorded. The review page uses case and identifier history for links it can establish.
+Where an older read cannot be attributed reliably after a move, it remains in person and
+record searches with an unknown patient and is omitted from patient reports.
+
+The upgrade also adds append-only tables for review visits and signed findings. PostgreSQL
+refuses to reverse the migrations if that would discard visits, findings or newly recorded
+patient links. Use the [recovery procedure](#recover-production) if a restore is needed.
 
 ## Decisions the operator must make
 
@@ -164,8 +183,10 @@ the time, never what was shown. Each reveal of a patient's detail or identifier,
 by a search by name and each patient found by an identifier writes one. The possible duplicates
 list and merge comparison also record access for each patient shown. A trigger refuses to change or
 delete a row. Records are kept with no retention period and no setting to remove them. Every file
-download (`attachments:download`) writes one; this release has no page that lists the rows. If a
-record cannot be written (the database refuses the insert), the page is not sent and the request
+download (`attachments:download`) writes one. Staff with **Can review access records** can
+find these rows in the [Access review workspace](workflows.md#review-access-and-sign-findings).
+The workspace also keeps a record of review visits. If the database refuses to write an access
+record, the page is not sent and the request
 fails with a server error, logged by `pathology_lims.request` with its request ID. Change events
 (`core_auditevent.request_ref`) keep the same request ID.
 

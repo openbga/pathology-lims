@@ -33,6 +33,7 @@ and check them, see the case become ready for review, assign it to a pathologist
 | Client portal | Give a client's people portal accounts that see the whole organization or only listed sites, until an optional last day. The portal home shows the organization, the sites and contacts the account may see, and the laboratory. |
 | Laboratory setup | Keep the laboratory profile: address, logo, certificates as recorded, laboratory director, and security and privacy contacts. Publish announcements for staff, clients and the sign-in page. State the laboratory's record retention. |
 | Accounts and security | Staff roles (Administrator, Laboratory supervisor, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist, Accessioning and client services, Billing) and explicit capabilities with end dates. Authenticator apps and recovery codes, a laboratory rule for who must have a second factor, session limits, sign-in history, a list of where an account is signed in, deactivation records, and a password rule that refuses common passwords and any password a superuser marked as compromised. |
+| Access review | Staff with **Can review access records** can [review activity and sign findings](docs/workflows.md#review-access-and-sign-findings) for recorded reads, emergency uses and changes. Revealing a patient's name requires a separate grant. |
 | Patient information safeguards | The capability **Can view patient information**, a second-factor rule for the staff who hold it, an optional confirmation before the first reveal in a session, access records for sensitive reads, answers to signed-in sessions that browsers never store, and patient fields kept out of kept typing, email, logs and audit payloads. Emergency access: holders of **Can use emergency access** open one case's patient information for the laboratory's time limit, with a reason and Confirm it is you, each reveal recorded and each use reviewed by an administrator. [Safeguards](docs/safeguards.md) lists what exists and what arrives later. |
 | Records and history | Attributed change history that the database refuses to alter, and files stored in the database with content inspection. |
 | Operation | Scheduled jobs and an email outbox with retries, per-page help in the application, What's new, phone layouts in light and dark themes, and a resettable public demonstration with synthetic data. |
@@ -67,7 +68,7 @@ following accounts. Running it again preserves their passwords and records.
 | Account | Where to start |
 | --- | --- |
 | `demo_admin` | Laboratory profile, security settings, announcements, scheduled jobs and the admin console (its own password, never listed on the sign-in page) |
-| `demo_supervisor` | Client organizations, sites, contacts, portal access, clinicians and identifier schemes |
+| `demo_supervisor` | Client organizations, sites, contacts, portal access, clinicians, identifier schemes and Access review |
 | `demo_client_services` | Client organizations, sites, contacts, portal access and clinicians |
 | `demo_pathologist` | Read client organizations, clinicians and the laboratory profile; draft the diagnosis of an assigned case and, with Can sign out cases, sign it out (DEMO-REQ-003 is ready) |
 | `demo_pathologists_assistant`, `demo_histotechnologist`, `demo_cytotechnologist`, `demo_billing` | Read client organizations, clinicians and the laboratory profile |
@@ -133,9 +134,11 @@ prefixes, procedures, fixatives, priorities and patient sex values). Under **Set
 **Reference data**, enter your laboratory profile and set the security settings. The capability **Can
 view patient information** is granted to a person or a role group in the admin console, and no
 role has it; so is **Can use emergency access**, which can be used only once Security settings has
-an emergency access time limit, the roles told and your reasons. Add client organizations, sites and contacts, then grant portal access to the
-appropriate organization or sites. Review the starter **Identifier schemes** and record the
-clinicians who order work, then the patients. The help icon on each page explains its fields and permissions.
+an emergency access time limit, the roles told and your reasons. Grant **Can review access records**
+separately to staff who review activity across the laboratory. Add client organizations, sites
+and contacts, then grant portal access to the appropriate organization or sites. Review the
+starter **Identifier schemes** and record the clinicians who order work, then the patients. The
+help icon on each page explains its fields and permissions.
 
 ## Deploy to Render
 
@@ -154,8 +157,9 @@ email. To retry notices and remove kept typing on time, run
 ([Scheduled jobs](docs/operations.md#scheduled-jobs)). The process and database health endpoints
 are `/health/` and `/ready/`. Back up PostgreSQL and test a restore before storing laboratory
 or patient records. See [Upgrade for patient merges](docs/operations.md#upgrade-for-patient-merges)
-for this release's migration and rollback behavior. For the separate, destructive demo reset job,
-see [Public demonstration](docs/operations.md#public-demonstration).
+and [Upgrade for access review](docs/operations.md#upgrade-for-access-review) for migration and
+rollback behavior. For the separate, destructive demo reset job, see
+[Public demonstration](docs/operations.md#public-demonstration).
 
 ## Documentation
 

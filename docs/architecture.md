@@ -49,6 +49,7 @@ safeguards ([safeguards](safeguards.md)).
 | `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions and the report preview |
 | `reports` | Sign-out of a case, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, duplicate review and patient merges, and the starter patient identifier schemes |
+| `access_review` | Staff review of access records, emergency uses and changes, patient and person activity, review visits and signed findings |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
 database constraints and explicit transactions. An action that affects multiple records checks
@@ -455,7 +456,8 @@ review form carries what its page showed that reviewer, as the service issued it
 for 8 hours, holding the use's id, the reviewer's id, a digest of the listed reads' access-record ids
 and whether and how the use had ended); `emergency.services.record_review` verifies it (signature,
 age, this use, this reviewer), then compares it with the use under the use's lock at the review's
-clock, and records nothing, an authority end included, when it does not verify or changed. Access review arrives with its own roadmap item. The
+clock, and records nothing, an authority end included, when it does not verify or changed. This
+review belongs to the administrator and is separate from signed findings in Access review. The
 [safeguards reference](safeguards.md) describes both.
 
 ## Access records
@@ -468,9 +470,11 @@ an account's kind never changes), the kind of read (`record`, `history`, `access
 `revealed` or `found`), the
 record read (`object_type` as a model label and `object_id`, generic so that any app's records fit),
 and the request ID that `core.request_logging` generates, never what was shown. Feature views call
-`access.note` once access is decided and what they show is read; `attachments.views.download` does
-for every file download, after the bytes are read. A refusal raised before the note records
-nothing. `AccessBindMiddleware`, the innermost middleware, moves what the view noted onto the answer
+`access.note` once access is decided and what they show is read. For a record that can move between
+patients, pass the patient key from that same read, so a move before the answer is sent cannot
+change the attribution. Emergency uses preserve the case's patient key at the start decision.
+`attachments.views.download` records each file download after the bytes are read. A refusal
+raised before the note records nothing. `AccessBindMiddleware`, the innermost middleware, moves what the view noted onto the answer
 it returned and drops it when the view raised (`process_exception`); `AccessRecordMiddleware`,
 inside the request log middleware and outside the session middleware, writes in one statement what
 the answer it is about to send carries, so a page drawn in `one_reading` writes after its reading
@@ -487,6 +491,26 @@ no permissions and no admin. Change events carry the same request ID (`AuditEven
 Not covered: code that signs another account in during a request (nothing here does) does not
 change the account recorded, and a deployment's own template-response hook that replaces a
 deferred page leaves the records with the answer Django ends with.
+
+## Access review
+
+Access review requires a staff role and the explicit `review_access_records` capability.
+It projects access records, emergency uses and change events by person, patient or record
+without showing the underlying clinical content. New patient links preserve the state at the
+read or emergency start. Older links may be inferred from case or identifier history when
+the evidence permits. A move appears for both patients, and links between merged patient
+reports let the reviewer open each number's own history. Unknown patient links stay searchable
+by person or record. Revealing a patient's name also requires `view_patient_information` and
+the laboratory's reveal confirmation. The reveal and review visits are recorded. Signed findings use the same staff grant.
+
+Page navigation uses upper bounds on the activity sources to exclude the reviewer's new
+visits. An earlier entry can still appear if its transaction commits later. When the reviewer
+signs, the service rechecks the current grant and confirms the password and any authenticator
+requirement. It then verifies the reviewer, filters, expiry and exact entries originally shown.
+Selected emergency use facts, including expiry, read count and review state, are checked again
+under lock. A changed entry or expired selection prevents signing. A successful signature
+keeps the page and the reviewer's findings with the meaning `reviewed`. Opening the finding
+checks its binding to the sign-off and the sign-off's integrity before showing the signed content.
 
 ## Security settings
 

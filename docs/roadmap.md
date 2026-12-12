@@ -41,6 +41,7 @@ slides, assignments, drafts or attached files.
 | [Patient information](safeguards.md) | Staff see a patient number, sex and age range. Each identifying detail opens separately and leaves an access record that the database protects from changes and deletion. No staff role grants **Can view patient information** automatically. The laboratory can require a second factor and confirmation before the first reveal in a session. The Security settings page lists the protections in effect. The software tells browsers to discard signed-in pages after use. Marked values stay out of saved form entries, email, logs and audit data. |
 | Emergency access | Staff who lack routine access can receive the separate **Can use emergency access** permission. They must choose a reason, explain the need and confirm their identity. Access covers one case for the time the laboratory sets. It excludes signed reports and PDFs. Without a time limit, emergency access stays off. The system records each reveal. Notices identify the case only by number. Administrators review each use and cannot review their own. [Emergency access workflow](workflows.md#emergency-access-to-a-cases-patient-information) |
 | Audit and access records | The append-only change history records who made a change and its request ID. Access records track what readers opened. Sign-offs keep the exact signed content and a checksum. |
+| [Access review](workflows.md#review-access-and-sign-findings) | Staff with **Can review access records** trace reads, emergency uses and changes across the laboratory. They can open activity by person or patient number and sign the entries on one page with their findings. Revealing the patient's name requires a separate grant. Administrators review emergency uses separately. Basis is 45 CFR §164.312(b) (audit controls, United States). Automated alerts and export to a security information system are outside scope. |
 | Reference data | Supervisors maintain case types and number prefixes, procedures, fixatives, ordered priorities with a default, and patient sex values including unknown. Keep codes fixed and retire entries while retaining them. The audit records each change and its reason. `setup_lab` loads a small starter list for each. |
 | Stain and procedure catalog | Keep routine and special stains, immunohistochemistry, in situ hybridization and other procedures. Record whether each needs a control slide and add a staff note. Choose one default stain for new blocks. Changes to name, kind, required control and note create permanent numbered revisions with checksums. Slides and orders keep the revision they used. Retire entries while retaining them. |
 | Laboratory profile | An administrator keeps the laboratory's name, address, contacts, logo, certificates, director, security and privacy contacts, and retention statement. |
@@ -213,20 +214,6 @@ dashboard](#dashboards).
 | Amended reports | Amended versions signed in the month for every 1,000 cases whose first version was signed in the month, by reason kind | Month of signing | [Amended reports](#amended-reports) |
 | Significant findings communicated | Flags raised in the month with a call recorded, the median hours from flag to call, and flags with no call at the month's end | Hours from flag to the call's recorded time; month of flagging | [Significant findings and the call log](#significant-findings-and-the-call-log) |
 | Intraoperative consultations | Consultations reported within the laboratory's minutes, as a share of consultations in the month; and the correlation outcomes with the final diagnosis (agree, deferred, minor or major discrepancy) | Minutes from received to reported; month of receipt | [Intraoperative consultations](#intraoperative-consultations) |
-
-### Access review
-
-Let holders of **Can review access records** (`review_access_records`) review access records,
-emergency access and changes across records. Filter by person, record, kind of read and date.
-Provide reports by patient or by person and let reviewers sign their findings as text.
-
-- **Basis:** 45 CFR §164.312(b) (audit controls: record and examine activity; United States).
-- **Depends on:** Emergency access to a case's patient information (built).
-- **Port from:** OpenBGA Lab Ops `audit_review/access_views.py`, `audit_review/access_report.py`,
-  `audit_review/access_reviews.py` and `audit_review/reviews.py`.
-- **Patient information:** the workspace shows patient numbers; the per-patient report reveals the
-  patient only to holders of both capabilities, each reveal an access record.
-- **Leaves out:** automated alerts on unusual access; export to a security information system.
 
 ### Labels for containers, cassettes and slides
 

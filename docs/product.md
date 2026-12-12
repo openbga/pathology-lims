@@ -91,7 +91,7 @@ person can have a last day.
 | --- | --- | --- | --- |
 | Can view patient information | `view_patient_information` | Built | See a patient's identifying details (names, date of birth, identifiers, address and phone), one reveal at a time, each recorded; search patients by name and review possible duplicates. Staff with a keeping role can correct patient details. Supervisors can merge duplicate records. Its holders can be required to have a second factor |
 | Can use emergency access | `use_emergency_access` | Built | Reveal one case's patient information for the laboratory's time limit, with a reason from its list and in the person's own words and Confirm it is you; each reveal recorded as emergency access and each use reviewed by an administrator other than the person. Holders of Can view patient information need none |
-| Can review access records | `review_access_records` | Planned ([Access review](roadmap.md#access-review)) | Examine access records, emergency access uses and change events across records, and record a signed review |
+| Can review access records | `review_access_records` | Built ([Access review](workflows.md#review-access-and-sign-findings)) | Staff with this grant can examine laboratory-wide reads, emergency uses and changes and sign findings for one page of entries. Revealing a patient's name requires Can view patient information as well |
 | Can sign out cases | `sign_out_cases` | Built ([Sign out a case and issue the report](workflows.md#sign-out-a-case-and-issue-the-report)); addenda and amendments planned | Sign out the case assigned to the holder, which issues its original report, with the password entered again (and the authenticator code where the account has one). Held with the Pathologist role |
 | Can supervise cytology | `supervise_cytology` | Planned ([Gynecologic screening and release](roadmap.md#gynecologic-screening-and-release)) | Confirm and sign gynecologic cases a cytotechnologist may not release, and set each screener's workload limit |
 | Can rescreen gynecologic cytology | `rescreen_gynecologic_cytology` | Planned ([Rescreening of negative gynecologic cases](roadmap.md#rescreening-of-negative-gynecologic-cases)) | Record the rescreen of a selected negative gynecologic case |
@@ -356,6 +356,9 @@ information out of kept typing, email notices, logs and audit payloads
   a notice naming the case number only tells the roles the laboratory chose, and an administrator
   other than the person reviews each use once it has ended. With no time limit set, it cannot be
   started. A patient merge ends active uses on cases it moves or links for the first time.
+- Staff with **Can review access records** can trace reads, emergency uses and changes by person
+  or patient number. Signed findings preserve the entries reviewed and the reviewer's text. The
+  administrator's decision on each emergency use stays in Emergency access.
 
 **Planned** (every item that shows a patient):
 
@@ -364,8 +367,6 @@ information out of kept typing, email notices, logs and audit payloads
   only.
 - Clinical history, gross descriptions and diagnoses are narrative and are audited as written;
   their help says not to repeat a patient's name or identifiers there.
-- Holders of Can review access records examine access records and record reviews
-  ([Access review](roadmap.md#access-review)).
 - Reports and patient details never travel by email.
 
 ## Regulatory points that constrain design
@@ -444,7 +445,7 @@ requirement below is built by exactly one roadmap item.
 | 15 | Deficiencies, holds, client contacts and oral requests awaiting authorization | [Requisition deficiencies and acceptance](roadmap.md#requisition-deficiencies-and-acceptance) |
 | 16 | Corrections, moving a case to another patient and cancellation | [Built — correct, move or cancel a case](workflows.md#correct-move-or-cancel-a-case) |
 | 17 | Duplicate patients found and merged | [Built — duplicate patients and merging](workflows.md#duplicate-patients-and-merging) |
-| 18 | Access review with signed reviews | [Access review](roadmap.md#access-review) |
+| 18 | Access review with signed reviews | [Built — review access and sign findings](workflows.md#review-access-and-sign-findings) |
 | 19 | Labels for containers, cassettes and slides | [Labels for containers, cassettes and slides](roadmap.md#labels-for-containers-cassettes-and-slides) |
 | 20 | Scanning at each station with mismatches refused | [Scanning at the stations](roadmap.md#scanning-at-the-stations) |
 | 21 | Locations and custody of parts, blocks and slides | [Locations and custody of parts, blocks and slides](roadmap.md#locations-and-custody-of-parts-blocks-and-slides) |
