@@ -71,6 +71,7 @@ from accounts.confirmation import CODE_FIELD, PASSWORD_FIELD
 from accounts.roles import effective_roles, has_role
 from attachments.downloads import file_response
 from cases.models import Case
+from cases.permissions import can_accession
 from cases.selectors import case_facts
 from core import access, reveal_confirmation, reveal_confirmation_views
 from core.concurrency import one_reading, reading_account
@@ -193,6 +194,7 @@ def _sign_context(request, pk):
         "case": facts,
         "ready": facts.status == READY_FOR_REVIEW,
         "preview": preview,
+        "can_manage_copies": can_accession(reader),
         "holding": HELD in preview.blockers,
         "doc": presentation(preview.content) if preview.content is not None else None,
         "viewer": reading_may_see(roles["user_roles"], roles["user_capabilities"]),
@@ -211,8 +213,9 @@ CHANGES = {
     "handoffs": "The case was sent back to histology, or marked ready again.",
     "work": "The case's grossing, blocks or slides changed (a slide rejected or cut, say).",
     "sources": (
-        "A record the report names changed, even if it was changed back: the patient, an "
-        "identifier, the client, its site, the ordering clinician or the laboratory's profile."
+        "A record the report names changed, even if it was changed back, or the copy "
+        "recipients or their directory records changed. Check the patient, identifier, client, "
+        "site, ordering clinician, laboratory profile and copy recipients."
     ),
     "signer": "Your name as the report prints it was changed, even if it was changed back.",
     "content": "The report's details changed.",
@@ -332,7 +335,9 @@ def sign(request, pk):
             return _to_issued(request, issued)
         preview = context["preview"]
         context["form"] = SignForm(initial={"seen": preview.seen}, asks_code=preview.asks_code)
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(
+        request, AccessKind.RECORD, target=Case(pk=pk), patient_id=context["case"].patient_pk
+    )
     return render(request, "reports/sign.html", context)
 
 
@@ -358,6 +363,7 @@ def version(request, number):
             raise Http404("No such report version.") from exc
         roles = menu_reading(request, reader)
         holder = may_read_content(reader)
+        can_manage_copies = can_accession(reader)
         section = _section(reader)
     content = None
     confirm_url = None
@@ -398,6 +404,7 @@ def version(request, number):
             ],
             "version": facts,
             "reader": holder,
+            "can_manage_copies": can_manage_copies,
             "doc": presentation(content) if content is not None else None,
             "confirm_url": confirm_url,
             "damaged": damaged,

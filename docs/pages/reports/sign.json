@@ -8,7 +8,8 @@
     {
       "title": "Sign out a case",
       "steps": [
-        "Read the report on this page, top to bottom. It is exactly what the signed version will hold.",
+        "Read the report on this page, top to bottom.",
+        "Check [[Copy recipients]]. Verify the clinician, organization, site and method for every additional copy.",
         "Enter [[Your password]], and [[Authenticator or recovery code]] if the page asks for it.",
         "Select [[Sign out]]. The report's page opens with its version number."
       ]
@@ -18,6 +19,7 @@
       "steps": [
         "Read the [[Cannot sign yet]] notice above the report. It names each reason, such as a part with no diagnosis.",
         "If there is a hold, open [[Requisition deficiencies on the case page]] to see its status.",
+        "If a copy is unavailable, ask accessioning staff to withdraw the selection and check who should receive the report.",
         "Address the blockers on the case, then open [[Sign out]] again."
       ]
     },
@@ -25,7 +27,7 @@
       "title": "Sign again after a change",
       "steps": [
         "When the page shows [[Changed]], the case changed after you opened it, even if the change was undone since. Nothing was signed.",
-        "Read the report again as it stands now, enter your password and select [[Sign out]]."
+        "Check the report and [[Copy recipients]] again, enter your password and select [[Sign out]]."
       ]
     },
     {
@@ -48,22 +50,24 @@
       "items": [
         {"label": "Report", "description": "The report in the order of its PDF: laboratory, case, report version, patient number, identifier scheme, sex, age range, client, ordering clinician, collection and receipt times. The patient's name, identifier value and age are withheld; holders of Can view patient information reveal the name and the clinical age one at a time with Reveal, and each reveal is recorded."},
         {"label": "Diagnosis", "description": "Each diagnosis with its parts and any comment, then the Microscopic description, Gross description and Clinical history panels, from the diagnosis drafts and the case as they stand now. The report shows the recorded condition and disposition of parts that failed the laboratory's criteria."},
+        {"label": "Copy recipients", "description": "Each additional clinician, organization, site and method appears separately from the report. Use the directory record numbers to tell matching names apart. Whole organization means no site was selected. Check each Selected destination before signing. Unavailable blocks signing until accessioning staff withdraw the selection. With no additional recipients only the ordering organization is designated."},
+        {"label": "Manage copy recipients", "description": "Shown to readers who also have permission to manage copies. Opens Copy recipients for this case. After a change, return here to review the current destinations before signing."},
         {"label": "Report version", "description": "The number the signature will issue, such as S26-000123-R1: the case number, R and the version's sequence. It is the case's original report."},
         {"label": "Meaning", "description": "Signed out: what the signature records."},
         {"label": "Signer", "description": "You, by name. Nobody signs for another account."},
         {"label": "Your password", "description": "Required each time. It is checked before anything is signed and is not kept, put in a message or drawn back on the page."},
         {"label": "Authenticator or recovery code", "description": "Shown only where your account has an authenticator app, and then required. A code that is accepted is used up."},
-        {"label": "Sign out", "description": "Signs the case out and issues the report as shown in one step. The system saves the frozen content and PDF with checksums, sign-off, audit event, Signed out stage and any report notices together. If a step fails, it saves none of them."},
-        {"label": "Report notices", "description": "After signing, the laboratory can email portal users at the ordering organization who can open the case and have notices on. Active Results and reports contacts with email addresses also qualify for the sites they serve. The notice gives the laboratory name, case number and portal link. The report stays in the portal. Delivery problems do not delay release. The demonstration records notices as unsent."},
+        {"label": "Sign out", "description": "Signs the case out and issues the report as shown in one step. The system saves the frozen content and PDF with checksums, signed destinations, sign-off, audit event, Signed out stage and any report notices together. Copies do not change the PDF. Staff record Print and Fax deliveries separately. If a step fails, it saves none of them."},
+        {"label": "Report notices", "description": "After signing, the laboratory can email eligible portal users with notices on at the ordering organization and at organizations selected for Portal copies. Their grant must cover the destination. Active Results and reports contacts with email addresses also qualify for the sites they serve. The notice gives the laboratory name, case number and portal link. The report stays in the portal. Delivery problems do not delay release. The demonstration records notices as unsent."},
         {"label": "Cancel", "description": "Returns to the case without signing. It is there also when the case cannot be signed yet."}
       ]
     },
     {
       "title": "Notices",
       "items": [
-        {"label": "Cannot sign yet", "description": "Lists why a sign-out would be refused now: the case is not Ready for review (every slide checked, not sent back to histology), a remaining part has no diagnosis, the case is assigned to someone else or to nobody, you lack the Pathologist role or Can sign out cases, your account has no password to sign with, the laboratory's profile or its address is not recorded, or a requisition hold is open. The password fields are hidden. A hold gives a link to the case's requisition deficiencies."},
+        {"label": "Cannot sign yet", "description": "Lists why a sign-out would be refused now: the case is not Ready for review (every slide checked, not sent back to histology), a remaining part has no diagnosis, the case is assigned to someone else or to nobody, you lack the Pathologist role or Can sign out cases, your account has no password to sign with, the laboratory's profile or its address is not recorded, a requisition hold is open or a copy recipient is unavailable. The password fields are hidden. A hold gives a link to the case's requisition deficiencies."},
         {"label": "Not signed", "description": "Shown after a refusal. The page is drawn again from the case as it is now: it names a password or code not accepted (here, when the case cannot be signed now and the password fields are not shown), a character the PDF cannot print (by the field that holds it, never the character), a refusal by the database, or a change since you opened the page, and the reasons above say why you cannot sign now. No password is kept."},
-        {"label": "Changed", "description": "Lists what changed after the page was drawn: the case was reassigned, a diagnosis was saved or removed, a requisition deficiency was raised or resolved, the case was sent back or marked ready again, its grossing, blocks or slides changed, its record was corrected, a record the report names changed (the patient, any of its identifiers, active or not, the client, its site, the ordering clinician or the laboratory's profile), your name as the report prints it was changed, or the report's details changed. A change undone since still counts. Nothing was signed. Read the report again before you sign."}
+        {"label": "Changed", "description": "Lists what changed after the page was drawn: the case was reassigned, a diagnosis was saved or removed, a requisition deficiency was raised or resolved, the case was sent back or marked ready again, its grossing, blocks or slides changed, its record was corrected, a record the report names changed (the patient, any of its identifiers, active or not, the client, its site, the ordering clinician or the laboratory's profile), a copy selection or its directory record changed, your name as the report prints it was changed, or the report's details changed. A change undone since still counts. Nothing was signed. Read the report again before you sign."}
       ]
     },
     {
@@ -88,6 +92,12 @@
     "reports/selectors.py",
     "reports/stage.py",
     "reports/templates/reports/sign.html",
+    "reports/templates/reports/_sign_copies.html",
+    "reports/templates/reports/_party_cells.html",
+    "reports/templates/reports/_directory_name.html",
+    "reports/copies.py",
+    "reports/delivery_selectors.py",
+    "cases/permissions.py",
     "reports/templates/reports/_document.html",
     "signout/permissions.py"
   ]

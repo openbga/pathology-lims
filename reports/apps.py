@@ -7,10 +7,13 @@ class ReportsConfig(AppConfig):
     verbose_name = "Reports"
 
     def ready(self):
+        from cases.actions import register_case_action, register_case_panel
         from cases.corrections import when_case_left
+        from cases.permissions import can_accession
         from cases.status import register_stage
         from core.patient_information import mark
 
+        from . import lookups  # noqa: F401 - register the copy recipient lookup once
         from .dashboard import register_figures
         from .delivery import end_for_case
         from .models import ReportFile, ReportVersion
@@ -29,10 +32,11 @@ class ReportsConfig(AppConfig):
         # case list's Open choice and the dashboards' work in progress leave the case out.
         register_stage(SIGNED_OUT, SIGNED_OUT_LABEL, signed_out(), closed=True)
 
+        register_case_action(
+            "reports:copies", "Copy recipients", visible_to=lambda user, facts: can_accession(user)
+        )
         # The case's report versions on its page (number, signer, time: never a checksum or the
         # content), for every staff role that opens the case, once it has one.
-        from cases.actions import register_case_panel
-
         register_case_panel("reports/_case_versions.html", _case_versions)
 
 

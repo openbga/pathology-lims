@@ -1,0 +1,43 @@
+{
+  "id": "reports-copies",
+  "routes": ["reports:copies"],
+  "title": "Copy recipients",
+  "purpose": "Check the order and choose additional clinicians to receive the report.",
+  "summary": "Accessioning and client services staff, laboratory supervisors and administrators manage copies for this case. Each selection pairs one clinician with an organization, a site or the whole organization, and a delivery method.",
+  "tasks": [
+    {"title": "Choose another recipient", "steps": [
+      "Check the case number and [[Order]]. Look for the intended clinician, site and method in [[Current selections]].",
+      "Select [[Add copy recipient]] and review where the copy will go."
+    ]},
+    {"title": "Replace a selection before signing", "steps": [
+      "Find the selection under [[Current selections]] and select [[Withdraw copy recipient]].",
+      "Give a reason and confirm the withdrawal.",
+      "Use [[Add copy recipient]] to make a fresh selection if needed."
+    ]},
+    {"title": "Check a signed version", "steps": [
+      "Follow the Report delivery link in the [[Signed out]] notice.",
+      "Check each destination and record any print or fax delivery there."
+    ]}
+  ],
+  "good_to_know": [
+    "Portal gives eligible accounts case access as soon as you confirm. Print and Fax give no portal access.",
+    "An unavailable selection blocks sign-out. Ending and restoring an organization link still requires a fresh selection.",
+    "Signing fixes the destinations. You can still withdraw a Portal copy. Other routes to the case remain available.",
+    "Cancelling a case or moving it to a different patient withdraws existing selections. Moving it back does not restore them."
+  ],
+  "sections": [
+    {"title": "Order and selections", "items": [
+      {"label": "Case", "description": "The heading identifies the case, status and demonstration records. The case number under Order returns to the case."},
+      {"label": "Ordering clinician, Client organization and Site", "description": "The original request for this case. Additional copies leave the order unchanged. Correcting the order leaves the copies in place."},
+      {"label": "Current selections", "description": "One row per selection still in force, in addition order. Clinician, Organization and Site show the names as selected. Use the directory record numbers to tell matching names apart. Whole organization means no site was specified. Method is Portal, Print or Fax. With no selections only the order remains."},
+      {"label": "Status", "description": "Selected means the link remains available before signing. Unavailable means the link ended, was restored or a directory record became inactive. Check the Cannot sign yet notice. At sign-out identifies instructions fixed with the signature. Open Report delivery to see names as signed."},
+      {"label": "Add copy recipient", "description": "Opens the selection and review steps for an open case. Disabled after signing."},
+      {"label": "Withdraw copy recipient", "description": "Under Action, opens a reason form. After signing only a Portal copy can be withdrawn. Print and Fax read Fixed at sign-out."},
+      {"label": "History", "description": "Each addition and withdrawal shows the original destination, person and time, oldest first. Withdrawals include the recorded reason."}
+    ]},
+    {"title": "Access", "paragraphs": [
+      "Only Accessioning and client services staff, Laboratory supervisors and Administrators can open this page. Each opening records access to the case. Cancelled cases leave this workflow."
+    ]}
+  ],
+  "sources": ["reports/urls.py", "reports/apps.py", "reports/delivery_views.py", "reports/delivery_selectors.py", "reports/delivery.py", "reports/copies.py", "reports/templates/reports/copies.html", "reports/templates/reports/_party_cells.html", "reports/templates/reports/_directory_name.html", "reports/templates/reports/_copy_event.html", "cases/permissions.py", "cases/selectors.py", "cases/corrections.py"]
+}

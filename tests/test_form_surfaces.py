@@ -35,6 +35,9 @@ def test_every_registered_form_resolves_and_matches_browser_pattern(view_name, s
             kwargs[name] = UUID("12345678-1234-1234-1234-123456789abc")
         else:
             kwargs[name] = "example"
+    if view_name in {"reports:delivery_record", "reports:delivery_void"}:
+        # The signed-version URL uses named regular expression groups instead of converters.
+        kwargs = {"number": "S26-000123-R1", "destination_id": 17}
     path = reverse(view_name, kwargs=kwargs)
     match = resolve(path)
     assert match.view_name == view_name

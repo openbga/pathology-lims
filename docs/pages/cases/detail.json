@@ -36,6 +36,7 @@
       "steps": [
         "Select Grossing at the top of the page. Once a part is grossed, Slides and Staining and checking appear beside it.",
         "Choose Pathologist to read the assignment or open the case for review.",
+        "Accessioning staff and supervisors select [[Copy recipients]] to check or change who should receive a copy.",
         "Once signed, select a version number in [[Report versions]]. Staff with Can view patient information can read the report and download its PDF."
       ]
     },
@@ -105,6 +106,10 @@
       "title": "Actions and states",
       "items": [
         {
+          "label": "Copy recipients",
+          "description": "Accessioning and client services staff, Laboratory supervisors and Administrators can check copy recipients on any case still in work or signed out. Add or withdraw copies while the case is open. Portal shares the case immediately with eligible accounts. After signing only Portal copies can be withdrawn. Open Report delivery from a version to record a print or fax delivery."
+        },
+        {
           "label": "Correct details",
           "description": "Accessioning and client services staff, Laboratory supervisors and Administrators, for a case that is not cancelled. Opens the form for the requisition and receipt details. The client organization is not corrected: cancel the case and accession it again. Hidden from other roles."
         },
@@ -114,11 +119,11 @@
         },
         {
           "label": "Cancel case",
-          "description": "The same roles. The case keeps its number and records, leaves the grossing, microtomy and staining queues and every list of work, and its work pages are no longer offered. It cannot be undone."
+          "description": "The same roles. The case keeps its number and records, leaves the grossing, microtomy and staining queues and every list of work, and its work pages are no longer offered. Current copies are withdrawn. It cannot be undone."
         },
         {
           "label": "Move to another patient",
-          "description": "In the More menu, for the supervisor role only (Administrators do a supervisor's work), for a case that is not cancelled. The move is recorded by number in the case's and both patients' histories."
+          "description": "In the More menu, for the supervisor role only (Administrators do a supervisor's work), for a case that is not cancelled. The move is recorded by number in the case's and both patients' histories. Moving a case withdraws current copies. Moving it back does not restore them."
         },
         {
           "label": "Cancelled notice",
@@ -217,6 +222,8 @@
     "cases/actions.py",
     "cases/permissions.py",
     "reports/apps.py",
+    "reports/delivery.py",
+    "reports/delivery_views.py",
     "reports/selectors.py",
     "reports/templates/reports/_versions.html",
     "requisitions/views.py",

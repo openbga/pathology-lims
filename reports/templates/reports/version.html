@@ -2,7 +2,8 @@
 {% load ui %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}<li>{% status label="Signed out" tone="success" plain=True %}</li><li>{{ version.kind_label }}</li><li>Case {{ version.case_number }}</li>{% if version.case_is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
-{% block page_actions %}{% if reader %}<a class="btn btn-primary" href="{% url 'reports:download' version.number %}">{% icon name="download" %} Download PDF</a>{% endif %}{% endblock %}
+{% block page_actions %}{% if can_manage_copies %}<a class="btn btn-outline-secondary" href="{% url 'reports:delivery' version.number %}">Report delivery</a>{% endif %}
+  {% if reader %}<a class="btn btn-primary" href="{% url 'reports:download' version.number %}">{% icon name="download" %} Download PDF</a>{% endif %}{% endblock %}
 {% block content %}
 {% record_layout %}
   {% fill lead %}{% panel title="Report version" heading_id="version-heading" %}

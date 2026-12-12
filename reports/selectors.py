@@ -16,8 +16,9 @@ A version's frozen content and its PDF hold the patient's identity.
   already knows a patient confirm a guess, so for everyone else the facts carry None in their
   place (VersionFacts.restricted). The audit event of a sign-out carries neither
   (reports.services);
-- a client portal account can download a signed PDF only through portal_pdf. Its scope starts
-  from the ordering organization and the account's current portal grant. The staff selectors
+- a client portal account can download a signed PDF only through portal_pdf. Its scope combines
+  the ordering organization and unwithdrawn Portal destinations for that exact version,
+  each subject to the account's current organization and site grant. The staff selectors
   above still start from cases.selectors.readable_cases, which refuses portal accounts.
 
 Emergency access (decided for this item). A use of emergency access on a case (the emergency app,
