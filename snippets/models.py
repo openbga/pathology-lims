@@ -73,6 +73,14 @@ class Snippet(models.Model):
     def scope(self):
         return Scope.SHARED if self.owner_id is None else Scope.PERSONAL
 
+    @property
+    def procedure_label(self):
+        if self.procedure_id is not None:
+            return f"{self.procedure.name} ({self.procedure.code})"
+        if self.scope == Scope.SHARED and self.target == Target.GROSS:
+            return "Any procedure"
+        return ""
+
 
 class SnippetRevision(models.Model):
     snippet = models.ForeignKey(Snippet, on_delete=models.PROTECT, related_name="revisions")

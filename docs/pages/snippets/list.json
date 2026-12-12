@@ -79,7 +79,7 @@
         },
         {
           "label": "Procedure",
-          "description": "Shows the procedure on a procedure-specific shared gross snippet."
+          "description": "Shows the procedure name and code for shared gross text. Any procedure identifies shared gross text available for every procedure. Use this column to tell apart shared gross snippets with the same code."
         },
         {
           "label": "Status",

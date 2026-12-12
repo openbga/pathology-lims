@@ -50,7 +50,7 @@
         },
         {
           "label": "Procedure",
-          "description": "If shown, the procedure on the grossing part must match the snippet's procedure."
+          "description": "Shown for shared gross text. A named procedure includes its code and must match the procedure on the grossing part. Any procedure means the text is available for all procedures."
         },
         {
           "label": "Snippet text",

@@ -14,17 +14,17 @@
         {% sort_header label="Code" asc="code" desc="-code" col="code" locked=True %}
         {% sort_header label="Narrative field" asc="target" desc="-target" col="target" %}
         {% sort_header label="Scope" asc="scope" desc="-scope" col="scope" %}
-        {% sort_header label="Procedure" asc="procedure" desc="-procedure" col="procedure" priority="low" %}
+        {% sort_header label="Procedure" asc="procedure" desc="-procedure" col="procedure" %}
         {% sort_header label="Status" asc="status" desc="-status" col="status" %}
       </tr></thead>
       {% chosen_query_string as list_query %}
       <tbody>
         {% for row in page_obj %}
         <tr>
-          <th scope="row"><a class="vr-row-link" href="{% url 'snippets:detail' row.pk %}{% if list_query %}?list={{ list_query|urlencode:'' }}{% endif %}">/{{ row.code }}</a></th>
+          <th scope="row"><a class="vr-row-link" href="{% url 'snippets:detail' row.pk %}{% if list_query %}?list={{ list_query|urlencode:'' }}{% endif %}">/{{ row.code }}<span class="visually-hidden">, {{ row.get_target_display }}, {{ row.scope.label }}{% if row.procedure_label %}, {{ row.procedure_label }}{% endif %}</span></a></th>
           <td>{{ row.get_target_display }}</td>
           <td>{{ row.scope.label }}</td>
-          <td>{% if row.procedure %}{{ row.procedure.name }}{% else %}—{% endif %}</td>
+          <td>{{ row.procedure_label|default:"—" }}</td>
           <td>{% if row.current_retired %}{% status label="Retired" tone="neutral" plain=True %}{% else %}{% status label="Active" tone="success" plain=True %}{% endif %}</td>
         </tr>
         {% endfor %}

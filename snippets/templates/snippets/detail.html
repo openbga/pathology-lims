@@ -21,7 +21,7 @@
     <dl class="vr-facts">
       {% fact label="Narrative field" value=snippet.get_target_display %}
       {% fact label="Scope" value=snippet.scope.label %}
-      {% if snippet.procedure %}{% fact label="Procedure" value=snippet.procedure.name %}{% endif %}
+      {% if snippet.procedure_label %}{% fact label="Procedure" value=snippet.procedure_label %}{% endif %}
     </dl>
     <div>
       <h3 class="h6">Snippet text</h3>
