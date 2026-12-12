@@ -9,7 +9,7 @@ number reaches every page through a running element, not through generated conte
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Report {{ number }}</title>
+<title>{% if amendment %}Amended report{% else %}Report{% endif %} {{ number }}</title>
 <style>
 @page {
   /* The width of A4 and the height of US letter: printed at full size on either paper. */
@@ -74,6 +74,9 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
 .entry { break-inside: avoid; margin: 0 0 3mm; }
 .label { font-weight: 600; }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
+{% if amendment or addition.original.amended %}.text, .identity, h3 { white-space: pre-wrap; }
+{% endif %}{% if amendment %}.changes { margin: 0 0 2mm; padding-left: 5mm; }
+{% endif %}
 {% if addition %}.addendum-text { white-space: pre-wrap; }
 .addendum-signature { margin-top: 3mm; break-before: avoid; break-inside: avoid; }
 .addendum-heading, .original-heading { font-size: 12pt; }
@@ -98,16 +101,16 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
 </div>
 <div class="running-footer">{% if demonstration %}Demonstration record: invented data{% endif %}</div>
 
-<h1>Pathology report{% if addition %} addendum{% endif %}</h1>
+<h1>{% if amendment %}Amended report{% else %}Pathology report{% if addition %} addendum{% endif %}{% endif %}</h1>
 <p class="address">{{ laboratory.name }}{% for line in laboratory.address %}<br>{{ line }}{% endfor %}</p>
 {% if demonstration %}
 <p class="demonstration">Demonstration record: the patient, case and findings are invented.</p>
 {% endif %}
 
 <table class="facts">
-  <tr><th scope="row">Patient</th><td>{{ patient_label }}</td></tr>
+  <tr><th scope="row">Patient</th><td class="identity">{{ patient_label }}</td></tr>
   <tr><th scope="row">Patient number</th><td>{{ patient.number }}{% if patient.demonstration %} (demonstration){% endif %}</td></tr>
-  <tr><th scope="row">Identifier</th><td>{% if identifier %}{{ identifier }}{% else %}None recorded{% endif %}</td></tr>
+  <tr><th scope="row">Identifier</th><td class="identity">{% if identifier %}{{ identifier }}{% else %}None recorded{% endif %}</td></tr>
   <tr><th scope="row">Sex</th><td>{{ patient.sex }}</td></tr>
   <tr><th scope="row">Age at collection</th><td>{% if age %}{{ age }}{% else %}Not recorded{% endif %}</td></tr>
   <tr><th scope="row">Case</th><td>{{ case_label }}</td></tr>
@@ -118,19 +121,31 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
   <tr><th scope="row">Received</th><td>{{ received }}</td></tr>
 </table>
 
-{% if addition %}<section aria-labelledby="addendum-heading">
+{% if amendment %}<section aria-labelledby="amendment-heading">
+  <h2 id="amendment-heading">Replaces {{ amendment.target }}</h2>
+  <p><span class="label">Source report</span> {{ amendment.source }}</p>
+  <h3>Category</h3>
+  <p class="text">{{ amendment.category }}</p>
+  <h3>Reason</h3>
+  <p class="text">{{ amendment.reason }}</p>
+  <h3>Changed fields</h3>
+  <ul class="changes">{% for field in amendment.changes %}<li>{{ field }}</li>{% endfor %}</ul>
+</section>
+
+{% endif %}{% if addition %}<section aria-labelledby="addendum-heading">
   <h2 class="addendum-heading" id="addendum-heading">{{ addition.heading }}</h2>
+  {% if amendment %}<p>Supplements {{ addition.target }}</p>{% endif %}
   <h3>Addendum text</h3>
   <p class="text addendum-text">{{ addition.text }}</p>
   {% if addition.results %}
   <h3>Further-work results</h3>
   <p class="text addendum-text">{{ addition.results }}</p>
   {% endif %}
-  <p class="addendum-signature">{{ addition.meaning }} by <span class="label">{{ signer }}</span> at {{ signed_at }}.</p>
+  <p class="addendum-signature">{{ addition.meaning }} by <span class="label">{{ addition.signer }}</span> at {{ addition.signed_at }}.</p>
 </section>
 
-<h2 class="original-heading">{{ addition.original.heading }}</h2>
-<p class="original-intro">The original findings remain current.</p>
+{% endif %}{% if addition.original %}<h2 class="original-heading">{{ addition.original.heading }}</h2>
+<p class="original-intro">{% if addition.original.amended %}The corrected findings below come from this amended report.{% else %}The original findings remain current.{% endif %}</p>
 
 {% endif %}<h2>Diagnosis</h2>
 {% for entry in diagnoses %}
@@ -176,8 +191,10 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
 
 <div class="closing">
 <div class="signature">
-  {% if addition %}<h2>Original signature</h2>
-  <p>Signed out by <span class="label">{{ addition.original.signer }}</span> at {{ addition.original.signed_at }}.</p>
+  {% if amendment %}<h2>Amendment signature</h2>
+  <p>{{ meaning }} by <span class="label">{{ signer }}</span> at {{ signed_at }}.</p>
+  {% elif addition %}<h2>{% if addition.original.amended %}Amendment signature{% else %}Original signature{% endif %}</h2>
+  <p>{{ addition.original.meaning }} by <span class="label">{{ addition.original.signer }}</span> at {{ addition.original.signed_at }}.</p>
   {% else %}<h2>Signed out</h2>
   <p>Signed out by <span class="label">{{ signer }}</span> at {{ signed_at }}.</p>
 {% endif %}</div>

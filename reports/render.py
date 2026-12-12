@@ -41,6 +41,27 @@ def _parts_heading(letters, by_letter):
     return f"{', '.join(letters)}. {'; '.join(sources)}"
 
 
+def _signature(signature):
+    return {
+        "meaning": signature["meaning"],
+        "signer": signature["signer"]["name"],
+        "recorded_signed_at": signature["signed_at"],
+        "signed_at": laboratory_display(signature["signed_at"]),
+    }
+
+
+@sensitive_variables()
+def _addition(addition, signature, heading):
+    """An addition always carries its own signature, even when kept in an amendment."""
+    return {
+        "heading": heading,
+        "target": addition["target"],
+        "text": addition["text"],
+        "results": addition["results"],
+        **_signature(signature),
+    }
+
+
 @sensitive_variables()
 def presentation(content):
     """The template's context: the content's values as the report shows them. A body not yet
@@ -87,26 +108,36 @@ def presentation(content):
         "parts": parts,
         "gross_parts": [part for part in parts if part["gross"] or not part.get("rejected")],
         "affected_parts": [part for part in parts if part.get("dispositions")],
-        "signer": signature["signer"]["name"] if signature else "",
-        "signed_at": laboratory_display(signature["signed_at"]) if signature else "",
+        **(_signature(signature) if signature else {"signer": "", "signed_at": ""}),
     }
     if kind == VersionKind.ADDENDUM:
         addition = content["addition"]
         original = addition["original"]
-        original_signature = original["signature"]
-        shown["addition"] = {
-            "heading": f"Addendum to {addition['target']}",
-            "text": addition["text"],
-            "results": addition["results"],
-            "meaning": signature["meaning"],
-            "recorded_signed_at": signature["signed_at"],
-            "original": {
-                "heading": f"Original report {original['version']['number']}",
-                "signer": original_signature["signer"]["name"],
-                "signed_at": laboratory_display(original_signature["signed_at"]),
-                "recorded_signed_at": original_signature["signed_at"],
-            },
+        amended = original["version"]["kind"] == VersionKind.AMENDMENT
+        title = "Amended report" if amended else "Original report"
+        shown["addition"] = _addition(addition, signature, f"Addendum to {addition['target']}")
+        shown["addition"]["original"] = {
+            "heading": f"{title} {original['version']['number']}",
+            "amended": amended,
+            **_signature(original["signature"]),
         }
+    elif kind == VersionKind.AMENDMENT:
+        amendment = content["amendment"]
+        category = amendment["category"]
+        shown["amendment"] = {
+            "target": amendment["target"],
+            "source": amendment["source"],
+            "category": f"{category['name']} ({category['code']})",
+            "reason": amendment["reason"],
+            "changes": amendment["changes"],
+        }
+        preserved = amendment["preserved"]
+        if preserved:
+            shown["addition"] = _addition(
+                preserved,
+                preserved["signature"],
+                f"Unchanged addendum {preserved['version']['number']}",
+            )
     return shown
 
 
@@ -128,6 +159,24 @@ def _parts_label(letters):
     return f"part {letters[0]}" if len(letters) == 1 else f"parts {', '.join(letters)}"
 
 
+def _signature_fields(label, signature):
+    return [
+        (f"the {label} signature meaning", signature["meaning"]),
+        (f"the {label} signer's name", signature["signer"]["name"]),
+    ]
+
+
+@sensitive_variables()
+def _addition_fields(number, addition, signature):
+    return [
+        ("the addendum number", number),
+        ("the supplemented report number", addition["target"]),
+        ("the addendum text", addition["text"]),
+        ("the further-work results", addition["results"]),
+        *_signature_fields("addendum", signature),
+    ]
+
+
 @sensitive_variables()
 def printed_fields(content):
     """(label, text) of every value of `content` the report prints, in the report's order: the
@@ -146,20 +195,30 @@ def printed_fields(content):
         ("the client", _joined(*content["client"].values())),
         ("the ordering clinician", content["clinician"] or ""),
     ]
-    original_signature = None
-    if content["version"]["kind"] == VersionKind.ADDENDUM:
+    kind = content["version"]["kind"]
+    if kind == VersionKind.ADDENDUM:
         addition = content["addition"]
         original = addition["original"]
-        original_signature = original["signature"]
+        amended = original["version"]["kind"] == VersionKind.AMENDMENT
+        fields += _addition_fields(content["version"]["number"], addition, signature)
+        label = "the amended report number" if amended else "the original report number"
+        fields.append((label, original["version"]["number"]))
+    elif kind == VersionKind.AMENDMENT:
+        amendment = content["amendment"]
         fields += [
-            ("the addendum number", content["version"]["number"]),
-            ("the supplemented report number", addition["target"]),
-            ("the addendum text", addition["text"]),
-            ("the further-work results", addition["results"]),
-            ("the addendum signature meaning", signature["meaning"]),
-            ("the addendum signer's name", signature["signer"]["name"]),
-            ("the original report number", original["version"]["number"]),
+            ("the amended report number", content["version"]["number"]),
+            ("the replaced report number", amendment["target"]),
+            ("the source report number", amendment["source"]),
+            ("the amendment category", amendment["category"]["name"]),
+            ("the amendment category code", amendment["category"]["code"]),
+            ("the amendment reason", amendment["reason"]),
+            ("the changed fields", " ".join(amendment["changes"])),
         ]
+        preserved = amendment["preserved"]
+        if preserved:
+            fields += _addition_fields(
+                preserved["version"]["number"], preserved, preserved["signature"]
+            )
     for entry in content["diagnoses"]:
         parts = _parts_label(entry["parts"])
         fields += [
@@ -182,8 +241,10 @@ def printed_fields(content):
                 (f"{label}'s disposition", decision["disposition"]),
             ]
     fields.append(("the clinical history", case["clinical_history"]))
-    if original_signature:
-        fields.append(("the original signer's name", original_signature["signer"]["name"]))
+    if kind == VersionKind.ADDENDUM:
+        fields += _signature_fields("amendment" if amended else "original", original["signature"])
+    elif kind == VersionKind.AMENDMENT:
+        fields += _signature_fields("amendment", signature)
     elif signature:
         fields.append(("the signer's name", signature["signer"]["name"]))
     return [(label, text or "") for label, text in fields]
