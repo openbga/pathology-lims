@@ -1,0 +1,69 @@
+{
+  "id": "portal-case",
+  "routes": ["portal:case"],
+  "title": "Case details",
+  "purpose": "Check one case and download the signed report version you need.",
+  "summary": "Check the case number, patient and collection date. The current signed report appears first, followed by any earlier versions.",
+  "tasks": [
+    {
+      "title": "Download a signed report",
+      "steps": [
+        "Check the number at the top and the information under [[Case details]].",
+        "In [[Signed reports]], find the version marked [[Current]] or the earlier version you need.",
+        "Select [[Download PDF]] beside that version."
+      ]
+    },
+    {
+      "title": "Check who signed and when",
+      "steps": [
+        "Find the report number under [[Version]].",
+        "Read [[Signed by]] and [[Signed]] on that row."
+      ]
+    },
+    {
+      "title": "Find another case",
+      "steps": ["Select [[Cases]] to return to the list and start a new search."]
+    }
+  ],
+  "good_to_know": [
+    "The patient name on the case can change after a correction. A signed PDF keeps the details as they were when the pathologist signed.",
+    "If you see [[No signed report yet]], check back later. The laboratory makes the report available at sign-out.",
+    "The laboratory records opening the case and the versions listed here. Downloading a PDF leaves a separate record."
+  ],
+  "sections": [
+    {
+      "title": "Case details",
+      "items": [
+        {"label": "Case number and status", "description": "The heading is the laboratory's case number. Received means the laboratory has recorded the case. In progress covers later work before sign-out. Signed out means the pathologist has issued the report. Demonstration marks invented records."},
+        {"label": "Patient name", "description": "The patient's current family and given names, or Name not recorded if the laboratory has no name on file. Viewing a name leaves a record of access to that patient."},
+        {"label": "Your reference", "description": "The reference your organization gave on the request, or Not recorded."},
+        {"label": "Collected", "description": "The specimen collection date on the request."},
+        {"label": "Cases", "description": "Returns to the unfiltered list. Use Cases if your browser cannot restore search results when you go back. To see details hidden after leaving this page, open the case again."}
+      ]
+    },
+    {
+      "title": "Signed reports",
+      "items": [
+        {"label": "Version", "description": "The count includes only signed versions. Each number combines the case number and the report sequence. Current marks the highest sequence, listed first. An earlier version keeps its own number and file."},
+        {"label": "Signed by", "description": "The signer as named at sign-out. A later change to that person's account leaves the signature unchanged."},
+        {"label": "Signed", "description": "When the pathologist signed, with the laboratory's offset from UTC at signing, as printed in the report."},
+        {"label": "Download PDF", "description": "Downloads the stored file for this version under its version number. It contains patient information. If the file is missing or fails the size or checksum check, you receive no PDF. Contact the laboratory using the details on Home."},
+        {"label": "No signed report yet", "description": "No download is available until the pathologist signs. Reopen the case to see newly issued reports. Drafts, internal notes and laboratory files stay private."}
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only active portal accounts with current access to the ordering organization can open this read-only page. A limited account must have access to the case's active site. A case without a site requires whole-organization access. Cancelled cases are excluded.",
+        "Every page and download checks access again. A case outside your access appears missing. If a link stops working, ask the laboratory to check your access.",
+        "Opening this page records the case and each version listed. Downloading the file records the particular version you chose."
+      ]
+    }
+  ],
+  "sources": [
+    "clients/portal_urls.py", "clients/portal.py", "clients/portal_case_views.py", "clients/portal_cases.py",
+    "clients/templates/clients/portal/case.html", "templates/layouts/portal.html", "cases/status.py",
+    "reports/stage.py", "reports/models.py", "reports/selectors.py", "reports/content.py",
+    "attachments/downloads.py", "core/access.py", "clients/tests/test_portal_cases.py"
+  ]
+}

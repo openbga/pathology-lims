@@ -74,7 +74,7 @@ def test_portal_keeps_drawn_end_after_date_error_zone_change_and_scope_edit(
     assert access.ends_at == original
     displayed = past + timedelta(days=1)
     row = page.get_by_role("row").filter(has_text="ended@example.invalid")
-    expect(row).to_contain_text(f"Only what it sent itself (access ended after {displayed})")
+    expect(row).to_contain_text(f"No cases or reports (access ended after {displayed})")
     expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
     fits_page(page)
 

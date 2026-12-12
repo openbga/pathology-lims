@@ -237,10 +237,13 @@ class ClientSite(models.Model):
 
 
 class PortalAccess(models.Model):
-    """What one client portal account may see of its organization's records: the whole
-    organization or listed sites (plus, always, what it sent itself). Exactly one per portal
-    account; an account without one sees only what it sent itself. Same-organization
-    rules for the contact and the sites are checked in clients.services.set_portal_access."""
+    """A portal account's access to its organization's cases and signed reports.
+
+    At most one per account. Without a current grant it sees no sites, cases or reports.
+    A site grant covers cases at active listed sites. Cases without a site require the
+    whole organization. clients.services.set_portal_access checks that the linked contact
+    and sites belong to that organization.
+    """
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="portal_access"
@@ -267,8 +270,8 @@ class PortalAccess(models.Model):
     whole_organization = models.BooleanField(default=False)
     sites = models.ManyToManyField(ClientSite, blank=True, related_name="portal_accesses")
     # When the access ends (accounts.grant_ends): from this moment on, by the database's clock, it
-    # grants nothing (clients.portal.current_access) and the account sees only what it sent
-    # itself. None: until changed. Set with the scope (clients.services.set_portal_access).
+    # grants nothing (clients.portal.current_access). None means until changed. Set with
+    # the scope (clients.services.set_portal_access).
     ends_at = models.DateTimeField(null=True, blank=True)
     revision = models.PositiveIntegerField(default=1)
 

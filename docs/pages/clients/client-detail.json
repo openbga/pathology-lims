@@ -220,7 +220,9 @@
     {
       "title": "Portal accounts",
       "paragraphs": [
-        "The client portal accounts of this organization, active accounts first, then by email address. A portal account is a sign-in account tied to the organization. It sees only its own organization's information, as far as its access allows, and always what it sent itself."
+        "Portal accounts appear with active accounts first, then by email address. Access covers patient names and signed reports for cases this organization ordered. Cancelled cases are excluded.",
+        "The whole organization includes cases without a site, all active sites and all active contacts. Site access limits cases to active listed sites. It includes active contacts who serve any listed site or the whole organization.",
+        "Without current access, an account sees no sites, cases or reports. Organization details and active contacts who serve the whole organization stay visible."
       ],
       "items": [
         {
@@ -229,7 +231,7 @@
         },
         {
           "label": "Sees",
-          "description": "What the account may see: The whole organization, or the listed sites by name, with Last day and the date when an end is set. Only what it sent itself (access not set) means no access has been saved yet or it was granted for another organization the account has since left. Only what it sent itself (access ended after a date) means the last day has passed. Only what it sent itself alone means access that lists no site."
+          "description": "The whole organization or the listed sites by name, with Last day if set. Inactive marks a listed site whose cases are unavailable through site access. No cases or reports appears when no sites are granted. Access not set means no grant exists for this organization. Access ended after a date means the last day has passed."
         },
         {
           "label": "Linked contact",
@@ -285,6 +287,7 @@
     "templates/includes/history_panel.html",
     "templates/includes/record_foot.html",
     "clients/portal.py",
+    "clients/portal_cases.py",
     "clients/clinician_selectors.py",
     "clients/clinician_urls.py",
     "clients/clinician_views.py"

@@ -73,6 +73,7 @@ NON_PAGE_ROUTES = {
     # Attachments and signed report versions: binary downloads
     "attachments:download",
     "reports:download",
+    "portal:download",
     # Patients: a reveal is a POST answered with one detail (an HTMX fragment, or a small page
     # without JavaScript) on the patient's page
     "patients:reveal",

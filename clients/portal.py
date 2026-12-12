@@ -9,24 +9,44 @@ from functools import wraps
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import render
 
+from core.concurrency import one_reading, reading_account
 from core.lab_profile import logo_facts
 from core.models import Lab
 
 from .models import ClientContact, ClientSite, PortalAccess
 
 
+def _require_client(user):
+    if user.client_id is None or not user.is_active:
+        raise PermissionDenied("The client portal is for client accounts.")
+
+
 def client_required(view):
     @login_required
     @wraps(view)
     def wrapper(request, *args, **kwargs):
-        if request.user.client_id is None or not request.user.is_active:
-            raise PermissionDenied("The client portal is for client accounts.")
+        _require_client(request.user)
         return view(request, *args, **kwargs)
 
     return wrapper
+
+
+def client_read(view):
+    """Reload and authorize the account, select and render in one database snapshot."""
+
+    @transaction.non_atomic_requests
+    @client_required
+    @wraps(view)
+    def read(request, *args, **kwargs):
+        with one_reading():
+            _require_client(reading_account(request))
+            return view(request, *args, **kwargs)
+
+    return read
 
 
 def client_scope(queryset, user, field="client_id"):
@@ -42,9 +62,8 @@ def current_access(user):
     access that has ended (its end, PortalAccess.ends_at, has passed by the database's clock at the
     start of the transaction: accounts.grant_ends), or holds an access that grants nothing
     (neither the whole organization nor any site, as after a reset). Every portal read that
-    depends on scope (portal_sites, portal_contacts, and the portal pages feature work adds) uses
-    this, so "no grant" means the same everywhere: only what the account sent itself, no site,
-    and only the contacts who serve the whole organization.
+    depends on scope uses this. Without a grant an account sees no sites, cases or reports.
+    Its organization details and active contacts serving the whole organization stay visible.
     """
     from accounts.grant_ends import in_force
 
@@ -86,7 +105,7 @@ def portal_contacts(user):
     return contacts.filter(serves).distinct()
 
 
-@client_required
+@client_read
 def home(request):
     client = request.user.client
     return render(

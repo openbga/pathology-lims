@@ -84,13 +84,13 @@ def test_portal_rows_and_validation_then_clear_ended_access(page, view, portal_g
         row = panel.get_by_role("row").filter(has_text=f"{username}@example.invalid")
         return row.get_by_role("cell").first
 
-    ended_scope = f"Only what it sent itself (access ended after {yesterday})"
+    ended_scope = f"No cases or reports (access ended after {yesterday})"
     # A dated, undated, ended and never-saved grant coexist in the same Sees column.
     for name, expected in (
         ("ended", ended_scope),
         ("ending", f"Receiving dock Last day {later}"),
         ("undated", "The whole organization"),
-        ("unset", "Only what it sent itself (access not set)"),
+        ("unset", "No cases or reports (access not set)"),
     ):
         cell = scope_cell(name)
         # Adjacent HTML elements separate the site and its date visually.

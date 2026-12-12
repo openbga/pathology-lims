@@ -22,6 +22,7 @@ most MAX_PREFERENCES; adding one counts and inserts holding a lock of that perso
 import json
 import logging
 import re
+from dataclasses import replace
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -35,7 +36,7 @@ from core import access
 from core.changelog import valid_marker
 from core.concurrency import WRITABLE_ISOLATION as WRITABLE_ISOLATION
 from core.concurrency import at_read_committed
-from core.grids import PAGE_SIZES
+from core.grids import PAGE_SIZES, shown
 from core.ids import whole_number
 from core.models import UserPreference
 
@@ -365,6 +366,25 @@ def apply_saved_grid(request):
     waited while another tab saved them. Nothing is saved."""
     request._vr_preferences = None  # the reading for_request keeps for the request
     _add_saved(request, for_request(request).get(f"page:{request.resolver_match.view_name}", {}))
+
+
+def shown_private_grid(request, grid):
+    """A validated list whose filters are posted. Hand the middleware only presentation
+    choices, never the query. A page button carrying the previous sort and size must not
+    overwrite either choice made since in a different tab."""
+    if request.method == "POST":
+        key = f"page:{request.resolver_match.view_name}"
+        given = {}
+        if request.POST.get("sort") == grid.sort:
+            given["sort"] = grid.sort
+        if (
+            request.POST.get("resize") == "1"
+            and whole_number(request.POST.get("per_page")) == grid.per_page
+        ):
+            given["per_page"] = grid.per_page
+        if given and clean(key, given) == given:
+            request._vr_grid_given = (request.user.pk, key, given)
+    shown(request, replace(grid, query=""))
 
 
 class GridPreferenceMiddleware:

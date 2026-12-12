@@ -57,6 +57,10 @@ def test_set_a_last_day_on_portal_access(page: Page, demo, view: View):
 
     sign_in(page, "demo_client_services", demo.password)
     open_set_access(page)
+    form = page.get_by_role("dialog")
+    expect(form).to_contain_text("patient names and signed reports")
+    expect(form).to_contain_text("Cases without a site require whole-organization access.")
+    expect(form).to_contain_text("active contacts who serve the whole organization stay visible")
     last_day = field(page, "Last day of this access (optional)")
     # controls.js turns the date input into a text field with a picker (YYYY-MM-DD).
     expect(last_day).to_have_attribute("data-vr-date", "date")
@@ -102,9 +106,12 @@ def test_ended_portal_access_is_shown_as_ended(page: Page, demo):
     sign_in(page, "demo_client_services", demo.password)
     page.goto(f"/clients/{hospital().pk}/")
     expect(portal_row(page)).to_contain_text(
-        f"Only what it sent itself (access ended after {day_text(ended_day)})"
+        f"No cases or reports (access ended after {day_text(ended_day)})"
     )
     portal_row(page).get_by_role("link", name=re.compile("^Set access")).click()
     expect(page.get_by_text("Access ended", exact=True)).to_be_visible()
+    expect(page.get_by_role("dialog")).to_contain_text(
+        "This account sees no sites, cases or reports."
+    )
     expect(field(page, "Last day of this access (optional)")).to_have_value(day_text(ended_day))
     assert page.console_errors == []

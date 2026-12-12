@@ -1057,7 +1057,11 @@ def _patient(facts):
             "specimen container labels, the container label and clinical age a case's "
             "correction replaced, and the content and PDF of signed report versions. Staff use "
             "the permission above to reveal one value at a time, and to open or download a "
-            "report version. Each reveal and download leaves an access record.",
+            "report version. Portal accounts can see patient names and download signed reports "
+            "for cases their organization ordered, within their current site access. Cases "
+            "without a site require whole-organization access. Each reveal and download leaves "
+            "an access record. Opening a portal case also records the case and each signed "
+            "version listed.",
         ),
         _reveal_confirmation(),
         *_emergency_access(),

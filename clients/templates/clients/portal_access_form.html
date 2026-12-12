@@ -13,9 +13,9 @@ access.ended: its last day has passed, by the database's clock as the page was r
 {% block breadcrumbs %}{% url 'clients:client-list' as list_url %}{% url 'clients:client-detail' client.pk as client_url %}{% breadcrumbs section="Client organizations" section_url=list_url record=client.name record_url=client_url %}{% endblock %}
 {% block content %}
 {% if not granted %}
-{% notice tone="info" label="Access not set" %}Until its access is saved, this account sees only what it sends itself.{% endnotice %}
+{% notice tone="info" label="Access not set" %}Until you grant access, this account sees no sites, cases or reports. It can still see organization details and active contacts who serve the whole organization.{% endnotice %}
 {% elif access.ended %}
-{% notice tone="warning" label="Access ended" %}The last day of this access has passed, so the account sees only what it sent itself. Choose a later last day, or clear it, to give the access again.{% endnotice %}
+{% notice tone="warning" label="Access ended" %}The last day has passed. This account sees no sites, cases or reports. Choose a later last day or clear it to restore access.{% endnotice %}
 {% endif %}
 {% form_page form=form cancel_url=cancel_url submit_label="Save access" class="vr-narrow" %}
   <fieldset class="vr-form-section">

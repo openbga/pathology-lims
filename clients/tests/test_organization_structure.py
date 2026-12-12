@@ -6,7 +6,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 
-from clients.models import Client, ClientContact, PortalAccess
+from clients.models import Client, ClientContact, ClientSite, PortalAccess
 from clients.services import (
     add_contact,
     create_client,
@@ -334,12 +334,16 @@ def test_portal_access_page(client, make_user, manager, portal_account, pat, hos
     )
     page = client.get(url)
     assert page.status_code == 200 and "Access not set" in page.content.decode()
+    assert b"Until you grant access, this account sees no sites, cases or reports." in page.content
+    assert b"patient names and signed reports" in page.content
+    assert b"Cases without a site require whole-organization access." in page.content
     response = client.post(
         url, {"contact": pat.pk, "scope": "organization", "expected_revision": 0}
     )
     assert response.status_code == 302
     detail = client.get(reverse("clients:client-detail", args=[pat.client_id])).content.decode()
     assert "The whole organization" in detail
+    assert "Access covers patient names and signed reports" in detail
     # A stale second form keeps its input and explains.
     response = client.post(
         url,
@@ -347,6 +351,20 @@ def test_portal_access_page(client, make_user, manager, portal_account, pat, hos
     )
     assert response.status_code == 200
     assert "changed" in response.content.decode()
+
+
+def test_staff_see_when_a_listed_site_can_no_longer_show_cases(
+    client, clinic, manager, portal_account
+):
+    site = ClientSite.objects.create(client=clinic, name="Example clinic south", code="SOUTH")
+    access = PortalAccess.objects.create(user=portal_account, client=clinic)
+    access.sites.add(site)
+    site.is_active = False
+    site.save(update_fields=["is_active"])
+    client.force_login(manager)
+    page = client.get(reverse("clients:client-detail", args=[clinic.pk]))
+    assert b"Example clinic south (inactive)" in page.content
+    assert b"Listed sites must be active for their cases to appear." in page.content
 
 
 def test_portal_account_cannot_reach_staff_pages(client, portal_account, clinic):

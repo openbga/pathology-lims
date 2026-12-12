@@ -5,7 +5,7 @@
   ],
   "title": "Portal access",
   "purpose": "Set which contact a client portal account is linked to, what the account may see of its organization, and the last day of that access.",
-  "summary": "Set what a portal account sees of its organization: the whole organization or only listed sites, until an optional last day. It always sees what it sent itself.",
+  "summary": "Choose which cases, patient names and signed reports a portal account can see. You can set a last day for access.",
   "tasks": [
     {
       "title": "Set access for a new portal account",
@@ -30,10 +30,10 @@
     }
   ],
   "good_to_know": [
-    "Until access is saved, an account sees only what it sent itself. The page says Access not set, also after the account moved here from another organization.",
+    "Without current access the account sees no sites, cases or reports. Organization details and active contacts who serve the whole organization stay visible.",
     "Only Laboratory supervisors, Accessioning and client services staff and Administrators can open this form. An account is only found under its own organization.",
     "Changing access that is already set needs a reason. If it changed since you opened the form, saving is refused and your input stays.",
-    "After the last day ends, in the laboratory's time zone, the account sees only what it sent itself. Nothing removes the access or reminds anyone; set a later day or clear it to give it again.",
+    "Access ends after the last day in the laboratory's time zone. The saved settings remain. Set a later day or clear it to restore access.",
     "This form only sets what an account sees. It does not open, deactivate or change the account itself."
   ],
   "sections": [
@@ -49,7 +49,7 @@
         },
         {
           "label": "What this account sees",
-          "description": "Required. The whole organization: everything the portal shows of the organization. Listed sites only: what belongs to the sites checked under Listed sites. Besides these, the account always sees what it sent itself. The portal home page currently shows the organization's details, the account's sites and the contacts it may see."
+          "description": "Required. Access covers patient names and signed reports for cases this organization ordered. Cancelled cases are excluded. The whole organization includes cases without a site, all active sites and all active contacts. Listed sites only limits cases to the active sites you check. It includes active contacts who serve any listed site or the whole organization."
         },
         {
           "label": "Listed sites",
@@ -70,11 +70,11 @@
       "items": [
         {
           "label": "Access not set",
-          "description": "Information notice: until the access is saved, the account sees only what it sends itself. Shown when no access exists, when it was granted for another organization (the account moved), or when it grants nothing."
+          "description": "The account sees no sites, cases or reports. This notice appears before the first grant, after a move to another organization or when access has been reset."
         },
         {
           "label": "Access ended",
-          "description": "Warning notice: the last day has passed, so the account sees only what it sent itself. Choose a later last day, or clear it, to give the access again."
+          "description": "The last day has passed. The account sees no sites, cases or reports. Choose a later last day or clear it to restore access."
         },
         {
           "label": "Save access",
@@ -103,6 +103,7 @@
     "clients/services.py",
     "clients/permissions.py",
     "clients/portal.py",
+    "clients/portal_cases.py",
     "accounts/grant_ends.py",
     "clients/templates/clients/portal_access_form.html"
   ]

@@ -1,0 +1,42 @@
+{% extends "layouts/portal.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% status label=case.status tone=case.tone %}</li>
+  {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block content %}
+<div data-vr-forget-content data-vr-forget-text="Details hidden after leaving this page. Open the case again to see them.">
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Case details" %}
+      <dl class="vr-facts">
+        {% fact label="Patient name" wide=True %}{{ case.patient_name|default:"Name not recorded" }}{% if case.patient_is_demonstration %} <span class="vr-muted">Demonstration</span>{% endif %}{% endfact %}
+        {% fact label="Your reference" value=case.reference empty="Not recorded" %}
+        {% fact label="Collected" %}<time datetime="{{ case.collected_on|date:'Y-m-d' }}">{{ case.collected_on|date:"Y-m-d" }}</time>{% endfact %}
+      </dl>
+    {% endpanel %}
+  {% endfill %}
+  {% panel title="Signed reports" count=versions|length table=True %}
+    {% list_results items=versions empty_title="No signed report yet" empty_body="The report will appear here when the pathologist signs it." %}
+      <div class="vr-table-wrap">
+        <table class="table vr-table" aria-label="Signed reports">
+          <thead><tr><th scope="col">Version</th><th scope="col">Signed by</th><th scope="col">Signed</th><th scope="col">Report</th></tr></thead>
+          <tbody>
+            {% for version in versions %}
+            <tr>
+              <th scope="row">{{ version.number }} {% if version.number == case.current %}{% status label="Current" tone="success" %}{% endif %}</th>
+              <td class="text-break">{{ version.signer }}</td>
+              <td><time datetime="{{ version.recorded_signed_at }}">{{ version.signed_display }}</time></td>
+              <td><a class="btn btn-sm btn-outline-secondary" href="{% url 'portal:download' version.number %}">{% icon name="download" %}Download PDF<span class="visually-hidden"> {{ version.number }}</span></a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endrecord_layout %}
+</div>
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=case.number %}{% endblock %}

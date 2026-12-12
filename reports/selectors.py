@@ -1,9 +1,8 @@
 """Reads of report versions, and the sign page's preview.
 
-Who reads a version (decided for this item). A version's frozen content and its PDF hold the
-patient's identity, so:
+A version's frozen content and its PDF hold the patient's identity.
 
-- only staff with a laboratory role who also hold Can view patient information
+- in the staff workspace, only staff with a laboratory role and Can view patient information
   (core.patient_information.may_view) open a version's content (`version_content`) and download
   its PDF (`version_pdf`). Each is a read of patient information: the page or download calls it
   inside its transaction, on the account as held there (accounts.acting.holding), after the
@@ -17,8 +16,9 @@ patient's identity, so:
   already knows a patient confirm a guess, so for everyone else the facts carry None in their
   place (VersionFacts.restricted). The audit event of a sign-out carries neither
   (reports.services);
-- a client portal account reads nothing here yet (Reports in the client portal is a later item):
-  every read starts from cases.selectors.readable_cases, which refuses it.
+- a client portal account can download a signed PDF only through portal_pdf. Its scope starts
+  from the ordering organization and the account's current portal grant. The staff selectors
+  above still start from cases.selectors.readable_cases, which refuses portal accounts.
 
 Emergency access (decided for this item). A use of emergency access on a case (the emergency app,
 emergency.access.locked_grant and page_grant) gives its holder what Can view patient information
@@ -257,13 +257,31 @@ def version_pdf(user, number):
     module docstring), checked against the stored checksum and size. Raises ObjectDoesNotExist,
     PermissionDenied or Damaged."""
     facts = readable_version(user, number)
-    data = ReportFile.objects.with_pdf().filter(pk=facts.pk).values_list("pdf", flat=True).first()
+    return facts, _checked_pdf(facts.pk, facts.number, facts.size, facts.pdf_sha256)
+
+
+@sensitive_variables()
+def portal_pdf(user, number):
+    """The signed version's key and checked bytes in the portal's current reading.
+    Missing and outside the account's scope both raise ReportVersion.DoesNotExist."""
+    from clients.portal_cases import portal_versions
+
+    pk, size, checksum = (
+        portal_versions(user).values_list("pk", "file__size", "file__pdf_sha256").get(number=number)
+    )
+    return pk, _checked_pdf(pk, number, size, checksum)
+
+
+@sensitive_variables()
+def _checked_pdf(pk, number, size, checksum):
+    """Read the stored PDF only after staff or portal authorization of this version."""
+    data = ReportFile.objects.with_pdf().filter(pk=pk).values_list("pdf", flat=True).first()
     if data is None:
-        raise Damaged(f"Report version {facts.number} has no PDF.")
+        raise Damaged(f"Report version {number} has no PDF.")
     data = bytes(data)
-    if len(data) != facts.size or hashlib.sha256(data).hexdigest() != facts.pdf_sha256:
-        raise Damaged(f"Report version {facts.number}'s PDF does not match its checksum.")
-    return facts, data
+    if len(data) != size or hashlib.sha256(data).hexdigest() != checksum:
+        raise Damaged(f"Report version {number}'s PDF does not match its checksum.")
+    return data
 
 
 # --- The sign page's preview --------------------------------------------------------------------

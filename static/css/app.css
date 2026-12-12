@@ -2794,6 +2794,14 @@ a.vr-navlink[aria-current="page"]:hover {
   max-width: 22rem;
 }
 
+/* A private search sorts by submitting its form. The control looks like any sort header. */
+button.vr-sort {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-transform: inherit;
+}
+
 /* Sortable headers: the sorted column is in the strong text colour with its arrow. */
 .vr-sort {
   display: inline-flex;

@@ -265,7 +265,7 @@ COMPONENTS = {
     "panel_section": Component(I + "panel_section.html", ("rule", "class"), body="block"),
     "list_results": Component(
         I + "list_results.html",
-        ("items", "noun", "filtered", "invalid", "clear_url", "paginate", "post_name",
+        ("items", "noun", "filtered", "invalid", "clear_url", "paginate", "post_name", "post_form",
          "page_parameter", "empty_title", "empty_body", "action_url", "action_label",
          "no_results_title", "no_results_body", "error_body"),
         body="block",
@@ -341,12 +341,12 @@ COMPONENTS = {
     "required_note": Component(I + "required_note.html", ("note", "times")),
     "field": Component(I + "field.html", ("field", "prefix", "suffix", "no_help", "label")),
     "grid_search": Component(
-        I + "grid_search.html", ("value", "placeholder", "label", "name", "id", "errors")
+        I + "grid_search.html", ("value", "placeholder", "label", "name", "id", "errors", "limit")
     ),
     "grid_toolbar": Component(
         I + "grid_toolbar.html",
         ("label", "q", "placeholder", "search_id", "no_search", "inline", "more", "more_open",
-         "active", "clear_url", "grid", "hidden", "invalid", "chips", "sort"),
+         "active", "clear_url", "grid", "hidden", "invalid", "chips", "sort", "post_form", "limit"),
         reads=("q", "placeholder", "inline", "more", "more_open", "active", "sort",
                "filter_form", "active_filters"),
         derive=grid_toolbar_values,
@@ -354,12 +354,14 @@ COMPONENTS = {
     "grid_columns_button": Component(I + "grid_columns_button.html", ("grid",)),
     "sort_header": Component(
         I + "sort_header.html",
-        ("label", "asc", "desc", "first", "sort", "class", "col", "locked", "hidden", "priority"),
+        ("label", "asc", "desc", "first", "sort", "class", "col", "locked", "hidden", "priority",
+         "post_form"),
         reads=("sort",),
     ),
     "pagination": Component(
         I + "pagination.html",
-        ("page_obj", "noun", "filtered", "post_name", "page_parameter", "fixed_size"),
+        ("page_obj", "noun", "filtered", "post_name", "page_parameter", "fixed_size",
+         "post_form"),
         reads=("page_obj",),
     ),
     "select_all": Component(I + "select_all.html", ("name", "label", "ready_label")),
@@ -387,7 +389,7 @@ for _name, _spec in COMPONENTS.items():
 
 
 @register.simple_tag
-def page_size_field(per_page, noun):
+def page_size_field(per_page, noun, post_form=""):
     """The rows-per-page select of includes/pagination.html, as a bound form field.
 
     {% page_size_field paginator.per_page noun as field %}{{ field }}  (id "per-page-<noun>")
@@ -400,6 +402,8 @@ def page_size_field(per_page, noun):
             "class": "form-select form-select-sm w-auto",
         }
     )
+    if post_form:
+        widget.attrs["form"] = post_form
     return form["per_page"]
 
 

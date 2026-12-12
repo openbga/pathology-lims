@@ -47,7 +47,10 @@ STAFF = [
 ]
 # The client portal's pages: the portal account's home, and the home of an account narrowed to
 # the sites of its organization.
-PORTAL = {"demo_client": ["/portal/"], "demo_client_site": ["/portal/"]}
+PORTAL = {
+    "demo_client": ["/portal/", "/portal/cases/"],
+    "demo_client_site": ["/portal/", "/portal/cases/"],
+}
 
 # Controls a finger must hit. A link is exempt only when it sits in running text.
 PROBE = """() => {
@@ -133,6 +136,7 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
 # Every list page of the frame (one with a filter toolbar). Add a list here when you add one.
 LISTS = [
+    "/portal/cases/",
     "/clients/",
     "/lab/announcements/",
     *(
@@ -193,7 +197,8 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
     signed_in = None
     problems = []
     for url in LISTS:
-        account = "demo_admin"
+        private = url == "/portal/cases/"
+        account = "demo_client" if private else "demo_admin"
         if account != signed_in:
             page.context.clear_cookies()
             sign_in(page, account, demo.password)
@@ -229,16 +234,23 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
         expect(sheet.get_by_role("heading", name="Sort by")).to_be_visible()
 
         # Choosing a sort reloads the list sorted, and the summary says so.
-        chips = sheet.locator(".vr-sort-chips a")
+        selector = ".vr-sort-chips button" if private else ".vr-sort-chips a"
+        chips = sheet.locator(selector)
         assert chips.count() >= 2, url
-        chip = sheet.locator(".vr-sort-chips a:not([aria-current])").first
+        chip = sheet.locator(f"{selector}:not([aria-current])").first
         label = chip.inner_text().strip()
-        chip.click()
-        expect(page).to_have_url(re.compile(r"[?&]sort="))
+        if private:
+            with page.expect_request("**/portal/cases/") as sorted_request:
+                chip.click()
+            assert sorted_request.value.method == "POST"
+            expect(page).to_have_url(re.compile("/portal/cases/$"))
+        else:
+            chip.click()
+            expect(page).to_have_url(re.compile(r"[?&]sort="))
         expect(page.locator(".vr-filter-summary")).to_contain_text(f"Sorted by {label}")
         expect(page.locator(".vr-filter-summary")).to_contain_text("No filters")
         sheet = open_filter_sheet(page)
-        expect(sheet.locator(".vr-sort-chips a[aria-current]")).to_have_text(re.compile(label))
+        expect(sheet.locator(f"{selector}[aria-current]")).to_have_text(re.compile(label))
 
         # Close returns focus to the button, by the Close button and by Escape.
         sheet.get_by_role("button", name=f"Close {SHEET}").click()

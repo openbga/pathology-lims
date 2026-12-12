@@ -70,7 +70,9 @@ def test_client_lands_in_portal_and_cannot_use_staff_routes(page: Page, sign_in_
     expect(
         page.get_by_role("heading", level=1, name="Example Dermatology Associates")
     ).to_be_visible()
-    expect(page.get_by_role("navigation", name="Portal").get_by_role("link")).to_have_text(["Home"])
+    expect(page.get_by_role("navigation", name="Portal").get_by_role("link")).to_have_text(
+        ["Home", "Cases"]
+    )
     # Staff navigation is absent, and staff URLs are refused by the server.
     expect(page.get_by_role("link", name="Client organizations")).to_have_count(0)
     for path in ("/clients/", "/clients/new/", "/lab/profile/", "/lab/announcements/"):
