@@ -18,6 +18,7 @@ from accounts.confirmation import (
     PasswordInput,
 )
 from core.forms import StyledForm
+from signout.forms import NarrativeField
 
 from .models import ADDENDUM_RESULTS_MAX, ADDENDUM_TEXT_MAX
 from .seen import MAX_LENGTH
@@ -73,13 +74,13 @@ class AddendumDraftForm(StyledForm, forms.Form):
     """Narrative for an explicit review. The page keeps no typing across sign-ins."""
 
     step = forms.CharField(widget=forms.HiddenInput, initial="preview")
-    text = forms.CharField(
+    text = NarrativeField(
         label="Addendum text",
         max_length=ADDENDUM_TEXT_MAX,
         widget=forms.Textarea(attrs={"rows": 5, "autocomplete": "off"}),
         help_text=ADDENDUM_HELP,
     )
-    results = forms.CharField(
+    results = NarrativeField(
         label="Further-work results",
         required=False,
         max_length=ADDENDUM_RESULTS_MAX,

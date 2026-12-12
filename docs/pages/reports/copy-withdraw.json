@@ -15,7 +15,7 @@
     ]}
   ],
   "good_to_know": [
-    "Withdrawing a selection cannot recall a downloaded file or a sent notice.",
+    "Withdrawal closes the Portal route for all report versions. Anyone who already downloaded a file keeps their copy.",
     "The signed version and its original destinations stay in the record.",
     "Before sign-out, withdraw an unavailable selection even if the organization link has since been restored."
   ],
@@ -23,7 +23,7 @@
     {"title": "Check the destination", "items": [
       {"label": "Case and Ordering organization", "description": "The case number and ordering client identify the order. A demonstration case is marked. This action is restricted to Accessioning and client services staff, Laboratory supervisors and Administrators."},
       {"label": "Clinician, Organization, Site and Delivery method", "description": "The exact selection to end. Use the directory record numbers to tell matching names apart. Names are shown as selected before signing or as issued after signing. Whole organization means a selection without a site."},
-      {"label": "Withdraw portal access", "description": "Withdraws this Portal route only. It also ends eligibility for unsent notices through this route. The order and other selections can still provide access."},
+      {"label": "Withdraw portal access", "description": "Closes this route for the case and all report versions, including future addenda. It ends eligibility for unsent notices through this route. The order and other active selections can still provide access."},
       {"label": "Reason", "description": "Required, up to 2,000 characters. Kept as written with the change. Leave out patient names and identifiers, clinician names and contact details."},
       {"label": "Withdraw copy recipient", "description": "Records the withdrawal with your name, the time and the reason. No earlier record changes. If the page is out of date, check the current selection and try again. A selection already withdrawn cannot be withdrawn twice."},
       {"label": "Cancel", "description": "Leave the selection in place. A session ending does not keep what you typed."}

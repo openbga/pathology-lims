@@ -13,7 +13,7 @@
     ]},
     {"title": "Share the case in the portal", "steps": [
       "Review a Portal selection and read [[Share this case now]].",
-      "Check that the organization may see the case and signed report. Select the confirmation box.",
+      "Check that the organization may see the case, signed report and later addenda. Select the confirmation box.",
       "Select [[Add copy recipient]]."
     ]},
     {"title": "Stop before sharing", "steps": [
@@ -22,7 +22,7 @@
     ]}
   ],
   "good_to_know": [
-    "Portal immediately shares the case, patient name and progress with eligible accounts. It also makes the signed PDF available when issued.",
+    "Portal immediately shares the case, patient name and progress with eligible accounts. Eligible accounts can download the signed report and later addenda while the Portal copy is active.",
     "The PDF identifies the patient and shows the ordering organization, site and ordering clinician when recorded.",
     "Print and Fax require staff delivery after sign-out. The application does not send a fax or email a report.",
     "Adding a copy does not change who ordered the case."
@@ -37,7 +37,7 @@
       {"label": "Return to case", "description": "Opens the current case. If asked, discard the earlier selection. After checking the case, open Copy recipients and start again. An earlier choice cannot carry over to a different patient."}
     ]},
     {"title": "Confirm and save", "items": [
-      {"label": "Share this case now", "description": "Portal requires the box confirming that this organization may see the case and signed report. The account needs a current grant for the selected site or the whole organization. A selection without a site requires a whole-organization grant. The clinician’s own email address gives no access."},
+      {"label": "Share this case now", "description": "Portal requires the box confirming that this organization may see the case, the signed report and later addenda. The account needs a current grant for the selected site or the whole organization. A selection without a site requires a whole-organization grant. The clinician’s own email address gives no access."},
       {"label": "Notices", "description": "When the report is signed, eligible portal accounts and Results and reports contacts can receive a notice naming the case number. Access to the PDF still requires a grant."},
       {"label": "Add copy recipient", "description": "Saves this selection with your name and the time. Portal access starts immediately. Print and Fax become manual delivery work at sign-out."},
       {"label": "Cancel", "description": "Leaves the selection unsaved. The dialog asks before discarding changes. A session ending does not keep these entries."}

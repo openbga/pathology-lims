@@ -224,6 +224,8 @@ def test_review_then_confirm_exact_case_and_destination_with_fresh_evidence(
         link.client.name,
         link.site.name,
         "Share this case now",
+        "the signed report and future addenda",
+        "the signed report and later addenda in the portal",
         "ordering clinician",
         "immediately",
         "confirm_portal",
@@ -456,6 +458,8 @@ def test_after_signing_only_portal_can_be_withdrawn(
     withdraw = url("copy_withdraw", drafted.pk, row.pk)
     opened = client.get(withdraw)
     assert "Withdraw portal access" in html(opened)
+    assert "for the case and every report version, including future addenda" in html(opened)
+    assert "The order or another active copy can still give access" in html(opened)
     assert link.site.name in html(opened)
     invalid = client.post(withdraw, {"seen": seen(opened), "reason": " "})
     assert invalid.context["form"].has_error("reason")

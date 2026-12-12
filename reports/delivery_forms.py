@@ -60,7 +60,10 @@ class ConfirmCopyForm(ReviewedForm):
     affiliation_id = forms.IntegerField(widget=forms.HiddenInput)
     method = forms.CharField(widget=forms.HiddenInput)
     confirm_portal = forms.BooleanField(
-        label="I confirm this organization may see the case and its signed report in the portal.",
+        label=(
+            "I confirm this organization may see the case, the signed report and later addenda "
+            "in the portal."
+        ),
         widget=CheckboxInput,
         error_messages={"required": "Confirm portal access before adding this recipient."},
     )
