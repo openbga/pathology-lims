@@ -23,4 +23,6 @@ regexes = [
   '''^wrong-guess-729$''',
   # The deliberately wrong confirmation password in access_review/tests/test_signing.py.
   '''^invalid-choice-89167$''',
+  # The synthetic patient ID keyword argument after accessioner in reports/tests/test_call_pages.py.
+  '''^patient_id=other_patient\.pk$''',
 ]
