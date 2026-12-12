@@ -15,7 +15,7 @@
     ]}
   ],
   "good_to_know": [
-    "Withdrawal immediately closes this Portal route for the report and all addenda. Anyone who already downloaded a file keeps their copy.",
+    "Withdrawal immediately closes this Portal route for the case, report and all addenda and amendments. Anyone who already downloaded a file keeps their copy.",
     "The signed version and its original destinations stay in the record.",
     "Before sign-out, withdraw an unavailable selection even if the organization link has since been restored."
   ],
@@ -23,9 +23,9 @@
     {"title": "Check the destination", "items": [
       {"label": "Case and Ordering organization", "description": "The case number and ordering client identify the order. A demonstration case is marked. This action is restricted to Accessioning and client services staff, Laboratory supervisors and Administrators."},
       {"label": "Clinician, Organization, Site and Delivery method", "description": "The exact selection to end. Use the directory record numbers to tell matching names apart. Names are shown as selected before signing or as issued after signing. Whole organization means a selection without a site."},
-      {"label": "Withdraw portal access", "description": "Closes this route for the case and all report versions, including future addenda. It ends eligibility for unsent notices through this route. The order and other active selections can still provide access."},
+      {"label": "Withdraw portal access", "description": "Closes this route for the case and all report versions, including future addenda and amendments. It ends eligibility for unsent notices through this route. The order and other active selections can still provide access."},
       {"label": "Reason", "description": "Required, up to 2,000 characters. Kept as written with the change. Leave out patient names and identifiers, clinician names and contact details."},
-      {"label": "Withdraw copy recipient", "description": "Records your name, the time and the reason. If the clock moved back, the withdrawal can show the same time as the selection or latest signature. It still takes effect immediately. If a new addendum was signed or the page is out of date, review the selection again. A selection already withdrawn cannot be withdrawn twice."},
+      {"label": "Withdraw copy recipient", "description": "Records your name, the time and the reason. If the clock moved back, the withdrawal can show the same time as the selection or latest signature. It still takes effect immediately. If a new addendum or amendment was signed or the page is out of date, review the selection again. A selection already withdrawn cannot be withdrawn twice."},
       {"label": "Cancel", "description": "Leave the selection in place. A session ending does not keep what you typed."}
     ]}
   ],

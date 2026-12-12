@@ -43,11 +43,11 @@
     {% endif %}
   {% elif destructive %}
     {% if party.method == "portal" %}
-      {% notice tone="warning" label="Withdraw portal access" %}This closes this Portal route for the case and every report version, including future addenda. The order or another active copy can still give access. Anyone who already downloaded a report keeps their copy.{% endnotice %}
+      {% notice tone="warning" label="Withdraw portal access" %}This closes this Portal route for the case and every report version, including future addenda and amendments. The order or another active copy can still give access. Anyone who already downloaded a report keeps their copy.{% endnotice %}
     {% else %}<p>This recipient will no longer be selected for this method. The order and other copies stay unchanged.</p>{% endif %}
   {% elif party.method == "portal" %}
     {% notice tone="warning" label="Share this case now" %}
-      <p>Accounts with a current grant for this destination can see the case, including the patient’s name and progress, immediately. They can download the signed report and future addenda while this copy is active. Each PDF identifies the patient, ordering organization, site and ordering clinician when recorded.</p>
+      <p>Accounts with a current grant for this destination can see the case, including the patient’s name and progress, immediately. While this copy is active, they can download the signed report and future addenda and amendments. An amendment may include corrected patient identification. Each PDF identifies the patient, ordering organization, site and ordering clinician when recorded.</p>
       <p class="mb-0">{% if party.site_id %}Access requires this site or the whole organization.{% else %}Only whole-organization grants qualify.{% endif %} Eligible accounts and results contacts can receive a case-number notice after signing.</p>
     {% endnotice %}
   {% elif party %}<p>This copy requires manual delivery after signing. It gives no portal access.</p>

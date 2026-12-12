@@ -49,8 +49,9 @@ MY_AMENDMENTS = Figure(
     area="review",
     icon="journal-text",
     unit="amendment",
-    definition="Each amendment you opened on a version that has yet to be replaced. "
-    "The oldest is by when you opened the amendment.",
+    definition="Your drafts on versions that have not been replaced. Drafts that change "
+    "patient identification require Can view patient information. "
+    "The oldest is by when you opened the draft.",
     shown=lambda reading: can_amend(reading.reader),
     rows=lambda reading: filtered_rows(my_amendments(reading.reader), {}, **DRAFT_FILTERS),
     url="reports:amendment_worklist",

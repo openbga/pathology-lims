@@ -90,7 +90,7 @@
       "items": [
         {
           "label": "Assigned cases and Amendments",
-          "description": "These tabs appear for pathologists with Can sign out cases. Assigned cases shows the ordinary worklist. Amendments opens your own unsigned amendments on signed reports, regardless of the original assignment."
+          "description": "These tabs appear for pathologists with Can sign out cases. Assigned cases shows the ordinary worklist. Amendments opens your own unsigned amendments on signed reports, regardless of the original assignment. Drafts that change patient identification also require Can view patient information."
         },
         {
           "label": "Your cases",
@@ -191,6 +191,7 @@
     "signout/templates/signout/_worklist_table.html",
     "signout/templates/signout/_row_cells.html",
     "signout/templates/signout/_head_cells.html",
+    "accounts/roles.py",
     "reports/amendment_queues.py",
     "reports/amendments.py",
     "core/templatetags/navigation.py"

@@ -58,7 +58,7 @@ class ConfirmCopyForm(ReviewedForm):
     confirm_portal = forms.BooleanField(
         label=(
             "I confirm this organization may see the case, the signed report and later addenda "
-            "in the portal."
+            "and amendments in the portal."
         ),
         widget=CheckboxInput,
         error_messages={"required": "Confirm portal access before adding this recipient."},

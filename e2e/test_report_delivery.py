@@ -68,6 +68,14 @@ def _add(page, view, search, recipient, method):
     check_layout(page, view, f"Review {method}")
     if method == "Portal":
         expect(dialog).to_contain_text("Share this case now")
+        expect(dialog).to_contain_text("the signed report and future addenda and amendments")
+        expect(dialog).to_contain_text("An amendment may include corrected patient identification.")
+        expect(dialog.locator("#id_confirm_portal")).to_have_accessible_name(
+            re.compile(
+                r"^I confirm this organization may see the case, the signed report and later "
+                r"addenda and amendments in the portal\."
+            )
+        )
         expect(dialog).to_contain_text("Outpatient surgery center")
         _press(dialog, "Add copy recipient", "button")
         confirm = dialog.locator("#id_confirm_portal")
@@ -247,6 +255,8 @@ def test_copy_review_delivery_history_and_portal_withdrawal(page: Page, demo, vi
     _press(page, "Withdraw copy recipient")
     dialog = editor(page, "Withdraw copy recipient")
     _help(page, "reports-copy-withdraw", "Withdraw portal access", dialog=True)
+    expect(dialog).to_contain_text("every report version, including future addenda and amendments")
+    check_layout(page, view, "Withdraw portal access")
     field(dialog, "Reason").fill("Synthetic referral ended.")
     _press(dialog, "Withdraw copy recipient", "button")
     expect(dialog).to_be_hidden()
