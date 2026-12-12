@@ -18,6 +18,7 @@ from django.views.decorators.debug import sensitive_variables
 
 from accounts.roles import CAPABILITIES, SIGN_OUT_CAPABILITY
 from cases.status import label_of
+from further_work.status import FURTHER_WORK
 from histology.status import READY_FOR_REVIEW
 from signout.permissions import is_pathologist
 from signout.selectors import pathologist_label
@@ -91,7 +92,13 @@ def refusals(
     if holding:
         found.append(ValidationError(HELD, code="held"))
     if status != READY_FOR_REVIEW:
-        found.append(ValidationError(NOT_READY.format(status=label_of(status)), code="not_ready"))
+        why = NOT_READY.format(status=label_of(status))
+        if status == FURTHER_WORK:
+            why = (
+                "Further work is open. Complete or cancel each open order before signing out. "
+                "The case must be Ready for review."
+            )
+        found.append(ValidationError(why, code="not_ready"))
     if assignment is None:
         found.append(ValidationError(NOT_ASSIGNED, code="not_assigned"))
     elif assignment.pathologist_id != signer_pk:

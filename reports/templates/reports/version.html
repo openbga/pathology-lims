@@ -15,6 +15,7 @@
 {% elif version.earlier_findings %}{% notice tone="warning" label="Earlier shared findings" %}{% if version.supplements_number %}The added findings in this addendum remain current. Its copy of the earlier report is historical.{% elif addition %}The added findings from {{ addition }} remain current in this amended report. Its shared findings are historical.{% else %}This version still stands.{% endif %} Read the latest shared findings in <a href="{% url 'reports:version' version.latest_source_number %}">{{ version.latest_source_number }}</a>.{% endnotice %}{% endif %}
 {% record_layout %}
   {% fill lead %}{% panel title="Report version" heading_id="version-heading" %}
+    {% fill actions %}{% if may_order %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'further_work:order' version.case_pk %}?target={{ version.pk }}">Order further work</a>{% endif %}{% endfill %}
     <dl class="vr-facts">
       {% fact label="Version" value=version.number class="vr-nowrap" %}{% fact label="Kind" value=version.kind_label %}
       {% fact label="Case" %}<a class="btn btn-sm btn-link" href="{% url 'signout:case' version.case_pk %}">{{ version.case_label }}</a>{% endfact %}
@@ -28,6 +29,12 @@
       {% if version.source_number %}{% fact label="Source report" %}{% if version.source_number == version.replaces_number or version.source_number == version.supplements_number or version.source_number in separate_additions %}{{ version.source_number }}{% else %}<a class="btn btn-sm btn-link" href="{% url 'reports:version' version.source_number %}">{{ version.source_number }}</a>{% endif %}{% endfact %}{% endif %}
       {% if version.earlier_findings %}{% fact label="Latest shared findings" %}{% if version.latest_source_number == version.replaced_by_number %}{{ version.latest_source_number }}{% else %}<a class="btn btn-sm btn-link" href="{% url 'reports:version' version.latest_source_number %}">{{ version.latest_source_number }}</a>{% endif %}{% endfact %}{% endif %}
       {% if version.replaces_number and addition %}{% fact label="Added findings still apply" %}From addendum {{ addition }}{% endfact %}{% endif %}
+      {% if reported %}{% fact label="Results from order" %}<a class="btn btn-sm btn-link" href="{% url 'further_work:detail' version.case_pk reported.pk %}">{{ reported.number }}</a>{% endfact %}{% endif %}
+      {% if requested %}{% fact label="Further-work orders" wide=True %}
+        <ul class="vr-link-list mb-0">
+          {% for order in requested %}<li><a href="{% url 'further_work:detail' version.case_pk order.pk %}">{{ order.number }}</a></li>{% endfor %}
+        </ul>
+      {% endfact %}{% endif %}
       {% if separate_additions %}{% fact label="Separate added findings" wide=True %}
         <p>Read these versions for additional findings that still apply.</p>
         <ul class="vr-link-list mb-0">

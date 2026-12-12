@@ -74,12 +74,14 @@ from attachments.downloads import file_response
 from cases.models import Case
 from cases.permissions import can_accession
 from cases.selectors import case_facts, readable_cases
+from catalog.models import CaseKind
 from core import access, reveal_confirmation, reveal_confirmation_views
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.models import AccessKind
 from core.patient_information import handles_patient_information
 from core.signoffs import name_of
+from further_work import selectors as work
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
 from signout.permissions import LIST_ROLES, can_read_drafts
@@ -99,6 +101,7 @@ from .selectors import (
     version_additions,
     version_content,
     version_facts,
+    version_orders,
     version_pdf,
 )
 from .services import CHANGED, can_add_addendum, sign_out
@@ -227,7 +230,7 @@ CHANGES = {
     "history": "A diagnosis was saved or removed.",
     "issues": "A requisition deficiency was raised or resolved.",
     "handoffs": "The case was sent back to histology, or marked ready again.",
-    "work": "The case's grossing, blocks or slides changed (a slide rejected or cut, say).",
+    "work": "The case's grossing, blocks, slides or further work changed.",
     "sources": (
         "A record the report names changed, even if it was changed back, or the copy "
         "recipients or their directory records changed. Check the patient, identifier, client, "
@@ -376,6 +379,9 @@ def version(request, number):
         try:
             facts = version_facts(reader, number)
             addition, separate_additions = version_additions(reader, facts)
+            requested, reported = version_orders(reader, facts)
+            if requested or reported:
+                work.note(request, reader, facts.case_pk)
             patient_id = _patient_id(reader, facts)
         except (ReportVersion.DoesNotExist, PermissionDenied) as exc:
             raise Http404("No such report version.") from exc
@@ -383,6 +389,12 @@ def version(request, number):
         holder = may_read_content(reader)
         can_manage_copies = can_accession(reader)
         may_add = not facts.replaced_by_number and can_add_addendum(reader)
+        may_order = (
+            may_add
+            and readable_cases(reader)
+            .filter(pk=facts.case_pk, case_type__kind=CaseKind.SURGICAL)
+            .exists()
+        )
         may_amend = not facts.replaced_by_number and can_amend(reader)
         section = _section(reader)
     content = None
@@ -428,6 +440,9 @@ def version(request, number):
             "reader": holder,
             "can_manage_copies": can_manage_copies,
             "may_add": may_add,
+            "may_order": may_order,
+            "requested": requested,
+            "reported": reported,
             "may_amend": may_amend,
             "doc": presentation(content) if content is not None else None,
             "confirm_url": confirm_url,

@@ -113,6 +113,21 @@ class AddendumDraftForm(StyledForm, forms.Form):
         help_text=ADDENDUM_HELP,
     )
 
+    def __init__(self, *args, completion=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if completion is not None:
+            limit = ADDENDUM_RESULTS_MAX - len(completion.prefix)
+            results = self.fields["results"]
+            self.fields["results"] = NarrativeField(
+                label=results.label,
+                max_length=limit,
+                widget=results.widget,
+                help_text=(
+                    f"Enter up to {limit:,} characters. The order and output identifiers are "
+                    f"added automatically. {ADDENDUM_HELP}"
+                ),
+            )
+
 
 class AddendumReviewForm(SignForm):
     """The reviewed text and evidence, plus the signer's fresh confirmation."""

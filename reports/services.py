@@ -91,7 +91,8 @@ Lock order (cases.services), each held until the signing commits:
 3. the case row FOR UPDATE, then its parts in letter order (cases.services.lock_case_parts): every
    change of a case's slides, send-backs, assignments and drafts takes the case row first, so what
    the sign-out reads of them under it is what is committed; then the gross photographs of its
-   parts FOR SHARE by id (histology.checking.histology_work: their withdrawal takes no case row);
+   parts FOR SHARE by id (histology.checking.histology_work: their withdrawal takes no case row).
+   An addendum reporting further work holds its order here, before the report;
 4. the case's assignments by sequence, its diagnosis drafts by id, then their part links in force
    by id, FOR SHARE;
 5. the case's report row, FOR UPDATE, when it has one (none until it is signed out).
@@ -139,6 +140,7 @@ from core.concurrency import at_read_committed, one_reading
 from core.models import Lab
 from core.pdf import RenderError
 from core.request_logging import current_request_id
+from further_work import links as further_work
 from histology.checking import handoffs, histology_work
 from jobs import report_notices
 from jobs.locks import hold_group_names, share_lock
@@ -576,6 +578,7 @@ def _write(
     call_recorded_at,
     report=None,
     supplements_id=None,
+    completion=None,
     replaces_id=None,
     amendment_revision=None,
 ):
@@ -587,6 +590,11 @@ def _write(
         if amendment_revision is not None or call_recorded_at is not None
         else _moment(case_pk)
     )
+    if completion is not None and signed_at < completion.recorded_at:
+        raise ValidationError(
+            "The clock precedes the completion of this order. Nothing was signed. Try again later.",
+            code="clock",
+        )
     content = document.signed(
         body, signer_id=current.pk, signer_name=signer_name, signed_at=signed_at
     )
@@ -631,6 +639,7 @@ def _write(
             number=number,
             kind=body["version"]["kind"],
             supplements_id=supplements_id,
+            further_completion_id=completion.pk if completion else None,
             replaces_id=replaces_id,
             amendment_revision=amendment_revision,
             content=text,
@@ -646,6 +655,8 @@ def _write(
         if supplements_id is not None:
             action = ADDENDUM_ACTION
             links = {"supplements": supplements_id}
+            if completion is not None:
+                links["further_completion"] = completion.pk
         if amendment_revision is not None:
             action = AMENDMENT_ACTION
             links = {
@@ -709,6 +720,7 @@ class AddendumPreview:
     signer: str
     text: str
     results: str
+    entered_results: str
     destinations: tuple[copies.Selection, ...]
     asks_code: bool
     seen: str
@@ -853,11 +865,32 @@ def _review_calls(case_id):
         raise ValidationError(NO_LABORATORY, code="no_laboratory") from None
 
 
+def _completion(current, case_id, completion_id, *, lock=False):
+    """Never fall back to an ordinary addition if selected work is no longer eligible."""
+    if completion_id is None:
+        return None
+    selected = further_work.for_addendum(current, case_id, completion_id, lock=lock)
+    if selected is None:
+        raise _changed_addendum()
+    return selected
+
+
 @sensitive_variables()
-def _proposal(current, case, report, target_id, text, results, *, verified=None):
+def _proposal(current, case, report, target_id, text, results, *, completion, verified=None):
     """Construct the private body and the limited review from one reading or under the locks."""
     if case.status != SIGNED_OUT or report is None:
         raise _changed_addendum()
+    entered_results = results
+    if completion is not None:
+        if target_id != completion.current_target_id:
+            raise _changed_addendum()
+        if results == completion.prefix.rstrip() or results.startswith(completion.prefix):
+            raise ValidationError(
+                {"results": "Enter only the results. The identifiers are added automatically."}
+            )
+        results = completion.prefix + checked_text(
+            results, "results", ADDENDUM_RESULTS_MAX - len(completion.prefix)
+        )
     versions = _frozen_versions(report, target_id, changed=_changed_addendum)
     calls = _review_calls(case.pk)
     body = document.addendum(
@@ -889,6 +922,15 @@ def _proposal(current, case, report, target_id, text, results, *, verified=None)
         "content": document.seen_claim(body),
         "copies": document.sources_claim({"copies": copies.revisions(case.pk)}, destinations),
     }
+    if completion is not None:
+        # The signed body already binds the identifiers and wording. Also bind the
+        # exact event and original request, even after replacement of the target.
+        evidence["further_work"] = {
+            "order": completion.order_id,
+            "target": completion.target_id,
+            "completion": completion.pk,
+            "recorded_at": document.iso_instant(completion.recorded_at),
+        }
     seen = salted_hmac("reports.addendum.seen", document.canonical(evidence), algorithm="sha256")
     preview = AddendumPreview(
         number=body["version"]["number"],
@@ -898,6 +940,7 @@ def _proposal(current, case, report, target_id, text, results, *, verified=None)
         signer=signer,
         text=text,
         results=results,
+        entered_results=entered_results,
         destinations=destinations,
         asks_code=factors.app,
         seen=seen.hexdigest(),
@@ -910,7 +953,7 @@ def _proposal(current, case, report, target_id, text, results, *, verified=None)
 
 @one_reading()
 @sensitive_variables()
-def preview_addendum(actor, case_id, target_id, *, text, results=""):
+def preview_addendum(actor, case_id, target_id, *, text, results="", completion_id=None):
     """Review the proposed addition to a particular signed version. No patient reveal."""
     if not isinstance(actor, User) or type(actor.pk) is not int:
         raise PermissionDenied(NOT_ALLOWED)
@@ -936,18 +979,23 @@ def preview_addendum(actor, case_id, target_id, *, text, results=""):
         target_id,
         checked_text(text, "text", ADDENDUM_TEXT_MAX),
         checked_text(results, "results", ADDENDUM_RESULTS_MAX, required=False),
+        completion=_completion(current, case.pk, completion_id),
     )
     return preview
 
 
 @sensitive_variables()
-def sign_addendum(*, actor, case_id, target_id, text, results="", password, otp=None, seen):
+def sign_addendum(
+    *, actor, case_id, target_id, text, results="", completion_id=None, password, otp=None, seen
+):
     """Confirm and issue the addition exactly as reviewed, without changing the case or R1."""
     request = _signer(actor)
     case_id = _pk(case_id, Case, "case")
     target_id = _pk(target_id, ReportVersion, "target")
     text = checked_text(text, "text", ADDENDUM_TEXT_MAX)
-    results = checked_text(results, "results", ADDENDUM_RESULTS_MAX, required=False)
+    results = checked_text(
+        results, "results", ADDENDUM_RESULTS_MAX, required=completion_id is not None
+    )
     if not isinstance(seen, str) or len(seen) != 64 or not seen.isascii():
         raise _changed_addendum()
     password = _typed("password", password, required=True, messages=ADDENDUM_REQUIRED)
@@ -960,6 +1008,7 @@ def sign_addendum(*, actor, case_id, target_id, text, results="", password, otp=
         if held is None:
             raise _changed_addendum()
         case, _ = lock_case_parts(actor=current, case_id=case_id, open_only=False)
+        completion = _completion(current, case.pk, completion_id, lock=True)
         report = (
             Report.objects.select_for_update()
             .filter(case_id=case.pk, case_id__in=readable_cases(current))
@@ -972,7 +1021,14 @@ def sign_addendum(*, actor, case_id, target_id, text, results="", password, otp=
         if not held.same_case_rows(document.sources_of(case.pk)):
             raise _changed_addendum()
         preview, body, call_recorded_at = _proposal(
-            current, case, report, target_id, text, results, verified=verified
+            current,
+            case,
+            report,
+            target_id,
+            text,
+            results,
+            completion=completion,
+            verified=verified,
         )
         if not hmac.compare_digest(seen, preview.seen):
             raise _changed_addendum()
@@ -985,4 +1041,5 @@ def sign_addendum(*, actor, case_id, target_id, text, results="", password, otp=
             call_recorded_at=call_recorded_at,
             report=report,
             supplements_id=target_id,
+            completion=completion,
         )

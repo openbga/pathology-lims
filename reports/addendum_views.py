@@ -1,5 +1,7 @@
 """Enter, review and sign an addendum to the report version selected by the pathologist."""
 
+import re
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -20,13 +22,46 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.models import AccessKind
 from core.patient_information import handles_patient_information
+from custody.material import valid_id
+from further_work import links, selectors
+from further_work.models import Event, EventKind
 
 from .forms import FACTOR_FIELDS, AddendumDraftForm, AddendumReviewForm, errors_of, factor_error
 from .models import ReportVersion
-from .selectors import version_facts
+from .selectors import version_facts, version_orders
 from .services import ADDENDUM_CHANGED, can_add_addendum, preview_addendum, sign_addendum
 from .stage import SIGNED_OUT
 from .views import _call_log_url, _case_url, _section
+
+
+def _selected_work(request, reader, target):
+    keys = request.GET.getlist("completion")
+    if not keys:
+        return None, False
+    if len(keys) != 1 or not re.fullmatch(r"[1-9][0-9]{0,18}", keys[0]):
+        raise Http404
+    key = int(keys[0])
+    if not valid_id(key):
+        raise Http404
+    selected = links.for_addendum(reader, target.case_pk, key)
+    if selected is None:
+        # Distinguish a withdrawn or reported completion on this readable case
+        # from an unrelated or made-up reference. Never offer an unlinked form.
+        if not Event.objects.filter(
+            pk=key,
+            order__case_id=target.case_pk,
+            order__target__isnull=False,
+            kind=EventKind.COMPLETED,
+        ).exists():
+            raise Http404
+    elif target.pk != selected.current_target_id:
+        if not target.replaced_by_number:
+            raise Http404
+        requested, _ = version_orders(reader, target)
+        if selected.order_id not in {order.pk for order in requested}:
+            raise Http404
+    selectors.note(request, reader, target.case_pk)
+    return selected, selected is None
 
 
 @one_reading()
@@ -53,6 +88,14 @@ def _reading(request, number):
     except (Case.DoesNotExist, ReportVersion.DoesNotExist) as exc:
         raise Http404("No such signed report version.") from exc
     cancel = reverse("reports:version", args=[target.number])
+    completion, unavailable = _selected_work(request, reader, target)
+    linked_url = None
+    if completion is not None:
+        linked_url = reverse(
+            "reports:add_addendum",
+            args=[completion.current_target_number],
+            query={"completion": completion.pk},
+        )
     context = {
         "page_title": "Add addendum",
         "crumbs": [
@@ -63,6 +106,9 @@ def _reading(request, number):
         ],
         "target": target,
         "source": source,
+        "completion": completion,
+        "unavailable": unavailable,
+        "linked_url": linked_url,
         "cancel_url": cancel,
         "call_log_url": _call_log_url(reader, target.case_pk),
         **menu_reading(request, reader),
@@ -73,12 +119,14 @@ def _reading(request, number):
 def _review_form(preview, refusal=None):
     """Carry only the reviewed narrative and evidence. Draw the factors empty on every answer."""
     return AddendumReviewForm.review(
-        preview, refusal=refusal, text=preview.text, results=preview.results
+        preview, refusal=refusal, text=preview.text, results=preview.entered_results
     )
 
 
-def _draft_form(text, results, refusal=None):
-    form = AddendumDraftForm({"step": "preview", "text": text, "results": results})
+def _draft_form(text, results, completion, refusal=None):
+    form = AddendumDraftForm(
+        {"step": "preview", "text": text, "results": results}, completion=completion
+    )
     if refusal is not None:
         for field, errors in errors_of(refusal):
             if field in FACTOR_FIELDS:
@@ -89,11 +137,13 @@ def _draft_form(text, results, refusal=None):
     return form
 
 
-def _preview(reader, target, text, results):
-    return preview_addendum(reader, target.case_pk, target.pk, text=text, results=results)
+def _preview(reader, target, text, results, completion_id):
+    return preview_addendum(
+        reader, target.case_pk, target.pk, text=text, results=results, completion_id=completion_id
+    )
 
 
-def _retry_review(refusal, reader, target, text, results, seen):
+def _retry_review(refusal, reader, target, text, results, seen, completion_id):
     """Keep a refused confirmation only if all its evidence still agrees with this reading."""
     if not factor_error(refusal) and getattr(refusal, "code", None) not in {
         "limit",
@@ -101,7 +151,7 @@ def _retry_review(refusal, reader, target, text, results, seen):
     }:
         return None
     try:
-        checked = _preview(reader, target, text, results)
+        checked = _preview(reader, target, text, results, completion_id)
     except ValidationError:
         return None
     # Confirmations never put different evidence on the page. Text and destinations must
@@ -135,21 +185,31 @@ def add_addendum(request, number):
     preview = None
     reader, context, patient_id = _reading(request, number)
     target = context["target"]
-    form = _draft_form(text, results) if posted else AddendumDraftForm()
-    if target.replaced_by_number:
+    completion = context["completion"]
+    completion_id = completion.pk if completion else None
+    form = (
+        _draft_form(text, results, completion)
+        if posted
+        else AddendumDraftForm(completion=completion)
+    )
+    if context["unavailable"] or target.replaced_by_number:
         form = None
     elif step == "preview" and form.is_valid():
         try:
             preview = _preview(
-                reader, target, form.cleaned_data["text"], form.cleaned_data["results"]
+                reader,
+                target,
+                form.cleaned_data["text"],
+                form.cleaned_data["results"],
+                completion_id,
             )
         except ValidationError as refusal:
             reader, context, patient_id = _reading(request, number)
-            form = _draft_form(text, results, refusal)
+            form = _draft_form(text, results, completion, refusal)
         else:
             form = _review_form(preview)
     elif posted and step not in {"preview", "confirm"}:
-        form = _draft_form(text, results, ValidationError(ADDENDUM_CHANGED))
+        form = _draft_form(text, results, completion, ValidationError(ADDENDUM_CHANGED))
     elif confirming:
         seen = request.POST.get("seen", "")
         try:
@@ -157,6 +217,7 @@ def add_addendum(request, number):
                 actor=request.user,
                 case_id=target.case_pk,
                 target_id=target.pk,
+                completion_id=completion_id,
                 text=text,
                 results=results,
                 password=request.POST.get(PASSWORD_FIELD, ""),
@@ -165,13 +226,15 @@ def add_addendum(request, number):
             )
         except ValidationError as refusal:
             reader, context, patient_id = _reading(request, number)
-            preview = _retry_review(refusal, reader, context["target"], text, results, seen)
+            preview = _retry_review(
+                refusal, reader, context["target"], text, results, seen, completion_id
+            )
             if preview is not None:
                 form = _review_form(preview, refusal)
             else:
                 if factor_error(refusal):
                     refusal = ValidationError(ADDENDUM_CHANGED)
-                form = _draft_form(text, results, refusal)
+                form = _draft_form(text, results, completion, refusal)
         else:
             _note_reading(request, context, patient_id)
             messages.success(request, f"Addendum {made.number} is issued.")
@@ -180,8 +243,10 @@ def add_addendum(request, number):
     if preview is not None and preview.source_id != context["source"].pk:
         # A correction landed between the page reading and the separate protected preview.
         reader, context, patient_id = _reading(request, number)
-        form = _draft_form(text, results, ValidationError(ADDENDUM_CHANGED))
+        form = _draft_form(text, results, completion, ValidationError(ADDENDUM_CHANGED))
         preview = None
+    if context["unavailable"] or context["target"].replaced_by_number:
+        form = preview = None
     _note_reading(request, context, patient_id)
     context.update(form=form, preview=preview)
     return render(request, "reports/addendum.html", context)

@@ -56,7 +56,7 @@ from datetime import datetime
 
 from django.contrib.postgres.expressions import ArraySubquery
 from django.core.exceptions import PermissionDenied
-from django.db.models import Max, OuterRef, Subquery
+from django.db.models import Max, OuterRef, Q, Subquery
 from django.db.models.expressions import RawSQL
 from django.views.decorators.debug import sensitive_variables
 
@@ -69,6 +69,9 @@ from core.concurrency import one_reading
 from core.models import Lab
 from core.patient_information import may_view
 from core.signoffs import name_of
+from further_work.links import issued_orders
+from further_work.models import Order, order_number
+from further_work.selectors import Reference
 from histology.checking import handoffs, histology_work
 from requisitions.status import holds, issue_sequence
 from signout.models import Assignment, DiagnosisPart, DiagnosisRevision
@@ -307,6 +310,41 @@ def version_facts(user, number):
     if row is None:
         raise ReportVersion.DoesNotExist
     return _facts(row, may_read_content(user))
+
+
+def version_orders(user, target):
+    """Only links for this issue and its predecessors, never another addition's orders.
+
+    A replacement carries the original request or reported results forward.
+    Avoid loading reasons, step history, action tokens or signed content here.
+    """
+    chain = {target.pk}
+    if target.replaces_number:
+        previous = dict(
+            _versions(user)
+            .filter(report__case_id=target.case_pk, replaces__isnull=False)
+            .values_list("pk", "replaces_id")
+        )
+        key = target.pk
+        while key in previous:
+            key = previous[key]
+            chain.add(key)
+    issued = issued_orders(user, target.case_pk)
+    reported_id = next((issued[key] for key in chain if key in issued), None)
+    selected = (
+        Order.objects.filter(case_id=target.case_pk, case_id__in=readable_cases(user))
+        .filter(Q(target_id__in=chain) | Q(pk=reported_id))
+        .order_by("-sequence")
+        .values_list("pk", "sequence")
+    )
+    requested, reported = [], None
+    for pk, sequence in selected:
+        ref = Reference(pk, order_number(target.case_number, sequence))
+        if pk == reported_id:
+            reported = ref
+        else:
+            requested.append(ref)
+    return requested, reported
 
 
 def may_read_content(user):
