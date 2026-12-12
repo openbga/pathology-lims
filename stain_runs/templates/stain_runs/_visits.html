@@ -2,7 +2,7 @@
   <ul class="list-unstyled vr-link-list mb-0">
     {% for visit in control.history %}
       <li class="vr-break-anywhere">
-        {% if visit.run_id == current_run %}This run{% else %}<a href="{% url 'stain_runs:workspace' visit.run_id %}">Run {{ visit.run_id }}</a>{% endif %} · {% if visit.outcome %}{{ visit.outcome.label }}{% else %}Open{% endif %}
+        {% if visit.run_id == current_run %}This run{% elif visit.run_id in control.readable_run_ids %}<a href="{% url 'stain_runs:workspace' visit.run_id %}">Run {{ visit.run_id }}</a>{% else %}Run {{ visit.run_id }}{% endif %} · {% if visit.outcome %}{{ visit.outcome.label }}{% else %}Open{% endif %}
         {% if visit.run_id == control.latest.run_id %}
           · {% if visit.outcome %}Effective result{% else %}Current counted run{% endif %}
         {% elif visit.outcome and visit.outcome != "abandoned" %}

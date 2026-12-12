@@ -1,6 +1,7 @@
 """Staff pages for reviewing a roster, verifying its slides and recording a run result."""
 
 import json
+from dataclasses import replace
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -94,6 +95,24 @@ def _repeat_rows(user, rows):
         }
         for row in rows
     ]
+
+
+def _with_run_links(user, page):
+    """A slide's history can include runs with other cases outside the reader's scope."""
+    current = getattr(page, "pk", None)
+    previous = {
+        visit.run_id
+        for row in page.rows
+        for visit in row.control.history
+        if visit.run_id != current
+    }
+    if not previous:
+        return page
+    readable = frozenset(selectors.readable_run_ids(user, previous))
+    rows = tuple(
+        replace(row, control=replace(row.control, readable_run_ids=readable)) for row in page.rows
+    )
+    return replace(page, rows=rows)
 
 
 def _reaction_labels(values):
@@ -299,7 +318,7 @@ def start(request):
             {
                 "page_title": "New stain run",
                 "form": form,
-                "review": review,
+                "review": _with_run_links(user, review) if review else None,
                 "unavailable": unavailable,
                 "inaccessible": inaccessible,
                 "problem": " ".join(problem.messages) if problem else "",
@@ -362,7 +381,7 @@ def workspace(request, pk):
             "stain_runs/workspace.html",
             {
                 "page_title": f"Stain run {pk}",
-                "page": page,
+                "page": _with_run_links(user, page),
                 "status": _run_status(page.outcome),
                 "selected": selected,
                 "scanning": any(row.token for row in page.rows),
@@ -416,7 +435,7 @@ def _show_terminal(
         "stain_runs/terminal.html",
         {
             "page_title": "Abandon stain run" if abandon else "End stain run",
-            "page": page,
+            "page": _with_run_links(user, page),
             "form": form,
             "abandon": abandon,
             "reenter": reenter,
