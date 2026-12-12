@@ -316,9 +316,13 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from cases.models import Case
     from custody.models import Location
     from custody.tests.helpers import move
+    from histology.microtomy import Cut, cut_slides
+    from histology.models import Slide
     from processing.models import Run
     from signout.models import Diagnosis
     from signout.services import assign_case
+    from stain_runs.selectors import to_repeat
+    from stain_runs.tests import helpers as stain_run
 
     admin = User.objects.get(username="demo_admin")
     admin.groups.add(Group.objects.get(name="pathologist"))
@@ -331,6 +335,19 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     # The demo leaves this processing run open and the cassette from this case unembedded.
     processing_run = Run.objects.get(processor="Demo processor B")
     cassette = open_part.blocks.get(number=1)
+    # Ending a stain run requires a counted slide. Leave a separate run uncounted to abandon.
+    repeat = Slide.objects.get(pk=to_repeat(admin).get()["pk"])
+    next_number = repeat.block.slides.latest("number").number + 1
+    (uncounted,) = cut_slides(
+        actor=admin,
+        case_id=repeat.part.case_id,
+        kind="deeper",
+        cuts=[Cut(repeat.block_id, next_number, 1)],
+        stain=repeat.stain_revision.stain_id,
+    )
+    run_to_end = stain_run.start(admin, repeat)
+    stain_run.scan(admin, run_to_end, repeat)
+    run_to_abandon = stain_run.start(admin, uncounted)
     # The demonstration's drafted case, handed to the administrator: the draft editors open for the
     # case's pathologist only.
     drafted = Diagnosis.objects.get(case__submitter_reference="DEMO-REQ-003")
@@ -387,6 +404,9 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "processing:start": reverse("processing:start"),
         "processing:end": reverse("processing:end", args=[processing_run.pk]),
         "processing:embed": reverse("processing:embed", args=[open_case.pk, cassette.pk]),
+        "stain_runs:start": reverse("stain_runs:start"),
+        "stain_runs:end": reverse("stain_runs:end", args=[run_to_end]),
+        "stain_runs:abandon": reverse("stain_runs:abandon", args=[run_to_abandon]),
     }
     # Starting emergency access is for an account that may use it: the demonstration's billing
     # account, on a demonstration case (after the administrator's loop below).
