@@ -20,7 +20,8 @@ Parameters:
                sort_header and list_results to keep searches out of their links.
   q            current search text; placeholder, search_id (default "grid-q") tune the search box
   limit        optional maximum search length in characters
-  no_search    truthy for a list without free-text search
+  no_search    truthy for a list without free-text search. Without inline or more fields,
+               the sort links work directly and there is no Apply button.
   inline       up to three bound fields shown in the row (e.g. a list built in the view)
   more         bound fields behind More filters; omit when there are none
   more_open    truthy when one of the "more" filters is active; the panel also opens when
@@ -58,11 +59,13 @@ Usage:
   {% if post_form %}{% csrf_token %}{% endif %}
   {% if not no_search %}{% grid_search value=q id=search_id label="Search" name="q" placeholder=placeholder errors=errors.q limit=limit %}{% endif %}
   {% for field in inline %}{{ field.as_field_group }}{% endfor %}
+  {% if not no_search or inline or more %}
   <div class="vr-filter-actions">
     {% if more %}<button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#{{ more_id }}" aria-expanded="{% if more_open or errors %}true{% else %}false{% endif %}" aria-controls="{{ more_id }}">{% icon name="funnel" %}More filters</button>{% endif %}
     <button class="btn btn-outline-secondary" type="submit">Apply</button>
     {% if active or chip_list or q %}<a class="btn btn-link" href="{% if clear_url %}{{ clear_url }}{% else %}{{ request.path }}{% endif %}">Clear all</a>{% endif %}
   </div>
+  {% endif %}
   {% if grid %}<div class="vr-grid-tools">{% grid_columns_button grid=grid %}</div>{% endif %}
   {% if more %}
   <div class="vr-grid-more collapse{% if more_open or errors %} show{% endif %}" id="{{ more_id }}">

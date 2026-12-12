@@ -57,6 +57,8 @@ def test_possible_duplicates_for_a_holder_by_name_and_by_identifier(
     page = client.get(reverse("patients:duplicates"))
     assert page.status_code == 200
     content = page.content
+    # This list has a match filter, even though it has no search box.
+    assert b'type="submit">Apply</button>' in content
     assert no_names(content) and b"MRN-PAIR-1" not in content
     assert (
         b"Same name and date of birth" in content
@@ -195,6 +197,17 @@ def test_choosing_two_records_by_number(client, supervisor, patient, duplicate):
     assert patient.number not in found.url and duplicate.number not in found.url
 
 
+def test_empty_merges_list_has_no_table_controls(client, supervisor):
+    client.force_login(supervisor)
+    page = client.get(reverse("patients:merges"))
+    assert page.status_code == 200
+    assert b"When a supervisor merges two patient records" in page.content
+    assert b'data-vr-filter-grid="patients.merges"' not in page.content
+    assert b'data-vr-columns-for="patients.merges"' not in page.content
+    assert b'type="submit">Apply</button>' not in page.content
+    assert f'href="{reverse("patients:merge")}"'.encode() in page.content
+
+
 def test_the_merges_list_and_both_patients_pages(client, supervisor, billing, patient, duplicate):
     merging.merge_patients(
         actor=supervisor,
@@ -207,6 +220,9 @@ def test_the_merges_list_and_both_patients_pages(client, supervisor, billing, pa
     listing = client.get(reverse("patients:merges"))
     assert listing.status_code == 200 and no_names(listing.content)
     assert duplicate.number.encode() in listing.content and REASON.encode() in listing.content
+    assert b'data-vr-columns-for="patients.merges"' in listing.content
+    assert b"data-vr-sort-slot" in listing.content
+    assert b'type="submit">Apply</button>' not in listing.content
     assert not listing.context["can_merge"]
     assert f'href="{reverse("patients:merge")}'.encode() not in listing.content
     merged_page = client.get(reverse("patients:detail", args=[duplicate.pk]))
