@@ -19,6 +19,7 @@ from core import access
 from core.models import AccessKind
 from core.signoffs import name_of
 from custody.material import valid_id
+from histology.checking import handoffs
 from histology.models import Block, Slide, block_label, slide_label
 from histology.permissions import can_check
 from histology.status import READY_FOR_REVIEW
@@ -167,7 +168,7 @@ def _order_choices(user, case):
         .order_by("-sequence")
         .values_list("pk", "sequence")
     )
-    reading = evidence.digest(
+    facts = (
         case.status,
         case.revision,
         case.case_type__revision,
@@ -175,6 +176,13 @@ def _order_choices(user, case):
         case.version_id,
         work_count(case.pk),
         [(row.key, revisions) for row, revisions in sources],
+    )
+    # A completed send-back can leave every other reviewed fact unchanged.
+    # Earlier forms are still verifiable before the first handoff or after sign-out.
+    if not signed and (count := handoffs(case.pk)):
+        facts += (count,)
+    reading = evidence.digest(
+        *facts,
         [row.pk for row in revisions],
         [row.pk for row in targets],
         [row.pk for row in replacements],

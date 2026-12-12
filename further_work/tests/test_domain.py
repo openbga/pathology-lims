@@ -16,6 +16,7 @@ from core.models import AuditEvent
 from further_work import history, selectors, services
 from further_work.models import Event, EventKind, Kind, Order
 from further_work.status import FURTHER_WORK, outstanding, work_count
+from histology.checking import handoffs, histology_work, mark_ready_again, send_back
 from histology.status import READY_FOR_REVIEW
 from reports.tests.conftest import *  # noqa: F403 - use the existing assigned slide case
 
@@ -38,6 +39,45 @@ def placement(case, slide, actor, **values):
 def action(actor, order, name):
     detail = selectors.detail(actor, order.case_id, order.pk)
     return dict(actor=actor, case_id=order.case_id, order_id=order.pk, token=detail.tokens[name])
+
+
+def return_to_review(case, signer, bench):
+    """Complete a handoff without changing the material or the case's final stage."""
+    prior = histology_work(case.pk)
+    sent = send_back(
+        actor=signer,
+        case_id=case.pk,
+        seen_handoffs=handoffs(case.pk),
+        seen_work=prior,
+        reason="Review the original material.",
+    )
+    mark_ready_again(actor=bench, case_id=case.pk, send_back_id=sent.pk)
+    assert status_of(signer, case) == READY_FOR_REVIEW
+    assert histology_work(case.pk) == prior
+
+
+def test_handoff_invalidates_single_order_review_but_keeps_exact_retry(
+    slide_case, signer, histotechnologist
+):
+    case, source = slide_case
+    stale = placement(case, source, signer)
+    return_to_review(case, signer, histotechnologist)
+    with pytest.raises(ValidationError) as refusal:
+        services.place(**stale)
+    assert refusal.value.code == "changed"
+    assert not Order.objects.exists()
+
+    fields = placement(case, source, signer)
+    order = services.place(**fields)
+    services.cancel(**action(signer, order, "cancel"), reason="Withdraw this request.")
+    stale = placement(case, source, signer)
+    return_to_review(case, signer, histotechnologist)
+    with pytest.raises(ValidationError) as refusal:
+        services.place(**stale)
+    assert refusal.value.code == "changed"
+    assert services.place(**fields) == order
+    assert Order.objects.get() == order
+    assert AuditEvent.objects.filter(action="further_work.ordered").count() == 1
 
 
 def test_place_cancel_replace_and_exact_retries(slide_case, signer, histotechnologist):
