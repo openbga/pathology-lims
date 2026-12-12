@@ -14,11 +14,14 @@ resources the feature hands it under private URL schemes. It refuses every other
 list, decided before rendering: the feature passes every value it prints by field, each character
 must be on the list and held by the font that draws it, and any other is refused with the field's
 name, never the value. No glyph-substitution feature of the fonts is on, so a character is drawn by
-its own glyph. Every character on the list, and every sequence of them a substitution rule of the
-fonts names, is proven in a printed PDF, on Linux in the unit tests and in the built image
-(`reports.proof`): each painted, page by page, with its font's own outline at each weight a report
-prints a value in, read from the font program the file embeds, and its text read back as itself with
-Poppler. After rendering, a PDF that embeds any other face, or drew a character as a box, fails. The
+its own glyph. Every character on the list, and a sample of the sequences a substitution rule of the
+fonts names (every admitted character at every position of each rule), is proven in a printed PDF,
+on Linux in the unit tests and in the built image (`reports.proof`): each painted by a page with its
+font's own outline at each weight a report prints a value in, read from the font program the file
+embeds, and its text read back with Poppler as itself (a special space as a blank or nothing between
+its neighbours). A page the check cannot read fails it. The proof establishes the characters, not
+the layout: whether a stylesheet leaves a glyph visible is tested on the report itself
+(`reports/tests/test_render.py`, `test_review_round1_printing.py`, `test_review_round2_printing.py`). After rendering, a PDF that embeds any other face, or drew a character as a box, fails. The
 renderer's own log messages can repeat the document's text, so a log record factory makes them
 harmless as they are created: no handler, wherever it is attached, receives their text, and a render
 logs codes and counts only. [PDF rendering](../core/pdf.py)

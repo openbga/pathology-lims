@@ -17,15 +17,23 @@ printed. It is read back twice:
   line's label is itself read from the outlines painted. A line no page paints fails, as does one
   painted by a font of a kind the reader does not read, or whose program is missing or unreadable.
   So it sees a substitution whose text still reads back as typed ("->" drawn as an arrow), a font
-  program swapped for another face's, and a line printed at another weight than it states.
+  program swapped for another face's, and a line printed at another weight than it states. A page
+  or form whose content the reader cannot read fails every line, whichever pages hold them.
 - `misprinted(text)` reads the text Poppler's `pdftotext -raw` takes back out of the file and
   returns every line that did not come back as itself. A space prints as a blank, and that is its
   proof: the two letters come back as themselves, in order, on the line, with a space or nothing
   between them.
 
 What the two establish, and no more: in the proof's file, every accepted character, and every
-sequence of them a substitution rule names, is painted at each weight a report prints a value in
-with the served face's own outline for each character in turn, and its text reads back as itself.
+sequence of them a substitution rule names (sampled: every admitted character at every position of
+each rule), is painted by a page at each weight a report prints a value in, with the served face's
+own outline for each character in turn, from the font program the file embeds, and its text reads
+back as itself (a special space as a blank or nothing between its neighbours). They do not
+establish that a stylesheet leaves a painted glyph visible (clipping, colour, placement, transforms,
+something painted over it): that is a matter of a report's layout, tested on the report itself
+(reports/tests/test_render.py, test_review_round1_printing.py: every long value stays on the paper,
+and test_review_round2_printing.py: maximum-length values through pagination), and the proof's own
+layout is shipped code.
 They read the proof, not a report. A report is printed by the same renderer with the same faces and
 stylesheet: no substitution feature on (core.pdf SUBSTITUTIONS), so a character is drawn by its own
 glyph whatever stands beside it; no combining mark accepted, so each glyph carries its own

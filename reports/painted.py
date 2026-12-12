@@ -10,8 +10,8 @@ declared family (the name after the subset tag) and its embedded font program, r
 so a glyph's outline is the one the page paints. A font of a kind this reader does not read (not a
 Type 0 font over a TrueType CID font with the Identity-H encoding), whose program is missing or
 cannot be read, or a content stream it cannot decode (any filter but Flate) paints nothing it will
-vouch for: such a font's glyphs are kept with no program, and such a stream gives no line, so a
-check built on it fails.
+vouch for: such a font's glyphs are kept with no program, and a page or form whose content it
+cannot read leaves the whole file unread (no line), so a check built on it fails.
 """
 
 import io
@@ -316,27 +316,28 @@ _OPERATION = re.compile(
 
 def painted_lines(pdf):
     """The lines of glyphs the PDF's pages paint, in order: each a list of (Font, character id).
-    A file this reader cannot read paints no line."""
+    A file this reader cannot read paints no line, and nor does a file with any page, or any form a
+    page paints, whose content it cannot read: what that page paints is unknown, so the reader
+    vouches for none of the file, whichever other pages hold the lines."""
+    lines, fonts = [], {}
     try:
         document = Document(pdf)
-        pages = document.pages()
+        for page, resources in document.pages():
+            contents = document.resolve(page.get("Contents"))
+            streams = contents if isinstance(contents, list) else [contents] if contents else []
+            try:
+                data = b"\n".join(document.resolve(stream).data(document) for stream in streams)
+            except AttributeError as exc:
+                raise Unreadable("A page's content is not a stream.") from exc
+            _paint(document, data, resources, lines, fonts, 0)
     except Unreadable:
         return []
-    lines, fonts = [], {}
-    for page, resources in pages:
-        contents = document.resolve(page.get("Contents"))
-        streams = contents if isinstance(contents, list) else [contents] if contents else []
-        try:
-            data = b"\n".join(document.resolve(stream).data(document) for stream in streams)
-        except Unreadable, AttributeError:
-            continue
-        _paint(document, data, resources, lines, fonts, 0)
     return [line for line in lines if line]
 
 
 def _paint(document, data, resources, lines, fonts, depth):
     if depth > 8:
-        return
+        raise Unreadable("Forms nested deeper than this reader follows.")
     font_names = document.resolve(resources.get("Font")) or {}
     xobjects = document.resolve(resources.get("XObject")) or {}
     font, visible = None, True
@@ -356,10 +357,7 @@ def _paint(document, data, resources, lines, fonts, depth):
             form = document.resolve(xobjects.get(operation["xobject"].decode("latin-1")))
             if isinstance(form, Stream) and form.dictionary.get("Subtype") == "Form":
                 inner = document.resolve(form.dictionary.get("Resources")) or resources
-                try:
-                    _paint(document, form.data(document), inner, lines, fonts, depth + 1)
-                except Unreadable:
-                    pass
+                _paint(document, form.data(document), inner, lines, fonts, depth + 1)
                 lines.append([])
         elif visible:
             shown = (
