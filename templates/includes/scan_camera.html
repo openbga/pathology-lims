@@ -1,0 +1,20 @@
+{% comment %}
+Optional camera input for a single scan form. Include once inside the CSRF-protected POST form
+with its identifier field and normal submit button. No page context or separate endpoint.
+{% endcomment %}
+{% load static %}
+<div data-vr-scan-camera hidden
+     data-reader="{% static 'vendor/zxing-0.23.0/index.min.js' %}"
+     data-integrity="sha256-Pt6UFT+wxbZ6Etet/23s2CfCsicU/cb67PJ6jyCTfqY=">
+  <div class="d-flex flex-column align-items-start gap-2">
+    <button type="button" class="btn btn-outline-secondary" aria-controls="scan-preview"
+            aria-expanded="false" aria-describedby="scan-camera-status">Use camera</button>
+    <div class="vr-form-note" role="status" aria-atomic="true" id="scan-camera-status">The scan submits automatically. Images stay on this device.</div>
+    <div class="col-12 col-sm-8 col-md-6" id="scan-preview" hidden>
+      <div class="ratio ratio-4x3">
+        <video class="object-fit-contain" aria-label="Camera preview" muted playsinline disablepictureinpicture disableremoteplayback></video>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="{% static 'js/scan_camera.js' %}" defer></script>
