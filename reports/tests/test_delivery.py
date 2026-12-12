@@ -624,6 +624,7 @@ def test_upgrading_existing_version_keeps_every_byte_and_reversing_keeps_designa
     from django.db.migrations.executor import MigrationExecutor
     from django.db.migrations.recorder import MigrationRecorder
 
+    installed = set(MigrationRecorder(connection).applied_migrations())
     version = sign(signer, drafted)
     original = ReportVersion.objects.with_content().get().content
     pdf = bytes(ReportFile.objects.with_pdf().get().pdf)
@@ -634,17 +635,27 @@ def test_upgrading_existing_version_keeps_every_byte_and_reversing_keeps_designa
     finally:
         executor = MigrationExecutor(connection)
         executor.migrate(executor.loader.graph.leaf_nodes())
+    assert set(MigrationRecorder(connection).applied_migrations()) == installed
     assert read.delivery_destinations(accessioner, version.pk) == ()
     assert not read.pending_versions(accessioner).exists()
     assert ReportVersion.objects.with_content().get().content == original
     assert bytes(ReportFile.objects.with_pdf().get().pdf) == pdf
     recipient = add(accessioner, another_case, link)
-    with pytest.raises(DatabaseError, match="Keep the delivery history"):
-        MigrationExecutor(connection).migrate([previous])
-    assert ("reports", "0007_delivery_history") in MigrationRecorder(
-        connection
-    ).applied_migrations()
+    try:
+        with pytest.raises(DatabaseError, match="Keep the delivery history"):
+            MigrationExecutor(connection).migrate([previous])
+        assert ("reports", "0007_delivery_history") in MigrationRecorder(
+            connection
+        ).applied_migrations()
+        assert read.open_portal_copies().get() == recipient
+    finally:
+        # Later migrations can reverse before 0007 protects the delivery history.
+        executor = MigrationExecutor(connection)
+        executor.migrate(executor.loader.graph.leaf_nodes())
+    assert set(MigrationRecorder(connection).applied_migrations()) == installed
     assert read.open_portal_copies().get() == recipient
+    assert ReportVersion.objects.with_content().get().content == original
+    assert bytes(ReportFile.objects.with_pdf().get().pdf) == pdf
 
 
 @pytest.mark.django_db(transaction=True)

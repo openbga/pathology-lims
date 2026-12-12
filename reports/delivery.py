@@ -38,6 +38,7 @@ from .models import (
     ManualDelivery,
     ReportVersion,
 )
+from .rules import checked_text
 
 
 def _id(value, name):
@@ -46,24 +47,8 @@ def _id(value, name):
     return value
 
 
-@sensitive_variables()
-def _text(value, name, limit):
-    if not isinstance(value, str) or "\x00" in value:
-        raise ValidationError({name: "Enter text."})
-    try:
-        value.encode("utf-8")
-    except UnicodeEncodeError:
-        raise ValidationError({name: "Enter valid text."}) from None
-    value = value.replace("\r\n", "\n").replace("\r", "\n").strip()
-    if not value:
-        raise ValidationError({name: "This field is required."})
-    if len(value) > limit:
-        raise ValidationError({name: f"Use at most {limit} characters."})
-    return value
-
-
 def _reason(value):
-    return _text(value, "reason", DELIVERY_REASON_LIMIT)
+    return checked_text(value, "reason", DELIVERY_REASON_LIMIT)
 
 
 def _now():
@@ -260,7 +245,7 @@ def _record(
         else:
             if confirm_endpoint is not True:
                 raise ValidationError({"confirm_endpoint": "Confirm the delivery destination."})
-            endpoint = _text(endpoint, "endpoint", ENDPOINT_LIMIT)
+            endpoint = checked_text(endpoint, "endpoint", ENDPOINT_LIMIT)
             sent_at = _sent_at(sent_at, review.signed_at, now)
             if latest and (latest.sent_at, latest.endpoint, latest.sender_id) == (
                 sent_at,

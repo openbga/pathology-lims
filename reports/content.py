@@ -40,6 +40,10 @@ when it is shown again. `signed` adds the signature (the signer and the signing 
 the body is the document without it, and `seen_claim`, a keyed digest of the body, is the claim
 the sign page carries and the sign-out compares (`seen`).
 
+An addendum reuses the checked target's frozen context and original attribution. Its signature
+belongs to the new information alone. A later addition still links to the exact version chosen
+without nesting previous additions or looking up current patient or directory details.
+
 Patient information. The document holds the patient's identity: it is a medical record, kept as
 the version's content (marked as patient information, reports.apps) and shown only to readers
 reports.selectors allows. Nothing here logs or audits it, and every function that holds it keeps
@@ -60,7 +64,7 @@ from django.views.decorators.debug import sensitive_variables
 from cases.days import laboratory_zone
 from cases.models import Case, Laterality, Part
 from clients.models import Client, ClientSite, Clinician, IdentifierScheme
-from core.models import Lab
+from core.models import Lab, SignOffMeaning
 from histology.models import Grossing
 from jobs.locks import share_lock
 from patients.models import Patient, PatientIdentifier
@@ -72,7 +76,10 @@ from . import copies
 from .models import VersionKind, version_number
 
 FORMAT = "pl.report/1"
-SIGNED_OUT_LABEL = "Signed out"
+SIGNATURE_MEANINGS = {
+    VersionKind.ORIGINAL: SignOffMeaning.SIGNED_OUT,
+    VersionKind.ADDENDUM: SignOffMeaning.ADDENDUM_SIGNED,
+}
 
 
 @dataclass(frozen=True)
@@ -545,13 +552,40 @@ def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL):
 
 
 @sensitive_variables()
+def addendum(target, *, sequence, text, results=""):
+    """An unsigned supplement to the checked, decoded target. The caller validates the text."""
+    prior = target["version"]
+    if prior["kind"] == VersionKind.ORIGINAL:
+        original = {"version": prior, "signature": target["signature"]}
+    else:
+        original = target["addition"]["original"]
+    changes = ["Addendum text"]
+    if results:
+        changes.append("Further-work results")
+    return {
+        **{key: value for key, value in target.items() if key != "signature"},
+        "version": {
+            "number": version_number(target["case"]["number"], sequence),
+            "sequence": sequence,
+            "kind": VersionKind.ADDENDUM,
+        },
+        "addition": {
+            "target": prior["number"],
+            "original": original,
+            "text": text,
+            "results": results,
+            "changes": changes,
+        },
+    }
+
+
+@sensitive_variables()
 def signed(body, *, signer_id, signer_name, signed_at):
-    """The body with its signature: the signer (id and name as the sign-off records them) and the
-    moment of signing, meaning Signed out."""
+    """The body with this version's signature, as its sign-off records it."""
     return {
         **body,
         "signature": {
-            "meaning": SIGNED_OUT_LABEL,
+            "meaning": SIGNATURE_MEANINGS[body["version"]["kind"]].label,
             "signer": {"id": signer_id, "name": signer_name},
             "signed_at": local_instant(signed_at),
         },

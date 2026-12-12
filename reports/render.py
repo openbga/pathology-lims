@@ -65,10 +65,10 @@ def presentation(content):
         {**part, "heading": _parts_heading([part["designator"]], by_letter)}
         for part in content["parts"]
     ]
-    kind = content["version"]["kind"]
+    kind = VersionKind(content["version"]["kind"])
     shown = {
         "number": content["version"]["number"],
-        "kind": "Addendum" if kind == "addendum" else VersionKind(kind).label,
+        "kind": kind.label,
         "laboratory": content["laboratory"],
         "demonstration": case["demonstration"] or patient["demonstration"],
         "case_label": case_label(case["number"], case["demonstration"]),
@@ -90,7 +90,7 @@ def presentation(content):
         "signer": signature["signer"]["name"] if signature else "",
         "signed_at": laboratory_display(signature["signed_at"]) if signature else "",
     }
-    if kind == "addendum":
+    if kind == VersionKind.ADDENDUM:
         addition = content["addition"]
         original = addition["original"]
         original_signature = original["signature"]
@@ -147,7 +147,7 @@ def printed_fields(content):
         ("the ordering clinician", content["clinician"] or ""),
     ]
     original_signature = None
-    if content["version"]["kind"] == "addendum":
+    if content["version"]["kind"] == VersionKind.ADDENDUM:
         addition = content["addition"]
         original = addition["original"]
         original_signature = original["signature"]
