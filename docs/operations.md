@@ -207,6 +207,21 @@ handover needs an active destination. Have staff reopen any station page left op
 earlier release before confirming a location.
 [Track material custody](workflows.md#track-material-custody)
 
+## Set up processing runs
+
+Apply the `stations.0003_processing` and `processing.0001_initial` migrations before serving
+requests. They add the Processing station and its append-only run and embedding records.
+Earlier scans remain readable. The processing migration refuses reversal after processing
+or embedding history exists.
+
+Histotechnologists, laboratory supervisors and administrators can open **Processing runs**.
+They enter the laboratory's processor and program names at run start. The workflow records
+the roster, scans and embedding confirmations. Processor setup and operation stay with the
+laboratory. An active internal location is needed only if staff choose to verify where they
+handled a cassette. Camera scanning uses the same HTTPS and browser requirements as
+[station scanning](#set-up-station-scanning).
+[Record processing runs and embedding](workflows.md#record-processing-runs-and-embedding)
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
@@ -447,7 +462,9 @@ only the example cases it recognizes by their own identity, whatever visitors co
 a demonstration whose cases an earlier release seeded, it adds no case and no work until the next
 reset. The demo adds three sample locations and places the first part of its newly seeded
 DEMO-REQ-001 at the demo grossing bench. Rerunning the seed preserves visitor changes to
-existing locations and custody.
+existing locations and custody. On a fresh seed, **Processing runs** shows the ended run for
+Demo processor A and the open run for Demo processor B. Rerunning the seed preserves the
+processing and embedding records.
 
 For a scheduled reset, set `ALLOW_DEMO_RESET=true` **only on the demonstration reset job**.
 The reset (`reset_demo --noinput --announce-accounts`) erases application records, including

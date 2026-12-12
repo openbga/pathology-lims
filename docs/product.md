@@ -68,11 +68,11 @@ role. Superuser status alone grants no role.
 | Role | Group name | Work |
 | --- | --- | --- |
 | Administrator | `admin` | Laboratory settings, accounts and roles, security settings, scheduled jobs, announcements; also does the work of every other role |
-| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Maintains deficiency reasons, accessions cases and records requisition follow-up. Reviews monthly quality indicators and delayed cases by stage. Grosses parts and submits blocks. Cuts, stains and checks slides, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Sets label layouts. Retention rules and turnaround targets are planned |
+| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Maintains deficiency reasons, accessions cases and records requisition follow-up. Reviews monthly quality indicators and delayed cases by stage. Grosses parts and submits blocks. Records processing runs and embedding. Cuts, stains and checks slides, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Sets label layouts. Retention rules and turnaround targets are planned |
 | Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts, corrects their accessioning details and parts and cancels a case, each with a reason. Records deficiencies and decisions, client contacts and oral authorization follow-up. Planned: records report delivery |
 | Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Takes a case from the unassigned list, or takes over a colleague's case with a reason, and works from a worklist. Drafts the diagnosis of a case assigned to them, part by part, with a microscopic description and comment, and previews the report. Signs out the case assigned to them, with the capability Can sign out cases and the password entered again, which issues its report, and reads and downloads report versions with Can view patient information. Planned: reviews slides, orders further work, records structured findings, issues addenda and amendments |
 | Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Assigns and reassigns cases to pathologists |
-| Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Cuts slides from blocks and makes touch and smear preparations from parts. Records slides stained and checked against their block, rejects a slide and cuts it again, and marks a case sent back ready again. Verifies labels at embedding, microtomy and staining, and counts slides at case assembly. Planned: processing and embedding records, runs and controls, filing, loans |
+| Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Cuts slides from blocks and makes touch and smear preparations from parts. Records slides stained and checked against their block, rejects a slide and cuts it again, and marks a case sent back ready again. Verifies labels at embedding, microtomy and staining, counts cassettes on processing runs and slides at case assembly, and records embedding. Planned: stain runs and controls, filing, loans |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: cytology preparations, screening, workload records, release of the categories the laboratory allows |
 | Billing | `billing` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: records bill-to and coverage details, reviews and exports charge lines |
 | Client portal account | none | Finds cases ordered by its organization within its current grant, checks holds, downloads signed report versions and manages its own report notices |
@@ -182,7 +182,10 @@ Case --< Work order (levels, recuts, special stains, IHC) on a block or slide
 Case --< Diagnosis (per part, or covering several parts), --< Structured findings
 Case --< Report --< Report version (original, addendum, amendment) >-- Sign-off
 Part, Block, Slide --< Custody event >-- Location
-Run (processor, stainer, IHC) --< Run member (block or slide), --< Control slide
+Processing run --< Expected cassette >-- Block
+Block --> Embedding (at most one)
+Expected cassette --< Scan attempt (first match counts)
+Stain run (planned) --< Run member (slide), --< Control slide
 Retained item (block, slide, tissue) --< Loan, --> Disposal
 Case --< Charge line
 ```
@@ -206,6 +209,8 @@ Case --< Charge line
 | Report version (original built) | Number, kind (original, addendum, amendment), what it replaces or supplements, reason, frozen content, PDF, checksums of the content and of the PDF, signed by and when | Never changed once signed. The content and the PDF hold the patient's identity: only staff with Can view patient information read and download them, each download recorded; other staff see the number, signer and time. Addenda and amendments are planned |
 | Location (built) | Permanent code, name, kind and active or retired status | Supervisors maintain the catalog. Each edit requires a reason and preserves earlier versions. |
 | Custody event (built) | Item, action or scan outcome, from and to location as recorded, recorder and times, and any recorded handler or handover parties | Append-only. Corrections to the last handling entry require a reason and preserve the original event and handling time. |
+| Processing run (built) | Processor and program names, expected cassettes, scan attempts and first matches, and who started and ended the run and when | The roster is fixed at start. Each cassette counts once per run. Ending preserves the roster, scans and counts, including any missing cassettes. |
+| Embedding (built) | Block, staff member and time | One explicit record per block. The block can be recorded without a processing run. |
 | Retained item | Item, retention rule, retain-until date, location, state (kept, on loan, due for review, disposed of) | Disposal needs an authorization and is recorded; nothing is deleted automatically |
 
 ## Life cycle of a case
@@ -358,7 +363,14 @@ Each reprint requires a reason.
 **Built.** Staff [scan labels at the bench](workflows.md#scan-labels-at-the-bench) to open a
 permitted record or verify an identifier against selected work. At assembly, the inventory
 shows which review slides staff scanned and which are missing. Scans record who, when and
-what matched. Embedding scans verify the cassette's identity. [Processing runs and embedding records](roadmap.md#processing-runs) are planned.
+what matched. Embedding scans verify the cassette's identity.
+
+**Built.** Histotechnologists, laboratory supervisors and administrators [record processing runs
+and embedding](workflows.md#record-processing-runs-and-embedding). Each run starts with a reviewed
+cassette roster and the laboratory's processor and program names. Staff count matching scans and
+keep missing cassettes on the roster when the run ends. A separate confirmation records who
+embedded a block and when. Cutting and sign-out can proceed without processing and embedding records.
+Processor interfaces and reagent tracking are outside this workflow.
 
 **Built.** Staff [track material custody](workflows.md#track-material-custody) for each part, block
 and slide. A station match records the handler and can confirm an active internal location. General
@@ -490,7 +502,7 @@ requirement below is built by exactly one roadmap item.
 | 19 | Labels for containers, cassettes and slides | [Built — print specimen labels](workflows.md#print-specimen-labels) |
 | 20 | Scanning at each station with mismatches refused | [Built — scan labels at the bench](workflows.md#scan-labels-at-the-bench) |
 | 21 | Locations and custody of parts, blocks and slides | [Built — track material custody](workflows.md#track-material-custody) |
-| 22 | Processing runs | [Processing runs](roadmap.md#processing-runs) |
+| 22 | Processing runs | [Built — record processing runs and embedding](workflows.md#record-processing-runs-and-embedding) |
 | 23 | Stain runs with control slides | [Stain runs with control slides](roadmap.md#stain-runs-with-control-slides) |
 | 24 | Copy-to clinicians, report destinations and delivery records | [Copy-to clinicians and report delivery records](roadmap.md#copy-to-clinicians-and-report-delivery-records) |
 | 25 | Addenda | [Addenda](roadmap.md#addenda) |

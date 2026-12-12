@@ -31,6 +31,7 @@ request can continue after sign-out.
 | [Labels for containers, cassettes and slides](workflows.md#print-specimen-labels) | Supervisors set the stock and barcode for each type. Bench staff open a PDF for one open case at a time from Grossing or Microtomy. The barcode contains only the full item identifier. Slides include the stain code or Unstained. Names start off, and printing with a name requires permission and records access. Each reprint needs a reason. The laboratory sets its identification procedure (42 CFR §493.1232, United States). |
 | [Slide checks and recuts](workflows.md#record-stained-slides-and-mark-the-case-ready) | Staff record staining and checks against the block, in groups or one slide at a time. They can type or scan a slide identifier. The queue follows priority and receipt time. Each step records who did it and when. If a section folds, staff can reject the slide with a reason and request a recut. The replacement gets its own number and stays linked to the rejected slide. |
 | [Scanning at the stations](workflows.md#scan-labels-at-the-bench) | Staff open records by full label identifier. Bench staff verify material at grossing, embedding, microtomy, staining and case assembly. The page shows mismatches and records who scanned and when. At assembly, it counts each expected slide once and shows what is missing. Positive identification basis (42 CFR §493.1232 and §493.1283(a)(1), United States). |
+| [Processing runs](workflows.md#record-processing-runs-and-embedding) | Histotechnologists, laboratory supervisors and administrators review and start a run with a fixed list of cassettes and the laboratory's processor and program names. Matching scans count each cassette once. The roster shows missing cassettes, repeats and other runs that counted the same cassette. Staff review the roster before ending the run and record embedding separately by block. |
 | [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) | Staff see each item's last recorded location and handler on the case. A station match records handling and can confirm a location. Staff who can gross or cut can record moves, handovers and reasoned corrections. Accessioning staff can do the same for parts. Supervisors set up locations and can retire them while keeping their codes and history. |
 | [Diagnosis by specimen part](workflows.md#draft-the-diagnosis-by-part) | The assigned pathologist can draft a separate diagnosis for each part or cover parts A and B together. Each part belongs to one draft at a time. The pathologist can add a microscopic description and comment alongside the clinical history, gross descriptions, blocks and slides. The preview shows which parts still need a diagnosis. Each save or removal stays in the draft history. Pathologists, pathologists' assistants and supervisors can read drafts. The laboratory chooses the wording (42 CFR §493.1273(e), United States). |
 | [Sign-out and PDF reports](workflows.md#sign-out-a-case-and-issue-the-report) | Only the assigned pathologist with **Can sign out cases** can sign. If another pathologist will sign, staff first reassign the case. The signer enters their password again and a code if they use an authenticator. Sign-out closes the case and creates the first report version, for example `S26-000123-R1`. The content and PDF stay as signed, each with a SHA-256 checksum. Staff with **Can view patient information** can read and download the report. The system records each read and download. Other staff see the version number, signer and time. |
@@ -81,16 +82,24 @@ Reviewed 2026-12-08.
 
 ## Next
 
-### Processing runs
+### Stain runs with control slides
 
-Let histotechnologists start a run with the laboratory's processor and program names and scan in
-its cassettes. Record start, end and operator, and flag missing cassettes and cassettes run twice.
-Record who embedded each block and when.
+Record special stain, immunohistochemistry and in situ hybridization runs. Keep the stain
+revision, scanned slides, named stainer and operator. For stains that require a control, record
+the control slide and whether its reaction was acceptable, including positive and negative
+reactions for immunohistochemical and fluorescent stains.
 
-- **Depends on:** [Scanning at the stations](workflows.md#scan-labels-at-the-bench) (built).
-- **Port from:** OpenBGA Environmental LIMS `analytical/run_lists.py` (a run gathering items).
+When a required control is missing or unacceptable, prevent checking patient slides until they are
+stained in another run. Show the control and result on each patient slide. Add Slides to stain
+again after a control to the Histotechnologist's [dashboard](#dashboards) page.
+
+- **Basis:** 42 CFR §493.1273(a) and (f) (controls each time of use and with each special stain
+  slide or group, reactions documented; United States).
+- **Depends on:** [Scanning at the stations](workflows.md#scan-labels-at-the-bench) (built); Stain and procedure catalog.
+- **Port from:** OpenBGA Environmental LIMS `analytical/qc.py` (the evaluation pattern only).
 - **Patient information:** none.
-- **Leaves out:** reagent lots and changes; processor interfaces.
+- **Leaves out:** [reagent and antibody lots](#reagent-and-antibody-lots-on-stain-runs),
+  stainer interfaces and control material inventory.
 
 ## Later
 
@@ -116,25 +125,6 @@ records](#remote-review-records), [regional formats](#languages-and-regional-for
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Stain runs with control slides
-
-Record special stain, immunohistochemistry and in situ hybridization runs. Keep the stain
-revision, scanned slides, named stainer and operator. For stains that require a control, record
-the control slide and whether its reaction was acceptable, including positive and negative
-reactions for immunohistochemical and fluorescent stains.
-
-When a required control is missing or unacceptable, prevent checking patient slides until they are
-stained in another run. Show the control and result on each patient slide. Add Slides to stain
-again after a control to the Histotechnologist's [dashboard](#dashboards) page.
-
-- **Basis:** 42 CFR §493.1273(a) and (f) (controls each time of use and with each special stain
-  slide or group, reactions documented; United States).
-- **Depends on:** [Scanning at the stations](workflows.md#scan-labels-at-the-bench) (built); Stain and procedure catalog.
-- **Port from:** OpenBGA Environmental LIMS `analytical/qc.py` (the evaluation pattern only).
-- **Patient information:** none.
-- **Leaves out:** [reagent and antibody lots](#reagent-and-antibody-lots-on-stain-runs),
-  stainer interfaces and control material inventory.
 
 ### Copy-to clinicians and report delivery records
 
