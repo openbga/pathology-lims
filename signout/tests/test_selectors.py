@@ -86,7 +86,7 @@ def test_unassigned_cases_group_the_same_way(supervisor, ready_case, another_cas
 def test_accessioned_counts_as_histology(supervisor, another_case):
     assert another_case in unassigned_cases(supervisor, HISTOLOGY)
     row = unassigned_rows(supervisor, HISTOLOGY).get()
-    assert row["status"] == "accessioned" and row["group_rank"] == 1
+    assert row["status"] == "accessioned" and row["group_rank"] == 2
 
 
 def test_an_unknown_group_is_refused(supervisor, pathologist):
@@ -155,7 +155,7 @@ def test_the_queue_is_ready_first_then_priority_then_receipt(
         old_histology.pk,
     ]
     assert [row["queue_rank"] for row in rows] == [1, 2, 3, 4, 5]
-    assert [row["group_rank"] for row in rows] == [0, 0, 0, 1, 1]
+    assert [row["group_rank"] for row in rows] == [0, 0, 0, 2, 2]
 
 
 # --- A pathologist who can no longer take cases -------------------------------------------------

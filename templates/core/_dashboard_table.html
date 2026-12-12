@@ -30,6 +30,18 @@ Context: figure (core.dashboards._shown_figure), default_priority.
       </tr>
     {% endfor %}</tbody>
   </table>
+{% elif figure.kind == "grouped" %}
+  <table class="table vr-table" aria-labelledby="figure-{{ figure.key }}">
+    <thead><tr><th scope="col">Request group</th><th class="text-end" scope="col">{{ figure.unit|capfirst }}s</th>{% if default_priority %}<th class="text-end" scope="col">Ahead of {{ default_priority }}</th>{% endif %}<th class="text-end" scope="col">Oldest {{ figure.oldest_word }}</th></tr></thead>
+    <tbody>{% for row in figure.rows %}
+      <tr>
+        <th scope="row"><a href="{{ row.url }}">{{ row.label }}</a>{% if row.demonstration %}<span class="vr-sub">{{ row.demonstration }} demonstration</span>{% endif %}</th>
+        <td class="text-end">{{ row.count|floatformat:"0g" }}</td>
+        {% if default_priority %}<td class="text-end"><a href="{{ row.ahead_url }}" aria-label="{{ row.ahead|floatformat:'0g' }} {{ row.label }} ahead of {{ default_priority }}">{{ row.ahead|floatformat:"0g" }}</a></td>{% endif %}
+        <td class="text-end">{% if row.waited %}<time datetime="{{ row.oldest|date:'c' }}">{{ row.waited }} ago</time>{% else %}—{% endif %}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
 {% elif figure.kind == "rate" %}
   <table class="table vr-table" aria-labelledby="figure-{{ figure.key }}">
     <thead><tr><th scope="col">Period</th><th class="text-end" scope="col">Share</th><th class="text-end" scope="col">{{ figure.rate.numerator_label }}</th><th class="text-end" scope="col">{{ figure.rate.denominator_label }}</th></tr></thead>

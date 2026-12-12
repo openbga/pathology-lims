@@ -56,7 +56,6 @@ from cases.services import CANCELLED, closed_stage, lock_case_parts
 from cases.status import CANCELLED as CANCELLED_STAGE
 from core.audit import record_event
 from core.concurrency import at_read_committed
-from histology.status import READY_FOR_REVIEW
 from jobs.locks import hold_group_names
 
 from .models import (
@@ -69,7 +68,7 @@ from .models import (
     DiagnosisRevision,
 )
 from .permissions import is_pathologist
-from .selectors import pathologist_label, stages_before_ready
+from .selectors import pathologist_label, review_stages
 
 logger = logging.getLogger(__name__)
 
@@ -184,7 +183,7 @@ def _lock(current, case_id, part_ids):
     # The role once more, read and held after the case lock.
     if not is_pathologist(hold_group_names(current.pk, mode="key share")):
         raise PermissionDenied(NOT_ALLOWED)
-    if case.status not in (*stages_before_ready(), READY_FOR_REVIEW):
+    if case.status not in review_stages():
         raise ValidationError(NOT_OPEN, code="not_open")
     assignment = (
         Assignment.objects.filter(case_id=case.pk, replaced_by__isnull=True)

@@ -9,7 +9,7 @@ from core.forms import REASON_HELP, SearchFilter, StyledForm
 from .models import COMMENT_MAX, DIAGNOSIS_MAX, MAX_REASON, MICROSCOPIC_MAX
 from .selectors import GROUPS
 
-GROUP_CHOICES = [("", "Ready for review and still in histology"), *GROUPS.items()]
+GROUP_CHOICES = [("", "Any worklist stage"), *GROUPS.items()]
 
 
 class ListFilter(SearchFilter):

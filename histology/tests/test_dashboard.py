@@ -51,6 +51,8 @@ def placed_in_fixative(actor, parts, when):
 pytestmark = pytest.mark.django_db
 
 GROSSING = ["cases_to_gross", "fixative_too_long"]
+FURTHER_QUEUE = "further_work_to_cut_and_stain"
+FURTHER_WAITING = "my_waiting_for_further_work"
 BENCH = [
     "blocks_to_cut",
     "slides_to_stain",
@@ -58,6 +60,7 @@ BENCH = [
     "slides_to_cut_again",
     "slides_to_stain_again",
     "sent_back",
+    FURTHER_QUEUE,
 ]
 CLIENTS = ["organizations_without_contact"]
 EXPECTED = {
@@ -79,6 +82,7 @@ EXPECTED = {
     "pathologist": [
         "my_ready_for_review",
         "my_in_histology",
+        FURTHER_WAITING,
         "unassigned_ready_for_review",
         "my_significant_findings_without_call",
         *GROSSING,
@@ -283,12 +287,16 @@ def test_every_figure_opens_a_list_with_the_same_count(client, make_user, bench,
     shown = figures(response)
     assert sorted(shown) == sorted(EXPECTED[role])
     for key, figure in shown.items():
-        assert f'href="{figure["url"].replace("&", "&amp;")}"' in response.content.decode()
-        assert listed(client, figure["url"]) == figure["count"], key
-        # The count ahead of the default priority is that list with Priority order added.
-        joiner = "&" if "?" in figure["url"] else "?"
-        assert listed(client, f"{figure['url']}{joiner}ahead=yes") == figure["ahead"], key
-        assert listed(client, figure["ahead_url"]) == figure["ahead"], key
+        if figure["kind"] == "grouped":
+            assert listed(client, figure["url"]) == figure["count"], key
+        figures_with_links = figure["rows"] if figure["kind"] == "grouped" else [figure]
+        for row in figures_with_links:
+            assert f'href="{row["url"].replace("&", "&amp;")}"' in response.content.decode()
+            assert listed(client, row["url"]) == row["count"], key
+            # The ahead count adds Priority order to the same filters.
+            joiner = "&" if "?" in row["url"] else "?"
+            assert listed(client, f"{row['url']}{joiner}ahead=yes") == row["ahead"], key
+            assert listed(client, row["ahead_url"]) == row["ahead"], key
 
 
 def test_the_bench_counts_and_oldest_times(client, histo, make_user, bench):
@@ -312,6 +320,7 @@ def test_the_bench_counts_and_oldest_times(client, histo, make_user, bench):
         "slides_to_cut_again": (1, 1),  # again
         "slides_to_stain_again": (0, 0),
         "sent_back": (1, 0),  # back
+        FURTHER_QUEUE: (0, None),
     }
     cutting_block = Block.objects.get(part__case=bench["cutting"])
     assert bench_figures["blocks_to_cut"]["oldest_at"] == cutting_block.created_at

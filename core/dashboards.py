@@ -66,9 +66,9 @@ AREAS = (
     ("jobs", "Scheduled jobs", "setup"),
 )
 # What a figure shows: a count of a list's rows (COUNT); a small table of counts by case stage,
-# each opening the list with its stage (STAGES); a share of a period with the period before
-# beside it (RATE).
-COUNT, STAGES, RATE = "count", "stages", "rate"
+# each opening the list with its stage (STAGES); a count of queue records by group (GROUPED);
+# a share of a period with the period before beside it (RATE).
+COUNT, STAGES, GROUPED, RATE = "count", "stages", "grouped", "rate"
 AREA_ORDER = {key: index for index, (key, _, _) in enumerate(AREAS)}
 
 TONES = {
@@ -96,10 +96,10 @@ class Figure:
     url: str  # the list's (or page's) route name
     params: dict = field(default_factory=dict)  # the list's filters this figure opens
     fragment: str = ""  # a section of the page it opens ("notices"), without "#"
-    kind: str = COUNT  # COUNT, STAGES or RATE
+    kind: str = COUNT  # COUNT, STAGES, GROUPED or RATE
     # values(reading) -> the figure's numbers, for a figure that is not one aggregate of `rows`
     # (a stage table, a rate, or a count a page other than a list shows): a dict with "count"
-    # and, by kind, "rows" (STAGES: label, count, ahead, oldest, url) or "denominator",
+    # and, by kind, "rows" (STAGES or GROUPED: label, count, ahead, oldest, url) or "denominator",
     # "previous", "previous_denominator", "period" and "previous_period" (RATE). One query.
     values: Any = None
     oldest: Any = None  # oldest() -> an expression on rows: the time the oldest has waited from
@@ -234,7 +234,7 @@ def share(count, denominator):
     return f"{100 * count / denominator:.1f}%"
 
 
-def _stage_rows(rows, reading):
+def _table_rows(rows, reading):
     return [
         {
             **row,
@@ -251,8 +251,8 @@ def _shown_figure(figure, reading):
     count = values["count"]
     oldest = values.get("oldest") if count else None
     extra = {}
-    if figure.kind == STAGES:
-        extra["rows"] = _stage_rows(values["rows"], reading)
+    if figure.kind in (STAGES, GROUPED):
+        extra["rows"] = _table_rows(values["rows"], reading)
     elif figure.kind == RATE:
         extra["rate"] = {
             "count": count,

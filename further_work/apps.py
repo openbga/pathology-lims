@@ -9,10 +9,11 @@ class FurtherWorkConfig(AppConfig):
     def ready(self):
         from histology.usage import register_block_use
 
-        from . import status
+        from . import dashboard, status
 
         status.register()
         register_block_use(_ordered_from)
+        dashboard.register_figures()
 
 
 def _ordered_from(block_ids):

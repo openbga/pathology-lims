@@ -22,6 +22,7 @@ from signout.tests.conftest import gross_all
 pytestmark = pytest.mark.django_db
 
 MINE = ("my_ready_for_review", "my_in_histology")
+WAITING = "my_waiting_for_further_work"
 UNASSIGNED = "unassigned_ready_for_review"
 UNASSIGNED_PAGES = ("pathologist", "pathologists_assistant", "supervisor")
 
@@ -98,7 +99,7 @@ def review(
 @pytest.mark.parametrize("role", ROLES)
 def test_the_figures_are_on_their_roles_pages_only(client, make_user, role):
     keys = figures(page(client, make_user(f"pd-{role}", role)))
-    for key in MINE:
+    for key in (*MINE, WAITING):
         assert (key in keys) == (role == "pathologist"), (role, key)
     assert (UNASSIGNED in keys) == (role in UNASSIGNED_PAGES), role
 
@@ -208,4 +209,5 @@ def test_an_administrator_who_is_not_a_pathologist_has_no_cases_of_their_own(
     for key in MINE:
         assert shown[key]["count"] == 0 and shown[key]["ahead"] == 0
         assert listed(client, shown[key]["url"]) == 0
+    assert WAITING not in shown
     assert shown[UNASSIGNED]["count"] == 2  # nobody's two ready cases
