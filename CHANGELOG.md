@@ -180,6 +180,21 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### Medium impact
 
+- **Added:** Insert reusable text in narrative fields (2026-12-12)
+
+  Type a short code to insert text in a gross description, diagnosis, microscopic description or
+  comment. Pathologists can keep personal snippets, and supervisors and administrators can maintain
+  shared snippets, including wording for a specific grossing procedure. Editing or retiring a
+  snippet preserves its history and leaves the wording already saved in a case intact.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the database migrations to create the snippet and revision tables and their PostgreSQL
+  history rules. Reverse those migrations only while the database has no snippets or snippet
+  history. The demonstration seed adds invented examples to sealed demonstration databases.
+
+  </details>
+
 - **Changed:** The application can render PDF documents (2026-12-10)
 
   The application can now render PDF documents on the server, for the signed-out case reports and the labels that are planned. Nothing in the workspace changes yet.
