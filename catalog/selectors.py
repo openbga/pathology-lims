@@ -10,7 +10,7 @@ SHARE under its own locks (catalog.services gives the lock order).
 
 from dataclasses import dataclass
 
-from django.db.models import Exists, F, OuterRef, Prefetch, Q, Subquery
+from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q, Subquery
 
 from .models import (
     MARKER_KINDS,
@@ -138,12 +138,16 @@ def _latest_stain_id(stain_id):
 
 
 def offered_marker_stains():
-    """Only current revisions, by the displayed name. Default moves have no effect."""
-    return StainRevision.objects.filter(
-        stain__is_active=True,
-        stain__kind__in=MARKER_KINDS,
-        pk=_latest_stain_id(OuterRef("stain_id")),
-    ).order_by("stain__name", "pk")
+    """Bind each offered revision's key and live retirement count in the panel form."""
+    return (
+        StainRevision.objects.filter(
+            stain__is_active=True,
+            stain__kind__in=MARKER_KINDS,
+            pk=_latest_stain_id(OuterRef("stain_id")),
+        )
+        .annotate(retirements=F("stain__retirements"))
+        .order_by("stain__name", "pk")
+    )
 
 
 def current_marker_panel(panel):
@@ -204,8 +208,13 @@ def offered_marker_panels():
         retirements=F("stain_revision__stain__retirements"),
     )
     return (
-        MarkerPanelRevision.objects.filter(
-            ~Exists(stale), is_active=True, panel__is_active=True, sequence=F("panel__revision")
+        MarkerPanelRevision.objects.alias(roster_size=Count("members"))
+        .filter(
+            ~Exists(stale),
+            is_active=True,
+            panel__is_active=True,
+            sequence=F("panel__revision"),
+            roster_size=F("member_count"),
         )
         .order_by("name", "pk")
         .prefetch_related(

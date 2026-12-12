@@ -218,7 +218,7 @@ DECLARE
     panel catalog_markerpanelrevision;
     audit core_auditevent;
     s catalog_stain;
-    current_id bigint;
+    latest catalog_stainrevision;
 BEGIN
     SELECT * INTO panel FROM catalog_markerpanelrevision WHERE id = NEW.panel_revision_id;
     SELECT * INTO audit FROM core_auditevent WHERE id = panel.audit_event_id;
@@ -233,11 +233,13 @@ BEGIN
         SELECT st.* INTO s FROM catalog_stain st
             JOIN catalog_stainrevision r ON r.stain_id = st.id
             WHERE r.id = NEW.stain_revision_id FOR SHARE OF st;
-        SELECT id INTO current_id FROM catalog_stainrevision
+        SELECT * INTO latest FROM catalog_stainrevision
             WHERE stain_id = s.id ORDER BY sequence DESC LIMIT 1;
-        IF current_id IS DISTINCT FROM NEW.stain_revision_id
+        IF latest.id IS DISTINCT FROM NEW.stain_revision_id
             OR NOT s.is_active OR s.kind NOT IN ('ihc', 'ish')
-            OR s.retirements <> NEW.retirements THEN
+            OR s.retirements <> NEW.retirements
+            OR latest.data::text IS DISTINCT FROM catalog_stain_content(s)::text
+            OR latest.data_sha256 IS DISTINCT FROM catalog_stain_checksum(s) THEN
             RAISE EXCEPTION 'Select the current revision of an active marker.'
                 USING ERRCODE = 'check_violation';
         END IF;

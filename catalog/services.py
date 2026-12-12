@@ -292,7 +292,7 @@ def _record_change(actor, obj, reason, *, before=None, members=None):
             )
 
 
-def _create(model, actor, values, reason, *, member_revision_ids=None):
+def _create(model, actor, values, reason, *, member_revision_ids=None, expected_retirements=None):
     reason = _optional_reason(reason)
     hold_list(model)
     obj = model(**values)
@@ -304,7 +304,9 @@ def _create(model, actor, values, reason, *, member_revision_ids=None):
     if model in MARKS and getattr(obj, MARKS[model][0]):
         _move_mark(actor, obj, reason)
     _save_unique(obj)
-    members = _panel_roster(member_revision_ids) if model is MarkerPanel else None
+    members = None
+    if model is MarkerPanel:
+        members = _panel_roster(member_revision_ids, expected_retirements)
     _record_change(actor, obj, reason, members=members)
     return obj
 
@@ -347,7 +349,16 @@ def _lock_rows(model, pk, data):
 
 
 def _update(
-    model, actor, pk, expected_revision, data, reason, check=None, *, member_revision_ids=None
+    model,
+    actor,
+    pk,
+    expected_revision,
+    data,
+    reason,
+    check=None,
+    *,
+    member_revision_ids=None,
+    expected_retirements=None,
 ):
     """Lock the record, recheck its revision, apply `data` to the model's FIELDS, refuse a code
     change and a save that changes nothing, then save and audit. `check(obj, before)` decides
@@ -372,7 +383,10 @@ def _update(
     if model is MarkerPanel:
         before["members"] = _saved_members(obj.pk, obj.revision)
         members = _panel_roster(
-            member_revision_ids, previous=before["members"], active=obj.is_active
+            member_revision_ids,
+            expected_retirements,
+            previous=before["members"],
+            active=obj.is_active,
         )
         after["members"] = members
     if after == before:
@@ -668,7 +682,8 @@ def hold_marker_choice(choice_revision_id, *, current=None):
     )
     if not share_lock(MarkerChoice, [choice_id]):
         _changed_selection()
-    current = getattr(current, "pk", current)
+    if isinstance(current, MarkerChoiceRevision):
+        current = current.pk
     revision = (
         offered_marker_choices(current if _revision_id(current) else None)
         .filter(pk=choice_revision_id)
@@ -701,42 +716,65 @@ def _saved_members(panel_id, sequence):
     )
 
 
-def _panel_roster(ids, *, previous=(), active=True):
+def _panel_roster(ids, expected_retirements, *, previous=(), active=True):
     """Retirement can keep a stale roster. A restored stain takes explicit review."""
-    retained = ids is None
-    old_ids = [row["stain_revision_id"] for row in previous]
-    if retained:
-        ids = old_ids
+    old = {row["stain_revision_id"]: row["retirements"] for row in previous}
+    if ids is None:
+        ids = list(old)
     if not isinstance(ids, (list, tuple)) or not ids or not all(_revision_id(pk) for pk in ids):
         raise ValidationError({"member_revision_ids": "Choose at least one marker from the list."})
     if len(set(ids)) != len(ids):
         raise ValidationError({"member_revision_ids": "Choose each marker only once."})
-    if not active and list(ids) == old_ids:
+    if not active and list(ids) == list(old):
         return previous
     revisions = _hold_markers(ids)
-    if revisions is not None:
-        members = [
-            {"stain_revision_id": row.pk, "retirements": row.stain.retirements} for row in revisions
-        ]
-        if not retained or members == previous:
-            return members
-    raise ValidationError(
-        {
-            "member_revision_ids": "Choose the current revision of each active marker."
-        }
+    if revisions is None:
+        raise ValidationError(
+            {"member_revision_ids": "Choose the current revision of each active marker."}
+        )
+    counts = [row.retirements for row in revisions]
+    # Direct creation can use the current list. An existing panel never silently accepts
+    # a restoration, even if the stain's frozen content and revision key are unchanged.
+    if expected_retirements is None:
+        expected_retirements = [old.get(row.pk, row.retirements) for row in revisions]
+    if (
+        not isinstance(expected_retirements, (list, tuple))
+        or not all(_whole(count) for count in expected_retirements)
+        or list(expected_retirements) != counts
+    ):
+        raise ValidationError(
+            {"member_revision_ids": "The marker list changed. Reload and review the panel."}
+        )
+    return [{"stain_revision_id": row.pk, "retirements": row.retirements} for row in revisions]
+
+
+@transaction.atomic
+def create_marker_panel(
+    *, actor, code, name, member_revision_ids, expected_retirements=None, reason=""
+):
+    """Forms supply the displayed retirement counts in the same order as the revision IDs."""
+    actor = _held_keeper(actor)
+    values = _typed(MarkerPanel, {"code": code, "name": name})
+    return _create(
+        MarkerPanel,
+        actor,
+        values,
+        reason,
+        member_revision_ids=member_revision_ids,
+        expected_retirements=expected_retirements,
     )
 
 
 @transaction.atomic
-def create_marker_panel(*, actor, code, name, member_revision_ids, reason=""):
-    actor = _held_keeper(actor)
-    values = _typed(MarkerPanel, {"code": code, "name": name})
-    return _create(MarkerPanel, actor, values, reason, member_revision_ids=member_revision_ids)
-
-
-@transaction.atomic
 def update_marker_panel(
-    *, actor, panel_id, expected_revision, reason, member_revision_ids=None, **data
+    *,
+    actor,
+    panel_id,
+    expected_revision,
+    reason,
+    member_revision_ids=None,
+    expected_retirements=None,
+    **data,
 ):
     """Save a new ordered membership, rename, retire or restore a panel."""
     require_catalog_keeper(actor)
@@ -751,6 +789,7 @@ def update_marker_panel(
         data,
         reason,
         member_revision_ids=member_revision_ids,
+        expected_retirements=expected_retirements,
     )
 
 
