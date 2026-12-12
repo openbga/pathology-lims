@@ -12,6 +12,20 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   Client portal accounts can search their organization's cases within their site access and download signed reports as soon as the pathologist signs.
 
+- **Added:** Get an email when a report is ready (2026-12-12, Client portal)
+
+  Eligible portal users and Results and reports contacts receive a case number and portal link. Portal users can turn notices off on Home.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before starting the updated web and scheduled jobs processes. Existing accounts start with report notices on. Earlier reports generate no notices. Reversal stops if report notices, saved preferences or their history exist.
+
+  Set PUBLIC_URL to the laboratory’s public HTTPS origin. A missing or invalid public origin leaves the notice for retry with InvalidPortalOrigin. Email stays off for demonstration cases and the sealed demo.
+
+  Successful delivery saves a keyed marker for the mailbox and report version. When rotating the Django secret key, keep the previous key in SECRET_KEY_FALLBACKS until pending report notices finish so retries can recognize earlier deliveries.
+
+  </details>
+
 - **Added:** A dashboard for each role, starting with the histology bench (2026-12-10, Dashboard)
 
   The dashboard now opens on the page of your role. Staff with several roles switch between their own pages from the role menu in the page header, and the dashboard remembers the choice. Each page has a Work section and an At risk section. Pathologists' assistants and pathologists see Cases to gross and Specimens in fixative too long. Histotechnologists see Blocks to cut, Cases with slides to stain, Cases with slides to check, Cases with slides to cut again and Cases sent back to histology. Each figure shows how many are ahead of the default priority and how long the oldest has waited, and opens its list with the same count. A section that cannot be calculated shows an error and the others still show. The page shows when it was calculated and never shows patient details. The Grossing, Microtomy and Staining and checking queues can be filtered to priorities ahead of the default. Staining and checking and Microtomy can be filtered by what the work is waiting for. Grossing can be filtered to parts in fixative longer than the limit.

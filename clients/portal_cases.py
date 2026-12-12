@@ -21,7 +21,7 @@ from reports.models import ReportVersion
 from reports.selectors import RECORDED_SIGNED_AT
 from reports.stage import SIGNED_OUT
 
-from .portal import client_scope, current_access, portal_sites
+from .portal import client_scope, current_access, grants_in_force, portal_sites
 
 IN_PROGRESS = "in-progress"
 UNOPENED = "not-opened"
@@ -49,6 +49,19 @@ def portal_cases(user):
     if grant.whole_organization:
         return cases
     return cases.filter(site__in=portal_sites(user))
+
+
+def grants_for_case(case):
+    """The reverse of portal_cases for accounts of the ordering organization."""
+    grants = grants_in_force(case.client_id).filter(
+        user__is_active=True, user__client_id=case.client_id
+    )
+    if case.cancelled_at is not None:
+        return grants.none()
+    scope = Q(whole_organization=True)
+    if case.site_id is not None:
+        scope |= Q(sites__pk=case.site_id, sites__client_id=case.client_id, sites__is_active=True)
+    return grants.filter(scope)
 
 
 def portal_versions(user):

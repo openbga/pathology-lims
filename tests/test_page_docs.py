@@ -23,6 +23,7 @@ NON_PAGE_ROUTES = {
     "reports:download": "Binary PDF download of a signed report version; the case's pages that "
     "list its versions explain it",
     "portal:download": "Binary PDF download explained on the portal Cases list and case page",
+    "portal:report-notices": "POST-only report notice setting explained on portal Home",
     "health": "JSON process health probe",
     "ready": "JSON database readiness probe",
     "lookup": "JSON option lookup for remote selects (core/lookups.py)",

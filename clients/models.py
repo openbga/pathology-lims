@@ -236,6 +236,22 @@ class ClientSite(models.Model):
         return f"{self.name} ({self.client})"
 
 
+class ReportNoticePreference(models.Model):
+    """The portal account's own choice. With no saved choice, notices are on."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        primary_key=True,
+        related_name="report_notice_preference",
+    )
+    enabled = models.BooleanField(default=True)
+    revision = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        default_permissions = ()
+
+
 class PortalAccess(models.Model):
     """A portal account's access to its organization's cases and signed reports.
 

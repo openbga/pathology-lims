@@ -4,8 +4,8 @@
 types their password again (and a code from their authenticator app where the account has one).
 The signature writes the report's original version (reports.models: `S26-000123-R1`), its frozen
 content and PDF with their checksums, the sign-off that signed it (core.signoffs, meaning Signed
-out) and an audit event, in one transaction: if any step fails, none of them is written. Release
-is the signing: the version is the released report from its commit on (roadmap open decision 7:
+out), an audit event and report-ready notices in one transaction. Delivery begins after commit.
+The version is the released report from its commit on (roadmap open decision 7:
 no hold). The case is then Signed out (reports.stage), a closed stage.
 
 Who signs, and when (reports.rules). Only the case's pathologist, for themselves: the case's
@@ -118,6 +118,7 @@ from core.models import Lab, SignOffMeaning
 from core.pdf import RenderError
 from core.request_logging import current_request_id
 from histology.checking import handoffs, histology_work
+from jobs import report_notices
 from jobs.locks import hold_group_names, share_lock
 from signout.models import Assignment, Diagnosis, DiagnosisPart, DiagnosisRevision
 from signout.permissions import is_pathologist
@@ -545,6 +546,7 @@ def _write(current, case_pk, body, signer_name):
                 "signed_at": document.iso_instant(signed_at),
             },
         )
+        report_notices.record_notices(version.pk)
     return facts_by_pk(version.pk, current)
 
 

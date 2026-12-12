@@ -39,7 +39,7 @@
   "good_to_know": [
     "Only Laboratory supervisors, Accessioning and client services staff and Administrators can add or change contacts.",
     "A contact needs an email address or a phone number. Keep only the details the work needs.",
-    "Responsibilities route work. They do not record who may receive results.",
+    "Select [[Results and reports]] under [[Responsibilities]] to route report notices by email. A contact gets no portal access from this choice.",
     "Active contacts appear on a portal account's home page as far as its access allows: all of them for whole-organization access, otherwise those serving the whole organization or its listed sites.",
     "If someone else changed the contact after you opened the form, saving is refused. Reload and review first."
   ],
@@ -68,7 +68,11 @@
         },
         {
           "label": "Responsibilities",
-          "description": "Checkboxes, none required: Ordering and requisitions, Results and reports, Billing, Supplies, couriers and shipping, Quality, Technical, General. They route work; they are not a record of authority to receive results."
+          "description": "Optional checkboxes for Ordering and requisitions, Results and reports, Billing, Supplies, couriers and shipping, Quality, Technical and General. They route work. They grant no authority to receive results."
+        },
+        {
+          "label": "Results and reports",
+          "description": "Choose this responsibility to email an active contact when a report is signed for the ordering organization. The Role alone has no effect. A contact needs an email address and must serve the case’s active site or the whole organization. Cases without a site go only to organization-wide contacts. The email gives the laboratory name, case number and portal link. An active portal account’s opt-out at this organization stops notices to the same address. Each address gets one notice even if several contacts share it."
         },
         {
           "label": "Sites served",
@@ -114,6 +118,7 @@
     "clients/services.py",
     "clients/permissions.py",
     "clients/portal.py",
+    "jobs/report_notices.py",
     "core/widgets.py",
     "clients/templates/clients/contact_form.html"
   ]

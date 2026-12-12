@@ -4,8 +4,8 @@
     "portal:home"
   ],
   "title": "Client portal home",
-  "purpose": "Find new reports and cases in progress, check your organization's directory and reach the laboratory.",
-  "summary": "Check for new signed reports and cases still in progress. Find your organization’s sites and contacts, and the laboratory’s contact details.",
+  "purpose": "Find new reports and cases in progress, choose report notices and check contact details.",
+  "summary": "Check for new signed reports and cases still in progress. Choose whether to receive report notices by email. Find your organization’s sites and contacts and the laboratory’s contact details.",
   "tasks": [
     {
       "title": "Find new reports",
@@ -22,14 +22,16 @@
       ]
     },
     {
-      "title": "Check your organization's details",
+      "title": "Change report notices",
       "steps": [
-        "Read the [[Your organization]] panel for the name, email, phone and mailing address the laboratory has on file."
+        "In [[Report notices]], check whether notices are on or off for your account.",
+        "Select [[Turn off notices]] to stop report emails or [[Turn on notices]] to receive them again."
       ]
     },
     {
-      "title": "Find who the laboratory deals with at your organization",
+      "title": "Check your organization's details and contacts",
       "steps": [
+        "Read the [[Your organization]] panel for the name, email, phone and mailing address the laboratory has on file.",
         "Read the [[Contacts on file]] panel for names, roles, emails and phone numbers."
       ]
     },
@@ -41,7 +43,7 @@
     }
   ],
   "good_to_know": [
-    "You see only your own organization. Nothing about other organizations is shown.",
+    "Report notices start on. Emails give the case number and a link to the portal. You still need access to open the report.",
     "You cannot change the organization details, sites or contacts here. The laboratory keeps them.",
     "With access to the whole organization or active listed sites, you see Work. If your grant ends, the organization, organization-wide contacts and laboratory details remain available.",
     "New reports counts what you have yet to open. Another person's opens leave your count unchanged. The demonstration starts with no signed reports. A demo pathologist can sign one.",
@@ -171,6 +173,23 @@
       ]
     },
     {
+      "title": "Report notices",
+      "paragraphs": [
+        "Your account starts with notices on. When a report is signed for a case you can open, the laboratory can email you its name, the case number and a portal link. Sign in to read the report. Opening the email leaves New reports unchanged.",
+        "The laboratory checks access and the current email address again before sending. If you share an address with a contact or another active portal account at your organization, an opt-out at that address takes precedence. A contact with a different address can still receive notices."
+      ],
+      "items": [
+        {
+          "label": "Turn off notices / Turn on notices",
+          "description": "Change your own account’s choice immediately. You can choose even without current case access. This leaves access and security mail unchanged. The laboratory records each change. If the setting changed since you opened Home, check the current setting and try again."
+        },
+        {
+          "label": "Email turned off",
+          "description": "The laboratory still saves your choice. With email off and in the demonstration, notices are recorded as unsent and never sent later."
+        }
+      ]
+    },
+    {
       "title": "Your laboratory",
       "items": [
         {
@@ -196,6 +215,10 @@
   "sources": [
     "clients/portal_urls.py",
     "clients/portal.py",
+    "clients/report_preferences.py",
+    "jobs/report_notices.py",
+    "jobs/outbox.py",
+    "templates/includes/post_button.html",
     "clients/models.py",
     "core/lab_profile.py",
     "core/announcements.py",
