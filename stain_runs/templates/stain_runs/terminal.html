@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}
+  {% url 'stain_runs:runs' as runs_url %}
+  {% url 'stain_runs:workspace' page.pk as run_url %}
+  {% with run_title=page.pk|stringformat:"s" %}
+    {% breadcrumbs section="Stain runs" tab="All runs" tab_url=runs_url record="Run "|add:run_title record_url=run_url current=page_title %}
+  {% endwith %}
+{% endblock %}
+{% block content %}
+  {% if problem %}
+    {% notice tone="warning" blocking=True %}
+      {{ problem }}
+      {% if reenter %}
+        {% if abandon %}<p>Review the current slides and enter the reason again.</p>
+        {% elif page.stain.needs_control %}<p>Review the current slides and enter the control reference and statuses again.</p>{% endif %}
+      {% endif %}
+    {% endnotice %}
+  {% endif %}
+  {% url 'stain_runs:workspace' page.pk as cancel_url %}
+  {% if not form.initial.token %}
+    {% if abandon %}
+      {% notice tone="warning" label="Abandonment unavailable" blocking=True %}This run has counted slides and can be ended.{% endnotice %}
+    {% elif page.counted %}
+      {% notice tone="danger" label="Run cannot end" blocking=True %}A counted slide is no longer eligible. Review the run and abandon it to close it.{% endnotice %}
+    {% else %}
+      {% notice tone="warning" label="Run cannot end" blocking=True %}At least one slide must be counted before you can end the run.{% endnotice %}
+    {% endif %}
+    <a class="btn btn-outline-secondary" href="{{ cancel_url }}">Return to run</a>
+    {% include "stain_runs/_closing_roster.html" with page=page only %}
+  {% elif abandon %}
+    {% form_page form=form cancel_url=cancel_url submit_label="Abandon stain run" destructive=True %}
+      {{ form.token }}
+      {% notice tone="warning" label="Abandoning closes this run" %}All scans are kept. This action records no control result for the slides.{% endnotice %}
+      {% include "stain_runs/_closing_roster.html" with page=page only %}
+      <fieldset class="vr-form-section">
+        <legend>Reason for abandonment</legend>
+        {% field field=form.reason %}
+      </fieldset>
+    {% endform_page %}
+  {% elif confirmation %}
+    {% form_page form=form cancel_url=cancel_url submit_label="End stain run" destructive=True no_required_note=True %}
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}{{ confirmation.review }}
+      {% include "stain_runs/_closing_roster.html" with page=page closing=True only %}
+      {% panel title="Review control result" %}
+        <dl class="vr-facts">
+          {% if page.stain.needs_control %}
+            {% fact label="Control slide reference" %}<span class="vr-break-anywhere">{{ reference|default:"None recorded" }}</span>{% endfact %}
+            {% if reactions.reaction %}{% fact label="Reaction" %}{{ reactions.reaction }}{% endfact %}{% endif %}
+            {% if reactions.positive %}{% fact label="Positive reaction" %}{{ reactions.positive }}{% endfact %}{% endif %}
+            {% if reactions.negative %}{% fact label="Negative reaction" %}{{ reactions.negative }}{% endfact %}{% endif %}
+          {% else %}
+            {% fact label="Control" %}Not required{% endfact %}
+          {% endif %}
+        </dl>
+      {% endpanel %}
+      {% fill actions %}{% if page.stain.needs_control %}<button type="submit" class="btn btn-outline-secondary" name="action" value="edit">Change control result</button>{% endif %}{% endfill %}
+    {% endform_page %}
+  {% else %}
+    {% if page.stain.needs_control %}
+      {% form_page form=form cancel_url=cancel_url submit_label="Review end of run" %}
+        {{ form.token }}
+        {% include "stain_runs/_closing_roster.html" with page=page closing=True only %}
+        <fieldset class="vr-form-section">
+          <legend>Control result</legend>
+          {% for field in form.visible_fields %}{% field field=field %}{% endfor %}
+        </fieldset>
+      {% endform_page %}
+    {% else %}
+      {% form_page form=form cancel_url=cancel_url submit_label="Review end of run" no_required_note=True %}
+        {{ form.token }}
+        {% include "stain_runs/_closing_roster.html" with page=page closing=True only %}
+        {% notice tone="info" label="Control not required" %}This stain revision does not require a control result.{% endnotice %}
+      {% endform_page %}
+    {% endif %}
+  {% endif %}
+{% endblock %}

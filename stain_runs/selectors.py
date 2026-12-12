@@ -371,6 +371,12 @@ def _rows(user, slides, *, run_id=None):
     return tuple(rows)
 
 
+def reviewed_rows(user, slide_ids):
+    """Only still-readable selections, including material that left the open queue."""
+    require_stainer(user)
+    return _rows(user, Slide.objects.filter(pk__in=slide_ids, stain_revision__isnull=False))
+
+
 def review(user, *, stainer, slide_ids):
     require_stainer(user)
     stainer, keys = evidence.selection(stainer, slide_ids)

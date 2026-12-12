@@ -157,6 +157,19 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "stain-runs",
+        "Stain runs",
+        "stain_runs:runs",
+        "eyedropper",
+        (
+            "stain_runs:repeat",
+            "stain_runs:start",
+            "stain_runs:workspace",
+            "stain_runs:end",
+            "stain_runs:abandon",
+        ),
+    ),
+    NavItem(
         "worklist",
         "Worklist",
         "signout:worklist",
@@ -286,6 +299,7 @@ STAFF_SECTIONS = (
             "processing",
             "microtomy",
             "staining",
+            "stain-runs",
             "worklist",
             "unassigned",
             "patients",
@@ -324,6 +338,7 @@ STAFF_MENU_ROLES = {
     # histology.permissions.CUT_ROLES stain and check; every staff role reads a case's page, and
     # SEND_BACK_ROLES send a ready case back from it.
     "staining": ("supervisor", "histotechnologist"),
+    "stain-runs": ("supervisor", "histotechnologist"),
     # signout.permissions.LIST_ROLES: those who assign cases and those who take them.
     "worklist": ("supervisor", "pathologists_assistant", "pathologist"),
     "unassigned": ("supervisor", "pathologists_assistant", "pathologist"),
@@ -416,6 +431,13 @@ SECTION_TABS = {
             Tab("Priorities", "catalog:priority-list"),
             Tab("Sex values", "catalog:sex-value-list"),
             Tab("Stains", "catalog:stain-list"),
+        ),
+    ),
+    "stain-runs": TabSet(
+        "Stain run lists",
+        (
+            Tab("All runs", "stain_runs:runs"),
+            Tab("Control not acceptable", "stain_runs:repeat"),
         ),
     ),
     "staining": TabSet(
