@@ -23,7 +23,7 @@
             <tr>
               <th scope="row"><a class="vr-row-link" href="{% url 'stain_runs:workspace' row.pk %}">Run {{ row.pk }}</a>{% if row.is_demonstration %}<div class="vr-muted">Demonstration record</div>{% endif %}</th>
               <td class="vr-break-anywhere">{{ row.stainer }}</td>
-              <td class="vr-break-anywhere">{{ row.stain_code }} · {{ row.stain_name }}<div class="vr-muted">Revision {{ row.revision }}</div></td>
+              <td class="vr-break-anywhere"><div><div>{{ row.stain_code }} · {{ row.stain_name }}</div><div class="vr-muted">Revision {{ row.revision }}</div></div></td>
               <td>{% status label=row.status.label tone=row.status.tone plain=True %}</td>
               <td><time datetime="{{ row.started_at|date:'c' }}">{{ row.started_at|date:"Y-m-d H:i T" }}</time></td>
               <td class="vr-break-anywhere">{{ row.operator }}</td>

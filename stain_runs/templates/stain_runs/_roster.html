@@ -31,8 +31,10 @@
               </div>
             </td>
             <td>
-              {% if row.control.blocked %}<p>{{ row.control.reason }}</p>{% endif %}
-              {% include "stain_runs/_visits.html" with control=row.control current_run=page.pk only %}
+              <div>
+                {% if row.control.blocked %}<p>{{ row.control.reason }}</p>{% endif %}
+                {% include "stain_runs/_visits.html" with control=row.control current_run=page.pk only %}
+              </div>
             </td>
             {% if scanning %}
               <td>
