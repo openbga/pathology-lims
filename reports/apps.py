@@ -7,11 +7,15 @@ class ReportsConfig(AppConfig):
     verbose_name = "Reports"
 
     def ready(self):
+        from cases.corrections import when_case_left
         from cases.status import register_stage
         from core.patient_information import mark
 
+        from .delivery import end_for_case
         from .models import ReportFile, ReportVersion
         from .stage import SIGNED_OUT, SIGNED_OUT_LABEL, signed_out
+
+        when_case_left(end_for_case)
 
         # A version's content and PDF hold the patient's identity (reports.selectors decides who
         # reads them): kept out of audit details, kept typing and notices by name.

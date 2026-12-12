@@ -181,3 +181,153 @@ class ReportFile(models.Model):
 
     def __str__(self):
         return f"PDF of report version {self.version_id}"
+
+
+class DeliveryMethod(models.TextChoices):
+    PORTAL = "portal", "Portal"
+    PRINT = "print", "Print"
+    FAX = "fax", "Fax"
+
+
+MANUAL_METHODS = (DeliveryMethod.PRINT, DeliveryMethod.FAX)
+DELIVERY_REASON_LIMIT = 2000
+ENDPOINT_LIMIT = 1000
+
+
+class _Recipient(models.Model):
+    """The exact parties and their display names at selection or release."""
+
+    client = models.ForeignKey("clients.Client", on_delete=models.PROTECT, related_name="+")
+    site = models.ForeignKey(
+        "clients.ClientSite", on_delete=models.PROTECT, related_name="+", null=True
+    )
+    clinician = models.ForeignKey("clients.Clinician", on_delete=models.PROTECT, related_name="+")
+    client_name = models.CharField(max_length=160)
+    site_name = models.CharField(max_length=160, blank=True)
+    clinician_name = models.CharField(max_length=264)
+    method = models.CharField(max_length=10, choices=DeliveryMethod)
+
+    class Meta:
+        abstract = True
+        default_permissions = ()
+
+
+class CopyRecipient(_Recipient):
+    """One designation, made for this patient and this continuous affiliation only."""
+
+    case = models.ForeignKey("cases.Case", on_delete=models.PROTECT, related_name="copies")
+    patient = models.ForeignKey("patients.Patient", on_delete=models.PROTECT, related_name="+")
+    affiliation = models.ForeignKey(
+        "clients.ClinicianAffiliation", on_delete=models.PROTECT, related_name="+"
+    )
+    affiliation_revision = models.PositiveIntegerField()
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    added_at = models.DateTimeField()
+
+    class Meta(_Recipient.Meta):
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(method__in=DeliveryMethod.values), name="copy_method"
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["case", "affiliation", "method"], name="copy_for_affiliation"),
+        ]
+
+
+class CopyWithdrawal(models.Model):
+    """Ends a designation without changing its history or any issued version."""
+
+    recipient = models.OneToOneField(
+        CopyRecipient, on_delete=models.PROTECT, related_name="withdrawal"
+    )
+    withdrawn_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    withdrawn_at = models.DateTimeField()
+    reason = models.TextField(max_length=DELIVERY_REASON_LIMIT)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(condition=Q(reason__regex=r"\S"), name="copy_withdrawal_reason")
+        ]
+
+
+class ReportDestination(_Recipient):
+    """One version's immutable delivery instruction, separate from the document."""
+
+    version = models.ForeignKey(
+        ReportVersion, on_delete=models.PROTECT, related_name="destinations"
+    )
+    recipient = models.ForeignKey(
+        CopyRecipient, on_delete=models.PROTECT, related_name="destinations"
+    )
+
+    class Meta(_Recipient.Meta):
+        constraints = [
+            models.UniqueConstraint(fields=["version", "recipient"], name="report_destination_once")
+        ]
+
+
+class ManualDelivery(models.Model):
+    """One recording, correction or void. Only the tip of a destination's chain counts."""
+
+    destination = models.ForeignKey(
+        ReportDestination, on_delete=models.PROTECT, related_name="deliveries"
+    )
+    supersedes = models.OneToOneField(
+        "self", null=True, on_delete=models.PROTECT, related_name="replacement"
+    )
+    reason = models.TextField(max_length=DELIVERY_REASON_LIMIT, blank=True)
+    voided = models.BooleanField(default=False)
+    endpoint = models.TextField(max_length=ENDPOINT_LIMIT, blank=True)
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name="+"
+    )
+    sender_name = models.CharField(max_length=320, blank=True)
+    sender_roles = models.CharField(max_length=200, blank=True)
+    sent_at = models.DateTimeField(null=True)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    recorded_by_name = models.CharField(max_length=320)
+    recorded_by_roles = models.CharField(max_length=200)
+    recorded_at = models.DateTimeField()
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                fields=["destination"],
+                condition=Q(supersedes__isnull=True),
+                name="delivery_first_once",
+            ),
+            models.CheckConstraint(
+                condition=Q(supersedes__isnull=True, reason="", voided=False)
+                | Q(supersedes__isnull=False, reason__regex=r"\S"),
+                name="delivery_correction_reason",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    voided=True,
+                    endpoint="",
+                    sender__isnull=True,
+                    sender_name="",
+                    sender_roles="",
+                    sent_at__isnull=True,
+                )
+                | Q(
+                    voided=False,
+                    endpoint__regex=r"\S",
+                    sender__isnull=False,
+                    sender_name__regex=r"\S",
+                    sender_roles__regex=r"\S",
+                    sent_at__isnull=False,
+                    sent_at__lte=models.F("recorded_at"),
+                ),
+                name="delivery_sent_or_void",
+            ),
+        ]
