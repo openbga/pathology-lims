@@ -9,58 +9,112 @@ opens count the same cases. Counts, case numbers and times only: no patient.
 """
 
 from django.db.models import Count, F, Min, Q
+from django.urls import reverse
 
+from accounts.roles import require_role
+from catalog.selectors import ahead_of_default
 from core.dashboards import STAGES, WORK, Figure, figure_url, register
+
+from .days import day_start, delay_cutoff, laboratory_date
 
 OPEN_CASES = {"status": "open"}
 WITHOUT_FILES = {**OPEN_CASES, "files": "none"}
 WITHOUT_CLINICIAN = {**OPEN_CASES, "clinician": "none"}
 
 
+def _filtered_cases(reader, params):
+    from core.lists import filtered_rows
+
+    from .models import Case
+    from .selectors import open_cases
+    from .views import LIST_FILTERS
+
+    cases = Case.objects.filter(pk__in=open_cases(reader))
+    return filtered_rows(cases, params, **LIST_FILTERS)
+
+
 def _cases(params):
-    def rows(reading):
-        from core.lists import filtered_rows
+    return lambda reading: _filtered_cases(reading.reader, params)
 
-        from .models import Case
-        from .selectors import open_cases
-        from .views import LIST_FILTERS
 
-        cases = Case.objects.filter(pk__in=open_cases(reading.reader))
-        return filtered_rows(cases, params, **LIST_FILTERS)
+def _stages(reader):
+    from .status import status_expression
 
-    return rows
+    return _filtered_cases(reader, OPEN_CASES).annotate(stage=status_expression())
+
+
+def _late(before):
+    return Q(received_at__lt=day_start(before))
+
+
+def delayed_rows(reader, stage, before):
+    """Live Cases by stage, with only the case number, demo mark and receipt time."""
+    require_role(reader, "supervisor")
+    return (
+        _stages(reader)
+        .filter(_late(before), stage=stage)
+        .values(
+            "received_at",
+            case_pk=F("pk"),
+            case_number=F("number"),
+            demonstration=F("is_demonstration"),
+        )
+    )
+
+
+def _case_delay(reading):
+    from core.lab_profile_views import case_delay_text
+
+    return case_delay_text(reading.lab)
 
 
 def _by_stage(reading):
-    """Open cases by stage, in one aggregate query: for each open stage its cases, how many are
-    ahead of the default priority and the oldest by received time; each opens the case list with
-    that status (the count the list shows for it)."""
-    from catalog.selectors import ahead_of_default
+    """One aggregate over the open stages, including the delayed subset when configured."""
+    from .status import open_stages
 
-    from .status import open_stages, status_expression
-
-    stages = open_stages()
-    rows = _cases(OPEN_CASES)(reading).annotate(stage=status_expression())
-    totals = {}
-    for index, stage in enumerate(stages):
-        at = Q(stage=stage.code)
-        totals[f"count_{index}"] = Count("pk", filter=at)
-        totals[f"ahead_{index}"] = Count("pk", filter=at & ahead_of_default("priority"))
-        totals[f"oldest_{index}"] = Min(F("received_at"), filter=at)
-    values = rows.aggregate(**totals)
+    days = getattr(reading.lab, "case_delay_days", None)
+    ahead = ahead_of_default("priority")
+    totals = {
+        "count": Count("pk"),
+        "ahead": Count("pk", filter=ahead),
+        "oldest": Min("received_at"),
+        "demonstration": Count("pk", filter=Q(is_demonstration=True)),
+    }
+    if days:
+        before = delay_cutoff(laboratory_date(reading.now), days)
+        late = _late(before)
+        totals.update(
+            delayed=Count("pk", filter=late),
+            delayed_ahead=Count("pk", filter=late & ahead),
+            delayed_oldest=Min("received_at", filter=late),
+            delayed_demo=Count("pk", filter=late & Q(is_demonstration=True)),
+        )
+    grouped = _stages(reading.reader).order_by().values("stage").annotate(**totals)
+    values = {row["stage"]: row for row in grouped}
     figure = FIGURES["work_by_stage"]
-    table = [
-        {
+    table = []
+    for stage in open_stages():
+        counts = values.get(stage.code, {})
+        row = {
             "code": stage.code,
             "label": stage.label,
-            "count": values[f"count_{index}"],
-            "ahead": values[f"ahead_{index}"],
-            "oldest": values[f"oldest_{index}"],
+            "count": counts.get("count", 0),
+            "ahead": counts.get("ahead", 0),
+            "oldest": counts.get("oldest"),
+            "demonstration": counts.get("demonstration", 0),
             "url": figure_url(figure, {"status": stage.code}),
             "ahead_url": figure_url(figure, {"status": stage.code, "ahead": "yes"}),
         }
-        for index, stage in enumerate(stages)
-    ]
+        if days:
+            params = {"received_before": before.isoformat(), "days": days}
+            row.update(
+                delayed=counts.get("delayed", 0),
+                delayed_ahead=counts.get("delayed_ahead", 0),
+                delayed_oldest=counts.get("delayed_oldest"),
+                delayed_demo=counts.get("delayed_demo", 0),
+                delayed_url=reverse("cases-delayed", args=[stage.code], query=params),
+            )
+        table.append(row)
     return {"count": sum(row["count"] for row in table), "rows": table}
 
 
@@ -75,7 +129,10 @@ FIGURES = {
         unit="case",
         definition="Open cases (every status before sign-out) by their status: the cases, how "
         "many are ahead of the default priority, and the oldest by when the case was received. "
-        "Each status opens the case list with that status.",
+        "Each status opens the case list with that status. Delayed cases are the subset "
+        "received more calendar days ago than the case delay limit, including cases on hold. "
+        "The column appears only when an administrator sets that limit.",
+        setting=_case_delay,
         rows=None,
         values=_by_stage,
         kind=STAGES,

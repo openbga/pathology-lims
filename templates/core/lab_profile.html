@@ -9,7 +9,7 @@ it)), can_manage, lab_token (stale-edit token for removing the logo), contacts (
 and privacy contacts, for core/_contacts_panel.html; their names link to the contact form for can_manage),
 directors (the laboratory director contact, alone in a list, for the same panel),
 fixative_limit (the longest time in fixative before grossing, "48 hours", or blank when not set),
-oral_limit (calendar days from receipt or blank),
+oral_limit and case_delay (calendar days from receipt or blank),
 history (AuditEvent newest first, each with title; certificate, contact and time limit events
 carry detail).
 {% endcomment %}
@@ -87,11 +87,15 @@ carry detail).
 {% endpanel %}
 
 {% panel title="Time limits" heading_id="limits-heading" class="mb-3" %}
-    {% fill footer %}<p class="vr-muted small mb-0">The dashboard and the corresponding lists flag delays only when you set a limit. The oral authorization limit counts calendar days from receipt.</p>{% endfill %}
+    {% fill footer %}<p class="vr-muted small mb-0">The dashboard and the corresponding lists flag delays only when you set a limit. The case delay and oral authorization limits count calendar days from receipt independently.</p>{% endfill %}
     <dl class="vr-facts">
       {% fact label="Longest time in fixative before grossing" %}
         {{ fixative_limit|default:"Not set" }}
         {% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lab-fixative-limit-edit' %}">Edit<span class="visually-hidden"> longest time in fixative</span></a>{% endif %}
+      {% endfact %}
+      {% fact label="Days before a case counts as delayed" %}
+        {{ case_delay|default:"Not set" }}
+        {% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lab-case-delay-edit' %}">Edit<span class="visually-hidden"> case delay limit</span></a>{% endif %}
       {% endfact %}
       {% fact label="Oral authorization limit" %}
         {{ oral_limit|default:"Not set" }}

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_dateline %}
+<p class="vr-dateline"><span>Calculated <time datetime="{{ calculated_at|date:'c' }}">{{ calculated_text }}</time></span><span>{{ zone }}</span>{% if days %}<span>Case delay limit {{ days }} calendar day{{ days|pluralize }}{% if sealed %} (demonstration value){% endif %}</span>{% endif %}{% if sealed %}<span>Demonstration records included</span>{% endif %}</p>
+{% endblock %}
+{% block page_intro %}
+<p class="vr-page-intro">Select a count to review its records for the month to date or one of the previous 12 calendar months.</p>
+{% endblock %}
+{% block content %}
+{% page_toc items=toc %}
+{% for table in tables %}
+{% panel title=table.title heading_id=table.key table=True class="mb-3" %}
+  {% if table.failed %}
+    {% notice tone="danger" label="Not calculated" %}This indicator could not be calculated. Reload the page to try again.{% endnotice %}
+  {% else %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="{{ table.key }}">
+        <thead><tr>
+          <th scope="col">Month</th>
+          {% if table.key == "deficiencies" %}
+            <th scope="col" class="text-end">Cases received</th>
+            <th scope="col" class="text-end">Deficiencies raised</th>
+            <th scope="col">Reason</th>
+            <th scope="col" class="text-end">For this reason</th>
+            <th scope="col" class="text-end">Per 100 cases</th>
+          {% elif table.key == "slides" %}
+            <th scope="col" class="text-end">Rejected</th>
+            <th scope="col" class="text-end">Checked or rejected</th>
+            <th scope="col" class="text-end">Share rejected</th>
+          {% else %}
+            <th scope="col" class="text-end">Past the limit</th>
+            <th scope="col" class="text-end">{% if table.key == "signed" %}All first sign-outs{% else %}All open cases{% endif %}</th>
+            {% if table.key == "signed" %}<th scope="col" class="text-end">Share delayed</th>{% else %}<th scope="col" class="text-end">Age measured on</th>{% endif %}
+          {% endif %}
+        </tr></thead>
+        <tbody>
+        {% for row in table.rows %}
+          {% if table.key == "deficiencies" %}
+            {% for reason in row.reasons %}
+              {% include "core/_quality_reason.html" with row=row reason=reason first=forloop.first only %}
+            {% empty %}
+              {% include "core/_quality_reason.html" with row=row reason=None first=True only %}
+            {% endfor %}
+          {% else %}
+          <tr>
+            <th scope="row">{{ row.month.first|date:"M Y" }}{% if row.month.partial %}<span class="vr-sub">To date</span>{% endif %}</th>
+            {% if table.key == "slides" %}
+              <td class="text-end"><a href="{{ row.rejected.url }}" aria-label="{{ row.rejected.count }} slide{{ row.rejected.count|pluralize }} rejected in {{ row.month.key }}">{{ row.rejected.count|floatformat:"0g" }}</a></td>
+            {% else %}
+              <td class="text-end"><a href="{{ row.delayed.url }}" aria-label="{{ row.delayed.count }} past the limit · {{ table.title }} · {{ row.month.key }}">{{ row.delayed.count|floatformat:"0g" }}</a></td>
+            {% endif %}
+            <td class="text-end"><a href="{{ row.all.url }}" aria-label="{{ row.all.count }} · {% if table.key == 'slides' %}Slides checked or rejected{% else %}{{ table.title }}{% endif %} · {{ row.month.key }}">{{ row.all.count|floatformat:"0g" }}</a></td>
+            <td class="text-end">{% if table.key == "open" %}<time datetime="{{ row.month.day|date:'Y-m-d' }}">{{ row.month.day|date:"Y-m-d" }}</time>{% elif row.rate is not None %}{{ row.rate }}%{% else %}<span class="vr-muted">Unavailable</span>{% endif %}</td>
+          </tr>
+          {% endif %}
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+  {% fill footer %}
+  <p class="vr-muted small mb-0">
+    {% if table.key == "signed" %}
+      The month is when the first report was signed. A delay means more than {{ days }} calendar day{{ days|pluralize }} from receipt to first signing, using the current limit for every month.
+    {% elif table.key == "open" %}
+      Cases open just before month end or the calculation time, including those on hold. The current delay limit, corrected receipts and cancellations can change earlier counts.
+    {% elif table.key == "deficiencies" %}
+      Each reason counts issues raised that month per 100 cases received that month. Several issues can involve one case or a case received earlier. Counts begin when your laboratory starts recording deficiencies.
+    {% else %}
+      A slide checked and rejected in one month counts once in that month's total. Checks and rejections in different months count in their own months. Unstained slides are excluded.
+    {% endif %}
+  </p>
+  {% endfill %}
+{% endpanel %}
+{% endfor %}
+{% panel title="Reading the figures" heading_id="reading" %}
+  <p>Counts use recorded activity in {{ zone }}. They exclude cancelled cases{% if sealed %} and include demonstration records in this demonstration laboratory{% else %} and demonstration records{% endif %}. Each list checks access and records again when opened.</p>
+  <p>Rates round to one decimal place. A rate is unavailable when its denominator is zero. Your laboratory sets its own objectives and interprets the figures.</p>
+{% endpanel %}
+{% endblock %}

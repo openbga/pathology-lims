@@ -40,7 +40,8 @@
       "title": "See where open cases are",
       "steps": [
         "As a Laboratory supervisor, find [[Work in progress by stage]] in [[Work]].",
-        "Select a status to open the case list, or an Ahead number to open only the cases ahead of the default priority."
+        "Select a status to open the case list, or an Ahead number to open only the cases ahead of the default priority.",
+        "Select a count under [[Delayed cases]] to see which cases in that stage have passed your laboratory's limit."
       ]
     }
   ],
@@ -48,7 +49,7 @@
     "Each staff role has its own page. You can open only the pages of roles you hold, and an administrator can open every role's page. The page shows only records you may open.",
     "A figure and the list it opens show the same count.",
     "\"My\" means assigned to you. Waiting time on the review figures counts from receipt, because no time a case became ready is stored.",
-    "Figures for long times in fixative, late written authorizations and certificates to renew appear only when the laboratory has set the relevant limit or recorded a dated certificate.",
+    "The dashboard flags delayed cases, long times in fixative and late written authorizations only when the laboratory sets each limit. A renewal needs a certificate with a date.",
     "The page shows counts, case numbers and times only, never patient details. Client portal accounts do not see this page."
   ],
   "sections": [
@@ -93,6 +94,10 @@
         {
           "label": "Work in progress by stage",
           "description": "Laboratory supervisors. A table of open cases, meaning every status before sign-out, with a row for each open status. Columns: Stage (the status, which opens the case list with that status), Cases, Ahead of the default priority (shown only when a default priority is set) and Oldest received (how long ago the oldest case in that status was received, or a dash). A status with no cases stays in the table at zero. The Ahead number is a link that opens the case list for that status with Priority order set to Ahead of the default priority. The count is the cases in the table's rows; the list a row opens shows the same count for that status."
+        },
+        {
+          "label": "Delayed cases",
+          "description": "In Work in progress by stage, each count opens the cases in that stage received more calendar days ago than the limit shown. Cases on hold and cases awaiting assignment count. Demonstration cases count and are marked. For each nonzero count, see the oldest receipt and, when a default priority is set, how many delayed cases are ahead of it. An administrator can set or clear Days before a case counts as delayed in Laboratory profile. With no limit, this column stays hidden."
         },
         {
           "label": "My cases ready for review",
@@ -192,7 +197,8 @@
     {
       "title": "Performance",
       "paragraphs": [
-        "Seen by Laboratory supervisors. The laboratory interprets this figure. It makes no compliance claim and sets no target or threshold."
+        "Seen by Laboratory supervisors. The laboratory interprets this figure. It makes no compliance claim and sets no target or threshold.",
+        "For calendar months, open Quality indicators from the menu. These monthly figures are separate from the dashboard's 28-day comparison."
       ],
       "items": [
         {
@@ -207,6 +213,10 @@
         {
           "label": "Queue definitions",
           "description": "The information button in the first section's header. Opens a side sheet that explains how figures count, how ages are written and what Ahead of the default priority means, then defines each figure on your page by its label, with a link on the count ahead of the default priority (for example, 3 ahead of Routine) that opens those cases, and the date and time of its oldest record. A figure that is not shown is listed there as Not shown, with what makes it appear. For Open deficiencies, select the holding count to see just the issues that hold a case or part."
+        },
+        {
+          "label": "Work in progress by stage",
+          "description": "The definition explains which cases are delayed. When the laboratory has set a case delay limit, compare it with the number of calendar days from receipt to today in the laboratory's time zone. A case exactly at the limit is still within it."
         }
       ]
     },
@@ -272,6 +282,10 @@
     "requisitions/dashboard.py",
     "requisitions/selectors.py",
     "requisitions/queues.py",
-    "requisitions/queue_views.py"
+    "requisitions/queue_views.py",
+    "core/quality_views.py",
+    "core/templatetags/navigation.py",
+    "cases/days.py",
+    "core/lab_profile_views.py"
   ]
 }

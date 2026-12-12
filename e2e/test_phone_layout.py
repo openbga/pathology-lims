@@ -28,6 +28,8 @@ STAFF = [
     "/lab/profile/",
     "/lab/profile/edit/",
     "/lab/profile/oral-authorization-limit/",
+    "/lab/profile/case-delay/",
+    "/quality-indicators/",
     "/lab/profile/logo/",
     "/lab/profile/certificates/new/",
     "/lab/contacts/privacy/",
@@ -141,6 +143,8 @@ LISTS = [
     "/cases/deficiencies/",
     "/cases/deficiencies/holds/",
     "/cases/oral-requests/",
+    "/quality-indicators/{month}/open/all/?days=20&at={at}",
+    "/cases/delayed/in_histology/?days=20&received_before={before}",
     "/clients/",
     "/lab/announcements/",
     *(
@@ -200,7 +204,20 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
     page.set_viewport_size(phone)
     signed_in = None
     problems = []
-    for url in LISTS:
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from cases.days import laboratory_date
+
+    now = timezone.now()
+    today = laboratory_date(now)
+    for pattern in LISTS:
+        url = pattern.format(
+            month=today.strftime("%Y-%m"),
+            at=now.isoformat().replace("+00:00", "Z"),
+            before=today - timedelta(days=20),
+        )
         private = url == "/portal/cases/"
         account = "demo_client" if private else "demo_admin"
         if account != signed_in:

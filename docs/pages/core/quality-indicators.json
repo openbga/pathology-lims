@@ -1,0 +1,161 @@
+{
+  "id": "core-quality-indicators",
+  "routes": [
+    "quality-indicators"
+  ],
+  "title": "Quality indicators",
+  "purpose": "Review monthly case delays, requisition deficiencies and slide rejections and open the records behind a count.",
+  "summary": "Laboratory supervisors and administrators can compare this month to date with the previous 12 calendar months. Select any count to see the records it includes.",
+  "tasks": [
+    {
+      "title": "Review delayed work",
+      "steps": [
+        "Check the case delay limit beside [[Calculated]]. An administrator can set it in [[Laboratory profile]] under [[Time limits]].",
+        "In [[First reports signed]], select [[Past the limit]] for a month to see late first sign-outs. Select [[All first sign-outs]] to see the comparison group.",
+        "In [[Open cases]], check [[Age measured on]] and select a count under [[Past the limit]] to see the cases still open past the limit on that date."
+      ]
+    },
+    {
+      "title": "Investigate a requisition problem",
+      "steps": [
+        "In [[Requisition deficiencies]], find the month and [[Reason]].",
+        "Select the count under [[For this reason]] to see the issues. Select [[Deficiencies raised]] for all reasons that month.",
+        "Select the count under [[Cases received]] to see the separate group used for [[Per 100 cases]]."
+      ]
+    },
+    {
+      "title": "Check a month's slide rejections",
+      "steps": [
+        "In [[Slides rejected]], select the count under [[Rejected]].",
+        "Return with [[Quality indicators]] and select the same month's [[Checked or rejected]] count to review all slides in the comparison."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The laboratory chooses the case delay limit. Changing it, correcting a receipt or cancelling a case can change earlier figures.",
+    "One case can have several deficiencies, even in a month after receipt. A reason can exceed 100 issues per 100 cases.",
+    "A slide checked and rejected in one month counts once in that month's total. A later rejection counts in its own month.",
+    "The calculation uses recorded events only. A zero opens an empty list. With no records to divide by, the rate is [[Unavailable]].",
+    "A fresh demonstration has no signed reports. As a demonstration pathologist, sign the case for DEMO-REQ-003 from [[Worklist]]. Return as supervisor and open [[All first sign-outs]]."
+  ],
+  "sections": [
+    {
+      "title": "Reading the figures",
+      "items": [
+        {
+          "label": "Calculated",
+          "description": "The calculation time and the laboratory's time zone. Months run from the first local date up to the start of the next month. The newest row, To date, stops just before the calculation time. Use the section links to move between tables."
+        },
+        {
+          "label": "Case delay limit",
+          "description": "The current number of calendar days applies to every month. An administrator sets Days before a case counts as delayed on Laboratory profile. Without a limit the first sign-out and open case tables stay hidden. A case exactly at the limit stays within it. The date of receipt is day zero. Weekends and holidays count."
+        },
+        {
+          "label": "Records included",
+          "description": "Only cases you may open count. Cancelling a case removes it from all months. Demonstration cases count only in the demonstration laboratory and are marked on the lists. Each visit checks access and the source records again. The laboratory sets its own objectives and interprets these figures."
+        },
+        {
+          "label": "Unavailable",
+          "description": "Rates round to one decimal place, with a tie rounded up. A zero comparison count leaves the rate unavailable. Select either count, including zero, to review its list."
+        },
+        {
+          "label": "Not calculated",
+          "description": "A calculation failed. The other tables remain available. Reload the page to try again."
+        }
+      ]
+    },
+    {
+      "title": "First reports signed",
+      "items": [
+        {
+          "label": "All first sign-outs",
+          "description": "One case for each first report signed that month, including a case received earlier. Later versions add no sign-outs here."
+        },
+        {
+          "label": "Past the limit",
+          "description": "First sign-outs for which the date of signing falls more than the current limit in calendar days after the receipt date."
+        },
+        {
+          "label": "Share delayed",
+          "description": "First sign-outs past the limit as a percentage of all first sign-outs that month."
+        }
+      ]
+    },
+    {
+      "title": "Open cases",
+      "items": [
+        {
+          "label": "All open cases",
+          "description": "Cases entered and received before the cutoff with no first report signed before it. A report signed exactly at the cutoff leaves the case open just before it. Held and unassigned cases count. A late entry cannot put a case in an earlier open queue. A case shown here may have since signed out."
+        },
+        {
+          "label": "Age measured on",
+          "description": "The last laboratory date of the completed month, or today for the month to date. Earlier counts use current receipt details and cancellations. They can change."
+        },
+        {
+          "label": "Past the limit",
+          "description": "Cases open at the cutoff whose age in calendar days since receipt exceeded the current limit on the date shown. For the live breakdown by stage, open Work in progress by stage on the supervisor dashboard."
+        }
+      ]
+    },
+    {
+      "title": "Requisition deficiencies",
+      "items": [
+        {
+          "label": "Cases received",
+          "description": "Cases received that month, each counted once. A case entered later with a receipt in that month can change this count. The monthly totals appear beside the first reason."
+        },
+        {
+          "label": "Deficiencies raised",
+          "description": "Issues raised that month on a case or part, including holds and administrative issues, whether open, accepted or rejected. Contacts, decisions and oral requests add no issues. No deficiencies are supplied for months before the laboratory began recording them here."
+        },
+        {
+          "label": "Reason",
+          "description": "The reason code and current name. Renaming or retiring a reason keeps its earlier counts together. The issue list shows the wording in use when each issue was raised. No deficiencies means no issues were recorded that month."
+        },
+        {
+          "label": "For this reason",
+          "description": "Number of issues raised for that reason in the month, including issues on cases received earlier."
+        },
+        {
+          "label": "Per 100 cases",
+          "description": "Issues for this reason divided by cases received in the month, multiplied by 100. If there were issues but no receipts, the issues remain available and the rate is unavailable."
+        }
+      ]
+    },
+    {
+      "title": "Slides rejected",
+      "items": [
+        {
+          "label": "Rejected",
+          "description": "Slides rejected during the month. Unstained slides are left out of both counts."
+        },
+        {
+          "label": "Checked or rejected",
+          "description": "Each slide checked or rejected in the month counts once. A check in March and a rejection in April count in both monthly totals and only in April's rejections. A recut is a separate slide and needs its own check or rejection."
+        },
+        {
+          "label": "Share rejected",
+          "description": "Rejected slides as a percentage of slides checked or rejected that month. The dashboard compares two 28-day periods separately."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "config/urls.py",
+    "core/quality_views.py",
+    "core/quality.py",
+    "cases/days.py",
+    "cases/selectors.py",
+    "core/templatetags/navigation.py",
+    "accounts/roles.py",
+    "histology/rejections.py",
+    "reports/models.py",
+    "requisitions/models.py",
+    "core/demo.py",
+    "templates/core/quality_indicators.html",
+    "templates/core/_quality_reason.html",
+    "cases/seed.py",
+    "tests/test_quality_indicators.py"
+  ]
+}

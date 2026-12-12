@@ -199,6 +199,7 @@ class Case(models.Model):
 
     class Meta:
         ordering = ["-received_at", "-pk"]
+        indexes = [models.Index(fields=["received_at"], name="case_received_idx")]
         constraints = [
             models.CheckConstraint(
                 condition=Q(number__regex=NUMBER_PATTERN),

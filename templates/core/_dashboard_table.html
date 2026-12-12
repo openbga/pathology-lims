@@ -4,16 +4,29 @@ opening its list with that stage; RATE, a share of a period with the period befo
 Context: figure (core.dashboards._shown_figure), default_priority.
 {% endcomment %}
 <h4 class="vr-dashboard-table-title" id="figure-{{ figure.key }}">{{ figure.label }}</h4>
+{% if figure.kind == "stages" and figure.setting %}<p class="vr-sub mx-3 mb-2">Delayed after {{ figure.setting }} from receipt.</p>{% endif %}
 <div class="vr-table-wrap vr-dashboard-table" data-figure="{{ figure.key }}">
 {% if figure.kind == "stages" %}
   <table class="table vr-table" aria-labelledby="figure-{{ figure.key }}">
-    <thead><tr><th scope="col">Stage</th><th class="text-end" scope="col">Cases</th>{% if default_priority %}<th class="text-end" scope="col">Ahead of {{ default_priority }}</th>{% endif %}<th class="text-end" scope="col">Oldest received</th></tr></thead>
+    <thead><tr><th scope="col">Stage</th><th class="text-end" scope="col">Cases</th>{% if default_priority %}<th class="text-end" scope="col">Ahead of {{ default_priority }}</th>{% endif %}<th class="text-end" scope="col">Oldest received</th>{% if figure.setting %}<th class="text-end" scope="col">Delayed cases</th>{% endif %}</tr></thead>
     <tbody>{% for row in figure.rows %}
       <tr>
-        <th scope="row"><a href="{{ row.url }}">{{ row.label }}</a></th>
+        <th scope="row"><a href="{{ row.url }}">{{ row.label }}</a>{% if row.demonstration %}<span class="vr-sub">{{ row.demonstration }} demonstration</span>{% endif %}</th>
         <td class="text-end">{{ row.count|floatformat:"0g" }}</td>
         {% if default_priority %}<td class="text-end"><a href="{{ row.ahead_url }}" aria-label="{{ row.ahead|floatformat:'0g' }} {{ row.label }} ahead of {{ default_priority }}">{{ row.ahead|floatformat:"0g" }}</a></td>{% endif %}
         <td class="text-end">{% if row.waited %}<time datetime="{{ row.oldest|date:'c' }}">{{ row.waited }} ago</time>{% else %}—{% endif %}</td>
+        {% if figure.setting %}
+        <td class="text-end vr-stage-delayed">
+          <a href="{{ row.delayed_url }}"><span>
+            {{ row.delayed|floatformat:"0g" }}<span class="visually-hidden"> delayed case{{ row.delayed|pluralize }} · {{ row.label }}</span>
+            {% if row.delayed_demo %}<span class="vr-sub">{{ row.delayed_demo }} demonstration</span>{% endif %}
+            {% if row.delayed %}
+              {% if default_priority %}<span class="vr-sub">{{ row.delayed_ahead }} ahead of {{ default_priority }}</span>{% endif %}
+              <span class="vr-sub">Oldest <time datetime="{{ row.delayed_oldest|date:'c' }}">{{ row.delayed_waited }} ago</time></span>
+            {% endif %}
+          </span></a>
+        </td>
+        {% endif %}
       </tr>
     {% endfor %}</tbody>
   </table>

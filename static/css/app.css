@@ -5118,6 +5118,11 @@ details.card:not([open]) > summary.card-header {
   margin: 0 0 var(--vr-space-3);
 }
 
+/* The extra delay column needs the available width on the supervisor dashboard. */
+.vr-dashboard-sections:has(.vr-stage-delayed) {
+  grid-column: 1 / -1;
+}
+
 /* The title of a figure shown as a small table (templates/core/_dashboard_table.html). */
 .vr-dashboard-table-title {
   margin: var(--vr-space-2) var(--vr-space-3) var(--vr-space-1);

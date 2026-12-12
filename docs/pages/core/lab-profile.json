@@ -38,7 +38,7 @@
       "title": "Set or clear a time limit",
       "steps": [
         "In [[Time limits]], select [[Edit]] beside the limit you want to change.",
-        "Enter whole hours for fixative or whole days for oral authorization. Leave the field empty to clear the limit.",
+        "Enter whole hours for fixative or whole calendar days for case delay or oral authorization. Leave the field empty to clear the limit.",
         "Write the [[Reason]] and select [[Save changes]]."
       ]
     }
@@ -136,12 +136,16 @@
     {
       "title": "Time limits",
       "paragraphs": [
-        "Limits the laboratory decides for its own work. The application ships no value for any of them: each starts as Not set."
+        "Your laboratory chooses these limits. Each starts as Not set. The demonstration laboratory labels its example values."
       ],
       "items": [
         {
           "label": "Longest time in fixative before grossing",
           "description": "The number of hours, from 1 to 720, from when the tissue was placed in fixative (recorded on the part) to grossing, shown as, for example, 48 hours. Not set when the laboratory has not set one. The dashboard and the grossing queue use it and show nothing for it until it is set."
+        },
+        {
+          "label": "Days before a case counts as delayed",
+          "description": "From 1 to 32767 whole calendar days after receipt. A case counts as delayed only once its age exceeds the limit. Laboratory supervisors see delayed cases by stage on the dashboard and compare first sign-outs and open cases on Quality indicators. The current limit applies to every month. Not set hides these figures. The oral authorization limit is separate."
         },
         {
           "label": "Oral authorization limit",
@@ -175,6 +179,10 @@
     "templates/core/lab_profile.html",
     "templates/core/_contacts_panel.html",
     "core/lab_profile_forms.py",
-    "requisitions/queues.py"
+    "requisitions/queues.py",
+    "cases/dashboard.py",
+    "cases/days.py",
+    "core/quality.py",
+    "core/quality_views.py"
   ]
 }

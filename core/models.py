@@ -11,6 +11,7 @@ from .request_logging import current_request_id
 MAX_LOGO_BYTES = 512 * 1024
 FIXATIVE_LIMIT_MAX_HOURS = 720  # 30 days
 ORAL_LIMIT_MAX_DAYS = 32767  # PostgreSQL smallint
+CASE_DELAY_MAX_DAYS = 32767  # PostgreSQL smallint
 
 
 class LabLogoManager(models.Manager):
@@ -105,9 +106,28 @@ class Lab(models.Model):
         ),
     )
 
+    case_delay_days = models.PositiveSmallIntegerField(
+        "Days before a case counts as delayed",
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(CASE_DELAY_MAX_DAYS)],
+        help_text=(
+            f"Enter 1 to {CASE_DELAY_MAX_DAYS} calendar days from receipt. A case counts as "
+            "delayed only after this many days. Leave this blank to hide delay figures."
+        ),
+    )
+
     class Meta:
         constraints = [
             models.CheckConstraint(condition=models.Q(id=1), name="single_lab"),
+            models.CheckConstraint(
+                condition=models.Q(case_delay_days__isnull=True)
+                | models.Q(case_delay_days__gte=1, case_delay_days__lte=CASE_DELAY_MAX_DAYS),
+                name="lab_case_delay_range",
+                violation_error_message=(
+                    f"Choose from 1 to {CASE_DELAY_MAX_DAYS} days, or leave it empty."
+                ),
+            ),
             models.CheckConstraint(
                 condition=models.Q(oral_authorization_limit_days__isnull=True)
                 | models.Q(
