@@ -1,0 +1,18 @@
+{% load ui %}
+{% comment %}Private staff contact history. Context: contacts on one deficiency or oral request.{% endcomment %}
+<h4>Contact history</h4>
+{% if contacts %}
+<div data-vr-forget-content data-vr-forget-text="Reopen the case to read contact history.">
+<ul class="list-unstyled">
+  {% for contact in contacts %}
+  <li>{% status label=contact.result_label tone="neutral" plain=True %}
+    · {{ contact.method_label }} · <time datetime="{{ contact.occurred_at|date:'c' }}">{{ contact.occurred_at|date:"Y-m-d H:i:s T" }}</time>
+    <div>Staff participant: {{ contact.staff_name }}{% if contact.client_name %} · Client participant: {{ contact.client_name }}{% endif %}</div>
+    <div class="vr-muted">Recorded by {{ contact.recorded_by }} on {{ contact.recorded_at|date:"Y-m-d H:i:s T" }}</div>
+  </li>
+  {% endfor %}
+</ul>
+</div>
+{% else %}
+<p>No contacts recorded.</p>
+{% endif %}

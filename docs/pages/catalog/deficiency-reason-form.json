@@ -1,0 +1,67 @@
+{
+  "id": "catalog-deficiency-reason-form",
+  "routes": [
+    "catalog:deficiency-reason-create",
+    "catalog:deficiency-reason-edit"
+  ],
+  "title": "Deficiency reason form",
+  "purpose": "Add a deficiency reason or change whether its wording is offered for new deficiencies.",
+  "summary": "Add a deficiency reason or change whether its wording is offered for new deficiencies.",
+  "tasks": [
+    {
+      "title": "Add a reason",
+      "steps": [
+        "Enter its [[Name]] and [[Code]], then select [[Create deficiency reason]]."
+      ]
+    },
+    {
+      "title": "Change or retire a reason",
+      "steps": [
+        "Update [[Name]] or clear [[Active]] to retire the reason.",
+        "Enter [[Reason for change]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Laboratory supervisors and Administrators can add, rename, retire and restore reasons. Other staff can read them.",
+    "Clients may see the reason wording. Leave patient names and identifiers out.",
+    "Existing deficiencies keep the exact wording selected at the time.",
+    "Saving an edit from an older page is refused when the reason changed meanwhile."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Name",
+          "description": "Required and up to 120 characters. Active reason names must be unique. These words may appear to clients."
+        },
+        {
+          "label": "Code",
+          "description": "Required at creation and fixed thereafter. Enter a unique code using letters, digits, hyphens or underscores, starting with a letter or digit. Letters are stored as capitals."
+        },
+        {
+          "label": "Active",
+          "description": "Shown during editing. Clear it to retire the reason. Select it to restore the option for future deficiencies."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Required during editing, retained with the before and after values. Keep identifiers out."
+        },
+        {
+          "label": "Create deficiency reason and Save changes",
+          "description": "Create adds an active reason. Save changes applies a real edit with its reason. Cancel returns without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/views.py",
+    "catalog/forms.py",
+    "catalog/services.py",
+    "requisitions/models.py",
+    "catalog/tests/test_deficiency_reasons.py",
+    "catalog/templates/catalog/record_form.html"
+  ]
+}

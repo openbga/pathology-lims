@@ -32,18 +32,19 @@
       ]
     },
     {
-      "title": "Open the case's histology pages",
+      "title": "Follow the case through the laboratory",
       "steps": [
         "Select Grossing at the top of the page. Once a part is grossed, Slides and Staining and checking appear beside it.",
-        "To send a case that is ready for review back to histology, open Staining and checking."
+        "Choose Pathologist to read the assignment or open the case for review.",
+        "Once signed, select a version number in [[Report versions]]. Staff with Can view patient information can read the report and download its PDF."
       ]
     },
     {
-      "title": "Follow the case to its pathologist and report",
+      "title": "Follow up on a deficiency or oral request",
       "steps": [
-        "Select Pathologist at the top of the page to open the case's Pathologist page: who the case is assigned to, by whom and when, and its assignment history.",
-        "Supervisors and pathologists' assistants assign or reassign it there; a pathologist takes it there and, with Can sign out cases, signs it out.",
-        "Once it is signed out, select the version's number under [[Report versions]]. Staff with Can view patient information read the report and download its PDF there."
+        "Under [[Requisition deficiencies]], choose [[Record deficiency]], or record a contact or decision on an open deficiency.",
+        "Under [[Oral request]], record the request if it was missed at receipt. Choose [[Record solicitation]] to log an effort to obtain written authorization.",
+        "Choose [[Attach written authorization]] to add the file to that request."
       ]
     }
   ],
@@ -51,7 +52,7 @@
     "Everyone sees an age range. With Can view patient information, reveal the clinical age as recorded at collection. The reveal leaves an access record for the patient.",
     "Emergency access opens only this case's patient name, age at collection, container labels and requisition files, for a limited time. Each reveal is recorded as emergency access and reviewed.",
     "Corrections keep what they replaced, who, when and why, and show before and after values in History. Cancelling cannot be undone.",
-    "A closed case (cancelled or signed out) keeps its records and takes no file, correction, move or cancellation; a cancelled one has no work pages either. Each visit and scan download is recorded.",
+    "A closed case keeps its records. On a signed case you can finish administrative follow-up and obtain written authorization for an existing oral request.",
     "Once a case is signed out, Report versions lists each version's number, signer and time. Reading the report needs Can view patient information; emergency access does not open it."
   ],
   "sections": [
@@ -149,6 +150,51 @@
           "description": "This case's patient name, age at collection, container labels and requisition files, for the laboratory's time limit or until you end it. Not the patient's page, other cases or any change. The next reveal is refused once the time limit passes, you end it, the capability is taken away (or its last day passes), or your account loses its laboratory roles or is deactivated, even if this page is still open."
         }
       ]
+    },
+    {
+      "title": "Requisition deficiencies and oral requests",
+      "items": [
+        {
+          "label": "On this page",
+          "description": "Use these links to jump to the case sections. Parts affected by a hold or rejection have a Requisition deficiencies section for all staff roles."
+        },
+        {
+          "label": "On requisition hold",
+          "description": "Every staff role sees the marker on the case and the affected parts. A hold blocks grossing and adding blocks for those parts and prevents case sign-out. Rejected parts retain their letters and history and take no new specimen work."
+        },
+        {
+          "label": "Requisition deficiencies",
+          "description": "Accessioning and client services staff, Laboratory supervisors and Administrators see each issue's frozen reason wording, affected material, type, internal note and attributed contact and decision history. Other staff see the case and part status only."
+        },
+        {
+          "label": "Record deficiency",
+          "description": "Open cases accept new requisition deficiencies. An issue can hold the entire case or one part, or remain open for administrative follow-up without a hold."
+        },
+        {
+          "label": "Record client contact and Record decision",
+          "description": "Open issues accept contacts and one permanent decision. After sign-out, only administrative issues accept contact and closure. Cancelling a case preserves all issue history."
+        },
+        {
+          "label": "Oral request",
+          "description": "The same roles see the actual request time, the recording time and person, the reason if recorded after accession, and each solicitation's outcome and participants. Open cases can record a missed request."
+        },
+        {
+          "label": "Record solicitation",
+          "description": "Records a contact or attempt for this oral request. The authorization stays Pending until an active file is attached."
+        },
+        {
+          "label": "Attach written authorization",
+          "description": "Add the written or electronic authorization separately from requisition scans. An existing request can receive solicitations and files after sign-out."
+        },
+        {
+          "label": "Download authorization 1",
+          "description": "The reference number matches the file history. Downloads require Can view patient information and any required identity confirmation. Each download records access. Emergency access for the case does not open these files."
+        },
+        {
+          "label": "Withdraw",
+          "description": "A supervisor or administrator with Can view patient information can withdraw an authorization with a reason. Withdrawal of the last active file restores Pending. Withdrawn files remain listed and only supervisors with that capability can still download them."
+        }
+      ]
     }
   ],
   "sources": [
@@ -172,6 +218,12 @@
     "cases/permissions.py",
     "reports/apps.py",
     "reports/selectors.py",
-    "reports/templates/reports/_versions.html"
+    "reports/templates/reports/_versions.html",
+    "requisitions/views.py",
+    "requisitions/selectors.py",
+    "requisitions/services.py",
+    "requisitions/templates/requisitions/_deficiencies.html",
+    "requisitions/templates/requisitions/_oral.html",
+    "requisitions/templates/requisitions/_contacts.html"
   ]
 }

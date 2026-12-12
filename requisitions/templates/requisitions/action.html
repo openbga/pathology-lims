@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% if blocked %}
+  {% notice tone="neutral" label="Action unavailable" %}<p>{{ blocked }}</p><p><a href="{{ cancel_url }}">Back to the case</a></p>{% endnotice %}
+{% else %}
+<div data-vr-forget-content data-vr-forget-text="Reopen the case to record requisition follow-up.">
+{% if issue %}
+  {% panel title=issue.reason_name %}
+    <p>{% if issue.designator %}Part {{ issue.designator }}{% else %}Whole case{% endif %} · Recorded {{ issue.raised_at|date:"Y-m-d H:i:s T" }}</p>
+    {% if affected %}
+      <dl class="vr-facts">
+        {% fact label="Affected parts" %}{% for part in affected %}{{ part.designator }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endfact %}
+        {% fact label="Internal note" value=issue.note %}
+      </dl>
+    {% endif %}
+  {% endpanel %}
+{% endif %}
+{% if material or diagnosed %}
+  {% panel title="Material to review before rejection" flush=True %}
+    {% for part in affected %}
+      {% panel_section rule=forloop.counter0 %}
+        <h3>Part {{ part.designator }}</h3>
+        <dl class="vr-facts">
+          {% fact label="Grossing" %}{{ part.grossed|yesno:"Recorded,Not recorded" }}{% endfact %}
+          {% fact label="Blocks" value=part.blocks %}{% fact label="Slides" value=part.slides %}
+          {% fact label="Active diagnosis" %}{{ part.diagnosed|yesno:"Recorded,Not recorded" }}{% endfact %}
+        </dl>
+      {% endpanel_section %}
+    {% endfor %}
+    {% panel_section rule=True %}
+    <p>
+      Review <a href="{% url 'histology:case' case.pk %}">Grossing and blocks</a>
+      and <a href="{% url 'histology:slides' case.pk %}">Slides</a>.
+      {% if diagnosed %}See coverage under <a href="{% url 'signout:case' case.pk %}">Pathologist</a>.{% endif %}
+    </p>
+    {% if diagnosed %}<p>Before rejection, ask the assigned pathologist to revise or remove the diagnosis covering this material.</p>{% endif %}
+    {% endpanel_section %}
+  {% endpanel %}
+{% endif %}
+{% if other_open %}
+  {% panel title="Other open deficiencies" %}
+    <p>Before rejection, resolve these deficiencies on the affected record.</p>
+    <ul>{% for item in other_open %}<li><p><a href="{% url 'requisitions:decide' case.pk item.pk %}">{{ item.reason_name }} · {% if item.designator %}Part {{ item.designator }}{% else %}Whole case{% endif %}</a></p></li>{% endfor %}</ul>
+  {% endpanel %}
+{% endif %}
+{% if terminal %}{% notice tone="warning" label="Rejection will cancel this case" %}The affected parts are all the remaining material. Select the separate cancellation confirmation and explain why in the decision note if you choose Rejected.{% endnotice %}{% endif %}
+{% if has_deficiency_reasons == False %}{% notice tone="neutral" label="No active deficiency reasons" %}A supervisor can add one in Deficiency reasons.{% endnotice %}{% endif %}
+{% if oral %}
+  {% panel title="Oral request" %}
+    <p>Requested {{ oral.requested_at|date:"Y-m-d H:i:s T" }} · {% if oral.authorized %}Written authorization attached{% else %}Written authorization pending{% endif %}</p>
+  {% endpanel %}
+{% endif %}
+{% if multipart and form.is_bound %}{% notice tone="warning" label="Choose files again" %}Select the authorization files again before saving.{% endnotice %}{% endif %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label multipart=multipart %}{% endform_page %}
+</div>
+{% endif %}
+{% endblock %}

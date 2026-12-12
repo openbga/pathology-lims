@@ -54,6 +54,9 @@ from patients.models import Patient
 from patients.permissions import NEEDS_PERMISSION, reading_may_see
 from patients.selectors import find_patients, offered_patient, patient_by_number
 from patients.services import DuplicateIdentifier
+from requisitions.forms import IntakeForm
+from requisitions.selectors import offered_reasons, part_statuses
+from requisitions.views import case_follow_up
 
 from . import corrections, status
 from .actions import case_actions, case_panels
@@ -118,6 +121,10 @@ FORM_FIELDS = {
     "issuer": "identifier_issuer",
     "patient": "patient_lookup",
     "received_by_id": "received_by",
+    "reason_id": "deficiency_reason",
+    "part_sequence": "deficiency_part",
+    "note": "deficiency_note",
+    "holding": "deficiency_kind",
 }
 
 
@@ -306,6 +313,7 @@ def case_new(request):
         return _start(request, start)
     client = start.cleaned_data["client"]
     action = f"{reverse('cases:new')}?{urlencode({'client': client.pk})}"
+    reasons = list(offered_reasons(request.user))
     holders = []
     found_none = False
     found = None
@@ -336,11 +344,26 @@ def case_new(request):
                 if 0 <= total < MAX_FORM_PARTS:
                     data[f"{PARTS_PREFIX}-TOTAL_FORMS"] = str(total + 1)
                     data[f"{PARTS_PREFIX}-{total}-containers"] = "1"
-            form = quiet(CaseForm(data, request.FILES, client=client, found=choices))
             formset = quiet_formset(Parts(data, prefix=PARTS_PREFIX))
+            form = quiet(
+                IntakeForm(
+                    data,
+                    request.FILES,
+                    client=client,
+                    found=choices,
+                    reasons=reasons,
+                    part_count=formset.total_form_count(),
+                )
+            )
         else:
-            form = CaseForm(data, request.FILES, client=client, found=choices)
             formset = Parts(data, prefix=PARTS_PREFIX)
+            form_args = {
+                "client": client,
+                "found": choices,
+                "reasons": reasons,
+                "part_count": formset.total_form_count(),
+            }
+            form = IntakeForm(data, request.FILES, **form_args)
             case_valid = form.is_valid()
             parts_valid = formset.is_valid()
             if case_valid and parts_valid:
@@ -360,7 +383,7 @@ def case_new(request):
                 except DuplicateIdentifier as exc:
                     holders = _holders(request, exc)
                     data = _offered(data, exc)
-                    form = CaseForm(data, request.FILES, client=client, found=choices)
+                    form = IntakeForm(data, request.FILES, **form_args)
                     formset = Parts(data, prefix=PARTS_PREFIX)
                     form.is_valid()  # cleaned again; the notice above the form says why it waits
                     formset.is_valid()
@@ -383,8 +406,13 @@ def case_new(request):
                         messages.info(request, f"This form was already saved as case {label}.")
                     return redirect("cases:detail", pk=case.pk)
     else:
-        form = CaseForm(initial=initial_case(request.user), client=client)
         formset = Parts(prefix=PARTS_PREFIX)
+        form = IntakeForm(
+            initial=initial_case(request.user),
+            client=client,
+            reasons=reasons,
+            part_count=formset.total_form_count(),
+        )
     if found is not None:
         for row in found.by_identifier:
             if row.is_active:
@@ -406,6 +434,7 @@ def case_new(request):
             "more_patients": found.more if found else False,
             "start_url": f"{reverse('cases:new')}?{urlencode({'client': client.pk})}&change=1",
             "can_add_part": len(formset.forms) < MAX_FORM_PARTS,
+            "has_deficiency_reasons": bool(reasons),
             "reselect_files": bool(request.FILES),
             "crumbs": [("Cases", reverse("cases:list")), ("Accession a case", None)],
             "cancel_url": reverse("cases:list"),
@@ -604,6 +633,7 @@ def _files(case_pk):
 
 
 @transaction.non_atomic_requests  # one_reading opens its own transaction
+@handles_patient_information
 @login_required
 def case_detail(request, pk):
     from emergency import access as emergency
@@ -624,8 +654,36 @@ def case_detail(request, pk):
         reading = {"roles": roles["user_roles"], "capabilities": roles["user_capabilities"]}
         viewer = reading_may_see(reading["roles"], reading["capabilities"])
         grant = emergency.page_grant(reader, pk, viewer=viewer, **reading)
+        requisition_parts = part_statuses(reader, pk)
+        requisition_held = not cancelled and any(
+            part.holding and not part.rejected for part in requisition_parts.values()
+        )
+        intake = case_follow_up(reader, facts, patient_viewer=viewer)
+        part_issues = [
+            (part.designator, "Rejected" if part.rejected else "On requisition hold")
+            for part in requisition_parts.values()
+            if part.rejected or (part.holding and not cancelled)
+        ]
+        toc = [
+            ("requisition-heading", "Requisition"),
+            ("receipt-heading", "Receipt"),
+            ("clinical-information-heading", "Clinical information"),
+            ("specimen-parts-heading", "Specimen parts"),
+        ]
+        if intake or part_issues:
+            toc.append(("requisition-deficiencies", "Requisition deficiencies"))
+        if intake:
+            toc.append(("oral-request", "Oral request"))
+        toc.extend(
+            (("requisition-files-heading", "Requisition files"), ("history-heading", "History"))
+        )
         context = {
             "page_title": facts.number,
+            "specimen_parts": [(part, requisition_parts.get(part.pk)) for part in parts],
+            "requisition_held": requisition_held,
+            "requisition_part_issues": part_issues,
+            "toc": toc,
+            **intake,
             "list_url": reverse("cases:list", query=return_list_params(request, CaseFilter)),
             "case": facts,
             "cancelled": cancelled,

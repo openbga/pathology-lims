@@ -27,6 +27,14 @@
         "Enter the case and receipt details. Complete Part A, then select [[Add part]] and complete each further part.",
         "Choose the requisition files last. Select [[Accession case]] and check the numbered case and its parts."
       ]
+    },
+    {
+      "title": "Record intake follow-up",
+      "steps": [
+        "Under [[Requisition follow-up]], choose the [[Deficiency reason]], the [[Affected material]] and the [[Type of deficiency]], then enter an [[Internal note]].",
+        "For an oral request, enter the time in [[Oral request time]].",
+        "Select [[Accession case]]."
+      ]
     }
   ],
   "good_to_know": [
@@ -110,6 +118,35 @@
           "description": "At least one part is required. Complete the lettered rows in order. You can leave unused rows blank at the end. Saving records the case, parts, new patient and scans together."
         }
       ]
+    },
+    {
+      "title": "Requisition follow-up",
+      "items": [
+        {
+          "label": "Deficiency reason",
+          "description": "Optional. Choose an active reason to record a deficiency. The case keeps its wording as selected, and clients may see it. Re-select when that reason's wording or status changes."
+        },
+        {
+          "label": "Affected material",
+          "description": "Whole case by default. Select a completed lettered part to tie the deficiency to it."
+        },
+        {
+          "label": "Type of deficiency",
+          "description": "Administrative follow-up without a hold leaves work open. Hold pending a decision or Hold for failed specimen criteria stops grossing and adding blocks for affected parts and blocks sign-out."
+        },
+        {
+          "label": "Internal note",
+          "description": "Required with a deficiency. It stays in staff history. Leave patient names and identifiers out."
+        },
+        {
+          "label": "Oral request time",
+          "description": "Optional. Enter the actual date and time in the laboratory time zone. The case keeps the request separately from requisition scans. After accession, attach the written authorization in Oral request."
+        },
+        {
+          "label": "Accession case",
+          "description": "The optional deficiency and oral request are recorded with the case and parts. If validation fails, the receipt saves none of these records."
+        }
+      ]
     }
   ],
   "sources": [
@@ -120,6 +157,9 @@
     "cases/models.py",
     "cases/templates/cases/case_form.html",
     "cases/templates/cases/case_start.html",
-    "patients/selectors.py"
+    "patients/selectors.py",
+    "requisitions/forms.py",
+    "requisitions/services.py",
+    "requisitions/tests/test_staff.py"
   ]
 }

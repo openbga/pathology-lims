@@ -1,0 +1,65 @@
+{
+  "id": "catalog-deficiency-reason-detail",
+  "routes": [
+    "catalog:deficiency-reason-detail"
+  ],
+  "title": "Deficiency reason",
+  "purpose": "Check a reason’s wording, code, status and history.",
+  "summary": "Check a reason’s wording, code, status and history.",
+  "tasks": [
+    {
+      "title": "Verify the wording in use",
+      "steps": [
+        "Check [[Name]], [[Code]] and whether the reason is Active or Retired."
+      ]
+    },
+    {
+      "title": "Review or change the reason",
+      "steps": [
+        "Read [[History]] to see who recorded a change and why.",
+        "Select [[Edit deficiency reason]] to update wording or status."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Laboratory supervisors and Administrators can add, rename, retire and restore reasons. Other staff can read them.",
+    "Clients may see the reason wording. Leave patient names and identifiers out.",
+    "Existing deficiencies keep the exact wording selected at the time."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Code",
+          "description": "The unique laboratory code set when created. It stays fixed."
+        },
+        {
+          "label": "Name",
+          "description": "Client-visible wording offered to intake staff when active."
+        },
+        {
+          "label": "Active",
+          "description": "An active reason shows in the intake choices. A retired reason stays in the list and history."
+        },
+        {
+          "label": "History",
+          "description": "Each recorded creation or edit, with actor, time and recorded reason. Edits show changed wording or status."
+        },
+        {
+          "label": "Edit deficiency reason",
+          "description": "Laboratory supervisors and Administrators can add, rename, retire and restore reasons. Other staff can read them."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/views.py",
+    "catalog/forms.py",
+    "catalog/services.py",
+    "requisitions/models.py",
+    "catalog/tests/test_deficiency_reasons.py",
+    "catalog/templates/catalog/record_detail.html"
+  ]
+}

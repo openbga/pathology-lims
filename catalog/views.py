@@ -18,6 +18,7 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.lists import list_response, return_list_params
 from core.models import AuditEvent
+from requisitions.models import DeficiencyReason
 
 from . import forms, services
 from .models import CaseKind, CaseType, Fixative, Priority, Procedure, SexValue, Stain, StainKind
@@ -49,6 +50,7 @@ class Kind:
     filter_fields: dict = field(default_factory=dict)
     inline: tuple = ("active",)
     empty_body: str = ""
+    section: str = SECTION
     choices: type | None = None  # the TextChoices of the record's `kind`, if it has one
 
     @property
@@ -139,6 +141,26 @@ FIXATIVES = Kind(
     placeholder="Name or code",
     labels={"name": "Name", "is_active": "Active"},
     empty_body="Add what specimens arrive in, such as 10% neutral buffered formalin.",
+)
+DEFICIENCY_REASONS = Kind(
+    model=DeficiencyReason,
+    noun="deficiency reason",
+    title="Deficiency reasons",
+    route="catalog:deficiency-reason",
+    template="catalog/deficiency_reason_list.html",
+    form=forms.DeficiencyReasonForm,
+    edit_form=forms.DeficiencyReasonEditForm,
+    filter=forms.StatusFilter,
+    create=services.create_reason,
+    update=services.update_reason,
+    id_name="reason_id",
+    columns={"name": "name", "code": "code", "is_active": "is_active"},
+    default_sort="name",
+    search_fields=("name", "code"),
+    placeholder="Name or code",
+    labels={"name": "Name", "is_active": "Active"},
+    empty_body="Add the reasons your laboratory records, such as a leaking container.",
+    section="Setup",
 )
 PRIORITIES = Kind(
     model=Priority,
@@ -331,7 +353,7 @@ def _list(request, kind):
         search_fields=kind.search_fields,
         filter_fields=kind.filter_fields,
         template=kind.template,
-        title=SECTION,
+        title=SECTION if kind.section == SECTION else kind.title,
         placeholder=kind.placeholder,
         inline=kind.inline,
         extra={
@@ -370,7 +392,7 @@ def _detail(request, kind, pk):
         context = {
             "page_title": obj.name,
             "kind": kind,
-            "section": SECTION,
+            "section": kind.section,
             "list_url": list_url,
             "object": obj,
             "facts": _facts(kind, obj),
@@ -407,8 +429,8 @@ def _create(request, kind):
             "submit_label": f"Create {kind.noun}",
             "form": form,
             # What was typed is kept when a session limit signs the person out (accounts.kept).
-            "keep": f"{kind.route.split(':')[1]}-new",
-            "crumbs": [(SECTION, None), (kind.title, list_url), (title, None)],
+            "keep": f"{kind.route.split(':')[1]}-new" if kind.section == SECTION else None,
+            "crumbs": [(kind.section, None), (kind.title, list_url), (title, None)],
             "cancel_url": list_url,
         },
     )
@@ -449,7 +471,7 @@ def _edit(request, kind, pk):
             "noun": kind.noun,
             "inactive_notice": kind.retired,
             "crumbs": [
-                (SECTION, None),
+                (kind.section, None),
                 (kind.title, reverse(f"{kind.route}-list")),
                 (name, record_url),
                 ("Edit", None),
@@ -490,6 +512,12 @@ sex_value_list, sex_value_detail, sex_value_create, sex_value_edit = _views(SEX_
 
 
 stain_list, stain_detail, stain_create, stain_edit = _views(STAINS)
+(
+    deficiency_reason_list,
+    deficiency_reason_detail,
+    deficiency_reason_create,
+    deficiency_reason_edit,
+) = _views(DEFICIENCY_REASONS)
 
 
 @transaction.non_atomic_requests  # one_reading opens its own transaction
