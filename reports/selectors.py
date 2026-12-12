@@ -73,6 +73,7 @@ from signout.models import Assignment, DiagnosisPart, DiagnosisRevision
 from signout.permissions import can_read_drafts, own_roles
 
 from . import content as document
+from . import copies
 from . import seen as claims
 from .models import ReportFile, ReportVersion, VersionKind, version_number
 from .rules import laboratory_address, message_of, refusals
@@ -306,6 +307,8 @@ class Preview:
     blockers: tuple
     # Whether signing asks this reader for an authenticator code as well as the password.
     asks_code: bool
+    # Shared with sign-out, but not printed in the signed report.
+    destinations: tuple[copies.Selection, ...]
 
 
 def draft_history(case_id):
@@ -354,7 +357,7 @@ def _reading(user, case_id):
     return case, assignment, uncovered, signed_number
 
 
-def _blockers(user, case, assignment, uncovered, signed_number):
+def _blockers(user, case, assignment, uncovered, signed_number, destinations):
     """The refusals a sign-out of `case` by `user` would make now, in words."""
     problems = refusals(
         signer_pk=user.pk,
@@ -368,7 +371,10 @@ def _blockers(user, case, assignment, uncovered, signed_number):
         laboratory=laboratory_address(),
         password=confirmation.read(user).password,
     )
-    return [message_of(problem) for problem in problems]
+    messages = [message_of(problem) for problem in problems]
+    if any(not row.valid for row in destinations):
+        messages.append(copies.INVALID_COPY)
+    return messages
 
 
 def signing_blockers(user, case_id):
@@ -376,7 +382,7 @@ def signing_blockers(user, case_id):
     they may. The rules of a sign-out (reports.rules) without building the content, for a page that
     offers Sign out or says why not; call it inside the page's reading. Raises Case.DoesNotExist
     for a case the reader may not open."""
-    return tuple(_blockers(user, *_reading(user, case_id)))
+    return tuple(_blockers(user, *_reading(user, case_id), copies.for_signing(case_id)))
 
 
 @sensitive_variables()
@@ -395,7 +401,8 @@ def preview_content(user, case_id, *, reveal=False):
             raise PermissionDenied(NO_DRAFTS)
         if reveal and not may_view(user):
             raise PermissionDenied(NOT_A_READER)
-        problems = _blockers(user, case, assignment, uncovered, signed_number)
+        destinations = copies.for_signing(case_id)
+        problems = _blockers(user, case, assignment, uncovered, signed_number, destinations)
         try:
             body = document.build(case["pk"])
         except Lab.DoesNotExist:
@@ -412,7 +419,9 @@ def preview_content(user, case_id, *, reveal=False):
                 issues=issue_sequence(case["pk"]),
                 handoffs=handoffs(case["pk"]),
                 work=histology_work(case["pk"]),
-                sources=document.sources_claim(document.directory_revisions(case["pk"])),
+                sources=document.sources_claim(
+                    document.directory_revisions(case["pk"]), destinations
+                ),
                 signer=document.signer_claim(user.pk, name_of(user)),
                 content=document.seen_claim(body),
             )
@@ -425,6 +434,7 @@ def preview_content(user, case_id, *, reveal=False):
             revealed=False,
             blockers=blockers,
             asks_code=asks_code,
+            destinations=destinations,
         )
     return Preview(
         number=body["version"]["number"],
@@ -433,4 +443,5 @@ def preview_content(user, case_id, *, reveal=False):
         revealed=reveal,
         blockers=blockers,
         asks_code=asks_code,
+        destinations=destinations,
     )

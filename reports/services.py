@@ -4,7 +4,8 @@
 types their password again (and a code from their authenticator app where the account has one).
 The signature writes the report's original version (reports.models: `S26-000123-R1`), its frozen
 content and PDF with their checksums, the sign-off that signed it (core.signoffs, meaning Signed
-out), an audit event and report-ready notices in one transaction. Delivery begins after commit.
+out), an audit event, the destinations and report-ready notices in one transaction. Delivery
+begins after commit.
 The version is the released report from its commit on (roadmap open decision 7:
 no hold). The case is then Signed out (reports.stage), a closed stage.
 
@@ -26,7 +27,8 @@ sequence, its requisition issues and decisions, its histology handoffs and work,
 digest of the content,
 reports.content.seen_claim; and the revisions of the rows outside the case tree the report prints
 from and the signer's printed name, each as a keyed digest). Each is read again under the locks
-and the content built again from the rows the sign-out holds; if any differs, the case changed
+and the content built again from the rows the sign-out holds. The sources include the history of
+copy recipients and current directory revisions. If any differs, the case changed
 since the page was drawn and nothing is signed (CHANGED). The signed content adds the signer and
 the moment of signing; the PDF is rendered from it alone (reports.render). A character the PDF
 cannot print refuses the sign-out with a message that names the field holding it, never the
@@ -50,8 +52,8 @@ not a time: the version's place is its own sequence in the report (1 for the ori
 under the case lock, after the whole draft history (signout's per-case `case_sequence`), which no
 longer changes once the case has a version. The database checks both (migration 0003).
 
-The database keeps the same rules (reports migrations 0002 to 0004) and checks some at commit. The
-writes run in a savepoint of their own and those deferred rules are checked before it ends
+The database checks some rules at commit (reports migrations 0002 to 0004 and 0007). The writes
+run in a savepoint of their own and those deferred rules are checked before it ends
 (REPORT_RULES, by name); a refusal by any rule (SQLSTATE class 23) undoes the writes and is said as
 an ordinary refusal (REFUSED), never a server error, and the log names the rule by its SQLSTATE and
 name only, never the database's message, which may repeat a value.
@@ -72,8 +74,8 @@ Lock order (cases.services), each held until the signing commits:
 2. the rows outside the case tree that the content names (reports.content.hold_sources): the
    patients' identifier lock in shared mode (a change of which identifiers a patient holds takes
    it exclusively), then FOR SHARE the patient's identifier schemes by id, the patient, its active
-   identifiers by id (read after the identifier lock), the client organization, its site, the
-   ordering clinician, then the laboratory;
+   identifiers by id (read after the identifier lock), the ordering and copy organizations,
+   sites, clinicians and affiliations by id, then the laboratory;
 3. the case row FOR UPDATE, then its parts in letter order (cases.services.lock_case_parts): every
    change of a case's slides, send-backs, assignments and drafts takes the case row first, so what
    the sign-out reads of them under it is what is committed; then the gross photographs of its
@@ -127,6 +129,7 @@ from signout.models import Assignment, Diagnosis, DiagnosisPart, DiagnosisRevisi
 from signout.permissions import is_pathologist
 
 from . import content as document
+from . import copies
 from . import seen as claims
 from .models import Report, ReportFile, ReportVersion, VersionKind
 from .render import Unprintable, render_pdf
@@ -171,12 +174,12 @@ REFUSED = (
 AUDIT_ACTION = "report.signed_out"
 RECORD_TYPE = "reports.reportversion"
 
-# The database's rules of a sign-out checked once the transaction is written (migration 0003), by
-# name: a report has its original version, a version its PDF, a sign-off of a version is its own.
+# Deferred checks for the original version, its PDF, sign-off and destinations.
 REPORT_RULES = (
     "reports_report_has_its_original",
     "reports_reportversion_has_its_file",
     "reports_signoff_signs_its_version",
+    "reports_version_has_destinations",
 )
 DEFER_REPORT_RULES = f"SET CONSTRAINTS {', '.join(REPORT_RULES)} DEFERRED"
 
@@ -469,6 +472,7 @@ def _sign(actor, case_id, seen, verified):
         except Lab.DoesNotExist as exc:
             raise ValidationError(NO_LABORATORY, code="no_laboratory") from exc
         signer_name = signoffs.name_of(current)
+        destinations = copies.for_signing(case.pk)
         # What the page showed, against the same facts read under the locks (reports.seen).
         _compare(
             seen,
@@ -481,16 +485,17 @@ def _sign(actor, case_id, seen, verified):
                 issues=issues,
                 handoffs=handoffs(case.pk),
                 work=work,
-                sources=document.sources_claim(document.directory_revisions(case.pk)),
+                sources=document.sources_claim(document.directory_revisions(case.pk), destinations),
                 signer=document.signer_claim(current.pk, signer_name),
                 content=document.seen_claim(body),
             ),
         )
-        return _write(current, case.pk, body, signer_name)
+        copies.check_selections(destinations)
+        return _write(current, case.pk, body, signer_name, destinations)
 
 
 @sensitive_variables()
-def _write(current, case_pk, body, signer_name):
+def _write(current, case_pk, body, signer_name, destinations):
     """Sign `body` as `current` (named `signer_name`, as the page showed it) at the change's one
     time, render it, and write the report, the sign-off, the version, its file and the audit
     event."""
@@ -544,6 +549,7 @@ def _write(current, case_pk, body, signer_name):
             signed_at=signed_at,
         )
         ReportFile.objects.create(version=version, pdf=pdf, pdf_sha256=pdf_sha256, size=len(pdf))
+        frozen = copies.freeze(version, destinations)
         # No checksum or size: who reads an audit history need not hold Can view patient
         # information (the module docstring).
         record_event(
@@ -557,6 +563,7 @@ def _write(current, case_pk, body, signer_name):
                 "kind": version.kind,
                 "signoff": sign_off.pk,
                 "signed_at": document.iso_instant(signed_at),
+                **({"destinations": [row.pk for row in frozen]} if frozen else {}),
             },
         )
         report_notices.record_notices(version.pk)

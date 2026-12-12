@@ -11,9 +11,9 @@ sign-out holds the rows outside the case tree with `hold_sources`, in the lock o
 (cases.services): the patients' identifier lock in shared mode (every change of which identifiers
 a patient holds takes it exclusively, so none is under way while the sign-out reads them, and
 each waits for it), then FOR SHARE the identifier schemes by id, the patient, its active
-identifiers by id, the client organization, its site, the clinician, then the laboratory. The
-patient's identifiers are read after that lock, never before it. It then locks the case tree and
-builds from the rows it holds.
+identifiers by id, the ordering and copy organizations, sites, clinicians and affiliations by id,
+then the laboratory. It reads the patient's identifiers after taking the identifier lock,
+then locks the case tree and builds from the rows it holds.
 
 What the page showed (`sources_claim`, `signer_claim`). Every source of a printed value outside the
 case tree is named in the sign page's claim by a marker that every change of it moves forward and
@@ -21,8 +21,8 @@ nothing moves back: the patient, every one of its identifiers (active or not) an
 the client organization, its site, the clinician (each its `revision`), the laboratory's profile
 (its row version, PostgreSQL's `xmin`: every write of the row, by any path, makes a later one), and
 the signer's account (how many of its history entries can have changed the printed name: the
-history only grows). A change made
-and undone is a change: the marker moved on, whatever the text reads now.
+history only grows). The claim includes each addition and withdrawal of a copy and the directory
+revisions of every active designation. A change made and undone still moves the marker.
 
 The document (FORMAT). Keys are sorted and the JSON has no spaces (`canonical`), so the same rows
 always give the same text and the same checksum. It holds the version (number, sequence, kind),
@@ -49,7 +49,7 @@ its variables out of error reports.
 import hashlib
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, time
 
 from django.db import connection
@@ -68,6 +68,7 @@ from patients.services import IDENTIFIERS_LOCK
 from requisitions.models import Decision, Outcome
 from signout.models import Diagnosis, DiagnosisPart
 
+from . import copies
 from .models import VersionKind, version_number
 
 FORMAT = "pl.report/1"
@@ -85,15 +86,11 @@ class Sources:
     # The patient's active identifiers and their schemes, read under the identifier lock.
     identifier_ids: tuple
     scheme_ids: tuple
+    copy_rows: tuple
 
     def same_case_rows(self, other):
-        """Whether `other` names the same patient, client, site and clinician."""
-        return (self.patient_id, self.client_id, self.site_id, self.clinician_id) == (
-            other.patient_id,
-            other.client_id,
-            other.site_id,
-            other.clinician_id,
-        )
+        """Whether the case and all its copies still name the rows that were locked."""
+        return self == other
 
 
 def _case_rows(case_id):
@@ -127,6 +124,7 @@ def sources_of(case_id):
         clinician_id=clinician_id,
         identifier_ids=tuple(pk for pk, _ in held),
         scheme_ids=tuple(sorted({scheme for _, scheme in held})),
+        copy_rows=copies.references(case_id),
     )
 
 
@@ -161,15 +159,30 @@ def hold_sources(case_id):
         clinician_id=clinician_id,
         identifier_ids=tuple(pk for pk, _ in held),
         scheme_ids=tuple(sorted({scheme for _, scheme in held})),
+        copy_rows=copies.references(case_id),
     )
     share_lock(IdentifierScheme, found.scheme_ids)
     share_lock(Patient, [found.patient_id])
     share_lock(PatientIdentifier, found.identifier_ids)
-    share_lock(Client, [found.client_id])
-    share_lock(ClientSite, [found.site_id])
-    share_lock(Clinician, [found.clinician_id])
+    copies.hold_directory((client_id, site_id, clinician_id), found.copy_rows)
     share_lock(Lab, [1])
     return found
+
+
+def hold_copy_sources(case_id, choice):
+    """For an addition or withdrawal: hold the patient and directory ahead of Case.
+    Return the rows to recheck once the case itself has been locked."""
+    row = _case_rows(case_id)
+    if row is None:
+        raise Case.DoesNotExist
+    selections = copies.references(case_id)
+    share_lock(Patient, [row[0]])
+    copies.hold_directory(row[1:], selections, choice)
+    return row, selections
+
+
+def copy_sources(case_id):
+    return _case_rows(case_id), copies.references(case_id)
 
 
 def _revision(model, pk):
@@ -220,6 +233,7 @@ def directory_revisions(case_id):
         "site": _revision(ClientSite, site_id),
         "clinician": _revision(Clinician, clinician_id),
         "laboratory": laboratory_version(),
+        "copies": copies.revisions(case_id),
     }
 
 
@@ -308,10 +322,11 @@ def seen_claim(document):
     return salted_hmac(SEEN_SALT, canonical(body), algorithm="sha256").hexdigest()
 
 
-def sources_claim(revisions):
-    """The claim of the revisions of the rows the report prints from (`directory_revisions`), as a
-    keyed digest the page carries and the sign-out builds again under its locks."""
-    return salted_hmac(f"{SEEN_SALT}.sources", canonical(revisions), algorithm="sha256").hexdigest()
+@sensitive_variables()
+def sources_claim(revisions, destinations):
+    """Bind the exact recipients shown on the page along with their directory revisions."""
+    shown = {**revisions, "destinations": [asdict(row) for row in destinations]}
+    return salted_hmac(f"{SEEN_SALT}.sources", canonical(shown), algorithm="sha256").hexdigest()
 
 
 # The account history entries that can change the name a report prints for its signer: the

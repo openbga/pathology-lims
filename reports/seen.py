@@ -19,7 +19,8 @@ them differs (reports.services.CHANGED), so a form signs only what its operator 
   grossing, blocks, slides (a slide rejected included) and gross photographs;
 - `sources`: reports.content.sources_claim of the revisions of every row outside the case tree
   that the report prints from (the patient, every one of its identifiers, active or not, and their
-  schemes, the client organization, its site, the clinician and the laboratory's profile). A
+  schemes, the client organization, its site, the clinician and the laboratory's profile), and of
+  every copy addition and withdrawal and the directory revisions of the current selections. A
   revision moves on with every change, so a change made and undone is seen though the text reads
   the same again;
 - `signer`: reports.content.signer_claim of the signer as the report will print them: how many
