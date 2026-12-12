@@ -38,6 +38,18 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Sign an addendum to a report (2026-12-12)
+
+  Pathologists with Can sign out cases can issue additional findings while keeping earlier versions and their findings available.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before enabling addenda. Replace older application and notice workers before
+  issuing the first addendum. The database prevents reversing these migrations once an
+  addendum has been signed.
+
+  </details>
+
 - **Added:** Track requisition holds and oral requests (2026-12-12, Deficiencies)
 
   Record case or part holds, client contacts and decisions. Follow up on oral requests and let authorized
