@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
+{% block form_surface_attributes %}{{ block.super }} data-vr-forget-content data-vr-forget-text="Amendment hidden after leaving the page. Open Amend report again to see the saved draft."{% endblock %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% if target.replaced_by_number %}{% status label="Replaced" tone="warning" plain=True %}{% else %}{% status label="Signed out" tone="success" plain=True %}{% endif %}</li>

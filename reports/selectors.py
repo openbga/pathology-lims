@@ -120,6 +120,8 @@ class VersionFacts:
     source_number: str | None = None
     latest_number: str | None = field(default=None, compare=False)
     latest_source_number: str | None = field(default=None, compare=False)
+    # The full case history identifies an addendum even through repeated amendments.
+    addition_number: str | None = field(default=None, compare=False)
 
     @property
     def earlier_findings(self):
@@ -255,7 +257,44 @@ def case_versions(user, case_id):
     laboratory staff."""
     rows = _versions(user).filter(report__case_id=_case_id(case_id)).order_by("sequence")
     shown = may_read_content(user)
-    return [_facts(row, shown) for row in _rows(rows)]
+    versions = {}
+    for row in _rows(rows):
+        issue = _facts(row, shown)
+        # An amendment keeps the addition from the issue it replaces. Its source
+        # supplies only shared findings and may carry a different addition.
+        if issue.replaces_number:
+            issue = replace(issue, addition_number=versions[issue.replaces_number].addition_number)
+        elif issue.kind == VersionKind.ADDENDUM:
+            issue = replace(issue, addition_number=issue.number)
+        versions[issue.number] = issue
+    return list(versions.values())
+
+
+def version_additions(user, target):
+    """The addendum kept with this issue and any separate current additions to consult.
+
+    Use only issue links visible to staff. Earlier signed text stays behind its own gate.
+    """
+    if target.replaced_by_number or target.kind == VersionKind.ORIGINAL:
+        return None, ()
+    if target.kind == VersionKind.ADDENDUM and (
+        target.earlier_findings
+        or target.latest_source_number == version_number(target.case_number, 1)
+    ):
+        return target.number, ()
+    versions = case_versions(user, target.case_pk)
+    kept = next(issue.addition_number for issue in versions if issue.pk == target.pk)
+    if target.earlier_findings:
+        return kept, ()
+    separate = tuple(
+        issue.number
+        for issue in versions
+        if issue.addition_number
+        and not issue.replaced_by_number
+        and issue.pk != target.pk
+        and issue.supplements_number != target.number
+    )
+    return kept, separate
 
 
 def version_facts(user, number):

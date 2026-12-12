@@ -69,7 +69,7 @@
         {"label": "Edit draft", "description": "Enter only replacements. The form shows your own saved entries. To drop a proposed change, erase it and leave Clear unchecked. From the review, Edit draft returns to the last save."},
         {"label": "Clear", "description": "Shown beside optional fields. Leave the entry blank and select its Clear box to remove the printed value. Entering a replacement and selecting Clear together is refused."},
         {"label": "Save changes", "description": "Saves all proposed changes together as a new revision. At least one printed detail must differ from the source. Unchanged values are omitted. Saving the same revision twice is refused. Review again after a save."},
-        {"label": "Cancel", "description": "Returns to the selected report without saving any current typing or signing. Earlier saves stay available. Unsaved typing is lost at sign-out."}
+        {"label": "Cancel", "description": "Returns to the selected report without saving or signing. Leaving the page clears unsaved entries and the review. Select Amend report again to resume the last saved draft."}
       ]
     },
     {
@@ -78,7 +78,7 @@
         {"label": "Diagnosis and Comment", "description": "Replace the diagnosis or optional comment for the exact group of part letters shown, up to 4,000 characters each. The group stays together. Leave out patient names and identifiers."},
         {"label": "Site", "description": "Replace the printed site of the named part. Use one line of up to 200 characters. Leave out patient names and identifiers."},
         {"label": "Collection date", "description": "Use YYYY-MM-DD. Collection cannot be after receipt. A changed date leaves the age at collection as signed, even across a birthday."},
-        {"label": "Collection time", "description": "Optional. Use 24-hour HH:MM in the laboratory's local time. Collection cannot be after receipt. Clear the time if it should be omitted."},
+        {"label": "Collection time", "description": "Optional. Use 24-hour HH:MM. A correction with a time uses the laboratory's time zone when you save it and keeps that zone through signing. Collection cannot be after receipt. Clear the time to omit it."},
         {"label": "Clinical history", "description": "Optional. Replace or clear the printed history, up to 4,000 characters. Leave out patient names and identifiers."},
         {"label": "Edit patient identification", "description": "Requires Can view patient information. Confirm it is you if the laboratory asks. Saving, viewing, reviewing or signing a draft containing these corrections also needs this permission. Each display is recorded. Emergency access cannot substitute."},
         {"label": "Family name and Given names", "description": "Enter the corrected printed names on one line each, up to 80 and 120 characters respectively. The report needs a family name or an identifier."},

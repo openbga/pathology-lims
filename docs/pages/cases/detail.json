@@ -106,7 +106,11 @@
         },
         {
           "label": "Latest shared findings",
-          "description": "Links to the most recent amended report. Earlier findings marks an issue carrying older details. An unreplaced addendum still supplies its own additional findings even if it copied an earlier report."
+          "description": "Links to the most recent amended report. Earlier shared findings marks a version with older shared details."
+        },
+        {
+          "label": "Added findings still apply",
+          "description": "After a correction, read each addendum or amended report with this label for the additional findings it carries. They still apply even if the shared findings have changed."
         }
       ]
     },

@@ -9,6 +9,7 @@
       "title": "Read the report as signed",
       "steps": [
         "Read [[Signed by]] and [[Signed]] under [[Report version]]. Check [[Replaced by]] and [[Latest shared findings]] for later corrections.",
+        "Open each version under [[Separate added findings]]. An amended report can still carry an addendum even when its shared findings are older.",
         "Read the panels below for this version as signed. Select the case number under [[Case]] for the case and all versions.",
         "If the page asks you to confirm it is you first, select [[Confirm it is you]] and return."
       ]
@@ -65,7 +66,9 @@
         {"label": "Replaced by", "description": "The direct replacement of this issue. Follow the link to check for further corrections. The earlier report stays available under the same access rules."},
         {"label": "Replaced", "description": "This version has a signed replacement. Amend report and Add addendum are no longer available here."},
         {"label": "Source report", "description": "The signed version whose shared details an addendum copied or an amendment corrected. It can differ from the version named under Supplements or Replaces."},
-        {"label": "Latest shared findings", "description": "The most recent amended report. Earlier findings warns when this version carries older details. An unreplaced addendum still supplies its additional findings even if its copy of the earlier report is historical."},
+        {"label": "Latest shared findings", "description": "Links to the most recent amended report. Earlier shared findings means this version carries older details. Check the latest report for the corrected details."},
+        {"label": "Added findings still apply", "description": "This amendment keeps the findings of the named addendum. Read them here even if another amendment has since changed the shared findings."},
+        {"label": "Separate added findings", "description": "Other addenda or amended reports with additional findings that still apply. Read those versions separately. Direct addenda appear under Supplemented by."},
         {"label": "Supplements", "description": "On an addendum, the link to the exact signed version it supplements."},
         {"label": "Supplemented by", "description": "Links to each addendum that directly supplements this version. Check each link for a replacement."},
         {"label": "Add addendum", "description": "Pathologists with Can sign out cases can supplement any unreplaced version, including a colleague's report. When your account has no PDF download action, Add addendum is the main action."},
