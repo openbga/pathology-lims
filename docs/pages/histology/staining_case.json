@@ -120,6 +120,7 @@
       "items": [
         {"label": "Once only", "description": "A slide is stained once, then checked once. Steps are never undone or deleted. An unstained slide takes no step; a rejected slide has no further step."},
         {"label": "All or none", "description": "Ticked slides are recorded together or not at all. A slide already recorded, rejected or of another case refuses the whole batch with a message naming the slide, and the ticks stay. A batch that includes a slide from a rejected part saves nothing."},
+        {"label": "Server clock behind", "description": "If the server time is earlier than the last step on an order, no checks in that batch are saved. A refused scan leaves the last handler unchanged. Review the slides and try again when the clock catches up."},
         {"label": "Ready for review", "description": "Every remaining part is grossed, every active block has a slide, every slide requiring a check is checked or rejected and every requested replacement is recorded. No send-back or further work order remains open."},
         {"label": "Changed meanwhile", "description": "When someone changed a slide since the page was drawn, the save is refused with its current state and nothing is saved. Reload and try again."},
         {"label": "Who can do what", "description": "Reading: every staff role. Recording steps, rejecting, cutting again and marking ready again: histotechnologists and supervisors. Sending back: pathologists, pathologists' assistants and supervisors. An administrator holds every role. The buttons are not shown to other roles, and the server refuses their requests."},
@@ -128,6 +129,8 @@
     }
   ],
   "sources": [
+    "further_work/history.py",
+    "further_work/tests/test_domain_clock.py",
     "further_work/urls.py",
     "further_work/models.py",
     "further_work/status.py",

@@ -11,7 +11,7 @@ from catalog.services import create_reason, create_stain
 from core.models import AccessKind, AccessRecord, AuditEvent
 from custody.models import Action, CustodyEvent
 from further_work import history, selectors, services
-from further_work.models import EventKind, Kind
+from further_work.models import Event, EventKind, Kind
 from further_work.status import FURTHER_WORK, outstanding
 from histology import microtomy, microtomy_views, staining_views
 from histology.checking import handoffs, histology_work, record_checked, send_back
@@ -413,6 +413,37 @@ def test_source_loss_cannot_credit_ordinary_output_or_borrow_an_old_check(
     assert status_of(actor, case) == READY_FOR_REVIEW
 
 
+@pytest.mark.parametrize("route", ["reject", "cut-again"])
+def test_clock_refusal_keeps_the_form_and_explains_when_to_retry(
+    client, monkeypatch, slide_case, signer, histotechnologist, route
+):
+    case, source = slide_case
+    order = place(signer, case, source, Kind.UNSTAINED)
+    output = produce(histotechnologist, order)
+    if route == "cut-again":
+        reject(histotechnologist, case, output)
+    client.force_login(histotechnologist)
+    url = reverse(f"histology:{route}", args=[case.pk, output.pk])
+    fields = rendered_inputs(client.get(url).content.decode())
+    if route == "reject":
+        fields.update(reason="Example fold.", to_cut_again="yes")
+    create = Event.objects.create
+
+    def behind(**values):
+        return create(**values, recorded_at=order.ordered_at)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Event.objects, "create", behind)
+        refused = client.post(url, fields)
+    assert refused.status_code == 200
+    assert refused.context["form"].has_error("__all__", "time_order")
+    assert b"The server clock is behind" in refused.content
+    assert b"changed while you were saving" not in refused.content
+    if route == "reject":
+        assert refused.context["form"]["reason"].value() == fields["reason"]
+    assert client.post(url, fields).status_code == 302
+
+
 def test_rejection_refuses_a_new_or_cancelled_source_link_and_refreshes_its_warning(
     client, slide_case, signer, histotechnologist
 ):
@@ -427,6 +458,7 @@ def test_rejection_refuses_a_new_or_cancelled_source_link_and_refreshes_its_warn
         assert response.context["source_count"] == expected
         assert (b"This slide is the source of" in response.content) == bool(expected)
         assert b"no longer matches" in response.content
+        assert b"Check how rejection affects any open orders." in response.content
         assert response.context["form"]["reason"].value() == "Example rejection."
         source.refresh_from_db()
         assert not source.is_rejected

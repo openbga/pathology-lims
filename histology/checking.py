@@ -86,7 +86,8 @@ STALE = (
 )
 CONTROLS_CHANGED = (
     "This form no longer matches the slide, its stain runs or its further work orders. "
-    "Nothing was saved. Review the updated details before rejecting the slide."
+    "Nothing was saved. Review the slide and its control results. "
+    "Check how rejection affects any open orders."
 )
 NOT_READY = "This case is not ready for review, so it is not sent back. It is {status}."
 HANDOFF_MOVED = (

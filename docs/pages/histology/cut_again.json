@@ -59,6 +59,7 @@
         {"label": "Numbers moved", "description": "Slides were added to the block or part meanwhile: its next slide is now A1-3, not A1-2. Nothing was saved and the page shows the new number."},
         {"label": "Stain", "description": "When choosing a stain, review a changed selection before saving again. An ordered slide keeps the revision shown on its order."},
         {"label": "Order changed", "description": "A form that no longer matches the order records nothing. If the pathologist cancelled the order, the rejected slide still needs its replacement. Review the current stain choice and slide number."},
+        {"label": "Server clock behind", "description": "If the server time is earlier than the last step on the order, no replacement is recorded. When the clock catches up, check the slide number and stain again before saving."},
         {"label": "Role", "description": "Other staff roles are refused and see no buttons. A slide of another case is not found."},
         {"label": "Cut again meanwhile", "description": "When someone else cut the slide again after you opened the form, the page names the new slide and no longer shows the fields, a number or the button. Check the number written on your slide."},
         {"label": "Full block or part", "description": "A block or part that has 32767 slides takes no further slide: the page says so, without fields, a number or the button."},
@@ -67,6 +68,7 @@
     }
   ],
   "sources": [
+    "histology/redraw.py",
     "further_work/links.py",
     "further_work/history.py",
     "histology/tests/test_further_work.py",

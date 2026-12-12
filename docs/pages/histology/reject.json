@@ -60,7 +60,8 @@
         {"label": "Part rejected", "description": "The part takes no further work. Open Requisition deficiencies on the case page to review its status. The page has no save action."},
         {"label": "Already rejected", "description": "Opening the page for a rejected slide returns to the case with a note. Rejecting one that someone rejected meanwhile is refused, naming who and when."},
         {"label": "Changed by someone else", "description": "If the slide was stained, checked or changed while the form was open, nothing is saved. Review the current slide and your reason before submitting again."},
-        {"label": "Stain runs and orders", "description": "A new count, result or abandonment for this slide stops the rejection, even if the control status is unchanged. A change to the affected orders also stops it. Review the updated details and your reason before selecting Reject slide again."},
+        {"label": "Stain runs and orders", "description": "A new count, result or abandonment for this slide stops the rejection, even if the control status is unchanged. A change to the affected orders also stops it. Review the slide, its control results, any order warnings and your reason before selecting Reject slide again."},
+        {"label": "Server clock behind", "description": "If the server time is earlier than the last step on the order, the slide stays as it was. Your reason stays on the form. Review the slide and try again when the clock catches up."},
         {"label": "Reason", "description": "A missing reason is refused (Give the reason)."},
         {"label": "Role", "description": "Only histotechnologists, laboratory supervisors and administrators may reject a slide. A slide from another case is not found."},
         {"label": "Rejected meanwhile", "description": "When someone else rejected the slide after you opened the form, the page says who and when, keeps your reason and no longer offers the button: the slide has no further step."},
@@ -70,6 +71,8 @@
     }
   ],
   "sources": [
+    "histology/redraw.py",
+    "further_work/history.py",
     "further_work/links.py",
     "further_work/status.py",
     "histology/tests/test_further_work.py",
