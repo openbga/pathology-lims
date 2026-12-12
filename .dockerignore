@@ -27,6 +27,7 @@
 !stations/**/*.py
 !custody/**/*.py
 !processing/**/*.py
+!stain_runs/**/*.py
 !changelog.d/*.md
 !docs/pages/**/*.json
 !static/**

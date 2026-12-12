@@ -42,6 +42,7 @@ from cases.status import label_of
 from core.audit import record_event, snapshot
 from custody import events as custody
 from jobs.locks import share_lock
+from stain_runs.eligibility import checking_reasons
 
 from .microtomy import MAX_SLIDE_NUMBER, _hold, _lock_case, _pk, _read_committed, waiting
 from .models import Block, Grossing, SendBack, Slide, SlideKind, slide_code
@@ -210,23 +211,29 @@ def record_stained(*, actor, case_id, slides):
                         )
                     }
                 )
-        now = timezone.now()
-        done = []
-        for slide, code in locked.values():
-            before = _audited(slide, code)
-            slide.stained_at = now
-            slide.stained_by = current
-            slide.revision += 1
-            slide.save(update_fields=["stained_at", "stained_by", "revision"])
-            record_event(
-                actor=current,
-                action="slide.stained",
-                obj=slide,
-                before=before,
-                after=_audited(slide, code),
-            )
-            done.append(slide)
-        return done
+        return _record_stained_locked(current, locked.values())
+
+
+def _record_stained_locked(current, slides):
+    """The once-only step shared with a completed run. Both callers hold the actor,
+    case and active slides and have excluded slides previously recorded stained."""
+    now = timezone.now()
+    done = []
+    for slide, code in slides:
+        before = _audited(slide, code)
+        slide.stained_at = now
+        slide.stained_by = current
+        slide.revision += 1
+        slide.save(update_fields=["stained_at", "stained_by", "revision"])
+        record_event(
+            actor=current,
+            action="slide.stained",
+            obj=slide,
+            before=before,
+            after=_audited(slide, code),
+        )
+        done.append(slide)
+    return done
 
 
 @transaction.atomic
@@ -256,6 +263,10 @@ def record_checked(*, actor, case_id, slides, by_scan=False):
                         )
                     }
                 )
+        reasons = checking_reasons(current, slide_ids)
+        for pk, (_, code) in locked.items():
+            if reasons[pk]:
+                raise ValidationError({"slides": f"Slide {code}. {reasons[pk]}"})
         seen = custody.position(case_id, "slide", slide_ids[0]) if by_scan else None
         now = seen.occurred_at if seen else timezone.now()
         done = []
@@ -401,17 +412,22 @@ GROSS_PHOTOGRAPHS = "histology.grossing"
 def histology_work(case_id, *, lock=False):
     """A number that grows with every change of the case's histology: each part grossed or its
     grossing corrected, each gross photograph added or withdrawn, each block added or withdrawn,
-    each cassette counted in a run, each embedding, each slide cut and each of its steps. A
-    send-back form carries the number it was drawn with (`seen_work`): any of these changes since
-    then changes it. Every such change but a photograph's withdrawal takes the case row first;
-    with `lock` (under the case lock) the photographs are held FOR SHARE before they are counted,
+    each cassette counted in a run, each embedding, each slide cut, its steps and its stain run
+    memberships and results. A send-back form carries this number. Every such change takes the case
+    row first except a photograph's withdrawal.
+    With `lock` (under the case lock) the photographs are held FOR SHARE before they are counted,
     so the number is what is committed."""
     from processing.models import Embedding, Member
+    from stain_runs.models import Member as StainMember
 
     # Only actual work changes this evidence. A planned row, a repeat scan and
     # sealing a run with missing cassettes make no new fact about a block.
     total = Member.objects.filter(expected__case_id=case_id).count()
     total += Embedding.objects.filter(case_id=case_id).count()
+    visits = StainMember.objects.filter(expected__case_id=case_id).aggregate(
+        counted=Count("pk"), closed=Count("expected__run__result")
+    )
+    total += visits["counted"] + visits["closed"]
     for model in (Grossing, Block, Slide):
         found = model.objects.filter(part__case_id=case_id).aggregate(
             rows=Count("pk"), revisions=Sum("revision")
