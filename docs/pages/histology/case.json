@@ -144,11 +144,11 @@
       "items": [
         {
           "label": "Scan at grossing",
-          "description": "Staff who can gross an open case can verify a part’s container and then its active cassettes. This records label checks without changing grossing or adding blocks."
+          "description": "Staff who can gross an open case can verify a part’s container and then its active cassettes. A hold still allows these checks, which leave grossing and blocks unchanged. Rejection stops checks for the affected part and its cassettes."
         },
         {
           "label": "Scan at embedding",
-          "description": "On a block that has not been withdrawn, histotechnologists, supervisors and administrators can check the cassette identifier against this block. This leaves the block unchanged. Scan opens a block at its row here."
+          "description": "Histotechnologists, supervisors and administrators can check a cassette on an open case, including during a hold. Withdrawn blocks and blocks from rejected parts have no check. Scan still opens the original row."
         },
         {
           "label": "Gross part",
@@ -187,6 +187,7 @@
     "stations/views.py",
     "stations/permissions.py",
     "stations/selectors.py",
+    "stations/tests/test_requisitions.py",
     "histology/views.py",
     "histology/permissions.py",
     "histology/services.py",

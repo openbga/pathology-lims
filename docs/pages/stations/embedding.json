@@ -46,7 +46,7 @@
         },
         {
           "label": "Block and From part",
-          "description": "The selected block and its originating part. Expected shows the exact cassette identifier, such as S26-000123-A1. Withdrawn blocks cannot be selected."
+          "description": "The selected block and its originating part. Expected shows the exact cassette identifier, such as S26-000123-A1. You can check a cassette during a requisition hold. Withdrawn blocks and blocks from rejected parts cannot be selected."
         },
         {
           "label": "Match",
@@ -127,6 +127,7 @@
     "templates/includes/scan_camera.html",
     "static/js/scan_camera.js",
     "stations/tests/test_pages.py",
+    "stations/tests/test_requisitions.py",
     "histology/templates/histology/case_grossing.html",
     "histology/permissions.py",
     "cases/closing.py",

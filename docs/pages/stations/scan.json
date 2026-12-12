@@ -38,7 +38,7 @@
         },
         {
           "label": "Blocks and slides",
-          "description": "A block such as S26-000123-A1 opens at its row on Grossing. A slide such as S26-000123-A1-1 or S26-000123-A-1 opens on Slides. Withdrawn blocks, rejected slides and slides set aside unstained stay on record."
+          "description": "A block such as S26-000123-A1 opens at its row on Grossing. A slide such as S26-000123-A1-1 or S26-000123-A-1 opens on Slides. You can still look up withdrawn blocks, rejected slides, slides set aside unstained and material from rejected parts."
         },
         {
           "label": "Closed cases",
@@ -89,6 +89,7 @@
     "templates/includes/scan_camera.html",
     "static/js/scan_camera.js",
     "stations/tests/test_pages.py",
+    "stations/tests/test_requisitions.py",
     "cases/templates/cases/case_detail.html",
     "histology/templates/histology/case_grossing.html",
     "histology/templates/histology/case_slides.html",

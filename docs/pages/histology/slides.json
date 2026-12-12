@@ -63,8 +63,8 @@
       "title": "Each part",
       "items": [
         {"label": "Heading", "description": "The part's letter and label, with its site and procedure as recorded at accessioning. On hold marks the affected parts without stopping slide work. Part rejected identifies material kept as history and links to the case's requisition deficiencies."},
-        {"label": "Scan preparations", "description": "On an open case, staff who can cut can verify the part’s identifier, then scan the slides prepared directly from it. The check leaves the preparations unchanged."},
-        {"label": "Scan at microtomy", "description": "On an active block, staff who can cut can verify its cassette, then scan slides from it. The check creates no slides. Opening an individual slide from Scan takes you to its entry here."},
+        {"label": "Scan preparations", "description": "On an open case, staff who can cut can verify the part’s identifier, then scan the slides prepared directly from it. A hold allows checks. Rejected parts have no preparation check."},
+        {"label": "Scan at microtomy", "description": "On an active block, staff who can cut can verify its cassette, then scan slides from it. The check creates no slides. Rejection stops checks on the part’s blocks. Scan still opens each slide at its entry here."},
         {"label": "Make preparations", "description": "Opens the form for touch preparations and smears made from the part directly. Cutters only. Rejected parts have no preparation action."},
         {"label": "From the part", "description": "The part's own preparations, numbered A-1, A-2. Shown only once there are some."},
         {"label": "Block", "description": "The block's number (A1) and what it holds. With no blocks and no preparations the part says No blocks."},
@@ -93,6 +93,7 @@
     "stations/views.py",
     "stations/permissions.py",
     "stations/selectors.py",
+    "stations/tests/test_requisitions.py",
     "histology/microtomy_views.py",
     "histology/selectors.py",
     "histology/models.py",

@@ -110,7 +110,9 @@ def check(request, case_id, station, kind, item_id):
     # access to a mismatch partner that was never shown.
     if response.status_code == 200:
         for item in shown:
-            access.note(request, AccessKind.RECORD, target=Case(pk=item.case_id))
+            access.note(
+                request, AccessKind.RECORD, target=Case(pk=item.case_id), patient_id=item.patient_id
+            )
     return response
 
 

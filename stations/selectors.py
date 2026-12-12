@@ -92,7 +92,8 @@ class Expectation:
 
 def _eligible_parts(case_id, station):
     """All active sources of a scoped open case, before choosing a part or a descendant."""
-    return Part.objects.filter(case_id=case_id)
+    # A requisition hold allows identity checks. Rejection ends them for the entire part.
+    return Part.objects.filter(case_id=case_id, rejection__isnull=True)
 
 
 def _parts(target):

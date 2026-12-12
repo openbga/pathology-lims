@@ -49,12 +49,12 @@
     <h3 class="h6 mt-3">Blocks</h3>
     {% if row.blocks %}
     <div class="vr-table-wrap"><table class="table vr-table" aria-label="Blocks of part {{ part.designator }}">
-      <thead><tr><th scope="col">Block</th><th scope="col">What it holds</th><th scope="col">Created</th>{% if can_embed and not closed %}<th scope="col"><span class="visually-hidden">Embedding</span></th>{% endif %}<th scope="col"><span class="visually-hidden">State</span></th></tr></thead>
+      <thead><tr><th scope="col">Block</th><th scope="col">What it holds</th><th scope="col">Created</th>{% if can_embed and not closed and not row.status.rejected %}<th scope="col"><span class="visually-hidden">Embedding</span></th>{% endif %}<th scope="col"><span class="visually-hidden">State</span></th></tr></thead>
       <tbody>{% for block in row.blocks %}<tr id="block-{{ block.pk }}" tabindex="-1">
         <th scope="row" class="vr-id">{{ block.code }}</th>
         <td>{{ block.content_note }}</td>
         <td>{{ block.created_by }} · <time datetime="{{ block.created_at|date:'c' }}">{{ block.created_at|date:"Y-m-d H:i" }}</time></td>
-        {% if can_embed and not closed %}<td>{% if not block.withdrawn %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'stations:check' case.pk 'embedding' 'block' block.pk %}">Scan at embedding<span class="visually-hidden"> for block {{ block.code }}</span></a>{% endif %}</td>{% endif %}
+        {% if can_embed and not closed and not row.status.rejected %}<td>{% if not block.withdrawn %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'stations:check' case.pk 'embedding' 'block' block.pk %}">Scan at embedding<span class="visually-hidden"> for block {{ block.code }}</span></a>{% endif %}</td>{% endif %}
         <td>{% if block.withdrawn %}{% status label="Withdrawn" tone="neutral" plain=True %}<span class="d-block vr-muted">{{ block.withdrawn_reason }}</span>{% elif can_gross and not row.status.rejected %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:withdraw' case.pk block.pk %}">Withdraw<span class="visually-hidden"> block {{ block.code }}</span></a>{% endif %}</td>
       </tr>{% endfor %}</tbody>
     </table></div>

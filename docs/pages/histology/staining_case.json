@@ -57,7 +57,7 @@
         {"label": "Status and priority", "description": "The case's current status label (Ready for review is shown in green) and its priority."},
         {"label": "N of M slides checked", "description": "Slides checked out of the expected slides. Expected slides exclude unstained slides, rejected slides and slides from rejected parts."},
         {"label": "Demonstration record", "description": "Shown for demonstration cases."},
-        {"label": "Case assembly", "description": "Histotechnologists, supervisors and administrators can count the slides for review on an open case. Each inventory tracks scanned and missing slides separately from staining, checking and case status."},
+        {"label": "Case assembly", "description": "Histotechnologists, supervisors and administrators can count the slides for review on an open case. The count excludes slides from rejected parts. A part rejection invalidates the previous count. Inventory leaves staining, checking and case status unchanged."},
         {"label": "Send back to histology", "description": "Shown only while the case is Ready for review, to pathologists, pathologists' assistants and supervisors. Opens the form that sends it back."},
         {"label": "Slides page", "description": "Opens the case's Slides page, where slides are cut. The breadcrumb Staining and checking returns to the queue."}
       ]
@@ -101,7 +101,7 @@
         {"label": "Control", "description": "Shows the latest counted run that was not abandoned, including whether the run is open or the control was Acceptable, Unacceptable, Missing or Not required. Shows the control slide reference and recorded reaction or positive and negative reactions, stainer and end information when available. A required slide with no run evidence says No recorded control result. Older checked or rejected slides keep their recorded steps."},
         {"label": "Other runs", "description": "Shows the other runs that counted this slide, including abandoned runs and their reasons. The bench can open a run number only when the entire roster is readable."},
         {"label": "Start new run", "description": "For the bench, opens a new run with this slide proposed when the slide is eligible and needs its first run or a repeat. It still needs review. Case readers without bench access see the control facts in place."},
-        {"label": "Verify identifier", "description": "Opens an identity check for this slide. Histotechnologists, supervisors and administrators can scan the full label on an open case, except on rejected slides or slides set aside unstained. To record a check after staining, use Check slide or Record checked."},
+        {"label": "Verify identifier", "description": "Opens an identity check for this slide. Histotechnologists, supervisors and administrators can scan the full label on an open case, except on rejected slides, slides from rejected parts or slides set aside unstained. To record a check after staining, use Check slide or Record checked."},
         {"label": "Reject", "description": "Histotechnologists and supervisors only. Opens the reject form. Not offered on a rejected slide. This action is also unavailable for slides from rejected parts."},
         {"label": "Cut again", "description": "Histotechnologists and supervisors only, on a slide rejected to be cut again that has not been cut again. Opens the cut again form. This action is unavailable for slides from rejected parts."}
       ]
@@ -133,6 +133,7 @@
     "stations/views.py",
     "stations/permissions.py",
     "stations/selectors.py",
+    "stations/tests/test_requisitions.py",
     "histology/staining_views.py",
     "histology/checking.py",
     "custody/events.py",

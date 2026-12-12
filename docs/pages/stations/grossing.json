@@ -36,6 +36,7 @@
     }
   ],
   "good_to_know": [
+    "You can verify labels during a requisition hold. The hold still prevents grossing and adding blocks on the affected part.",
     "Every container of one part carries the same part identifier.",
     "A cassette can match only after you verify its part. A mismatch leaves that part selected.",
     "These scans leave the gross description and list of blocks unchanged."
@@ -55,6 +56,10 @@
         {
           "label": "Part and Expected",
           "description": "At first, scan the part identifier printed on a container, such as S26-000123-A. All containers for this part share it. The received container text cannot be used."
+        },
+        {
+          "label": "Requisition status",
+          "description": "A hold allows verification but still blocks grossing and adding blocks on the affected part. After rejection, neither that part nor its cassettes can be verified. Use Scan to open their records."
         },
         {
           "label": "Source verified",
@@ -143,6 +148,7 @@
     "templates/includes/scan_camera.html",
     "static/js/scan_camera.js",
     "stations/tests/test_pages.py",
+    "stations/tests/test_requisitions.py",
     "histology/templates/histology/case_grossing.html",
     "histology/permissions.py",
     "cases/closing.py",

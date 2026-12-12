@@ -14,7 +14,7 @@
       </tr>{% endfor %}</tbody>
     </table></div>
   {% else %}
-    {% panel_section %}<p>No slides for review. Slides set aside unstained and rejected slides are excluded.</p>{% endpanel_section %}
+    {% panel_section %}<p>No slides for review. The count excludes slides from rejected parts, rejected slides and slides set aside unstained.</p>{% endpanel_section %}
   {% endif %}
   {% fill footer %}{% if form and inventory_form %}
     <div class="d-flex flex-wrap align-items-center gap-2">

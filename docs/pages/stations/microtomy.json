@@ -53,7 +53,7 @@
         },
         {
           "label": "Block or Part",
-          "description": "For a block, Expected starts with the cassette identifier, such as S26-000123-A1. For preparations made directly from a part it starts with the part, such as S26-000123-A."
+          "description": "For a block, Expected starts with the cassette identifier, such as S26-000123-A1. For direct preparations, start with the part, such as S26-000123-A. A requisition hold allows checks. Rejection stops checks for that part and all its blocks and slides."
         },
         {
           "label": "Source verified",
@@ -142,6 +142,7 @@
     "templates/includes/scan_camera.html",
     "static/js/scan_camera.js",
     "stations/tests/test_pages.py",
+    "stations/tests/test_requisitions.py",
     "histology/templates/histology/case_slides.html",
     "histology/permissions.py",
     "cases/closing.py",

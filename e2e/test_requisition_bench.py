@@ -58,6 +58,16 @@ def test_requisition_hold_and_rejection_on_the_bench_and_at_review(page, demo, v
     if view.phone:
         check(page, "Grossing with a held part", problems)
 
+    page.get_by_role("link", name="Scan at grossing for part A").click()
+    open_help(page)
+    expect(help_article(page)).to_contain_text("You can verify labels during a requisition hold.")
+    page.get_by_role("button", name="Close documentation", exact=True).click()
+    field(page, "Identifier").fill(first.label)
+    field(page, "Identifier").press("Enter")
+    expect(page.locator("#scan-result")).to_contain_text("Match")
+    page.get_by_role("link", name="Grossing page").click()
+    expect(page.get_by_text("On hold", exact=True)).to_be_visible()
+
     page.get_by_role("link", name="Print labels").click()
     open_help(page)
     guide = help_article(page)
@@ -96,6 +106,8 @@ def test_requisition_hold_and_rejection_on_the_bench_and_at_review(page, demo, v
     open_page("histology:slides")
     expect(page.get_by_text("Part rejected", exact=True)).to_be_visible()
     expect(page.get_by_text("A-1", exact=True)).to_be_visible()
+    expect(page.get_by_role("link", name="Scan preparations from part A")).to_have_count(0)
+    expect(page.get_by_role("link", name="Scan preparations from part B")).to_be_visible()
     expect(page.get_by_role("link", name="Make preparations from part A")).to_have_count(0)
     expect(page.get_by_role("link", name="Make preparations from part B")).to_be_visible()
     if view.phone:
@@ -105,6 +117,13 @@ def test_requisition_hold_and_rejection_on_the_bench_and_at_review(page, demo, v
     expect(page.get_by_text("0 of 0 slides checked")).to_be_visible()
     expect(page.get_by_text("Review preserved slide records.", exact=False).first).to_be_visible()
     expect(page.get_by_role("link", name="Reject slide A-1")).to_have_count(0)
+    expect(page.get_by_role("link", name="Verify identifier for slide A-1")).to_have_count(0)
+    page.get_by_role("link", name="Case assembly").click()
+    expect(page.get_by_role("main")).to_contain_text(
+        "No slides for review. The count excludes slides from rejected parts"
+    )
+    expect(page.get_by_role("button", name="Start inventory")).to_have_count(0)
+    page.get_by_role("main").get_by_role("link", name="Staining and checking", exact=True).click()
     page.get_by_role("button", name="Mark ready again").click()
     expect(page.get_by_text("The case is ready for review again.", exact=False)).to_be_visible()
     hold = raised(accessioner, case, reason, second)
