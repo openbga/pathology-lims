@@ -45,7 +45,7 @@
   {% endpanel %}{% endfill %}
   {% if latest_version %}{% notice tone="info" label="Latest report version" %}{{ latest_version.kind_label }} <a href="{% url 'reports:version' latest_version.number %}">{{ latest_version.number }}</a> was signed by {{ latest_version.signer }} at <time datetime="{{ latest_version.recorded_signed_at }}">{{ latest_version.signed_display }}</time>.{% endnotice %}{% endif %}
   {% if versions %}{% include "reports/_versions.html" with versions=versions may_add=may_add only %}{% endif %}
-  {% if signed_version.earlier_findings %}{% notice tone="warning" label="Original case record" %}The case details, diagnosis drafts and specimen parts here still show the original case. Check <a href="{% url 'reports:version' signed_version.latest_source_number %}">{{ signed_version.latest_source_number }}</a> for corrections to the report.{% endnotice %}{% endif %}
+  {% if signed_version.earlier_findings %}{% notice tone="warning" label="Original case record" %}{% if has_marker_results %}The case details, diagnosis drafts, marker results and specimen parts here still show the original case.{% else %}The case details, diagnosis drafts and specimen parts here still show the original case.{% endif %} Check <a href="{% url 'reports:version' signed_version.latest_source_number %}">{{ signed_version.latest_source_number }}</a> for corrections to the report.{% endnotice %}{% endif %}
   {% if confirm_link_history or recorded_links %}{% include "signout/_recorded_case_links.html" with confirm_link_history=confirm_link_history recorded_links=recorded_links only %}{% endif %}
   {% panel title="Clinical information" %}
     <dl class="vr-facts">{% fact label="Clinical history" value=case.clinical_history %}{% fact label="Clinical diagnosis" value=case.clinical_diagnosis %}</dl>
@@ -72,6 +72,7 @@
     {% elif draft_count %}<p>A diagnosis is being drafted. Pathologists, pathologists' assistants and supervisors read drafts.</p>
     {% else %}<p>No diagnosis is drafted yet.</p>{% endif %}
   {% endpanel %}
+  {% if read_drafts %}{% include "signout/_marker_results.html" with rows=marker_rows case_id=case.pk only %}{% endif %}
   {% panel title="Specimen parts" %}
     {% for row in work_parts %}
     {% panel_section rule=forloop.counter0 %}

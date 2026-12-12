@@ -34,6 +34,7 @@
   {% endfor %}
   {% if missing %}<p class="mb-0">Sign-out will need a diagnosis for part{{ missing|length|pluralize }} {% for part in missing %}{{ part.designator }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
 {% endpanel %}
+{% if marker_rows %}{% include "signout/_marker_results.html" with rows=marker_rows preview=True only %}{% endif %}
 {% if dispositions %}
 {% panel title="Specimen condition and disposition" %}
   {% for row in dispositions %}{% panel_section rule=forloop.counter0 %}

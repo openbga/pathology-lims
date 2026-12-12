@@ -18,6 +18,7 @@
       "title": "Draft a diagnosis and preview the report",
       "steps": [
         "As the case's pathologist, select [[Add a diagnosis]] and choose the parts it covers. Select [[Change]] beside a draft to revise it, or [[Remove]] and confirm to remove it.",
+        "For a checked IHC or ISH slide, use [[Record marker result]] or [[Correct marker result]] under [[Marker results]].",
         "Select [[Preview the report]] to see the drafts laid out as a report. It is not signed or sent."
       ]
     },
@@ -221,6 +222,31 @@
       ]
     },
     {
+      "title": "Marker results",
+      "items": [
+        {
+          "label": "Part and Output",
+          "description": "Each checked IHC or ISH slide appears under its part, separate from the grouping of diagnosis drafts. The panel shows the pinned marker name, code, revision and kind, and says when the case has no checked marker outputs."
+        },
+        {
+          "label": "Current result",
+          "description": "The list selection and text, where entered, and any intensity or proportion values and units. Signs, zeros and decimal places appear as recorded. Recorded by and Recorded at attribute the current result."
+        },
+        {
+          "label": "Record marker result and Correct marker result",
+          "description": "Opens the editor for the named output. Only the assigned pathologist can edit an eligible checked output while the case is open for review, including during Further work. Sign-out closes the ordinary editor."
+        },
+        {
+          "label": "No result recorded, Excluded and Result withdrawn",
+          "description": "A checked output can be awaiting a result. When the output is excluded, the reason appears beside its status. A withdrawal or exclusion leaves earlier values only in Marker history."
+        },
+        {
+          "label": "Marker history",
+          "description": "Expand the history for that output to read earlier revisions, with the recorder and time and any correction or withdrawal reason. Only roles that read diagnosis drafts see this panel and its history. If you return using your browser history, reopen the case review to read marker results again."
+        }
+      ]
+    },
+    {
       "title": "Report versions",
       "items": [
         {
@@ -285,7 +311,10 @@
     {
       "title": "Specimen parts",
       "items": [
-        {"label": "Further work", "description": "The order number opens its record with the source, output and history. Order further work is shown to the assigned pathologist on an eligible surgical case or to an authorized addendum signer on a signed surgical case. An open order holds sign-out. Signed-case completions awaiting a report appear under Awaiting addendum."},
+        {
+          "label": "Further work",
+          "description": "The order number opens its record with the source, output and history. Order further work is shown to the assigned pathologist on an eligible surgical case or to an authorized addendum signer on a signed surgical case. An open order holds sign-out. Signed-case completions awaiting a report appear under Awaiting addendum."
+        },
         {
           "label": "Kind of work",
           "description": "In Further work and Awaiting addendum, an order from a marker panel shows the panel name, code and revision under the kind of work. It also shows the order’s position in the panel and the first order number as the batch reference. Open each order by its own number."
@@ -388,6 +417,10 @@
     "reports/stage.py",
     "reports/call_selectors.py",
     "reports/call_views.py",
-    "further_work/templates/further_work/_order_table.html"
+    "further_work/templates/further_work/_order_table.html",
+    "signout/marker_selectors.py",
+    "signout/templates/signout/_marker_results.html",
+    "signout/templates/signout/_marker_history.html",
+    "signout/tests/test_marker_pages.py"
   ]
 }

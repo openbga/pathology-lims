@@ -7,19 +7,20 @@ from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.utils.http import urlencode
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_http_methods, require_safe
 
 from cases.models import Case
 from cases.selectors import case_records
 from cases.status import status_of
+from catalog.models import MARKER_KINDS
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from custody.material import valid_id
 from histology.permissions import can_check
 from reports.services import can_add_addendum
 from reports.stage import SIGNED_OUT
+from signout import marker_selectors
 from signout.permissions import can_take
 
 from . import evidence, links, selectors, services
@@ -241,6 +242,7 @@ def _read_detail(user, case_id, order_id):
 @transaction.non_atomic_requests
 @login_required
 @require_safe
+@sensitive_variables()
 def detail(request, case_id, order_id):
     with one_reading():
         user = reading_account(request)
@@ -248,15 +250,40 @@ def detail(request, case_id, order_id):
         selectors.note(request, user, case_id)
         context = menu_reading(request, user)
         can_work_slides = can_check(user)
-        completion = (
-            links.for_addendum(user, case_id, page.completion_id)
-            if page.completion_id and can_add_addendum(user)
-            else None
+        may_sign = can_add_addendum(user)
+        marker_order = may_sign and page.signed and page.kind in MARKER_KINDS and not page.issued_id
+        marker_url = ""
+        target_id, target_number = None, ""
+        if may_sign and page.completion_id:
+            editor = (
+                marker_selectors.editor(user, case_id, completion_id=page.completion_id)
+                if marker_order
+                else None
+            )
+            if editor:
+                marker_url = reverse(
+                    "signout:marker-completion", args=[case_id, page.completion_id]
+                )
+                target_id, target_number = editor.target_id, editor.target_number
+            else:
+                completion = links.for_addendum(user, case_id, page.completion_id)
+                if completion:
+                    target_id, target_number = (
+                        completion.current_target_id,
+                        completion.current_target_number,
+                    )
+        excluded_markers = (
+            marker_selectors.excluded_completions(user, case_id, order_id) if marker_order else ()
         )
-    addendum_url = ""
-    if completion:
-        target = reverse("reports:add_addendum", args=[completion.current_target_number])
-        addendum_url = f"{target}?{urlencode({'completion': completion.pk})}"
+    addendum_url = (
+        reverse(
+            "reports:add_addendum",
+            args=[target_number],
+            query={"completion": page.completion_id},
+        )
+        if target_number
+        else ""
+    )
     action_links = {
         key: reverse(f"further_work:{key}", args=[case_id, order_id]) for key in page.tokens
     }
@@ -281,11 +308,9 @@ def detail(request, case_id, order_id):
             "case_url": reverse(case_route, args=[case_id]),
             "page": page,
             "addendum_url": addendum_url,
-            "current_addendum_target": (
-                completion.current_target_number
-                if completion and completion.current_target_id != completion.target_id
-                else ""
-            ),
+            "marker_url": marker_url,
+            "excluded_markers": excluded_markers,
+            "current_addendum_target": target_number if target_id != page.target_id else "",
             "primary_action": (ACTIONS[primary].title, action_links.pop(primary))
             if primary
             else None,

@@ -47,6 +47,7 @@ from reports.selectors import case_versions, signing_blockers
 from reports.services import can_add_addendum
 from requisitions.selectors import part_statuses
 
+from . import marker_selectors
 from .case_relations import recorded_link_index
 from .forms import (
     AssignForm,
@@ -282,7 +283,7 @@ def case_page(request, pk):
         current = current_of(history)
         can_take = is_pathologist(own_roles(reader))
         open_case = is_open(reader, pk)
-        work = _work(reader, pk, roles, open_case, current, can_take)
+        work = _work(reader, facts, roles, open_case, current, can_take)
         signing = _signing(reader, pk, open_case, can_take)
         context = {
             "page_title": facts.number,
@@ -367,12 +368,13 @@ def _header(context):
     }
 
 
-def _work(reader, pk, roles, open_case, current, can_take):
+def _work(reader, facts, roles, open_case, current, can_take):
     """What the review page shows beside the drafts, read in the page's reading: each part with
     its gross description, blocks and slides; the drafts with their wording and their history for
     those who read drafts, and for anyone else only which parts the drafts cover (no column of
     their wording is read); whether the reader may draft (the case's pathologist, on an open
     case)."""
+    pk = facts.pk
     parts = part_rows(reader, pk)
     statuses = part_statuses(reader, pk)
     grossings = part_grossings(reader, pk)
@@ -381,6 +383,14 @@ def _work(reader, pk, roles, open_case, current, can_take):
     readers = can_read_drafts(roles["user_roles"])
     drafts = case_drafts(reader, pk) if readers else draft_coverage(reader, pk)
     covered = {part_pk for draft in drafts for part_pk in draft.part_pks}
+    may_draft = (
+        open_case and can_take and current is not None and current.pathologist_pk == reader.pk
+    )
+    marker_rows = (
+        marker_selectors.review_outputs(facts, roles=roles["user_roles"], may_edit=may_draft)
+        if slides
+        else ()
+    )
     return {
         "work_parts": [
             {
@@ -394,13 +404,12 @@ def _work(reader, pk, roles, open_case, current, can_take):
             for part in parts
         ],
         "read_drafts": readers,
+        "marker_rows": marker_rows,
+        "has_marker_results": any(row.history for row in marker_rows),
         "drafts": drafts if readers else [],
         "draft_count": len(drafts),
         "draft_history": draft_history(reader, pk) if readers else [],
-        "can_draft": open_case
-        and can_take
-        and current is not None
-        and current.pathologist_pk == reader.pk,
+        "can_draft": may_draft,
         "uncovered": [
             part for part in parts if part.pk not in covered and not statuses[part.pk].rejected
         ],

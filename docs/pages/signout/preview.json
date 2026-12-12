@@ -9,6 +9,7 @@
       "title": "Check the drafts as a report",
       "steps": [
         "Read the [[Report]] and [[Diagnosis]] panels: each part, or group of parts, shows its diagnosis, and each part its own gross description.",
+        "Check [[Marker results]] for current results from checked IHC or ISH slides, grouped by part.",
         "Select [[Back to the case]] to return to the review page and change a draft."
       ]
     },
@@ -53,6 +54,13 @@
         {"label": "Gross description", "description": "Each part's own gross description (Not grossed yet where none). In a section covering several parts each is labelled with its part, for example Gross description, part A, so one part's description never runs into another's."},
         {"label": "No diagnosis drafted yet", "description": "Shown for a part no draft covers, and a line names the parts sign-out will need a diagnosis for. Rejected parts have a condition and disposition instead of a missing diagnosis."}
       ]
+    },
+    {
+      "title": "Marker results",
+      "items": [
+        {"label": "Part, Output, Marker and Kind", "description": "Current results from checked IHC or ISH slides appear under the part letter, independently of diagnosis groups. The marker name, code and revision come from the slide."},
+        {"label": "Current values", "description": "The list selection and result text, any intensity or proportion with units, and who recorded them and when. Excluded and withdrawn results stay in Marker history on the case review page. Reopen the preview to read current results again after leaving the page."}
+      ]
     }
   ],
   "sources": [
@@ -60,6 +68,8 @@
     "signout/permissions.py",
     "signout/selectors.py",
     "signout/templates/signout/preview.html",
+    "signout/templates/signout/_marker_results.html",
+    "signout/marker_selectors.py",
     "reports/templates/reports/sign.html",
     "reports/tests/test_staff_signing_call_log.py"
   ]

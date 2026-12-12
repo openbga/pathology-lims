@@ -248,6 +248,8 @@ STAFF_NAV = (
             "signout:diagnosis-new",
             "signout:diagnosis-edit",
             "signout:diagnosis-remove",
+            "signout:marker-slide",
+            "signout:marker-completion",
             "signout:previous-relation",
             "signout:preview",
             "reports:sign",

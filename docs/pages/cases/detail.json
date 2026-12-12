@@ -151,7 +151,7 @@
         },
         {
           "label": "Cancelled notice",
-          "description": "A cancelled case shows Cancelled in the header and a notice with the date and time. The page stays readable, with its requisition, parts, files, reveals and history. It offers no Add files, Correct, Cancel, Move or work-page links. Processing and embedding history remains visible for its cassettes."
+          "description": "A cancelled case shows Cancelled in the header and a notice with the date and time. The page stays readable, with its requisition, parts, files, reveals and history. It offers no Add files, Correct, Cancel, Move or work-page links. Processing and embedding history remains visible for its cassettes. Staff who read diagnosis drafts can expand Marker history for recorded marker results, with the cancellation shown as the exclusion reason."
         },
         {
           "label": "Changed after you opened a form",
@@ -227,6 +227,8 @@
     }
   ],
   "sources": [
+    "signout/apps.py",
+    "signout/templates/signout/_cancelled_markers.html",
     "cases/urls.py",
     "stations/views.py",
     "cases/views.py",

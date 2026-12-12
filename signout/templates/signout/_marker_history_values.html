@@ -1,0 +1,2 @@
+{% comment %}Values as recorded in an individual marker revision. Used by the history item tag.{% endcomment %}
+{% if not entry.withdrawn %}<dl class="vr-facts">{% include "signout/_marker_values.html" with entry=entry only %}</dl>{% endif %}

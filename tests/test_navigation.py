@@ -235,6 +235,11 @@ def test_staff_addendum_marks_worklist():
     assert ROUTE_ITEMS["reports:add_addendum"] == "worklist"
 
 
+def test_marker_editors_mark_worklist():
+    assert ROUTE_ITEMS["signout:marker-slide"] == "worklist"
+    assert ROUTE_ITEMS["signout:marker-completion"] == "worklist"
+
+
 def test_staff_amendment_marks_worklist():
     assert ROUTE_ITEMS["reports:amend"] == "worklist"
 

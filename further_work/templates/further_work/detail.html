@@ -9,6 +9,7 @@
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
   {% for label, url, destructive in secondary_actions %}<a class="btn {% if destructive %}btn-outline-danger{% else %}btn-outline-secondary{% endif %}" href="{{ url }}">{{ label }}</a>{% endfor %}
+  {% if marker_url %}<a class="btn btn-outline-secondary" href="{{ marker_url }}">Enter marker result</a>{% endif %}
   {% if addendum_url %}<a class="btn btn-primary" href="{{ addendum_url }}">Add addendum</a>
   {% elif primary_action %}<a class="btn btn-primary" href="{{ primary_action.1 }}">{{ primary_action.0 }}</a>{% endif %}
 {% endblock %}
@@ -63,6 +64,19 @@
     </dl>
   {% endpanel %}{% endfill %}
 {% endrecord_layout %}
+{% if excluded_markers %}
+  <div data-vr-forget-content data-vr-forget-text="Marker history hidden after leaving the page. Reopen the order to review it.">
+    {% panel title="Excluded marker results" flush=True %}
+      {% for row in excluded_markers %}
+        {% panel_section rule=forloop.counter0 %}
+          <h3 class="vr-id vr-id-wrap">{{ row.output }}</h3>
+          <p>{{ row.excluded|linebreaksbr }}</p>
+          {% include "signout/_marker_history.html" with row=row only %}
+        {% endpanel_section %}
+      {% endfor %}
+    {% endpanel %}
+  </div>
+{% endif %}
 {% history_panel events=page.events empty_title="No steps recorded yet" %}
   {% for entry in page.events %}
     {% history_item title=entry.kind.label at=entry.recorded_at reason=entry.reason extra="further_work/_event_evidence.html" %}

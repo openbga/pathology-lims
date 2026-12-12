@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+<div data-vr-form-input-cleared>
+  {% notice tone="warning" label="Nothing was saved" %}
+    <p>The case or output changed. Review the current work before entering a marker result.</p>
+    <p class="mb-0"><a class="btn btn-outline-secondary" href="{{ restart }}">{{ restart_label }}</a></p>
+  {% endnotice %}
+</div>
+{% endblock %}

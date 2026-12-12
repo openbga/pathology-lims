@@ -34,7 +34,7 @@ the case copied and, for holders of Can view patient information, a Reveal butto
 (patients:reveal, which notes each reveal). Each page notes a record access.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from urllib.parse import urlencode
 
 from django.contrib import messages
@@ -65,6 +65,7 @@ from requisitions.selectors import part_statuses
 from snippets.models import Target
 from snippets.selectors import editor_snippets
 
+from . import marker_selectors
 from .case_relations import relation_actions
 from .diagnosis import (
     MOVED,
@@ -719,6 +720,11 @@ def preview(request, pk):
             "ready": facts.status == READY_FOR_REVIEW,
             "report_lab": Lab.objects.filter(pk=1).first(),
             "sections": sections,
+            "marker_rows": tuple(
+                replace(row, history=(row.current,), may_edit=False)
+                for row in marker_selectors.review_outputs(facts, roles=roles["user_roles"])
+                if row.current is not None
+            ),
             "dispositions": dispositions,
             "holding": any(status.holding for status in statuses.values()),
             "missing": [part for part in parts if part.pk not in by_part],
