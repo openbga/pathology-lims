@@ -44,6 +44,7 @@ class Control:
     latest: Visit | None
     history: tuple[Visit, ...]
     can_start: bool
+    readable_run_ids: frozenset[int] = frozenset()
 
 
 def supported():
