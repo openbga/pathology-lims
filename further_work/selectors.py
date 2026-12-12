@@ -14,7 +14,7 @@ from cases.selectors import case_records, readable_cases
 from cases.status import CANCELLED, with_status
 from catalog.models import CaseKind, StainKind, StainRevision
 from catalog.revisions import FrozenStain
-from catalog.selectors import offered_stains, stain_as_frozen
+from catalog.selectors import offered_marker_panels, offered_stains, stain_as_frozen
 from core import access
 from core.models import AccessKind
 from core.signoffs import name_of
@@ -30,7 +30,7 @@ from stain_runs.eligibility import RUN_KINDS
 from stain_runs.models import Outcome
 
 from . import evidence
-from .models import Event, EventKind, Kind, Observation, Order, order_number
+from .models import Event, EventKind, Kind, Observation, Order, PanelOrder, order_number
 from .permissions import responsible
 from .status import FURTHER_WORK, work_count
 
@@ -78,6 +78,12 @@ class Source:
     part_id: int
     block_id: int | None
     slide_id: int | None
+    designator: str
+    part_revision: int
+    procedure_id: int
+    procedure_code: str
+    procedure_name: str
+    procedure_revision: int
 
 
 @dataclass(frozen=True)
@@ -93,6 +99,16 @@ class Reference:
 
 
 @dataclass(frozen=True)
+class Panel:
+    pk: int
+    code: str
+    name: str
+    sequence: int
+    members: tuple[Revision, ...]
+    token: str
+
+
+@dataclass(frozen=True)
 class Options:
     case_id: int
     case_number: str
@@ -102,13 +118,22 @@ class Options:
     revisions: tuple[Revision, ...]
     targets: tuple[Reference, ...]
     replacements: tuple[Reference, ...]
+    panels: tuple[Panel, ...]
 
 
 def _sources(case):
+    procedure = (
+        "part__procedure_id",
+        "part__procedure__code",
+        "part__procedure__name",
+        "part__procedure__revision",
+    )
     blocks = (
         Block.objects.filter(part__case_id=case.pk, part__rejection=None, withdrawn_at=None)
         .order_by("part__sequence", "number")
-        .values_list("pk", "part_id", "part__designator", "number", "part__revision", "revision")
+        .values_list(
+            "pk", "part_id", "part__designator", "number", "part__revision", "revision", *procedure
+        )
     )
     slides = (
         Slide.objects.filter(
@@ -124,14 +149,17 @@ def _sources(case):
             "number",
             "part__revision",
             "revision",
+            *procedure,
         )
     )
-    for pk, part, letter, number, part_revision, revision in blocks:
+    for pk, part, letter, number, part_revision, revision, *details in blocks:
         label = block_label(case.number, letter, number)
-        yield Source(f"block:{pk}", label, part, pk, None), (pk, part_revision, revision)
-    for pk, part, letter, block, block_number, number, part_revision, revision in slides:
+        source = Source(f"block:{pk}", label, part, pk, None, letter, part_revision, *details)
+        yield source, (pk, part_revision, revision)
+    for pk, part, letter, block, block_number, number, part_revision, revision, *details in slides:
         label = slide_label(case.number, letter, block_number, number)
-        yield Source(f"slide:{pk}", label, part, block, pk), (pk, part_revision, revision)
+        source = Source(f"slide:{pk}", label, part, block, pk, letter, part_revision, *details)
+        yield source, (pk, part_revision, revision)
 
 
 def _revisions():
@@ -142,13 +170,17 @@ def _revisions():
         yield Revision(row.pk, stain_as_frozen(row))
 
 
-def _order_choices(user, case):
-    """Bind the stage and exact displayed choices, including revision IDs and replacements."""
-    signed = case.status == SIGNED_OUT
-    sources = tuple(_sources(case))
-    revisions = tuple(_revisions())
+@dataclass(frozen=True)
+class OrderReview:
+    sources: tuple[Source, ...]
+    targets: tuple[Reference, ...]
+    facts: tuple
+
+
+def _order_review(case, sources):
+    """Read work and authority once, before inserting any members of a panel."""
     targets = ()
-    if signed:
+    if case.status == SIGNED_OUT:
         targets = tuple(
             Reference(pk, number)
             for pk, number in ReportVersion.objects.filter(
@@ -157,17 +189,6 @@ def _order_choices(user, case):
             .order_by("-sequence")
             .values_list("pk", "number")
         )
-    replacements = tuple(
-        Reference(pk, order_number(case.number, sequence))
-        for pk, sequence in Order.objects.filter(
-            case_id=case.pk,
-            target__isnull=not signed,
-            events__kind=EventKind.CANCELLED,
-            replacement=None,
-        )
-        .order_by("-sequence")
-        .values_list("pk", "sequence")
-    )
     facts = (
         case.status,
         case.revision,
@@ -179,24 +200,65 @@ def _order_choices(user, case):
     )
     # A completed send-back can leave every other reviewed fact unchanged.
     # Earlier forms are still verifiable before the first handoff or after sign-out.
-    if not signed and (count := handoffs(case.pk)):
+    if case.status != SIGNED_OUT and (count := handoffs(case.pk)):
         facts += (count,)
+    return OrderReview(tuple(row for row, _ in sources), targets, facts)
+
+
+def _single_choices(case, review):
+    """Keep the existing single-order evidence independent of the panel catalog."""
+    signed = case.status == SIGNED_OUT
+    revisions = tuple(_revisions())
+    replacements = tuple(
+        Reference(pk, order_number(case.number, sequence))
+        for pk, sequence in Order.objects.filter(
+            case_id=case.pk,
+            target__isnull=not signed,
+            events__kind=EventKind.CANCELLED,
+            replacement=None,
+        )
+        .order_by("-sequence")
+        .values_list("pk", "sequence")
+    )
     reading = evidence.digest(
-        *facts,
+        *review.facts,
         [row.pk for row in revisions],
-        [row.pk for row in targets],
+        [row.pk for row in review.targets],
         [row.pk for row in replacements],
     )
-    return Options(
-        case.pk,
-        case.number,
-        signed,
-        evidence.issue(user, "place", case.pk, None, reading),
-        tuple(row for row, _ in sources),
-        revisions,
-        targets,
-        replacements,
-    ), reading
+    return revisions, replacements, reading
+
+
+def _panel_review(review):
+    return evidence.digest(
+        *review.facts,
+        [row.pk for row in review.targets],
+        [
+            (
+                row.part_id,
+                row.procedure_id,
+                row.procedure_revision,
+                row.procedure_code,
+                row.procedure_name,
+            )
+            for row in review.sources
+        ],
+    )
+
+
+def _panels(user, case_id, review):
+    base = _panel_review(review)
+    for panel in offered_marker_panels():
+        stains = tuple(member.stain_revision for member in panel.members.all())
+        reading = evidence.panel_digest(base, panel, stains)
+        yield Panel(
+            panel.pk,
+            panel.code,
+            panel.name,
+            panel.sequence,
+            tuple(Revision(row.pk, stain_as_frozen(row)) for row in stains),
+            evidence.issue(user, "place_panel", case_id, panel.pk, reading),
+        )
 
 
 def options(user, case_id):
@@ -208,7 +270,19 @@ def options(user, case_id):
         or not responsible(user, signed=case.status == SIGNED_OUT, assignee=case.assignee)
     ):
         return None
-    return _order_choices(user, case)[0]
+    review = _order_review(case, tuple(_sources(case)))
+    revisions, replacements, reading = _single_choices(case, review)
+    return Options(
+        case.pk,
+        case.number,
+        case.status == SIGNED_OUT,
+        evidence.issue(user, "place", case.pk, None, reading),
+        review.sources,
+        revisions,
+        review.targets,
+        replacements,
+        tuple(_panels(user, case.pk, review)),
+    )
 
 
 @dataclass(frozen=True)
@@ -236,6 +310,69 @@ class Entry:
     positive: str
     negative: str
     run_id: int | None
+
+
+@dataclass(frozen=True)
+class OrderedPanel:
+    pk: int
+    panel_revision_id: int
+    code: str
+    name: str
+    sequence: int
+    designator: str
+    part_revision: int
+    procedure_id: int
+    procedure_code: str
+    procedure_name: str
+    procedure_revision: int
+    orders: tuple[Reference, ...]
+
+
+def _ordered_panels(case, orders):
+    """One projection per batch, including sibling links when opening a single order."""
+    ids = {row.panel_order_id for row in orders if row.panel_order_id}
+    if not ids:
+        return {}
+    siblings = (
+        Order.objects.filter(case_id=case.pk)
+        .only("panel_order_id", "sequence")
+        .order_by("panel_position")
+    )
+    batches = (
+        PanelOrder.objects.filter(pk__in=ids, part__case_id=case.pk)
+        .select_related("part", "panel_revision")
+        .only(
+            "part__designator",
+            "part_revision",
+            "procedure_id",
+            "procedure_code",
+            "procedure_name",
+            "procedure_revision",
+            "panel_revision__code",
+            "panel_revision__name",
+            "panel_revision__sequence",
+        )
+        .prefetch_related(Prefetch("orders", queryset=siblings, to_attr="siblings"))
+    )
+    return {
+        batch.pk: OrderedPanel(
+            batch.pk,
+            batch.panel_revision_id,
+            batch.panel_revision.code,
+            batch.panel_revision.name,
+            batch.panel_revision.sequence,
+            batch.part.designator,
+            batch.part_revision,
+            batch.procedure_id,
+            batch.procedure_code,
+            batch.procedure_name,
+            batch.procedure_revision,
+            tuple(
+                Reference(row.pk, order_number(case.number, row.sequence)) for row in batch.siblings
+            ),
+        )
+        for batch in batches
+    }
 
 
 @dataclass(frozen=True)
@@ -271,6 +408,8 @@ class Detail:
     blocked: str
     rejection_id: int | None
     cancellation_id: int | None
+    panel: OrderedPanel | None
+    panel_position: int | None
 
 
 def _label(order, slide):
@@ -396,7 +535,7 @@ class Reading:
     first: int
 
 
-def _detail(user, case, order, *, checker, owner, issues, next_numbers, cancellation):
+def _detail(user, case, order, *, checker, owner, issues, next_numbers, cancellation, panel):
     number = order_number(case.number, order.sequence)
     signed = order.target_id is not None
     target = issues.get(order.target_id)
@@ -489,6 +628,8 @@ def _detail(user, case, order, *, checker, owner, issues, next_numbers, cancella
         blocked,
         rejection and rejection.decision_id,
         cancellation,
+        panel,
+        order.panel_position,
     )
     return Reading(order, detail, reading, state, first)
 
@@ -562,12 +703,15 @@ def _readings(user, case, order_id=None):
             "ordered_at",
             "reason",
             "checksum",
+            "panel_order_id",
+            "panel_position",
         )
         .prefetch_related(Prefetch("events", queryset=steps, to_attr="steps"))
         .order_by("-sequence")
     )
     if not orders:
         return
+    panels = _ordered_panels(case, orders)
     issues = {}
     if case.version_id:
         issues = {
@@ -598,6 +742,7 @@ def _readings(user, case, order_id=None):
             issues=issues,
             next_numbers=next_numbers,
             cancellation=cancellation,
+            panel=panels.get(order.panel_order_id),
         )
 
 

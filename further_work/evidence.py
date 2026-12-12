@@ -19,7 +19,13 @@ def digest(*facts):
     return hashlib.sha256(json.dumps(facts).encode()).hexdigest()
 
 
+def panel_digest(base, panel, stains):
+    """One immutable panel revision includes the reviewed retirement count at each position."""
+    return digest(base, panel.pk, [(row.pk, row.data_sha256) for row in stains])
+
+
 def issue(user, action, case_id, order_id, reading):
+    """For place_panel the subject of the action is the panel revision, before any order exists."""
     return signing.dumps(
         [[user.pk, action, case_id, order_id], uuid.uuid4().hex, reading], salt=SALT
     )

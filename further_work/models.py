@@ -12,6 +12,7 @@ from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Now
 
+from catalog.models import CODE_MAX
 from stain_runs.models import NAME_MAX, REASON_MAX, REFERENCE_MAX, Outcome, Reaction
 
 
@@ -27,6 +28,28 @@ class Kind(models.TextChoices):
 
 def order_number(case_number, sequence):
     return f"{case_number}-FWORK-{sequence}"
+
+
+class PanelOrder(models.Model):
+    """One submission, frozen panel and procedure as reviewed on its part.
+
+    The orders carry their own case, source, authority, time, reason and audit.
+    All positions must be present and agree before the transaction can commit.
+    """
+
+    submission_id = models.UUIDField(unique=True)
+    panel_revision = models.ForeignKey(
+        "catalog.MarkerPanelRevision", on_delete=models.PROTECT, related_name="+"
+    )
+    part = models.ForeignKey("cases.Part", on_delete=models.PROTECT, related_name="+")
+    part_revision = models.PositiveIntegerField()
+    procedure = models.ForeignKey("catalog.Procedure", on_delete=models.PROTECT, related_name="+")
+    procedure_revision = models.PositiveIntegerField()
+    procedure_code = models.CharField(max_length=CODE_MAX)
+    procedure_name = models.CharField(max_length=80)
+
+    class Meta:
+        default_permissions = ()
 
 
 class Order(models.Model):
@@ -58,6 +81,10 @@ class Order(models.Model):
     replaces = models.OneToOneField(
         "self", on_delete=models.PROTECT, null=True, related_name="replacement"
     )
+    panel_order = models.ForeignKey(
+        PanelOrder, on_delete=models.PROTECT, null=True, related_name="orders"
+    )
+    panel_position = models.PositiveIntegerField(null=True)
     submission_id = models.UUIDField(unique=True)
     patient = models.ForeignKey("patients.Patient", on_delete=models.PROTECT, related_name="+")
 
@@ -66,6 +93,20 @@ class Order(models.Model):
         verbose_name = "further work order"
         constraints = [
             models.UniqueConstraint(fields=("case", "sequence"), name="further_order_sequence"),
+            models.UniqueConstraint(
+                fields=("panel_order", "panel_position"), name="further_panel_position_once"
+            ),
+            models.CheckConstraint(
+                condition=Q(panel_order=None, panel_position=None)
+                | Q(
+                    panel_order__isnull=False,
+                    panel_position__isnull=False,
+                    panel_position__gt=0,
+                    kind__in=(Kind.IHC, Kind.ISH),
+                    replaces=None,
+                ),
+                name="further_panel_member",
+            ),
             models.CheckConstraint(
                 condition=Q(kind__in=Kind.values, reason__regex=r"\S", sequence__gt=0),
                 name="further_order_request",

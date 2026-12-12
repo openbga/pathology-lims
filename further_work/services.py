@@ -1,4 +1,4 @@
-"""Place or advance one request, including an audit for every committed step.
+"""Place one request or a panel, and advance individual orders with an audit at every step.
 
 Lock the account and submission, catalog before case, parts by sequence, block,
 slides and order before any assignment or report. All changes serialize on the
@@ -14,9 +14,10 @@ from django.views.decorators.debug import sensitive_variables
 
 from accounts.acting import hold_actor
 from cases.selectors import readable_cases
-from cases.services import lock_case_parts
-from catalog.models import CaseKind, CaseType, Stain, StainKind, StainRevision
+from cases.services import closed_stage, lock_case_parts
+from catalog.models import CaseKind, CaseType, Procedure, Stain, StainKind, StainRevision
 from catalog.selectors import current_revision, stain_as_frozen
+from catalog.services import hold_marker_panel
 from core.concurrency import at_read_committed
 from custody.material import valid_id
 from histology.models import Block, Slide, SlideKind
@@ -58,7 +59,7 @@ def _change(actor, action, case_id, order_id, token):
         if not at_read_committed():
             raise ValidationError("Further work requires READ COMMITTED isolation.")
         current = hold_actor(actor) if valid_id(getattr(actor, "pk", None)) else None
-        ordering = action in ("place", "cancel", "invalidate")
+        ordering = action in ("place", "place_panel", "cancel", "invalidate")
         if current is None or not (can_take(current) if ordering else can_check(current)):
             raise PermissionDenied
         claim = evidence.read(current, action, case_id, order_id, token)
@@ -122,6 +123,83 @@ def _require_owner(current, case):
         raise PermissionDenied
 
 
+def _subject(current, case_id):
+    subject = (
+        readable_cases(current)
+        .filter(pk=case_id)
+        .values_list("pk", "number", "case_type_id", named=True)
+        .first()
+    )
+    if not subject or not share_lock(CaseType, [subject.case_type_id]):
+        _changed()
+    return subject
+
+
+def _selected(sources, source):
+    for row, _ in sources:
+        if row.key == source:
+            return row
+    _changed()
+
+
+def _placement(
+    current, subject, source, target_id, reason, saved, *, proposed=None, replaces_id=None
+):
+    """Hold material and authority for one submission. Check history before the first write."""
+    signed = target_id is not None
+    case_id = subject.pk
+    try:
+        locked, _ = lock_case_parts(actor=current, case_id=case_id, open_only=not signed)
+    except ValidationError as exc:
+        if closed_stage(exc):
+            _changed()
+        raise
+    if (locked.status == SIGNED_OUT) != signed:
+        _changed()
+    if proposed is None:
+        proposed = _selected(selectors._sources(subject), source)
+    share_lock(Block, [proposed.block_id])
+    share_lock(Slide, [proposed.slide_id])
+    if replaces_id:
+        Order.objects.filter(case_id=case_id, pk=replaces_id).select_for_update().first()
+    case = _authority(current, case_id, signed)
+    _require_owner(current, case)
+    sources = tuple(selectors._sources(case))
+    selected = _selected(sources, source)
+    if selected != proposed:
+        _changed()
+    require_material(case_id, [selected.part_id])
+    values = dict(
+        case_id=case_id,
+        part_id=selected.part_id,
+        block_id=None if selected.slide_id else selected.block_id,
+        slide_id=selected.slide_id,
+        reason=reason,
+        target_id=target_id,
+        replaces_id=replaces_id,
+    )
+    if saved:
+        if any(getattr(saved, key) != value for key, value in values.items()):
+            _changed()
+        return None
+    if case.case_type__kind != CaseKind.SURGICAL or case.status not in (
+        READY_FOR_REVIEW,
+        FURTHER_WORK,
+        SIGNED_OUT,
+    ):
+        _changed()
+    review = selectors._order_review(case, sources)
+    if signed and target_id not in {row.pk for row in review.targets}:
+        _changed()
+    latest = Order.objects.filter(case_id=case_id).aggregate(number=Max("sequence"))["number"]
+    values.update(
+        assignment_id=None if signed else case.assignment_id,
+        patient_id=case.patient_id,
+        sequence=(latest or 0) + 1,
+    )
+    return case, selected, review, values
+
+
 @sensitive_variables()
 def place(
     *,
@@ -142,78 +220,77 @@ def place(
         ):
             _changed()
         reason = _reason(reason)
-        signed = target_id is not None
-        scope = readable_cases(current).filter(pk=case_id)
-        case_type = scope.values_list("case_type_id", flat=True).first()
-        if not share_lock(CaseType, [case_type]):
-            _changed()
+        subject = _subject(current, case_id)
         saved = Order.objects.filter(
-            submission_id=claim.pk, ordered_by=current, case_id=case_id
+            submission_id=claim.pk, ordered_by=current, case_id=case_id, panel_order=None
         ).first()
         revision = _hold_revision(revision_id) if not saved else None
-        locked, _ = lock_case_parts(actor=current, case_id=case_id, open_only=not signed)
-        if (locked.status == SIGNED_OUT) != signed:
-            _changed()
-        selected = next(
-            (
-                row
-                for row, _ in selectors._sources(
-                    scope.values_list("pk", "number", named=True).get()
-                )
-                if row.key == source
-            ),
-            None,
-        )
-        if selected is None:
-            _changed()
-        require_material(case_id, [selected.part_id])
-        share_lock(Block, [selected.block_id])
-        share_lock(Slide, [selected.slide_id])
-        if replaces_id:
-            Order.objects.filter(case_id=case_id, pk=replaces_id).select_for_update().first()
-        case = _authority(current, case_id, signed)
-        _require_owner(current, case)
-        values = dict(
-            case_id=case_id,
-            part_id=selected.part_id,
-            block_id=None if selected.slide_id else selected.block_id,
-            slide_id=selected.slide_id,
-            kind=kind,
-            reason=reason,
-            target_id=target_id,
-            replaces_id=replaces_id,
-            stain_revision_id=revision_id,
+        placement = _placement(
+            current, subject, source, target_id, reason, saved, replaces_id=replaces_id
         )
         if saved:
-            if any(getattr(saved, key) != value for key, value in values.items()):
+            if saved.kind != kind or saved.stain_revision_id != revision_id:
                 _changed()
             return saved
-        if case.case_type__kind != CaseKind.SURGICAL or case.status not in (
-            READY_FOR_REVIEW,
-            FURTHER_WORK,
-            SIGNED_OUT,
-        ):
-            _changed()
-        choices, reading = selectors._order_choices(current, case)
+        case, selected, review, values = placement
+        revisions, replacements, reading = selectors._single_choices(case, review)
         if (
             claim.reading != reading
-            or selected not in choices.sources
-            or (signed and target_id not in {row.pk for row in choices.targets})
-            or (replaces_id and replaces_id not in {row.pk for row in choices.replacements})
-            or (revision_id and revision_id not in {row.pk for row in choices.revisions})
+            or (replaces_id and replaces_id not in {row.pk for row in replacements})
+            or (revision_id and revision_id not in {row.pk for row in revisions})
         ):
             _changed()
         _kind(kind, selected, revision)
-        latest = Order.objects.filter(case_id=case_id).aggregate(number=Max("sequence"))["number"]
         return history.record_order(
             current,
             **values,
-            sequence=(latest or 0) + 1,
+            kind=kind,
+            stain_revision_id=revision_id,
             submission_id=claim.pk,
-            assignment_id=None if signed else case.assignment_id,
-            patient_id=case.patient_id,
             checksum=revision.data_sha256 if revision else "",
         )
+
+
+@sensitive_variables()
+def place_panel(*, actor, case_id, token, panel_revision_id, source, reason, target_id=None):
+    """Place the exact reviewed roster, returning ordinary orders in panel order."""
+    with _change(actor, "place_panel", case_id, panel_revision_id, token) as (current, claim):
+        if target_id is not None and not valid_id(target_id):
+            _changed()
+        reason = _reason(reason)
+        subject = _subject(current, case_id)
+        saved = tuple(
+            Order.objects.filter(
+                panel_order__submission_id=claim.pk, ordered_by=current, case_id=case_id
+            )
+            .select_related("panel_order")
+            .order_by("panel_position")
+        )
+        proposed = None
+        if not saved:
+            # Discover the procedure before taking the case lock, then compare the source
+            # under that lock. A correction may have changed the part in between.
+            proposed = _selected(selectors._sources(subject), source)
+            if not share_lock(Procedure, [proposed.procedure_id]):
+                _changed()
+            panel, stains = hold_marker_panel(panel_revision_id)
+        placement = _placement(
+            current,
+            subject,
+            source,
+            target_id,
+            reason,
+            saved[0] if saved else None,
+            proposed=proposed,
+        )
+        if saved:
+            if saved[0].panel_order.panel_revision_id != panel_revision_id:
+                _changed()
+            return saved
+        _, selected, review, values = placement
+        if claim.reading != evidence.panel_digest(selectors._panel_review(review), panel, stains):
+            _changed()
+        return history.record_panel(current, claim.pk, panel, stains, selected, **values)
 
 
 def _locked(current, case_id, order_id, action):

@@ -1,12 +1,15 @@
 """Append evidence while holding the case and order. Audit only references and reasons."""
 
+import uuid
+
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.db.models import Max
 
+from catalog.selectors import stain_as_frozen
 from core.audit import record_event
 
-from .models import Event, EventKind, Kind, Order
+from .models import Event, EventKind, Kind, Order, PanelOrder
 
 
 def _insert(model, **fields):
@@ -25,6 +28,17 @@ def _insert(model, **fields):
 
 def record_order(actor, **fields):
     order = _insert(Order, ordered_by=actor, **fields)
+    panel = {}
+    if order.panel_order_id:
+        batch = order.panel_order
+        panel = {
+            "panel_order": batch.pk,
+            "panel_revision": batch.panel_revision_id,
+            "panel_position": order.panel_position,
+            "part_revision": batch.part_revision,
+            "procedure": batch.procedure_id,
+            "procedure_revision": batch.procedure_revision,
+        }
     record_event(
         actor=actor,
         action="further_work.ordered",
@@ -40,10 +54,39 @@ def record_order(actor, **fields):
             "target": order.target_id,
             "assignment": order.assignment_id,
             "replaces": order.replaces_id,
+            **panel,
         },
         reason=order.reason,
     )
     return order
+
+
+def record_panel(actor, submission_id, panel, stains, source, *, sequence, **fields):
+    batch = _insert(
+        PanelOrder,
+        submission_id=submission_id,
+        panel_revision=panel,
+        part_id=source.part_id,
+        part_revision=source.part_revision,
+        procedure_id=source.procedure_id,
+        procedure_code=source.procedure_code,
+        procedure_name=source.procedure_name,
+        procedure_revision=source.procedure_revision,
+    )
+    return tuple(
+        record_order(
+            actor,
+            **fields,
+            sequence=sequence + position - 1,
+            kind=stain_as_frozen(revision).kind,
+            stain_revision=revision,
+            checksum=revision.data_sha256,
+            submission_id=uuid.uuid4(),
+            panel_order=batch,
+            panel_position=position,
+        )
+        for position, revision in enumerate(stains, 1)
+    )
 
 
 def append(actor, order, kind, *, patient_id, **fields):
