@@ -48,7 +48,7 @@ safeguards ([safeguards](safeguards.md)).
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
 | `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions and the report preview |
 | `reports` | Sign-out of a case, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
-| `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, and the starter patient identifier schemes |
+| `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, duplicate review and patient merges, and the starter patient identifier schemes |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
 database constraints and explicit transactions. An action that affects multiple records checks
@@ -298,9 +298,9 @@ notice, notes `found`. Searches are posted, never in an address. Every patient v
 value and every local variable of the request's frames, and each function that holds details is
 also marked `sensitive_variables`. In the browser, revealing one value hides the
 one shown before, and leaving the page hides what a reveal, Correct details or a search by name
-showed (`static/js/app.js`). The database (migration `patients.0002`) refuses deleting a patient,
-an identifier or a correction, changing a patient's number, demonstration mark or who recorded it,
-an identifier's patient, scheme, issuer, value or matching key, any correction, an identifier
+showed (`static/js/app.js`). The database refuses deleting a patient, an identifier or a correction,
+changing a patient's number, demonstration mark or who recorded it, an identifier's patient outside
+a recorded merge, its scheme, issuer, value or matching key, any correction, an identifier
 under a scheme of another kind (`clients.0005` refuses the reverse for clinicians), and a date of
 birth after tomorrow (UTC); unapplying the migrations refuses while any of their rows, audit events
 or access records exist. `setup_lab` loads the starter patient schemes through
@@ -309,6 +309,22 @@ or access records exist. `setup_lab` loads the starter patient schemes through
 database), each page shows the mark with the number, and the seed decides whether to seed under the
 patient identifier lock.
 [Patient services](../patients/services.py)
+
+### Patient merges
+
+The duplicate list and merge comparison apply the explicit patient capability and the
+laboratory's reveal confirmation. They record the patients they show. A staff role with the
+supervisor's authority and the capability can submit the merge. The service checks that the
+actor still has both and compares the signed, time-limited preview with current records under
+lock. If the pair, identifiers, other active holders or affected cases have changed, the user
+reviews the current comparison before saving.
+
+The merge writes a permanent link and history for both patients. Identifier transfers, open
+case corrections, emergency access ends and audit events commit together. Redundant active
+identifiers are deactivated on the duplicate. Case reads that follow the links still apply their
+own scope. Closed cases remain on their original patient, with the same collection facts,
+corrections and signed versions. The history remains traceable through subsequent merges.
+[Merge service](../patients/merging.py)
 
 ## Case work
 
@@ -430,9 +446,10 @@ rolls the record back. What remains, by design: a failure after the view returne
 session or the transport replacing it) leaves the read recorded, so the history may show a read
 the browser did not receive, never the reverse. Uses, early ends and reviews are append-only rows
 the database guards; an administrator other than the person reviews each once it has ended.
-Moving a case to another patient or cancelling it ends every use in force on it
-(`cases.corrections.when_case_left`, which `emergency` registers: `emergency.services.end_for_case`,
-after the patients' and the case's locks, then the uses' FOR UPDATE). The
+Moving a case to another patient, cancelling it or linking it as a closed case by a patient
+merge ends every use in force on it. The merge records a distinct reason for ending access to a
+closed case. The end is part of the change's transaction, with each use locked after the patients
+and case (`cases.corrections.when_case_left` and `emergency.services.end_for_case`). The
 review form carries what its page showed that reviewer, as the service issued it
 (`emergency.services.review_evidence`: signed with `django.core.signing` under its own salt, valid
 for 8 hours, holding the use's id, the reviewer's id, a digest of the listed reads' access-record ids

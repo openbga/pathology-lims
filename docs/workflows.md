@@ -269,6 +269,42 @@ Reasons are kept in the history as written: do not repeat a patient's name, date
 identifiers there. `setup_lab` adds two starter patient identifier schemes, Medical record number
 and National or regional health number, which the laboratory can rename, describe or retire.
 
+## Duplicate patients and merging
+
+With **Can view patient information**, open **Patients** under Records and select **Possible
+duplicates**. The list groups
+records that share an active identifier under the same scheme and issuer, or that have the same
+name and recorded date of birth. If the laboratory requires confirmation before the first reveal
+in a session, confirm your identity to open the list. Each patient shown and each identifying
+detail you reveal leaves an access record. Use the matches as a starting point to check the records.
+
+1. A Laboratory supervisor with the same grant can open the comparison from a match, or select
+   **Merge two records** and enter the two patient numbers. Review which active record to keep and
+   which duplicate to merge. Two demonstration records may be merged with each other.
+2. Check the cases and identifiers shown in the comparison. Open cases move to the patient kept
+   with a correction on each case. Identifiers move with their existing status. If the record
+   kept already holds the same active identifier under the same scheme and issuer, the copy
+   on the duplicate becomes inactive and stays there. If the
+   comparison lists other active patients with an identifier that would move, check that they are
+   different people before confirming. For this check, identifiers match by scheme and whole value
+   even when the issuer differs.
+3. Enter a reason without patient details, confirm that the two records belong to the same person,
+   then select **Merge records**. If the comparison expires after one hour or the records change
+   while you review them, the merge is refused. The page keeps your reason. Review the updated
+   comparison and confirm again.
+
+The merge opens the patient kept. Both histories and **Merged records** show who made the merge
+and why. The duplicate stays inactive with a permanent link to the current patient, even after
+another merge. Staff can follow these links by patient number. On the current patient, **Cases
+after merging** includes the closed cases staff may open, with the original patient shown in
+**Patient on case**. Signed and cancelled cases keep the patient recorded on them. All issued
+report versions and PDFs stay as signed. The merge ends emergency access in force on the cases
+it moves or links for the first time. Those uses still await review.
+
+Merges are permanent. A supervisor can still correct the patient on an open case through
+[Move to another patient](#correct-move-or-cancel-a-case). A shared patient index across systems
+is outside this workflow.
+
 ## Accession a case with its specimen parts
 
 In **Cases**, accessioning and client services or a supervisor chooses **Accession a case** and the
@@ -413,7 +449,7 @@ console.
    opens: not the patient's page, not another case, and no change.
 3. Select **End emergency access** when done. Otherwise it ends at the time limit, and it stops at
    once if the permission is taken away, the account is deactivated, or the case is moved to
-   another patient or cancelled.
+   another patient, cancelled or linked as a closed case by a patient merge.
 4. An administrator other than the person opens **Emergency access** (under Setup), filters
    **Awaiting review** and **Used by** Someone else (the Administrator's dashboard opens it so,
    leaving out the administrator's own uses), reads who used it, why, and what each reveal was,
