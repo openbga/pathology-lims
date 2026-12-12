@@ -45,6 +45,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
 | `requisitions` | Laboratory deficiency reasons, case and part holds, attributed contacts and decisions, specimen disposition, oral requests and written authorization, and staff follow-up queues |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
+| `stain_runs` | Reviewed stain runs against frozen stain revisions, expected slides and scan attempts, counted slides, control results and the repeat queue shared with the histotechnologist dashboard |
 | `labels` | Label layouts by type with saved revisions, and an issuance history by item. Renders stock-sized PDFs for open cases with QR or Code 128. |
 | `stations` | Lookup by full identifier, identity checks against selected bench work, and a case assembly inventory with attributed scan history. |
 | `processing` | Cassette processing runs with a fixed expected roster, scan attempts, first matches and attributed closure, and explicit embedding records by block. |
@@ -422,6 +423,18 @@ An embedding confirmation checks the case and block under lock and adds one reco
 First matches and embedding are part of the case work checked when confirming sign-out
 or a return to histology. They add history and leave cutting and sign-out eligibility to the
 existing case and slide rules. Signed report content remains frozen.
+
+Stain runs use the station recorder and immutable expected rosters. A scan commits the
+attempt and any first match with its audit and custody history. A change locks the acting
+account, any needed location, the cases in order, their material and then the run. Ending
+rechecks the entire displayed roster and records the control and any new staining entries in
+one transaction. The workflow uses PostgreSQL READ COMMITTED so it can recheck the committed
+state after locking.
+
+The latest counted run other than an abandoned run supplies the control facts. Checking
+rechecks that evidence under the case and slide locks, and PostgreSQL enforces the gate on
+new checks. The recorded control stays readable in scoped case views. See
+[the upgrade procedure](operations.md#set-up-stain-runs) for the order of the migrations.
 
 `signout.services` assigns, reassigns and takes a case: it holds the acting account and the named
 pathologist (`accounts.acting.hold_actors`), so a role removal or a deactivation waits for it, then
