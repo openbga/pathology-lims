@@ -6,10 +6,13 @@ and takes the specific block, then slide, here.
 
 from dataclasses import dataclass
 
+from django.db.models import Exists, OuterRef
+
 from cases.models import Case, Part
 from cases.selectors import case_records
 from cases.status import with_status
 from histology.models import Block, Slide
+from requisitions.status import rejected_parts
 from stations.identifiers import Item, item_for
 from stations.models import Kind
 
@@ -53,6 +56,8 @@ def _material(case, part, block=None, slide=None):
         status = "Withdrawn"
     if slide and slide.is_rejected:
         status = "Rejected"
+    if part.part_rejected:
+        status = f"{status} · Part rejected" if status else "Part rejected"
     return Material(
         item_for(case, part, block, slide),
         part.pk,
@@ -63,7 +68,10 @@ def _material(case, part, block=None, slide=None):
 
 
 def items(case, kind=None, item_id=None, *, lock=False):
-    parts = Part.objects.filter(case_id=case.pk)
+    # Keep every identifier in history, including direct slides and withdrawn blocks.
+    parts = Part.objects.filter(case_id=case.pk).annotate(
+        part_rejected=Exists(rejected_parts(case.pk).filter(part_id=OuterRef("pk")))
+    )
     blocks = Block.objects.filter(part__case_id=case.pk)
     slides = Slide.objects.filter(part__case_id=case.pk)
     if kind == Kind.PART:

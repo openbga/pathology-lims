@@ -64,7 +64,9 @@ def history(request, case_id, kind, item_id):
         page = _history(reader, {"case_id": case_id, "kind": kind, "item_id": item_id})
         roles = menu_reading(request, reader)
         may_record = can_handover(reader, kind)
-    access.note(request, AccessKind.HISTORY, target=Case(pk=page.case_id))
+    access.note(
+        request, AccessKind.HISTORY, target=Case(pk=page.case_id), patient_id=page.patient_id
+    )
     return render(
         request,
         "custody/history.html",
@@ -137,7 +139,9 @@ def record_handling(request, case_id, kind, item_id, *, correction=False):
                 initial["destination_id"] = page.row.location.pk if page.row.location else 0
             form = form_type(initial=initial)
         form.show_locations(page.locations, keep=page.row.location if correction else None)
-    access.note(request, AccessKind.RECORD, target=Case(pk=page.case_id))
+    access.note(
+        request, AccessKind.RECORD, target=Case(pk=page.case_id), patient_id=page.patient_id
+    )
     return render(
         request,
         "custody/handling_form.html",

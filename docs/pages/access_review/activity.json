@@ -80,6 +80,8 @@
         {"label": "Person", "description": "The account username and whether it acted as laboratory staff or through the client portal. A use shows the username recorded at its start. Other entries show the username available when you open the page."},
         {"label": "Record", "description": "The record type and key, plus the case number when known. Demonstration records are marked. Clinical content, filenames and the reasons people gave for changes stay off this page."},
         {"label": "Station scans", "description": "Checks and inventory starts belong to the selected case. If a mismatch shows a label from another case, each case has a separate read with the same request ID. A general lookup links to the case it found. A miss in the general lookup has no case."},
+        {"label": "Custody events", "description": "A custody event follows the case identified by the scanned label or the item handled. On a mismatch, the scan and the custody event can belong to different cases. An unrecognized label leaves the custody event without a case."},
+        {"label": "Custody and patient moves", "description": "Opening custody history or a handling form records a case read for the patient at that visit. A custody event and any general lookup that produced it use the patient at the time of the event. An exact tie with a move leaves the patient unknown. The When column shows the time the change was recorded."},
         {"label": "Patient", "description": "The number when known. From case history and From identifier history mark links inferred from the sequence of moves. Unknown means the entry has no reliable link and stays outside patient reports. A dash means no patient link is available."},
         {"label": "Already held on", "description": "The record kept already had this identifier. The duplicate was retired on the merged record and stayed there. This change appears under both numbers."},
         {"label": "References", "description": "Expand for the entry's key within its kind of activity, the account number and the request ID. Entries from one request share that ID. It can be missing for older records and work outside a browser request."}
@@ -125,6 +127,9 @@
     "emergency/selectors.py",
     "stations/services.py",
     "stations/views.py",
+    "custody/events.py",
+    "custody/views.py",
+    "access_review/tests/test_custody_activity.py",
     "access_review/tests/test_station_activity.py",
     "access_review/tests/test_history.py",
     "access_review/tests/test_merges.py",

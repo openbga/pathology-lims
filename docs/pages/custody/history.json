@@ -27,7 +27,7 @@
     "An observation, such as a general Scan or a mismatch, leaves the last handler and location as they were.",
     "A retired location stays on the item until new handling or a correction changes the location.",
     "A correction links to the event it corrects and preserves the last handling time. Earlier events remain visible.",
-    "A closed case or inactive item keeps its custody history and takes no new handling."
+    "You can record handling during a requisition hold. Rejecting a part stops handling and corrections for that part and all its blocks and slides."
   ],
   "sections": [
     {
@@ -76,6 +76,14 @@
           "description": "Opens the correction form when an eligible staff member can correct an existing handling entry."
         },
         {
+          "label": "Part rejected",
+          "description": "The part, its blocks and all its slides, including slides made directly from the part, keep their history and last recorded location. You cannot move them or correct their handling. A requisition hold alone allows handling."
+        },
+        {
+          "label": "Case closed, Withdrawn or Rejected",
+          "description": "Handling and corrections also stop when a case closes, a block is withdrawn or a slide is rejected. You can still review earlier entries."
+        },
+        {
           "label": "No active locations",
           "description": "A supervisor can add or reactivate a location. You can still correct the last handling entry or verify an identifier without selecting a location."
         }
@@ -87,6 +95,10 @@
     "custody/views.py",
     "custody/selectors.py",
     "custody/permissions.py",
+    "custody/material.py",
+    "custody/services.py",
+    "requisitions/status.py",
+    "custody/tests/test_requisitions.py",
     "custody/templates/custody/history.html",
     "custody/templates/custody/_current.html",
     "custody/templates/custody/_event_facts.html",

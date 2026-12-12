@@ -29,7 +29,8 @@
     "You can keep the current location even if it has retired. Choose [[Unknown]] if the location was unknown.",
     "Leaving the staff picker blank keeps the recorded staff handler.",
     "The correction has its own recorder, time and reason. The earlier event stays in history.",
-    "A changed item or location requires a fresh review before you can save the correction."
+    "A changed item or location requires a fresh review before you can save the correction.",
+    "A requisition hold allows corrections. Rejecting a part stops corrections for that part and every block and slide from it."
   ],
   "sections": [
     {
@@ -52,6 +53,10 @@
           "description": "Change the location, the staff handler or both. Only the last handling entry can be corrected, while the case and material still allow handling. Saving adds a correction and returns to Custody history."
         },
         {
+          "label": "Back to custody history",
+          "description": "Returns to the item if there is no handling to correct or the case is closed. A withdrawn block, a rejected slide and material from a rejected part keep their history without further corrections. A requisition hold alone allows corrections."
+        },
+        {
           "label": "Cancel",
           "description": "Returns to Custody history without saving."
         }
@@ -63,6 +68,9 @@
     "custody/views.py",
     "custody/forms.py",
     "custody/services.py",
+    "custody/material.py",
+    "requisitions/status.py",
+    "custody/tests/test_requisitions.py",
     "custody/evidence.py",
     "custody/templates/custody/handling_form.html",
     "custody/templates/custody/_current.html"

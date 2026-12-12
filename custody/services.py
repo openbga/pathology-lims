@@ -18,6 +18,7 @@ from catalog.services import normalise_code
 from core.audit import record_event, snapshot
 from core.concurrency import at_read_committed
 from jobs.locks import share_lock
+from requisitions.status import require_material
 
 from . import events, evidence, material
 from .models import Action, CustodyEvent, Location, LocationKind, LocationRevision
@@ -261,6 +262,8 @@ def handover(
     lock_case_parts(actor=current, case_id=case_id)
     case = material.case_key(current, case_id)
     record = material.one_item(case, kind, item_id, lock=True)
+    # A hold permits handling. A rejection ends it for the part and every descendant.
+    require_material(case_id, [record.part_id])
     if record.status or record.revisions != claim.material:
         raise ValidationError(evidence.STALE)
     prior = _retry(current, claim, destination_id, receiver_id, correction, reason)

@@ -99,6 +99,9 @@ WITH entries AS (
 # its actual owner, a contact through its one subject and a label issue through its item.
 # A scan belongs to the selected case (the resolved case for a general lookup). A mismatch
 # shown from another case leaves a separate read of that case under the same request ID.
+# Custody follows the resolved case only. A lookup or mismatch can observe an item before
+# a patient move but have its audit inserted afterward. Use the observation's database
+# time for this link, leaving the audit time for display, paging and older lookups.
 # A case number stays fixed. The case's patient can change. An identifier can transfer many
 # times. Its changes name the actual patient or merge. For an older read without that key,
 # only a read written before the first transfer can reliably name the original patient.
@@ -108,7 +111,13 @@ LINKS = f"""
     SELECT id, owner_type, {_id("owner_id")} AS owner
     FROM attachments_attachment
 ), linked AS (
-    SELECT s.*, u.id AS use_id, coalesce(u.started_at, s.at) AS link_at,
+    SELECT s.*, u.id AS use_id,
+           coalesce(u.started_at,
+                    CASE WHEN s.operation = 'custody.recorded' THEN custody.occurred_at
+                         WHEN s.operation = 'stations.scanned' AND scan.station = 'lookup'
+                         THEN (SELECT occurred_at FROM custody_custodyevent WHERE scan_id = scan.id)
+                    END,
+                    s.at) AS link_at,
            r.id IS NOT NULL AS signed_case,
            first_move.event_id IS NOT NULL AS identifier_history,
            CASE WHEN s.operation = 'patient_identifier.retired_by_merge'
@@ -125,7 +134,8 @@ LINKS = f"""
                     END) AS direct_patient,
            coalesce(CASE WHEN s.object_type = 'cases.case' THEN s.target END,
                     u.case_id, part.case_id, deficiency.case_id, oral.case_id,
-                    scan.case_id, inventory.case_id, back.case_id, a.case_id, d.case_id, r.case_id,
+                    scan.case_id, inventory.case_id, custody.case_id,
+                    back.case_id, a.case_id, d.case_id, r.case_id,
                     CASE WHEN f.owner_type = 'cases.case' THEN f.owner END) AS case_id
     FROM selected s
     LEFT JOIN {_table(PatientIdentifier)} i
@@ -166,6 +176,8 @@ LINKS = f"""
       ON s.object_type = 'stations.scan' AND scan.id = s.target
     LEFT JOIN stations_inventory inventory
       ON s.object_type = 'stations.inventory' AND inventory.id = s.target
+    LEFT JOIN custody_custodyevent custody
+      ON s.object_type = 'custody.custodyevent' AND custody.id = s.target
     LEFT JOIN labels_labelissue issue
       ON s.object_type = 'labels.labelissue' AND issue.id = s.target
     LEFT JOIN histology_grossing g

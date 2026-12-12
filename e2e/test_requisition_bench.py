@@ -11,12 +11,78 @@ from test_phone_layout import check
 from accounts.models import User
 from catalog.models import Stain
 from catalog.services import create_reason
+from custody.models import Location
+from custody.tests.helpers import move, scope
 from histology.checking import send_back
 from histology.microtomy import prepare_from_part
 from labels.models import LabelIssue
 from requisitions.tests.helpers import decided, raised
 
 pytestmark = pytest.mark.django_db(transaction=True)
+
+
+def test_custody_of_a_direct_slide_during_a_hold_and_after_rejection(page, sign_in_as, view):
+    sign_in_as("supervisor")
+    actor = User.objects.get(username="demo_supervisor")
+    case = two_part_case("E2E-CUSTODY-REJECTION")
+    first, second = case.parts.order_by("sequence")
+    [slide] = prepare_from_part(
+        actor=actor,
+        case_id=case.pk,
+        part_id=first.pk,
+        first=1,
+        count=1,
+        kind="touch",
+        stain=Stain.objects.get(code="HE").pk,
+    )
+    reason = create_reason(actor=actor, code="E2E-CUST", name="Synthetic container mismatch")
+    issue = raised(actor, case, reason, first)
+    place = Location.objects.get(code="DEMO-CABINET")
+    event = move(actor, case, slide, place)
+    item = scope(case, slide)
+    page.goto(reverse("custody:history", kwargs=item))
+    expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
+    record = page.get_by_role("link", name="Record handling", exact=True)
+    correct = page.get_by_role("link", name="Correct handling", exact=True)
+    expect(record).to_be_visible()
+    expect(correct).to_be_visible()
+    open_help(page)
+    expect(help_article(page)).to_contain_text("You can record handling during a requisition hold.")
+    page.get_by_role("button", name="Close documentation", exact=True).click()
+
+    decided(actor, issue, "reject", reviewed_material=True)
+    page.goto(reverse("cases:detail", args=[case.pk]))
+    page.get_by_role("link", name=f"Custody history for {case.number}-A-1", exact=True).click()
+    main = page.get_by_role("main")
+    expect(main).to_contain_text("Part rejected")
+    expect(main).to_contain_text("Handling cannot be recorded for this item.")
+    expect(page.get_by_role("region", name="Recorded events")).to_contain_text(str(place))
+    expect(record).to_have_count(0)
+    expect(correct).to_have_count(0)
+    if view.phone:
+        problems = []
+        check(page, "Custody after part rejection", problems)
+        assert not problems, problems
+
+    for route in ("handover", "correct"):
+        page.goto(reverse(f"custody:{route}", kwargs=item))
+        dialog = page.get_by_role("dialog")
+        expect(dialog.get_by_role("link", name="Back to custody history")).to_be_visible()
+        expect(dialog.locator("input[name=token]")).to_have_count(0)
+        dialog.locator("[data-vr-documentation-toggle]").click()
+        expect(help_article(page)).to_contain_text("A requisition hold allows")
+        page.get_by_role("button", name="Close documentation", exact=True).click()
+    page.goto(reverse("custody:history", kwargs=scope(case, second)))
+    expect(record).to_be_visible()
+
+    filters = {"record_type": event._meta.label_lower, "record": event.pk}
+    page.goto(reverse("access_review:workspace", query=filters))
+    expect(main).to_contain_text(case.number)
+    open_help(page)
+    expect(help_article(page)).to_contain_text(
+        "An exact tie with a move leaves the patient unknown."
+    )
+    assert not page.console_errors, page.console_errors
 
 
 def test_requisition_hold_and_rejection_on_the_bench_and_at_review(page, demo, view):

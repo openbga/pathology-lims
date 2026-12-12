@@ -26,7 +26,7 @@
     "Supervisors, administrators and staff who can gross or cut can record handling. Accessioning and client services staff can also record handling of parts.",
     "An outside transfer records the signed-in staff sender or receiver. Leave the staff picker blank when sending out or receiving from outside.",
     "If the item or a location changed, review the current details and make the choice again before saving.",
-    "Closed cases and inactive items keep readable history. They cannot take a new handling event."
+    "A requisition hold allows handling. Once a part is rejected, you can still read its history and the history of every block and slide from it."
   ],
   "sections": [
     {
@@ -49,6 +49,10 @@
           "description": "Appends the event and opens Custody history. With no receiver, the signed-in staff account records its own handling."
         },
         {
+          "label": "Back to custody history",
+          "description": "Returns to the item when you cannot record handling. A closed case, withdrawn block or rejected slide takes no new handling. Rejecting a part stops handling for that part and all its blocks and slides. A requisition hold alone allows handling."
+        },
+        {
           "label": "Cancel",
           "description": "Returns to Custody history without saving."
         }
@@ -60,6 +64,9 @@
     "custody/views.py",
     "custody/forms.py",
     "custody/services.py",
+    "custody/material.py",
+    "requisitions/status.py",
+    "custody/tests/test_requisitions.py",
     "custody/evidence.py",
     "custody/templates/custody/handling_form.html",
     "custody/templates/custody/_current.html"
