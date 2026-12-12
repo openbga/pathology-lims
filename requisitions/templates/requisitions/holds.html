@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load navigation ui %}
+{% block page_intro %}<p class="vr-page-intro">Each held case appears once, even when several holds apply to the case or its parts.</p>{% endblock %}
+{% block content %}
+{% section_tabs "deficiencies" %}
+{% panel title="Requisition holds" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter requisition holds" grid="requisitions.holds" %}
+  {% list_results items=page_obj noun="cases" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No cases on hold" empty_body="Cases appear here while a requisition issue holds the case or a part." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="requisitions.holds" data-vr-grid-version="1" aria-label="Requisition holds">
+      <thead><tr>
+        {% sort_header label="Case number" asc="number" desc="-number" col="number" locked=True %}
+        <th scope="col" data-vr-col="status" data-vr-col-label="Status">Status</th>
+        {% sort_header label="Open holds" asc="holds" desc="-holds" col="holds" class="text-end" %}
+        {% sort_header label="Oldest hold raised" asc="raised" desc="-raised" col="raised" %}
+        {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
+      </tr></thead>
+      <tbody>{% for row in page_obj %}<tr>
+        <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'cases:detail' row.case_pk %}#requisition-deficiencies">{{ row.case_number }}</a>{% if row.demonstration %} (demonstration){% endif %}</th>
+        <td>{% status label="On hold" tone="hold" plain=True %}</td>
+        <td class="text-end">{{ row.hold_count }}</td>
+        <td class="vr-nowrap"><time datetime="{{ row.oldest_hold|date:'c' }}">{{ row.oldest_hold|date:"Y-m-d H:i" }}</time></td>
+        <td>{{ row.priority_name }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

@@ -31,6 +31,7 @@ from .lab_profile_forms import (
     LabContactForm,
     LabIdentityForm,
     LabLogoForm,
+    OralAuthorizationLimitForm,
 )
 from .models import Lab, LabCertificate, LabContact
 from .templatetags.ui import action_label
@@ -42,7 +43,10 @@ CERTIFICATE_ACTIONS = (
 )
 CONTACT_ACTION = "lab.contact_changed"
 # History titles that read better than the action code (core.templatetags.ui.action_label).
-HISTORY_TITLES = {service.FIXATIVE_LIMIT_ACTION: "Longest time in fixative changed"}
+HISTORY_TITLES = {
+    service.FIXATIVE_LIMIT_ACTION: "Longest time in fixative changed",
+    service.ORAL_LIMIT_ACTION: "Oral authorization limit changed",
+}
 HISTORY_LIMIT = 20
 # A contact form opened from another page returns there: the fixed marker in ?from= names a
 # route, so no address is ever taken from the request.
@@ -84,7 +88,9 @@ def _history():
         elif event.action == CONTACT_ACTION:
             event.detail = contact_label(event)
         elif event.action == service.FIXATIVE_LIMIT_ACTION:
-            event.detail = fixative_limit_label(event)
+            event.detail = _limit_change(event, "fixative_limit_hours", "hour")
+        elif event.action == service.ORAL_LIMIT_ACTION:
+            event.detail = _limit_change(event, "oral_authorization_limit_days", "day")
         event.title = HISTORY_TITLES.get(event.action) or action_label(event.action)
     return events
 
@@ -93,32 +99,35 @@ DEMONSTRATION_VALUE = "demonstration value"
 
 
 def limit_text(lab):
-    """The laboratory's longest time in fixative before grossing as shown wherever it is shown
-    ("24 hours"), marked "(demonstration value)" in the sealed demonstration (core.demo), where
-    the seed invented it; "" when not set."""
+    """Time in fixative as the dashboard, profile and grossing queue show it."""
+    return _limit_text(lab, "fixative_limit_hours", "hour")
+
+
+def oral_limit_text(lab):
+    """Time for written authorization as the dashboard, profile and oral requests show it."""
+    return _limit_text(lab, "oral_authorization_limit_days", "day")
+
+
+def _limit_text(lab, field, unit):
     from . import demo
 
-    if lab is None or lab.fixative_limit_hours is None:
+    value = getattr(lab, field, None)
+    if value is None:
         return ""
-    text = hours_label(lab.fixative_limit_hours)
+    text = _duration(value, unit)
     return f"{text} ({DEMONSTRATION_VALUE})" if demo.is_sealed(lab) else text
 
 
-def hours_label(hours):
-    """Hours as the profile shows them: "1 hour", "48 hours", or "Not set" for None."""
-    if hours is None:
+def _duration(value, unit):
+    if value is None:
         return "Not set"
-    return f"{hours} hour" if hours == 1 else f"{hours} hours"
+    return f"{value} {unit}" if value == 1 else f"{value} {unit}s"
 
 
-def fixative_limit_label(event):
-    """The change a lab.fixative_limit_changed event made, from the event alone: "Not set, now 48
-    hours", "48 hours, now 72 hours", "72 hours, cleared"."""
-    old = (event.before or {}).get("fixative_limit_hours")
-    new = (event.after or {}).get("fixative_limit_hours")
-    if new is None:
-        return f"{hours_label(old)}, cleared"
-    return f"{hours_label(old)}, now {hours_label(new)}"
+def _limit_change(event, field, unit):
+    old = _duration((event.before or {}).get(field), unit)
+    new = (event.after or {}).get(field)
+    return f"{old}, cleared" if new is None else f"{old}, now {_duration(new, unit)}"
 
 
 def contact_label(event):
@@ -173,6 +182,7 @@ def lab_profile(request):
             "lab_token": record_token(lab) if can_manage else "",
             # Blank when not set: the page shows "Not set". Marked in the demonstration.
             "fixative_limit": limit_text(lab),
+            "oral_limit": oral_limit_text(lab),
             "contacts": service.contacts() if lab else [],
             "directors": [service.director()] if lab else [],
             "history": _history() if lab else [],
@@ -307,45 +317,63 @@ def lab_profile_edit(request):
 @_never_stored
 @login_required
 def lab_fixative_limit_edit(request):
-    """Set or clear the longest time in fixative before grossing (the admin role), with a reason.
-    A refused save keeps what was typed."""
+    return _edit_limit(
+        request,
+        form_class=FixativeLimitForm,
+        field="fixative_limit_hours",
+        unit="hour",
+        save=service.save_fixative_limit,
+        label="Longest time in fixative",
+        note="Hours from when the tissue was placed in fixative to grossing. The dashboard and the "
+        "grossing queue use it, and show nothing for it until it is set.",
+    )
+
+
+@_never_stored
+@login_required
+def lab_oral_limit_edit(request):
+    return _edit_limit(
+        request,
+        form_class=OralAuthorizationLimitForm,
+        field="oral_authorization_limit_days",
+        unit="day",
+        save=service.save_oral_authorization_limit,
+        label="Oral authorization limit",
+        note="This work target flags oral requests still awaiting written authorization once "
+        "more than this many calendar days have passed since the laboratory received the case.",
+    )
+
+
+def _edit_limit(request, *, form_class, field, unit, save, label, note):
     require_role(request.user, *service.PROFILE_ROLES)
     lab = _lab()
     form = None
     if lab is not None:
-        form = FixativeLimitForm(
+        form = form_class(
             request.POST if request.method == "POST" else None,
-            initial={"fixative_limit_hours": lab.fixative_limit_hours},
+            initial={field: getattr(lab, field)},
         )
         protect_form(form, lab)
         if request.method == "POST" and form.is_valid():
+            value = form.cleaned_data[field]
             try:
-                saved = service.save_fixative_limit(
+                save(
                     actor=request.user,
-                    hours=form.cleaned_data["fixative_limit_hours"],
-                    expected_state=form.cleaned_data.get("original_state"),
+                    expected_state=form.cleaned_data["original_state"],
                     reason=form.cleaned_data["reason"],
+                    **{f"{unit}s": value},
                 )
             except ValidationError as exc:
                 _service_errors(form, exc)
             else:
-                hours = saved.fixative_limit_hours
-                return _saved(
-                    request,
-                    True,
-                    "Longest time in fixative cleared."
-                    if hours is None
-                    else f"Longest time in fixative set to {hours_label(hours)}.",
-                )
+                message = "cleared" if value is None else f"set to {_duration(value, unit)}"
+                return _saved(request, True, f"{label} {message}.")
     return _form_page(
         request,
         form,
-        title="Edit longest time in fixative",
+        title=f"Edit {label.lower()}",
         submit_label="Save changes",
-        notes=(
-            "Hours from when the tissue was placed in fixative to grossing. The dashboard and the "
-            "grossing queue use it, and show nothing for it until it is set.",
-        ),
+        notes=(note,),
     )
 
 

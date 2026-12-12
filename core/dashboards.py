@@ -277,6 +277,10 @@ def _shown_figure(figure, reading):
         "definition": figure.definition,
         "url": values.get("url") or figure_url(figure),
         "count": count,
+        "holding": values.get("holding"),
+        "holding_url": figure_url(figure, {**figure.params, "holding": "yes"})
+        if "holding" in values
+        else "",
         "ahead": values.get("ahead") if figure.ahead else None,
         # The list of those ahead of the default priority: the same list with Priority order.
         "ahead_url": figure_url(figure, {**figure.params, "ahead": "yes"}) if figure.ahead else "",

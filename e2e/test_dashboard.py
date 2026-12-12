@@ -30,7 +30,7 @@ PAGES = {
     },
     "supervisor": {
         "Work": ["Unassigned cases ready for review"],
-        "At risk": ["Cases sent back to histology"],
+        "At risk": ["Cases sent back to histology", "Requisition holds"],
         "Performance": [],
     },
     "client_services": {
@@ -39,7 +39,9 @@ PAGES = {
             "Cases without an ordering clinician",
             "Clinicians without an urgent-findings contact",
             "Active organizations without an active contact",
-        ]
+            "Open deficiencies",
+        ],
+        "At risk": ["Oral requests past the laboratory's limit"],
     },
     "billing": {},
 }
@@ -201,7 +203,7 @@ def test_histotechnologist_page_in_every_view(page: Page, demo, view: View):
 def test_client_services_page_in_every_view(page: Page, demo, view: View):
     sign_in(page, "demo_client_services", demo.password)
     rows = page.locator(".vr-queue-link")
-    expect(rows).to_have_count(4)
+    expect(rows).to_have_count(6)
     for row in rows.all():
         assert row.bounding_box()["height"] >= 44
     assert page.evaluate("document.documentElement.scrollWidth") <= view.viewport["width"]

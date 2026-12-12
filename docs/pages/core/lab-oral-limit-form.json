@@ -1,0 +1,76 @@
+{
+  "id": "core-lab-oral-limit-form",
+  "routes": [
+    "lab-oral-limit-edit"
+  ],
+  "title": "Edit oral authorization limit",
+  "purpose": "Set or clear the laboratory's target for obtaining written authorization for oral requests.",
+  "summary": "Administrators can flag oral requests still awaiting written authorization after a chosen number of calendar days from receipt. Set or clear the target with a reason.",
+  "tasks": [
+    {
+      "title": "Flag late authorizations",
+      "steps": [
+        "Enter a whole number of days in [[Oral authorization limit]].",
+        "Explain the change in [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Stop flagging late authorizations",
+      "steps": [
+        "Empty [[Oral authorization limit]], enter the [[Reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The laboratory chooses the target. There is no default. You can still find all pending requests under [[Deficiencies]] in [[Oral requests]] when the limit is clear.",
+    "The count starts on the laboratory's date of receipt. With a two-day target, a case received on Monday first appears as late on Thursday.",
+    "Changing this target affects which requests appear as late. The request and its written authorization history stay on the case.",
+    "If someone changes the laboratory profile while the form is open, reload and compare the current value before trying again."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Oral authorization limit",
+          "description": "Optional. Enter 1 to 32767 whole days or leave it empty to clear the target. A request is past the limit when its age in local calendar days since case receipt exceeds this value. The oral request time is a separate record."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Up to 2000 characters explaining the change. The profile history shows this reason. Leave out patient information."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Save changes",
+          "description": "Returns to Laboratory profile and confirms the new number of days or that the limit was cleared. The history records the previous and new values, who made the change, when and why."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to Laboratory profile without changing the limit."
+        },
+        {
+          "label": "Unchanged or outdated values",
+          "description": "Saving an unchanged value or saving after the laboratory record has changed leaves the form open with the entries intact. No change is recorded. Review the current profile before trying again."
+        },
+        {
+          "label": "No laboratory configured",
+          "description": "There are no fields to edit until the laboratory is set up. Only administrators can open this form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "core/lab_profile_views.py",
+    "core/lab_profile_forms.py",
+    "core/lab_profile.py",
+    "core/models.py",
+    "core/concurrency.py",
+    "templates/core/lab_profile_form.html",
+    "requisitions/queues.py",
+    "requisitions/dashboard.py"
+  ]
+}

@@ -12,8 +12,10 @@ class RequisitionsConfig(AppConfig):
         from cases.permissions import can_accession
 
         from . import starter
+        from .dashboard import register_figures
         from .models import OralRequest
 
+        register_figures()
         register_starter("deficiency reasons", starter.pending, starter.load_for_setup)
         owners.register(
             OralRequest._meta.label_lower,

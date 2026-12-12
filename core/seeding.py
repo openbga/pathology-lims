@@ -22,6 +22,7 @@ SEED_APPS = (
     "signout",
     "emergency",
     "access_review",
+    "requisitions",
 )
 PHASES = ("seed_setup", "seed_records")
 
