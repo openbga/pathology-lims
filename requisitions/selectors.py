@@ -42,7 +42,11 @@ def offered_reasons(user):
 def available_contacts(user, case_id):
     """Active contacts serving the case's site, or the whole ordering organization."""
     require_accessioner(user)
-    case = readable_cases(user).filter(pk=case_id)
+    return _serving_contacts(readable_cases(user).filter(pk=case_id))
+
+
+def _serving_contacts(case):
+    """The caller supplies one authorized ordering case. Archived routes still count."""
     return (
         ClientContact.objects.filter(is_active=True, client_id__in=case.values("client_id"))
         .filter(Q(sites__isnull=True) | Q(sites__in=case.values("site_id")))

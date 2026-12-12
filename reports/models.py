@@ -42,6 +42,8 @@ from catalog.models import CODE_HELP, CODE_MAX, CODE_PATTERN, code_format
 from core.pdf import MAX_PDF_BYTES
 from requisitions.models import Method as ContactMethod
 
+from .call_models import CallEntry as CallEntry
+
 # A version's number: the case number, -R and the version's sequence (S26-000123-R1).
 NUMBER_PATTERN = r"^[A-Z]{1,3}[0-9]{2}-[0-9]{6,}-R[1-9][0-9]*$"
 SHA256_PATTERN = r"^[0-9a-f]{64}$"

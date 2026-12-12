@@ -2,9 +2,9 @@
 
 The sources have independent keys (including UUIDs) and generic targets. UNION ALL retains
 every event. Resolve its patient once for both the patient filter and the displayed evidence.
-From audit details read only explicit keys for a case correction, a copy recipient, an
-identifier's recorded patient or a transfer. Never fetch the JSON, reason, explanation,
-filename, diagnosis, report content or a checksum.
+From audit details read only explicit keys for a case correction, a copy recipient,
+a call log entry, an identifier's recorded patient or a transfer. Never fetch the JSON, reason,
+explanation, filename, diagnosis, report content or a checksum.
 """
 
 from datetime import date, timedelta
@@ -52,7 +52,8 @@ WITH entries AS (
     SELECT 'read' AS source, id::text AS entry_id, id AS serial, occurred_at AS at,
            account_id AS person_id, kind AS operation, capacity, object_type, object_id,
            request_ref, emergency_use_id AS marked_use, patient_at_read_id AS recorded_patient,
-           NULL::bigint AS correction, NULL::bigint AS transfer, NULL::bigint AS recipient
+           NULL::bigint AS correction, NULL::bigint AS transfer, NULL::bigint AS recipient,
+           NULL::bigint AS call_entry, NULL::text AS call_kind
     FROM core_accessrecord
     WHERE (%(read_ids)s::bigint[] IS NULL OR id = ANY(%(read_ids)s::bigint[]))
       AND (%(last_read)s::bigint IS NULL OR id <= %(last_read)s)
@@ -73,14 +74,20 @@ WITH entries AS (
                 THEN {_id("after ->> 'merge'")} END,
            CASE WHEN object_type = 'cases.case'
                      AND action IN ('case.copy_added', 'case.copy_withdrawn')
-                THEN {_id("after ->> 'recipient'")} END
+                THEN {_id("after ->> 'recipient'")} END,
+           CASE WHEN object_type = 'cases.case' THEN {_id("after ->> 'entry'")} END,
+           CASE action WHEN 'case.finding_raised' THEN 'raised'
+                       WHEN 'case.finding_retracted' THEN 'retracted'
+                       WHEN 'case.call_recorded' THEN 'recorded'
+                       WHEN 'case.call_corrected' THEN 'corrected'
+                       WHEN 'case.call_voided' THEN 'voided' END
     FROM core_auditevent
     WHERE (%(change_ids)s::uuid[] IS NULL OR id = ANY(%(change_ids)s::uuid[]))
       AND (%(last_change)s::timestamptz IS NULL OR occurred_at <= %(last_change)s)
     UNION ALL
     SELECT 'emergency', id::text, id, started_at, user_id, 'emergency.started', 'laboratory',
            'emergency.emergencyuse', id::text, request_ref, NULL, patient_at_start_id,
-           NULL, NULL, NULL
+           NULL, NULL, NULL, NULL, NULL
     FROM emergency_emergencyuse
     WHERE (%(use_ids)s::bigint[] IS NULL OR id = ANY(%(use_ids)s::bigint[]))
       AND (%(last_use)s::bigint IS NULL OR id <= %(last_use)s)
@@ -196,6 +203,8 @@ LINKS = f"""
 # recorded at exactly a move's time is ambiguous too. Move events have the correction's key
 # and belong to both patients. A withdrawal may be recorded after a move, so both copy
 # changes use the original selection's patient or stay unknown if it cannot be matched.
+# A call log entry carries the patient at recording even if a move ties its time.
+# A missing or mismatched entry never falls back to the case's current patient.
 # An emergency use and its end share the start's patient. A report cannot predate sign-out,
 # which closes the case to moves: it can safely follow the signed case even if the case moved
 # before signing. Other temporal links are labeled.
@@ -205,6 +214,7 @@ ATTRIBUTION = """
            coalesce(moved.from_patient_id, l.counterpart_id) AS other_id,
            CASE WHEN l.operation = 'case.moved' THEN moved.to_patient_id
                 WHEN l.copy_change THEN recipient.patient_id
+                WHEN l.call_kind IS NOT NULL THEN logged.patient_id
                 WHEN l.direct_patient IS NOT NULL THEN l.direct_patient
                 WHEN l.signed_case THEN c.patient_id
                 WHEN preceding.recorded_at = l.link_at THEN NULL
@@ -213,24 +223,28 @@ ATTRIBUTION = """
                 ELSE coalesce(following.from_patient_id, preceding.to_patient_id, c.patient_id)
            END AS patient_id,
            (l.identifier_history OR
-             (l.direct_patient IS NULL AND NOT l.signed_case AND moved.id IS NULL AND
+             (l.direct_patient IS NULL AND NOT l.signed_case AND moved.id IS NULL
+              AND l.call_kind IS NULL AND
               (preceding.recorded_at IS NOT NULL OR following.recorded_at IS NOT NULL))) AS inferred
     FROM linked l
     LEFT JOIN cases_case c ON c.id = l.case_id
     LEFT JOIN reports_copyrecipient recipient
       ON recipient.id = l.recipient AND recipient.case_id = c.id
+    LEFT JOIN reports_callentry logged
+      ON logged.id = l.call_entry AND logged.case_id = c.id
+     AND logged.kind = l.call_kind AND logged.recorded_by_id = l.person_id
     LEFT JOIN cases_casecorrection moved
       ON moved.case_id = c.id AND moved.kind = 'move' AND moved.id = l.correction
     LEFT JOIN LATERAL (
         SELECT recorded_at, to_patient_id FROM cases_casecorrection
         WHERE case_id = c.id AND kind = 'move' AND recorded_at <= l.link_at
         ORDER BY sequence DESC LIMIT 1
-    ) preceding ON l.direct_patient IS NULL AND NOT l.copy_change
+    ) preceding ON l.direct_patient IS NULL AND NOT l.copy_change AND l.call_kind IS NULL
     LEFT JOIN LATERAL (
         SELECT recorded_at, from_patient_id FROM cases_casecorrection
         WHERE case_id = c.id AND kind = 'move' AND recorded_at > l.link_at
         ORDER BY sequence LIMIT 1
-    ) following ON l.direct_patient IS NULL AND NOT l.copy_change
+    ) following ON l.direct_patient IS NULL AND NOT l.copy_change AND l.call_kind IS NULL
 )
 """
 

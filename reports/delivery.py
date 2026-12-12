@@ -58,27 +58,34 @@ def _now():
         return cursor.fetchone()[0]
 
 
-@contextmanager
 def _actors(actor, sender_id=None):
-    require_accessioner(actor)
+    return _held_people(
+        actor, sender_id, authorize=require_accessioner, field="sender_id", stale=STALE
+    )
+
+
+@contextmanager
+def _held_people(actor, person_id, *, authorize, field, stale):
+    """Hold a recorder and any named staff member before directory and case locks."""
+    authorize(actor)
     if not at_read_committed():
         raise ValidationError(ISOLATION)
     accounts = [actor]
-    if sender_id is not None and _id(sender_id, "sender_id") != actor.pk:
-        accounts.append(User(pk=sender_id))
+    if person_id is not None and _id(person_id, field) != actor.pk:
+        accounts.append(User(pk=person_id))
     held = {account.pk: account for account in hold_actors(accounts)}
     current = held.get(actor.pk)
     if current is None:
         raise PermissionDenied
-    require_accessioner(current)
-    sender = current if sender_id is None else held.get(sender_id)
-    if sender is None or not has_role(sender, *ROLES):
-        raise ValidationError({"sender_id": "Choose an active laboratory staff member."})
+    authorize(current)
+    person = current if person_id is None else held.get(person_id)
+    if person is None or not has_role(person, *ROLES):
+        raise ValidationError({field: "Choose an active laboratory staff member."})
     with scope(held.values()):
         try:
-            yield current, sender
+            yield current, person
         except ObjectDoesNotExist:
-            raise ValidationError(STALE, code="changed") from None
+            raise ValidationError(stale, code="changed") from None
 
 
 def _lock(current, case_id, *, choice=None, open_only=False):
