@@ -83,6 +83,38 @@ def test_collection_on_the_receipt_day_must_round_trip_and_be_no_later(row, sign
     issue(row | {"collection_instant": received}, signer)
 
 
+@pytest.mark.parametrize(
+    "received, utc_hour, wrong_hour",
+    [
+        (("CET", "2025-07-01T12:00:00+02:00"), 8, 9),
+        (("CET", "2025-01-01T12:00:00+01:00"), 9, 8),
+        (("EET", "2025-07-01T12:00:00+03:00"), 7, 8),
+        (("EET", "2025-01-01T12:00:00+02:00"), 8, 7),
+    ],
+    indirect=["received"],
+)
+def test_named_zones_that_also_name_fixed_abbreviations(
+    row, drafted, signer, settings, received, utc_hour, wrong_hour
+):
+    # Both candidates precede receipt. Only the zone's offset on this date is valid.
+    day = received.astimezone(UTC)
+    refused(
+        row
+        | {
+            "changes": ["Collection time"],
+            "amendment_values": {"collected_time": "10:00"},
+            "collection_zone": settings.TIME_ZONE,
+            "collection_instant": day.replace(hour=wrong_hour),
+        }
+    )
+    first = ReportVersion.objects.get(pk=row["source_id"])
+    head = saved(signer, drafted, first, values=[("collected_time", "10:00")])
+    assert head.collection_zone == settings.TIME_ZONE
+    assert head.collection_instant == day.replace(hour=utc_hour)
+    preview = review(signer, drafted, first, head.revision)
+    assert amendment(signer, drafted, first, seen=preview.seen).sequence == 2
+
+
 def test_a_date_change_alone_rechecks_the_time_inherited_from_the_last_amendment(
     signer, drafted, received
 ):
