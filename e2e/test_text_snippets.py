@@ -2,7 +2,7 @@
 
 import pytest
 from django.urls import reverse
-from helpers import field, sign_in
+from helpers import field, native_select, pick, sign_in
 from playwright.sync_api import expect
 from test_phone_layout import check as check_phone
 
@@ -274,8 +274,6 @@ def test_editing_and_retiring_text_cannot_rewrite_signed_wording(page, demo, sig
     ids=["desktop-light", "phone-dark"],
 )
 def test_manage_shared_snippet_from_navigation(page, sign_in_as, width, theme):
-    from helpers import pick
-
     page.set_viewport_size({"width": width, "height": 860})
     page.emulate_media(color_scheme=theme)
     sign_in_as("supervisor")
@@ -305,6 +303,7 @@ def test_manage_shared_snippet_from_navigation(page, sign_in_as, width, theme):
     page.get_by_role("link", name="New snippet", exact=True).first.click()
     dialog = page.locator("#vr-form-dialog")
     expect(dialog.get_by_role("heading", name="New snippet", level=2)).to_be_visible()
+    pick(field(dialog, "Scope"), label="Shared")
     pick(field(dialog, "Narrative field"), label="Comment")
     field(dialog, "Code").fill("house-note")
     field(dialog, "Snippet text").fill("Original administrative wording.")
@@ -329,3 +328,82 @@ def test_manage_shared_snippet_from_navigation(page, sign_in_as, width, theme):
     expect(page.get_by_role("link", name="Edit snippet", exact=True)).to_have_count(0)
     assert Snippet.objects.get(code="HOUSE-NOTE").revisions.count() == 3
     assert page.console_errors == []
+
+
+@pytest.mark.parametrize("unavailable", ["scope", "procedure"])
+def test_creation_does_not_replace_an_unavailable_choice_on_retry(page, sign_in_as, unavailable):
+    from django.contrib.auth.models import Group
+
+    from catalog.models import Procedure
+    from catalog.services import update_procedure
+
+    account = actor("pathologist")
+    account.groups.add(Group.objects.get(name="supervisor"))
+    sign_in_as("pathologist")
+    page.goto(reverse("snippets:list"))
+    page.get_by_role("link", name="New snippet", exact=True).first.click()
+    dialog = page.locator("#vr-form-dialog")
+    expect(dialog.get_by_role("heading", name="New snippet", level=2)).to_be_visible()
+    pick(field(dialog, "Scope"), label="Personal" if unavailable == "scope" else "Shared")
+    pick(
+        field(dialog, "Narrative field"),
+        label="Comment" if unavailable == "scope" else "Gross description",
+    )
+    field(dialog, "Code").fill("retry-note")
+    text = "Wording awaiting review."
+    field(dialog, "Snippet text").fill(text)
+    if unavailable == "scope":
+        account.groups.remove(Group.objects.get(name="pathologist"))
+        label, error = "Scope", "That scope is unavailable."
+    else:
+        procedure = Procedure.objects.get(code="PUNCH")
+        pick(field(dialog, "Procedure"), label=procedure.name)
+        update_procedure(
+            actor=account,
+            procedure_id=procedure.pk,
+            expected_revision=procedure.revision,
+            name=procedure.name,
+            is_active=False,
+            reason="Synthetic retirement.",
+        )
+        label, error = "Procedure", "That procedure is unavailable."
+
+    save = dialog.get_by_role("button", name="Create snippet", exact=True)
+    save.click()
+    expect(dialog.get_by_text(error, exact=False).first).to_be_visible()
+    expect(field(dialog, "Snippet text")).to_have_value(text)
+    expect(native_select(field(dialog, label))).to_have_value("")
+    save.click()
+    expect(
+        dialog.get_by_text(
+            "Choose a scope."
+            if unavailable == "scope"
+            else "Choose a procedure or select Any procedure.",
+            exact=True,
+        ).first
+    ).to_be_visible()
+    expect(native_select(field(dialog, label))).to_have_value("")
+    assert not Snippet.objects.filter(code="RETRY-NOTE").exists()
+
+    pick(field(dialog, label), label="Shared" if unavailable == "scope" else "Any procedure")
+    save.click()
+    expect(dialog).to_be_hidden()
+    snippet = Snippet.objects.get(code="RETRY-NOTE")
+    assert snippet.owner_id is None and snippet.procedure_id is None
+    assert snippet.revisions.get().text == text
+
+
+def test_creation_requires_a_narrative_field_in_the_browser(page, sign_in_as):
+    sign_in_as("supervisor")
+    page.goto(reverse("snippets:list"))
+    page.get_by_role("link", name="New snippet", exact=True).first.click()
+    dialog = page.locator("#vr-form-dialog")
+    pick(field(dialog, "Scope"), label="Shared")
+    field(dialog, "Code").fill("choose-field")
+    field(dialog, "Snippet text").fill("Review before saving.")
+    save = dialog.get_by_role("button", name="Create snippet", exact=True)
+    save.click()
+    expect(field(dialog, "Narrative field")).to_have_attribute("aria-invalid", "true")
+    expect(native_select(field(dialog, "Narrative field"))).to_have_value("")
+    expect(field(dialog, "Snippet text")).to_have_value("Review before saving.")
+    assert not Snippet.objects.filter(code="CHOOSE-FIELD").exists()

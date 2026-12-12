@@ -13,7 +13,7 @@
       "title": "Create a snippet",
       "steps": [
         "Choose the [[Scope]] and [[Narrative field]], then enter a [[Code]] and [[Snippet text]].",
-        "For shared gross text limited to a procedure, also choose [[Procedure]]. Select [[Create snippet]]."
+        "For shared gross text, choose a [[Procedure]] or select Any procedure. Select [[Create snippet]]."
       ]
     },
     {
@@ -41,7 +41,7 @@
       "items": [
         {
           "label": "Scope",
-          "description": "Required on creation. Your role determines whether Personal, Shared or both are offered."
+          "description": "Choose a scope on creation. Your role determines whether Personal, Shared or both are offered."
         },
         {
           "label": "Narrative field",
@@ -53,7 +53,7 @@
         },
         {
           "label": "Procedure",
-          "description": "Offered to shared keepers when creating a snippet. Choose an active procedure only for a shared gross description. Any procedure applies to grossing parts regardless of their procedure. A shared snippet tied to a procedure still applies to parts using it if the procedure is later retired."
+          "description": "Required for shared gross text. Choose an active procedure, or choose Any procedure to make the text available to parts with any procedure. Leave the field blank for all other snippets. A shared snippet tied to a procedure still applies to parts using it if the procedure is later retired."
         },
         {
           "label": "Snippet text",
@@ -79,6 +79,10 @@
         {
           "label": "Changed after you opened it",
           "description": "An edit or retirement based on an older revision is refused. Your input stays in the form. Reload and review the latest wording before trying again."
+        },
+        {
+          "label": "Unavailable choice",
+          "description": "The form keeps your wording when the scope, narrative field or procedure you submitted is unavailable. Review the wording and explicitly choose an available option before saving again."
         },
         {
           "label": "Duplicate code",

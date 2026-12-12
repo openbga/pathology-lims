@@ -2,7 +2,7 @@
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -114,19 +114,30 @@ def _save(form, operation, /, *args, **kwargs):
     return None
 
 
+def _new_form(request):
+    with one_reading():
+        scopes = require_management(reading_account(request))
+    return NewSnippetForm(request.POST if request.method == "POST" else None, scopes=scopes)
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 @sensitive_post_parameters()
 def snippet_create(request):
-    with one_reading():
-        account = reading_account(request)
-        scopes = require_management(account)
-    form = NewSnippetForm(request.POST if request.method == "POST" else None, scopes=scopes)
+    form = _new_form(request)
     if form.is_bound and form.is_valid():
-        snippet = _save(form, create_snippet, account, **form.details())
-        if snippet is not None:
-            messages.success(request, "Snippet created.")
-            return redirect("snippets:detail", pk=snippet.pk)
+        try:
+            snippet = _save(form, create_snippet, request.user, **form.details())
+        except PermissionDenied:
+            # The actor may still manage snippets under a different scope. Refresh the choices
+            # without replacing the scope they submitted or trying a second write.
+            form = _new_form(request)
+            if form.is_valid():
+                form.add_error(None, "Your access changed. Review your choices and save again.")
+        else:
+            if snippet is not None:
+                messages.success(request, "Snippet created.")
+                return redirect("snippets:detail", pk=snippet.pk)
     list_url = reverse("snippets:list")
     return render(
         request,

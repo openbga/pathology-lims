@@ -8,6 +8,13 @@ from core.forms import SearchFilter, StyledForm
 from .models import CODE_HELP, CODE_MAX, REASON_HELP, REASON_MAX, TEXT_HELP, TEXT_MAX, Scope, Target
 from .services import normalise_code
 
+ANY_PROCEDURE = "any"
+
+
+def _procedure_choices():
+    active = Procedure.objects.filter(is_active=True).values_list("pk", "name")
+    return [("", "Choose a procedure"), (ANY_PROCEDURE, "Any procedure"), *active]
+
 
 class SnippetFilter(SearchFilter):
     target = forms.ChoiceField(
@@ -26,19 +33,30 @@ class MultilineField(forms.CharField):
 class NewSnippetForm(StyledForm, forms.Form):
     scope = forms.ChoiceField(
         help_text="Personal is for your own use. Shared is available to staff "
-        "working in that field."
+        "working in that field.",
+        error_messages={
+            "required": "Choose a scope.",
+            "invalid_choice": "That scope is unavailable. Review the wording and choose a scope.",
+        },
     )
-    target = forms.ChoiceField(label="Narrative field", choices=Target.choices)
+    target = forms.ChoiceField(
+        label="Narrative field",
+        choices=[("", "Choose a narrative field"), *Target.choices],
+        error_messages={"invalid_choice": "Choose an available narrative field."},
+    )
     code = forms.CharField(
         max_length=CODE_MAX,
         help_text=CODE_HELP,
         widget=forms.TextInput(attrs={"autocomplete": "off"}),
     )
-    procedure = forms.ModelChoiceField(
+    procedure = forms.ChoiceField(
         required=False,
-        queryset=Procedure.objects.filter(is_active=True),
-        empty_label="Any procedure",
-        help_text="Choose a procedure only for a shared gross description tied to that procedure.",
+        choices=_procedure_choices,
+        help_text="For shared gross text, select a procedure or choose Any procedure.",
+        error_messages={
+            "invalid_choice": "That procedure is unavailable. Choose an active procedure "
+            "or Any procedure.",
+        },
     )
     text = MultilineField(
         label="Snippet text",
@@ -49,8 +67,10 @@ class NewSnippetForm(StyledForm, forms.Form):
 
     def __init__(self, *args, scopes, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["scope"].choices = [(scope, scope.label) for scope in scopes]
-        self.fields["scope"].initial = scopes[0]
+        self.fields["scope"].choices = [
+            ("", "Choose a scope"),
+            *((scope, scope.label) for scope in scopes),
+        ]
         if Scope.SHARED not in scopes:
             del self.fields["procedure"]
 
@@ -62,18 +82,20 @@ class NewSnippetForm(StyledForm, forms.Form):
 
     def clean(self):
         data = super().clean()
+        scope, target, procedure = data.get("scope"), data.get("target"), data.get("procedure")
         if "procedure" not in self.fields and self.data.get("procedure"):
             self.add_error(None, "Choose a procedure only for shared gross text.")
-        elif data.get("procedure") and (
-            data.get("scope") != Scope.SHARED or data.get("target") != Target.GROSS
-        ):
+        elif scope == Scope.SHARED and target == Target.GROSS:
+            if procedure == "":
+                self.add_error("procedure", "Choose a procedure or select Any procedure.")
+        elif scope and target and procedure:
             self.add_error("procedure", "Choose a procedure only for shared gross text.")
         return data
 
     def details(self):
         details = self.cleaned_data.copy()
-        procedure = details.pop("procedure", None)
-        details["procedure_id"] = procedure.pk if procedure is not None else None
+        procedure = details.pop("procedure", "")
+        details["procedure_id"] = int(procedure) if procedure not in ("", ANY_PROCEDURE) else None
         return details
 
 
