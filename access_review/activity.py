@@ -14,6 +14,7 @@ from django.db import connection
 
 from histology.rejections import day_start
 from patients.models import PatientCorrection, PatientIdentifier, PatientMerge
+from signout.models import PreviousCaseRelation
 
 from .permissions import require_reviewer
 
@@ -116,10 +117,13 @@ LINKS = f"""
              AS copy_change,
            first_move.event_id IS NOT NULL AS identifier_history,
            CASE WHEN s.operation = 'patient_identifier.retired_by_merge'
-                THEN transfer.kept_id ELSE transfer.merged_id END AS counterpart_id,
+                THEN transfer.kept_id
+                ELSE coalesce(transfer.merged_id, nullif(rel.prior_patient_id, rel.case_patient_id))
+           END AS counterpart_id,
+           rel.prior_id AS prior_case_id,
            coalesce(s.recorded_patient,
                     CASE WHEN s.object_type = 'patients.patient' THEN s.target END,
-                    u.patient_at_start_id, p.patient_id,
+                    u.patient_at_start_id, p.patient_id, rel.case_patient_id,
                     CASE WHEN s.operation = 'patient_identifier.moved_by_merge'
                            THEN transfer.kept_id
                          WHEN s.operation = 'patient_identifier.retired_by_merge'
@@ -129,7 +133,7 @@ LINKS = f"""
                     END) AS direct_patient,
            coalesce(CASE WHEN s.object_type = 'cases.case' THEN s.target END,
                     u.case_id, part.case_id, deficiency.case_id, oral.case_id,
-                    back.case_id, a.case_id, d.case_id, r.case_id,
+                    back.case_id, a.case_id, d.case_id, rel.case_id, r.case_id,
                     CASE WHEN f.owner_type = 'cases.case' THEN f.owner END) AS case_id
     FROM selected s
     LEFT JOIN {_table(PatientIdentifier)} i
@@ -181,6 +185,8 @@ LINKS = f"""
     LEFT JOIN histology_sendback back ON s.object_type = 'histology.sendback' AND back.id = s.target
     LEFT JOIN signout_assignment a ON s.object_type = 'signout.assignment' AND a.id = s.target
     LEFT JOIN signout_diagnosis d ON s.object_type = 'signout.diagnosis' AND d.id = s.target
+    LEFT JOIN {_table(PreviousCaseRelation)} rel
+      ON s.object_type = 'signout.previouscaserelation' AND rel.id = s.target
     LEFT JOIN reports_amendmentdraft draft
       ON s.object_type = 'reports.amendmentdraft' AND draft.id = s.target
     LEFT JOIN reports_reportversion v
@@ -202,6 +208,7 @@ LINKS = f"""
 ATTRIBUTION = """
 , attributed AS (
     SELECT l.*, c.number AS case_number, c.is_demonstration AS demo_case,
+           prior.number AS prior_case_number, prior.is_demonstration AS prior_demo_case,
            coalesce(moved.from_patient_id, l.counterpart_id) AS other_id,
            CASE WHEN l.operation = 'case.moved' THEN moved.to_patient_id
                 WHEN l.copy_change THEN recipient.patient_id
@@ -217,6 +224,7 @@ ATTRIBUTION = """
               (preceding.recorded_at IS NOT NULL OR following.recorded_at IS NOT NULL))) AS inferred
     FROM linked l
     LEFT JOIN cases_case c ON c.id = l.case_id
+    LEFT JOIN cases_case prior ON prior.id = l.prior_case_id
     LEFT JOIN reports_copyrecipient recipient
       ON recipient.id = l.recipient AND recipient.case_id = c.id
     LEFT JOIN cases_casecorrection moved

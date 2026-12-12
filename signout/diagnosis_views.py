@@ -35,6 +35,7 @@ the case copied and, for holders of Can view patient information, a Reveal butto
 """
 
 from dataclasses import dataclass, field
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -54,12 +55,14 @@ from core import access
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.models import AccessKind
+from core.patient_information import handles_patient_information
 from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
 from reports.content import part_dispositions
 from requisitions.selectors import part_statuses
 
+from .case_relations import relation_actions
 from .diagnosis import (
     MOVED,
     NO_CHANGE,
@@ -71,6 +74,7 @@ from .diagnosis import (
 )
 from .forms import DiagnosisForm, RemoveConfirmForm
 from .permissions import can_read_drafts, is_pathologist, own_roles
+from .previous_cases import case_link, note_previous_cases, previous_cases, signed_findings
 from .selectors import (
     assignment_history,
     case_drafts,
@@ -280,6 +284,7 @@ def _form_context(seen, form, *, draft, saved_now=None, adding_after_removal=Fal
         if adding
         else f"Change the diagnosis of {facts.number}"
     )
+    previous = previous_cases(seen.reader, facts.pk) if seen.may_draft else None
     return {
         "page_title": title,
         "crumbs": _crumbs(facts, "Add a diagnosis" if adding else "Change the diagnosis", back),
@@ -299,11 +304,38 @@ def _form_context(seen, form, *, draft, saved_now=None, adding_after_removal=Fal
         "no_choice": not form.fields["parts"].choices,
         "cancelled": seen.cancelled,
         "no_submit": not seen.may_draft or not form.fields["parts"].choices,
+        "previous": previous,
+        "relation_actions": relation_actions(seen.reader, previous) if previous else {},
         **seen.roles,
     }
 
 
 def _form_page(request, pk, context):
+    previous = context.pop("previous")
+    actions = context.pop("relation_actions")
+    if previous is not None:
+        findings, state = signed_findings(request, request.user, previous)
+        context["previous_cases"] = [
+            {
+                "number": case_label(item.case.number, item.case.is_demonstration),
+                "url": case_link("signout:case", previous.anchor, item, args=[item.case.pk]),
+                "signed": item.signed,
+                "findings": findings.get(item.case.pk),
+                "relation_action": actions.get(item.case.pk),
+                "relation_url": case_link(
+                    "signout:previous-relation", previous.anchor, item, args=[pk, item.case.pk]
+                )
+                if item.case.pk in actions
+                else None,
+            }
+            for item in previous.rows
+        ]
+        context["previous_state"] = state
+        if state == "confirm":
+            context["previous_confirm"] = (
+                reverse("account-confirm-reveal") + "?" + urlencode({"next": request.path})
+            )
+        note_previous_cases(request, previous, findings)
     access.note(
         request, AccessKind.RECORD, target=Case(pk=pk), patient_id=context["case"].patient_pk
     )
@@ -502,6 +534,7 @@ def _redraw(request, pk, draft_pk, *, refused_by_database=False):
     return _form_page(request, pk, context)
 
 
+@handles_patient_information
 @require_http_methods(["GET", "POST"])
 @transaction.non_atomic_requests
 @login_required
@@ -509,6 +542,7 @@ def diagnosis_new(request, pk):
     return _draft_page(request, pk)
 
 
+@handles_patient_information
 @require_http_methods(["GET", "POST"])
 @transaction.non_atomic_requests
 @login_required

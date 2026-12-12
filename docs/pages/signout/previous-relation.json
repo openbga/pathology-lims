@@ -1,0 +1,53 @@
+{
+  "id": "signout-previous-relation",
+  "routes": ["signout:previous-relation"],
+  "title": "Previous-case link",
+  "purpose": "Link a previous histology or cytology case or withdraw the link with a reason.",
+  "summary": "Review and link two cases for the same patient. The current case's pathologist needs Can view patient information.",
+  "tasks": [
+    {
+      "title": "Link an earlier case",
+      "steps": [
+        "In the diagnosis editor, select [[Link previous case]] beside the earlier case.",
+        "Check the [[Current case]] and [[Previous case]] numbers.",
+        "Write a [[Reason]] and select [[Save link]]."
+      ]
+    },
+    {
+      "title": "Withdraw a link",
+      "steps": [
+        "Select [[Review or withdraw link]] and check the [[Link history]].",
+        "Write a [[Reason]] and select [[Withdraw link]].",
+        "If you meant to link a different case, open its link page from the diagnosis editor."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The new tab leaves your diagnosis draft open. The case number opens the full case review under the usual case permissions.",
+    "Both cases must be eligible histology or cytology cases from this laboratory, including non-gynecologic and gynecologic cytology. Signed earlier cases can be linked.",
+    "A link and its withdrawal remain in history with the staff account, date and reason. They do not change issued reports.",
+    "A case moved to a different patient stops using its previous links. The earlier history is retained.",
+    "Leave out patient names and identifiers. The reason stays in private link history."
+  ],
+  "sections": [
+    {
+      "title": "Link details",
+      "items": [
+        {"label": "Current case", "description": "The open case assigned to you. Its existing draft stays open in the original tab."},
+        {"label": "Previous case", "description": "The earlier case, belonging to the same patient through a current patient record or a local merge. A cancelled or later case is ineligible."},
+        {"label": "Reason", "description": "Required to link or withdraw. Use up to 1,000 characters."},
+        {"label": "Save link", "description": "Records the association and the reason. If either case or the link changed while the page was open, review the current cases before trying again."},
+        {"label": "Withdraw link", "description": "Records the withdrawal and reason. The earlier link remains in history."},
+        {"label": "Link history", "description": "Lists saved changes for this pair and their current patient assignment, newest first."},
+        {"label": "Cancel", "description": "Returns to case review in this tab without saving a link change."}
+      ]
+    }
+  ],
+  "sources": [
+    "signout/urls.py",
+    "signout/case_relations.py",
+    "signout/relation_views.py",
+    "signout/templates/signout/_previous_cases.html",
+    "signout/templates/signout/previous_relation.html"
+  ]
+}

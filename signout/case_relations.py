@@ -1,0 +1,229 @@
+"""Private, append-only relationships between an open case and an earlier local case."""
+
+from dataclasses import dataclass
+
+from django.core import signing
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import connection, transaction
+from django.utils.crypto import constant_time_compare, salted_hmac
+from django.views.decorators.debug import sensitive_variables
+
+from accounts.acting import holding
+from cases.selectors import open_cases, readable_cases
+from catalog.models import CaseKind
+from core.audit import record_event
+from core.concurrency import at_read_committed
+from core.patient_information import may_view
+from core.request_logging import current_request_id
+from patients.merging import linked_patient_ids
+from patients.models import Patient
+
+from .models import MAX_REASON, PreviousCaseRelation, RelationAction
+from .permissions import can_take
+from .previous_cases import CasePeer, assigned_to, peer_rows, previous_peers
+
+LINKED = "previous_case.linked"
+WITHDRAWN = "previous_case.withdrawn"
+NOT_ALLOWED = (
+    "Only the case’s current pathologist with Can view patient information may change links."
+)
+NOT_OFFERED = "Choose an earlier histology or cytology case of this patient."
+CHANGED = "The cases or their link changed. Review them before trying again."
+REASON_HELP = "The reason stays in link history. Leave out the patient's name and identifiers."
+KINDS = (CaseKind.SURGICAL, CaseKind.GYN_CYTOLOGY, CaseKind.NONGYN_CYTOLOGY)
+SALT = "signout.previous_case.relation"
+MAX_AGE = 60 * 60
+
+
+@dataclass(frozen=True)
+class RelationReading:
+    case: CasePeer
+    prior: CasePeer
+    family: tuple
+    previous: object
+    action: str
+
+
+def can_relate(reader):
+    return reader is not None and can_take(reader) and may_view(reader)
+
+
+def _peak(case, prior):
+    return (
+        PreviousCaseRelation.objects.filter(
+            case_id=case.pk, prior_id=prior.pk, successor__isnull=True
+        )
+        .values("pk", "action", "case_move_id", "prior_move_id", "recorded_at")
+        .first()
+    )
+
+
+def _active(head, case, prior):
+    return (
+        head is not None
+        and head["action"] == RelationAction.LINK
+        and head["case_move_id"] == case.move_id
+        and head["prior_move_id"] == prior.move_id
+    )
+
+
+def _ids(case_id, prior_id):
+    if not all(type(value) is int and 1 <= value <= 2**63 - 1 for value in (case_id, prior_id)):
+        raise ValidationError(NOT_OFFERED)
+    if case_id == prior_id:
+        raise ValidationError(NOT_OFFERED)
+
+
+def read_relation(reader, case_id, prior_id):
+    """The exact case pair, current action and patient lineage offered by this reading."""
+    if not can_relate(reader):
+        raise PermissionDenied(NOT_ALLOWED)
+    _ids(case_id, prior_id)
+    row = peer_rows(open_cases(reader).filter(pk=case_id, case_type__kind__in=KINDS)).first()
+    if row is None:
+        raise ValidationError(NOT_OFFERED)
+    case = CasePeer(*row)
+    if not assigned_to(reader, case_id):
+        raise PermissionDenied(NOT_ALLOWED)
+    family = linked_patient_ids(reader, case.patient_id)
+    row = peer_rows(
+        previous_peers(reader, case, family).filter(pk=prior_id, case_type__kind__in=KINDS)
+    ).first()
+    if row is None:
+        raise ValidationError(NOT_OFFERED)
+    prior = CasePeer(*row)
+    head = _peak(case, prior)
+    action = RelationAction.WITHDRAW if _active(head, case, prior) else RelationAction.LINK
+    return RelationReading(case, prior, family, head, action)
+
+
+def relation_actions(reader, history):
+    """The actions beside eligible prior cases, using one query for all current link heads."""
+    if not can_relate(reader) or history.anchor.case_kind not in KINDS:
+        return {}
+    prior = {item.case.pk: item.case for item in history.rows if item.case.case_kind in KINDS}
+    heads = {
+        row["prior_id"]: row
+        for row in PreviousCaseRelation.objects.filter(
+            case_id=history.anchor.pk, prior_id__in=prior, successor__isnull=True
+        ).values("prior_id", "action", "case_move_id", "prior_move_id")
+    }
+    return {
+        pk: RelationAction.WITHDRAW
+        if _active(heads.get(pk), history.anchor, peer)
+        else RelationAction.LINK
+        for pk, peer in prior.items()
+    }
+
+
+def read_relation_history(reader, case_id, prior_id):
+    """Review the authorized pair and private reasons in its current identity assignment."""
+    reading = read_relation(reader, case_id, prior_id)
+    rows = list(
+        PreviousCaseRelation.objects.filter(
+            case_id=reading.case.pk,
+            prior_id=reading.prior.pk,
+            case_move_id=reading.case.move_id,
+            prior_move_id=reading.prior.move_id,
+        )
+        .order_by("-pk")
+        .values_list(
+            "pk", "case_patient_id", "action", "recorded_at", "recorded_by__username", "reason"
+        )
+    )
+
+    return reading, rows
+
+
+def _digest(reader, reading):
+    state = (
+        reader.pk,
+        reading.case.binding,
+        reading.prior.binding,
+        reading.family,
+        reading.action,
+        reading.previous["pk"] if reading.previous else None,
+    )
+    return salted_hmac(SALT, repr(state), algorithm="sha256").hexdigest()
+
+
+def evidence(reader, reading):
+    return signing.dumps(_digest(reader, reading), salt=SALT)
+
+
+def _issued(seen):
+    if not isinstance(seen, str) or len(seen) > 200:
+        raise ValidationError(CHANGED)
+    try:
+        value = signing.loads(seen, salt=SALT, max_age=MAX_AGE)
+    except signing.BadSignature:
+        raise ValidationError(CHANGED) from None
+    if not isinstance(value, str):
+        raise ValidationError(CHANGED)
+    return value
+
+
+def _agree(reader, reading, seen):
+    if not constant_time_compare(_issued(seen), _digest(reader, reading)):
+        raise ValidationError(CHANGED)
+
+
+@sensitive_variables()
+@transaction.atomic
+def change_relation(*, actor, case_id, prior_id, action, reason, seen):
+    """Record the action agreed to under actor, patient, and case locks, in that order."""
+    if not at_read_committed():
+        raise RuntimeError("Previous-case links require READ COMMITTED.")
+    reason = reason.strip() if isinstance(reason, str) else ""
+    if not reason or len(reason) > MAX_REASON or "\0" in reason:
+        raise ValidationError({"reason": f"Give a reason of up to {MAX_REASON} characters."})
+    _issued(seen)
+    with holding(actor) as current:
+        before = read_relation(current, case_id, prior_id)
+        _agree(current, before, seen)
+        if action != before.action:
+            raise ValidationError(CHANGED)
+        patient_ids = {before.family[0], before.case.patient_id, before.prior.patient_id}
+        list(
+            Patient.objects.filter(pk__in=patient_ids)
+            .order_by("pk")
+            .select_for_update()
+            .values_list("pk", flat=True)
+        )
+        list(
+            readable_cases(current)
+            .filter(pk__in=(case_id, prior_id))
+            .order_by("pk")
+            .select_for_update()
+        )
+        try:
+            locked = read_relation(current, case_id, prior_id)
+        except ValidationError as exc:
+            raise ValidationError(CHANGED) from exc
+        _agree(current, locked, seen)
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT clock_timestamp()")
+            recorded_at = cursor.fetchone()[0]
+        if locked.previous and recorded_at < locked.previous["recorded_at"]:
+            raise ValidationError("The server clock is earlier than the last link change.")
+        made = PreviousCaseRelation.objects.create(
+            case_id=case_id,
+            prior_id=prior_id,
+            case_patient_id=locked.case.patient_id,
+            prior_patient_id=locked.prior.patient_id,
+            case_move_id=locked.case.move_id,
+            prior_move_id=locked.prior.move_id,
+            previous_id=locked.previous["pk"] if locked.previous else None,
+            action=action,
+            reason=reason,
+            recorded_by=current,
+            recorded_at=recorded_at,
+            request_ref=current_request_id(),
+        )
+        record_event(
+            actor=current,
+            action=LINKED if action == RelationAction.LINK else WITHDRAWN,
+            obj=made,
+            after={"case": case_id, "prior_case": prior_id},
+        )
+        return made.pk

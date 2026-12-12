@@ -53,6 +53,7 @@ from .forms import (
     freeze_choices,
 )
 from .permissions import ASSIGN_ROLES, LIST_ROLES, can_read_drafts, is_pathologist, own_roles
+from .previous_cases import check_previous_open
 from .selectors import (
     GROUPS,
     HISTOLOGY,
@@ -259,6 +260,7 @@ def _note(facts):
 def case_page(request, pk):
     with one_reading():
         reader, facts, history = _reading(request, pk)
+        check_previous_open(request, reader, pk)
         roles = menu_reading(request, reader)
         current = current_of(history)
         can_take = is_pathologist(own_roles(reader))

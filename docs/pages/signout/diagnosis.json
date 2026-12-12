@@ -34,9 +34,12 @@
       ]
     },
     {
-      "title": "Draft for a colleague who signs",
+      "title": "Review an earlier case",
       "steps": [
-        "Make sure the case is assigned to you, write the drafts, then have the case reassigned to the pathologist who signs."
+        "Find the case under [[Previous cases]]. The newest earlier receipt appears first.",
+        "Read [[Signed diagnosis]] and any [[Supplemental findings]]. If asked, choose [[Confirm to read signed diagnoses]].",
+        "Select the case number to open the case while keeping your diagnosis draft open.",
+        "Select [[Link previous case]] or [[Review or withdraw link]] to manage the association."
       ]
     }
   ],
@@ -69,6 +72,18 @@
       ]
     },
     {
+      "title": "Previous cases",
+      "items": [
+        {"label": "Previous cases", "description": "Lists the patient's earlier noncancelled cases at this laboratory, including cases of locally merged patient records. Cases with the same receipt time are ordered by accession, most recent first. The current case, later cases and cases of other patients are excluded."},
+        {"label": "Signed diagnosis", "description": "Shows the signed diagnosis by part or group from the original report or latest signed amendment. It requires Can view patient information and any confirmation your laboratory asks for."},
+        {"label": "Supplemental findings", "description": "Shows the signed text and any further-work results of current supplements, each identified by the version that signed the addition."},
+        {"label": "No signed report", "description": "The earlier case has no issued report. The panel does not show its draft."},
+        {"label": "Case number", "description": "Opens the earlier case in a new tab. Reopen the editor if the earlier case link is out of date. Opening an earlier case leaves an access record."},
+        {"label": "Link previous case", "description": "Opens link review in a new tab. Links between eligible histology and cytology cases need a reason and Can view patient information."},
+        {"label": "Review or withdraw link", "description": "Opens the current link and its history in a new tab. Withdrawing a link records a reason."}
+      ]
+    },
+    {
       "title": "Who and when",
       "items": [
         {"label": "Who drafts", "description": "Only the case's current pathologist, and that account must hold the Pathologist role. Supervisors and assistants cannot draft for them."},
@@ -83,11 +98,14 @@
   "sources": [
     "signout/diagnosis.py",
     "signout/diagnosis_views.py",
+    "signout/previous_cases.py",
+    "signout/case_relations.py",
     "signout/forms.py",
     "signout/permissions.py",
     "signout/selectors.py",
     "core/form_surfaces.py",
     "signout/templates/signout/diagnosis_form.html",
-    "signout/templates/signout/_part_work.html"
+    "signout/templates/signout/_part_work.html",
+    "signout/templates/signout/_previous_cases.html"
   ]
 }
