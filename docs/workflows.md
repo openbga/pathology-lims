@@ -24,7 +24,7 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, and accessions cases with their parts |
 | Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and, with Can sign out cases, signs out the cases assigned to them, and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records them stained and checked, rejects a slide and cuts it again; reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records staining, stain runs and controls, checks or rejects slides and cuts replacements; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Billing | `billing` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 
@@ -81,10 +81,17 @@ patient details: counts and times only.
 | --- | --- | --- |
 | Pathologist | My cases ready for review; My cases in histology; Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, as for the Pathologists' assistant |
 | Pathologists' assistant | Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
-| Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check | Cases with slides to cut again; Cases sent back to histology |
+| Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check | Cases with slides to cut again; Cases sent back to histology; Slides to stain again after a control |
 | Laboratory supervisor | Work in progress by stage: open cases at each status, each opening the case list with that status; Unassigned cases ready for review | Cases sent back to histology |
 | Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact | |
 | Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
+
+**Slides to stain again after a control** opens **Stain runs > Control not acceptable**. The
+figure counts each eligible slide once, using its latest counted run apart from abandoned runs.
+The total opens the matching slides, and the priority count opens the same list limited to cases
+ahead of the laboratory's default. The oldest wait starts at the end of the run with the current
+missing or unacceptable result. Slides blocked by an open run or by the absence of a required
+result still count toward **Cases with slides to check** if already stained.
 
 The supervisor's page also has **Performance**: the share of slides rejected in the last 28
 laboratory days among the slides checked or rejected in those days, beside the 28 days before,
@@ -561,6 +568,51 @@ saving. Custody records where staff last recorded the item. [Filing by shelf and
 [retention](roadmap.md#retention-rules-and-retain-until-dates) and [loans](roadmap.md#loans-and-retrievals)
 are separate planned workflows. Legal chain of custody with seals is outside this workflow.
 
+## Record stain runs and controls
+
+Histotechnologists, laboratory supervisors and administrators use **Stain runs** for special
+stains, immunohistochemistry, in situ hybridization and other slides whose stain revision requires
+a control. Start with eligible slides from open cases in your work scope. Each run uses one
+frozen stain revision, even if the current catalog entry has changed. The laboratory sets the
+catalog's control requirement and decides how to run and assess its controls.
+
+1. Select **New stain run**. Enter the laboratory's **Stainer** name, choose the **Expected
+   slides**, then select **Review run**. Verify each full slide identifier and the stain
+   revision. Where asked, say whether the run is fluorescent, then select **Start run**.
+2. Select the expected slide and scan or type its full label in **Identifier**. The first
+   match counts the slide. A repeat is recorded as **Already counted**. Mismatches and
+   unreadable labels leave the count unchanged. To verify a handling location, choose
+   **Verify at location** before the scan. The location choice clears between attempts.
+3. Select **End stain run** when at least one slide is counted and all counted slides are
+   still eligible. Review the counted and unscanned slides. Enter the control slide reference
+   and the result for each applicable reaction. For immunohistochemistry and fluorescent runs
+   that require a control, record both positive and negative reactions. The choices are
+   **Acceptable**, **Unacceptable** and **Missing**. Leave the reference blank only if every
+   applicable reaction is **Missing**. When the revision requires no control, the form shows
+   **Not required**.
+   Keep patient details out of the stainer name, control reference and any reason.
+4. Select **Review end of run** and confirm the exact roster and result with **End stain run**.
+   The application records staining for any newly stained counted slides. Only counted slides
+   receive the result. Unscanned slides stay on the roster as **Unscanned**.
+
+If the roster changes or a slide becomes unavailable, review the current facts before
+confirming again. A run with no count or a counted slide that became ineligible can be closed
+with **Abandon stain run** and a reason. The roster and scan history are retained, and the
+earlier result applies again to slides that remain eligible.
+
+A counted slide waits for its open run to end. An unacceptable or missing required control
+keeps the slide out of checking until it is counted in a completed run with an acceptable
+result. Open **Control not acceptable** and select **Start new run** to propose the exact
+slide for review. Planning the run leaves the slide in the repeat queue. Its first matching
+scan on the new run removes it from the repeat queue while checking still waits for the result.
+Both runs stay in history. In the synthetic demo, **Control not acceptable** lists slide
+`A1-2` from requisition `DEMO-REQ-015` with an unacceptable control.
+
+Staff can open **Staining and checking** or **Slides** on a case they can read to see the control
+result and earlier recorded runs on each slide. The run number links to the full roster when
+your role can open stain runs and you can read every case on that roster. The **Pathologist**
+review and diagnosis pages show the slide's control result for reference.
+
 ## Record stained slides and mark the case ready
 
 **Staining and checking** lists the cases with slides to stain, to check or to cut again, and
@@ -570,9 +622,16 @@ default, and what the case waits for (staining, checking, cutting again, or sent
 checking** page: the slides to stain, the slides to check, and every slide of the case with its
 step and who took each step when.
 
-A histotechnologist or a supervisor ticks the slides that came off the stainer and selects
-**Record stained**, then ticks the slides checked against their block and selects **Record
-checked**. That batch action records the histology checks and leaves custody as recorded.
+A histotechnologist, laboratory supervisor or administrator can tick slides that came off the
+stainer and select **Record stained**. Ending a [stain run](#record-stain-runs-and-controls)
+also records staining for counted slides. Tick eligible slides checked against their block and
+select **Record checked**. That batch action records the histology checks and leaves custody
+as recorded.
+
+Blocked stained slides stay visible under slides to check with the reason. An older unchecked
+slide whose frozen stain revision requires a control may have a recorded staining step from
+before stain runs were available. To check it, count it on a new run and record an acceptable
+control. Existing slide checks and signed reports are kept as recorded.
 
 For a single-slide check, type or scan its label (`S26-000123-A1-2`, or `A1-2` within the case)
 into **Slide identifier** and select **Check slide** or press Enter. The page returns ready for
@@ -591,7 +650,8 @@ slide) and whether it is to be cut again. A slide to cut again holds the case, a
 returns to **Microtomy** marked **Slide to cut again**. **Cut again** records one new slide from the
 same block (or part) in its place, numbered next (`A1-3` in place of `A1-1`), as a recut with the
 rejected slide's stain offered. Choose not to cut it again when the block is exhausted, and say so
-in the reason.
+in the reason. If the control result changes while you have the rejection form open, review
+the current result before confirming the rejection again.
 
 The case becomes **Ready for review** when every part is grossed, every block has a slide, every
 slide but an unstained one is checked or rejected, and every slide rejected to be cut again has
@@ -869,7 +929,7 @@ for **Demo processor A**. Back on the open run, check the missing cassette or op
 
 ## Planned work
 
-Planned journeys include stain runs with control slides, screening, and versioned reports with
+Planned journeys include screening and versioned reports with
 addenda and amendments that the client reads in the portal. The [product scope](product.md)
 describes them and the [roadmap](roadmap.md) lists them in order; this guide will describe each
 one when it is built.

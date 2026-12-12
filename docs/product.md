@@ -39,9 +39,10 @@ later items, each waiting for a partner who will test it.
 
 In scope: ordering clinicians and patients; the case with its requisition and specimen parts;
 acceptance and deficiencies; grossing, blocks, slides and stains, with labels, scanning and custody
-at each station; further work ordered from the microscope; the pathologist's worklist, diagnosis and
-sign-out; versioned reports with addenda and amendments; the client portal; cytology screening with
-its workload and rescreen records; consultation and intraoperative cases; structured reporting with
+at each station; stain runs and controls; further work ordered from the microscope; the
+pathologist's worklist, diagnosis and sign-out; versioned reports with addenda and amendments;
+the client portal; cytology screening with its workload and rescreen records; consultation and
+intraoperative cases; structured reporting with
 templates the laboratory builds; storage, retention, loans and disposal of blocks and slides;
 charge capture; and the records a laboratory needs to show what was done, by whom and when.
 
@@ -72,7 +73,7 @@ role. Superuser status alone grants no role.
 | Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts, corrects their accessioning details and parts and cancels a case, each with a reason. Planned: raises and resolves deficiencies, records report delivery |
 | Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Takes a case from the unassigned list, or takes over a colleague's case with a reason, and works from a worklist. Drafts the diagnosis of a case assigned to them, part by part, with a microscopic description and comment, and previews the report. Signs out the case assigned to them, with the capability Can sign out cases and the password entered again, which issues its report, and reads and downloads report versions with Can view patient information. Planned: reviews slides, orders further work, records structured findings, issues addenda and amendments |
 | Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Assigns and reassigns cases to pathologists |
-| Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Cuts slides from blocks and makes touch and smear preparations from parts. Records slides stained and checked against their block, rejects a slide and cuts it again, and marks a case sent back ready again. Verifies labels at embedding, microtomy and staining, counts cassettes on processing runs and slides at case assembly, and records embedding. Planned: stain runs and controls, filing, loans |
+| Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Cuts slides from blocks and makes touch and smear preparations from parts. Records slides stained and checked against their block, rejects a slide and cuts it again, and marks a case sent back ready again. Verifies labels at embedding, microtomy and staining, counts cassettes on processing runs and slides at case assembly, and records embedding. Counts slides on stain runs and records their control results. Planned: filing and loans |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: cytology preparations, screening, workload records, release of the categories the laboratory allows |
 | Billing | `billing` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: records bill-to and coverage details, reviews and exports charge lines |
 | Client portal account | none | Reads its organization's work within its portal access. Planned: reads cases and signed report versions |
@@ -150,9 +151,8 @@ default.
 
 ## Entities and relationships
 
-**Planned**, apart from the client records, clinicians and patients above, the reference lists
-(case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure
-catalog.
+The diagram includes both built and planned relationships. The build order below records
+which workflows are available.
 
 ```
 Client organization --< Site, --< Contact, --< Portal account
@@ -169,7 +169,9 @@ Part, Block, Slide --< Custody event >-- Location
 Processing run --< Expected cassette >-- Block
 Block --> Embedding (at most one)
 Expected cassette --< Scan attempt (first match counts)
-Stain run (planned) --< Run member (slide), --< Control slide
+Stain run --< Expected slide >-- Slide
+Expected slide --< Scan attempt (first match counts)
+Stain run --> Control result (at most one)
 Retained item (block, slide, tissue) --< Loan, --> Disposal
 Case --< Charge line
 ```
@@ -185,8 +187,9 @@ Case --< Charge line
 | Case | Number, case type, patient, sex and age at collection (kept), client organization and site, ordering clinician, submitter's reference, priority, collected date and time, received at, by and how, clinical history, clinical diagnosis as written, diagnosis codes as written on the requisition, status, assigned pathologist (its latest assignment) | Number never reused; cancelled with a reason, never deleted; moved to another patient only through an audited correction |
 | Part | Designator (A, B, C), container label as received, site as written, laterality (optional), procedure, fixative, number of pieces or containers, times removed from the patient and placed in fixative (optional), gross description, submitted entirely or representative, residual tissue kept | Designators never change and are never reused within the case |
 | Block | Identifier (part and number, `A1`), content as written, frozen-section flag, decalcified flag, created by and when | Never renumbered; added after grossing as needed; withdrawn with a reason while it has no slide, keeping its number |
-| Slide | Identifier (block and number, `A1-2`, or part and number, `A-1`), level or recut kind, stain, cut by and when, stained by and when, checked by and when, rejected by and when with the reason and whether it is cut again, the slide it was cut again in place of, run, control slide used | Never renumbered; each step recorded once and never undone |
+| Slide | Identifier (block and number, `A1-2`, or part and number, `A-1`), level or recut kind, stain, cut by and when, stained by and when, checked by and when, rejected by and when with the reason and whether it is cut again, the slide it was cut again in place of, counted runs and their control results | Never renumbered; each slide step is recorded once and is never undone |
 | Stain and procedure (built) | Code, name, kind (routine, special stain, immunohistochemistry, in situ hybridization, other procedure), whether a control slide is needed with each run, note, default for new blocks | Each change of what it is kept as a numbered revision with a checksum that never changes; slides and orders keep the revision they were made against; one active stain is the default; retired, not deleted |
+| Stain run (built) | Stainer, frozen stain revision, expected slides, scan attempts, counted slides, control reference and applicable reactions, operators and times | One final result or reasoned abandonment. A new run keeps the earlier evidence in history |
 | Assignment (built) | Case, pathologist, assigned by and when, the assignment it replaces, reason for a reassignment | The case's pathologist is its latest assignment; each reassignment keeps the earlier ones and gives a reason; never changed or deleted |
 | Work order | Case, block or slide, what is asked (level, recut, deeper sections, unstained slides, a stain), ordered by and when, reason, status | Cancelled with a reason; never deleted |
 | Diagnosis (drafts built) | Case, parts it covers, diagnosis text, microscopic description, comment, coded values the laboratory adds (planned) | A part is covered by one draft at a time; drafts change freely until sign-out and each save is kept as a revision; signed text changes only through an amendment |
@@ -257,10 +260,11 @@ kind (initial, level, deeper, recut, unstained) and its stain from the catalog. 
 stained and who checked each slide against its block is recorded with the time, each step once. A
 slide is rejected with a reason and, where asked, cut again from the same block in its place. A
 case is ready for its pathologist when every expected slide is checked; one sent back to histology
-with a reason stays there until histology marks it ready again. Special stains, immunohistochemistry and in situ
-hybridization are run with control slides recorded per run, and patient slides of a run whose
-control failed cannot be marked checked
-([Stain runs with control slides](roadmap.md#stain-runs-with-control-slides)).
+with a reason stays there until histology marks it ready again. Bench staff can record runs for
+special stains, immunohistochemistry, in situ hybridization and any other stain requiring a
+control. The frozen stain revision determines the requirement. A missing or unacceptable
+required result keeps a slide from checking until a completed repeat has an acceptable result.
+[Record stain runs and controls](workflows.md#record-stain-runs-and-controls)
 
 ### Further work
 
@@ -469,7 +473,7 @@ requirement below is built by exactly one roadmap item.
 | 20 | Scanning at each station with mismatches refused | [Built — scan labels at the bench](workflows.md#scan-labels-at-the-bench) |
 | 21 | Locations and custody of parts, blocks and slides | [Built — track material custody](workflows.md#track-material-custody) |
 | 22 | Processing runs | [Built — record processing runs and embedding](workflows.md#record-processing-runs-and-embedding) |
-| 23 | Stain runs with control slides | [Stain runs with control slides](roadmap.md#stain-runs-with-control-slides) |
+| 23 | Stain runs with control slides | [Built — record stain runs and controls](workflows.md#record-stain-runs-and-controls) |
 | 24 | Copy-to clinicians, report destinations and delivery records | [Copy-to clinicians and report delivery records](roadmap.md#copy-to-clinicians-and-report-delivery-records) |
 | 25 | Addenda | [Addenda](roadmap.md#addenda) |
 | 26 | Amendments with reason and notification record | [Amended reports](roadmap.md#amended-reports) |

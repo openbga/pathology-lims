@@ -14,10 +14,11 @@ The project has its frame and the first records of a pathology laboratory: clien
 the clinicians who order work for them, and patients with their identifiers, whose identifying
 details only staff with an explicit permission reveal, one at a time and each recorded. Staff can
 accession a case with its requisition and specimen parts, gross it into blocks, record cassette
-processing and embedding, cut slides, print labels, and stain and check the slides. They can see
-the case become ready for review, assign it to a pathologist, draft its diagnosis and issue a
-signed report as a PDF. Reports in the client portal are planned. See the [product scope](docs/product.md), the [roadmap](docs/roadmap.md)
-and the [safeguards](docs/safeguards.md).
+processing and embedding, cut slides, print labels, record stain runs and their controls, and
+check the slides. They can see the case become ready for review, assign it to a pathologist,
+draft its diagnosis and issue a signed report as a PDF. Reports in the client portal are
+planned. See the [product scope](docs/product.md), the [roadmap](docs/roadmap.md) and the
+[safeguards](docs/safeguards.md).
 
 [Project site](https://openbga.github.io/pathology-lims/) · [Try the public demo](https://openbga-pathology-lims.onrender.com/) · [Deployment guide](#deploy-to-render) · [Roadmap](docs/roadmap.md)
 
@@ -32,6 +33,7 @@ and the [safeguards](docs/safeguards.md).
 | Specimen labels | Staff print container, cassette and slide labels from Grossing or Microtomy for one open case at a time. Supervisors set the stock size and barcode for each type. The system records issued PDFs and requires a reason for reprints. [Print specimen labels](docs/workflows.md#print-specimen-labels) |
 | Station scans | Staff open cases, parts, blocks and slides by their full identifiers. Bench staff verify labels at stations and see which slides are missing from a case inventory. Use a keyboard, scanner or phone camera. [Scan labels at the bench](docs/workflows.md#scan-labels-at-the-bench) |
 | Processing runs | Histology staff review an expected cassette list, count matching scans, and see missing cassettes and repeats. Staff record embedding separately by block. [Record processing runs and embedding](docs/workflows.md#record-processing-runs-and-embedding) |
+| Stain runs | Bench staff review the slides for one stain revision, count matching labels, and record the control result. A required control must be acceptable before a slide can be checked. [Record stain runs and controls](docs/workflows.md#record-stain-runs-and-controls) |
 | Material custody | Staff see the recorded location, last handler and history for each part, block and slide. Authorized staff record placements, handovers and corrections. Supervisors maintain the laboratory's locations. [Track material custody](docs/workflows.md#track-material-custody) |
 | Sign-out and reports | The case's pathologist drafts the diagnosis by part and, holding **Can sign out cases**, signs the case out with their password entered again. Signing issues the report as a frozen version with its PDF and checksums, which never changes. Staff who may view patient information read and download it, and each download is recorded. |
 | Client portal | Give a client's people portal accounts that see the whole organization or only listed sites, until an optional last day. The portal home shows the organization, the sites and contacts the account may see, and the laboratory. |
@@ -152,6 +154,9 @@ Review the estimate in your own Render account before creating them. It generate
 key, connects the database, collects static assets during the build and runs migrations before
 deploying. Automatic deploys are off. In the web service shell, run the `setup_lab` command
 above to create the first administrator.
+
+When upgrading an installation to the stain-run release, schedule the migration with
+[Set up stain runs](docs/operations.md#set-up-stain-runs).
 
 Render's assigned HTTPS hostname is configured automatically. For a custom domain, set
 `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`. Configure SMTP to enable password-reset and sign-in

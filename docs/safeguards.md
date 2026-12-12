@@ -92,6 +92,12 @@ access per displayed case, including another case displayed in a recognized mism
 readers see processing and embedding facts for their own scoped case records. Staff keep
 patient details out of processor and program names.
 
+[Stain runs and controls](workflows.md#record-stain-runs-and-controls) use slide identifiers.
+Histotechnologists, laboratory supervisors and administrators can open a full run when they
+can read every case on its roster. Staff reading a case see the control facts for its own
+slides. Run pages record access by displayed case, including an authorized mismatch. Staff
+keep patient details out of stainer names, control references and abandonment reasons.
+
 [Custody history](workflows.md#track-material-custody) follows staff case read scope and opening
 an item's history leaves a case access record. The history shows material identifiers and staff
 and location facts. A mismatch in that history shows the station and outcome without exposing

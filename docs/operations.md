@@ -157,6 +157,26 @@ handled a cassette. Camera scanning uses the same HTTPS and browser requirements
 [station scanning](#set-up-station-scanning).
 [Record processing runs and embedding](workflows.md#record-processing-runs-and-embedding)
 
+## Set up stain runs
+
+`stain_runs.0001_initial` is additive. It creates the append-only run, roster, scan and
+control records. Before applying `stain_runs.0002_checking_gate`, stop or drain all application
+processes and other writers that can still record slide checks with older code. If the
+deployment runs all pending migrations together, drain these writers before that step.
+Apply both migrations before serving the updated application. Keep PostgreSQL transaction
+isolation at `READ COMMITTED` for stain-run operations.
+
+The upgrade retains recorded checks, their history and signed reports. It does no historical
+backfill. An unchecked slide with an older staining entry still needs an acceptable result
+from a newly recorded run if its stain revision requires a control. The migrations refuse
+reversal once stain-run history exists.
+
+In **Setup > Reference data > Stains**, the laboratory sets the control requirement.
+Each slide uses the stain revision recorded when it was made.
+The laboratory chooses its stainer names, control references and assessment procedures.
+Camera scanning uses the same requirements as [station scanning](#set-up-station-scanning).
+[Record stain runs and controls](workflows.md#record-stain-runs-and-controls)
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
