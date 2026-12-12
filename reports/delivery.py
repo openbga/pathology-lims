@@ -168,11 +168,14 @@ def withdraw_copy(*, actor, case_id, recipient_id, seen, reason):
         return _withdraw(current, row, at, _reason(reason))
 
 
-def end_for_case(*, actor, case_id):
-    """cases.corrections.when_case_left hook, called with the account and case held."""
+def end_for_case(*, actor, case_id, linked_by_merge=False):
+    """Withdraw selections on a move or cancellation, with the account and case held."""
     require_accessioner(actor)
     if not at_read_committed():
         raise ValidationError(ISOLATION)
+    if linked_by_merge:
+        # Closed cases keep their original patient and any issued report destinations.
+        return None
     recipients = list(
         copies.selected().filter(case_id=case_id).only("case_id", "added_at").order_by("pk")
     )
