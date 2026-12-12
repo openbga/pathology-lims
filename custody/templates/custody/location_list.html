@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_actions %}<a class="btn btn-primary" href="{{ create_url }}">{% icon name="plus-lg" %}New location</a>{% endblock %}
+{% block content %}
+  {% panel title="Locations" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter locations" grid="custody.locations" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="locations" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see locations." no_results_title="No locations match these filters" empty_title="No locations yet" empty_body="Add a location to record where material is handled." action_url=create_url action_label="New location" %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="custody.locations" data-vr-grid-version="1" aria-labelledby="locations-heading">
+          <thead><tr>
+            {% sort_header label="Location" asc="name" desc="-name" col="name" locked=True %}
+            {% sort_header label="Code" asc="code" desc="-code" col="code" %}
+            {% sort_header label="Kind" asc="kind" desc="-kind" col="kind" %}
+            {% sort_header label="Status" asc="is_active" desc="-is_active" col="is_active" %}
+          </tr></thead>
+          {% chosen_query_string as list_query %}
+          <tbody>
+            {% for place in page_obj %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'custody:location-edit' place.pk %}{% if list_query %}?list={{ list_query|urlencode:'' }}{% endif %}">{{ place.name }}</a></th>
+                <td class="vr-id vr-id-wrap">{{ place.code }}</td>
+                <td>{{ place.get_kind_display }}</td>
+                <td>{% if place.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

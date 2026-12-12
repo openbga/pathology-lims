@@ -68,6 +68,10 @@
         {
           "label": "No record found",
           "description": "The label did not identify a record you can open. An empty or unreadable scan gives the same message. Check the label and try again in the cleared field."
+        },
+        {
+          "label": "Custody history",
+          "description": "Opening an item by label records a lookup in its custody history and leaves its location and handler as they were."
         }
       ]
     }
@@ -88,6 +92,7 @@
     "cases/templates/cases/case_detail.html",
     "histology/templates/histology/case_grossing.html",
     "histology/templates/histology/case_slides.html",
-    "cases/selectors.py"
+    "cases/selectors.py",
+    "custody/station.py"
   ]
 }

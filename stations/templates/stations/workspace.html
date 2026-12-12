@@ -20,7 +20,7 @@
 {% endblock %}
 {% block page_intro %}
   {% if not page %}<p class="vr-page-intro">Open a case, part, block or slide by its full identifier.</p>
-  {% elif not assembly %}<p class="vr-page-intro">This checks identity only. It leaves the work on the case unchanged.</p>{% endif %}
+  {% elif not assembly %}<p class="vr-page-intro">This checks identity and records the location if you select one. It leaves the work on the case unchanged.</p>{% endif %}
 {% endblock %}
 {% block page_actions %}
   {% if page %}<a class="btn btn-outline-secondary" href="{{ bench_url }}">{{ bench_label }}</a>{% endif %}
@@ -59,7 +59,10 @@
       Check the label and scan again.
     {% endnotice %}
   {% elif result.outcome == "matched" %}
-    {% notice id="scan-result" tone="success" label="Match" %}<span class="vr-id vr-id-wrap">{{ result.item.identifier }}</span>{% endnotice %}
+    {% notice id="scan-result" tone="success" label="Match" %}
+      <span class="vr-id vr-id-wrap">{{ result.item.identifier }}</span>
+      {% if result.verified_at %}<div class="vr-break-anywhere">Verified at {{ result.verified_at }} by {{ result.operator }}.</div>{% endif %}
+    {% endnotice %}
   {% elif result.outcome == "already" %}
     {% notice id="scan-result" tone="info" label="Already scanned" %}<span class="vr-id vr-id-wrap">{{ result.item.identifier }}</span> counts once in this inventory.{% endnotice %}
   {% endif %}
@@ -78,6 +81,7 @@
           <p><strong>Expected</strong> {% include "stations/_expected.html" with items=page.expected only %}</p>
         {% endif %}
         {% field field=form.identifier %}
+        {% if page %}{% field field=form.location_id %}{% endif %}
         {% include "includes/scan_camera.html" only %}
       </fieldset>
     {% endform_page %}

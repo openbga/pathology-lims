@@ -39,6 +39,10 @@ FORM_SURFACES = {
     "cases:correct": "lg",
     "cases:correct-part": "lg",
     "cases:cancel": "lg",
+    "custody:handover": "lg",
+    "custody:correct": "lg",
+    "custody:location-create": "lg",
+    "custody:location-edit": "lg",
 }
 
 

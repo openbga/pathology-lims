@@ -1,0 +1,62 @@
+{
+  "id": "custody-locations",
+  "routes": [
+    "custody:location-list"
+  ],
+  "title": "Locations",
+  "purpose": "Maintain the laboratory's list of custody locations.",
+  "summary": "Find active and retired places that can appear in material custody. Laboratory supervisors and administrators maintain this list.",
+  "tasks": [
+    {
+      "title": "Find a location",
+      "steps": [
+        "Enter a name or code in [[Search]] or choose [[Kind]] or [[Status]].",
+        "Select [[Apply]]. Select a location name to edit it."
+      ]
+    },
+    {
+      "title": "Add a location",
+      "steps": [
+        "Select [[New location]].",
+        "Enter the details and select [[Create location]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Retired places remain listed and can be reactivated.",
+    "Location codes are permanent. A retired location's code stays reserved.",
+    "Station checks offer only active locations inside the laboratory. Handling forms also offer active outside locations."
+  ],
+  "sections": [
+    {
+      "title": "Filters and results",
+      "items": [
+        {
+          "label": "Search, Kind and Status",
+          "description": "Search by code or name, or filter by kind or active or retired status. On a phone, open Filter and sort. Apply runs the search. An invalid filter shows no rows."
+        },
+        {
+          "label": "Location, Code, Kind and Status",
+          "description": "The name links to Edit location. The code is permanent. Kind identifies the type of place. Status is Active or Retired."
+        },
+        {
+          "label": "New location",
+          "description": "Opens the form to add an active place. An empty list also offers this action."
+        },
+        {
+          "label": "Table controls",
+          "description": "Sort by a column heading and use Rows per page and the page links to move through results. Column settings let you change which columns are visible and their order."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "custody/urls.py",
+    "custody/views.py",
+    "custody/forms.py",
+    "custody/models.py",
+    "custody/selectors.py",
+    "custody/permissions.py",
+    "custody/templates/custody/location_list.html"
+  ]
+}

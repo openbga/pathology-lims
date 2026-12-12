@@ -1,0 +1,69 @@
+{
+  "id": "custody-correction",
+  "routes": [
+    "custody:correct"
+  ],
+  "title": "Correct handling",
+  "purpose": "Append a correction to the most recent handling for one item.",
+  "summary": "Correct the location or staff handler of the last handling entry. The correction records who made it and keeps the original handling time.",
+  "tasks": [
+    {
+      "title": "Correct the location",
+      "steps": [
+        "Review [[Current custody]].",
+        "Set [[Corrected location]] and enter the [[Reason for correction]].",
+        "Select [[Record correction]]."
+      ]
+    },
+    {
+      "title": "Correct the staff handler",
+      "steps": [
+        "Set [[Corrected staff handler]].",
+        "Check [[Corrected location]] and enter the [[Reason for correction]].",
+        "Select [[Record correction]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Choose Unknown when the corrected location is unknown.",
+    "Leaving the staff picker blank keeps the recorded staff handler.",
+    "The correction has its own recorder, time and reason. The earlier event stays in history.",
+    "A changed item or location requires a fresh review before you can save the correction."
+  ],
+  "sections": [
+    {
+      "title": "Form",
+      "items": [
+        {
+          "label": "Corrected location",
+          "description": "An active location or Unknown. If the former location retired, explicitly choose the corrected value."
+        },
+        {
+          "label": "Corrected staff handler",
+          "description": "An active member of the laboratory staff. Leave blank to keep the recorded handler."
+        },
+        {
+          "label": "Reason for correction",
+          "description": "Required, up to 1,000 characters. The reason appears in custody history. Leave out patient details."
+        },
+        {
+          "label": "Record correction",
+          "description": "Appends a correction and returns to Custody history. Only the last handling entry can be corrected, while the case and material still allow handling."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Custody history without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "custody/urls.py",
+    "custody/views.py",
+    "custody/forms.py",
+    "custody/services.py",
+    "custody/evidence.py",
+    "custody/templates/custody/handling_form.html",
+    "custody/templates/custody/_current.html"
+  ]
+}

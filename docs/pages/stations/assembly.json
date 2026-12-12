@@ -14,6 +14,7 @@
       "title": "Count the slides for review",
       "steps": [
         "Review [[Expected slides]]. If no count is in progress, select [[Start inventory]].",
+        "If you want to record where this item was checked, choose [[Verify at location]] before scanning.",
         "Scan a slide in [[Identifier]] and select [[Verify identifier]].",
         "Repeat for each slide. Check the missing count and any outstanding work."
       ]
@@ -89,6 +90,10 @@
           "description": "Scan or type one full identifier exactly as printed, including capitals, hyphens and leading zeros. Press Enter to submit. Spaces, partial codes and lowercase letters are refused. Keep patient details out of this field."
         },
         {
+          "label": "Verify at location",
+          "description": "Optional. Choose an active location inside the laboratory for this scan. Options show the code and name. Leave blank to keep the item's current location, even when the location is unknown. The choice clears after every submission. If the list is empty, verify with the field blank."
+        },
+        {
           "label": "Use camera",
           "description": "On HTTPS, allow camera access and center one complete QR code or Code 128 barcode. The first readable code submits automatically. The camera uses no audio. Images stay on the device and are never saved or uploaded."
         },
@@ -110,12 +115,16 @@
           "description": "Checks one label against the current expectation. Enter does the same. A match shows the verified identifier. The field clears and takes focus for the next scan while another check is available."
         },
         {
+          "label": "Verified at",
+          "description": "A match with a confirmed location shows the place and the operator. A match with the field left blank still records who handled the item. A mismatch, stale scan or Already scanned result leaves custody unchanged."
+        },
+        {
           "label": "Mismatch",
           "description": "Compare Scanned with Expected. The notice shows the first expected slide. Select the number of other slides to see the full list below the field. A mismatch leaves the count unchanged. Check the label and scan again."
         },
         {
           "label": "Work changed",
-          "description": "A changed selection or an out-of-date form cannot verify the item. Check the current list before scanning again. If the selected item is no longer available, return to the case to choose current work."
+          "description": "A changed selection or an out-of-date form cannot verify the item. Check the current list before scanning again. If the selected item is no longer available, return to the case to choose current work. If the item's custody or a location changed, the selected location cannot be recorded. Review the current work and choose the location again."
         },
         {
           "label": "Recorded scans",
@@ -146,6 +155,8 @@
     "histology/permissions.py",
     "cases/closing.py",
     "stations/templates/stations/_inventory.html",
-    "stations/tests/test_inventory_page.py"
+    "stations/tests/test_inventory_page.py",
+    "custody/station.py",
+    "custody/evidence.py"
   ]
 }

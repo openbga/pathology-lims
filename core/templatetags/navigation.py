@@ -100,6 +100,9 @@ STAFF_NAV = (
             "cases:correct-part",
             "cases:cancel",
             "cases:move",
+            "custody:history",
+            "custody:handover",
+            "custody:correct",
         ),
     ),
     NavItem(
@@ -237,6 +240,13 @@ STAFF_NAV = (
         "upc",
         ("labels:layout-detail", "labels:layout-edit"),
     ),
+    NavItem(
+        "locations",
+        "Locations",
+        "custody:location-list",
+        "layers",
+        ("custody:location-create", "custody:location-edit"),
+    ),
     NavItem("record-retention", "Record retention", "record-retention", "archive"),
     NavItem("scheduled-jobs", "Scheduled jobs", "jobs:overview", "arrow-counterclockwise"),
     NavItem(
@@ -283,6 +293,7 @@ STAFF_SECTIONS = (
             "reference-data",
             "identifier-schemes",
             "label-layouts",
+            "locations",
             "record-retention",
             "scheduled-jobs",
             "announcements",
@@ -314,6 +325,7 @@ STAFF_MENU_ROLES = {
     # Every staff role reads the list; the supervisor keeps it, and client services use it most.
     "identifier-schemes": ("supervisor", "client_services"),
     "label-layouts": ("supervisor",),  # labels.permissions.MANAGE_ROLES
+    "locations": ("supervisor", "admin"),  # custody.permissions
     "record-retention": ("admin",),
     "scheduled-jobs": ("admin",),
     "announcements": ("admin",),
