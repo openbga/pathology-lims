@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% if blocked %}
+  {% notice tone="neutral" label="Action unavailable" %}<p>{{ blocked }}</p><p><a href="{{ cancel_url }}">Back to the case</a></p>{% endnotice %}
+{% else %}
+<div data-vr-forget-content data-vr-forget-text="Reopen the case to withdraw the authorization.">
+{% form_page form=form cancel_url=cancel_url submit_label="Withdraw authorization" destructive=True %}
+  <fieldset class="vr-form-section">
+    <legend>{{ label }}</legend>
+    <p>Withdrawal keeps this file in the case history. If it is the last active authorization, the oral request returns to Pending.</p>
+    {% field field=form.reason %}
+  </fieldset>
+{% endform_page %}
+</div>
+{% endif %}
+{% endblock %}

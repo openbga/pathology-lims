@@ -38,6 +38,17 @@
     </fieldset>
   {% endfor %}
   {% if can_add_part %}<button type="submit" name="add_part" value="1" class="btn btn-outline-secondary" formnovalidate>{% icon name="plus-lg" %}Add part</button>{% endif %}
+  <fieldset class="vr-form-section">
+    <legend>Requisition follow-up</legend>
+    {% if not has_deficiency_reasons %}<p>No active deficiency reasons are available. A supervisor can add one in Deficiency reasons.</p>{% endif %}
+    <div class="row g-3">
+      <div class="col-md-6">{% field field=form.deficiency_reason %}</div>
+      <div class="col-md-6">{% field field=form.deficiency_part %}</div>
+      <div class="col-md-6">{% field field=form.deficiency_kind %}</div>
+      <div class="col-md-6">{% field field=form.oral_requested_at %}</div>
+      <div class="col-12">{% field field=form.deficiency_note %}</div>
+    </div>
+  </fieldset>
   <fieldset class="vr-form-section"><legend>Requisition scan</legend>{% field field=form.files %}</fieldset>
 {% endform_page %}
 </div>

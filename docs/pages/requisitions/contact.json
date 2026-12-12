@@ -1,0 +1,98 @@
+{
+  "id": "requisitions-contact",
+  "routes": [
+    "requisitions:contact"
+  ],
+  "title": "Record client contact",
+  "purpose": "Record the participants, time and result of a client contact or attempt for the selected requisition deficiency.",
+  "summary": "Record the participants, time and result of a client contact or attempt for the selected requisition deficiency.",
+  "tasks": [
+    {
+      "title": "Record who took part",
+      "steps": [
+        "Choose the [[Staff participant]] and [[Method]]. Select the [[Result]].",
+        "If you reached the client, choose the [[Client participant]] from the case’s directory."
+      ]
+    },
+    {
+      "title": "Record when the contact happened",
+      "steps": [
+        "Under [[When]], choose Now for a contact just made.",
+        "For an earlier contact, choose Earlier and complete [[Earlier contact time]]."
+      ]
+    },
+    {
+      "title": "Save the contact for this issue",
+      "steps": [
+        "Select [[Record client contact]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A contact attempt records the effort. Leave the client participant blank.",
+    "The history keeps the participant names as recorded, the person who entered the contact and both times.",
+    "The client participant’s name appears in staff intake history.",
+    "Relabelling requires confirmation recorded for this same holding deficiency."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Staff participant",
+          "description": "Required. Defaults to you. Choose an active account with a laboratory role."
+        },
+        {
+          "label": "Method",
+          "description": "Choose Phone, In person, Email, Fax, Electronic message or Other."
+        },
+        {
+          "label": "Result",
+          "description": "Choose Could not reach the client for an attempt, or Reached the client. Client confirmed relabelling appears only on a holding deficiency and must record actual confirmation."
+        },
+        {
+          "label": "Client participant",
+          "description": "Required if reached or confirmed, blank on attempts. Search active contacts for the ordering organization that serve the case site, or the entire organization."
+        },
+        {
+          "label": "When",
+          "description": "Now uses the server's instant when saved. Earlier requires the actual date and time in the laboratory time zone."
+        },
+        {
+          "label": "Earlier contact time",
+          "description": "Enter a date and time with seconds. A contact cannot precede the deficiency or oral request, or occur in the future. A repeated clock hour takes its earlier occurrence."
+        },
+        {
+          "label": "Record client contact",
+          "description": "Adds an entry to this issue's history. Only open issues accept contacts. After sign-out, only nonholding issues allow follow-up."
+        }
+      ]
+    },
+    {
+      "title": "Access and history",
+      "items": [
+        {
+          "label": "Who can act",
+          "description": "Accessioning and client services staff, Laboratory supervisors and Administrators can use this page."
+        },
+        {
+          "label": "Changes meanwhile",
+          "description": "If another change affects the facts you saw, review the current record before you submit again."
+        },
+        {
+          "label": "Back to the case",
+          "description": "Cancel or Back to the case returns to the relevant section of the same case."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "requisitions/urls.py",
+    "requisitions/views.py",
+    "requisitions/forms.py",
+    "requisitions/services.py",
+    "requisitions/selectors.py",
+    "requisitions/tests/test_staff.py",
+    "requisitions/templates/requisitions/action.html"
+  ]
+}

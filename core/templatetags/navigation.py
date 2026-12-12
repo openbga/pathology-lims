@@ -99,6 +99,13 @@ STAFF_NAV = (
             "cases:correct-part",
             "cases:cancel",
             "cases:move",
+            "requisitions:raise",
+            "requisitions:contact",
+            "requisitions:decide",
+            "requisitions:oral",
+            "requisitions:solicit",
+            "requisitions:authorize",
+            "requisitions:authorization-withdraw",
         ),
     ),
     NavItem(
@@ -222,6 +229,17 @@ STAFF_NAV = (
         + ("catalog:stain-revision",),
     ),
     NavItem(
+        "deficiency-reasons",
+        "Deficiency reasons",
+        "catalog:deficiency-reason-list",
+        "list-check",
+        (
+            "catalog:deficiency-reason-create",
+            "catalog:deficiency-reason-detail",
+            "catalog:deficiency-reason-edit",
+        ),
+    ),
+    NavItem(
         "identifier-schemes",
         "Identifier schemes",
         "clinicians:scheme-list",
@@ -266,6 +284,7 @@ STAFF_SECTIONS = (
             "security-settings",
             "emergency-access",
             "reference-data",
+            "deficiency-reasons",
             "identifier-schemes",
             "record-retention",
             "scheduled-jobs",
@@ -296,6 +315,7 @@ STAFF_MENU_ROLES = {
     "reference-data": ROLES,  # every staff role reads the lists; catalog.permissions keeps them
     # Every staff role reads the list; the supervisor keeps it, and client services use it most.
     "identifier-schemes": ("supervisor", "client_services"),
+    "deficiency-reasons": ("supervisor", "client_services"),
     "record-retention": ("admin",),
     "scheduled-jobs": ("admin",),
     "announcements": ("admin",),

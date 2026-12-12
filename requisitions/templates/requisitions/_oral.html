@@ -1,0 +1,35 @@
+{% load ui %}
+{% comment %}Accessioner-only oral request and safe file references. Context: case, oral_request, can_record_oral, can_follow_oral.{% endcomment %}
+{% panel title="Oral request" id="oral-request" flush=True %}
+  {% fill actions %}
+    {% if can_record_oral %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'requisitions:oral' case.pk %}">Record oral request</a>{% endif %}
+    {% if oral_request and can_follow_oral %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'requisitions:solicit' case.pk oral_request.pk %}">Record solicitation</a>
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'requisitions:authorize' case.pk oral_request.pk %}">Attach written authorization</a>{% endif %}
+  {% endfill %}
+  {% panel_section %}
+    {% if oral_request %}
+      <dl class="vr-facts">
+        {% fact label="Written authorization" %}{% if oral_request.authorized %}{% status label="Attached" tone="success" plain=True %}{% else %}{% status label="Pending" tone="warning" plain=True %}{% endif %}{% endfact %}
+        {% fact label="Oral request time" %}<time datetime="{{ oral_request.requested_at|date:'c' }}">{{ oral_request.requested_at|date:"Y-m-d H:i:s T" }}</time>{% endfact %}
+        {% fact label="Recorded by" value=oral_request.recorded_by %}
+        {% fact label="Recorded at" %}<time datetime="{{ oral_request.recorded_at|date:'c' }}">{{ oral_request.recorded_at|date:"Y-m-d H:i:s T" }}</time>{% endfact %}
+        {% if oral_request.reason %}{% fact label="Reason for recording the request now" value=oral_request.reason %}{% endif %}
+      </dl>
+      <h3>Written authorization files</h3>
+      {% if oral_request.files %}
+      <ul class="list-unstyled">
+        {% for file in oral_request.files %}
+        <li><p>
+          {% if file.download %}<a href="{% url 'attachments:download' file.pk %}">Download {{ file.label|lower }}</a>{% else %}{{ file.label }}{% endif %}
+          · {{ file.extension|upper }} · Added {{ file.uploaded_at|date:"Y-m-d H:i T" }}
+          {% if file.withdrawn_at %} · {% status label="Withdrawn" tone="neutral" plain=True %} {{ file.withdrawn_at|date:"Y-m-d H:i T" }}{% endif %}
+          {% if file.withdraw %}<a class="btn btn-sm btn-outline-secondary" aria-label="Withdraw {{ file.label|lower }}" href="{% url 'requisitions:authorization-withdraw' case.pk oral_request.pk file.pk %}">Withdraw</a>{% endif %}
+        </p></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p>No written authorization files attached.</p>{% endif %}
+      <h3>Solicitations</h3>
+      {% include "requisitions/_contacts.html" with contacts=oral_request.contacts only %}
+    {% else %}<p>No oral request recorded.</p>{% endif %}
+  {% endpanel_section %}
+{% endpanel %}

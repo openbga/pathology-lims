@@ -1,0 +1,83 @@
+{
+  "id": "requisitions-raise",
+  "routes": [
+    "requisitions:raise"
+  ],
+  "title": "Record deficiency",
+  "purpose": "Record the laboratory's reason and note for a requisition problem on an open case or specimen part.",
+  "summary": "Record the laboratory's reason and note for a requisition problem on an open case or specimen part.",
+  "tasks": [
+    {
+      "title": "Identify the affected material",
+      "steps": [
+        "Choose a [[Deficiency reason]] from the laboratory’s list.",
+        "Under [[Affected material]], choose Whole case or the part letter."
+      ]
+    },
+    {
+      "title": "Record how work should proceed",
+      "steps": [
+        "Choose the [[Type of deficiency]] and enter an [[Internal note]].",
+        "Select [[Record deficiency]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A whole-case hold applies to every remaining part. A part hold applies to that part. Both stop sign-out.",
+    "Choose Hold for failed specimen criteria when the specimen fails the laboratory's criteria. Its condition and disposition go on the report.",
+    "The client may see the wording from the reason list. The internal note stays in staff history."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Deficiency reason",
+          "description": "Required. Choose active wording configured by a supervisor. A changed or retired choice must be reviewed again. The case retains the wording as selected."
+        },
+        {
+          "label": "Affected material",
+          "description": "Defaults to Whole case. Select the letter for a part issue. Rejected parts cannot take a new issue."
+        },
+        {
+          "label": "Type of deficiency",
+          "description": "Administrative follow-up without a hold leaves work open. Hold pending a decision blocks grossing and adding blocks on the affected parts and blocks sign-out. Hold for failed specimen criteria adds report wording at decision."
+        },
+        {
+          "label": "Internal note",
+          "description": "Required. Retained as written in staff history. Omit patient names and identifiers."
+        },
+        {
+          "label": "Record deficiency",
+          "description": "Creates one issue. The case can have several open issues, and each hold needs its own decision. New issues require an open case."
+        }
+      ]
+    },
+    {
+      "title": "Access and history",
+      "items": [
+        {
+          "label": "Who can act",
+          "description": "Accessioning and client services staff, Laboratory supervisors and Administrators can use this page."
+        },
+        {
+          "label": "Changes meanwhile",
+          "description": "If another change affects the facts you saw, review the current record before you submit again."
+        },
+        {
+          "label": "Back to the case",
+          "description": "Cancel or Back to the case returns to the relevant section of the same case."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "requisitions/urls.py",
+    "requisitions/views.py",
+    "requisitions/forms.py",
+    "requisitions/services.py",
+    "requisitions/selectors.py",
+    "requisitions/tests/test_staff.py",
+    "requisitions/templates/requisitions/action.html"
+  ]
+}

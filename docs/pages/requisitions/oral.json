@@ -1,0 +1,75 @@
+{
+  "id": "requisitions-oral",
+  "routes": [
+    "requisitions:oral"
+  ],
+  "title": "Record oral request",
+  "purpose": "Add a missed oral request to an open case using the time of the original request.",
+  "summary": "Add a missed oral request to an open case using the time of the original request.",
+  "tasks": [
+    {
+      "title": "Enter the original request",
+      "steps": [
+        "Enter its actual laboratory date and time in [[Oral request time]].",
+        "Enter the [[Reason for recording the request now]] and select [[Record oral request]]."
+      ]
+    },
+    {
+      "title": "Start written follow-up",
+      "steps": [
+        "Back on the case, choose [[Record solicitation]] to log an effort.",
+        "Choose [[Attach written authorization]] once the client provides it."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An oral request has its own recorded request time, even when you enter it after accession.",
+    "The request first shows Pending. It does not put the case on hold.",
+    "A case can have one oral request."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Oral request time",
+          "description": "Enter the actual oral request date and time in the laboratory time zone. A future time is refused. A repeated clock hour takes its earlier occurrence."
+        },
+        {
+          "label": "Reason for recording the request now",
+          "description": "Required. Explain why this was added after accession. Leave out the patient's name and identifiers."
+        },
+        {
+          "label": "Record oral request",
+          "description": "Saves the request, the actual request time and the recorder and recording time. The case must still be open."
+        }
+      ]
+    },
+    {
+      "title": "Access and history",
+      "items": [
+        {
+          "label": "Who can act",
+          "description": "Accessioning and client services staff, Laboratory supervisors and Administrators can use this page."
+        },
+        {
+          "label": "Changes meanwhile",
+          "description": "If another change affects the facts you saw, review the current record before you submit again."
+        },
+        {
+          "label": "Back to the case",
+          "description": "Cancel or Back to the case returns to the relevant section of the same case."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "requisitions/urls.py",
+    "requisitions/views.py",
+    "requisitions/forms.py",
+    "requisitions/services.py",
+    "requisitions/selectors.py",
+    "requisitions/tests/test_staff.py",
+    "requisitions/templates/requisitions/action.html"
+  ]
+}

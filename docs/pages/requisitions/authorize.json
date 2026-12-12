@@ -1,0 +1,73 @@
+{
+  "id": "requisitions-authorize",
+  "routes": [
+    "requisitions:authorize"
+  ],
+  "title": "Attach written authorization",
+  "purpose": "Add written or electronic authorization to the oral request on this case.",
+  "summary": "Add written or electronic authorization to the oral request on this case.",
+  "tasks": [
+    {
+      "title": "Attach the authorization",
+      "steps": [
+        "Select the [[Written authorization files]] for this request.",
+        "Select [[Attach written authorization]]."
+      ]
+    },
+    {
+      "title": "Check the case history",
+      "steps": [
+        "Return to [[Oral request]] and check that Written authorization shows Attached.",
+        "If a file needs to be replaced, ask a supervisor to review it for withdrawal."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only an active file attached here clears Pending. Requisition scans and recorded solicitations remain separate.",
+    "An existing oral request can receive files after sign-out.",
+    "Choose files again when validation asks. File names in the case history are neutral."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Written authorization files",
+          "description": "Choose one or more files. The field shows the recognized types and size and count limits. Choose them again after a refusal. Leave patient names out of filenames."
+        },
+        {
+          "label": "Attach written authorization",
+          "description": "Records the files on this request. Cancelled cases keep their files without further changes. Download is a separate, recorded access and needs Can view patient information."
+        }
+      ]
+    },
+    {
+      "title": "Access and history",
+      "items": [
+        {
+          "label": "Who can act",
+          "description": "Accessioning and client services staff, Laboratory supervisors and Administrators can use this page."
+        },
+        {
+          "label": "Changes meanwhile",
+          "description": "If another change affects the facts you saw, review the current record before you submit again."
+        },
+        {
+          "label": "Back to the case",
+          "description": "Cancel or Back to the case returns to the relevant section of the same case."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "requisitions/urls.py",
+    "requisitions/views.py",
+    "requisitions/forms.py",
+    "requisitions/services.py",
+    "requisitions/selectors.py",
+    "requisitions/tests/test_staff.py",
+    "requisitions/templates/requisitions/action.html",
+    "cases/uploads.py",
+    "attachments/forms.py"
+  ]
+}

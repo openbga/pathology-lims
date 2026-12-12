@@ -223,7 +223,7 @@ COMMON_MENU = {
     "reference-data",
 }
 # The roles that keep clinicians also see the identifier schemes they choose from.
-CLINICIAN_KEEPER_MENU = COMMON_MENU | {"identifier-schemes"}
+CLINICIAN_KEEPER_MENU = COMMON_MENU | {"identifier-schemes", "deficiency-reasons"}
 ROLE_MENUS = {
     "supervisor": CLINICIAN_KEEPER_MENU
     | {"grossing", "microtomy", "staining", "worklist", "unassigned"},

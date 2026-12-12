@@ -110,6 +110,7 @@ def test_shared_form_routes_resolve_to_one_guide_for_create_and_edit():
         ("lab-certificate-create", "lab-certificate-edit"),
         ("announcement-create", "announcement-edit"),
         ("patients:create", "patients:edit"),
+        ("catalog:deficiency-reason-create", "catalog:deficiency-reason-edit"),
     ):
         guide = document_for_route(create, {})
         assert guide is not None, create

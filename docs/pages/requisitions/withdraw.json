@@ -1,0 +1,63 @@
+{
+  "id": "requisitions-withdraw",
+  "routes": [
+    "requisitions:authorization-withdraw"
+  ],
+  "title": "Withdraw authorization",
+  "purpose": "Withdraw a written authorization file from an oral request.",
+  "summary": "Withdraw a written authorization file with a reason. A supervisor with Can view patient information can do this.",
+  "tasks": [
+    {
+      "title": "Withdraw the selected file",
+      "steps": [
+        "Check the numbered authorization.",
+        "Enter the [[Reason for withdrawal]] and select [[Withdraw authorization]]."
+      ]
+    },
+    {
+      "title": "Check the request after withdrawal",
+      "steps": [
+        "Return to [[Oral request]].",
+        "Check the [[Written authorization]] status and add a replacement if needed."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A withdrawn file stays in history. Download of a withdrawn file is limited to supervisors with Can view patient information.",
+    "Withdrawal of the last active file restores Pending.",
+    "You can withdraw an active authorization after sign-out. A cancelled case keeps its files."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Authorization number",
+          "description": "Identifies the same file reference shown on the case. The page never displays the uploaded filename."
+        },
+        {
+          "label": "Reason for withdrawal",
+          "description": "Required in the recorded change history. Leave out the patient's name and identifiers."
+        },
+        {
+          "label": "Withdraw authorization",
+          "description": "Requires the supervisor role (which administrators also hold) and Can view patient information. Removes an active file from the authorization status. A repeated withdrawal is refused."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Oral request on the case."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "requisitions/urls.py",
+    "requisitions/views.py",
+    "requisitions/forms.py",
+    "requisitions/services.py",
+    "requisitions/selectors.py",
+    "requisitions/tests/test_staff.py",
+    "requisitions/templates/requisitions/withdraw.html",
+    "attachments/services.py"
+  ]
+}

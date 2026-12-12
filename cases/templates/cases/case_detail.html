@@ -3,6 +3,7 @@
 {% block breadcrumbs %}{% breadcrumbs section="Cases" section_url=list_url current=case.number %}{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% status label=case.status_label tone="info" plain=True %}</li><li>{{ case.priority }}</li><li>{{ parts|length }} part{{ parts|length|pluralize }}</li>
+  {% if requisition_held %}<li>{% status label="On requisition hold" tone="warning" plain=True %}</li>{% endif %}
   {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}{% if can_correct %}<a class="btn btn-outline-danger" href="{% url 'cases:cancel' case.pk %}">Cancel case</a>{% endif %}
@@ -13,6 +14,7 @@
   {% if can_move %}{% more_actions %}<li><a class="dropdown-item" href="{% url 'cases:move' case.pk %}">Move to another patient</a></li>{% endmore_actions %}{% endif %}
 {% endblock %}
 {% block content %}
+{% page_toc items=toc %}
 {% if cancelled %}{% notice tone="neutral" label="Cancelled" %}This case was cancelled{% if case.cancelled_at %} on <time datetime="{{ case.cancelled_at|date:'c' }}">{{ case.cancelled_at|date:"Y-m-d H:i T" }}</time>{% endif %}. It keeps its number and records, and is in no list of work. The reason is in its history.{% endnotice %}{% endif %}
 {% if emergency_use %}{% notice tone="warning" label="Emergency access" %}
   {% if emergency_gives %}<p class="mb-2">Your emergency access to this case's patient information is in force until <time datetime="{{ emergency_use.ends_at|date:'c' }}">{{ emergency_use.ends_at|date:"Y-m-d H:i T" }}</time>. Each reveal is recorded as emergency access, and someone else reviews the use.</p>
@@ -44,9 +46,11 @@
     <dl class="vr-facts">{% fact label="Clinical history" value=case.clinical_history %}{% fact label="Clinical diagnosis" value=case.clinical_diagnosis %}{% fact label="Diagnosis codes on the requisition" value=case.requisition_codes %}</dl>
   {% endpanel %}
   {% panel title="Specimen parts" %}
-    {% for part in parts %}
+    {% for part, requisition_part in specimen_parts %}
     {% panel_section rule=forloop.counter0 %}
       <h3>{{ part.label }}</h3>
+      {% if requisition_part.rejected %}<p>{% status label="Rejected" tone="warning" plain=True %}</p>
+      {% elif requisition_part.holding and not cancelled %}<p>{% status label="On requisition hold" tone="warning" plain=True %}</p>{% endif %}
       {% if can_correct %}<p><a class="btn btn-sm btn-outline-secondary" href="{% url 'cases:correct-part' case.pk part.pk %}">Correct part {{ part.designator }}</a></p>{% endif %}
       <dl class="vr-facts">
         {% fact label="Site" value=part.site_text %}{% fact label="Laterality" value=part.laterality %}{% fact label="Procedure" value=part.procedure %}{% fact label="Fixative" value=part.fixative %}
@@ -57,6 +61,17 @@
     {% endpanel_section %}
     {% endfor %}
   {% endpanel %}
+  {% if intake_history %}
+    {% include "requisitions/_deficiencies.html" with case=case deficiencies=deficiencies can_raise_deficiency=can_raise_deficiency cancelled=cancelled only %}
+    {% include "requisitions/_oral.html" with case=case oral_request=oral_request can_record_oral=can_record_oral can_follow_oral=can_follow_oral only %}
+  {% elif requisition_part_issues %}
+    {% panel title="Requisition deficiencies" id="requisition-deficiencies" %}
+      <dl class="vr-facts">
+        {% for designator, label in requisition_part_issues %}{% fact label=designator %}{% status label=label tone="warning" plain=True %}{% endfact %}{% endfor %}
+      </dl>
+      <p>Contact accessioning and client services for deficiency follow-up.</p>
+    {% endpanel %}
+  {% endif %}
   {% for extra in case_panels %}{% include extra.template with panel=extra.panel only %}{% endfor %}
   {% panel title="Requisition files" %}
     {% if files %}<ul class="list-unstyled">{% for file in files %}<li>{% if viewer and not file.withdrawn or viewer and can_withdraw %}<a href="{% url 'attachments:download' file.pk %}">Download {{ file.label|lower }}</a>{% else %}{{ file.label }}{% endif %} · {{ file.content_type }} · {{ file.size|filesizeformat }}{% if file.withdrawn %} · Withdrawn{% endif %}</li>{% endfor %}</ul>

@@ -1,0 +1,110 @@
+{
+  "id": "requisitions-decide",
+  "routes": [
+    "requisitions:decide"
+  ],
+  "title": "Record decision",
+  "purpose": "Review the current affected parts and record a permanent decision on the selected deficiency.",
+  "summary": "Review the current affected parts and record a permanent decision on the selected deficiency.",
+  "tasks": [
+    {
+      "title": "Record the decision",
+      "steps": [
+        "Review [[Affected parts]], then choose the [[Decision]].",
+        "Enter the [[Decision note]]. For a failed or rejected specimen, complete [[Condition for the report]] and [[Disposition for the report]].",
+        "Select [[Record decision]]."
+      ]
+    },
+    {
+      "title": "Record confirmed relabelling",
+      "steps": [
+        "Choose Relabelled in [[Decision]] and select the [[Client confirmation]].",
+        "Enter the note and select [[Record decision]]."
+      ]
+    },
+    {
+      "title": "Reject affected material",
+      "steps": [
+        "Review [[Material to review before rejection]] when it appears and confirm the review.",
+        "If rejection leaves no parts, select [[Reject all remaining material and cancel this case]].",
+        "Explain the rejection in [[Decision note]] and select [[Record decision]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A decision ends only its own hold. Resolve each issue separately.",
+    "A part under an active diagnosis cannot be rejected. Ask the assigned pathologist to revise or remove the diagnosis first.",
+    "Only an eligible confirmation for the same deficiency authorizes relabelling. The recorded label as received is kept.",
+    "The report uses Condition for the report and Disposition for the report. The decision note stays in staff history.",
+    "Rejection of all remaining parts cancels the case with the decision note as the cancellation reason."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Affected parts",
+          "description": "The current letters covered by this decision. Whole case covers all remaining parts. Rejected parts stay in the history."
+        },
+        {
+          "label": "Decision",
+          "description": "A holding deficiency takes Accepted, Relabelled or Rejected. A nonholding issue takes Close follow-up with a note, even on a signed case."
+        },
+        {
+          "label": "Decision note",
+          "description": "Required and stored as written. When terminal rejection cancels the case, it records why the case was cancelled. Omit patient names and identifiers."
+        },
+        {
+          "label": "Condition for the report and Disposition for the report",
+          "description": "Both are required for a failed specimen or a rejection. Enter report-ready, printable wording without patient names or identifiers. Leave both blank otherwise."
+        },
+        {
+          "label": "Client confirmation",
+          "description": "Required for Relabelled only. Choose a recorded confirmation on this issue. Changes to the case, parts or directory can require a new confirmation."
+        },
+        {
+          "label": "Material to review before rejection",
+          "description": "Grossing, block and slide counts and diagnosis presence for each affected letter. Open Grossing and blocks, Slides or Pathologist for the underlying records. Confirm review when rejecting affected material with prior work."
+        },
+        {
+          "label": "Other open deficiencies",
+          "description": "Resolve the listed issues before rejecting the affected parts. For terminal rejection, resolve all other open deficiencies on the case."
+        },
+        {
+          "label": "Reject all remaining material and cancel this case",
+          "description": "Required for rejection of all remaining material. Cancellation and the decision are recorded together."
+        },
+        {
+          "label": "Record decision",
+          "description": "Saves a single permanent decision for the deficiency. Rejection stops new specimen work on these letters. Previous work stays on the record."
+        }
+      ]
+    },
+    {
+      "title": "Access and history",
+      "items": [
+        {
+          "label": "Who can act",
+          "description": "Accessioning and client services staff, Laboratory supervisors and Administrators can use this page."
+        },
+        {
+          "label": "Changes meanwhile",
+          "description": "If another change affects the facts you saw, review the current record before you submit again."
+        },
+        {
+          "label": "Back to the case",
+          "description": "Cancel or Back to the case returns to the relevant section of the same case."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "requisitions/urls.py",
+    "requisitions/views.py",
+    "requisitions/forms.py",
+    "requisitions/services.py",
+    "requisitions/selectors.py",
+    "requisitions/tests/test_staff.py",
+    "requisitions/templates/requisitions/action.html"
+  ]
+}

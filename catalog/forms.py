@@ -5,6 +5,7 @@ revision the page was drawn from."""
 from django import forms
 
 from core.forms import REASON_HELP, ActiveFilter, GroupedForm, StyledForm
+from requisitions.models import DeficiencyReason
 
 from .models import CaseKind, CaseType, Fixative, Priority, Procedure, SexValue, Stain, StainKind
 from .services import normalise_code
@@ -228,4 +229,29 @@ class StainEditForm(StainForm):
             "is_default": "Ordered on a new block unless someone picks another. Marking this "
             "stain moves the mark here; to move it away, mark another stain.",
             "is_active": _retire_help("stain") + " The default stain cannot be retired.",
+        }
+
+
+class DeficiencyReasonForm(GroupedForm, StyledForm, forms.ModelForm):
+    groups = (
+        ("Deficiency reason", (("name", "col-md-8"), ("code", "col-md-4"))),
+        ("Status", (("is_active", "col-12"),)),
+        ("Change record", (("reason", "col-12"),)),
+    )
+
+    class Meta:
+        model = DeficiencyReason
+        fields = ["name", "code"]
+        field_classes = {"code": CodeField}
+
+
+class DeficiencyReasonEditForm(DeficiencyReasonForm):
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput)
+    reason = _reason_field()
+    reason.help_text = "Kept in history. Leave out patient names and identifiers."
+
+    class Meta(DeficiencyReasonForm.Meta):
+        fields = ["name", "is_active"]
+        help_texts = {
+            "is_active": "Clear to retire this reason. Existing deficiencies keep their wording.",
         }
