@@ -18,7 +18,8 @@ signature or a withdrawal requires review again.
 An amendment replaces the selected version and signs the author's final revision
 (reports.amendments). Both kinds of later issue use the shared details of the last
 amendment, or the original if there has been no correction. A surviving addendum
-remains the source of its own added text only.
+remains the source of its own added text only. Each issue signs the current printable
+conversations. Its review also binds the call log sequence and placement revision.
 
 Who signs the original, and when (reports.rules). Only the case's assigned pathologist
 (signout.models) may sign the original. Both release paths require the Pathologist role itself
@@ -388,11 +389,16 @@ def _database_clock():
         return cursor.fetchone()[0]
 
 
-def _moment(case_id, *, revision=None):
+def _moment(case_id, *, revision=None, call_recorded_at=None):
     """The one time of a sign-out of case `case_id`, read once under its locks: the database's
     clock, or the latest time of the case's history (its draft revisions, its report's versions)
     where the clock reads earlier: a tie."""
     now = _database_clock()
+    if call_recorded_at is not None and now < call_recorded_at:
+        raise ValidationError(
+            "The clock precedes the latest call log entry. Nothing was signed. Try again later.",
+            code="clock",
+        )
     if revision is not None and now < revision.saved_at:
         raise ValidationError(
             "The clock precedes the saved amendment. Nothing was signed. Try again later.",
@@ -528,7 +534,8 @@ def _sign(actor, case_id, seen, verified):
         if not held.same_case_rows(document.sources_of(case.pk)):
             raise ValidationError(CHANGED, code="changed")
         try:
-            body = document.build(case.pk, sequence=1, kind=VersionKind.ORIGINAL)
+            calls = document.call_log_for(case.pk)
+            body = document.build(case.pk, calls=calls)
         except Lab.DoesNotExist as exc:
             raise ValidationError(NO_LABORATORY, code="no_laboratory") from exc
         signer_name = signoffs.name_of(current)
@@ -545,13 +552,17 @@ def _sign(actor, case_id, seen, verified):
                 issues=issues,
                 handoffs=handoffs(case.pk),
                 work=work,
-                sources=document.sources_claim(document.directory_revisions(case.pk), destinations),
+                sources=document.sources_claim(
+                    document.directory_revisions(case.pk, calls=calls), destinations
+                ),
                 signer=document.signer_claim(current.pk, signer_name),
                 content=document.seen_claim(body),
             ),
         )
         copies.check_selections(destinations)
-        return _write(current, case.pk, body, signer_name, destinations)
+        return _write(
+            current, case.pk, body, signer_name, destinations, call_recorded_at=calls.recorded_at
+        )
 
 
 @sensitive_variables()
@@ -562,6 +573,7 @@ def _write(
     signer_name,
     destinations,
     *,
+    call_recorded_at,
     report=None,
     supplements_id=None,
     replaces_id=None,
@@ -571,8 +583,8 @@ def _write(
     time, render it, and write the report, the sign-off, the version, its file and the audit
     event."""
     signed_at = (
-        _moment(case_pk, revision=amendment_revision)
-        if amendment_revision is not None
+        _moment(case_pk, revision=amendment_revision, call_recorded_at=call_recorded_at)
+        if amendment_revision is not None or call_recorded_at is not None
         else _moment(case_pk)
     )
     content = document.signed(
@@ -686,7 +698,7 @@ def sign_out(*, actor, case_id, password, otp=None, seen):
 # --- Additional findings on a closed case -------------------------------------------------------
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, repr=False)
 class AddendumPreview:
     """Only the new information and signing instructions, never the frozen patient record."""
 
@@ -702,6 +714,7 @@ class AddendumPreview:
     seen: str
     ordering_organization: str
     ordering_site: str | None
+    call_log: dict | None
 
 
 def can_add_addendum(user):
@@ -832,18 +845,28 @@ def _frozen_versions(report, target_id, *, changed):
     return _FrozenVersions(target, source, target_content, source_content, latest)
 
 
+def _review_calls(case_id):
+    """A later issue uses today's placement, even though its laboratory address is frozen."""
+    try:
+        return document.call_log_for(case_id)
+    except Lab.DoesNotExist:
+        raise ValidationError(NO_LABORATORY, code="no_laboratory") from None
+
+
 @sensitive_variables()
 def _proposal(current, case, report, target_id, text, results, *, verified=None):
     """Construct the private body and the limited review from one reading or under the locks."""
     if case.status != SIGNED_OUT or report is None:
         raise _changed_addendum()
     versions = _frozen_versions(report, target_id, changed=_changed_addendum)
+    calls = _review_calls(case.pk)
     body = document.addendum(
         versions.target_content,
         source=versions.source_content,
         sequence=versions.latest["sequence"] + 1,
         text=text,
         results=results,
+        call_log=calls.section,
     )
     signer = signoffs.name_of(current)
     destinations = copies.for_addendum(report.pk)
@@ -862,11 +885,12 @@ def _proposal(current, case, report, target_id, text, results, *, verified=None)
         "target": versions.target.pk,
         "source": versions.source.pk,
         "latest": versions.latest,
+        "call_log": calls.evidence,
         "content": document.seen_claim(body),
         "copies": document.sources_claim({"copies": copies.revisions(case.pk)}, destinations),
     }
     seen = salted_hmac("reports.addendum.seen", document.canonical(evidence), algorithm="sha256")
-    return AddendumPreview(
+    preview = AddendumPreview(
         number=body["version"]["number"],
         target_number=versions.target.number,
         source_id=versions.source.pk,
@@ -879,7 +903,9 @@ def _proposal(current, case, report, target_id, text, results, *, verified=None)
         seen=seen.hexdigest(),
         ordering_organization=body["client"]["name"],
         ordering_site=body["client"]["site"],
-    ), body
+        call_log=document.display_call_log(calls.section),
+    )
+    return preview, body, calls.recorded_at
 
 
 @one_reading()
@@ -903,7 +929,7 @@ def preview_addendum(actor, case_id, target_id, *, text, results=""):
     if case is None:
         raise _changed_addendum()
     report = Report.objects.filter(case_id=case.pk).first()
-    preview, _ = _proposal(
+    preview, _, _ = _proposal(
         current,
         case,
         report,
@@ -945,7 +971,7 @@ def sign_addendum(*, actor, case_id, target_id, text, results="", password, otp=
             raise PermissionDenied(NO_CAPABILITY)
         if not held.same_case_rows(document.sources_of(case.pk)):
             raise _changed_addendum()
-        preview, body = _proposal(
+        preview, body, call_recorded_at = _proposal(
             current, case, report, target_id, text, results, verified=verified
         )
         if not hmac.compare_digest(seen, preview.seen):
@@ -956,6 +982,7 @@ def sign_addendum(*, actor, case_id, target_id, text, results="", password, otp=
             body,
             preview.signer,
             preview.destinations,
+            call_recorded_at=call_recorded_at,
             report=report,
             supplements_id=target_id,
         )

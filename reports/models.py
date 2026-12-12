@@ -50,6 +50,7 @@ SHA256_PATTERN = r"^[0-9a-f]{64}$"
 ADDENDUM_TEXT_MAX = 10000
 ADDENDUM_RESULTS_MAX = 10000
 AMENDMENT_REASON_MAX = 2000
+PRINTED_CALL_LOG = "Printed call log"
 
 
 def version_number(case_number, sequence):
@@ -294,6 +295,11 @@ class AmendmentRevision(models.Model):
     collection_instant = models.DateTimeField(null=True, editable=False)
 
     objects = AmendmentRevisionManager()
+
+    @property
+    def correct_call_log(self):
+        """This selection has a change label but no editable replacement text."""
+        return PRINTED_CALL_LOG in self.changes
 
     class Meta:
         # The version's link to its final revision also leaves out identifying values.

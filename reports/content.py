@@ -41,9 +41,10 @@ the body is the document without it, and `seen_claim`, a keyed digest of the bod
 the sign page carries and the sign-out compares (`seen`).
 
 Later versions name the exact target but take shared fields from the original or the latest
-amendment. An addendum attributes those fields to their source and signs only its own addition.
+amendment. An addendum attributes those fields to their source and signs its own addition.
 An amendment keeps any addition on the target with its own attribution. Neither nests a previous
-document or looks up current patient or directory details.
+document or looks up current patient or directory details. Each issue takes a fresh call log
+from the case, if enabled. A previous issue's section is never a source of shared findings.
 
 Patient information. The document holds the patient's identity: it is a medical record, kept as
 the version's content (marked as patient information, reports.apps) and shown only to readers
@@ -65,7 +66,8 @@ from django.views.decorators.debug import sensitive_variables
 from cases.days import laboratory_zone
 from cases.models import Case, Laterality, Part
 from clients.models import Client, ClientSite, Clinician, IdentifierScheme
-from core.models import Lab, SignOffMeaning
+from core.concurrency import one_reading
+from core.models import CallLogPlacement, Lab, SignOffMeaning
 from histology.models import Grossing
 from jobs.locks import share_lock
 from patients.models import Patient, PatientIdentifier
@@ -73,10 +75,12 @@ from patients.services import IDENTIFIERS_LOCK
 from requisitions.models import Decision, Outcome
 from signout.models import Diagnosis, DiagnosisPart
 
-from . import copies
+from . import call_selectors, copies
+from .call_models import CallMethod
 from .models import VersionKind, version_number
 
 FORMAT = "pl.report/1"
+ISSUE_FIELDS = frozenset({"version", "signature", "addition", "amendment", "call_log"})
 SIGNATURE_MEANINGS = {
     VersionKind.ORIGINAL: SignOffMeaning.SIGNED_OUT,
     VersionKind.ADDENDUM: SignOffMeaning.ADDENDUM_SIGNED,
@@ -212,7 +216,7 @@ def laboratory_version():
     )
 
 
-def directory_revisions(case_id):
+def directory_revisions(case_id, *, calls=None):
     """The revisions of every row outside the case tree that case `case_id`'s report prints from
     (the module docstring), read now: under the sign-out's locks, or in the sign page's reading.
     None for no such case."""
@@ -242,6 +246,7 @@ def directory_revisions(case_id):
         "site": _revision(ClientSite, site_id),
         "clinician": _revision(Clinician, clinician_id),
         "laboratory": laboratory_version(),
+        "call_log": calls.evidence if calls is not None else call_log_for(case_id).evidence,
         "copies": copies.revisions(case_id),
     }
 
@@ -303,6 +308,72 @@ def laboratory_display(value):
     if ":" in value:
         return time.fromisoformat(value).strftime("%H:%M")
     return date.fromisoformat(value).isoformat()
+
+
+# --- Each issue's own call log ------------------------------------------------------------------
+
+
+@dataclass(frozen=True, repr=False)
+class CallLog:
+    """The section to sign and, separately, the history markers behind this review."""
+
+    section: dict | None
+    evidence: tuple
+    recorded_at: datetime | None
+
+
+@one_reading()
+@sensitive_variables()
+def call_log_for(case_id, *, readable=True):
+    """Inside an authorized report reading or under the laboratory and case locks.
+
+    An assistant may see diagnosis drafts without access to the case log. Such a
+    preview contains neither the conversations nor evidence a signer could use.
+    Even when printing is off, an eligible signer's review binds the ledger head.
+    """
+    if not readable:
+        return CallLog(None, (), None)
+    placement, revision = Lab.objects.values_list("call_log_placement", "call_log_revision").get(
+        pk=1
+    )
+    if placement == CallLogPlacement.OFF:
+        sequence, recorded = call_selectors._head(case_id)
+        return CallLog(None, (placement, revision, sequence), recorded)
+    calls = call_selectors.printable_calls(case_id)
+    entries = [
+        {**entry, "occurred_at": local_instant(entry["occurred_at"])} for entry in calls.entries
+    ]
+    section = {"placement": placement, "entries": entries} if entries else None
+    return CallLog(section, (placement, revision, calls.sequence), calls.recorded_at)
+
+
+@sensitive_variables()
+def display_call_log(section):
+    """Give reviewers and document readers the same names, wording and recorded offset."""
+    if not section:
+        return None
+    entries = []
+    for entry in section["entries"]:
+        at = datetime.fromisoformat(entry["occurred_at"])
+        reading = at.replace(tzinfo=None).isoformat(sep=" ")
+        entries.append(
+            {
+                **entry,
+                "occurred_display": f"{reading} (UTC{_offset_text(at.utcoffset())})",
+                "method_label": CallMethod(entry["method"]).label,
+                "read_back_label": "Yes" if entry["read_back"] else "No",
+            }
+        )
+    return {
+        "placement": section["placement"],
+        "placement_label": CallLogPlacement(section["placement"]).label,
+        "entries": entries,
+    }
+
+
+@sensitive_variables()
+def shared_fields(source):
+    return {key: value for key, value in source.items() if key not in ISSUE_FIELDS}
 
 
 # --- The document -------------------------------------------------------------------------------
@@ -488,8 +559,9 @@ def _version(case_number, sequence, kind):
     return {"number": version_number(case_number, sequence), "sequence": sequence, "kind": kind}
 
 
+@one_reading()
 @sensitive_variables()
-def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL):
+def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL, calls=None):
     """The body of version `sequence` (`kind`) of case `case_id`'s report, read now: in a
     sign-out, from the rows it holds (hold_sources, then the case tree's locks); in a preview,
     from one reading. None for no such case. Raises Lab.DoesNotExist when the laboratory's
@@ -517,6 +589,8 @@ def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL):
     if case is None:
         return None
     lab = Lab.objects.get(pk=1)
+    if calls is None:
+        calls = call_log_for(case.pk)
     client = Client.objects.filter(pk=case.client_id).values_list("name", flat=True).get()
     site = (
         ClientSite.objects.filter(pk=case.site_id).values_list("name", flat=True).first()
@@ -550,11 +624,12 @@ def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL):
         "clinician": clinician.display_name if clinician is not None else None,
         "parts": parts,
         "diagnoses": diagnoses,
+        **({"call_log": calls.section} if calls.section else {}),
     }
 
 
 @sensitive_variables()
-def addendum(target, *, sequence, text, results="", source=None):
+def addendum(target, *, sequence, text, results="", source=None, call_log=None):
     """Supplement the checked target. Older callers use the context already on that target."""
     if source is None:
         source = target
@@ -566,11 +641,8 @@ def addendum(target, *, sequence, text, results="", source=None):
     if results:
         changes.append("Further-work results")
     return {
-        **{
-            key: value
-            for key, value in source.items()
-            if key not in ("signature", "version", "addition", "amendment")
-        },
+        **shared_fields(source),
+        **({"call_log": call_log} if call_log else {}),
         "version": _version(source["case"]["number"], sequence, VersionKind.ADDENDUM),
         "addition": {
             "target": target["version"]["number"],
@@ -583,7 +655,7 @@ def addendum(target, *, sequence, text, results="", source=None):
 
 
 @sensitive_variables()
-def amendment(target, *, source, sequence, corrected, category, reason, changes):
+def amendment(target, *, source, sequence, corrected, category, reason, changes, call_log=None):
     """Replace the checked target with the validated shared fields corrected from source."""
     preserved = None
     if target["version"]["kind"] == VersionKind.ADDENDUM:
@@ -598,7 +670,8 @@ def amendment(target, *, source, sequence, corrected, category, reason, changes)
     elif target["version"]["kind"] == VersionKind.AMENDMENT:
         preserved = target["amendment"]["preserved"]
     return {
-        **corrected,
+        **shared_fields(corrected),
+        **({"call_log": call_log} if call_log else {}),
         "version": _version(corrected["case"]["number"], sequence, VersionKind.AMENDMENT),
         "amendment": {
             "target": target["version"]["number"],

@@ -15,6 +15,7 @@ confirmation commits separately before the transaction that issues the version.
 import hmac
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -87,6 +88,7 @@ class _Saved:
     category_name: str
     reason: str
     has_identity: bool
+    correct_call_log: bool
     changes: tuple[str, ...]
     values: dict[str, str]
 
@@ -108,6 +110,7 @@ class Preview(_Saved):
     asks_code: bool
     ordering_organization: str
     ordering_site: str | None
+    call_log: dict | None
     seen: str
 
 
@@ -351,6 +354,7 @@ def _saved(state):
         "category_name": head.category_name,
         "reason": head.reason,
         "has_identity": head.has_identity,
+        "correct_call_log": head.correct_call_log,
         "changes": tuple(head.changes),
         "values": values,
     }
@@ -380,6 +384,31 @@ def amendment_editor(actor, case_id, target_id, *, identity=False):
 
 
 @sensitive_variables()
+def _conversations(section):
+    """A different placement or an offset showing the same instant is not a correction."""
+    return (
+        [
+            {**entry, "occurred_at": datetime.fromisoformat(entry["occurred_at"])}
+            for entry in section["entries"]
+        ]
+        if section
+        else []
+    )
+
+
+@sensitive_variables()
+def _require_different_calls(versions, calls, *, signing=False):
+    if _conversations(versions.target_content.get("call_log")) == _conversations(calls.section):
+        if signing:
+            raise _changed()
+        raise ValidationError(
+            "The printed conversations have not changed. Check the case call log and "
+            "the laboratory's print setting before correcting this report.",
+            code="no_changes",
+        )
+
+
+@sensitive_variables()
 @transaction.atomic
 def save_amendment(
     *,
@@ -392,12 +421,15 @@ def save_amendment(
     category_revision,
     reason,
     values,
+    correct_call_log=False,
 ):
     """Save the whole proposed correction against the specific shared fields reviewed."""
     case_id, target_id = _ids(case_id, target_id)
     source_id = services._pk(source_id, ReportVersion, "source")
     category_id = services._pk(category_id, AmendmentCategory, "category")
     _check_revision(expected_revision)
+    if type(correct_call_log) is not bool:
+        raise ValidationError({"correct_call_log": amendment_fields.BAD_SELECTION})
     values = amendment_fields.submitted(values)
     with _locked(
         actor, case_id, target_id, expected_revision=expected_revision, category_id=category_id
@@ -409,8 +441,10 @@ def save_amendment(
             _require_identity(state.current)
         category = _selection(category_id, category_revision)
         reason = checked_text(reason, "reason", AMENDMENT_REASON_MAX)
+        if correct_call_log:
+            _require_different_calls(state.versions, services._review_calls(case_id))
         proposed, changes, collection = amendment_fields.revision_values(
-            state.versions.source_content, values
+            state.versions.source_content, values, correct_call_log=correct_call_log
         )
         if (
             head.source_id == source_id
@@ -418,6 +452,7 @@ def save_amendment(
             and head.category_revision == category_revision
             and head.reason == reason
             and head.amendment_values == proposed
+            and head.correct_call_log == correct_call_log
         ):
             raise ValidationError("These changes are already saved.", code="no_changes")
         return _append(
@@ -431,6 +466,9 @@ def _proposal(state, *, verified=None):
     if head.source_id != versions.source.pk or _category_changed(head):
         raise _changed()
     saved = _saved(state)
+    calls = services._review_calls(state.case.pk)
+    if head.correct_call_log:
+        _require_different_calls(versions, calls, signing=verified is not None)
     corrected, values, changes = amendment_fields.correction(
         versions.source_content, saved["values"], revision=head
     )
@@ -449,6 +487,7 @@ def _proposal(state, *, verified=None):
         },
         reason=head.reason,
         changes=changes,
+        call_log=calls.section,
     )
     signer = signoffs.name_of(current)
     destinations = copies.for_addendum(state.report.pk)
@@ -466,13 +505,14 @@ def _proposal(state, *, verified=None):
         "target": versions.target.pk,
         "source": versions.source.pk,
         "latest": versions.latest,
+        "call_log": calls.evidence,
         "draft": head.draft_id,
         "head": [head.pk, head.revision],
         "content": document.seen_claim(body),
         "copies": document.sources_claim({"copies": copies.revisions(state.case.pk)}, destinations),
     }
     seen = salted_hmac("reports.amendment.seen", document.canonical(evidence), algorithm="sha256")
-    return Preview(
+    preview = Preview(
         **saved,
         number=body["version"]["number"],
         signer=signer,
@@ -481,8 +521,10 @@ def _proposal(state, *, verified=None):
         asks_code=factors.app,
         ordering_organization=body["client"]["name"],
         ordering_site=body["client"]["site"],
+        call_log=document.display_call_log(calls.section),
         seen=seen.hexdigest(),
-    ), body
+    )
+    return preview, body, calls.recorded_at
 
 
 @sensitive_variables()
@@ -491,7 +533,7 @@ def preview_amendment(actor, case_id, target_id, *, expected_revision):
     case_id, target_id = _ids(case_id, target_id)
     _check_revision(expected_revision)
     with _reading(actor, case_id, target_id, expected_revision=expected_revision) as state:
-        preview, _ = _proposal(state)
+        preview, _, _ = _proposal(state)
         return preview
 
 
@@ -512,7 +554,7 @@ def sign_amendment(*, actor, case_id, target_id, expected_revision, password, ot
             actor, case_id, target_id, expected_revision=expected_revision, verified=verified
         ) as state,
     ):
-        preview, body = _proposal(state, verified=verified)
+        preview, body, call_recorded_at = _proposal(state, verified=verified)
         if not hmac.compare_digest(seen, preview.seen):
             raise _changed()
         return services._write(
@@ -521,6 +563,7 @@ def sign_amendment(*, actor, case_id, target_id, expected_revision, password, ot
             body,
             preview.signer,
             preview.destinations,
+            call_recorded_at=call_recorded_at,
             report=state.report,
             replaces_id=target_id,
             amendment_revision=state.head,

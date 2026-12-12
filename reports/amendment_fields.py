@@ -18,6 +18,8 @@ from cases.days import wall_time
 from clients.models import identifier_key
 from signout.models import COMMENT_MAX, DIAGNOSIS_MAX
 
+from .content import shared_fields
+from .models import PRINTED_CALL_LOG
 from .rules import checked_text
 
 NO_CHANGES = "Change at least one printed detail before reviewing this amendment."
@@ -156,16 +158,10 @@ def _identity(patient):
 
 
 @sensitive_variables()
-def _apply(source, values):
+def _apply(source, values, *, correct_call_log=False):
     """Apply the specified replacements to a copy. A correction to collection
     does not recalculate the separately signed age from a live birth date."""
-    corrected = deepcopy(
-        {
-            name: value
-            for name, value in source.items()
-            if name not in {"version", "signature", "addition", "amendment"}
-        }
-    )
+    corrected = deepcopy(shared_fields(source))
     patient = corrected["patient"]
     if patient["identifier"] is None:
         patient["identifier"] = {"scheme": "", "issuer": "", "value": ""}
@@ -189,7 +185,9 @@ def _apply(source, values):
             proposed[key] = value
             owner[leaf] = stored
             changes.append(field.label)
-    if not proposed:
+    if correct_call_log:
+        changes.append(PRINTED_CALL_LOG)
+    if not changes:
         raise ValidationError(NO_CHANGES, code="no_changes")
     if proposed.keys() & IDENTITY_KEYS:
         _identity(patient)
@@ -200,14 +198,16 @@ def _apply(source, values):
 
 
 @sensitive_variables()
-def revision_values(source, values):
+def revision_values(source, values, *, correct_call_log=False):
     """Resolve new clock readings once, in the deployment zone at the time of the edit."""
-    corrected, proposed, changes = _apply(source, values)
+    corrected, proposed, changes = _apply(source, values, correct_call_log=correct_call_log)
     return proposed, changes, _collection(corrected["case"], proposed)
 
 
 @sensitive_variables()
 def correction(source, values, *, revision=None):
-    corrected, proposed, changes = _apply(source, values)
+    corrected, proposed, changes = _apply(
+        source, values, correct_call_log=revision is not None and revision.correct_call_log
+    )
     _collection(corrected["case"], proposed, revision=revision)
     return corrected, proposed, changes
