@@ -74,7 +74,11 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
 .entry { break-inside: avoid; margin: 0 0 3mm; }
 .label { font-weight: 600; }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
-/* The signature and the end line are one block: the end line never stands on a page alone. */
+{% if addition %}.addendum-signature { margin-top: 3mm; break-before: avoid; break-inside: avoid; }
+.addendum-heading, .original-heading { font-size: 12pt; }
+.original-heading { margin-top: 8mm; }
+.original-intro { break-after: avoid; }
+{% endif %}/* The signature and the end line are one block: the end line never stands on a page alone. */
 .closing { break-inside: avoid; }
 .signature { margin-top: 6mm; }
 .end {
@@ -93,7 +97,7 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
 </div>
 <div class="running-footer">{% if demonstration %}Demonstration record: invented data{% endif %}</div>
 
-<h1>Pathology report</h1>
+<h1>Pathology report{% if addition %} addendum{% endif %}</h1>
 <p class="address">{{ laboratory.name }}{% for line in laboratory.address %}<br>{{ line }}{% endfor %}</p>
 {% if demonstration %}
 <p class="demonstration">Demonstration record: the patient, case and findings are invented.</p>
@@ -113,7 +117,21 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
   <tr><th scope="row">Received</th><td>{{ received }}</td></tr>
 </table>
 
-<h2>Diagnosis</h2>
+{% if addition %}<section aria-labelledby="addendum-heading">
+  <h2 class="addendum-heading" id="addendum-heading">{{ addition.heading }}</h2>
+  <h3>Addendum text</h3>
+  <p class="text">{{ addition.text }}</p>
+  {% if addition.results %}
+  <h3>Further-work results</h3>
+  <p class="text">{{ addition.results }}</p>
+  {% endif %}
+  <p class="addendum-signature">{{ addition.meaning }} by <span class="label">{{ signer }}</span> at {{ signed_at }}.</p>
+</section>
+
+<h2 class="original-heading">{{ addition.original.heading }}</h2>
+<p class="original-intro">The original findings remain current.</p>
+
+{% endif %}<h2>Diagnosis</h2>
 {% for entry in diagnoses %}
 <div class="entry">
   <h3>{{ entry.heading }}</h3>
@@ -157,9 +175,11 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
 
 <div class="closing">
 <div class="signature">
-  <h2>Signed out</h2>
+  {% if addition %}<h2>Original signature</h2>
+  <p>Signed out by <span class="label">{{ addition.original.signer }}</span> at {{ addition.original.signed_at }}.</p>
+  {% else %}<h2>Signed out</h2>
   <p>Signed out by <span class="label">{{ signer }}</span> at {{ signed_at }}.</p>
-</div>
+{% endif %}</div>
 <p class="end">End of report {{ number }}</p>
 </div>
 </body>
