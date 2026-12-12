@@ -8,6 +8,7 @@ DECLARE
     required boolean;
     decision text;
 BEGIN
+    PERFORM stain_runs_require_read_committed(TG_NAME);
     SELECT (data #>> '{stain,needs_control}')::boolean INTO required
       FROM catalog_stainrevision WHERE id = NEW.stain_revision_id;
     SELECT coalesce(r.outcome, '') INTO decision

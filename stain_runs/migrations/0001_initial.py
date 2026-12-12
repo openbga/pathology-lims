@@ -15,6 +15,17 @@ FOR EACH ROW EXECUTE FUNCTION prevent_record_mutation();
 CREATE TRIGGER stain_runs_result_kept BEFORE UPDATE OR DELETE ON stain_runs_result
 FOR EACH ROW EXECUTE FUNCTION prevent_record_mutation();
 
+-- A row lock orders writers but does not advance a transaction snapshot. In
+-- particular, repeats append memberships and results without changing the slide.
+CREATE FUNCTION stain_runs_require_read_committed(rule text) RETURNS void AS $$
+BEGIN
+    IF current_setting('transaction_isolation') NOT IN ('read committed', 'read uncommitted') THEN
+        RAISE EXCEPTION 'Stain runs and slide checks require READ COMMITTED isolation.'
+            USING ERRCODE = 'check_violation', CONSTRAINT = rule;
+    END IF;
+END;
+$$ LANGUAGE plpgsql;
+
 CREATE FUNCTION stain_runs_open_case(key bigint) RETURNS boolean AS $$
     SELECT EXISTS (
         SELECT 1 FROM cases_case c WHERE c.id = key AND c.cancelled_at IS NULL
@@ -39,6 +50,7 @@ $$ LANGUAGE sql STABLE;
 
 CREATE FUNCTION stain_runs_check_start() RETURNS trigger AS $$
 BEGIN
+    PERFORM stain_runs_require_read_committed(TG_NAME);
     IF NEW.started_at <> statement_timestamp() OR NOT EXISTS (
         SELECT 1 FROM catalog_stainrevision r
         WHERE r.id = NEW.stain_revision_id AND r.data_sha256 = NEW.checksum
@@ -59,6 +71,7 @@ FOR EACH ROW EXECUTE FUNCTION stain_runs_check_start();
 -- Only the transaction recording the run can populate the reviewed list.
 CREATE FUNCTION stain_runs_complete_list() RETURNS trigger AS $$
 BEGIN
+    PERFORM stain_runs_require_read_committed(TG_NAME);
     IF NEW.expected_count <> (SELECT count(*) FROM stain_runs_expected WHERE run_id = NEW.id)
     THEN
         RAISE EXCEPTION 'Record the entire reviewed slide list with the run.'
@@ -80,6 +93,7 @@ DECLARE
     selected bigint;
     bound text;
 BEGIN
+    PERFORM stain_runs_require_read_committed(TG_NAME);
     IF TG_TABLE_NAME = 'stain_runs_expected' THEN
         selected := NEW.run_id;
     ELSE
@@ -170,6 +184,7 @@ FOR EACH ROW EXECUTE FUNCTION stain_runs_check_entry();
 
 CREATE FUNCTION stain_runs_count_match() RETURNS trigger AS $$
 BEGIN
+    PERFORM stain_runs_require_read_committed(TG_NAME);
     IF EXISTS (SELECT 1 FROM stations_scan WHERE id = NEW.scan_id AND outcome = 'matched')
        AND NOT EXISTS (
           SELECT 1 FROM stain_runs_member WHERE expected_id = NEW.expected_id AND attempt_id <= NEW.id
@@ -193,6 +208,7 @@ DECLARE
     statuses text[];
     decision text;
 BEGIN
+    PERFORM stain_runs_require_read_committed(TG_NAME);
     SELECT * INTO ledger FROM stain_runs_run WHERE id = NEW.run_id FOR UPDATE;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Select an existing run.' USING ERRCODE = 'check_violation';
@@ -293,6 +309,7 @@ DROP TRIGGER stain_runs_start ON stain_runs_run;
 DROP FUNCTION stain_runs_check_start();
 DROP FUNCTION stain_runs_active_slide(bigint);
 DROP FUNCTION stain_runs_open_case(bigint);
+DROP FUNCTION stain_runs_require_read_committed(text);
 """
 
 
