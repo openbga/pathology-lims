@@ -13,9 +13,10 @@ versioned report that the client reads in a portal. Each deployment serves one l
 The project has its frame and the first records of a pathology laboratory: client organizations,
 the clinicians who order work for them, and patients with their identifiers, whose identifying
 details only staff with an explicit permission reveal, one at a time and each recorded. Staff can
-accession a case with its requisition and specimen parts, gross it into blocks, cut slides, stain
-and check them, see the case become ready for review, assign it to a pathologist, draft its
-diagnosis, and sign it out to issue its report as a PDF. Authorized clients can download the
+accession a case with its requisition and specimen parts, record and resolve requisition holds,
+gross parts into blocks, cut slides, stain and check them, and assign the case to a pathologist.
+The pathologist drafts the diagnosis and signs out the case to issue its report as a PDF.
+Authorized clients can download the
 signed PDF in the portal as soon as it is issued. See the [product scope](docs/product.md),
 the [roadmap](docs/roadmap.md) and the
 [safeguards](docs/safeguards.md).
@@ -29,10 +30,11 @@ the [roadmap](docs/roadmap.md) and the
 | Client organizations | Keep the physician and specialty practices, clinics, surgery centers, hospitals, referring laboratories and other organizations the laboratory serves, with a specialty, parent organizations such as a health system or practice group, sites, contacts and an account owner. Addresses are international free text. Search and filter the list, and read a timeline of every change to an organization. |
 | Ordering clinicians | Keep the clinicians who order work, with credentials, phone, fax, email and how to reach them first about an urgent finding; the organizations and sites each works at; and identifiers stored exactly as written under the laboratory's own schemes (a starter list is added at setup). Find a clinician by name or by an identifier's exact value. A number another clinician already holds under the same scheme is saved only once the person confirms it is a different clinician. |
 | Cases | Accession a case for a new or recorded patient. Record the sending organization, clinician, receipt details and specimen parts. Find the numbered case and its attached requisition in Cases. Correct accessioning details and parts with a reason, cancel a case (it keeps its number and leaves every work queue), and, as a supervisor, move a case to another patient; each correction keeps what it replaced. |
+| Requisition follow-up | Record problems on a case or part, contact the referring practice and document a decision to accept, relabel with client confirmation or reject material. Holds prevent affected grossing and case sign-out. Record and track written authorization for oral requests, including follow-up after sign-out. [Requisition workflow](docs/workflows.md#record-requisition-deficiencies-and-oral-requests) |
 | Patients | Record patients with a number of their own (`PT-000123`), names, date of birth or an age, sex from the laboratory's list, address and phone, and identifiers stored exactly as written under the laboratory's own schemes with who issued them. Every staff role sees a patient's number, sex and age range; staff granted **Can view patient information** reveal each identifying detail on its own, each reveal recorded, and search by name. Anyone finds a patient by number or by an identifier's whole value. A number another patient already holds under the same scheme is saved only once the person confirms it is a different patient. |
 | Duplicate patients | Staff with **Can view patient information** can review possible matches, with an access record for each patient shown. Supervisors with the same grant can [merge duplicate records](docs/workflows.md#duplicate-patients-and-merging) with a reason. Both histories stay readable. Open cases move to the patient kept, and closed cases and issued reports stay with their original patient. |
 | Sign-out and reports | The case's pathologist drafts the diagnosis by part and, holding **Can sign out cases**, signs the case out with their password entered again. Signing issues the report as a frozen version with its PDF and checksums, which never changes. Staff who may view patient information read and download it, and each download is recorded. |
-| Client portal | Give referring practices whole-organization or selected-site access, with an optional last day. Clients can find cases, download signed PDFs and open their new reports or cases in progress from Home. With email configured, eligible recipients receive a case number and portal link. Portal users can turn report notices off on Home. |
+| Client portal | Give referring practices whole-organization or selected-site access, with an optional last day. Clients can find cases, download signed PDFs and open new reports, cases in progress or cases on hold from Home. With email configured, eligible recipients receive a case number and portal link. Portal users can turn report notices off on Home. |
 | Laboratory setup | Keep the laboratory profile: address, logo, certificates as recorded, laboratory director, and security and privacy contacts. Publish announcements for staff, clients and the sign-in page. State the laboratory's record retention. |
 | Accounts and security | Staff roles (Administrator, Laboratory supervisor, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist, Accessioning and client services, Billing) and explicit capabilities with end dates. Authenticator apps and recovery codes, a laboratory rule for who must have a second factor, session limits, sign-in history, a list of where an account is signed in, deactivation records, and a password rule that refuses common passwords and any password a superuser marked as compromised. |
 | Access review | Staff with **Can review access records** can [review activity and sign findings](docs/workflows.md#review-access-and-sign-findings) for recorded reads, emergency uses and changes. Revealing a patient's name requires a separate grant. |
@@ -44,11 +46,12 @@ the [roadmap](docs/roadmap.md) and the
 
 The public demo has example records for "Example Pathology Laboratory". Its sign-in page lists
 shared accounts and a password. Choose `demo_client_services` to work with the client
-organizations and invented patients (every staff account except `demo_billing` may reveal their
-details) or `demo_client` to see a dermatology practice's portal. The demo starts with no
+organizations, requisition holds and invented patients (every staff account except
+`demo_billing` may reveal their details) or `demo_client` to see a dermatology practice's portal. The demo starts with no
 signed reports and sends no report-ready email. To try a download, follow the
 [demo sign-out walkthrough](docs/workflows.md#the-public-demonstration). Use synthetic data
-only. The demo resets daily.
+only. See the [requisition examples](docs/workflows.md#the-public-demonstration) to try a part or
+case hold and oral authorization follow-up. The demo resets daily.
 [Open the demo](https://openbga-pathology-lims.onrender.com/)
 
 ## Try it with Docker
@@ -73,8 +76,8 @@ following accounts. Running it again preserves their passwords and records.
 | Account | Where to start |
 | --- | --- |
 | `demo_admin` | Laboratory profile, security settings, announcements, scheduled jobs and the admin console (its own password, never listed on the sign-in page) |
-| `demo_supervisor` | Client organizations, sites, contacts, portal access, clinicians, identifier schemes and Access review |
-| `demo_client_services` | Client organizations, sites, contacts, portal access and clinicians |
+| `demo_supervisor` | Client organizations, sites, contacts, portal access, clinicians, identifier schemes, deficiency reasons and Access review |
+| `demo_client_services` | Client organizations, sites, contacts, portal access, clinicians and requisition follow-up |
 | `demo_pathologist` | Read client organizations, clinicians and the laboratory profile; draft the diagnosis of an assigned case and, with Can sign out cases, sign it out (DEMO-REQ-003 is ready) |
 | `demo_pathologists_assistant`, `demo_histotechnologist`, `demo_cytotechnologist`, `demo_billing` | Read client organizations, clinicians and the laboratory profile |
 | `demo_client` | Portal of Example Dermatology Associates, whole organization |
@@ -135,9 +138,12 @@ can enrol an authenticator app, and **Security settings** chooses which accounts
 The eight roles are listed in **Workflows**, with what each does.
 
 `setup_lab` also loads a small starter of the reference lists (case types with their case number
-prefixes, procedures, fixatives, priorities and patient sex values). Under **Setup**, review them in
-**Reference data**, enter your laboratory profile and set the security settings. The capability **Can
-view patient information** is granted to a person or a role group in the admin console, and no
+prefixes, procedures, fixatives, priorities, patient sex values and deficiency reasons). Under
+**Setup**, review **Reference data** and **Deficiency reasons**, enter your laboratory profile
+and set the security settings. An administrator can set the laboratory's **Oral authorization
+limit** on **Laboratory profile**.
+
+**Can view patient information** is granted to a person or a role group in the admin console, and no
 role has it; so is **Can use emergency access**, which can be used only once Security settings has
 an emergency access time limit, the roles told and your reasons. Grant **Can review access records**
 separately to staff who review activity across the laboratory. Add client organizations, sites
@@ -164,7 +170,8 @@ notices and remove kept typing on time, run
 `python manage.py run_scheduled_jobs` every few minutes, for example from a Render cron job
 ([Scheduled jobs](docs/operations.md#scheduled-jobs)). The process and database health endpoints
 are `/health/` and `/ready/`. Back up PostgreSQL and test a restore before storing laboratory
-or patient records. See [Upgrade for patient merges](docs/operations.md#upgrade-for-patient-merges)
+or patient records. See [Upgrade for patient merges](docs/operations.md#upgrade-for-patient-merges),
+[upgrade steps for requisition follow-up](docs/operations.md#upgrade-for-requisition-follow-up)
 and [Upgrade for access review](docs/operations.md#upgrade-for-access-review) for migration and
 rollback behavior. For the separate, destructive demo reset job, see
 [Public demonstration](docs/operations.md#public-demonstration).

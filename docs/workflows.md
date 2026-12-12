@@ -2,10 +2,11 @@
 
 This guide describes what the application does today: signing in, the dashboard, setting up a
 laboratory, client organizations and their ordering clinicians, the client portal, announcements,
-account administration and the public demonstration. Staff accession cases with their specimen parts, work them through histology, draft the diagnosis and sign the case out. The
-[planned work](#planned-work) section covers the subsequent steps. The Help drawer on each staff and
-portal page lists its fields, actions, permissions and messages. A demonstration installation uses
-synthetic accounts and records.
+account administration and the public demonstration. Staff accession cases with their specimen
+parts, follow up on requisition problems, work cases through histology, draft the diagnosis and
+sign the case out. The [planned work](#planned-work) section covers subsequent steps. The Help
+drawer on each staff and portal page lists its fields, actions, permissions and messages. A
+demonstration installation uses synthetic accounts and records.
 
 Every journey works on a phone held in one hand: lists read as stacked rows, the main action of
 each page sits in the thumb bar at the bottom, targets are at least 44 px, and nothing scrolls
@@ -19,8 +20,8 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Role | Group name | What it does today |
 | --- | --- | --- |
 | Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and does the work of every other role |
-| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, and assigns cases to pathologists |
-| Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, and accessions cases with their parts |
+| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, and assigns cases to pathologists. Maintains deficiency reasons and handles requisition follow-up |
+| Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, accessions cases with their parts, and records deficiencies, decisions, client contacts and oral requests |
 | Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and, with Can sign out cases, signs out the cases assigned to them, and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records them stained and checked, rejects a slide and cuts it again; reads client organizations, clinicians, patients, cases and the laboratory profile |
@@ -82,8 +83,8 @@ patient details: counts and times only.
 | Pathologist | My cases ready for review; My cases in histology; Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, as for the Pathologists' assistant |
 | Pathologists' assistant | Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
 | Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check | Cases with slides to cut again; Cases sent back to histology |
-| Laboratory supervisor | Work in progress by stage: open cases at each status, each opening the case list with that status; Unassigned cases ready for review | Cases sent back to histology |
-| Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact | |
+| Laboratory supervisor | Work in progress by stage: open cases at each status, each opening the case list with that status; Unassigned cases ready for review | Cases sent back to histology; Requisition holds |
+| Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies | Oral requests past the laboratory's limit, once an administrator sets it |
 | Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
 
 The supervisor's page also has **Performance**: the share of slides rejected in the last 28
@@ -96,6 +97,13 @@ organizations. An administrator can open every role's page. Other roles see a me
 page counts no work yet. If a section cannot be calculated, it says so and the others are still
 shown. Client portal accounts are sent to the portal home instead.
 
+**Open deficiencies** counts issues, including administrative follow-up on signed cases. Open
+the holding count to see just the issues that hold a case or part. **Requisition holds** counts
+each case once, even when more than one hold is open. **Oral requests past the laboratory's
+limit** counts requests still awaiting authorization after the configured number of calendar
+days from receipt. Open **Oral requests** under **Deficiencies** at any time to see all pending
+requests.
+
 ## Setting up a laboratory
 
 1. On a fresh database run `migrate`, `collectstatic` and `setup_lab` with the laboratory's name
@@ -107,7 +115,9 @@ shown. Client portal accounts are sent to the portal home instead.
    director, and name the security and privacy contacts (also reachable from **Security
    settings**). Each change to a contact asks for a reason. Set the **Longest time in fixative
    before grossing** if the laboratory has one: until it is set, the dashboards do not count
-   specimens in fixative too long.
+   specimens in fixative too long. Use **Edit oral authorization limit** if the laboratory
+   wants to flag requests still awaiting written authorization. Leave it clear to omit the
+   overdue count.
 3. In **Security settings** read what protects sign-in, sessions and patient information in this
    deployment, set the session limits for staff and client portal accounts, choose which accounts
    must have a second sign-in factor (staff who can view patient information can be chosen as a
@@ -124,7 +134,8 @@ shown. Client portal accounts are sent to the portal home instead.
    **Scheduled jobs** page shows each job's last run.
 7. In **Reference data** review the starter lists `setup_lab` loaded (case types, procedures,
    fixatives, priorities and patient sex values) and make them the laboratory's own
-   ([Reference data](#reference-data)).
+   ([Reference data](#reference-data)). A supervisor or administrator can review the starter
+   **Deficiency reasons** under **Setup** and change them to match the laboratory's terminology.
 
 ## Reference data
 
@@ -324,6 +335,62 @@ If collection predates the recorded birth date, accession still saves the receip
 reveal says the clinical age is unavailable, check the requisition and the patient record. A container label or requisition scan
 may carry identifying details. Opening either requires **Can view patient information** and leaves
 an access record. Select **Add files** on the case to attach a requisition scanned after receipt.
+
+## Record requisition deficiencies and oral requests
+
+Accessioning and client services staff, laboratory supervisors and administrators record issues
+and follow up on cases they can open. In **Requisition follow-up** during accession or with
+**Record deficiency** on an open case, choose the laboratory's reason, the whole case or one
+part, and the type of issue. Enter an **Internal note**. Use administrative follow-up to track
+a problem while work continues, or put affected material on hold pending a decision. Select
+**Hold for failed specimen criteria** when the specimen failed the laboratory's criteria.
+The case keeps the reason wording chosen at the time. Notes stay in staff intake history.
+Leave patient names and identifiers out of notes, reasons and report wording.
+
+A whole-case hold prevents grossing and adding blocks for all remaining parts. A part hold
+prevents those steps for that part. Other parts can still be grossed and eligible slide work
+can continue. Either kind of hold prevents case sign-out. Other staff see the current holds or
+rejected parts on the case without the private intake history.
+
+1. Under **Requisition deficiencies**, use **Record client contact** to record an attempt or
+   conversation on the issue. Record the staff participant, when and how they contacted the
+   client, and the result. If they reached the client, choose an active contact for the ordering
+   organization who serves the case's site or the whole organization.
+2. Choose **Record decision**. Review the affected parts and record **Accepted**, **Relabelled**
+   or **Rejected** with a **Decision note**. For relabelling, first record **Client confirmed
+   relabelling** on that same issue and select it as **Client confirmation**. The history keeps
+   the label as received. Record the confirmation again if case or part details or the directory
+   contact changed and the earlier confirmation is no longer eligible.
+3. For failed or rejected specimens, enter **Condition for the report** and **Disposition for
+   the report**. This wording appears on the report for each affected part. For administrative
+   follow-up, use **Accepted** with a note to close the issue. A decision closes only its own
+   issue. If the page says the record has changed, review the refreshed details and submit again.
+
+Rejection keeps the part letter and its existing grossing, blocks and slides in history. It
+ends specimen work and removes the part from diagnosis coverage. Review any existing material
+when prompted, resolve the other issues on the affected record and ask the assigned pathologist
+to revise or remove a diagnosis that covers the part before proceeding. Rejection of all
+remaining parts requires staff to confirm cancellation of the case.
+
+### Follow up on an oral request
+
+Record **Oral request time** during accession. If staff missed it, use **Record oral request**
+on the open case with the original date and time and a reason. Use **Record solicitation** to
+log a contact or attempt to obtain written or electronic authorization. When it arrives, choose **Attach
+written authorization** in **Oral request**. An active authorization file clears **Pending**.
+A solicitation or requisition scan leaves the oral request **Pending**.
+
+An administrator can set **Oral authorization limit** in **Laboratory profile**, in whole
+calendar days from receipt in the laboratory's time zone. The limit starts unset. **Oral
+requests** shows pending requests whether or not a limit is set. An oral request alone leaves
+casework open.
+
+Staff can finish existing administrative deficiencies and continue solicitation or attach
+authorization to an existing oral request after sign-out. These actions leave the signed
+report as issued. A supervisor or administrator with **Can view patient information** can
+withdraw a file with a reason. Withdrawing the last active file restores **Pending**. Downloads
+require **Can view patient information** and the laboratory's reveal confirmation when enabled.
+Cancelled cases keep their history and no longer accept follow-up.
 
 ## Gross description and blocks submitted
 
@@ -529,8 +596,8 @@ written in the history.
 The case's pathologist signs a case out from its **Pathologist** page. **Sign out** is the main
 action only when the case may be signed out now; otherwise the page shows **Not ready to sign out**
 with each reason: the case is not Ready for review (every slide checked, not sent back to
-histology), a part has no diagnosis, the case is assigned to someone else or to nobody, or the
-signer lacks the role or the capability. Signing needs the Pathologist role together with **Can
+histology), a remaining part has no diagnosis, there is an open requisition hold, the case is
+assigned to someone else or to nobody, or the signer lacks the role or the capability. Signing needs the Pathologist role together with **Can
 sign out cases**, which no role implies, and the case must be assigned to the person signing:
 nobody signs for another account. A pathologist who will not sign has the case reassigned to the
 one who does.
@@ -541,8 +608,8 @@ are not shown there; holders of Can view patient information reveal the name and
 one at a time. Below the report, the signer enters **Your password** again, and **Authenticator or
 recovery code** where the account has an authenticator app, and selects **Sign out**. A password or
 code that is not accepted signs nothing, stays in the account's sign-in history and counts toward
-the failed sign-in limit. If a slide, a draft or the assignment changed after the page was drawn,
-or a record the report names (the patient, an identifier, the client, its site, the ordering
+the failed sign-in limit. If a slide, a draft, a deficiency or the assignment changed after the page
+was drawn, or a record the report names (the patient, an identifier, the client, its site, the ordering
 clinician, the laboratory's profile) or the signer's name, nothing is signed, even when the change
 was undone: the page is drawn again from the case as it is now, marked **Changed**, to read again
 before signing. The laboratory's profile and its address must be recorded first: the report names
@@ -565,9 +632,10 @@ assignment and histology no longer change: no grossing, block, photograph, slide
 staining, check, rejection, send-back or ready-again is recorded on it, and a form opened before
 it closed is refused as out of date. If any step fails, none is kept. The report names the laboratory
 and the address where the work was done, the case number, the patient, an identifier, sex and age,
-the client and ordering clinician, the collection and receipt dates, the clinical history and, for
-each part, its gross description, diagnosis, microscopic description and comment, and the signer
-and the signing time.
+the client and ordering clinician, the collection and receipt dates, the clinical history, the
+signer and the signing time. The report includes each part's letter and recorded gross
+description, plus the diagnosis, microscopic description and comment for remaining parts.
+It lists the condition and disposition of failed or rejected parts.
 
 A report version never changes. Its page, reached from **Report versions** on the case's
 **Pathologist** page and on the case's own page, shows the number, kind, signer, time and, to
@@ -654,7 +722,7 @@ page addresses and saved preferences.
 
 With whole-organization access or at least one active site in the grant, **Work** appears above
 the organization directory. Each count opens its matching **Cases** queue. **Cases in progress**
-includes cases still open from receipt, including those marked **Received**. Its oldest case is
+includes cases still open from receipt, including those marked **Received** or **On hold**. Its oldest case is
 measured from receipt.
 
 **New reports** opens **Not opened by me**. It counts individual versions signed today or in the
@@ -662,6 +730,18 @@ preceding 29 dates in the laboratory's time zone, through the time under **Calcu
 a version until this account opens the case page showing it or downloads that version's PDF.
 Browsing **Cases**, opening an email or another account opening the report leaves the count
 as it was. The oldest version is measured from signing. Select **Queue definitions** for details.
+
+### Check a requisition hold in the portal
+
+Under **At risk** on **Home**, **Cases held for a requisition problem** opens **Cases** with
+**On hold** selected. You can also select **On hold** from the **Queue** filter. Each case
+appears once if it or any of its parts has an open hold. The same case also counts under
+**Cases in progress**. The oldest hold is measured from when the laboratory raised it.
+
+Open the case to read the laboratory's reason labels and contact the laboratory for the next
+step. Laboratory staff record confirmation when they reach you. The portal shows the
+labels for active holds and keeps notes, contact and decision history, and authorization files
+private.
 
 ### Report-ready notices
 
@@ -740,6 +820,12 @@ as `demo_pathologist`, search **Cases** for `DEMO-REQ-003` and open the case's *
 page. Sign out the case with the shared password. Then sign in as `demo_client` and open
 **New reports** or find the case in **Cases** to download the PDF. The demo records report
 notices as unsent.
+
+To try requisition follow-up, sign in as `demo_client_services` and open **Deficiencies**.
+`DEMO-REQ-004` has a part hold, a prior decision and a contact attempt. `DEMO-REQ-005` has a
+whole-case hold. **Oral requests** includes a recent request and an older one past the
+demonstration's one-day limit. Sign in as `demo_client` or `demo_client_site` and open the hold
+queue on **Home** to see which example the portal grant covers.
 
 The sign-in page lists the shared accounts and their password. `demo_admin` keeps a private
 password. A daily job erases the database and seeds it again, so

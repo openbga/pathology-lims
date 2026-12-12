@@ -26,12 +26,10 @@ renderer's own log messages can repeat the document's text, so a log record fact
 harmless as they are created: no handler, wherever it is attached, receives their text, and a render
 logs codes and counts only. [PDF rendering](../core/pdf.py)
 
-This repository holds the frame: what every laboratory workflow needs before it has records of its
-own. The domain (blocks, slides, stains, pathologist sign-out and versioned
-reports) is planned work that registers its pieces with the frame ([roadmap](roadmap.md)); this
-page describes what exists. The product holds the protected health information of human patients:
-patients and their identifiers (`patients`) are the first record of it, inside the frame's
-safeguards ([safeguards](safeguards.md)).
+This repository holds the application frame and the implemented workflows from accession and
+requisition follow-up through histology and sign-out. Feature apps register their pieces with the
+frame. The [roadmap](roadmap.md) tracks the workflows to come. Patient records and identifiers
+hold protected health information under the [safeguards](safeguards.md).
 
 ## Application boundaries
 
@@ -45,6 +43,7 @@ safeguards ([safeguards](safeguards.md)).
 | `jobs` | The notification outbox and report-ready delivery, the scheduled jobs command and its registry, and the account the jobs act as |
 | `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, format `pl.stain-revision/1`), the starter for `setup_lab`, and the selectors the records that use them read |
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
+| `requisitions` | Laboratory deficiency reasons, case and part holds, attributed contacts and decisions, specimen disposition, oral requests and written authorization, and staff follow-up queues |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
 | `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions and the report preview |
 | `reports` | Sign-out of a case, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
@@ -362,6 +361,16 @@ revision, status) and LockedPart values (pk, case_id, sequence, designator, revi
 `part_id=part.pk` when writing a related record. Later records lock blocks, slides,
 work orders and report rows in that order. Number counters come last.
 
+Requisition changes serialize on the case lock shared with bench work and sign-out. Accession
+can record a deficiency or oral request in the same transaction as the new case and parts.
+Subsequent actions bind the submitted decision to the case and parts the reader reviewed. A
+relabelling decision also checks that confirmation still applies to those details and the current
+ordering contact. The PostgreSQL history and report guards protect attribution, reject sign-out
+with an open hold and prevent a rejected part from carrying an active diagnosis. A hold or
+rejection affects eligibility for work through the shared case and part checks. A hold stays
+separate from case stage. A report records the specimen condition and disposition at signing.
+Administrative and oral follow-up after signing add history to their own records.
+
 `histology.services` grosses a part, adds blocks, corrects a gross description and withdraws a
 block in that order of locks: the actor, the case and its parts (`lock_case_parts`), the parts'
 grossing records, then blocks by id. A part's next block number is one more than its highest, read
@@ -474,10 +483,12 @@ it; by id, no database constraint, as for the sign-in history), the capacity (la
 an account's kind never changes), the kind of read (`record`, `history`, `access`, `file`,
 `revealed` or `found`), the
 record read (`object_type` as a model label and `object_id`, generic so that any app's records fit),
-and the request ID that `core.request_logging` generates, never what was shown. Feature views call
-`access.note` once access is decided and what they show is read. For a record that can move between
-patients, pass the patient key from that same read, so a move before the answer is sent cannot
-change the attribution. Emergency uses preserve the case's patient key at the start decision.
+and the request ID that `core.request_logging` generates, never what was shown. Case detail
+pages, requisition follow-up actions and patient-linked attachment downloads carry the internal
+patient key from the reading that produced the answer. A later move of the case does not change
+that attribution. Earlier records retain the attribution they had when written. Feature views call
+`access.note` once access is decided and what they show is read.
+Emergency uses preserve the case's patient key at the start decision.
 `attachments.views.download` records each file download after the bytes are read.
 The case list notes each patient name
 shown in the client capacity. A portal case page also notes the case and each signed version

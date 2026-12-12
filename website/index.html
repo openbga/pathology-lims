@@ -99,7 +99,7 @@
                srcset="assets/shots/dashboard-1440.webp 1440w, assets/shots/dashboard-2880.webp 2880w"
                sizes="(min-width: 1280px) 1184px, 92vw"
                width="1440" height="800"
-               alt="The accessioning and client services dashboard shows organizations missing an active contact and recently added organizations with their account codes, cities and status."></picture></div>
+               alt="The accessioning dashboard shows open deficiencies, cases missing a requisition file and oral requests past the laboratory's limit beside recently added organizations."></picture></div>
           <figcaption>All screenshots use invented records and contain no patient information.</figcaption>
         </figure>
       </div>
@@ -132,6 +132,13 @@
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Requisition holds and oral requests</h3>
+            <p>Record a problem on a case or specimen part, log contact with the referring practice and document acceptance, relabelling with client confirmation or rejection. Holds pause affected grossing and prevent sign-out.</p>
+            <p>Staff can follow up on written authorization after sign-out for an existing oral request.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#record-requisition-deficiencies-and-oral-requests">Requisition follow-up workflow</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Grossing and blocks</h3>
             <p>Record the gross description of each part and who examined it. The first two blocks from part A are A1 and A2. Withdrawing an unused block leaves its number in the record.</p>
           </li>
@@ -154,12 +161,12 @@
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Sign-out and reports</h3>
-            <p>The assigned pathologist needs sign-out permission and a diagnosis for every part. Signing closes the case and issues a PDF that stays as signed. The system checks the file against its checksum and records each download.</p>
+            <p>The assigned pathologist needs sign-out permission, a diagnosis for each remaining part and resolution of all requisition holds. Signing closes the case and issues a PDF that stays as signed. The system checks the file against its checksum and records each download.</p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Dashboards by role</h3>
-            <p>A histotechnologist can open the list of cases that need recuts. A pathologist can see cases ready for review, including those that still need a pathologist. Supervisors see work by stage and the share of slides rejected.</p>
+            <p>A histotechnologist can open the list of cases that need recuts. A pathologist can see cases ready for review, including those that still need a pathologist. Supervisors see work by stage, requisition holds and the share of slides rejected.</p>
             <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#the-dashboard">What each staff dashboard shows</a></p>
           </li>
           <li>
@@ -199,7 +206,7 @@
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Reports in the client portal</h3>
-            <p>Referring practices can find their cases, check open work and download signed reports within their current access. With email configured, eligible recipients receive a case number and a portal link.</p>
+            <p>Referring practices can find their cases, check holds and reason labels, and download signed reports within their current access. With email configured, eligible recipients receive a case number and a portal link.</p>
             <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#what-a-portal-account-sees">What a portal account sees</a></p>
           </li>
           <li>
@@ -240,7 +247,7 @@
       <div class="wrap">
         <div class="section-intro">
           <h2 id="next-title">Next on the roadmap</h2>
-          <p>The next step is to record requisition problems, contact the referring practice and hold work until staff resolve the problem.</p>
+          <p>Supervisors will be able to see monthly quality indicators and open the records behind each figure. The laboratory will set its own objectives and limits.</p>
         </div>
         <!-- roadmap:next -->
         <p class="journey-note"><a href="roadmap/#later">See what follows on the roadmap</a></p>
@@ -289,14 +296,14 @@
           <div class="feature-text">
             <p class="eyebrow">Client portal</p>
             <h3>What clients see</h3>
-            <p>Clients can open new reports or cases in progress from Home. They can also check their sites and contacts, find the laboratory's details and change their report notice preference.</p>
+            <p>Clients can open new reports, cases in progress or cases on hold from Home. They can also check their sites and contacts, find the laboratory's details and change their report notice preference.</p>
           </div>
           <figure class="shot">
             <div class="window"><picture>
               <source media="(prefers-color-scheme: dark)" srcset="assets/shots/portal-dark-1440.webp">
               <img src="assets/shots/portal-1440.webp" width="1440" height="900" loading="lazy" decoding="async"
-                   alt="Portal Home shows 0 new reports and 5 cases in progress above the practice's directory. The Report notices panel shows the preference and says email is off."></picture></div>
-            <figcaption>Portal Home with whole-practice access before a demo report is signed.</figcaption>
+                   alt="Portal Home shows no new reports, five cases in progress and one case held for a requisition problem. The page asks the practice to contact the laboratory."></picture></div>
+            <figcaption>Portal Home with whole-practice access and one case on hold.</figcaption>
           </figure>
         </div>
 
@@ -310,7 +317,7 @@
             <div class="window"><picture>
               <source media="(prefers-color-scheme: dark)" srcset="assets/shots/phone-portal-dark-780.webp">
               <img src="assets/shots/phone-portal-780.webp" width="780" height="1688" loading="lazy" decoding="async"
-                   alt="On a phone, the practice's name and access details appear above the Work panel, which lists 0 new reports and 5 cases in progress."></picture></div>
+                   alt="On a phone, the Work panel lists new reports and cases in progress. The At risk panel below shows one requisition hold. Home and Cases are in the bottom bar."></picture></div>
             <figcaption>The portal home at 390 pixels wide.</figcaption>
           </figure>
         </div>

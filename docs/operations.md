@@ -57,8 +57,10 @@ patient links. Use the [recovery procedure](#recover-production) if a restore is
 Set recovery time and recovery point objectives, backup retention, an encrypted off-provider
 destination and a restore-test schedule. Check that the provider's plan meets those
 objectives. Give each person a separate account so that audit events identify the people
-involved. Write the laboratory's record retention statement (Setup > Record retention): the
-application never deletes records by itself, and the statement schedules nothing.
+involved. Review the starter deficiency reasons and decide whether the laboratory will use
+an oral authorization limit. See the [requisition follow-up workflow](workflows.md#record-requisition-deficiencies-and-oral-requests).
+Write the laboratory's record retention statement (Setup > Record retention). The application
+never deletes records by itself, and the statement schedules nothing.
 
 ## Take a backup
 
@@ -126,6 +128,27 @@ For data loss, stop writes and retain the damaged database. Restore to a separat
 verify it and reconcile records created since the backup with the laboratory. Switch the
 application to the verified database. Keep the old copy for the laboratory's recovery and
 retention requirements.
+
+## Upgrade for requisition follow-up
+
+Plan a cutover for the web application and any workers, importers or demo reset job that write
+to the same database. Stop older writers before running `python manage.py migrate --noinput`.
+Older application code lacks the bench checks for requisition holds and rejected parts. A previous
+release also lacks specimen disposition in its report builder and the new end-to-end sign-out
+checks. Resume writers on the updated release after the schema is current.
+
+Run `python manage.py setup_lab --admin-username owner`, using the username of an existing
+administrator, to load missing starter deficiency reasons and attribute them to that account.
+The command preserves existing entries. A supervisor or administrator can review the wording
+under **Setup** in **Deficiency reasons**. The optional **Oral authorization limit** under
+**Laboratory profile** starts unset. An administrator sets it in calendar days from receipt if
+the laboratory wants an overdue figure.
+
+The upgrade preserves signed reports and existing audit and access history. New case and
+patient-linked attachment access records can include the patient key as it stood when read.
+Older records receive no inferred patient links. Reverse migrations refuse to drop protected
+history once relevant records exist. Use the [recovery procedure](#recover-production) if a
+release must be rolled back.
 
 ## Security settings
 
@@ -354,7 +377,9 @@ client organizations, staff accounts, two portal accounts, the reference lists, 
 invented patients marked as demonstration records; every staff account but `demo_billing` holds
 Can view patient information. Never put a real
 patient record or a real pathology report on a demonstration. The demo starts with no signed
-reports. It records any eligible report-ready notices as unsent. To display shared sign-in credentials,
+reports. On the first seed it adds example case and part holds, administrative follow-up and
+oral requests. The sealed demonstration also sets a one-day oral authorization limit marked
+as an example. It records any eligible report-ready notices as unsent. To display shared sign-in credentials,
 run `seed_demo --announce-accounts` with a public `DEMO_PASSWORD` and a different,
 private `DEMO_ADMIN_PASSWORD`. The seed checks that announced accounts have the expected
 permissions, organization and site access. It publishes credentials only when it can verify
