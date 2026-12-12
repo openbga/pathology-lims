@@ -121,6 +121,13 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "processing",
+        "Processing runs",
+        "processing:runs",
+        "list-check",
+        ("processing:start", "processing:workspace", "processing:end", "processing:embed"),
+    ),
+    NavItem(
         "microtomy",
         "Microtomy",
         "histology:microtomy",
@@ -276,6 +283,7 @@ STAFF_SECTIONS = (
             "scan",
             "cases",
             "grossing",
+            "processing",
             "microtomy",
             "staining",
             "worklist",
@@ -309,6 +317,8 @@ STAFF_MENU_ROLES = {
     "cases": ROLES,
     # histology.permissions.GROSS_ROLES gross; every staff role reads a case's grossing page.
     "grossing": ("supervisor", "pathologist", "pathologists_assistant"),
+    # Processing uses the same bench roles as cutting.
+    "processing": ("supervisor", "histotechnologist"),
     # histology.permissions.CUT_ROLES cut; every staff role reads a case's slides page.
     "microtomy": ("supervisor", "histotechnologist"),
     # histology.permissions.CUT_ROLES stain and check; every staff role reads a case's page, and

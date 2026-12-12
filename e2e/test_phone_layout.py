@@ -135,6 +135,7 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 LISTS = [
     "/clients/",
     "/custody/locations/",
+    "/processing/",
     "/lab/announcements/",
     *(
         f"/reference-data/{prefix}/"

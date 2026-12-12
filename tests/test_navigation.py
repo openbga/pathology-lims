@@ -225,8 +225,17 @@ COMMON_MENU = {
 CLINICIAN_KEEPER_MENU = COMMON_MENU | {"identifier-schemes"}
 ROLE_MENUS = {
     "supervisor": CLINICIAN_KEEPER_MENU
-    | {"grossing", "microtomy", "staining", "worklist", "unassigned", "label-layouts", "locations"},
-    "histotechnologist": COMMON_MENU | {"microtomy", "staining"},
+    | {
+        "grossing",
+        "processing",
+        "microtomy",
+        "staining",
+        "worklist",
+        "unassigned",
+        "label-layouts",
+        "locations",
+    },
+    "histotechnologist": COMMON_MENU | {"processing", "microtomy", "staining"},
     "pathologist": COMMON_MENU | {"grossing", "worklist", "unassigned"},
     "client_services": CLINICIAN_KEEPER_MENU,
     "billing": COMMON_MENU,

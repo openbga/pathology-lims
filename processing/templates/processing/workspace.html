@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% url 'processing:runs' as runs_url %}{% breadcrumbs section="Processing runs" section_url=runs_url current=page_title %}{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    <li>{% if page.ended_at %}{% status label="Ended" tone="neutral" plain=True %}{% else %}{% status label="Open" tone="info" plain=True %}{% endif %}</li>
+    <li>{{ page.counted }} of {{ page.expected }} counted</li>
+    <li>{{ page.missing }} missing</li>
+    <li>{{ page.repeated }} counted in other runs</li>
+  {% endpage_meta %}
+{% endblock %}
+{% block page_intro %}
+  <p class="vr-page-intro vr-break-anywhere">Processor {{ page.processor }} · Program {{ page.program }}</p>
+{% endblock %}
+{% block page_actions %}
+  {% if page.end_token %}<a class="btn btn-outline-secondary" href="{% url 'processing:end' page.pk %}">End processing run</a>{% endif %}
+  {% if form %}<button class="btn btn-primary" type="submit" form="scan-form">Scan cassette</button>{% endif %}
+{% endblock %}
+{% block content %}
+  {% include "processing/_result.html" with problem=problem result=result result_row=result_row unknown=unknown only %}
+  {% if form %}
+    {% url 'processing:workspace' page.pk as scan_url %}
+    {% form_page form=form id="scan-form" action=scan_url no_submit=True no_required_note=True %}
+      {{ form.token }}{{ form.expected_id }}
+      <fieldset class="vr-form-section">
+        <legend>Scan the selected cassette</legend>
+        <p><strong>Expected</strong> <span class="vr-id vr-id-wrap">{{ selected.item.identifier }}</span>{% if selected.item.is_demonstration %} · Demonstration record{% endif %}{% if selected.scanned_at %} · Already counted{% endif %}</p>
+        {% field field=form.identifier %}
+        {% field field=form.location_id %}
+        {% include "includes/scan_camera.html" only %}
+      </fieldset>
+    {% endform_page %}
+  {% elif page.end_token %}
+    {% if page.missing %}{% notice tone="warning" label="No eligible cassettes to scan" %}Review the missing cassettes and their status before ending the run.{% endnotice %}
+    {% else %}{% notice tone="success" label="All expected cassettes counted" %}Review the roster before ending the run.{% endnotice %}{% endif %}
+  {% endif %}
+  {% panel title="Run details" class="mb-3" %}
+    <dl class="vr-facts">
+      {% fact label="Started" %}{{ page.operator }} · <time datetime="{{ page.started_at|date:'c' }}">{{ page.started_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+      {% if page.ended_at %}{% fact label="Ended" %}{{ page.ended_by }} · <time datetime="{{ page.ended_at|date:'c' }}">{{ page.ended_at|date:"Y-m-d H:i T" }}</time>{% endfact %}{% endif %}
+      {% if page.is_demonstration %}{% fact label="Record" %}Demonstration record{% endfact %}{% endif %}
+    </dl>
+  {% endpanel %}
+  {% include "processing/_roster.html" with page=page workspace=True selected=selected only %}
+  {% panel title="Scan history" count=page.attempts|length table=True %}
+    {% if page.attempts %}
+      <div class="vr-table-wrap">
+        <table class="table vr-table" aria-labelledby="scan-history-heading">
+          <thead><tr>
+            <th scope="col">Scan</th><th scope="col">Expected cassette</th><th scope="col">Result</th><th scope="col">Operator</th><th scope="col">Time</th>
+          </tr></thead>
+          <tbody>{% for attempt in page.attempts %}<tr>
+            <th scope="row">{{ attempt.scan_id }}</th>
+            <td class="vr-id vr-id-wrap">{{ attempt.identifier }}</td>
+            <td>{% if attempt.already %}Already counted{% elif attempt.outcome == "matched" %}Counted{% else %}{{ attempt.outcome.label }}{% endif %}</td>
+            <td class="vr-break-anywhere">{{ attempt.actor }}</td>
+            <td><time datetime="{{ attempt.scanned_at|date:'c' }}">{{ attempt.scanned_at|date:"Y-m-d H:i T" }}</time></td>
+          </tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    {% else %}
+      {% empty_state kind="empty" title="No scans recorded yet" %}
+    {% endif %}
+  {% endpanel %}
+{% endblock %}

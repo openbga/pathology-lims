@@ -32,11 +32,12 @@
       ]
     },
     {
-      "title": "Open histology or check custody",
+      "title": "Open histology or check material history",
       "steps": [
         "Select Grossing at the top of the page. Once a part is grossed, Slides and Staining and checking appear beside it.",
         "To send a case that is ready for review back to histology, open Staining and checking.",
-        "Under [[Material custody]], select an item identifier to open its custody history."
+        "Under [[Material custody]], select an item identifier to open its custody history.",
+        "Under [[Processing and embedding]], find runs that counted a cassette and the person and time of its embedding."
       ]
     },
     {
@@ -84,6 +85,10 @@
           "description": "One row per part, block and slide, including inactive items. The row shows Location, Last staff handler, Last handled and Last handling entry. Unknown means no current location is known. Retired locations keep their code and show their current name. Select the item identifier for Custody history, including on a closed case."
         },
         {
+          "label": "Processing and embedding",
+          "description": "One row per cassette, including inactive cassettes. The cassette identifier opens its row on Slides while the case still has work pages. For a cancelled case, the panel shows the identifier and history here. Only runs that counted it appear, with their state and scan attribution. Histotechnologists, laboratory supervisors and administrators can open the run and select Record embedding for an eligible block. Other staff can read the facts."
+        },
+        {
           "label": "Specimen parts",
           "description": "Each part shows its full identifier, specimen site, laterality, procedure, fixative, counts and recorded removal and fixation times. Opening a part from Scan takes you to that part’s heading."
         },
@@ -126,7 +131,7 @@
         },
         {
           "label": "Cancelled notice",
-          "description": "A cancelled case shows Cancelled in the header and a notice with the date and time. The page stays readable, with its requisition, parts, files, reveals and history. It offers no Add files, Correct, Cancel, Move or work-page links."
+          "description": "A cancelled case shows Cancelled in the header and a notice with the date and time. The page stays readable, with its requisition, parts, files, reveals and history. It offers no Add files, Correct, Cancel, Move or work-page links. Processing and embedding history remains visible for its cassettes."
         },
         {
           "label": "Changed after you opened a form",
@@ -181,6 +186,9 @@
     "reports/templates/reports/_versions.html",
     "custody/selectors.py",
     "custody/templates/custody/_case_panel.html",
-    "custody/templates/custody/_place.html"
+    "custody/templates/custody/_place.html",
+    "processing/pages.py",
+    "processing/selectors.py",
+    "processing/templates/processing/_case_panel.html"
   ]
 }

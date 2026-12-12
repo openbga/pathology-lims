@@ -1,0 +1,28 @@
+{
+  "id": "processing-end",
+  "routes": ["processing:end"],
+  "title": "End processing run",
+  "purpose": "Review all expected cassettes and their counts before closing the run to further scans.",
+  "summary": "Review the roster and any exceptions before you close the run. The run keeps its missing cassettes visible after it ends.",
+  "tasks": [
+    {"title": "Close a reviewed run", "steps": ["Check the count summary, missing cassettes and other runs.", "Select [[End processing run]] when you are ready to close the run."]},
+    {"title": "Return to scanning", "steps": ["Select [[Cancel]] to return to the open run.", "Choose an eligible row to scan."]}
+  ],
+  "good_to_know": [
+    "You can end a run with missing cassettes, including a run with no matches.",
+    "If a scan or the other processing runs change before confirmation, review the refreshed roster and confirm again.",
+    "A case can close while its cassette is on an open run. You can still review and end the run."
+  ],
+  "sections": [
+    {
+      "title": "Review and confirm",
+      "items": [
+        {"label": "Counted, missing and counted in other runs", "description": "The distinct cassettes with a match here, those still without a match and those counted both here and in another run."},
+        {"label": "Expected cassettes", "description": "Each reviewed cassette with its count or missing status, any ineligible state, first attribution, repeat scans and other runs that counted it."},
+        {"label": "End processing run", "description": "Histotechnologists, laboratory supervisors and administrators can confirm. Records who ended the run and when, and closes it to further scans."},
+        {"label": "Cancel", "description": "Returns to the run without ending it."}
+      ]
+    }
+  ],
+  "sources": ["processing/urls.py", "processing/views.py", "processing/selectors.py", "processing/services.py", "processing/templates/processing/end.html", "processing/templates/processing/_roster.html"]
+}

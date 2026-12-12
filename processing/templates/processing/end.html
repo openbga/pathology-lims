@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}
+  {% url 'processing:runs' as runs_url %}{% url 'processing:workspace' page.pk as workspace_url %}
+  {% breadcrumbs section="Processing runs" section_url=runs_url record=page.pk record_url=workspace_url current="End processing run" %}
+{% endblock %}
+{% block content %}
+  {% if problem %}{% notice tone="warning" blocking=True %}{{ problem }}{% endnotice %}{% endif %}
+  {% url 'processing:workspace' page.pk as cancel_url %}
+  {% form_page form=form cancel_url=cancel_url submit_label="End processing run" destructive=True no_required_note=True %}
+    {{ form.token }}
+    <fieldset class="vr-form-section">
+      <legend>Review run {{ page.pk }}</legend>
+      <p class="vr-break-anywhere">Processor {{ page.processor }} · Program {{ page.program }}</p>
+      <p>{{ page.counted }} of {{ page.expected }} counted · {{ page.missing }} missing · {{ page.repeated }} counted in other runs</p>
+      {% if page.missing %}
+        {% notice tone="warning" label="Missing cassettes" %}The missing cassettes stay on the run after it ends.{% endnotice %}
+      {% endif %}
+      <p>Review the counts and other runs for each cassette. Ending this run closes it to further scans.</p>
+      {% include "processing/_roster.html" with page=page only %}
+    </fieldset>
+  {% endform_page %}
+{% endblock %}
