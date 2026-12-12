@@ -222,6 +222,21 @@ def test_confirm_before_selecting_any_signed_wording(
     assert b"PRIVATE UNTIL CONFIRMED" in client.get(opened.url).content
 
 
+def test_direct_previous_relation_marks_worklist_current(client, editor, peers, ready_case):
+    prior = peers()
+    actor = editor(ready_case)
+    client.force_login(actor)
+
+    response = client.get(reverse("signout:previous-relation", args=[ready_case.pk, prior.pk]))
+
+    worklist_url = reverse("signout:worklist")
+    assert response.status_code == 200
+    assert (
+        f'<a class="vr-navlink" href="{worklist_url}" aria-current="page">'.encode()
+        in response.content
+    )
+
+
 def test_relation_change_and_withdrawal_keep_private_reason_and_exact_event(
     client,
     editor,

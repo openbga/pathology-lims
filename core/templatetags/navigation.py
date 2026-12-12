@@ -201,6 +201,7 @@ STAFF_NAV = (
             "signout:diagnosis-new",
             "signout:diagnosis-edit",
             "signout:diagnosis-remove",
+            "signout:previous-relation",
             "signout:preview",
             "reports:sign",
             "reports:version",
