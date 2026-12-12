@@ -22,6 +22,17 @@ The database enforces restrictions on updating and deleting history. A database 
 superuser can change the schema or disable triggers. Restrict database administration and
 keep separately protected backups.
 
+## Upgrade for patient merges
+
+Take a database backup before upgrading. Apply migrations before the new application serves
+requests. The Render Blueprint does this in its pre-deploy command. In a deployment that runs
+migrations separately, use `python manage.py migrate --noinput`.
+
+The patient, case and emergency access migrations protect the permanent merge records, their case
+corrections and the end reason for emergency access on a linked closed case. PostgreSQL refuses
+to reverse a migration if doing so would discard one of those records. Use the
+[recovery procedure](#recover-production) if a restore is needed.
+
 ## Decisions the operator must make
 
 Set recovery time and recovery point objectives, backup retention, an encrypted off-provider
@@ -150,7 +161,8 @@ The table `core_accessrecord` holds one row for each sensitive read that feature
 (a record opened, its change history, who opened it, a file downloaded, patient information
 revealed, or a patient found by an identifier), the record's model label and id, the request ID and
 the time, never what was shown. Each reveal of a patient's detail or identifier, each patient shown
-by a search by name and each patient found by an identifier writes one. A trigger refuses to change or
+by a search by name and each patient found by an identifier writes one. The possible duplicates
+list and merge comparison also record access for each patient shown. A trigger refuses to change or
 delete a row. Records are kept with no retention period and no setting to remove them. Every file
 download (`attachments:download`) writes one; this release has no page that lists the rows. If a
 record cannot be written (the database refuses the insert), the page is not sent and the request

@@ -37,6 +37,7 @@ slides, assignments, drafts or attached files.
 | [Client organizations](workflows.md#client-organizations-and-portal-access) | Record a client's specialty, parent organization, account numbers, sites and each contact's responsibilities. The organization record includes a timeline. Clients can include practices, clinics, surgery centers, hospitals, health systems, referring laboratories, research institutions, public health agencies and internal departments. |
 | [Ordering clinicians](workflows.md#ordering-clinicians) | Accessioning staff and supervisors record credentials, phone, fax, email and a preferred contact for urgent findings. They can find a clinician by name or exact identifier, or open the organization's Clinicians panel. Ending or restoring a link to a site or organization preserves its history. The system keeps identifiers as entered. Staff confirm duplicates within a scheme. Supervisors maintain the schemes from a starter list. The audit history records changes to names and contact details without copying the values. |
 | [Patient records](workflows.md#patients) | Accessioning staff and supervisors can find a patient by permanent number, such as `PT-000123`, or by exact identifier. They record names, date of birth (estimated if staff enter age), sex from the laboratory's list, contact details and identifiers. Each identifier can have an issuer. Staff confirm duplicates within a scheme. Searching by name and date of birth requires **Can view patient information**. Staff give a reason for corrections. Deactivating a patient keeps the record. |
+| [Duplicate patients and merging](workflows.md#duplicate-patients-and-merging) | Staff with **Can view patient information** can review possible matches by shared identifier or by name and date of birth. Each patient shown leaves an access record. Supervisors with that grant can confirm a pair and merge it with a reason. Open cases move to the patient kept. Closed cases and issued reports stay with their original patient, and both patient histories record the permanent link. |
 | [Patient information](safeguards.md) | Staff see a patient number, sex and age range. Each identifying detail opens separately and leaves an access record that the database protects from changes and deletion. No staff role grants **Can view patient information** automatically. The laboratory can require a second factor and confirmation before the first reveal in a session. The Security settings page lists the protections in effect. The software tells browsers to discard signed-in pages after use. Marked values stay out of saved form entries, email, logs and audit data. |
 | Emergency access | Staff who lack routine access can receive the separate **Can use emergency access** permission. They must choose a reason, explain the need and confirm their identity. Access covers one case for the time the laboratory sets. It excludes signed reports and PDFs. Without a time limit, emergency access stays off. The system records each reveal. Notices identify the case only by number. Administrators review each use and cannot review their own. [Emergency access workflow](workflows.md#emergency-access-to-a-cases-patient-information) |
 | Audit and access records | The append-only change history records who made a change and its request ID. Access records track what readers opened. Sign-offs keep the exact signed content and a checksum. |
@@ -212,19 +213,6 @@ dashboard](#dashboards).
 | Amended reports | Amended versions signed in the month for every 1,000 cases whose first version was signed in the month, by reason kind | Month of signing | [Amended reports](#amended-reports) |
 | Significant findings communicated | Flags raised in the month with a call recorded, the median hours from flag to call, and flags with no call at the month's end | Hours from flag to the call's recorded time; month of flagging | [Significant findings and the call log](#significant-findings-and-the-call-log) |
 | Intraoperative consultations | Consultations reported within the laboratory's minutes, as a share of consultations in the month; and the correlation outcomes with the final diagnosis (agree, deferred, minor or major discrepancy) | Minutes from received to reported; month of receipt | [Intraoperative consultations](#intraoperative-consultations) |
-
-### Duplicate patients and merging
-
-Find possible duplicates by exact identifier or by matching name and date of birth. Limit the list
-to staff with Can view patient information. A supervisor can merge the cases and identifiers under
-one patient number with a reason. Keep the other record marked as merged and linked to the record
-kept. List the merge on both patients and in the merge list.
-
-- **Depends on:** Correct, move or cancel a case (built).
-- **Patient information:** the duplicate list and the merge form reveal identity only to holders of
-  the capability, each an access record; the audit records patient numbers only.
-- **Leaves out:** undoing a merge, which is a further move of cases with a reason; a master patient
-  index shared with other systems.
 
 ### Access review
 

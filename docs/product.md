@@ -89,7 +89,7 @@ person can have a last day.
 
 | Capability | Code name | Status | What it permits |
 | --- | --- | --- | --- |
-| Can view patient information | `view_patient_information` | Built | See a patient's identifying details (names, date of birth, identifiers, address and phone), one reveal at a time, each recorded; search patients by name; correct a patient's details with a keeping role. Its holders can be required to have a second factor |
+| Can view patient information | `view_patient_information` | Built | See a patient's identifying details (names, date of birth, identifiers, address and phone), one reveal at a time, each recorded; search patients by name and review possible duplicates. Staff with a keeping role can correct patient details. Supervisors can merge duplicate records. Its holders can be required to have a second factor |
 | Can use emergency access | `use_emergency_access` | Built | Reveal one case's patient information for the laboratory's time limit, with a reason from its list and in the person's own words and Confirm it is you; each reveal recorded as emergency access and each use reviewed by an administrator other than the person. Holders of Can view patient information need none |
 | Can review access records | `review_access_records` | Planned ([Access review](roadmap.md#access-review)) | Examine access records, emergency access uses and change events across records, and record a signed review |
 | Can sign out cases | `sign_out_cases` | Built ([Sign out a case and issue the report](workflows.md#sign-out-a-case-and-issue-the-report)); addenda and amendments planned | Sign out the case assigned to the holder, which issues its original report, with the password entered again (and the authenticator code where the account has one). Held with the Pathologist role |
@@ -345,13 +345,17 @@ information out of kept typing, email notices, logs and audit payloads
 - Identifiers are masked until revealed, and a patient is found by an identifier's whole value only,
   posted so it never goes into an address; each patient found that way is an access record. Only
   holders of the capability search by name and date of birth, and each patient shown is recorded.
+- Staff with **Can view patient information** can review possible duplicates. The system records
+  access for each patient shown. A supervisor with the same grant can merge records with a reason.
+  Both numbers and histories remain traceable. Open cases move to the record kept. Closed cases
+  keep their original patient and issued report versions.
 - A change history says that a marked field changed, never what it held.
 - Emergency access: a holder of Can use emergency access, without the patient capability, opens one
   case's patient information for the laboratory's time limit, with a reason from its list and in
   their own words and Confirm it is you. Each reveal is an access record marked as emergency access,
   a notice naming the case number only tells the roles the laboratory chose, and an administrator
   other than the person reviews each use once it has ended. With no time limit set, it cannot be
-  started.
+  started. A patient merge ends active uses on cases it moves or links for the first time.
 
 **Planned** (every item that shows a patient):
 
@@ -439,7 +443,7 @@ requirement below is built by exactly one roadmap item.
 | 14 | Emergency access with a reason and a review | [Built — emergency access to a case's patient information](workflows.md#emergency-access-to-a-cases-patient-information) |
 | 15 | Deficiencies, holds, client contacts and oral requests awaiting authorization | [Requisition deficiencies and acceptance](roadmap.md#requisition-deficiencies-and-acceptance) |
 | 16 | Corrections, moving a case to another patient and cancellation | [Built — correct, move or cancel a case](workflows.md#correct-move-or-cancel-a-case) |
-| 17 | Duplicate patients found and merged | [Duplicate patients and merging](roadmap.md#duplicate-patients-and-merging) |
+| 17 | Duplicate patients found and merged | [Built — duplicate patients and merging](workflows.md#duplicate-patients-and-merging) |
 | 18 | Access review with signed reviews | [Access review](roadmap.md#access-review) |
 | 19 | Labels for containers, cassettes and slides | [Labels for containers, cassettes and slides](roadmap.md#labels-for-containers-cassettes-and-slides) |
 | 20 | Scanning at each station with mismatches refused | [Scanning at the stations](roadmap.md#scanning-at-the-stations) |
