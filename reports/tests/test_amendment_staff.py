@@ -29,7 +29,7 @@ from reports.tests.amendments import amendment, category_for_test, saved
 from reports.tests.conftest import IDENTIFIER_VALUE, PASSWORD, grant_sign_out, sign
 from reports.tests.test_delivery import add, withdrawal
 from reports.tests.test_delivery import link as link
-from signout.tests.test_review_diagnosis_round1_interface import descendants, main
+from signout.tests.test_review_diagnosis_round1_interface import content, descendants, main
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("synthetic_pdf")]
 
@@ -312,6 +312,7 @@ def test_identity_is_confirmed_on_entry_redisplay_and_review_and_never_sent_back
     reads(reviewed, viewer_signer, drafted, first, draft=draft, reveal=True)
     seen = evidence(reviewed)
     for answered in (entry, bad, resumed, reviewed):
+        assert "data-vr-forget-content" in dict(main(answered).attributes)
         for value in (IDENTIFIER_VALUE, identified.family_name, identified.number, PASSWORD):
             assert value not in answered.content.decode()
     for value in (NEW_ID, NEW_NAME):
@@ -523,6 +524,73 @@ def test_replacement_links_keep_the_target_and_latest_findings_distinct(
         assert (record.object_id, record.patient_at_read_id) == (str(issue.pk), identified.pk)
     assert b"Earlier addition." in page.content and b"New comment." in page.content
     assert SITE in page.content.decode()
+
+
+def test_an_amended_addendum_keeps_its_findings_after_a_separate_correction(
+    client, signer, viewer_signer, drafted, first
+):
+    detail = "Separate synthetic finding."
+    addition = addendum(signer, drafted, first, text=detail)
+    retained = amendment(viewer_signer, drafted, addition)
+    latest = amendment(signer, drafted, first, values=[("site:B", "Another site")])
+    versions = case_versions(signer, drafted.pk)
+    assert [v.addition_number for v in versions] == [None, addition.number, addition.number, None]
+    assert versions[2].earlier_findings and not versions[3].earlier_findings
+
+    client.force_login(signer)
+    for route in ("cases:detail", "signout:case"):
+        response = client.get(reverse(route, args=[drafted.pk]))
+        rows = [content(row) for row in descendants(main(response), "tr")]
+        rows = [row for row in rows if "Added findings still apply" in row]
+        assert len(rows) == 1
+        assert retained.number in rows[0] and "Earlier shared findings" in rows[0]
+        assert detail not in response.content.decode()
+
+    earlier = client.get(address(retained, "version"))
+    assert f"from {addition.number} remain current" in content(main(earlier))
+    assert "Its shared findings are historical." in content(main(earlier))
+    assert address(latest, "version") in earlier.content.decode()
+    assert detail not in earlier.content.decode()
+    replaced = client.get(address(addition, "version"))
+    assert "Added findings still apply" not in content(main(replaced))
+    assert address(retained, "version") in replaced.content.decode()
+    for account in (signer, viewer_signer):
+        client.force_login(account)
+        current = client.get(address(latest, "version"))
+        assert current.context["addition"] is None
+        assert current.context["separate_additions"] == (retained.number,)
+        assert "Separate added findings" in content(main(current))
+        assert current.content.decode().count(f'href="{address(retained, "version")}"') == 1
+        assert detail not in current.content.decode()
+    visible = client.get(address(retained, "version"))
+    assert detail in visible.content.decode()
+    assert f"Unchanged addendum {addition.number}" in visible.content.decode()
+
+    # A later addendum copies the latest shared findings. Its own link on the
+    # source page already appears under Supplemented by.
+    further = addendum(signer, drafted, latest)
+    current = client.get(address(latest, "version"))
+    assert current.context["separate_additions"] == (retained.number,)
+    assert current.content.decode().count(f'href="{address(further, "version")}"') == 1
+    last_page = client.get(address(further, "version"))
+    assert last_page.context["separate_additions"] == (retained.number,)
+    for issue in (retained, latest):
+        assert last_page.content.decode().count(f'href="{address(issue, "version")}"') == 1
+    assert detail not in last_page.content.decode()
+
+    # Replacing a preserved addition moves its findings and keeps the other
+    # addendum separate. A later correction to the shared report omits both.
+    next_retained = amendment(signer, drafted, retained, values=[("comment:A", "Example.")])
+    corrected = amendment(signer, drafted, latest, values=[("site:B", "Further site")])
+    replaced = client.get(address(retained, "version"))
+    assert "Added findings still apply" not in content(main(replaced))
+    assert replaced.context["addition"] is None
+    assert address(next_retained, "version") in replaced.content.decode()
+    current = client.get(address(corrected, "version"))
+    assert current.context["separate_additions"] == (further.number, next_retained.number)
+    kept = client.get(address(next_retained, "version"))
+    assert kept.context["addition"] == addition.number
+    assert f"from {addition.number} remain current" in content(main(kept))
 
 
 def viewed_number(response):

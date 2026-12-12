@@ -7,6 +7,7 @@ from playwright.sync_api import Page, expect
 from test_diagnosis import open_review, switch_to
 from test_documentation import help_id, open_help
 from test_keyboard_focus import assert_focus_ring
+from test_portal_reports import download
 from test_report_addenda import check_layout
 from test_sign_out import header, sign_button
 
@@ -15,6 +16,111 @@ pytestmark = pytest.mark.django_db(transaction=True)
 REASON = "Demonstration correction to the printed site."
 SITE = "Demonstration corrected site"
 NEW_NAME = "Zzexample-Correction"
+
+
+@pytest.mark.parametrize("event", ["pagehide", "pageshow"])
+def test_leaving_an_identity_correction_or_signed_version_clears_the_whole_reading(
+    page: Page, demo, event
+):
+    """Exercise each browser hook independently, even when the browser disables its cache."""
+    from django.urls import reverse
+
+    from accounts.models import User
+    from cases.seed import demo_cases
+    from core.models import AccessKind, AccessRecord
+    from reports.models import AmendmentCategory, ReportVersion
+    from reports.tests.amendments import saved
+    from reports.tests.conftest import sign
+
+    case = demo_cases(["DEMO-REQ-003"])["DEMO-REQ-003"]
+    user = User.objects.get(username="demo_pathologist")
+    original = sign(user, case, password=demo.password)
+    category = AmendmentCategory.objects.get(code="DEMO-PATIENT-ID")
+    amend = reverse("reports:amend", args=[original.number])
+    main = page.get_by_role("main")
+    actions = header(page)
+    name = field(page, "Family name")
+    save = actions.get_by_role("button", name="Save changes")
+    review = actions.get_by_role("button", name="Review amendment")
+    unsaved = "Zzexample-Unsaved"
+    current = "Zzexample-Updated"
+
+    def leave(label):
+        page.evaluate(
+            "type => window.dispatchEvent(new PageTransitionEvent(type, {persisted: true}))",
+            event,
+        )
+        expect(main).to_contain_text(f"{label} hidden after leaving the page.")
+        expect(main.locator("input, textarea, form, button, a")).to_have_count(0)
+        for value in (case.patient.family_name, NEW_NAME, unsaved, current):
+            assert value not in page.content()
+
+    sign_in(page, user.username, demo.password)
+    saved(user, case, original, category=category, values=[("family_name", NEW_NAME)])
+    page.goto(amend)
+    expect(name).to_have_value(NEW_NAME)
+    name.fill(unsaved)
+    leave("Amendment")
+
+    page.goto(amend)
+    expect(name).to_have_value(NEW_NAME)
+    name.fill(unsaved)
+    field(page, "Reason").fill("")
+    save.press("Enter")
+    expect(field(page, "Reason")).to_have_attribute("aria-invalid", "true")
+    expect(name).to_have_value(unsaved)
+    leave("Amendment")
+
+    page.goto(amend)
+    name.fill(unsaved)
+    saved(user, case, original, category=category, values=[("family_name", current)])
+    save.press("Enter")
+    expect(main.get_by_role("region", name="Your unsaved entries")).to_contain_text(unsaved)
+    expect(name).to_have_value(current)
+    leave("Amendment")
+
+    page.goto(amend)
+    review.press("Enter")
+    expect(main.get_by_role("region", name="Review amendment")).to_contain_text(current)
+    expect(main.locator("input[name=seen]")).to_have_count(1)
+    field(page, "Your password").fill("Synthetic unsent password")
+    leave("Amendment")
+
+    page.goto(amend)
+    review.press("Enter")
+    field(page, "Your password").fill(demo.password)
+    actions.get_by_role("button", name="Sign amendment").press("Enter")
+    expect(page.get_by_role("heading", level=1, name=f"{case.number}-R2")).to_be_visible()
+    for issue, value in ((1, case.patient.family_name), (2, current)):
+        version = ReportVersion.objects.get(report__case=case, sequence=issue)
+        url = reverse("reports:version", args=[version.number])
+        reveals = AccessRecord.objects.filter(
+            kind=AccessKind.REVEALED, object_type="reports.reportversion", object_id=str(version.pk)
+        )
+        page.goto(url)
+        expect(main).to_contain_text(value)
+        download(page, actions, version)
+        expect(main).to_contain_text(value)
+        leave("Report")
+        assert version.content_sha256 not in page.content()
+        before = reveals.count()
+        page.goto(url)
+        expect(main).to_contain_text(value)
+        assert reveals.count() == before + 1
+
+        # Back may restore the cleared page or take a fresh, recorded reading.
+        # A restored copy must never show the previous reading on its own.
+        before = reveals.count()
+        page.goto(reverse("signout:case", args=[case.pk]))
+        page.go_back()
+        if reveals.count() == before:
+            expect(main).to_contain_text("Report hidden after leaving the page.")
+            assert value not in page.content()
+            expect(main.get_by_role("link", name="Download PDF")).to_have_count(0)
+        else:
+            assert reveals.count() == before + 1
+            expect(main).to_contain_text(value)
+    assert page.console_errors == []
 
 
 def test_pathologist_corrects_a_report_and_an_earlier_addendum(page: Page, demo, view: View):
