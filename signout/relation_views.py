@@ -1,5 +1,6 @@
 """Review, link or withdraw one pair without leaving unsaved diagnosis text behind."""
 
+from collections import defaultdict
 from dataclasses import dataclass
 
 from django import forms
@@ -22,7 +23,7 @@ from core.patient_information import handles_patient_information
 
 from . import case_relations
 from .models import MAX_REASON, PreviousCaseRelation, RelationAction
-from .previous_cases import check_previous_open
+from .previous_cases import case_link, check_previous_open
 
 
 class RelationForm(StyledForm, forms.Form):
@@ -50,15 +51,15 @@ def _read(request, pk, prior_pk):
     if request.method == "GET":
         check_previous_open(request, reader, prior_pk, source_id=pk)
     try:
-        reading, items = case_relations.read_relation_history(reader, pk, prior_pk)
+        reading = case_relations.read_relation(reader, pk, prior_pk)
     except ValidationError as exc:
         raise Http404(case_relations.NOT_OFFERED) from exc
-    return reader, reading, items
+    return reader, reading
 
 
 def _page(request, pk, prior_pk, *, form=None, error=None):
     with one_reading():
-        reader, reading, items = _read(request, pk, prior_pk)
+        reader, reading = _read(request, pk, prior_pk)
         case, prior = reading.case, reading.prior
         state = {"seen": case_relations.evidence(reader, reading), "action": reading.action}
         if form is None:
@@ -75,22 +76,58 @@ def _page(request, pk, prior_pk, *, form=None, error=None):
             "cancel_url": case_url,
             "case_label": case_label(case.number, case.is_demonstration),
             "prior_label": case_label(prior.number, prior.is_demonstration),
-            "history": [
-                HistoryItem(RelationAction(action).label, at, by, reason)
-                for _pk, _patient, action, at, by, reason in items
-            ],
             **menu_reading(request, reader),
         }
+        snapshot = case_relations.pair_link_index(reader, reading)
+    histories, confirmation = _recorded_items(request, reader, snapshot)
+    context["history"] = reversed(histories.get(prior.pk, ()))
+    context["confirm_link_history"] = confirmation
     for peer in (case, prior):
         access.note(request, AccessKind.RECORD, target=Case(pk=peer.pk), patient_id=peer.patient_id)
-    for event_id, patient_id, *_ in items:
+    return render(request, "signout/previous_relation.html", context)
+
+
+def _recorded_items(request, reader, snapshot):
+    if snapshot is None:
+        return {}, None
+    rows, confirm = case_relations.recorded_link_events(request, reader, snapshot)
+    if confirm:
+        return {}, reverse("account-confirm-reveal", query={"next": request.path})
+    by_prior = defaultdict(list)
+    for pk, prior_id, original_patient, action, at, username, reason in rows:
+        by_prior[prior_id].append(HistoryItem(RelationAction(action).label, at, username, reason))
         access.note(
             request,
             AccessKind.HISTORY,
-            target=PreviousCaseRelation(pk=event_id),
-            patient_id=patient_id,
+            target=PreviousCaseRelation(pk=pk),
+            patient_id=original_patient,
         )
-    return render(request, "signout/previous_relation.html", context)
+    return by_prior, None
+
+
+def recorded_link_panel(request, reader, snapshot):
+    """Shape the case review panel and note every history entry returned with it."""
+    if snapshot is None:
+        return {}
+    by_prior, confirmation = _recorded_items(request, reader, snapshot)
+    if confirmation:
+        return {"confirm_link_history": confirmation}
+    links = []
+    for item in snapshot.rows:
+        peer = item.case
+        history = by_prior.get(peer.pk)
+        if not history:
+            continue
+        links.append(
+            {
+                "number": case_label(peer.number, peer.is_demonstration),
+                "url": case_link("signout:case", snapshot.anchor, item, args=[peer.pk]),
+                "events": history,
+                "state": history[-1].label,
+            }
+        )
+        access.note(request, AccessKind.RECORD, target=Case(pk=peer.pk), patient_id=peer.patient_id)
+    return {"recorded_links": links}
 
 
 @handles_patient_information

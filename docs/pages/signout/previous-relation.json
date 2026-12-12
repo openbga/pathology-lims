@@ -39,6 +39,7 @@
         {"label": "Save link", "description": "Records the association and the reason. If either case or the link changed while the page was open, review the current cases before trying again."},
         {"label": "Withdraw link", "description": "Records the withdrawal and reason. The earlier link remains in history."},
         {"label": "Link history", "description": "Lists saved changes for this pair and their current patient assignment, newest first."},
+        {"label": "Confirm to read link history", "description": "When the laboratory asks, open confirmation in a new tab to read existing history. You can enter a reason without confirmation."},
         {"label": "Cancel", "description": "Returns to case review in this tab without saving a link change."}
       ]
     }

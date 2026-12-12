@@ -118,6 +118,21 @@ def test_previous_cases_keep_the_active_draft_and_clear_private_content_on_navig
     ]
     expect(diagnosis).to_have_value(UNSAVED)
 
+    review = page.context.new_page()
+    review.set_viewport_size(view.viewport)
+    review.emulate_media(color_scheme=view.theme)
+    review.goto(reverse("signout:case", args=[current.pk]))
+    archived = review.get_by_role("region", name="Previous-case link history")
+    withdrawn = archived.locator("summary").filter(has_text="Withdrawn")
+    withdrawn.focus()
+    review.keyboard.press("Enter")
+    expect(archived.get_by_text(REASON, exact=True)).to_be_visible()
+    check(review, "Case review with link history", problems)
+    _forget(review, "pageshow")
+    expect(archived).to_contain_text("Previous-case link history hidden after leaving the page.")
+    assert REASON not in review.content()
+    review.close()
+
     _forget(page, "pagehide")
     expect(history).to_contain_text("Signed findings hidden after leaving the page.")
     expect(history).not_to_contain_text(SIGNED)

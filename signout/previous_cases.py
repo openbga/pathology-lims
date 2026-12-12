@@ -27,6 +27,7 @@ from .models import Assignment
 from .permissions import can_take
 
 OPEN_SALT = "signout.previous_case.open"
+RECORDED_OPEN_SALT = "signout.previous_case.open.recorded"
 OPEN_MAX_AGE = 60 * 60
 UNAVAILABLE = "This previous-case link is out of date. Reopen the diagnosis page to check it."
 
@@ -131,10 +132,11 @@ def assigned_to(reader, case_id):
     ).exists()
 
 
-def _anchor(reader, case_id):
+def assigned_case_peer(reader, case_id, *, include_signed=False):
     if not can_take(reader):
         return None
-    row = peer_rows(open_cases(reader).filter(pk=case_id)).first()
+    scope = readable_cases(reader) if include_signed else open_cases(reader)
+    row = peer_rows(scope.filter(pk=case_id)).first()
     if row is not None and assigned_to(reader, case_id):
         return CasePeer(*row)
     return None
@@ -151,19 +153,34 @@ def case_link(route, anchor, item, *, args):
     )
 
 
+def reviewed_peers(reader, anchor, family, peers, *, recorded=False):
+    salt = RECORDED_OPEN_SALT if recorded else OPEN_SALT
+    rows = []
+    for prior in peers:
+        claim = signing.dumps(_digest(reader, family, anchor, prior), salt=salt)
+        rows.append(PreviousCase(prior, claim, prior.version_id is not None))
+    return PreviousCases(anchor, tuple(rows))
+
+
 def previous_cases(reader, case_id):
     """Read the editor's earlier cases and issue evidence for each one-step open."""
-    anchor = _anchor(reader, case_id)
+    anchor = assigned_case_peer(reader, case_id)
     if anchor is None:
         return None
     family = linked_patient_ids(reader, anchor.patient_id)
     earlier = previous_peers(reader, anchor, family).order_by("-received_at", "-pk")
-    rows = []
-    for row in peer_rows(earlier):
-        prior = CasePeer(*row)
-        claim = signing.dumps(_digest(reader, family, anchor, prior), salt=OPEN_SALT)
-        rows.append(PreviousCase(prior, claim, prior.version_id is not None))
-    return PreviousCases(anchor, tuple(rows))
+    return reviewed_peers(reader, anchor, family, (CasePeer(*row) for row in peer_rows(earlier)))
+
+
+def _read_open_claim(claim):
+    for salt in (OPEN_SALT, RECORDED_OPEN_SALT):
+        try:
+            digest = signing.loads(claim, salt=salt, max_age=OPEN_MAX_AGE)
+        except signing.BadSignature:
+            continue
+        if isinstance(digest, str):
+            return digest, salt == RECORDED_OPEN_SALT
+    raise Http404(UNAVAILABLE)
 
 
 def check_previous_open(request, reader, prior_id, *, source_id=None):
@@ -181,12 +198,9 @@ def check_previous_open(request, reader, prior_id, *, source_id=None):
     case_id = int(source)
     if not 1 <= case_id <= 2**63 - 1 or (source_id is not None and case_id != source_id):
         raise Http404(UNAVAILABLE)
-    try:
-        digest = signing.loads(claim, salt=OPEN_SALT, max_age=OPEN_MAX_AGE)
-    except signing.BadSignature:
-        raise Http404(UNAVAILABLE) from None
-    anchor = _anchor(reader, case_id)
-    if anchor is None or not isinstance(digest, str):
+    digest, recorded = _read_open_claim(claim)
+    anchor = assigned_case_peer(reader, case_id, include_signed=recorded)
+    if anchor is None:
         raise Http404(UNAVAILABLE)
     family = linked_patient_ids(reader, anchor.patient_id)
     row = peer_rows(previous_peers(reader, anchor, family).filter(pk=prior_id)).first()
@@ -218,7 +232,7 @@ def _same_peer(peer):
     )
 
 
-def _unchanged_cases(reader, *peers):
+def unchanged_peers(reader, *peers):
     """Limit the protected report statement to the linkage the editor's reading saw."""
     scoped = readable_cases(reader).order_by()
     corrections = CaseCorrection.objects.filter(case_id=OuterRef("pk")).order_by("-sequence")
@@ -232,9 +246,9 @@ def _unchanged_cases(reader, *peers):
 @sensitive_variables()
 def _findings(reader, history):
     subjects = [item.case for item in history.rows if item.signed]
-    allowed_cases = _unchanged_cases(reader, *subjects)
+    allowed_cases = unchanged_peers(reader, *subjects)
     anchor = (
-        _unchanged_cases(reader, history.anchor)
+        unchanged_peers(reader, history.anchor)
         .filter(
             pk__in=open_cases(reader),
         )

@@ -36,6 +36,7 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind
+from core.patient_information import handles_patient_information
 from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
@@ -44,6 +45,7 @@ from reports.selectors import case_versions, signing_blockers
 from reports.services import can_add_addendum
 from requisitions.selectors import part_statuses
 
+from .case_relations import recorded_link_index
 from .forms import (
     AssignForm,
     OwnWorklistFilter,
@@ -54,6 +56,7 @@ from .forms import (
 )
 from .permissions import ASSIGN_ROLES, LIST_ROLES, can_read_drafts, is_pathologist, own_roles
 from .previous_cases import check_previous_open
+from .relation_views import recorded_link_panel
 from .selectors import (
     GROUPS,
     HISTOLOGY,
@@ -255,6 +258,7 @@ def _note(facts):
     return f"Case {case_label(facts.number, facts.is_demonstration)}."
 
 
+@handles_patient_information
 @transaction.non_atomic_requests  # one_reading opens its own transaction
 @login_required
 def case_page(request, pk):
@@ -285,6 +289,12 @@ def case_page(request, pk):
             **roles,
         }
         context.update(_header(context))
+        recorded = (
+            recorded_link_index(reader, pk)
+            if can_take and context["mine"] and context["viewer"]
+            else None
+        )
+    context.update(recorded_link_panel(request, reader, recorded))
     access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(request, "signout/case.html", context)
 

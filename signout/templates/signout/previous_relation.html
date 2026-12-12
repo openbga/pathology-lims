@@ -19,13 +19,14 @@
   {% endfill %}
   {% fill aside %}
     {% panel title="Link history" %}
+      {% if confirm_link_history %}<p><a class="btn btn-outline-secondary" href="{{ confirm_link_history }}" target="_blank" rel="noopener">Confirm to read link history<span class="visually-hidden"> (opens in a new tab)</span></a></p>{% endif %}
       {% for item in history %}
         {% panel_section rule=forloop.counter0 %}
           <h3>{{ item.label }}</h3>
           <p>{{ item.by }} · <time datetime="{{ item.at|date:'c' }}">{{ item.at|date:"Y-m-d H:i T" }}</time></p>
           <p class="text-break">{{ item.reason|linebreaksbr }}</p>
         {% endpanel_section %}
-      {% empty %}<p>No link recorded for these cases.</p>{% endfor %}
+      {% empty %}{% if not confirm_link_history %}<p>No link recorded for these cases.</p>{% endif %}{% endfor %}
     {% endpanel %}
   {% endfill %}
 {% endrecord_layout %}

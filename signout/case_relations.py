@@ -5,12 +5,14 @@ from dataclasses import dataclass
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
+from django.db.models import Exists, OuterRef, Q
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.views.decorators.debug import sensitive_variables
 
 from accounts.acting import holding
 from cases.selectors import open_cases, readable_cases
 from catalog.models import CaseKind
+from core import reveal_confirmation
 from core.audit import record_event
 from core.concurrency import at_read_committed
 from core.patient_information import may_view
@@ -18,9 +20,17 @@ from core.request_logging import current_request_id
 from patients.merging import linked_patient_ids
 from patients.models import Patient
 
-from .models import MAX_REASON, PreviousCaseRelation, RelationAction
+from .models import MAX_REASON, Assignment, PreviousCaseRelation, RelationAction
 from .permissions import can_take
-from .previous_cases import CasePeer, assigned_to, peer_rows, previous_peers
+from .previous_cases import (
+    CasePeer,
+    assigned_case_peer,
+    assigned_to,
+    peer_rows,
+    previous_peers,
+    reviewed_peers,
+    unchanged_peers,
+)
 
 LINKED = "previous_case.linked"
 WITHDRAWN = "previous_case.withdrawn"
@@ -116,23 +126,15 @@ def relation_actions(reader, history):
     }
 
 
-def read_relation_history(reader, case_id, prior_id):
-    """Review the authorized pair and private reasons in its current identity assignment."""
-    reading = read_relation(reader, case_id, prior_id)
-    rows = list(
-        PreviousCaseRelation.objects.filter(
-            case_id=reading.case.pk,
-            prior_id=reading.prior.pk,
-            case_move_id=reading.case.move_id,
-            prior_move_id=reading.prior.move_id,
-        )
-        .order_by("-pk")
-        .values_list(
-            "pk", "case_patient_id", "action", "recorded_at", "recorded_by__username", "reason"
-        )
-    )
-
-    return reading, rows
+def pair_link_index(reader, reading):
+    """The comparison's own history, when it has entries for the current patient assignment."""
+    head = reading.previous
+    if head is None or (head["case_move_id"], head["prior_move_id"]) != (
+        reading.case.move_id,
+        reading.prior.move_id,
+    ):
+        return None
+    return reviewed_peers(reader, reading.case, reading.family, (reading.prior,), recorded=True)
 
 
 def _digest(reader, reading):
@@ -227,3 +229,69 @@ def change_relation(*, actor, case_id, prior_id, action, reason, seen):
             after={"case": case_id, "prior_case": prior_id},
         )
         return made.pk
+
+
+def recorded_link_index(reader, case_id):
+    """The authorized case's recorded pairs, with both subjects' current identity assignment."""
+    if not can_relate(reader):
+        return None
+    anchor = assigned_case_peer(reader, case_id, include_signed=True)
+    if anchor is None:
+        return None
+    recorded = set(
+        PreviousCaseRelation.objects.filter(
+            case_id=case_id,
+            case_move_id=anchor.move_id,
+        ).values_list("prior_id", "prior_move_id")
+    )
+    if not recorded:
+        return None
+    family = linked_patient_ids(reader, anchor.patient_id)
+    eligible = (
+        previous_peers(reader, anchor, family)
+        .filter(pk__in={pk for pk, _move in recorded})
+        .order_by("-received_at", "-pk")
+    )
+    peers = [CasePeer(*row) for row in peer_rows(eligible)]
+    current = [peer for peer in peers if (peer.pk, peer.move_id) in recorded]
+    return reviewed_peers(reader, anchor, family, current, recorded=True) if current else None
+
+
+@sensitive_variables()
+def recorded_link_events(request, reader, snapshot):
+    """Read private history after confirmation, for the same assigned case and prior identities."""
+    with transaction.atomic(), holding(reader) as current:
+        if not can_relate(current):
+            return (), False
+        anchor = snapshot.anchor
+        assignment = Assignment.objects.filter(
+            case_id=OuterRef("pk"), pathologist_id=current.pk, replaced_by__isnull=True
+        )
+        still_mine = unchanged_peers(current, anchor).filter(Exists(assignment))
+        earlier = [item.case for item in snapshot.rows]
+        matched = unchanged_peers(current, *earlier)
+        subjects = Q(
+            *(Q(prior_id=peer.pk, prior_move_id=peer.move_id) for peer in earlier), _connector=Q.OR
+        )
+        rows = PreviousCaseRelation.objects.filter(
+            Exists(still_mine),
+            subjects,
+            case_id=anchor.pk,
+            case_move_id=anchor.move_id,
+            prior_id__in=matched,
+        )
+        if not rows.exists():
+            return (), False
+        if not reveal_confirmation.may_reveal(request):
+            return (), True
+        return list(
+            rows.order_by("pk").values_list(
+                "pk",
+                "prior_id",
+                "case_patient_id",
+                "action",
+                "recorded_at",
+                "recorded_by__username",
+                "reason",
+            )
+        ), False

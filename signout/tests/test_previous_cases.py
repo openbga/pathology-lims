@@ -366,6 +366,9 @@ def test_moving_both_cases_invalidates_old_links_even_if_they_match_again(
     assert client.get(shown["url"]).status_code == 404
     assert client.get(shown["relation_url"]).status_code == 404
     assert client.get(_new(ready_case)).context["previous_cases"] == []
+    review = client.get(reverse("signout:case", args=[ready_case.pk]))
+    assert "recorded_links" not in review.context
+    assert b"Former identity association." not in review.content
     with pytest.raises(ValidationError, match="earlier histology or cytology case of this patient"):
         read_relation(actor, ready_case.pk, prior.pk)
     move(supervisor, ready_case.pk, other_patient)
@@ -473,10 +476,14 @@ def test_previous_case_queries_stay_flat_at_forty(
     prior = peers(ready=True)
     editor(prior)
     _sign(actor, prior, "Signed comparison.")
+    _change(actor, ready_case, prior)
     client.force_login(actor)
+    review_url = reverse("signout:case", args=[ready_case.pk])
     assert client.get(_new(ready_case)).status_code == 200
     with CaptureQueriesContext(connection) as one:
         first = client.get(_new(ready_case))
+    with CaptureQueriesContext(connection) as one_link:
+        first_review = client.get(review_url)
     # Use five signers so each review uses the real sign-out password check within its limit.
     signers = [make_user(f"previous-case-load-{index}", "pathologist") for index in range(5)]
     for index in range(39):
@@ -484,11 +491,17 @@ def test_previous_case_queries_stay_flat_at_forty(
         author = signers[index // 8]
         assign_case(actor=supervisor, case_id=more.pk, pathologist=author.pk, seen=None)
         _sign(author, more, f"Signed synthetic comparison {index}.")
+        _change(actor, ready_case, more)
     with CaptureQueriesContext(connection) as forty:
         many = client.get(_new(ready_case))
+    with CaptureQueriesContext(connection) as forty_links:
+        many_review = client.get(review_url)
     assert len(first.context["previous_cases"]) == 1
     assert len(many.context["previous_cases"]) == 40
     assert len(forty) <= len(one) + 1
+    assert len(first_review.context["recorded_links"]) == 1
+    assert len(many_review.context["recorded_links"]) == 40
+    assert len(forty_links) <= len(one_link) + 1
 
 
 def test_access_review_keeps_both_original_subjects_after_move(
@@ -579,3 +592,175 @@ def test_linked_open_validates_each_claim_value_and_preserves_normal_access(
     client.force_login(make_user("staff-other-previous", "pathologist", grant=True))
     assert client.get(base).status_code == 200
     assert client.get(link).status_code == 404
+
+
+@pytest.mark.confirmation
+def test_signed_case_link_history_survives_merge_and_signout_with_current_consent(
+    client,
+    editor,
+    peers,
+    ready_case,
+    supervisor,
+    patient,
+    other_patient,
+    synthetic_pdf,
+):
+    from django.contrib.auth.models import Permission
+
+    from accounts.roles import PATIENT_CAPABILITY
+    from cases.tests.test_patient_merges import merge
+    from reports.models import ReportFile
+
+    prior = peers(ready=True)
+    actor = editor(ready_case)
+    editor(prior)
+    earlier = _sign(actor, prior, "Earlier synthetic case signed.")
+    frozen_prior = ReportFile.objects.get(version_id=earlier.pk).pdf_sha256
+    link = _change(actor, ready_case, prior, reason="Private reason recorded before sign-out.")
+    anchor_url = reverse("signout:case", args=[ready_case.pk])
+    client.force_login(actor)
+    [before] = client.get(anchor_url).context["recorded_links"]
+    assert before["events"][0].reason == "Private reason recorded before sign-out."
+    client.logout()
+
+    merge(supervisor, other_patient, patient)
+    signed_anchor = _sign(actor, ready_case, "Current synthetic case signed.")
+    frozen_anchor = ReportFile.objects.get(version_id=signed_anchor.pk).pdf_sha256
+    RevealConfirmationRule.objects.create(pk=1, first_reveal=True, revision=1)
+    assert (
+        client.post(
+            reverse("account_login"), {"login": actor.username, "password": PASSWORD}
+        ).status_code
+        == 302
+    )
+    with CaptureQueriesContext(connection) as compared:
+        limited = client.get(anchor_url)
+    assert limited.context["confirm_link_history"]
+    assert b"Private reason recorded before sign-out." not in limited.content
+    assert not any('"signout_previouscaserelation"."reason"' in query["sql"] for query in compared)
+    assert not AccessRecord.objects.filter(
+        request_ref=limited["X-Request-ID"], kind=AccessKind.HISTORY
+    )
+    confirmed = client.post(
+        reverse("account-confirm-reveal"), {"next": anchor_url, "confirm_password": PASSWORD}
+    )
+    assert confirmed.url == anchor_url
+    assert client.get(before["url"]).status_code == 404
+
+    shown = client.get(anchor_url)
+    [recovered] = shown.context["recorded_links"]
+    assert recovered["number"] == prior.number
+    assert recovered["state"] == "Linked"
+    assert b"Private reason recorded before sign-out." in shown.content
+    assert b"Withdraw link" not in shown.content
+    assert "no-store" in shown["Cache-Control"]
+    assert set(
+        AccessRecord.objects.filter(request_ref=shown["X-Request-ID"]).values_list(
+            "object_type",
+            "object_id",
+            "patient_at_read_id",
+            "kind",
+        )
+    ) == {
+        ("cases.case", str(ready_case.pk), other_patient.pk, AccessKind.RECORD),
+        ("cases.case", str(prior.pk), patient.pk, AccessKind.RECORD),
+        ("signout.previouscaserelation", str(link), patient.pk, AccessKind.HISTORY),
+    }
+    assert client.get(recovered["url"]).status_code == 200
+    assert (
+        client.get(reverse("signout:previous-relation", args=[ready_case.pk, prior.pk])).status_code
+        == 404
+    )
+    assert ReportFile.objects.get(version_id=earlier.pk).pdf_sha256 == frozen_prior
+    assert ReportFile.objects.get(version_id=signed_anchor.pk).pdf_sha256 == frozen_anchor
+
+    grant = Permission.objects.get(content_type__app_label="accounts", codename=PATIENT_CAPABILITY)
+    actor.user_permissions.remove(grant)
+    denied = client.get(anchor_url)
+    assert b'id="previous-case-link-history-heading"' not in denied.content
+    assert b"Private reason recorded before sign-out." not in denied.content
+    assert client.get(recovered["url"]).status_code == 200
+    assert client.get(reverse("signout:case", args=[prior.pk])).status_code == 200
+
+
+def test_cancelled_prior_disappears_from_readback(
+    client,
+    editor,
+    peers,
+    ready_case,
+    accessioner,
+):
+    from emergency.tests.test_case_moves_and_cancellations import cancel
+
+    prior = peers()
+    actor = editor(ready_case)
+    _change(actor, ready_case, prior, reason="Link before cancellation.")
+    client.force_login(actor)
+    anchor_url = reverse("signout:case", args=[ready_case.pk])
+    [shown] = client.get(anchor_url).context["recorded_links"]
+    cancel(accessioner, prior.pk)
+    assert b"Link before cancellation." not in client.get(anchor_url).content
+    assert client.get(shown["url"]).status_code == 404
+    assert PreviousCaseRelation.objects.count() == 1
+
+
+@pytest.mark.confirmation
+def test_relation_entry_needs_no_confirmation_but_existing_history_does(
+    client,
+    editor,
+    peers,
+    ready_case,
+    monkeypatch,
+):
+    from core import reveal_confirmation
+
+    prior = peers()
+    actor = editor(ready_case)
+    RevealConfirmationRule.objects.create(pk=1, first_reveal=True, revision=1)
+    seen_calls = []
+    decide = reveal_confirmation.may_reveal
+
+    def observed(request):
+        seen_calls.append(request.path)
+        return decide(request)
+
+    monkeypatch.setattr(reveal_confirmation, "may_reveal", observed)
+    assert (
+        client.post(
+            reverse("account_login"), {"login": actor.username, "password": PASSWORD}
+        ).status_code
+        == 302
+    )
+    url = reverse("signout:previous-relation", args=[ready_case.pk, prior.pk])
+    empty = client.get(url)
+    assert not empty.context["confirm_link_history"]
+    assert not seen_calls
+    reason = "Private rationale retained after the link."
+    assert client.post(url, empty.context["form"].initial | {"reason": reason}).status_code == 302
+    pending = client.get(url)
+    assert pending.context["confirm_link_history"]
+    assert pending.context["form"].initial["action"] == "withdraw"
+    assert reason.encode() not in pending.content
+    assert seen_calls == [url]
+    assert not AccessRecord.objects.filter(
+        request_ref=pending["X-Request-ID"], kind=AccessKind.HISTORY
+    )
+
+    assert (
+        client.post(
+            url, pending.context["form"].initial | {"reason": "The intended case was different."}
+        ).status_code
+        == 302
+    )
+    confirmed = client.post(
+        reverse("account-confirm-reveal"), {"next": url, "confirm_password": PASSWORD}
+    )
+    assert confirmed.url == url
+    shown = client.get(url)
+    assert reason.encode() in shown.content
+    assert (
+        AccessRecord.objects.filter(
+            request_ref=shown["X-Request-ID"], kind=AccessKind.HISTORY
+        ).count()
+        == 2
+    )
