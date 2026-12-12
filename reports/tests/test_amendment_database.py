@@ -382,3 +382,42 @@ def test_populated_upgrade_and_reverse_preserve_older_issues_and_never_drop_draf
     assert applied() == latest
     result = amendment(signer, drafted, addition)
     assert result.sequence == 3
+
+
+@pytest.mark.django_db(transaction=True)
+def test_named_collection_time_upgrades_and_restores_the_existing_field_check(
+    original, signer, drafted
+):
+    def rules():
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """SELECT pg_get_functiondef(
+                           'reports_corrected_fields(jsonb,jsonb,jsonb,text,timestamptz)'
+                           ::regprocedure
+                       ),
+                       pg_get_functiondef('reports_shared_source(bigint)'::regprocedure),
+                       to_regprocedure('reports_local_time(timestamptz, text)') IS NOT NULL"""
+            )
+            return cursor.fetchone()
+
+    amendment(signer, drafted, original)
+    history = archive(ReportVersion, ReportFile, AmendmentRevision, SignOff, AuditEvent)
+    latest = applied()
+    old = ("reports", "0011_amendment_contacts")
+    new = ("reports", "0012_named_collection_time")
+    with restore_release():
+        migrate(old)
+        assert old in applied() and new not in applied()
+        previous, shared, installed = rules()
+        assert not installed
+        migrate(new)
+        updated, source, installed = rules()
+        assert installed and source == shared
+        assert updated == previous.replace(
+            "collection_instant AT TIME ZONE (':' || collection_zone)",
+            "reports_local_time(collection_instant, collection_zone)",
+        )
+        migrate(old)
+        assert rules() == (previous, shared, False)
+    assert applied() == latest
+    assert archive(*history) == history
