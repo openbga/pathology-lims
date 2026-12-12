@@ -41,8 +41,8 @@
         {"label": "Cassette", "description": "Full identifier, linked to the case's Processing and embedding panel, with any closure or withdrawal status and a demonstration mark where applicable."},
         {"label": "Count", "description": "Counted with the first matching scan's operator and time, plus the number of repeat scans here, or Missing when no match has counted."},
         {"label": "Other processing runs", "description": "Links to runs that counted this cassette, with each run's state and date plus the matching operator and time. A cassette only planned on another run does not appear here."},
-        {"label": "Embedding", "description": "Shows the existing operator and time. Record embedding is available on eligible rows while working an open run. A separate confirmation records the entry."},
-        {"label": "End processing run", "description": "Opens an explicit review of the roster. It remains available while the run is open, even when all cassettes are missing."}
+        {"label": "Embedding", "description": "Shows the existing operator and time. Record embedding is available on eligible rows while working an open run. A separate confirmation records the entry. Dismissing the success dialog refreshes this workspace and preserves the selected cassette while it remains eligible."},
+        {"label": "End processing run", "description": "Opens an explicit review of the roster. It remains available while the run is open and becomes the primary action when no scan form is available."}
       ]
     },
     {
