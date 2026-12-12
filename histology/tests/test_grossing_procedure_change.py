@@ -86,6 +86,79 @@ def test_procedure_redraw_preserves_entries_and_refreshes_snippets(
     assert AuditEvent.objects.filter(action=event, actor=assistant).exists()
 
 
+def test_correction_with_field_error_refreshes_procedure_and_keeps_revision(
+    client, assistant, supervisor, case, parts, grossed, excision
+):
+    part = parts[0]
+    for procedure_id, code, wording in (
+        (part.procedure_id, "PUNCH", "First example wording."),
+        (excision.pk, "EXCISION", "Second example wording."),
+    ):
+        create_snippet(
+            supervisor,
+            scope=Scope.SHARED,
+            target=Target.GROSS,
+            code=code,
+            procedure_id=procedure_id,
+            text=wording,
+        )
+
+    client.force_login(assistant)
+    url = reverse("histology:correct", args=[case.pk, part.pk])
+    opened = client.get(url)
+    assert opened.context["gross_snippets"] == {"PUNCH": "First example wording."}
+    revision = opened.context["form"]["expected_revision"].value()
+    data = gross_post(
+        part,
+        description=TYPED,
+        inking="Example inking",
+        decalcification="Example decalcification",
+        expected_revision=revision,
+        reason="",
+    )
+    change_procedure(supervisor, part, excision)
+
+    before = (Grossing.objects.count(), Block.objects.count(), AuditEvent.objects.count())
+    refused = client.post(url, data)
+    assert refused.status_code == 200
+    assert refused.context["part"].procedure == excision.name
+    assert refused.context["gross_snippets"] == {"EXCISION": "Second example wording."}
+    form = refused.context["form"]
+    assert form.has_error("reason", "required")
+    assert len(form.non_field_errors()) == 1
+    assert CHANGED in form.non_field_errors()[0]
+    assert form["expected_procedure_id"].value() == str(excision.pk)
+    assert form["expected_revision"].value() == str(revision)
+    for field in ("description", "inking", "decalcification"):
+        assert form[field].value() == data[field]
+    saved = Grossing.objects.get(pk=grossed.pk)
+    assert saved.revision == grossed.revision
+    assert saved.description == grossed.description
+    assert (Grossing.objects.count(), Block.objects.count(), AuditEvent.objects.count()) == before
+
+    data.update(
+        expected_procedure_id=form["expected_procedure_id"].value(),
+        expected_revision=form["expected_revision"].value(),
+        reason="Example correction reason.",
+    )
+    assert client.post(url, data).status_code == 302
+    saved.refresh_from_db()
+    assert saved.revision == revision + 1
+    assert saved.description == TYPED
+    assert saved.inking == data["inking"]
+    assert saved.decalcification == data["decalcification"]
+    assert AuditEvent.objects.count() == before[2] + 1
+    event = AuditEvent.objects.get(action="grossing.corrected")
+    assert event.actor == assistant and event.reason == data["reason"]
+
+    stale = client.post(url, {**data, "description": "Another example note."})
+    assert stale.status_code == 200
+    assert b"changed by someone else" in stale.content
+    saved.refresh_from_db()
+    assert saved.revision == revision + 1 and saved.description == TYPED
+    assert AuditEvent.objects.count() == before[2] + 1
+
+
 @pytest.mark.parametrize("evidence", ["", "invalid"])
 def test_unverifiable_evidence_keeps_typing_and_refuses_save(
     client, assistant, case, parts, evidence
