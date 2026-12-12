@@ -10,6 +10,7 @@ from datetime import date
 import pytest
 from django.core.management import call_command
 from django.db import DatabaseError, IntegrityError, connection, transaction
+from django.db.migrations.recorder import MigrationRecorder
 
 from cases.models import Case, CaseCorrection, CorrectionKind, Part
 from cases.tests import issued
@@ -307,12 +308,16 @@ def test_the_migration_is_not_reversed_while_a_correction_exists(
         reason=REASON,
         **details_of(Case.objects.get(pk=case.pk), priority=stat.pk),
     )
+    recorder = MigrationRecorder(connection)
+    applied_before = set(recorder.applied_migrations())
     try:
         with pytest.raises(Exception, match=r"cases\.0003_corrections") as caught:
             call_command("migrate", "cases", "0002", verbosity=0, interactive=False)
         assert "stays applied" in str(caught.value)
     finally:
-        call_command("migrate", "cases", verbosity=0, interactive=False)
+        # Dependent apps can be reversed before the cases migration refuses to reverse.
+        call_command("migrate", verbosity=0, interactive=False)
+    assert set(recorder.applied_migrations()) == applied_before
     with connection.cursor() as cursor:
         cursor.execute(
             "SELECT count(*) FROM django_migrations "
