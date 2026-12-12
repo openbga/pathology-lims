@@ -277,6 +277,7 @@ def case_page(request, pk):
         can_take = is_pathologist(own_roles(reader))
         open_case = is_open(reader, pk)
         work = _work(reader, pk, roles, open_case, current, can_take)
+        signing = _signing(reader, pk, open_case, can_take)
         context = {
             "page_title": facts.number,
             "crumbs": _crumbs(facts, _section(reader)),
@@ -293,8 +294,10 @@ def case_page(request, pk):
             and (current is None or current.pathologist_pk != reader.pk),
             "mine": current is not None and current.pathologist_pk == reader.pk,
             **work,
-            **_signing(reader, pk, open_case, can_take),
-            **review_history(request, reader, facts, current),
+            **signing,
+            **review_history(
+                request, reader, facts, may_order=work["can_draft"] or signing["may_add"]
+            ),
             **roles,
         }
         context.update(_header(context))

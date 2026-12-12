@@ -18,9 +18,9 @@
   {% fill lead %}{% panel title="Request" %}
     <dl class="vr-facts">
       {% fact label="Kind of work" value=page.kind.label %}
-      {% fact label="Source" value=page.source %}
-      {% if page.output %}{% fact label="Output" value=page.output %}{% endif %}
-      {% if page.next_output %}{% fact label="Next output" value=page.next_output %}{% endif %}
+      {% fact label="Source" value=page.source class="vr-id vr-id-wrap" %}
+      {% if page.output %}{% fact label="Output" value=page.output class="vr-id vr-id-wrap" %}{% endif %}
+      {% if page.next_output %}{% fact label="Next output" value=page.next_output class="vr-id vr-id-wrap" %}{% endif %}
       {% if page.stain %}{% fact label="Stain revision" %}{{ page.stain.name }} ({{ page.stain.code }}), revision {{ page.stain.sequence }}{% endfact %}{% endif %}
       {% if page.run %}
         {% fact label="Open run" %}Run {{ page.run.pk }}, {{ page.run.stainer }}{% endfact %}
@@ -39,6 +39,7 @@
         {% elif page.status == "Waiting for staining" or page.status == "Waiting for checking" %}{% fact label="Slides" %}<a href="{% url 'histology:staining-case' page.case_id %}">Staining and checking</a>{% endfact %}{% endif %}
       {% endif %}
       {% if page.target_number %}{% fact label="Requested for" %}<a href="{% url 'reports:version' page.target_number %}">{{ page.target_number }}</a>{% endfact %}{% endif %}
+      {% if current_addendum_target %}{% fact label="Current addendum target" %}<a href="{% url 'reports:version' current_addendum_target %}">{{ current_addendum_target }}</a>{% endfact %}{% endif %}
       {% if page.issued_number %}{% fact label="Issued in" %}<a href="{% url 'reports:version' page.issued_number %}">{{ page.issued_number }}</a>{% endfact %}{% endif %}
       {% if page.replaces_id %}{% fact label="Replaces" %}<a href="{% url 'further_work:detail' page.case_id page.replaces_id %}">{{ page.replaces_number }}</a>{% endfact %}{% endif %}
       {% if page.replacement_id %}{% fact label="Replaced by" %}<a href="{% url 'further_work:detail' page.case_id page.replacement_id %}">{{ page.replacement_number }}</a>{% endfact %}{% endif %}

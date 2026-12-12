@@ -303,7 +303,7 @@ def _form_context(
         "cancelled": seen.cancelled,
         "no_submit": not seen.may_draft or not form.fields["parts"].choices,
         **seen.roles,
-        **review_history(request, seen.reader, facts, seen.current),
+        **review_history(request, seen.reader, facts, may_order=seen.may_draft),
     }
 
 

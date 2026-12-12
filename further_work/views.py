@@ -8,7 +8,7 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
-from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_http_methods, require_safe
 
 from cases.models import Case
@@ -23,6 +23,7 @@ from signout.permissions import can_take
 from . import evidence, links, selectors, services
 from .actions import ACTIONS, field_names
 from .forms import OrderForm
+from .models import Observation, Order
 
 
 def _visible_case(user, case_id):
@@ -61,6 +62,7 @@ def _review_error(form, exc):
 @login_required
 @require_http_methods(["GET", "HEAD", "POST"])
 @sensitive_post_parameters()
+@sensitive_variables()
 def order(request, case_id):
     form = None
     stale = ""
@@ -124,12 +126,11 @@ def order(request, case_id):
     )
 
 
-def _read_detail(request, case_id, order_id):
-    user = reading_account(request)
+def _read_detail(user, case_id, order_id):
     page = selectors.detail(user, case_id, order_id)
     if page is None:
         raise Http404
-    return user, page, _visible_case(user, case_id)
+    return page, _visible_case(user, case_id)
 
 
 @transaction.non_atomic_requests
@@ -137,9 +138,11 @@ def _read_detail(request, case_id, order_id):
 @require_safe
 def detail(request, case_id, order_id):
     with one_reading():
-        user, page, case = _read_detail(request, case_id, order_id)
+        user = reading_account(request)
+        page, case = _read_detail(user, case_id, order_id)
         selectors.note(request, user, case_id)
         context = menu_reading(request, user)
+        can_work_slides = can_check(user)
         completion = (
             links.for_addendum(user, case_id, page.completion_id)
             if page.completion_id and can_add_addendum(user)
@@ -173,38 +176,53 @@ def detail(request, case_id, order_id):
             "case_url": reverse(case_route, args=[case_id]),
             "page": page,
             "addendum_url": addendum_url,
+            "current_addendum_target": (
+                completion.current_target_number
+                if completion and completion.current_target_id != completion.target_id
+                else ""
+            ),
             "primary_action": (ACTIONS[primary].title, action_links.pop(primary))
             if primary
             else None,
-            "secondary_actions": [
-                (ACTIONS[key].title, url, ACTIONS[key].destructive)
-                for key, url in action_links.items()
-            ],
-            "can_work_slides": can_check(user),
+            "secondary_actions": sorted(
+                (
+                    (ACTIONS[key].title, url, ACTIONS[key].destructive)
+                    for key, url in action_links.items()
+                ),
+                key=lambda action: not action[2],
+            ),
+            "can_work_slides": can_work_slides,
             "is_demonstration": case["is_demonstration"],
         },
     )
 
 
-def _action_reader(request, case_id, order_id, action):
-    user, page, case = _read_detail(request, case_id, order_id)
+def _action_reader(request, action):
+    user = reading_account(request)
     allowed = can_take(user) if action in ("cancel", "invalidate") else can_check(user)
     if not allowed:
         raise PermissionDenied
-    return user, page, case
+    return user
 
 
 @transaction.non_atomic_requests
 @login_required
 @require_http_methods(["GET", "HEAD", "POST"])
 @sensitive_post_parameters()
+@sensitive_variables()
 def order_action(request, case_id, order_id, action):
     spec = ACTIONS[action]
     form = None
     stale = ""
     if request.method == "POST":
         with one_reading():
-            user, _, _ = _action_reader(request, case_id, order_id, action)
+            user = _action_reader(request, action)
+            _visible_case(user, case_id)
+            if (
+                not valid_id(order_id)
+                or not Order.objects.filter(pk=order_id, case_id=case_id).exists()
+            ):
+                raise Http404
         form = spec.form_class(request.POST)
         if form.is_valid():
             try:
@@ -214,7 +232,7 @@ def order_action(request, case_id, order_id, action):
             except ValidationError as exc:
                 stale = _review_error(form, exc)
             else:
-                if action == "scan" and saved.observation != "matched":
+                if action == "scan" and saved.observation != Observation.MATCHED:
                     messages.warning(request, saved.get_observation_display())
                 else:
                     messages.success(request, spec.success)
@@ -229,7 +247,8 @@ def order_action(request, case_id, order_id, action):
             form.data = safe
 
     with one_reading():
-        user, page, case = _action_reader(request, case_id, order_id, action)
+        user = _action_reader(request, action)
+        page, case = _read_detail(user, case_id, order_id)
         selectors.note(request, user, case_id)
         context = menu_reading(request, user)
         current_token = page.tokens.get(action)
