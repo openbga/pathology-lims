@@ -94,30 +94,32 @@ def start(request):
     require_processor(request.user)
     data = request.POST if request.method == "POST" else None
     problem = None
+    submitted = None
     edit = data is not None and data.getlist("action") == ["edit"]
     confirming = data is not None and "token" in data and not edit
-    if confirming:
+    if edit or confirming:
         try:
-            submission = StartConfirmationForm(data).submission()
-            pk = services.start(actor=request.user, **submission)
+            submitted = StartConfirmationForm(data).submission()
+            if confirming:
+                pk = services.start(actor=request.user, **submitted)
+                return redirect("processing:workspace", pk=pk)
         except ValidationError as exc:
             problem = exc
-        else:
-            return redirect("processing:workspace", pk=pk)
 
     with one_reading():
         user = reading_account(request)
-        # Turning back from confirmation preserves the choices. Review is always a separate POST.
         initial = None
         unavailable = ()
         inaccessible = False
-        if edit:
+        if submitted:
             try:
-                initial, unavailable, inaccessible = _edit_selection(request, user, data)
+                initial, unavailable, inaccessible = _reviewed_selection(request, user, submitted)
             except ValidationError as exc:
                 problem = exc
-        entry = StartReviewForm(user, None if edit else data, initial=initial)
-        selection = entry.selection() if data is not None and not edit else None
+        # An unavailable cassette changes the roster. The operator must review it again.
+        roster_changed = bool(unavailable) or inaccessible
+        entry = StartReviewForm(user, None if edit or roster_changed else data, initial=initial)
+        selection = entry.selection() if entry.is_bound else None
         review = None
         if selection:
             try:
@@ -138,14 +140,13 @@ def start(request):
                 "review": review,
                 "unavailable": unavailable,
                 "inaccessible": inaccessible,
-                "problem": " ".join(problem.messages) if problem else "",
+                "problem": " ".join(problem.messages) if problem and not roster_changed else "",
                 **menu_reading(request, user),
             },
         )
 
 
-def _edit_selection(request, user, data):
-    previous = StartConfirmationForm(data).submission()
+def _reviewed_selection(request, user, previous):
     evidence.read(user, previous["token"], "start")
     keys = previous["block_ids"]
     rows = selectors.reviewed_rows(user, keys)
@@ -293,9 +294,7 @@ def _embedding_return(request, user, item):
                 return "Processing run", reverse(
                     "processing:workspace",
                     args=[run_id],
-                    # Scan POSTs have no query. An explicit blank selection also gives their
-                    # result page a GET destination after embedding with no scan form left.
-                    query={"cassette": focus or ""},
+                    query={"cassette": focus} if focus else None,
                     fragment=None if focus else f"expected-cassette-{roster_row.expected_id}",
                 )
     if item.cancelled or request.headers.get("X-VR-Form") == "1":
