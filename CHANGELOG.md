@@ -90,7 +90,8 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   <details><summary>Technical notes</summary>
 
-  Apply stations migration 0001 and collect static assets for the local QR and Code 128 reader.
+  Apply `stations.0001_initial` and collect static assets for the local QR and Code 128 reader.
+  The migration refuses reversal once it has scan, inventory or related audit records.
   Camera scanning requires HTTPS and browser permission. Keyboard and scanner entry remain available.
 
   </details>

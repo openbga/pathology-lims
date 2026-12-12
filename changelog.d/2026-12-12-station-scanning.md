@@ -10,5 +10,6 @@ Open a record by label, verify identifiers at five stations and see which slides
 
 ## Technical notes
 
-Apply stations migration 0001 and collect static assets for the local QR and Code 128 reader.
+Apply `stations.0001_initial` and collect static assets for the local QR and Code 128 reader.
+The migration refuses reversal once it has scan, inventory or related audit records.
 Camera scanning requires HTTPS and browser permission. Keyboard and scanner entry remain available.

@@ -72,7 +72,7 @@ role. Superuser status alone grants no role.
 | Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts, corrects their accessioning details and parts and cancels a case, each with a reason. Records deficiencies and decisions, client contacts and oral authorization follow-up. Planned: records report delivery |
 | Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Takes a case from the unassigned list, or takes over a colleague's case with a reason, and works from a worklist. Drafts the diagnosis of a case assigned to them, part by part, with a microscopic description and comment, and previews the report. Signs out the case assigned to them, with the capability Can sign out cases and the password entered again, which issues its report, and reads and downloads report versions with Can view patient information. Planned: reviews slides, orders further work, records structured findings, issues addenda and amendments |
 | Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Assigns and reassigns cases to pathologists |
-| Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Cuts slides from blocks and makes touch and smear preparations from parts. Records slides stained and checked against their block, rejects a slide and cuts it again, and marks a case sent back ready again. Planned: processing, embedding, runs and controls, case assembly by scanning, filing, loans |
+| Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Cuts slides from blocks and makes touch and smear preparations from parts. Records slides stained and checked against their block, rejects a slide and cuts it again, and marks a case sent back ready again. Verifies labels at embedding, microtomy and staining, and counts slides at case assembly. Planned: processing and embedding records, runs and controls, filing, loans |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: cytology preparations, screening, workload records, release of the categories the laboratory allows |
 | Billing | `billing` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: records bill-to and coverage details, reviews and exports charge lines |
 | Client portal account | none | Finds cases ordered by its organization within its current grant, checks holds, downloads signed report versions and manages its own report notices |
@@ -354,9 +354,11 @@ stain code or **Unstained**. Supervisors set the stock and can opt in to printin
 name for each label type. Named PDFs require **Can view patient information** and record an access.
 Each reprint requires a reason.
 
-**Planned.** [Scanning at the stations](roadmap.md#scanning-at-the-stations) would let staff
-open an item with a scanner that types into a field or with a phone's camera, and flag a mismatch
-with the item expected at that station.
+**Built.** Staff [scan labels at the bench](workflows.md#scan-labels-at-the-bench) to open a
+permitted record or verify an identifier against selected work. At assembly, the inventory
+shows which review slides staff scanned and which are missing. Scans record who, when and
+what matched. Embedding scans verify the cassette's identity. Processing and embedding records
+and [custody](roadmap.md#locations-and-custody-of-parts-blocks-and-slides) are planned.
 
 ## Patient information
 
@@ -449,7 +451,8 @@ Where research found no source, the product chooses the option that is cheapest 
 | One report per case | All parts report together; addenda and amendments follow | Laboratories that issue a report per part |
 | No preliminary reports in the first version | Reports are issued at sign-out | Laboratories asking to issue findings before sign-out |
 | Patient names off labels until turned on | Labels carry identifiers and the stain | A laboratory that prints names on slides |
-| Bench scanning uses scanners that type into a field | No drivers or printer languages | Laboratories with printers that accept no PDF |
+| Bench scanning uses standard input on a connected device | Keyboard, a scanner that types into a field or a phone camera with permission on HTTPS | Laboratories that need offline scanning or RFID |
+| Bench labels print from PDFs | No printer drivers or printer languages in the application | Laboratories with printers that accept no PDF |
 | Small laboratories exchange reports as PDFs first | PDF in the portal; HL7 later with a partner | A partner ready to test HL7 |
 | A cytotechnologist may release some negative gynecologic categories | The laboratory lists the categories a cytotechnologist may release; none until it does | Laboratories that route every case to a pathologist |
 
@@ -479,7 +482,7 @@ requirement below is built by exactly one roadmap item.
 | 17 | Duplicate patients found and merged | [Built — duplicate patients and merging](workflows.md#duplicate-patients-and-merging) |
 | 18 | Access review with signed reviews | [Built — review access and sign findings](workflows.md#review-access-and-sign-findings) |
 | 19 | Labels for containers, cassettes and slides | [Built — print specimen labels](workflows.md#print-specimen-labels) |
-| 20 | Scanning at each station with mismatches refused | [Scanning at the stations](roadmap.md#scanning-at-the-stations) |
+| 20 | Scanning at each station with mismatches refused | [Built — scan labels at the bench](workflows.md#scan-labels-at-the-bench) |
 | 21 | Locations and custody of parts, blocks and slides | [Locations and custody of parts, blocks and slides](roadmap.md#locations-and-custody-of-parts-blocks-and-slides) |
 | 22 | Processing runs | [Processing runs](roadmap.md#processing-runs) |
 | 23 | Stain runs with control slides | [Stain runs with control slides](roadmap.md#stain-runs-with-control-slides) |

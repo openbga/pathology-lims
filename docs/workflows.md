@@ -518,6 +518,72 @@ The system keeps every issue record, including those for material later rejected
 On an open case, **Print history** shows only the latest 20 issues for the selected label type.
 Each entry shows who issued the label, when and with which layout revision.
 
+## Scan labels at the bench
+
+Any staff role can select **Scan** to open a case, part, block or slide the account can read.
+Enter the full identifier in **Identifier** and select **Open record** or press Enter. A part
+opens at its heading, a block on **Grossing**, and a slide on **Slides**. General lookup works
+for historical material too. A block or slide from a cancelled case opens the case page.
+Identifying details still require the usual permissions and reveal steps.
+
+Use the full laboratory identifier exactly as printed, including capitals, hyphens and leading
+zeros. For example, `S26-000123-A1` is a block, `S26-000123-A1-1` is a slide from that block,
+and `S26-000123-A-1` is a slide made directly from part A. Scan the label printed by the
+laboratory. Keep the sender's label and patient identifiers out of the field. The separate
+**Slide identifier** field on **Staining and checking** also accepts case-local slide codes
+such as `A1-1`. Use that field to record an eligible slide as checked.
+
+On **Scan** and station pages that show **Identifier**, select **Use camera** over HTTPS and
+allow the browser to use it. Center one complete QR code or Code 128 barcode. The page submits
+the first readable identifier automatically. **Stop camera**, Escape or returning to
+**Identifier** stops the preview. It also stops when you submit, leave the page or switch apps.
+Camera images stay on the device. If the camera is blocked, unavailable or cannot read the
+barcode, type the printed identifier or use a scanner that types into the field.
+
+### Verify selected material
+
+Open the station from the case's work page. In **Identifier**, enter or scan one full code,
+then select **Verify identifier** or press Enter. At grossing and microtomy, a source match
+lets you check its already recorded items. **Check source again** returns to the first step.
+
+| Station and action | Who can use it | What to scan |
+| --- | --- | --- |
+| Grossing, **Scan at grossing** on a part | Pathologists, pathologists' assistants, laboratory supervisors and administrators | The container's part identifier, then any recorded active cassette from that part. Containers for the same part share its code. |
+| Embedding, **Scan at embedding** on a block in Grossing | Histotechnologists, laboratory supervisors and administrators | The selected cassette. The page shows its originating part. |
+| Microtomy, **Scan at microtomy** on a block or **Scan preparations** on a part in Slides | Histotechnologists, laboratory supervisors and administrators | The selected cassette, then its recorded slides. For a direct preparation, scan the part, then a slide made directly from it. |
+| Staining, **Verify identifier** on a slide in Staining and checking | Histotechnologists, laboratory supervisors and administrators | The selected slide. |
+| **Case assembly** from Staining and checking | Histotechnologists, laboratory supervisors and administrators | Each slide listed in the active inventory. |
+
+**Match** shows the verified identifier. A known **Mismatch** shows the **Expected** and
+**Scanned** identifiers. Only an expected label can pass. If a code is malformed, unknown or
+outside your access, the page says **No record found**. Check the expected label and try again
+in the cleared field. If **Work changed** appears, review the current selection before scanning
+again.
+Withdrawn blocks and rejected slides cannot pass a station check.
+
+The system records the station, your account, the time, the result and any record it found.
+It retains the earlier history and counts a retried submission once. Verification leaves the
+histology work and case status unchanged. Signed-out and cancelled cases take no further
+station checks, and a signed report stays as issued.
+
+### Count slides for review
+
+Open **Case assembly** on an open case. Check **Expected slides**, then select **Start inventory**
+if the case has no current count. The list includes active slides intended for review,
+including direct preparations. Slides set aside unstained and rejected slides stay out of
+the count. If there are no slides for review, there is no count to start.
+
+Scan each listed slide. The first match records who scanned it and when. **Already scanned**
+preserves that attribution and the slide still counts once. The count is shared by staff
+working on that case. **Start new inventory** starts everyone from zero and keeps the earlier
+history. If **Inventory changed** appears, review the current list, select **Refresh inventory**
+and scan all listed slides again. Review the current count before retrying if another person
+changed it.
+
+A full count leaves the case status as it was. Check **Outstanding work** for blocks without
+slides or pending recuts. [Locations and custody](roadmap.md#locations-and-custody-of-parts-blocks-and-slides)
+are planned separately.
+
 ## Record stained slides and mark the case ready
 
 **Staining and checking** lists the cases with slides to stain, to check or to cut again, and
@@ -531,11 +597,12 @@ A histotechnologist or a supervisor ticks the slides that came off the stainer a
 **Record stained**, then ticks the slides checked against their block and selects **Record
 checked**. A slide can also be checked by its identifier: type or scan its label
 (`S26-000123-A1-2`, or `A1-2` within the case) into **Slide identifier** and press Enter; the page
-comes back ready for the next slide. Each step is recorded once, with who and when, and never
-undone. Several slides are recorded together or not at all: a slide that was recorded meanwhile,
-was rejected or belongs to another case refuses the whole set with a message, and the ticks are
-kept. An unstained slide is kept in histology: it is neither stained nor checked and does not hold
-the case.
+comes back ready for the next slide. This field takes keyboard or scanner input. The camera on the
+[station verification page](#scan-labels-at-the-bench) checks identity only. Each staining step is
+recorded once, with who and when, and never undone. Several slides are recorded together or not
+at all: a slide that was recorded meanwhile, was rejected or belongs to another case refuses the
+whole set with a message, and the ticks are kept. An unstained slide is kept in histology: it is
+neither stained nor checked and does not hold the case.
 
 **Reject** records what is wrong with a slide (a folded or torn section, the wrong label, a broken
 slide) and whether it is to be cut again. A slide to cut again holds the case, and its block
@@ -920,7 +987,8 @@ password. A daily job erases the database and seeds it again, so
 nothing entered there lasts ([Public demonstration](operations.md#public-demonstration)). Use
 synthetic data only. Sign in as the demonstration supervisor and search **Cases** for the complete
 submitter’s reference DEMO-REQ-001. Open the result, then select **Grossing** or **Slides** and
-**Print labels** to try the demonstration layouts.
+**Print labels** to try the demonstration layouts. To try scanning the same case, enter the
+full printed identifier in **Scan**, or open **Scan at grossing** from the part on **Grossing**.
 
 ## Planned work
 
