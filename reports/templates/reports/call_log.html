@@ -18,7 +18,7 @@
     <dl class="vr-facts">
       {% fact label="Client organization" value=case.client_name %}
       {% fact label="Ordering site" value=case.site_name|default:"Whole organization" %}
-      {% fact label="Case received" %}{% include "reports/_call_time.html" with instant=case.received_at only %}{% endfact %}
+      {% fact label="Case received" %}{% include "reports/_call_time.html" with clock=received_time only %}{% endfact %}
     </dl>
   {% endpanel %}{% endfill %}
   {% panel title="Significant findings" count=findings|length flush=True %}
@@ -32,14 +32,14 @@
         {% elif entry.answered %}{% status label="Communication recorded" tone="success" plain=True %}{% endif %}
         {% if entry.earlier_scope %}{% status label="Earlier patient or ordering site" tone="neutral" plain=True %}{% endif %}
         <div class="text-break">{{ entry.description|linebreaksbr }}</div>
-        <div>Flagged at {% include "reports/_call_time.html" with instant=entry.recorded_at only %}</div>
+        <div>Flagged at {% include "reports/_call_time.html" with clock=entry.times.recorded_at only %}</div>
         {% if entry.can_retract %}<div><a class="btn btn-outline-danger" href="{% url 'reports:finding_retract' case.pk entry.pk %}">Retract finding<span class="visually-hidden"> {{ entry.sequence }}</span></a></div>{% endif %}
       {% endpanel_section %}
     {% empty %}{% panel_section %}<p>No active significant findings.</p>{% endpanel_section %}{% endfor %}
   {% endpanel %}
   {% history_panel events=entries newest_first=True empty_title="No call log entries" %}
     {% for entry in entries reversed %}
-      {% history_item title=entry.kind_label at=entry.recorded_at extra="reports/_call_event.html" %}
+      {% history_item title=entry.kind_label extra="reports/_call_event.html" %}
     {% endfor %}
   {% endhistory_panel %}
 {% endrecord_layout %}

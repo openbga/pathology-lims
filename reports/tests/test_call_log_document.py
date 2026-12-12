@@ -32,6 +32,8 @@ FIRST_MESSAGE = "Shared the first synthetic finding."
 SECOND_MESSAGE = "Shared the later synthetic finding."
 FIRST_TIME = "2026-11-01T01:15:24.123456-04:00"
 SECOND_TIME = "2026-11-01T01:15:24.123456-05:00"
+HISTORICAL_TIME = "1970-01-02T11:15:30.234567-00:44:30"
+HISTORICAL_DISPLAY = "1970-01-02 11:15:30.234567 (UTC-00:44:30)"
 FIRST_DISPLAY = "2026-11-01 01:15:24.123456 (UTC-04:00)"
 SECOND_DISPLAY = "2026-11-01 01:15:24.123456 (UTC-05:00)"
 SPEAKER = "Dr. Zzappel"
@@ -115,11 +117,24 @@ def test_frozen_entries_are_escaped_and_use_their_recorded_times(html):
         entries[0]
         | {"occurred_at": SECOND_TIME, "method": "in_person", "message": "A  B", "read_back": False}
     )
+    entries.insert(0, entries[0] | {"occurred_at": HISTORICAL_TIME, "message": "Earlier note."})
+    original_document = content.canonical(document)
     shown = html(document)
+    assert content.canonical(document) == original_document
     assert markup not in shown and 'src="https://example.invalid/call.png"' not in shown
     assert escape(markup) in shown
-    assert f'<time datetime="{FIRST_TIME}">{FIRST_DISPLAY}</time>' in shown
-    assert f'<time datetime="{SECOND_TIME}">{SECOND_DISPLAY}</time>' in shown
+    assert (
+        '<time datetime="2026-11-01T01:15:24.123-04:00" '
+        f'data-vr-exact-instant="{FIRST_TIME}">{FIRST_DISPLAY}</time>'
+    ) in shown
+    assert (
+        '<time datetime="2026-11-01T01:15:24.123-05:00" '
+        f'data-vr-exact-instant="{SECOND_TIME}">{SECOND_DISPLAY}</time>'
+    ) in shown
+    assert (
+        '<time datetime="1970-01-02T12:00:00.234+00:00" '
+        f'data-vr-exact-instant="{HISTORICAL_TIME}">{HISTORICAL_DISPLAY}</time>'
+    ) in shown
     assert shown.index(FIRST_DISPLAY) < shown.index(SECOND_DISPLAY)
     assert "Phone" in shown and "In person" in shown
     assert ">Yes</dd>" in shown and ">No</dd>" in shown

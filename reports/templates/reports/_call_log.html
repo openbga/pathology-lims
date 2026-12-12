@@ -5,7 +5,7 @@ The caller determines placement. This partial shows only the conversations that 
 {% panel title="Call log" heading_id="report-call-log-heading" class="report-call-log" flush=True %}
   {% for entry in call_log.entries %}
   {% panel_section rule=forloop.counter0 %}
-    <h3><time datetime="{{ entry.occurred_at }}">{{ entry.occurred_display }}</time></h3>
+    <h3><time datetime="{{ entry.occurred_datetime }}" data-vr-exact-instant="{{ entry.occurred_at }}">{{ entry.occurred_display }}</time></h3>
     <dl class="vr-facts">
       {% fact label="Method" value=entry.method_label %}
       {% fact label="Communicated by" value=entry.speaker_name class="vr-verbatim" %}

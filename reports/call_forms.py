@@ -10,6 +10,7 @@ from . import observation_time
 from .call_lookups import clinician_label, contact_label, speaker_label
 from .call_models import FINDING_LIMIT, MESSAGE_LIMIT, REASON_LIMIT, CallMethod
 from .call_selectors import available_affiliations, available_contacts
+from .content import call_log_html_time
 from .delivery_forms import CheckboxInput, ReviewedForm
 
 OMIT_IDENTIFIERS = "Leave out patient names and identifiers, clinician names and contact details."
@@ -50,8 +51,18 @@ class SpeakerField(forms.ModelChoiceField):
         return speaker_label(user)
 
 
+def call_time(instant):
+    """Use the exact local time and offset for both text and the HTML timestamp."""
+    local = timezone.localtime(instant, laboratory_zone())
+    return {
+        "datetime": call_log_html_time(local),
+        "exact": local.isoformat(timespec="microseconds"),
+        "label": local.strftime(TIME_FORMAT),
+    }
+
+
 def _finding_label(entry):
-    when = timezone.localtime(entry["recorded_at"], laboratory_zone()).strftime(TIME_FORMAT)
+    when = call_time(entry["recorded_at"])["label"]
     return f"Finding {entry['sequence']} · {entry['description']} · {when}"
 
 

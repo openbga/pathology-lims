@@ -56,7 +56,7 @@ import hashlib
 import json
 import re
 from dataclasses import asdict, dataclass
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 
 from django.db import connection
 from django.db.models.expressions import RawSQL
@@ -347,6 +347,13 @@ def call_log_for(case_id, *, readable=True):
     return CallLog(section, (placement, revision, calls.sequence), calls.recorded_at)
 
 
+def call_log_html_time(instant):
+    """Give HTML a millisecond timestamp with a whole-minute offset."""
+    if instant.utcoffset() % timedelta(minutes=1):
+        instant = instant.astimezone(UTC)
+    return instant.isoformat(timespec="milliseconds")
+
+
 @sensitive_variables()
 def display_call_log(section):
     """Give reviewers and document readers the same names, wording and recorded offset."""
@@ -360,6 +367,7 @@ def display_call_log(section):
             {
                 **entry,
                 "occurred_display": f"{reading} (UTC{_offset_text(at.utcoffset())})",
+                "occurred_datetime": call_log_html_time(at),
                 "method_label": CallMethod(entry["method"]).label,
                 "read_back_label": "Yes" if entry["read_back"] else "No",
             }

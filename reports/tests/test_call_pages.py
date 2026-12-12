@@ -380,3 +380,107 @@ def test_a_case_with_no_eligible_directory_shows_the_blocker_and_void_still_work
     void = url("call_void", case.pk, old.pk)
     assert client.post(void, {"seen": seen(client.get(void)), "reason": REASON}).status_code == 302
     assert CallEntry.objects.get(kind=CallKind.VOIDED).supersedes_id == old.pk
+
+
+def test_repeated_hour_renders_both_exact_instants_on_history_and_actions(
+    client, accession_args, accessioner, supervisor, signer, recipient, monkeypatch
+):
+    from signout.services import assign_case
+
+    receipt = datetime(2025, 11, 2, 4, 45, 17, 654321, tzinfo=UTC)
+    case = accession_case(
+        actor=accessioner, **accession_args(collected_on=receipt.date(), received_at=receipt)
+    )
+    assign_case(actor=supervisor, case_id=case.pk, pathologist=signer.pk, seen=None)
+
+    early = datetime(2025, 11, 2, 5, 30, 18, 123456, tzinfo=UTC)
+    late = early.replace(hour=6)
+    display = [
+        (
+            "2025-11-02T01:30:18.123-04:00",
+            "2025-11-02T01:30:18.123456-04:00",
+            "2025-11-02 01:30:18.123456 EDT -0400",
+        ),
+        (
+            "2025-11-02T01:30:18.123-05:00",
+            "2025-11-02T01:30:18.123456-05:00",
+            "2025-11-02 01:30:18.123456 EST -0500",
+        ),
+    ]
+    clocks = [
+        f'<time datetime="{value}" data-vr-exact-instant="{exact}">{label}</time>'
+        for value, exact, label in display
+    ]
+    client.force_login(accessioner)
+    entries = []
+    for instant in (early, late):
+        monkeypatch.setattr(calls, "_now", lambda instant=instant: instant)
+        flag = calls.raise_finding(**raising(signer, case))
+        entry = calls.record_call(**recording(accessioner, case, recipient, flag=flag))
+        entries.append((flag, entry))
+
+    history = checked(client.get(url("call_log", case.pk)), case, accessioner)
+    record = checked(client.get(url("call_record", case.pk)), case, accessioner)
+    for clock, (_, _, label) in zip(clocks, display, strict=True):
+        assert history.count(clock) >= 5
+        assert label in record
+
+    for (flag, entry), clock, occurrence in zip(entries, clocks, ("first", "second"), strict=True):
+        fix = url("call_correct", case.pk, entry.pk)
+        page = client.get(fix)
+        correction = checked(page, case, accessioner)
+        assert correction.count(clock) == 4
+        assert (
+            '<time datetime="2025-11-02T00:45:17.654-04:00" '
+            'data-vr-exact-instant="2025-11-02T00:45:17.654321-04:00">'
+        ) in correction
+        assert page.context["form"]["occurrence"].value() == occurrence
+        assert 'value="2025-11-02T01:30:18"' in str(page.context["form"]["occurred_at"])
+        assert seen(page)
+        void = checked(client.get(url("call_void", case.pk, entry.pk)), case, accessioner)
+        assert void.count(clock) == 4
+        client.force_login(signer)
+        retract = checked(client.get(url("finding_retract", case.pk, flag.pk)), case, signer)
+        assert clock in retract
+        client.force_login(accessioner)
+
+    last_flag, last_entry = entries[-1]
+    fix = url("call_correct", case.pk, last_entry.pk)
+    data = submitted(
+        case,
+        accessioner,
+        recipient,
+        seen=seen(client.get(fix)),
+        occurred_at="2025-11-02T01:30:18",
+        occurrence="second",
+        reason=REASON,
+        read_back="yes",
+    )
+    data.pop("finding_id")
+    assert client.post(fix, data).status_code == 302
+    corrected = CallEntry.objects.get(supersedes=last_entry)
+    assert corrected.occurred_at == corrected.first_recorded_at == last_flag.recorded_at == late
+    void = url("call_void", case.pk, corrected.pk)
+    assert client.post(void, {"seen": seen(client.get(void)), "reason": REASON}).status_code == 302
+    history = checked(client.get(url("call_log", case.pk)), case, accessioner)
+    assert "Communication corrected" in history and "Communication voided" in history
+    for clock in clocks:
+        assert history.count(clock) >= 5
+
+
+def test_call_page_keeps_a_historical_offset_with_seconds(
+    client, accession_args, accessioner, recipient, settings
+):
+    settings.TIME_ZONE = "Africa/Monrovia"
+    receipt = datetime(1970, 1, 2, 12, 0, 0, 234567, tzinfo=UTC)
+    case = accession_case(
+        actor=accessioner, **accession_args(collected_on=receipt.date(), received_at=receipt)
+    )
+    calls.record_call(**recording(accessioner, case, recipient))
+    client.force_login(accessioner)
+    history = checked(client.get(url("call_log", case.pk)), case, accessioner)
+    assert (
+        '<time datetime="1970-01-02T12:00:00.234+00:00" '
+        'data-vr-exact-instant="1970-01-02T11:15:30.234567-00:44:30">'
+        "1970-01-02 11:15:30.234567 MMT -004430</time>" in history
+    )

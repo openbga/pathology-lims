@@ -1,1 +1,1 @@
-{% if instant %}<time datetime="{{ instant|date:'c' }}">{{ instant|date:"Y-m-d H:i:s.u T O" }}</time>{% endif %}
+{% if clock %}<time datetime="{{ clock.datetime }}" data-vr-exact-instant="{{ clock.exact }}">{{ clock.label }}</time>{% endif %}

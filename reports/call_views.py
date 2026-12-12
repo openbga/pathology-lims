@@ -22,7 +22,7 @@ from core.patient_information import handles_patient_information
 from signout.permissions import can_take
 
 from . import calls
-from .call_forms import ChangeReasonForm, CommunicationForm, FindingForm
+from .call_forms import ChangeReasonForm, CommunicationForm, FindingForm, call_time
 from .call_models import CallEntry, CallKind
 from .call_selectors import STALE, call_history, call_review, check_seen
 
@@ -49,6 +49,20 @@ def _note(request, case):
     )
 
 
+def _present_entry(entry):
+    clocks = (
+        "recorded_at",
+        "first_recorded_at",
+        "first_received_at",
+        "finding_time",
+        "occurred_at",
+    )
+    return {
+        **entry,
+        "times": {key: call_time(entry[key]) for key in clocks if entry[key] is not None},
+    }
+
+
 def _show(request, case, *, action=None, **context):
     _note(request, case)
     title = ACTIONS[action][0] if action else TITLE
@@ -65,6 +79,7 @@ def _show(request, case, *, action=None, **context):
         "reports/call_action.html" if action else "reports/call_log.html",
         {
             "case": case,
+            "received_time": call_time(case["received_at"]),
             "page_title": title,
             "cancel_url": here,
             "crumbs": crumbs,
@@ -83,7 +98,8 @@ def _show(request, case, *, action=None, **context):
 def call_log(request, pk):
     try:
         with _reading(request) as reader:
-            case, entries = call_history(reader, pk)
+            case, rows = call_history(reader, pk)
+            entries = [_present_entry(row) for row in rows]
             findings = [
                 row
                 for row in entries
@@ -125,7 +141,7 @@ def _review_page(request, review, action, form, stale):
         review.case,
         action=action,
         form=form,
-        prior=review.prior,
+        prior=_present_entry(review.prior) if review.prior else None,
         has_recipients=review.has_recipients,
         communication=action in COMMUNICATION_FORMS,
         stale=stale,
