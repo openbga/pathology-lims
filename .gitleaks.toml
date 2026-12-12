@@ -21,4 +21,6 @@ regexes = [
   '''^a-long-unique-passphrase-93$''',
   # The wrong password the sign-in limit tests submit.
   '''^wrong-guess-729$''',
+  # The deliberately wrong confirmation password in access_review/tests/test_signing.py.
+  '''^invalid-choice-89167$''',
 ]
