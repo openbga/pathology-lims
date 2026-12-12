@@ -279,9 +279,13 @@ class StainKind(models.TextChoices):
     OTHER = "other", "Other procedure"
 
 
+MARKER_KINDS = (StainKind.IHC, StainKind.ISH)
+MARKER_FIELDS = ("clone", "supplier", "protocol_note")
+
+
 class Stain(models.Model):
     """A stain or procedure the laboratory performs on blocks and slides. Every saved change of
-    what it is (code, name, kind, control slide, note) is kept as a numbered StainRevision that
+    what it is (including its marker details) is kept as a numbered StainRevision that
     never changes, so a slide or an order keeps the revision it was made against
     (catalog.revisions). One active stain is the default for new blocks."""
 
@@ -305,6 +309,29 @@ class Stain(models.Model):
         help_text="Optional. What staff should know when they order or perform it. Do not name "
         "a patient here.",
     )
+    clone = models.CharField(
+        max_length=120,
+        blank=True,
+        db_default="",
+        default="",
+        help_text="Optional for IHC and ISH. Leave out patient details.",
+    )
+    supplier = models.CharField(
+        max_length=120,
+        blank=True,
+        db_default="",
+        default="",
+        help_text="Optional for IHC and ISH. Leave out patient details.",
+    )
+    protocol_note = models.CharField(
+        max_length=2000,
+        blank=True,
+        db_default="",
+        default="",
+        help_text="Optional staff note for IHC and ISH. Leave out patient details.",
+    )
+    # A restored stain must be reviewed on each panel. A default move has no such effect.
+    retirements = models.PositiveIntegerField(default=0, db_default=0, editable=False)
     is_default = models.BooleanField(
         "Default for new blocks",
         default=False,
@@ -319,6 +346,14 @@ class Stain(models.Model):
         constraints = [
             _active_name("stain", "stain"),
             _code_format("stain", "stain"),
+            models.CheckConstraint(
+                condition=Q(kind__in=MARKER_KINDS) | Q(clone="", supplier="", protocol_note=""),
+                name="stain_marker_details",
+                violation_error_message=(
+                    "Clear the clone, supplier and protocol note before choosing a kind "
+                    "other than IHC or ISH."
+                ),
+            ),
             models.CheckConstraint(
                 condition=Q(kind__in=StainKind.values),
                 name="stain_kind",
@@ -344,8 +379,8 @@ class Stain(models.Model):
 
 class StainRevision(models.Model):
     """What a stain was after one saved change, frozen as JSON (catalog.revisions: format
-    `pl.stain-revision/1`) with its SHA-256. Numbered from 1 for each stain. Append-only: the
-    database refuses any change or deletion (migration 0005)."""
+    `pl.stain-revision/1` or `/2`) with its SHA-256. Numbered from 1 for each stain.
+    The database refuses any change or deletion (migration 0005)."""
 
     stain = models.ForeignKey(Stain, on_delete=models.PROTECT, related_name="revisions")
     sequence = models.PositiveIntegerField()
@@ -371,3 +406,130 @@ class StainRevision(models.Model):
 
     def __str__(self):
         return f"{self.data.get('stain', {}).get('code', '')} revision {self.sequence}"
+
+
+class MarkerChoice(models.Model):
+    """Laboratory wording that can appear on a signed report."""
+
+    code = _code_field("marker result", "DEMO1")
+    name = models.CharField(
+        max_length=120,
+        help_text="Clients can see this wording on reports. Leave out patient details.",
+    )
+    position = _position_field()
+    is_active = models.BooleanField("Active", default=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["position", "name", "pk"]
+        constraints = [
+            _active_name("markerchoice", "marker result"),
+            _code_format("markerchoice", "marker result"),
+            models.CheckConstraint(condition=Q(name__regex=r"\S"), name="markerchoice_name"),
+            models.CheckConstraint(
+                condition=Q(position__lte=POSITION_MAX), name="markerchoice_position"
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class MarkerPanel(models.Model):
+    """An ordered group of markers. Membership belongs to a particular saved revision."""
+
+    code = _code_field("marker panel", "DEMO2")
+    name = models.CharField(
+        max_length=120, help_text="The name staff see. Leave out patient details."
+    )
+    is_active = models.BooleanField("Active", default=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["name", "pk"]
+        constraints = [
+            _active_name("markerpanel", "marker panel"),
+            _code_format("markerpanel", "marker panel"),
+            models.CheckConstraint(condition=Q(name__regex=r"\S"), name="markerpanel_name"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class _MarkerRevision(models.Model):
+    """An immutable copy of each edit, including retirement and restoration."""
+
+    sequence = models.PositiveIntegerField()
+    code = models.CharField(max_length=CODE_MAX)
+    name = models.CharField(max_length=120)
+    is_active = models.BooleanField()
+    created_at = models.DateTimeField()
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    reason = models.TextField(blank=True)
+    audit_event = models.OneToOneField(
+        "core.AuditEvent", on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        abstract = True
+
+    def __str__(self):
+        return self.name
+
+
+class MarkerChoiceRevision(_MarkerRevision):
+    """The exact code and wording available when a result was recorded."""
+
+    choice = models.ForeignKey(MarkerChoice, on_delete=models.PROTECT, related_name="revisions")
+    position = models.PositiveSmallIntegerField()
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["choice_id", "-sequence"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["choice", "sequence"], name="markerchoice_revision_once"
+            ),
+        ]
+
+
+class MarkerPanelRevision(_MarkerRevision):
+    """The named panel a group of requests uses, including its complete ordered roster."""
+
+    panel = models.ForeignKey(MarkerPanel, on_delete=models.PROTECT, related_name="revisions")
+    member_count = models.PositiveIntegerField()
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["panel_id", "-sequence"]
+        constraints = [
+            models.UniqueConstraint(fields=["panel", "sequence"], name="markerpanel_revision_once"),
+            models.CheckConstraint(condition=Q(member_count__gte=1), name="markerpanel_not_empty"),
+        ]
+
+
+class MarkerPanelMember(models.Model):
+    """One immutable roster position. A retirement leaves the saved roster intact."""
+
+    panel_revision = models.ForeignKey(
+        MarkerPanelRevision, on_delete=models.PROTECT, related_name="members"
+    )
+    position = models.PositiveIntegerField()
+    stain_revision = models.ForeignKey(StainRevision, on_delete=models.PROTECT, related_name="+")
+    retirements = models.PositiveIntegerField()
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["position"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["panel_revision", "position"], name="markerpanel_member_position"
+            ),
+            models.UniqueConstraint(
+                fields=["panel_revision", "stain_revision"], name="markerpanel_member_once"
+            ),
+            models.CheckConstraint(condition=Q(position__gte=1), name="markerpanel_position"),
+        ]

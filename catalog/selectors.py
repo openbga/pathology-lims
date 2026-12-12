@@ -8,10 +8,24 @@ chosen anew is active is decided again by the caller's service, which holds the 
 SHARE under its own locks (catalog.services gives the lock order).
 """
 
-from django.db.models import Q, Subquery
+from dataclasses import dataclass
 
-from .models import CaseType, Fixative, Priority, Procedure, SexValue, Stain
-from .revisions import frozen, latest_revision
+from django.db.models import Exists, F, OuterRef, Prefetch, Q, Subquery
+
+from .models import (
+    MARKER_KINDS,
+    CaseType,
+    Fixative,
+    MarkerChoiceRevision,
+    MarkerPanelMember,
+    MarkerPanelRevision,
+    Priority,
+    Procedure,
+    SexValue,
+    Stain,
+    StainRevision,
+)
+from .revisions import FrozenStain, frozen, latest_revision
 
 
 def _offered(model, current):
@@ -96,3 +110,105 @@ def stain_as_frozen(revision):
     """What `revision` (a StainRevision) froze, as catalog.revisions.FrozenStain: the code, name,
     kind, control slide and note a slide or an order shows."""
     return frozen(revision)
+
+
+def current_marker_choice(choice):
+    """Latest saved wording, including retirement. A result keeps this revision's key."""
+    return (
+        MarkerChoiceRevision.objects.filter(choice_id=getattr(choice, "pk", choice))
+        .order_by("-sequence")
+        .first()
+    )
+
+
+def offered_marker_choices(current=None):
+    """For an edit keep the exact earlier selection, even after a rename or retirement."""
+    offered = Q(choice__is_active=True, sequence=F("choice__revision"))
+    if current is not None:
+        offered |= Q(pk=getattr(current, "pk", current))
+    return MarkerChoiceRevision.objects.filter(offered, is_active=True).order_by(
+        "position", "name", "pk"
+    )
+
+
+def _latest_stain_id(stain_id):
+    return Subquery(
+        StainRevision.objects.filter(stain_id=stain_id).order_by("-sequence").values("pk")[:1]
+    )
+
+
+def offered_marker_stains():
+    """Only current revisions, by the displayed name. Default moves have no effect."""
+    return StainRevision.objects.filter(
+        stain__is_active=True,
+        stain__kind__in=MARKER_KINDS,
+        pk=_latest_stain_id(OuterRef("stain_id")),
+    ).order_by("stain__name", "pk")
+
+
+def current_marker_panel(panel):
+    """Latest saved panel, even if it or one of its members is no longer offered."""
+    return (
+        MarkerPanelRevision.objects.filter(panel_id=getattr(panel, "pk", panel))
+        .order_by("-sequence")
+        .first()
+    )
+
+
+@dataclass(frozen=True)
+class PanelMember:
+    position: int
+    stain_revision: StainRevision
+    stain: FrozenStain
+    status: str
+
+    @property
+    def status_label(self):
+        return {
+            "current": "Current",
+            "changed": "Changed. Review the current revision.",
+            "retired": "Retired. Remove or replace this marker.",
+            "restored": "Active again. Review this marker before using the panel.",
+        }[self.status]
+
+
+def marker_panel_members(panel_revision):
+    """Compare each immutable member with the live list in one reading."""
+    rows = (
+        MarkerPanelMember.objects.filter(
+            panel_revision_id=getattr(panel_revision, "pk", panel_revision)
+        )
+        .select_related("stain_revision__stain")
+        .annotate(latest_id=_latest_stain_id(OuterRef("stain_revision__stain_id")))
+    )
+    members = []
+    for row in rows:
+        revision = row.stain_revision
+        stain = revision.stain
+        if not stain.is_active:
+            status = "retired"
+        elif revision.pk != row.latest_id or stain.kind not in MARKER_KINDS:
+            status = "changed"
+        elif row.retirements != stain.retirements:
+            status = "restored"
+        else:
+            status = "current"
+        members.append(PanelMember(row.position, revision, frozen(revision), status))
+    return tuple(members)
+
+
+def offered_marker_panels():
+    """Offer a panel only as a whole. Load its saved members in display order."""
+    stale = MarkerPanelMember.objects.filter(panel_revision_id=OuterRef("pk")).exclude(
+        stain_revision_id__in=offered_marker_stains().values("pk"),
+        retirements=F("stain_revision__stain__retirements"),
+    )
+    return (
+        MarkerPanelRevision.objects.filter(
+            ~Exists(stale), is_active=True, panel__is_active=True, sequence=F("panel__revision")
+        )
+        .order_by("name", "pk")
+        .prefetch_related(
+            Prefetch("members", queryset=MarkerPanelMember.objects.select_related("stain_revision"))
+        )
+    )
