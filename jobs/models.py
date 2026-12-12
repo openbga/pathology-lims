@@ -36,6 +36,11 @@ class Notice(models.Model):
     contact = models.ForeignKey(
         "clients.ClientContact", on_delete=models.PROTECT, related_name="+", null=True, blank=True
     )
+    # A queued report notice stays with this organization even if its recipient moves.
+    # Before copy destinations, all report notices served the ordering route alone.
+    report_client = models.ForeignKey(
+        "clients.Client", on_delete=models.PROTECT, related_name="+", null=True, editable=False
+    )
     # Which handler in jobs.registry.NOTICE_TOPICS checks and words this notice.
     topic = models.CharField(max_length=40)
     # The record the notice is about, for the handler to read again at sending.
@@ -80,6 +85,10 @@ class Notice(models.Model):
                 condition=~Q(topic=REPORT_READY)
                 | Q(events=[REPORT_READY_EVENT], data={}, reference__regex=NUMBER_PATTERN),
                 name="notice_report_fields",
+            ),
+            models.CheckConstraint(
+                condition=Q(report_client__isnull=True) | Q(topic=REPORT_READY),
+                name="notice_report_client_only",
             ),
             models.UniqueConstraint(
                 fields=["object_id", "recipient"],
