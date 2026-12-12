@@ -156,7 +156,7 @@
       "items": [
         {
           "label": "On this page",
-          "description": "Use these links to jump to the case sections. Parts affected by a hold or rejection have a Requisition deficiencies section for all staff roles."
+          "description": "Use these links to jump to the case sections. Every staff role can open Requisition deficiencies, even after the last hold ends."
         },
         {
           "label": "On requisition hold",
@@ -164,7 +164,7 @@
         },
         {
           "label": "Requisition deficiencies",
-          "description": "Accessioning and client services staff, Laboratory supervisors and Administrators see each issue's frozen reason wording, affected material, type, internal note and attributed contact and decision history. Other staff see the case and part status only."
+          "description": "Accessioning and client services staff, Laboratory supervisors and Administrators see each issue's frozen reason wording, affected material, type, internal note and attributed contact and decision history. Other staff see only parts on hold or rejected, or No current requisition holds when neither applies."
         },
         {
           "label": "Record deficiency",
@@ -222,6 +222,7 @@
     "requisitions/views.py",
     "requisitions/selectors.py",
     "requisitions/services.py",
+    "requisitions/tests/test_resolved.py",
     "requisitions/templates/requisitions/_deficiencies.html",
     "requisitions/templates/requisitions/_oral.html",
     "requisitions/templates/requisitions/_contacts.html"

@@ -23,6 +23,7 @@ from core.models import AccessKind
 from core.patient_information import handles_patient_information, may_view
 
 from . import forms, selectors, services
+from .models import Result
 
 DEFICIENCIES = "requisition-deficiencies"
 ORAL_REQUEST = "oral-request"
@@ -134,6 +135,7 @@ def _action_context(reader, facts, action, target_id):
                 else "This case is closed for this action."
             )
         if action == "contact":
+            context["recording_contact"] = True
             form_class = forms.ContactForm
             options.update(actor=reader, case_id=facts.pk, confirm_relabel=issue["holding"])
         else:
@@ -204,6 +206,37 @@ def _errors(form, error):
         form.add_error(field if field in form.fields else None, errors)
 
 
+def _posted_form(request, reader, pk, action, target_id, form_class, options, refused):
+    data = request.POST
+    form = form_class(data, request.FILES, **options)
+    confirming = action == "contact" and data.get("result") == Result.CONFIRMED
+    if confirming and not refused and not form.is_valid():
+        # A site change can invalidate the participant before the service sees the form.
+        try:
+            selectors.check_evidence(reader, data.get("shown"), pk, action, target_id)
+        except ValidationError as error:
+            refused = error
+    if getattr(refused, "code", None) == "changed":
+        data = data.copy()
+        data["shown"] = selectors.evidence(reader, pk, action, target_id)
+        # A stale form cannot carry explicit reviews forward to changed facts.
+        for name in ("reviewed_material", "cancel", "confirmation_id"):
+            data.pop(name, None)
+        if confirming:
+            data.pop("result")
+            if data.get("when") == forms.NOW:
+                data.pop("when")
+        form = form_class(data, request.FILES, **options)
+        if confirming:
+            form.fields["result"].error_messages["required"] = (
+                "Check the current case and choose the result again. "
+                "Relabelling needs the client's confirmation for these details."
+            )
+    if refused:
+        _errors(form, refused)
+    return form
+
+
 def _action_page(request, pk, action, target_id, *, refused=None):
     page = ACTIONS[action]
     with one_reading():
@@ -224,17 +257,9 @@ def _action_page(request, pk, action, target_id, *, refused=None):
         )
         if not context.get("blocked"):
             if request.method == "POST":
-                data = request.POST
-                if refused and getattr(refused, "code", None) == "changed":
-                    data = data.copy()
-                    data["shown"] = selectors.evidence(reader, pk, action, target_id)
-                    # A stale form cannot carry explicit reviews forward to changed facts.
-                    for name in ("reviewed_material", "cancel", "confirmation_id"):
-                        data.pop(name, None)
-                form = form_class(data, request.FILES, **options)
-                form.is_valid()
-                if refused:
-                    _errors(form, refused)
+                form = _posted_form(
+                    request, reader, pk, action, target_id, form_class, options, refused
+                )
             else:
                 shown = selectors.evidence(reader, pk, action, target_id)
                 form = form_class(initial={"shown": shown}, **options)

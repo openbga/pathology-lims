@@ -64,12 +64,16 @@
   {% if intake_history %}
     {% include "requisitions/_deficiencies.html" with case=case deficiencies=deficiencies can_raise_deficiency=can_raise_deficiency cancelled=cancelled only %}
     {% include "requisitions/_oral.html" with case=case oral_request=oral_request can_record_oral=can_record_oral can_follow_oral=can_follow_oral only %}
-  {% elif requisition_part_issues %}
+  {% else %}
     {% panel title="Requisition deficiencies" id="requisition-deficiencies" %}
+      {% if requisition_part_issues %}
       <dl class="vr-facts">
         {% for designator, label in requisition_part_issues %}{% fact label=designator %}{% status label=label tone="warning" plain=True %}{% endfact %}{% endfor %}
       </dl>
       <p>Contact accessioning and client services for deficiency follow-up.</p>
+      {% else %}
+        <p>No current requisition holds.</p>
+      {% endif %}
     {% endpanel %}
   {% endif %}
   {% for extra in case_panels %}{% include extra.template with panel=extra.panel only %}{% endfor %}

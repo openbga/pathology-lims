@@ -67,6 +67,15 @@ BEGIN
         RAISE EXCEPTION 'A contact belongs to its open issue or oral request.'
             USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
     END IF;
+    IF NEW.result = 'confirmed' AND (
+        NEW.parts_revision IS DISTINCT FROM (SELECT sum(revision) FROM cases_part
+                                             WHERE case_id = subject)
+        OR EXISTS (SELECT 1 FROM cases_casecorrection
+                   WHERE case_id = subject AND recorded_at > NEW.occurred_at)
+    ) THEN
+        RAISE EXCEPTION 'The client must confirm the current case and parts.'
+            USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
+    END IF;
     IF NEW.client_contact_id IS NOT NULL AND NOT EXISTS (
         SELECT 1 FROM clients_clientcontact c
         JOIN cases_case k ON k.id = subject AND k.client_id = c.client_id
@@ -106,6 +115,8 @@ BEGIN
           AND c.result = 'confirmed' AND c.occurred_at >= issue.raised_at
           AND c.recorded_at <= NEW.decided_at
           AND c.parts_revision = (SELECT sum(revision) FROM cases_part WHERE case_id = k.id)
+          AND NOT EXISTS (SELECT 1 FROM cases_casecorrection
+                          WHERE case_id = k.id AND recorded_at > c.occurred_at)
     ) THEN
         RAISE EXCEPTION 'Relabelling needs this issue''s client confirmation.'
             USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;

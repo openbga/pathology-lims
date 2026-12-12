@@ -60,11 +60,11 @@
         },
         {
           "label": "Client confirmation",
-          "description": "Required for Relabelled only. Choose a recorded confirmation on this issue. Changes to the case, parts or directory can require a new confirmation."
+          "description": "Required for Relabelled only. Choose a confirmation on this issue that took place since the latest correction to the case or any part, including a move to another patient. A change to the client contact can also require fresh confirmation."
         },
         {
           "label": "Material to review before rejection",
-          "description": "Grossing, block and slide counts and diagnosis presence for each affected letter. Open Grossing and blocks, Slides or Pathologist for the underlying records. Confirm review when rejecting affected material with prior work."
+          "description": "Review grossing, block and slide counts and diagnosis status for each affected letter. Open Grossing and blocks, Slides or Pathologist for the records. Confirm review before rejecting material with prior work. If parts will remain, have any unprintable gross description corrected on the affected parts first. The report keeps that text and rejection prevents later grossing corrections."
         },
         {
           "label": "Other open deficiencies",
@@ -105,6 +105,10 @@
     "requisitions/services.py",
     "requisitions/selectors.py",
     "requisitions/tests/test_staff.py",
+    "requisitions/tests/test_resolved.py",
+    "requisitions/tests/test_confirmation.py",
+    "histology/services.py",
+    "reports/render.py",
     "requisitions/templates/requisitions/action.html"
   ]
 }

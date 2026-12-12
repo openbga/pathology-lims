@@ -8,6 +8,7 @@ and authorization files. Closed cases take only administrative follow-up after s
 
 import unicodedata
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -20,7 +21,7 @@ from accounts.models import User
 from accounts.roles import ROLES, has_role
 from attachments.services import attach
 from cases import corrections
-from cases.models import Case
+from cases.models import Case, CaseCorrection
 from cases.permissions import require_accessioner
 from cases.services import CANCELLED, ISOLATION, lock_case_parts
 from cases.status import CANCELLED as CANCELLED_STAGE
@@ -30,6 +31,7 @@ from core.audit import record_event, snapshot
 from core.concurrency import at_read_committed
 from core.pdf import UnprintableText, check_printable
 from core.signoffs import name_of
+from histology.models import Grossing
 from jobs.locks import share_lock
 
 from .models import (
@@ -271,7 +273,11 @@ def attach_authorization(*, actor, case_id, shown, oral_request_id, files):
         case, _parts = _lock(current, case_id, follow_up=True)
         request = _oral(case.pk, oral_request_id)
         check_evidence(current, shown, case.pk, "authorize", request.pk)
-        stored = attach(actor=current, owner=request, files=files)
+        stored = attach(
+            actor=current,
+            owner=request,
+            files=[replace(item, name=f"authorization.{item.extension}") for item in files or ()],
+        )
         if not stored:
             raise ValidationError({"files": "Choose a written authorization to attach."})
         return stored
@@ -283,6 +289,11 @@ def _participant(actor, case_id, contact_id):
     if participant is None:
         raise ValidationError({"client_contact_id": NO_CONTACT})
     return participant
+
+
+def _corrected_since(case_id, occurred_at):
+    """Under the case lock, check the conversation time against case and part history."""
+    return CaseCorrection.objects.filter(case_id=case_id, recorded_at__gt=occurred_at).exists()
 
 
 @sensitive_variables()
@@ -335,6 +346,13 @@ def record_contact(
         occurred = timezone.now() if occurred_at is None else _instant("occurred_at", occurred_at)
         if occurred < started:
             raise ValidationError({"occurred_at": "The contact predates the issue or request."})
+        if result == Result.CONFIRMED and _corrected_since(case.pk, occurred):
+            raise ValidationError(
+                {
+                    "result": "The case or a part changed after this contact. Record it as "
+                    "Reached the client and ask the client to confirm relabelling again."
+                }
+            )
         client = (
             _participant(current, case.pk, client_contact_id)
             if client_contact_id is not None
@@ -397,6 +415,7 @@ def _confirmation(actor, case, parts, issue, confirmation_id):
     )
     if (
         evidence is None
+        or _corrected_since(case.pk, evidence.occurred_at)
         or not available_contacts(actor, case.pk)
         .filter(pk=evidence.client_contact_id, revision=evidence.contact_revision)
         .exists()
@@ -425,6 +444,24 @@ def _check_rejection(issue, affected, terminal, reviewed_material, cancel):
         raise ValidationError(
             {"cancel": "Rejecting the last material requires explicit cancellation of the case."}
         )
+    if not terminal and any(part.grossed for part in affected.values()):
+        # The report keeps this description. Rejection makes its grossing read-only.
+        descriptions = Grossing.objects.filter(part_id__in=affected).values_list(
+            "part_id", "description"
+        )
+        try:
+            check_printable(
+                (affected[pk].designator, unicodedata.normalize("NFC", text))
+                for pk, text in descriptions
+            )
+        except UnprintableText as error:
+            raise ValidationError(
+                [
+                    f"The report cannot print part {letter}'s gross description. "
+                    "Have it corrected in Grossing and blocks before rejection."
+                    for letter in error.fields
+                ]
+            ) from None
 
 
 def _cancel(actor, case, reason):

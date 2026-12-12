@@ -2,7 +2,7 @@
 {% load ui %}
 {% block breadcrumbs %}{% breadcrumbs section="Microtomy" section_url=list_url current=case.number %}{% endblock %}
 {% block page_meta %}{% page_meta %}
-  <li>{% status label=case.status_label tone="info" plain=True %}</li><li>{{ case.priority }}</li><li>{% if uncut %}{{ uncut|length }} block{{ uncut|length|pluralize }} without slides{% elif has_rejection %}No blocks to cut{% else %}Every block has slides{% endif %}</li>
+  <li>{% status label=case.status_label tone="info" plain=True %}</li><li>{{ case.priority }}</li><li>{% if uncut %}{{ uncut|length }} block{{ uncut|length|pluralize }} without slides{% elif has_rejection %}No blocks awaiting first slides{% else %}Every block has slides{% endif %}</li>
   {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}{% if can_cut and uncut %}<a class="btn btn-primary" href="{% url 'histology:cut-case' case.pk %}">Cut first slides</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'histology:staining-case' case.pk %}">Staining and checking</a><a class="btn btn-outline-secondary" href="{% url 'histology:case' case.pk %}">Grossing page</a>{% endblock %}
