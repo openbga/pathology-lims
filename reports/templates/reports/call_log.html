@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  {% if case.cancelled_at %}<li>{% status label="Cancelled" tone="neutral" plain=True %}</li>
+  {% elif case.signed_at %}<li>{% status label="Signed out" tone="success" plain=True %}</li>{% endif %}
+  <li>{{ case.number }}</li>
+  {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if case.can_flag %}<a class="btn btn-outline-secondary" href="{% url 'reports:finding_raise' case.pk %}">Flag significant finding</a>{% endif %}
+  {% if case.can_record %}<a class="btn btn-primary" href="{% url 'reports:call_record' case.pk %}">Record communication</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if case.cancelled_at %}{% notice tone="neutral" label="Cancelled" %}The call log remains available to read. The case no longer appears in the outstanding findings list.{% endnotice %}{% endif %}
+{% record_layout %}
+  {% fill lead %}{% panel title="Ordering details" %}
+    <dl class="vr-facts">
+      {% fact label="Client organization" value=case.client_name %}
+      {% fact label="Ordering site" value=case.site_name|default:"Whole organization" %}
+      {% fact label="Case received" %}{% include "reports/_call_time.html" with instant=case.received_at only %}{% endfact %}
+    </dl>
+  {% endpanel %}{% endfill %}
+  {% panel title="Significant findings" count=findings|length %}
+    {% if pathologist and case.can_record and not case.can_flag %}<p>Only the assigned pathologist can flag or retract a finding while the case is open.</p>{% endif %}
+    {% for entry in findings %}
+      {% panel_section rule=forloop.counter0 %}
+        <h3>Finding {{ entry.sequence }}</h3>
+        {% if entry.outstanding %}{% status label="Outstanding" tone="warning" plain=True %}
+        {% elif entry.answered %}{% status label="Communication recorded" tone="success" plain=True %}{% endif %}
+        {% if entry.earlier_scope %}{% status label="Earlier patient or ordering site" tone="neutral" plain=True %}{% endif %}
+        <div class="text-break">{{ entry.description|linebreaksbr }}</div>
+        <div>Flagged at {% include "reports/_call_time.html" with instant=entry.recorded_at only %}</div>
+        {% if entry.can_retract %}<div><a class="btn btn-outline-danger" href="{% url 'reports:finding_retract' case.pk entry.pk %}">Retract finding<span class="visually-hidden"> {{ entry.sequence }}</span></a></div>{% endif %}
+      {% endpanel_section %}
+    {% empty %}<p>No active significant findings.</p>{% endfor %}
+  {% endpanel %}
+  {% history_panel events=entries newest_first=True empty_title="No call log entries" %}
+    {% for entry in entries reversed %}
+      {% history_item title=entry.kind_label at=entry.recorded_at extra="reports/_call_event.html" %}
+    {% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}

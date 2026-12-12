@@ -2,6 +2,7 @@
 
 from core.lookups import Lookup, register
 
+from . import call_lookups  # noqa: F401 - register case-scoped call choices
 from .delivery_selectors import active_affiliations
 
 

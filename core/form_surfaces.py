@@ -50,6 +50,11 @@ FORM_SURFACES = {
     "reports:contact_record": "lg",
     "reports:contact_correct": "lg",
     "reports:contact_void": "lg",
+    "reports:finding_raise": "lg",
+    "reports:finding_retract": "lg",
+    "reports:call_record": "lg",
+    "reports:call_correct": "lg",
+    "reports:call_void": "lg",
     "catalog:amendment-category-create": "lg",
     "catalog:amendment-category-edit": "lg",
 }

@@ -117,6 +117,12 @@ STAFF_NAV = (
             "reports:copies",
             "reports:copy_add",
             "reports:copy_withdraw",
+            "reports:call_log",
+            "reports:finding_raise",
+            "reports:finding_retract",
+            "reports:call_record",
+            "reports:call_correct",
+            "reports:call_void",
         ),
     ),
     NavItem(

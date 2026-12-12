@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% panel title="Check the case" class="vr-narrow" %}
+  <dl class="vr-facts">
+    {% fact label="Case" %}{{ case.number }}{% if case.is_demonstration %} · Demonstration record{% endif %}{% endfact %}
+    {% fact label="Client organization" value=case.client_name %}
+    {% fact label="Ordering site" value=case.site_name|default:"Whole organization" %}
+    {% fact label="Case received" %}{% include "reports/_call_time.html" with instant=case.received_at only %}{% endfact %}
+  </dl>
+  {% if prior %}
+    {% panel_section rule=True %}
+      <h3>Current entry</h3>
+      {% include "reports/_call_details.html" with entry=prior only %}
+      {% if action == "correct" %}
+        <p>The original receipt, flag and first recording times bound the corrected communication time. Its link stays attached to the same finding or ordinary communication. To change the link, void this entry and record it again.</p>
+        <div>Original receipt at {% include "reports/_call_time.html" with instant=prior.first_received_at only %}</div>
+      {% endif %}
+    {% endpanel_section %}
+  {% endif %}
+  {% if action == "raise" %}
+    <p>Flag one finding at a time. Follow your laboratory’s policy for deciding which findings to flag. A flag sends no message and places no hold on sign-out.</p>
+  {% elif action == "retract" %}
+    {% notice tone="warning" label="Retract this finding" %}The finding and its communications stay in History. You can no longer link a new communication to this finding.{% endnotice %}
+  {% elif action == "void" %}
+    {% notice tone="warning" label="Void this communication" %}The entry stays in History. If this is the last current communication for an active finding, that finding becomes outstanding again.{% endnotice %}
+  {% elif communication %}
+    <p>Record a completed phone or in-person exchange with one recipient. Follow your laboratory’s policy to verify the recipient. Use Amendment contacts for amendments and Delivery for report copies.</p>
+    {% notice tone="info" label="Future reports" %}If the laboratory enables printing the call log, authorized report recipients may see participant names and what was communicated on future versions. Leave out patient names and identifiers, clinician names and contact details from free text.{% endnotice %}
+  {% endif %}
+  {% if communication and not has_recipients %}
+    {% notice tone="warning" label="No eligible recipients" blocking=True %}Check the ordering site and ask the staff who maintain the organization’s clinician and contact directory to review its entries.{% endnotice %}
+  {% endif %}
+  {% if stale %}
+    {% notice tone="warning" label="Review the call log" blocking=True %}Nothing was saved. Cancel and reopen the action from the current call log.{% endnotice %}
+  {% endif %}
+  {% if stale %}
+    {% form_page form=form times=form.occurred_at cancel_url=cancel_url submit_label=page_title no_submit=True %}{% endform_page %}
+  {% elif communication and not has_recipients %}
+    {% form_actions no_submit=True cancel_url=cancel_url %}{% endform_actions %}
+  {% else %}
+    {% form_page form=form times=form.occurred_at cancel_url=cancel_url submit_label=page_title destructive=destructive %}{% endform_page %}
+  {% endif %}
+{% endpanel %}
+{% endblock %}

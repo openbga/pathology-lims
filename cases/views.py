@@ -54,6 +54,8 @@ from patients.models import Patient
 from patients.permissions import NEEDS_PERMISSION, reading_may_see
 from patients.selectors import find_patients, offered_patient, patient_by_number
 from patients.services import DuplicateIdentifier
+from reports.call_selectors import can_log
+from reports.calls import ACTIONS as CALL_ACTIONS
 from requisitions.forms import IntakeForm
 from requisitions.selectors import offered_reasons, part_statuses
 from requisitions.views import case_follow_up
@@ -469,6 +471,7 @@ def _history(case_pk, parts):
             )
         )
         .exclude(action__in=CORRECTION_ACTIONS)
+        .exclude(action__in=CALL_ACTIONS.values())
         .select_related("actor")
         .order_by("occurred_at", "pk")
     )
@@ -687,6 +690,7 @@ def case_detail(request, pk):
             "case": facts,
             "cancelled": cancelled,
             "case_actions": case_actions(reader, facts),
+            "can_read_calls": can_log(reader),
             "case_panels": case_panels(reader, facts),
             "parts": parts,
             "files": _files(pk),

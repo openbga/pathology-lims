@@ -40,6 +40,7 @@ from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
 from reports.amendments import can_amend
+from reports.call_selectors import can_log
 from reports.selectors import case_versions, signing_blockers
 from reports.services import can_add_addendum
 from requisitions.selectors import part_statuses
@@ -272,6 +273,7 @@ def case_page(request, pk):
             "history": history,
             "current": current,
             "open_case": open_case,
+            "can_read_calls": can_log(reader),
             "viewer": reading_may_see(roles["user_roles"], roles["user_capabilities"]),
             "can_assign": open_case and bool(roles["user_roles"].intersection(ASSIGN_ROLES)),
             "can_take": open_case
@@ -328,6 +330,8 @@ def _header(context):
     secondary.append(("Case", reverse("cases:detail", args=[pk])))
     if context["case"].status != "accessioned":
         secondary.append(("Slides", reverse("histology:slides", args=[pk])))
+    if context["can_read_calls"]:
+        secondary.append(("Call log", reverse("reports:call_log", args=[pk])))
     return {
         "header_primary": primary,
         "header_secondary": secondary[:HEADER_SECONDARY],

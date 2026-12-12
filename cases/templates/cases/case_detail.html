@@ -11,7 +11,10 @@
   {% if can_correct %}<a class="btn btn-outline-secondary" href="{% url 'cases:correct' case.pk %}">Correct details</a>{% endif %}
   {% for label, url in case_actions %}<a class="btn btn-outline-secondary" href="{{ url }}">{{ label }}</a>{% endfor %}
   {% if emergency_offer %}<a class="btn btn-outline-secondary" href="{% url 'emergency:start' case.pk %}">Use emergency access</a>{% endif %}
-  {% if can_move %}{% more_actions %}<li><a class="dropdown-item" href="{% url 'cases:move' case.pk %}">Move to another patient</a></li>{% endmore_actions %}{% endif %}
+  {% if can_move or can_read_calls %}{% more_actions %}
+    {% if can_read_calls %}<li><a class="dropdown-item" href="{% url 'reports:call_log' case.pk %}">Call log</a></li>{% endif %}
+    {% if can_move %}<li><a class="dropdown-item" href="{% url 'cases:move' case.pk %}">Move to another patient</a></li>{% endif %}
+  {% endmore_actions %}{% endif %}
 {% endblock %}
 {% block content %}
 {% page_toc items=toc %}

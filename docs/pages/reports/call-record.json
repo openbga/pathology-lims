@@ -1,0 +1,142 @@
+{
+  "id": "reports-call-record",
+  "routes": [
+    "reports:call_record"
+  ],
+  "title": "Record communication",
+  "purpose": "Record a completed phone or in-person exchange for this case.",
+  "summary": "Record what was communicated, by whom, to whom and when. Link the exchange to an exact finding or record an ordinary communication.",
+  "tasks": [
+    {
+      "title": "Record an exchange",
+      "steps": [
+        "In [[About]], choose [[Ordinary communication]] or the exact finding.",
+        "Choose [[Told by]] and one recipient in [[Clinician told]] or [[Client contact told]].",
+        "Choose [[Method]], enter [[Communication time]] and [[What was communicated]], and answer [[Read back]].",
+        "Select [[Record communication]]."
+      ]
+    },
+    {
+      "title": "Use the exact flag time",
+      "steps": [
+        "In [[About]], choose the finding whose flag time matches the actual exchange.",
+        "Leave [[Communication time]] blank and select [[Use the finding’s exact flag time]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Follow your laboratory’s policy to verify who may receive the communication.",
+    "Record one completed exchange per recipient. Use Amendment contacts for amendments and Delivery for report copies.",
+    "A communication linked to a finding must be at or after its flag time. Every communication must be between receipt and saving this entry.",
+    "If the laboratory enables printing, authorized recipients may see participant names and the communication on future reports."
+  ],
+  "sections": [
+    {
+      "title": "Check the case",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number, with the Demonstration record mark for synthetic cases."
+        },
+        {
+          "label": "Client organization",
+          "description": "The organization that placed the order."
+        },
+        {
+          "label": "Ordering site",
+          "description": "The exact site named on this case, or Whole organization when the case has no site."
+        },
+        {
+          "label": "Case received",
+          "description": "The current receipt time in laboratory time, including its offset and fractions of a second."
+        }
+      ]
+    },
+    {
+      "title": "Communication",
+      "items": [
+        {
+          "label": "About",
+          "description": "Required. Choose Ordinary communication or an active finding on the current route. A finding with a communication can still be selected for another recipient."
+        },
+        {
+          "label": "Told by",
+          "description": "Required. Choose the active laboratory staff member who spoke. Your own name is the initial choice for a new entry. The log records your name separately as the recorder."
+        },
+        {
+          "label": "Clinician told and Client contact told",
+          "description": "Choose exactly one active clinician affiliation or active client contact serving the case's ordering organization, either at its exact site or across the whole organization. A case without an ordering site uses whole-organization entries. An archived ordering route can still have eligible current people."
+        },
+        {
+          "label": "Method",
+          "description": "Required. Select Phone or In person for a completed exchange."
+        },
+        {
+          "label": "Communication time",
+          "description": "Required unless you select Use the finding’s exact flag time. Enter laboratory date and time with seconds. A skipped clock hour is refused."
+        },
+        {
+          "label": "Which occurrence?",
+          "description": "Appears when the entered time occurred twice in the laboratory's time zone. Choose First or Second by its UTC offset and submit again."
+        },
+        {
+          "label": "Use the finding’s exact flag time",
+          "description": "When linked to a significant finding, select this and leave Communication time blank to use the exact flag instant, including its fractions of a second."
+        },
+        {
+          "label": "What was communicated",
+          "description": "Required, up to 4,000 characters. Enter the wording of the exchange. Leave out patient names and identifiers, clinician names and contact details."
+        },
+        {
+          "label": "Read back",
+          "description": "Required. Select Yes or No to record whether the recipient read the communication back. Follow your laboratory's policy."
+        },
+        {
+          "label": "Record communication",
+          "description": "Appends the exchange using the server's current time as the recording time. A linked finding stops being outstanding while at least one effective communication remains."
+        },
+        {
+          "label": "No eligible recipients",
+          "description": "Check the ordering site and ask the staff who maintain the organization’s clinician and contact directory to review its entries. You cannot save this form without an eligible recipient."
+        },
+        {
+          "label": "Future reports",
+          "description": "If the laboratory enables printing, authorized recipients may see participant names and the communication on future reports."
+        }
+      ]
+    },
+    {
+      "title": "Navigation",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number in the breadcrumb opens the general case page."
+        },
+        {
+          "label": "Call log",
+          "description": "In an action's breadcrumb, returns to the call log."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the Call log without saving. In a dialog, use Cancel or Close."
+        },
+        {
+          "label": "Review the call log",
+          "description": "The case, assignment, latest issue, call log, or relevant directory entries changed. Cancel and reopen the action. Nothing was saved."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "reports/urls.py",
+    "reports/call_views.py",
+    "reports/call_selectors.py",
+    "reports/calls.py",
+    "reports/templates/reports/_call_details.html",
+    "reports/templates/reports/_call_time.html",
+    "reports/templates/reports/call_action.html",
+    "reports/call_forms.py",
+    "reports/call_lookups.py",
+    "reports/observation_time.py"
+  ]
+}

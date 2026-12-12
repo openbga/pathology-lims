@@ -94,7 +94,7 @@
         },
         {
           "label": "History",
-          "description": "Case, part and file events in the order they happened, with their date and actor. A correction or a cancellation is dated when it was made, after any change it waited for, and never shows before the case was accessioned. A correction shows as Case details corrected, Part corrected: part A, Case cancelled or Case moved to another patient, with the reason and each changed field before and after. A moved case shows the patient numbers. An ordering clinician is shown by name as it reads now."
+          "description": "Case, part and file events in the order they happened, with their date and actor. A correction or a cancellation is dated when it was made, after any change it waited for, and never shows before the case was accessioned. A correction shows as Case details corrected, Part corrected: part A, Case cancelled or Case moved to another patient, with the reason and each changed field before and after. A moved case shows the patient numbers. An ordering clinician is shown by name as it reads now. Call-log events and reasons appear only in the separate Call log."
         },
         {
           "label": "Report versions",
@@ -117,6 +117,10 @@
     {
       "title": "Actions and states",
       "items": [
+        {
+          "label": "Call log",
+          "description": "Under More, for Pathologists, Accessioning and client services staff, Laboratory supervisors and Administrators. Opens significant findings and communications for this case, including on signed and cancelled cases."
+        },
         {
           "label": "Copy recipients",
           "description": "Accessioning and client services staff, Laboratory supervisors and Administrators can check copy recipients on any case still in work or signed out. Add or withdraw copies while the case is open. Portal shares the case immediately with eligible accounts. After signing only Portal copies can be withdrawn. Open Report delivery from a version to record a print or fax delivery."
@@ -245,6 +249,8 @@
     "requisitions/tests/test_resolved.py",
     "requisitions/templates/requisitions/_deficiencies.html",
     "requisitions/templates/requisitions/_oral.html",
-    "requisitions/templates/requisitions/_contacts.html"
+    "requisitions/templates/requisitions/_contacts.html",
+    "reports/call_selectors.py",
+    "reports/call_views.py"
   ]
 }

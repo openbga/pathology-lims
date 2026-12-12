@@ -1,0 +1,100 @@
+{
+  "id": "reports-finding-retract",
+  "routes": [
+    "reports:finding_retract"
+  ],
+  "title": "Retract finding",
+  "purpose": "Retract a significant-finding flag entered in error.",
+  "summary": "Retract a finding when it should no longer be active. The original flag, earlier communications and your reason stay in History.",
+  "tasks": [
+    {
+      "title": "Retract the finding",
+      "steps": [
+        "Check the finding number and description under [[Current entry]].",
+        "Enter a [[Reason]] and select [[Retract finding]]."
+      ]
+    },
+    {
+      "title": "Check the earlier record",
+      "steps": [
+        "Open [[History]] in the [[Call log]] to see the retraction and the original flag."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The assigned pathologist can retract a flag while the case is open. A pathologist with access to a signed case can also retract.",
+    "You can retract a flag from an earlier patient or ordering site.",
+    "Retraction takes the flag out of work. Linked communications stay in the log, and the retracted flag is unavailable for new links."
+  ],
+  "sections": [
+    {
+      "title": "Check the case",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number, with the Demonstration record mark for synthetic cases."
+        },
+        {
+          "label": "Client organization",
+          "description": "The organization that placed the order."
+        },
+        {
+          "label": "Ordering site",
+          "description": "The exact site named on this case, or Whole organization when the case has no site."
+        },
+        {
+          "label": "Case received",
+          "description": "The current receipt time in laboratory time, including its offset and fractions of a second."
+        }
+      ]
+    },
+    {
+      "title": "Retraction",
+      "items": [
+        {
+          "label": "Current entry",
+          "description": "The flag's entry number, pathologist, exact recording time, description and earlier scope if applicable."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Explain why the flag is being retracted. Leave out patient names and identifiers, clinician names and contact details."
+        },
+        {
+          "label": "Retract finding",
+          "description": "Appends the retraction. The original flag and any communications about it stay in History."
+        }
+      ]
+    },
+    {
+      "title": "Navigation",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number in the breadcrumb opens the general case page."
+        },
+        {
+          "label": "Call log",
+          "description": "In an action's breadcrumb, returns to the call log."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the Call log without saving. In a dialog, use Cancel or Close."
+        },
+        {
+          "label": "Review the call log",
+          "description": "The case, assignment, latest issue, call log, or relevant directory entries changed. Cancel and reopen the action. Nothing was saved."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "reports/urls.py",
+    "reports/call_views.py",
+    "reports/call_selectors.py",
+    "reports/calls.py",
+    "reports/templates/reports/_call_details.html",
+    "reports/templates/reports/_call_time.html",
+    "reports/templates/reports/call_action.html",
+    "reports/call_forms.py"
+  ]
+}
