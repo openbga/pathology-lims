@@ -1,0 +1,54 @@
+{
+  "id": "processing-workspace",
+  "routes": ["processing:workspace"],
+  "title": "Processing run",
+  "purpose": "Scan a cassette into its run and review the expected list, results and processing history.",
+  "summary": "Scan cassettes one at a time against the expected list. Review missing cassettes, repeats and other runs. An ended run keeps its roster and scans for review.",
+  "tasks": [
+    {"title": "Count an expected cassette", "steps": ["Check the [[Expected]] identifier above the scan field, or choose a different row with [[Select for scan]].", "Scan or type the full identifier, or select [[Use camera]]. If you want to record handling at a location, choose it first.", "Check the result. After a match, the form moves to the next eligible missing cassette."]},
+    {"title": "Review missing cassettes and repeats", "steps": ["Under [[Expected cassettes]], find [[Missing]] in the Count column.", "Review the repeat scan count and any entries under [[Other processing runs]].", "Select [[End processing run]] when you are ready to review and close the run."]},
+    {"title": "Record embedding", "steps": ["On an eligible cassette row, select [[Record embedding]].", "Check the identifier and confirm the embedding on the next form."]}
+  ],
+  "good_to_know": [
+    "A matched repeat is recorded but adds nothing to the count. The cassette keeps its first operator and time.",
+    "The location choice is optional and starts blank for every scan, including retries and repeats.",
+    "A mismatch shows the expected and the recognized scanned identifiers. Unknown input gives a fixed message and the typed value is cleared.",
+    "Closing a case or withdrawing a block can make a cassette unavailable. Its row and any earlier count stay on the run.",
+    "Embedding is a separate entry. You can record it from the case even when the cassette has no processing run."
+  ],
+  "sections": [
+    {
+      "title": "Run details",
+      "items": [
+        {"label": "Open or Ended", "description": "An open run can take scans on eligible rows. An ended run is read-only."},
+        {"label": "Counted, missing and counted in other runs", "description": "Number of distinct cassettes counted out of the expected list, number without a count, and number counted both here and in another processing run."},
+        {"label": "Processor, Program, Started and Ended", "description": "The laboratory-entered processor and program names, the start and end staff members and times, and the demonstration mark if any cassette is a demonstration record."}
+      ]
+    },
+    {
+      "title": "Scan the selected cassette",
+      "items": [
+        {"label": "Expected", "description": "Exactly one cassette. The page opens on the first eligible missing row. Select for scan picks any eligible row, including a previously counted one."},
+        {"label": "Identifier and Scan cassette", "description": "Scan or type the full identifier with uppercase letters and hyphens, then press Enter or select Scan cassette. A first match counts only on this run. Work changed means to review the refreshed list and scan again if the cassette is still eligible."},
+        {"label": "Verify at location", "description": "Optional. Choose an active internal location before the scan. A match records verification at the chosen location. A mismatch, unknown scan or outdated check leaves locations as they were. A location no longer available can require a new selection."},
+        {"label": "Use camera", "description": "Requests camera permission when selected and submits the decoded identifier. Images stay on the device. Without a usable camera, type or use a keyboard scanner."},
+        {"label": "Scan history", "description": "Newest attempt first, with the scan number, expected cassette, result, staff member and time. Already counted shows a repeat on this run. The raw scan value is discarded."}
+      ]
+    },
+    {
+      "title": "Expected cassettes",
+      "items": [
+        {"label": "Cassette", "description": "Full identifier, linked to the case's Processing and embedding panel, with any closure or withdrawal status and a demonstration mark where applicable."},
+        {"label": "Count", "description": "Counted with the first matching scan's operator and time, plus the number of repeat scans here, or Missing when no match has counted."},
+        {"label": "Other processing runs", "description": "Links to runs that counted this cassette, with each run's state and date plus the matching operator and time. A cassette only planned on another run does not appear here."},
+        {"label": "Embedding", "description": "Shows the existing operator and time. Record embedding is available on eligible rows while working an open run. A separate confirmation records the entry."},
+        {"label": "End processing run", "description": "Opens an explicit review of the roster. It remains available while the run is open, even when all cassettes are missing."}
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": ["Histotechnologists, laboratory supervisors and administrators can work with runs. Each case displayed on the workspace leaves one access record, including another case shown by a mismatch. The workspace shows laboratory identifiers without patient details."]
+    }
+  ],
+  "sources": ["processing/urls.py", "processing/views.py", "processing/forms.py", "processing/selectors.py", "processing/services.py", "processing/templates/processing/workspace.html", "processing/templates/processing/_roster.html", "processing/templates/processing/_result.html", "processing/templates/processing/_visits.html", "stations/forms.py", "templates/includes/scan_camera.html"]
+}

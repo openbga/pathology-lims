@@ -1,0 +1,29 @@
+{
+  "id": "processing-embed",
+  "routes": ["processing:embed"],
+  "title": "Record embedding",
+  "purpose": "Record who embedded a block and when.",
+  "summary": "Confirm that you embedded the cassette shown. Histotechnologists, laboratory supervisors and administrators can record embedding for an active block on an open case.",
+  "tasks": [
+    {"title": "Record embedding", "steps": ["Check the full cassette identifier.", "Select [[Record embedding]] to save your name and the time."]},
+    {"title": "Check the saved attribution", "steps": ["Read the name and time under [[Embedding recorded]].", "Select [[Go to Slides]] to return to the case's slide page."]}
+  ],
+  "good_to_know": [
+    "A cassette can be embedded with or without a processing run.",
+    "A station identity match records the scan. Recording embedding requires this separate confirmation.",
+    "If embedding is already recorded, the page shows the original staff member and time."
+  ],
+  "sections": [
+    {
+      "title": "Cassette and actions",
+      "items": [
+        {"label": "Cassette", "description": "Full identifier of the specific block, with a demonstration mark for a demonstration case."},
+        {"label": "Record embedding", "description": "Saves one attributed entry when the cassette is eligible. If the work changed, check the refreshed identifier and status before confirming again."},
+        {"label": "Embedding recorded", "description": "The staff member and time from the saved entry. A repeated submission keeps that attribution."},
+        {"label": "Embedding unavailable", "description": "The cassette's closed or withdrawn status explains why it cannot take a new entry."},
+        {"label": "Cancel, Go to Slides or Go to Case", "description": "Returns to the cassette row on Slides. If the case was cancelled, Go to Case opens its preserved processing and embedding history instead."}
+      ]
+    }
+  ],
+  "sources": ["processing/urls.py", "processing/views.py", "processing/selectors.py", "processing/services.py", "processing/templates/processing/embed.html"]
+}

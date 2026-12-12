@@ -1,0 +1,28 @@
+{% load ui %}
+{% if problem %}
+  {% notice id="scan-result" tone="danger" blocking=True %}{{ problem }}{% endnotice %}
+{% elif result.outcome == "mismatch" %}
+  {% notice id="scan-result" tone="danger" label="Mismatch" blocking=True %}
+    <div class="row g-2">
+      <div class="col-6"><strong>Expected</strong><div class="vr-id vr-id-wrap">{{ result.identifier }}</div></div>
+      <div class="col-6"><strong>Scanned</strong><div class="vr-id vr-id-wrap">{{ result.item.identifier }}</div>{% if result.item.is_demonstration %}Demonstration record{% endif %}</div>
+    </div>
+    Check the label and scan again.
+  {% endnotice %}
+{% elif result.outcome == "unknown" %}
+  {% notice id="scan-result" tone="danger" blocking=True %}{{ unknown }}{% endnotice %}
+{% elif result.outcome == "stale" %}
+  {% notice id="scan-result" tone="warning" label="Work changed" blocking=True %}Check the current count and cassette before scanning again.{% endnotice %}
+{% elif result.outcome == "matched" %}
+  {% if result.already %}
+    {% notice id="scan-result" tone="info" label="Already counted" %}
+      <span class="vr-id vr-id-wrap">{{ result.identifier }}</span> · {{ result_row.scanned_by }} · <time datetime="{{ result_row.scanned_at|date:'c' }}">{{ result_row.scanned_at|date:"Y-m-d H:i T" }}</time>
+      {% if result.verified_at %}<div class="vr-break-anywhere">Verified at {{ result.verified_at }} by {{ result.operator }}.</div>{% endif %}
+    {% endnotice %}
+  {% else %}
+    {% notice id="scan-result" tone="success" label="Counted" %}
+      <span class="vr-id vr-id-wrap">{{ result.identifier }}</span> · {{ result_row.scanned_by }} · <time datetime="{{ result_row.scanned_at|date:'c' }}">{{ result_row.scanned_at|date:"Y-m-d H:i T" }}</time>
+      {% if result.verified_at %}<div class="vr-break-anywhere">Verified at {{ result.verified_at }} by {{ result.operator }}.</div>{% endif %}
+    {% endnotice %}
+  {% endif %}
+{% endif %}

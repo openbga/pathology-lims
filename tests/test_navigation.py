@@ -252,6 +252,7 @@ ROLE_MENUS = {
     "supervisor": CLINICIAN_KEEPER_MENU
     | {
         "grossing",
+        "processing",
         "microtomy",
         "staining",
         "worklist",
@@ -260,7 +261,7 @@ ROLE_MENUS = {
         "quality",
         "locations",
     },
-    "histotechnologist": COMMON_MENU | {"microtomy", "staining"},
+    "histotechnologist": COMMON_MENU | {"processing", "microtomy", "staining"},
     "pathologist": COMMON_MENU | {"grossing", "worklist", "unassigned"},
     "client_services": CLINICIAN_KEEPER_MENU,
     "billing": COMMON_MENU,

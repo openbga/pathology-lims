@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs section=return_label section_url=return_url record=row.item.identifier current="Record embedding" %}{% endblock %}
+{% block content %}
+  <p>Cassette <span class="vr-id vr-id-wrap">{{ row.item.identifier }}</span>{% if row.item.is_demonstration %} · Demonstration record{% endif %}</p>
+  {% if problem and not row.status %}{% notice tone="warning" blocking=True %}{{ problem }}{% endnotice %}{% endif %}
+  {% if row.embedded_at %}
+    {% notice tone="success" label="Embedding recorded" %}
+      {{ row.embedded_by }} · <time datetime="{{ row.embedded_at|date:'c' }}">{{ row.embedded_at|date:"Y-m-d H:i T" }}</time>
+    {% endnotice %}
+  {% elif form %}
+    {% form_page form=form cancel_url=return_url submit_label="Record embedding" no_required_note=True %}
+      {{ form.token }}
+      <p>Confirm that you embedded this block. The record stores your name and the time.</p>
+    {% endform_page %}
+  {% elif row.status %}
+    {% notice tone="warning" label="Embedding unavailable" blocking=True %}{% if problem %}{{ problem }}{% else %}This cassette is {{ row.status|lower }}.{% endif %}{% endnotice %}
+  {% endif %}
+  {% if not form %}<p><a href="{{ return_url }}">Go to {{ return_label }}</a></p>{% endif %}
+{% endblock %}

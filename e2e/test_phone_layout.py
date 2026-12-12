@@ -147,6 +147,7 @@ LISTS = [
     "/cases/delayed/in_histology/?days=20&received_before={before}",
     "/clients/",
     "/custody/locations/",
+    "/processing/",
     "/lab/announcements/",
     *(
         f"/reference-data/{prefix}/"
