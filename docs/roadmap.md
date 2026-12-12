@@ -82,8 +82,9 @@ to one clinic would see only its cases. A case from another organization would a
   signed-in client); the built `clients/portal.py`.
 - **Patient information:** rule 2: each case page and download is an access record in the client
   capacity; the portal never shows drafts, notes or staff names beyond the signer.
-- **Leaves out:** copy-to organizations; results shown as data on the page; ordering from the
-  portal; patient accounts ([open decision](#open-decisions) 8).
+- **Leaves out:** copy-to organizations, results shown as data on the page,
+  [portal orders](#surgical-pathology-orders-in-the-client-portal) and patient accounts
+  ([open decision](#open-decisions) 8).
 
 ### Client portal home with its cases and reports
 
@@ -139,7 +140,13 @@ The project plans to add these workflows before completing the first version wit
   [workload records](#screening-workload-limits-and-records). The archive would track
   [storage locations](#storage-locations-and-filing) and [loans](#loans-and-retrievals).
 
-After the first version, the plans include exchange with other systems, [remote review
+After the first version, [second review](#second-review-before-sign-out) comes first because
+the pathologist's worklist, draft history and sign-out are already in place. Referring practices
+could then [submit an order](#surgical-pathology-orders-in-the-client-portal) before specimens
+arrive. Staff could [trace a reagent lot to slides](#reagent-and-antibody-lots-on-stain-runs)
+and [match paper receipts to cases after an outage](#paper-receipts-after-an-outage).
+
+Further plans include exchange with other systems, [remote review
 records](#remote-review-records), [regional formats](#languages-and-regional-formats) and
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
@@ -308,7 +315,8 @@ again after a control to the Histotechnologist's [dashboard](#dashboards) page.
 - **Depends on:** Scanning at the stations; Stain and procedure catalog.
 - **Port from:** OpenBGA Environmental LIMS `analytical/qc.py` (the evaluation pattern only).
 - **Patient information:** none.
-- **Leaves out:** reagent and antibody lots; stainer interfaces; control material inventory.
+- **Leaves out:** [reagent and antibody lots](#reagent-and-antibody-lots-on-stain-runs),
+  stainer interfaces and control material inventory.
 
 ### Copy-to clinicians and report delivery records
 
@@ -424,8 +432,9 @@ together.
 
 - **Depends on:** Further work ordered from the microscope.
 - **Patient information:** as for diagnoses (rule 4).
-- **Leaves out:** image analysis or automated scoring, which is not planned; reagent lots;
-  predictive marker reporting templates (Structured report templates).
+- **Leaves out:** image analysis and automated scoring,
+  [reagent lots](#reagent-and-antibody-lots-on-stain-runs) and predictive marker reporting
+  templates (Structured report templates).
 
 ### Send-out tests to another laboratory
 
@@ -594,8 +603,8 @@ custody.
   blocks and slides.
 - **Patient information:** as for surgical cases; the referring laboratory's case number is an
   identifier of the case, not a patient identifier.
-- **Leaves out:** consultations sent out by this laboratory, which are send-outs; second opinions
-  within the laboratory (Exploring).
+- **Leaves out:** [send-outs](#send-out-tests-to-another-laboratory) and
+  [second opinions within the laboratory](#second-review-before-sign-out).
 
 ### Intraoperative consultations
 
@@ -776,6 +785,82 @@ Signed out, No charge line.
 - **Leaves out:** shipped procedure codes or descriptions ([open decision](#open-decisions) 9);
   prices, claims and payments. This item completes the first version.
 
+### Second review before sign-out
+
+Let the assigned pathologist ask another pathologist in the laboratory to review one or more
+parts. Show the request on the reviewer's worklist. Record who asked and who replied, when
+and which draft revisions they reviewed. Keep the question and reply with those revisions.
+If a draft changes, flag the earlier opinion and let the pathologist request another review.
+
+Before signing, the assigned pathologist records how they resolved the question or why they
+withdrew the request. Asking for a review leaves the assignment and signing authority unchanged.
+
+- **Basis:** CAP and ADASP guidance on timely case review and documenting outcomes (United
+  States, 2026). The laboratory chooses which cases to review.
+- **Depends on:** [assignment](workflows.md#assign-a-case-to-a-pathologist),
+  [diagnosis drafts](workflows.md#draft-the-diagnosis-by-part) and
+  [sign-out](workflows.md#sign-out-a-case-and-issue-the-report) (all built).
+- **Patient information:** limit the exchange to staff who can read drafts. Apply
+  [rules 1 and 4](#patient-information-in-every-item). Keep it out of reports and the portal.
+- **Leaves out:** automatic selection, a second signature and review after sign-out.
+
+### Surgical pathology orders in the client portal
+
+Let the laboratory enable ordering for a portal account linked to an authorized clinician at a
+permitted site. Report access alone grants no ordering rights. The practice enters patient
+details, the requested examination, specimen sources, collection details and history. Keep the
+original request, sender and submission time. Print a requisition with its own request number
+to accompany the specimens.
+
+At receipt, accessioning staff check the patient and containers against the request, record the
+actual receipt time and raise any discrepancies as deficiencies. Count the linked requisition as
+on file. Issue a case number only at accessioning. If two staff members accession the same
+request at once, create just one case.
+
+- **Basis:** 42 CFR §§493.2, 493.1241(a), (c) and (e), and 493.1242(b) (United States).
+  State law determines who may order. A portal is one way to record an electronic request.
+- **Depends on:** [Reports in the client portal](#reports-in-the-client-portal) and
+  [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance).
+- **Patient information:** recheck organization, site and ordering rights on submission, viewing
+  and reprint. Staff need Can view patient information to read the requisition. Record every
+  view and download. Keep patient details out of saved typing, audit payloads, logs and email.
+- **Leaves out:** client searches of laboratory patients, automatic accession, orders from
+  other systems and specimen labels.
+
+### Reagent and antibody lots on stain runs
+
+For each reagent or antibody on a stain run, a histotechnologist records its name, manufacturer,
+lot number and expiry date. Keep each lot with the run and its control result. A supervisor can
+look up a material and lot to find the runs, slides and cases involved, including signed cases.
+From a slide, show the lots used on each run, including a repeat after a failed control.
+
+- **Basis:** 42 CFR §§493.1252(c)–(d) and 493.1256(e) and (g) (United States) cover labelling,
+  expiry and documented checks. Linking each run to its lots is a project design choice.
+- **Depends on:** [Stain runs with control slides](#stain-runs-with-control-slides).
+- **Patient information:** show only slide and case numbers for cases the reader may open.
+- **Leaves out:** stock control, equipment registers, quality investigations
+  ([open decision](#open-decisions) 13) and automatic changes to signed reports.
+
+### Paper receipts after an outage
+
+When service returns, let accessioning staff enter the temporary numbers from the laboratory's
+paper receipt log. For each receipt, find the existing case or accession a new one. Record who
+received the specimens and when, as well as who entered the record and when.
+
+Show unmatched receipts and conflicting matches to a supervisor. A repeat entry of the same
+number in the same outage must show the existing match. Record a reason for any correction and
+keep the earlier match. Before closing the list, the supervisor checks the total against the
+paper log and resolves every unmatched or conflicting entry.
+
+- **Basis:** the U.S. SAFER Guide on contingency planning recommends reconciling paper records
+  after electronic health records become available again. This applies that idea to accessioning.
+- **Depends on:** [Case accessioning](workflows.md#accession-a-case-with-its-specimen-parts)
+  (built) and [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance).
+- **Patient information:** use temporary numbers without patient details on the list. Identifying
+  a patient requires Can view patient information and leaves an access record.
+- **Leaves out:** storing records in the browser, offline sign-out and restoring the service
+  itself (see [operations](operations.md)).
+
 ### Identifiers and links from other systems
 
 Record case and patient identifiers from other systems, such as an order or encounter number,
@@ -937,23 +1022,23 @@ print it in the case report.
 
 ## Exploring
 
-Preliminary reports and orders from the client portal are under consideration.
-The project has not scheduled these ideas. Some need a decision. Others need a laboratory to describe the problem.
+These ideas remain unscheduled. Use invented examples to answer the questions below before
+moving an idea to [Later](#later). Reviewed 2026-12-12.
 
-- Preliminary reports before sign-out.
-- Second review and intradepartmental consultation records.
-- Importing a laboratory's licensed electronic cancer protocol files ([open
-  decision](#open-decisions) 4).
-- Orders from health record systems (HL7 v2) and a documented API for client systems.
-- Ordering from the client portal with a printable requisition.
-- Direct printing to cassette and slide printers in their own printer languages.
-- Rapid on-site evaluation of fine-needle aspirations.
-- Autopsy and bone marrow cases.
-- Working offline or on a poor connection.
-- Importing patients and past cases from an earlier system.
-- Equipment register, reagent and antibody lots, and quality events beside cases ([open
-  decision](#open-decisions) 13).
-- Device and software version records for remote review, if the proposed rule is adopted.
+| Idea | What would help the project decide |
+| --- | --- |
+| Preliminary reports | When would a delay warrant a signed interim report alongside a [call](#significant-findings-and-the-call-log)? Identify the signer, recipients of corrections and who tracks the case until the final report. See RCPath G133 in [Sources](#sources). |
+| Rapid on-site evaluation of fine-needle aspirations | Beyond the [part's adequacy and preparations](#non-gynecologic-cytology-cases-and-preparations), who records each assessment and who hears it? Trace an adequacy note through sign-out separately from any preliminary diagnosis. |
+| Orders from health record systems | Ask a testing partner for synthetic HL7 v2 orders. What case history should a duplicate, change or cancellation leave before and after receipt? |
+| Documented API for client systems | Which task needs more than the portal or [report downloads](#machine-readable-copy-of-each-report-version)? Specify one operation, its minimum fields, organization and site permissions and access record. |
+| Importing patients and past cases | Can staff reconcile a synthetic export with duplicate identifiers and a corrected report? Check totals, resolve uncertain matches and preserve the original signer and versions. |
+| Direct cassette and slide printing | Where do [PDF labels](#labels-for-containers-cassettes-and-slides) fail? Try one printer on the laboratory's stock. Check that identifiers scan and staff can distinguish a failed job from a reprint. |
+| Offline work and poor connections | Which tasks besides [recording receipts](#paper-receipts-after-an-outage) cannot wait? Test an interrupted save and a concurrent edit without storing patient information in the browser. |
+| Autopsy cases | Who authorizes the examination and who may receive the report? Map authorization, release and retention with a laboratory in one jurisdiction. |
+| Bone marrow cases | Which findings arrive separately and which need one signature? Trace a late result to the responsible reviewer and decide when an addendum is needed. |
+| Equipment and quality events | What needs tracing beyond the [lots on a run](#reagent-and-antibody-lots-on-stain-runs)? Test a reference to an event in OpenBGA Lab Ops that keeps patient details out of its registers ([decision 13](#open-decisions)). |
+| Licensed electronic cancer protocol files | Where do [laboratory-built templates](#structured-report-templates) fall short? Obtain written terms covering import and use before revisiting [decision 4](#open-decisions). |
+| Devices and software versions for remote review | Check whether a final U.S. rule requires records beyond the [remote site code](#remote-review-records) and when it takes effect. CMS-3478-P is a proposal. |
 
 ## Not planned
 
@@ -998,9 +1083,10 @@ and screenshots use synthetic data only.
    (`core.access.note`). All authorized readers can see the case number, patient number, sex
    and an age range that stays the same across a birthday. Showing a clinical age requires a
    reveal under the same rules. Use `patients.ages` for both.
-2. The [planned portal reports](#reports-in-the-client-portal) must limit patient information to
-   the account's own organization and permitted sites. Each case page and report download must
-   record access by the client account.
+2. Limit [portal reports](#reports-in-the-client-portal) and
+   [requisitions](#surgical-pathology-orders-in-the-client-portal) to the account's own
+   organization and permitted sites. Record each case page, requisition view and document
+   download as access by the client account.
 3. Keep marked values out of audit payloads, logs, saved form entries and email notices. An email
    notice identifies the case only by number. Keep clinician names and contact details out of
    audit payloads, logs and notices too.
@@ -1136,10 +1222,12 @@ contracts that apply to it.
 
 | Source | Read | Note |
 | --- | --- | --- |
-| [42 CFR §493.1105](https://www.ecfr.gov/current/title-42/part-493/section-493.1105), retention requirements | 2026-12-08 | eCFR text as of 2026-12-01. Pathology reports 10 years, histopathology slides 10, cytology slides 5, blocks 2 years; tissue remnants until a diagnosis is made |
+| [42 CFR §493.2](https://www.ecfr.gov/current/title-42/part-493/section-493.2), authorized person | 2026-12-12 | eCFR text as of 2026-12-10. State law determines who may order, receive results or do both. |
+| [42 CFR §493.1105](https://www.ecfr.gov/current/title-42/part-493/section-493.1105), retention requirements | 2026-12-12 | eCFR text as of 2026-12-10. Paragraph (a)(6) includes preliminary reports. Minimum periods include 10 years for pathology reports and histopathology slides, 5 for cytology slides and 2 for blocks. Keep tissue remnants until diagnosis. |
 | [42 CFR §493.1232](https://www.ecfr.gov/current/title-42/part-493/section-493.1232), specimen identification and integrity | 2026-12-08 | eCFR text as of 2026-12-01 |
-| [42 CFR §493.1241](https://www.ecfr.gov/current/title-42/part-493/section-493.1241), test request | 2026-12-08 | eCFR text as of 2026-12-01. Requisition content; oral requests with written authorization solicited within 30 days; (c)(7) Pap smear history |
-| [42 CFR §493.1242](https://www.ecfr.gov/current/title-42/part-493/section-493.1242), specimen submission, handling and referral | 2026-12-08 | eCFR text as of 2026-12-01. (b) date and time of receipt; (c) referral to certified laboratories |
+| [42 CFR §493.1241](https://www.ecfr.gov/current/title-42/part-493/section-493.1241), test request | 2026-12-12 | eCFR text as of 2026-12-10. Written or electronic requests, requisition fields including Pap smear history, and accurate entry. For oral requests, seek written or electronic authorization within 30 days and keep it or document the attempts. |
+| [42 CFR §493.1242](https://www.ecfr.gov/current/title-42/part-493/section-493.1242), specimen submission, handling and referral | 2026-12-12 | eCFR text as of 2026-12-10. Paragraph (b) covers receipt date and time. Paragraph (c) covers referral to certified laboratories or those meeting equivalent requirements as determined by CMS. |
+| [42 CFR §493.1252](https://www.ecfr.gov/current/title-42/part-493/section-493.1252) and [§493.1256](https://www.ecfr.gov/current/title-42/part-493/section-493.1256), reagents and controls | 2026-12-12 | eCFR text as of 2026-12-10. Reagent identification and expiry, checks by batch, lot and shipment, and documentation of controls. |
 | [42 CFR §493.1273](https://www.ecfr.gov/current/title-42/part-493/section-493.1273), histopathology | 2026-12-08 | eCFR text as of 2026-12-01, as amended 2023-12-28. Controls, remnants, signatures, nomenclature |
 | [42 CFR §493.1274](https://www.ecfr.gov/current/title-42/part-493/section-493.1274), cytology | 2026-12-08 | eCFR text as of 2026-12-01. Rescreening, correlation, five-year review, statistics, workload limits |
 | [42 CFR §493.1283](https://www.ecfr.gov/current/title-42/part-493/section-493.1283), test records | 2026-12-08 | eCFR text as of 2026-12-01 |
@@ -1150,7 +1238,11 @@ contracts that apply to it.
 | [10 NYCRR §58-1.11](https://www.law.cornell.edu/regulations/new-york/10-NYCRR-58-1.11), reports and records (New York State) | 2026-12-08 | Cornell LII copy. Tissue pathology reports, tissue blocks and histopathology slides 20 years; cytology slides 7 years with an abnormality, 3 without |
 | [RCPath and IBMS, G031 The retention and storage of pathological records and specimens](https://www.rcpath.org/static/049ea966-df5c-4a9f-9353ba24a69bb808/bd7ed2ba-8e77-4a2d-8c3ae7e74f3aaaa0/g031-The-retention-and-storage-of-pathological-records-and-specimens.pdf), version 6 (United Kingdom) | 2026-12-08 | October 2025, review October 2029. A recommendation, not law: 30 years for items forming part of the primary record, such as tissue blocks |
 | [CMS, QSO-23-15-CLIA revised](https://www.cms.gov/files/document/qso-23-15-clia-revised-2026-10-14.pdf) | 2026-12-08 | Revised 2026-10-14. Guidance with enforcement discretion: remote review of digital data and images, the remote site on the report by address or code. Its cytology end date shows tracked changes; confirm with CMS |
-| [Federal Register, CMS-3478-P](https://www.federalregister.gov/documents/2026/10/08/2026-20613/clinical-laboratory-improvement-amendments-of-1988-clia-virtual-access-gynecologic-cytology) | 2026-12-08 | Proposed rule published 2026-10-08, comments closed 2026-12-07. A proposal, not in force; read by the project's research, not relied on for any item |
+| [Federal Register, CMS-3478-P](https://www.govinfo.gov/content/pkg/FR-2026-10-08/html/2026-20613.htm) | 2026-12-12 | Published 2026-10-08. Proposed §493.1283(a)(5) covers the person, device and applicable software version for virtual access. The roadmap treats these fields as a proposal. |
+| [CAP and ADASP, Interpretive Diagnostic Error Reduction](https://documents.cap.org/documents/ider_2026_summary_recommendations.pdf) (United States) | 2026-12-12 | 2026 guideline update, recommendations 1, 2 and 4. Review cases promptly to identify disagreements and document review outcomes. A second review before sign-out is one way to do this. |
+| [Royal College of Pathologists, G133](https://www.rcpath.org/static/f5b53c2a-44aa-484b-ad76f80c36d73228/a705b54a-1283-4931-84124e67fcd64744/Communication-of-unexpected-findings-urgent-reports-delayed-reports-and-the-use-of-Alert-systems.pdf) (United Kingdom) | 2026-12-12 | February 2026, version 2, §5. Guidance on interim reports for significant delays and tracking cases until final reporting. |
+| [CAP, thoracic biopsy and cytology guidance FAQ](https://documents.cap.org/documents/thoracic-faq.pdf) (United States) | 2026-12-12 | May 2020. Discusses on-site assessment of adequacy and allocation of material for further tests in thoracic cases. Its scope does not cover every aspiration. |
+| [ONC, SAFER Guide on contingency planning](https://healthit.gov/wp-content/uploads/2025/01/SAFER-Guide-2.-Contingency-Planning-Final.pdf#page=12) (United States) | 2026-12-12 | August 2024, practice 1.3. Guidance on reconciling records kept on paper during an electronic health record outage. |
 | [College of American Pathologists, cancer protocol templates](https://www.cap.org/protocols-and-guidelines/cancer-reporting-tools/cancer-protocol-templates) | 2026-12-08 | Terms of use: computerized use only as a single text document, not as discrete data fields; any use in pathology information systems needs a written licence |
 | [Commission on Cancer, Optimal Resources for Cancer Care, 2020 Standards](https://accreditation.facs.org/accreditationdocuments/CoC/Standards/Optimal_Resources_for_Cancer_Care.pdf) | 2026-12-08 | Effective January 2020, updated March 2026. Standard 5.1: each diagnostic parameter pair listed on its own line; binds accredited cancer programs |
 | [NAACCR, Laboratory Electronic Pathology Reporting Guidelines, version 5.1](https://www.naaccr.org/wp-content/uploads/2024/04/NAACCR-EPath-Reporting-guide_v51_Revised_20240328.pdf) (United States and Canada) | 2026-12-08 | January 2024, revised March 2024. HL7 v2.5.1 |
