@@ -46,6 +46,7 @@
     "Latest means the highest version number. An addendum can be the latest issue while a different version supplies the shared findings.",
     "Staff need Can view patient information to read the content or download the PDF. Emergency access does not open them. Each reading is recorded.",
     "Other staff who may open the case see the number, signer and time, and [[Checksums]] reads Checksum recorded. The checksums and the PDF's size go only to those who may read the content.",
+    "After leaving this page, reopen the version to read the report or download its PDF again.",
     "If the stored report no longer matches its checksum, the page shows nothing of it and the download sends nothing. Tell your administrator.",
     "Authorized client accounts can download the signed PDF from Cases in the portal."
   ],
