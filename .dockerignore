@@ -21,6 +21,7 @@
 !histology/**/*.py
 !emergency/**/*.py
 !jobs/**/*.py
+!labels/**/*.py
 !patients/**/*.py
 !reports/**/*.py
 !requisitions/**/*.py
