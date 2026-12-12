@@ -17,6 +17,7 @@ PAGES = {
             "My cases in histology",
             "My amendments not signed",
             "Unassigned cases ready for review",
+            "My cases waiting for further work",
             "Cases to gross",
         ],
         "At risk": ["Specimens in fixative too long", "My significant findings without a call"],
@@ -60,6 +61,7 @@ PAGES = {
 }
 # role -> section -> the tables (figure captions) the section shows besides its links.
 TABLES = {
+    "histotechnologist": {"Work": ["Further work to cut and stain"]},
     "supervisor": {
         "Work": ["Work in progress by stage"],
         "Performance": ["Slides rejected"],
@@ -311,3 +313,36 @@ def test_unassigned_ready_for_review_from_the_seed(page: Page, demo):
     row.click()
     expect(page).to_have_url(re.compile(r"group=ready"))
     assert list_total(page) == count
+
+
+def test_further_work_figures_link_to_the_same_demonstration_case(page, demo):
+    from cases.seed import demo_cases
+
+    case = demo_cases(["DEMO-REQ-017"])["DEMO-REQ-017"]
+    sign_in(page, "demo_pathologist", demo.password)
+    waiting = page.locator("[data-figure=my_waiting_for_further_work]")
+    assert figure_count(waiting) == 1
+    waiting.press("Enter")
+    assert list_total(page) == 1
+    expect(page.get_by_role("link", name=case.number, exact=True)).to_be_visible()
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_histotechnologist", demo.password)
+    bench = section(page, "Work").get_by_role("table", name="Further work to cut and stain")
+    levels = bench.get_by_role("link", name="Levels and recuts", exact=True)
+    assert bench.get_by_role("row").nth(1).locator("td").first.inner_text() == "1"
+    levels.press("Enter")
+    assert list_total(page) == 1
+    expect(page.get_by_role("link", name=f"{case.number}-FWORK-2", exact=True)).to_be_visible()
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_supervisor", demo.password)
+    stage = section(page, "Work").get_by_role("table", name="Work in progress by stage")
+    further = stage.get_by_role("link", name="Further work", exact=True)
+    row = stage.get_by_role("row").filter(
+        has=page.get_by_role("link", name="Further work", exact=True)
+    )
+    assert row.locator("td").first.inner_text() == "1"
+    further.press("Enter")
+    assert list_total(page) == 1
+    expect(page.get_by_role("link", name=case.number, exact=True)).to_be_visible()

@@ -23,7 +23,7 @@
     {
       "title": "Open the regular bench queue",
       "steps": [
-        "Select [[Staining and checking]]."
+        "Select [[Queue]] to open Staining and checking."
       ]
     }
   ],
@@ -103,8 +103,16 @@
       "title": "Navigation",
       "items": [
         {
-          "label": "Staining and checking",
-          "description": "Opens the regular bench queue."
+          "label": "Queue",
+          "description": "Opens the regular Staining and checking queue."
+        },
+        {
+          "label": "Further work to cut and stain",
+          "description": "This list of open further-work orders."
+        },
+        {
+          "label": "Rejected slides",
+          "description": "Opens the list of slides rejected at staining and checking."
         }
       ]
     }
@@ -117,6 +125,7 @@
     "further_work/status.py",
     "further_work/templates/further_work/queue_list.html",
     "further_work/dashboard.py",
-    "histology/permissions.py"
+    "histology/permissions.py",
+    "core/templatetags/navigation.py"
   ]
 }

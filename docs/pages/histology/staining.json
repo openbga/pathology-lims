@@ -34,9 +34,26 @@
     "A case sent back stays listed, even with no slide left to stain or check, until histology marks it ready again.",
     "A stained slide stays in To check while its control blocks checking. Open the case to see the control status and next step.",
     "The list shows no patient information, only the case number, priority, receipt and the counts of slides.",
-    "Histotechnologists, supervisors and administrators also see a [[Rejected slides]] tab: every slide rejected, with who rejected it, when and why."
+    "Histotechnologists, supervisors and administrators can open [[Further work to cut and stain]] and [[Rejected slides]] from the tabs above the queue."
   ],
   "sections": [
+    {
+      "title": "Navigation and tabs",
+      "items": [
+        {
+          "label": "Queue",
+          "description": "This list of cases with pending slide work or a send-back."
+        },
+        {
+          "label": "Further work to cut and stain",
+          "description": "Open orders before and after sign-out, grouped by request."
+        },
+        {
+          "label": "Rejected slides",
+          "description": "Slides recorded as rejected, with the time, reason and whether each was cut again."
+        }
+      ]
+    },
     {
       "title": "Search and filters",
       "items": [
@@ -132,6 +149,7 @@
     "histology/status.py",
     "histology/permissions.py",
     "histology/templates/histology/staining_queue.html",
-    "histology/queues.py"
+    "histology/queues.py",
+    "core/templatetags/navigation.py"
   ]
 }

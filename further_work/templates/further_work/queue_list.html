@@ -1,8 +1,7 @@
 {% extends "base.html" %}
 {% load navigation ui %}
-{% block page_actions %}{% if bench_list %}<a class="btn btn-outline-secondary" href="{% url 'histology:staining' %}">Staining and checking</a>{% endif %}{% endblock %}
 {% block content %}
-{% if not bench_list %}{% section_tabs "worklist" %}{% endif %}
+{% if bench_list %}{% section_tabs "staining" %}{% else %}{% section_tabs "worklist" %}{% endif %}
 {% panel title=page_title table=True hidden_title=True %}
   {% grid_toolbar label="Filter further work" grid=grid_name %}
   {% list_results items=page_obj noun=list_noun filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title=empty_title empty_body=empty_body %}

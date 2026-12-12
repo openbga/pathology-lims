@@ -43,8 +43,12 @@
           "description": "The Staining and checking queue: the cases with slides to stain, to check or to cut again, or sent back to histology."
         },
         {
+          "label": "Further work to cut and stain",
+          "description": "Opens further-work orders before and after sign-out."
+        },
+        {
           "label": "Rejected slides",
-          "description": "This list. The tabs are shown to histotechnologists, supervisors and administrators, who may open both lists."
+          "description": "This list. Histotechnologists, supervisors and administrators can open the lists in these tabs."
         }
       ]
     },

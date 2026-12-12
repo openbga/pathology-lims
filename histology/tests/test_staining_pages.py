@@ -162,6 +162,15 @@ def test_every_staff_role_reads_the_queue_and_a_cases_page(client, users, case, 
     client.force_login(users[role])
     queue = client.get(url("staining"))
     assert queue.status_code == 200 and case.number in queue.content.decode()
+    further = reverse("further_work:queue")
+    assert (f'href="{further}"' in queue.content.decode()) == (role in CUTTERS)
+    further_response = client.get(further)
+    if role in CUTTERS:
+        assert further_response.status_code == 200
+        assert not further_response.context["page_obj"].paginator.count
+        assert f'href="{further}" aria-current="page"' in further_response.content.decode()
+    else:
+        assert further_response.status_code == 403
     opened = client.get(url("staining-case", case.pk))
     assert opened.status_code == 200 and case.number in opened.content.decode()
 

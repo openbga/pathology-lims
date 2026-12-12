@@ -593,6 +593,7 @@ SECTION_TABS = {
         "Staining and checking lists",
         (
             Tab("Queue", "histology:staining"),
+            Tab("Further work to cut and stain", "further_work:queue"),
             Tab("Rejected slides", "histology:rejected"),
         ),
     ),
