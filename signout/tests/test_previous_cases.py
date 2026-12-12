@@ -863,6 +863,43 @@ def test_editor_refuses_another_patient_assignment_with_unchanged_draft_and_path
     )
 
 
+@pytest.mark.parametrize("duplicate", [False, True], ids=["missing", "duplicate"])
+def test_draft_save_requires_exactly_one_patient_context(
+    client, editor, peers, ready_case, synthetic_pdf, duplicate
+):
+    prior = peers(ready=True)
+    actor = editor(ready_case)
+    editor(prior)
+    signed = "Synthetic wording from the earlier signed case."
+    _sign(actor, prior, signed)
+    saved = "Synthetic wording already saved in the current draft."
+    draft = save_diagnosis(
+        actor=actor,
+        case_id=ready_case.pk,
+        parts=list(ready_case.parts.values_list("pk", flat=True)),
+        text=saved,
+    )
+    client.force_login(actor)
+    url = reverse("signout:diagnosis-edit", args=[ready_case.pk, draft.pk])
+    opened = client.get(url)
+    assert signed.encode() in opened.content and saved.encode() in opened.content
+    typed = "Synthetic wording entered for this save."
+    posted = opened.context["form"].initial | {"text": typed}
+    claim = posted.pop("patient_context")
+    if duplicate:
+        posted["patient_context"] = [claim, claim]
+
+    refused = client.post(url, posted)
+
+    assert refused.status_code == 409
+    assert refused.context["restart"] == url
+    for wording in (signed, saved, typed):
+        assert wording.encode() not in refused.content
+    draft.refresh_from_db()
+    assert draft.text == saved and draft.revision == 1
+    assert draft.revisions.count() == 1
+
+
 @pytest.mark.parametrize("damaged", ["source", "supplement"])
 def test_one_damaged_current_edition_hides_all_wording_for_that_case(
     client,
