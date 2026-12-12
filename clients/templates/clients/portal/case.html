@@ -20,7 +20,11 @@
     {% panel title="Case details" %}
       <dl class="vr-facts">
         {% fact label="Patient name" wide=True %}{{ case.patient_name|default:"Name not recorded" }}{% if case.patient_is_demonstration %} <span class="vr-muted">Demonstration</span>{% endif %}{% endfact %}
-        {% fact label="Your reference" value=case.reference empty="Not recorded" %}
+        {% if case.copy_only %}
+          {% fact label="Access" value="Portal copy" %}
+        {% else %}
+          {% fact label="Your reference" value=case.reference empty="Not recorded" %}
+        {% endif %}
         {% fact label="Collected" %}<time datetime="{{ case.collected_on|date:'Y-m-d' }}">{{ case.collected_on|date:"Y-m-d" }}</time>{% endfact %}
       </dl>
     {% endpanel %}

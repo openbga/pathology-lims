@@ -336,6 +336,8 @@ def test_portal_access_page(client, make_user, manager, portal_account, pat, hos
     assert page.status_code == 200 and "Access not set" in page.content.decode()
     assert b"Until you grant access, this account sees no sites, cases or reports." in page.content
     assert b"patient names and signed reports" in page.content
+    assert b"orders and portal copies" in page.content
+    assert b"destination site for a copy" in page.content
     assert b"Cases without a site require whole-organization access." in page.content
     response = client.post(
         url, {"contact": pat.pk, "scope": "organization", "expected_revision": 0}
@@ -344,6 +346,7 @@ def test_portal_access_page(client, make_user, manager, portal_account, pat, hos
     detail = client.get(reverse("clients:client-detail", args=[pat.client_id])).content.decode()
     assert "The whole organization" in detail
     assert "Access covers patient names and signed reports" in detail
+    assert "orders and portal copies" in detail and "Each copy uses its destination site." in detail
     # A stale second form keeps its input and explains.
     response = client.post(
         url,

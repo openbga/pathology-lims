@@ -308,8 +308,9 @@ class PortalAccessForm(StyledForm, forms.Form):
         choices=SCOPE_CHOICES,
         widget=forms.RadioSelect(attrs={"class": "form-check-input"}),
         label="What this account sees",
-        help_text="This gives access to patient names and signed reports for cases this "
-        "organization ordered. Cases without a site require whole-organization access.",
+        help_text="Access covers patient names and signed reports for this organization's "
+        "orders and portal copies. Use the ordering site for an order and the destination site "
+        "for a copy. Cases without a site require whole-organization access.",
     )
     sites = SiteChoices(
         label="Listed sites",

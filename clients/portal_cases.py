@@ -1,14 +1,16 @@
 """Cases and signed reports read by clients, within the portal page's one reading.
 
-The ordering organization and current grant decide every read. A site grant covers only the
-active sites it names. There are no client-submitted cases. The staff selectors stay separate.
+Each order or explicit portal copy must match the reader's current organization and grant.
+After sign-out only the frozen destinations of the requested version can grant copy access.
+The staff selectors stay separate.
 """
 
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
 from django.contrib.postgres.expressions import ArraySubquery
-from django.db.models import Exists, F, OuterRef, Q, Subquery, TextField
+from django.db.models import Case as Conditional
+from django.db.models import Exists, F, OuterRef, Q, Subquery, TextField, When
 from django.db.models.functions import Cast
 from django.views.decorators.debug import sensitive_variables
 
@@ -18,12 +20,13 @@ from cases.status import ACCESSIONED, closed, with_status
 from core.dashboards import laboratory_time
 from core.models import AccessCapacity, AccessKind, AccessRecord
 from reports.content import laboratory_display
+from reports.delivery_selectors import open_portal_copies, signed_portal_copies
 from reports.models import ReportVersion
 from reports.selectors import RECORDED_SIGNED_AT
 from reports.stage import SIGNED_OUT
 from requisitions.status import holds
 
-from .portal import client_scope, current_access, grants_in_force, portal_sites
+from .portal import access_and_sites, client_scope
 
 IN_PROGRESS = "in-progress"
 ON_HOLD = "on-hold"
@@ -42,56 +45,76 @@ CASE_FIELDS = (
     "patient__is_demonstration",
     "patient__family_name",
     "patient__given_names",
-    "submitter_reference",
     "collected_on",
 )
 VERSION_CASE_PATH = "report__case__"
 
 
-def portal_cases(user):
-    """Cases this account may see, for pages, searches and counts."""
-    grant = current_access(user)
-    if grant is None:
-        return Case.objects.none()
-    cases = client_scope(Case.objects.filter(cancelled_at__isnull=True), user)
-    if grant.whole_organization:
+class _Scope:
+    """Apply one grant separately to the order and each possible copy destination."""
+
+    def __init__(self, user):
+        self.user = user
+        self.grant, self.sites = access_and_sites(user)
+
+    def _granted(self, rows):
+        if self.grant is None:
+            return rows.none()
+        rows = client_scope(rows, self.user)
+        if self.grant.whole_organization:
+            return rows
+        return rows.filter(site__in=self.sites)
+
+    def cases(self, queue=""):
+        ordered = self._granted(Case.objects.filter(pk=OuterRef("pk")))
+        pending = self._granted(open_portal_copies().filter(case_id=OuterRef("pk")))
+        issued = self._granted(
+            signed_portal_copies().filter(version__report__case_id=OuterRef("pk"))
+        )
+        cases = (
+            Case.objects.filter(cancelled_at__isnull=True)
+            .alias(ordered=Exists(ordered))
+            .filter(Q(ordered=True) | Exists(pending) | Exists(issued))
+        )
+        if queue == IN_PROGRESS:
+            return cases.exclude(closed())
+        if queue == ON_HOLD:
+            oldest = _case_holds().values("raised_at")[:1]
+            return cases.annotate(oldest_hold=Subquery(oldest)).filter(oldest_hold__isnull=False)
         return cases
-    return cases.filter(site__in=portal_sites(user))
+
+    def versions(self):
+        ordered = self._granted(Case.objects.filter(pk=OuterRef("report__case_id")))
+        issued = self._granted(signed_portal_copies().filter(version_id=OuterRef("pk")))
+        return (
+            ReportVersion.objects.filter(report__case__cancelled_at__isnull=True)
+            .alias(ordered=Exists(ordered))
+            .filter(Q(ordered=True) | Exists(issued))
+        )
 
 
-def grants_for_case(case):
-    """The reverse of portal_cases for accounts of the ordering organization."""
-    grants = grants_in_force(case.client_id).filter(
-        user__is_active=True, user__client_id=case.client_id
-    )
-    if case.cancelled_at is not None:
-        return grants.none()
-    scope = Q(whole_organization=True)
-    if case.site_id is not None:
-        scope |= Q(sites__pk=case.site_id, sites__client_id=case.client_id, sites__is_active=True)
-    return grants.filter(scope)
-
-
-def portal_versions(user):
-    """Only signed versions exist, released as soon as the signature commits."""
-    return ReportVersion.objects.filter(report__case__in=portal_cases(user))
+def portal_cases(user):
+    """One row per available case, even when several paths grant access."""
+    return _Scope(user).cases()
 
 
 def in_progress(user):
-    """Received cases still open, including cases whose only work so far is receipt."""
-    return portal_cases(user).exclude(closed())
-
-
-def _case_holds():
-    return holds(OuterRef("pk")).order_by("raised_at", "pk")
+    """Received cases still open, including those with a hold."""
+    return _Scope(user).cases(IN_PROGRESS)
 
 
 def held_cases(user):
     """One row per available held case, including holds on any of its parts."""
-    oldest = _case_holds().values("raised_at")[:1]
-    return (
-        portal_cases(user).annotate(oldest_hold=Subquery(oldest)).filter(oldest_hold__isnull=False)
-    )
+    return _Scope(user).cases(ON_HOLD)
+
+
+def portal_versions(user):
+    """Permission to read a case or a different version never grants this download."""
+    return _Scope(user).versions()
+
+
+def _case_holds():
+    return holds(OuterRef("pk")).order_by("raised_at", "pk")
 
 
 def report_window_start(now):
@@ -119,12 +142,13 @@ def unopened_reports(user, now):
 
 @sensitive_variables()
 def _searched(rows, search, case_path=""):
-    """Match a complete number or reference, or every word in the names actually displayed."""
+    """Project, search and sort the same reference, hidden even for a copy at another site."""
+    rows = rows.annotate(
+        reference=Conditional(When(ordered=True, then=F(f"{case_path}submitter_reference")))
+    )
     if not search:
         return rows
-    match = Q(**{f"{case_path}number__iexact": search}) | Q(
-        **{f"{case_path}submitter_reference__iexact": search}
-    )
+    match = Q(**{f"{case_path}number__iexact": search}) | Q(reference__iexact=search)
     name = Q()
     for word in search.replace(",", " ").split():
         name &= Q(**{f"{case_path}patient__family_name__icontains": word}) | Q(
@@ -135,12 +159,12 @@ def _searched(rows, search, case_path=""):
 
 @sensitive_variables()
 def case_rows(user, search="", queue=""):
-    select = {IN_PROGRESS: in_progress, ON_HOLD: held_cases}.get(queue, portal_cases)
-    cases = select(user)
-    # These subqueries return only the current version number and frozen reason labels.
-    latest = ReportVersion.objects.filter(report__case_id=OuterRef("pk")).order_by("-sequence")
+    scope = _Scope(user)
+    cases = scope.cases(queue)
+    latest = scope.versions().filter(report__case_id=OuterRef("pk")).order_by("-sequence")
     return with_status(_searched(cases, search)).values(
         *CASE_FIELDS,
+        "reference",
         "status",
         current=Subquery(latest.values("number")[:1]),
         hold_reasons=ArraySubquery(_case_holds().values("reason_name")),
@@ -150,7 +174,9 @@ def case_rows(user, search="", queue=""):
 @sensitive_variables()
 def unopened_rows(user, now, search=""):
     rows = _searched(unopened_reports(user, now), search, VERSION_CASE_PATH)
-    return rows.values("number", "signed_at", *(VERSION_CASE_PATH + name for name in CASE_FIELDS))
+    return rows.values(
+        "number", "signed_at", "reference", *(VERSION_CASE_PATH + name for name in CASE_FIELDS)
+    )
 
 
 @sensitive_variables()
@@ -158,6 +184,7 @@ def unopened_case_facts(row):
     """Present the case with the specific version counted, which may not be its latest one."""
     return {
         **{name: row[VERSION_CASE_PATH + name] for name in CASE_FIELDS},
+        "reference": row["reference"],
         "status": SIGNED_OUT,
         "current": row["number"],
         "signed_at": row["signed_at"],
@@ -171,7 +198,7 @@ class CaseRow:
     is_demonstration: bool
     patient_name: str
     patient_is_demonstration: bool
-    reference: str
+    reference: str | None
     collected_on: date
     status: str
     tone: str
@@ -179,6 +206,11 @@ class CaseRow:
     current: str | None
     signed_at: datetime | None
     signed_display: str
+
+    @property
+    def copy_only(self):
+        # An order with no reference has an empty string. Only a withheld reference is null.
+        return self.reference is None
 
 
 @sensitive_variables()
@@ -198,7 +230,7 @@ def case_row(row):
         is_demonstration=row["is_demonstration"],
         patient_name=", ".join(part for part in names if part),
         patient_is_demonstration=row["patient__is_demonstration"],
-        reference=row["submitter_reference"],
+        reference=row["reference"],
         collected_on=row["collected_on"],
         status=status,
         tone=tone,

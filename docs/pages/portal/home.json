@@ -45,7 +45,7 @@
   ],
   "good_to_know": [
     "Report notices start on. Emails give the case number and a link to the portal. You still need access to open the report.",
-    "You cannot change the organization details, sites or contacts here. The laboratory keeps them.",
+    "The counts include orders and portal copies you can open. Several copies of the same report version count once.",
     "With access to the whole organization or active listed sites, you see Work and At risk. If your grant ends, the organization, organization-wide contacts and laboratory details remain available.",
     "New reports counts what you have yet to open. Another person's opens leave your count unchanged. The demonstration starts with no signed reports. A demo pathologist can sign one.",
     "Announcements from the laboratory appear at the top and cannot be dismissed. Staff-only notes about your organization and its sites are never shown here."
@@ -75,7 +75,8 @@
     {
       "title": "Work",
       "paragraphs": [
-        "Work appears above the directory with current whole-organization access or access to at least one active site. Each count opens Cases with the matching Queue filter. Work includes only the cases and reports you may open."
+        "Work appears above the directory with current whole-organization access or access to at least one active site. Each count opens Cases with the matching Queue filter. Work includes only the cases and reports you may open.",
+        "Work and At risk include your organization's orders and portal copies. Site access uses the ordering site for an order and the destination site for a copy. An order or copy without a site requires whole-organization access. Withdrawing a copy leaves any other access to the case in place."
       ],
       "items": [
         {
@@ -145,7 +146,7 @@
       "items": [
         {
           "label": "Organization",
-          "description": "Your organization's name as the laboratory has it."
+          "description": "Your organization's name as the laboratory has it. Ask the laboratory to change organization details, sites or contacts."
         },
         {
           "label": "General email",
@@ -201,7 +202,7 @@
       "title": "Report notices",
       "paragraphs": [
         "Your account starts with notices on. When a report is signed for a case you can open, the laboratory can email you its name, the case number and a portal link. Sign in to read the report. Opening the email leaves New reports unchanged.",
-        "The laboratory checks access and the current email address again before sending. If you share an address with a contact or another active portal account at your organization, an opt-out at that address takes precedence. A contact with a different address can still receive notices."
+        "The laboratory checks access and the current email address again before sending. The laboratory queues one notice per address for each version. If an active portal account at the ordering organization or any portal copy destination turns off notices for a shared address, the laboratory sends none to that address. A contact at a different address can still receive notices."
       ],
       "items": [
         {
@@ -251,6 +252,8 @@
     "templates/layouts/portal.html",
     "clients/portal_work.py",
     "clients/portal_cases.py",
+    "reports/delivery_selectors.py",
+    "clients/tests/test_copy_portal.py",
     "core/dashboards.py",
     "templates/core/_dashboard_queue.html",
     "templates/core/_dashboard_definitions.html",

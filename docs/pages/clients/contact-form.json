@@ -72,7 +72,7 @@
         },
         {
           "label": "Results and reports",
-          "description": "Choose this responsibility to email an active contact when a report is signed for the ordering organization. The Role alone has no effect. A contact needs an email address and must serve the case’s active site or the whole organization. Cases without a site go only to organization-wide contacts. The email gives the laboratory name, case number and portal link. An active portal account’s opt-out at this organization stops notices to the same address. Each address gets one notice even if several contacts share it."
+          "description": "Choose this responsibility to send case-number notices when the laboratory signs a report for this organization's order or portal copy. Role alone has no effect. The contact must be active, have an email address and serve the active ordering site, the active portal copy destination or the whole organization. Only organization-wide contacts qualify for an order or copy without a site. Print and fax copies do not trigger notices."
         },
         {
           "label": "Sites served",
@@ -86,6 +86,13 @@
           "label": "Reason for change",
           "description": "Edit only, required. Kept with the change in the contact's history."
         }
+      ]
+    },
+    {
+      "title": "Report notices",
+      "paragraphs": [
+        "The email gives the laboratory name, case number and portal link. The contact needs separate portal access to open the report.",
+        "The laboratory queues one notice per address for each version. If an active portal account at the ordering organization or any organization receiving a portal copy turns off notices for that address, the laboratory sends none to it."
       ]
     },
     {
@@ -119,6 +126,7 @@
     "clients/permissions.py",
     "clients/portal.py",
     "jobs/report_notices.py",
+    "reports/delivery_selectors.py",
     "core/widgets.py",
     "clients/templates/clients/contact_form.html"
   ]

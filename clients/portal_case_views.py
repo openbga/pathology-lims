@@ -39,20 +39,20 @@ from .portal_cases import (
 
 logger = logging.getLogger(__name__)
 
-COLUMNS = {
-    "number": ("case_type__prefix", "year", "sequence"),
-    "patient": ("patient__family_name", "patient__given_names"),
-    "reference": "submitter_reference",
-    "collected": "collected_on",
-}
+
+def _columns(case_path=""):
+    return {
+        "number": tuple(case_path + key for key in ("case_type__prefix", "year", "sequence")),
+        "patient": tuple(
+            case_path + key for key in ("patient__family_name", "patient__given_names")
+        ),
+        "reference": "reference",
+        "collected": case_path + "collected_on",
+    }
 
 
-REPORT_COLUMNS = {
-    key: tuple(VERSION_CASE_PATH + name for name in fields)
-    if isinstance(fields, tuple)
-    else VERSION_CASE_PATH + fields
-    for key, fields in COLUMNS.items()
-}
+COLUMNS = _columns()
+REPORT_COLUMNS = _columns(VERSION_CASE_PATH)
 
 
 class CaseFilter(MessagesOnly, SearchFilter):
