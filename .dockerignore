@@ -23,6 +23,7 @@
 !patients/**/*.py
 !reports/**/*.py
 !signout/**/*.py
+!snippets/**/*.py
 !changelog.d/*.md
 !docs/pages/**/*.json
 !static/**

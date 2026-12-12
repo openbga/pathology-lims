@@ -1,0 +1,97 @@
+{
+  "id": "snippets-detail",
+  "routes": [
+    "snippets:detail"
+  ],
+  "title": "Snippet",
+  "purpose": "Read or manage one snippet and see how its wording changed.",
+  "summary": "See the snippet's field, scope, text and editing history. Active snippets can be edited or retired by their keeper.",
+  "tasks": [
+    {
+      "title": "Revise the wording",
+      "steps": [
+        "Select [[Edit snippet]], change the [[Snippet text]] and give a reason.",
+        "Select [[Save changes]] to record another revision."
+      ]
+    },
+    {
+      "title": "Retire the snippet",
+      "steps": [
+        "Select [[Retire snippet]], give a reason and confirm with [[Retire snippet]]."
+      ]
+    },
+    {
+      "title": "Review its wording or history",
+      "steps": [
+        "Read [[Snippet text]] for the current wording. [[History]] gives the wording, author and time of each revision and the reason for changes."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The code, field, scope and procedure stay fixed.",
+    "A retired snippet cannot be reopened for insertion. Its code stays reserved in the same scope, field and procedure.",
+    "A revision or retirement takes effect in editors opened or redrawn after the change. An editor already open keeps the choices it showed. Previously inserted text stays as written."
+  ],
+  "sections": [
+    {
+      "title": "Snippet",
+      "items": [
+        {
+          "label": "Code and status",
+          "description": "The slash code is the page title. The status says Active or Retired."
+        },
+        {
+          "label": "Narrative field",
+          "description": "The field the code is available in."
+        },
+        {
+          "label": "Scope",
+          "description": "Personal snippets open only for their owner while they are a pathologist. Shared snippets can be managed by laboratory supervisors and administrators."
+        },
+        {
+          "label": "Procedure",
+          "description": "If shown, the procedure on the grossing part must match the snippet's procedure."
+        },
+        {
+          "label": "Snippet text",
+          "description": "The literal text offered by the active snippet, or the wording kept at retirement."
+        },
+        {
+          "label": "Text snippets",
+          "description": "Returns to the list. When you opened a snippet from the list, the search, filters and sort are restored."
+        }
+      ]
+    },
+    {
+      "title": "Changes",
+      "items": [
+        {
+          "label": "Edit snippet",
+          "description": "Opens the edit form on an active snippet."
+        },
+        {
+          "label": "Retire snippet",
+          "description": "Opens the retirement form on an active snippet."
+        },
+        {
+          "label": "History",
+          "description": "Shows creation, edits and retirement in order. Each entry says who and when. Creation and edits show the text at that revision. Edits and retirement include the reason."
+        },
+        {
+          "label": "Page footer",
+          "description": "Shows the code, the time the page was produced and who viewed it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "snippets/urls.py",
+    "snippets/views.py",
+    "snippets/models.py",
+    "snippets/permissions.py",
+    "snippets/selectors.py",
+    "snippets/services.py",
+    "snippets/templates/snippets/detail.html",
+    "snippets/templates/snippets/_history_text.html"
+  ]
+}

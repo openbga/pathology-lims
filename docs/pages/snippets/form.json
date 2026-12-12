@@ -1,0 +1,104 @@
+{
+  "id": "snippets-form",
+  "routes": [
+    "snippets:create",
+    "snippets:edit",
+    "snippets:retire"
+  ],
+  "title": "Snippet form",
+  "purpose": "Create, revise or retire reusable text for one narrative field.",
+  "summary": "Create plain reusable text for one field, edit its wording or retire the code. Leave patient names, identifiers and case details out.",
+  "tasks": [
+    {
+      "title": "Create a snippet",
+      "steps": [
+        "Choose the [[Scope]] and [[Narrative field]], then enter a [[Code]] and [[Snippet text]].",
+        "For shared gross text limited to a procedure, also choose [[Procedure]]. Select [[Create snippet]]."
+      ]
+    },
+    {
+      "title": "Change the wording",
+      "steps": [
+        "Edit [[Snippet text]], enter the [[Reason for change]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Retire the snippet",
+      "steps": [
+        "Write the [[Reason for retirement]] and select [[Retire snippet]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Choose Personal for your own use or Shared for eligible staff. Only pathologists can keep personal snippets. Only laboratory supervisors and administrators can keep shared snippets.",
+    "The code, field, scope and procedure are set when you create the snippet and stay fixed.",
+    "Your personal snippet takes priority over a shared code in the same field. Shared gross text for the part's procedure takes priority over shared text for any procedure.",
+    "A retirement keeps the last wording, history and code reserved. If another eligible snippet has the same code, the editor can offer that snippet."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Scope",
+          "description": "Required on creation. Your role determines whether Personal, Shared or both are offered."
+        },
+        {
+          "label": "Narrative field",
+          "description": "Required on creation. Choose Gross description, Diagnosis, Microscopic description or Comment."
+        },
+        {
+          "label": "Code",
+          "description": "Required on creation. Use 1 to 24 characters. Start with a letter A–Z and use only letters, digits or hyphens. Leave off the slash. Spaces around the code are removed and lowercase letters are saved as capitals. An active or retired snippet in the same scope, field and procedure keeps that code taken."
+        },
+        {
+          "label": "Procedure",
+          "description": "Offered to shared keepers when creating a snippet. Choose an active procedure only for a shared gross description. Any procedure applies to grossing parts regardless of their procedure. A shared snippet tied to a procedure still applies to parts using it if the procedure is later retired."
+        },
+        {
+          "label": "Snippet text",
+          "description": "Required on creation and edit, up to 2,000 characters. Use plain text, without patient names, identifiers or case details. The editor inserts the wording as entered. It fills in no details from the case."
+        },
+        {
+          "label": "Reason for change / Reason for retirement",
+          "description": "Required when making that change, up to 1,000 characters. The reason is kept with the snippet's history. Leave out patient names and identifiers."
+        }
+      ]
+    },
+    {
+      "title": "Actions and messages",
+      "items": [
+        {
+          "label": "Create snippet / Save changes / Retire snippet",
+          "description": "Saves the change and opens the snippet page. Saving without a change to the wording is refused. Once retired, the snippet can no longer be edited or inserted."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Text snippets for a new entry or the snippet page for a saved entry without saving."
+        },
+        {
+          "label": "Changed after you opened it",
+          "description": "An edit or retirement based on an older revision is refused. Your input stays in the form. Reload and review the latest wording before trying again."
+        },
+        {
+          "label": "Duplicate code",
+          "description": "Choose a code unused in this scope, field and procedure. Retired entries also reserve their codes."
+        },
+        {
+          "label": "Typing",
+          "description": "The form keeps input on validation errors. It does not keep snippet form input across a sign-out."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "snippets/urls.py",
+    "snippets/views.py",
+    "snippets/models.py",
+    "snippets/permissions.py",
+    "snippets/selectors.py",
+    "snippets/forms.py",
+    "snippets/services.py",
+    "snippets/templates/snippets/form.html"
+  ]
+}

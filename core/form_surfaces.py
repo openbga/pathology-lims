@@ -38,6 +38,9 @@ FORM_SURFACES = {
     "cases:correct": "lg",
     "cases:correct-part": "lg",
     "cases:cancel": "lg",
+    "snippets:create": "lg",
+    "snippets:edit": "lg",
+    "snippets:retire": "lg",
 }
 
 

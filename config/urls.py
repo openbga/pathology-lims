@@ -157,4 +157,5 @@ urlpatterns = [
     path("portal/", include("clients.portal_urls")),
     path("attachments/", include("attachments.urls")),
     path("reference-data/", include("catalog.urls")),
+    path("text-snippets/", include("snippets.urls")),
 ]

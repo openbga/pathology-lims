@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "cases",
     "histology",
     "signout",
+    "snippets",
     "emergency",
     "reports",
 ]

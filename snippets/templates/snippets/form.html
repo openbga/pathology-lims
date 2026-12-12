@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}Create, edit or retire a snippet. The identity shown on edit is fixed.{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% if snippet %}
+{% page_meta %}
+  <li><span class="vr-id">/{{ snippet.code }}</span></li>
+  <li>{{ snippet.get_target_display }}</li>
+  <li>{{ snippet.scope.label }}</li>
+  {% if snippet.procedure %}<li>{{ snippet.procedure.name }}</li>{% endif %}
+{% endpage_meta %}
+{% endif %}
+{% if retired %}
+{% notice tone="neutral" label="Retired" %}This snippet is retired. Its text and history are still available.{% endnotice %}
+{% elif retiring %}
+{% notice tone="neutral" label="Retire snippet" %}The code stays reserved. Narratives that already contain this text keep their wording.{% endnotice %}
+{% endif %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=retiring no_submit=retired %}{% endform_page %}
+{% endblock %}

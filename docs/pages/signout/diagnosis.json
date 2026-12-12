@@ -8,15 +8,17 @@
     {
       "title": "Draft a diagnosis",
       "steps": [
-        "Under [[Parts]], tick the parts this diagnosis covers. Each shows its letter, site and side.",
+        "Under [[Parts]], tick every part this diagnosis covers. Each shows its letter, site and side.",
         "Write the [[Diagnosis]]. Add a [[Microscopic description]] or [[Comment]] if you need them.",
         "Select [[Save the diagnosis]]."
       ]
     },
     {
-      "title": "Cover several parts with one diagnosis",
+      "title": "Insert a text snippet",
       "steps": [
-        "Tick every part the diagnosis covers under [[Parts]], then write and save it once."
+        "Type a slash and the short code in the [[Diagnosis]], [[Microscopic description]] or [[Comment]]. Put your cursor in or just after it, or select the whole code.",
+        "Press Alt+Enter or select [[Insert snippet]]. Review or edit the wording and use the page's normal Save action.",
+        "If scripting is unavailable, open [[Available snippets]] and copy the wording into the field."
       ]
     },
     {
@@ -77,6 +79,31 @@
         {"label": "Changed meanwhile", "description": "A refused save is drawn again from the case as it is now, with what you typed, and says only what is true now. Another save shows Saved meanwhile. A part you chose that another diagnosis took meanwhile is unchecked and named; a part freed meanwhile stays chosen. A draft removed meanwhile stays removed: the form then adds a new diagnosis of the parts that are free, or, if none is, shows your text to copy. A case reassigned, past review or cancelled, or a Pathologist role removed, leaves nothing to save: if you still read drafts, the page shows your text to copy; otherwise the page is refused. If the case changed and changed back while you saved, the page says so and you save again. A form whose revision the page never wrote says it is out of date."},
         {"label": "Patient information", "description": "The page never shows the patient's name or identifiers. The three texts are kept as written, so do not repeat them there."}
       ]
+    },
+    {
+      "title": "Text snippets",
+      "items": [
+        {
+          "label": "Insert snippet",
+          "description": "Type a slash followed by the code, such as /CODE. Use letters, digits or hyphens, starting with a letter. Capitalization does not matter. Start the code on its own, after a space or just inside opening punctuation. Insert snippet or Alt+Enter replaces just the code; the surrounding text stays as typed."
+        },
+        {
+          "label": "Available snippets",
+          "description": "Shows the wording for the codes available in that field only. Your personal snippet takes priority over a shared snippet with the same code."
+        },
+        {
+          "label": "Unavailable code",
+          "description": "A code that is unavailable or would make the field exceed its character limit stays as typed. If no snippets match the field, the page says so."
+        },
+        {
+          "label": "Changes to wording",
+          "description": "The editor offers the snippets as they were when the page was drawn. Open the editor again to get the latest entries. Insertion changes only the text in the form. Saving records that wording with the rest of the narrative. Later snippet changes never rewrite saved wording."
+        },
+        {
+          "label": "Patient information",
+          "description": "Keep patient names, identifiers and case details out of reusable text."
+        }
+      ]
     }
   ],
   "sources": [
@@ -87,6 +114,9 @@
     "signout/selectors.py",
     "core/form_surfaces.py",
     "signout/templates/signout/diagnosis_form.html",
-    "signout/templates/signout/_part_work.html"
+    "signout/templates/signout/_part_work.html",
+    "snippets/selectors.py",
+    "snippets/templates/snippets/_editor_field.html",
+    "static/js/text-snippets.js"
   ]
 }

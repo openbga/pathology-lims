@@ -1,0 +1,23 @@
+{% load ui %}
+{% comment %}The narrative field and its previously authorized literal choices.{% endcomment %}
+<div data-text-snippets>
+  {% field field=field %}
+  {% if editable %}{% if choices %}
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <button type="button" class="btn btn-outline-secondary" data-snippet-insert hidden aria-label="Insert snippet in {{ field.label }}">Insert snippet</button>
+    <p class="form-text mb-0" id="{{ field.auto_id }}-snippet-help" data-snippet-instructions hidden>Type a code such as /CODE, then press Alt+Enter or select Insert snippet.</p>
+  </div>
+  <p class="form-text mb-0" data-snippet-status role="status"></p>
+  <details class="vr-disclosure">
+    <summary class="btn btn-outline-secondary">Available snippets<span class="visually-hidden"> for {{ field.label }}</span></summary>
+    <p class="form-text">You can also copy the wording below into the field.</p>
+    <dl class="vr-facts">
+      {% for code, text in choices.items %}
+      {% with label="/"|add:code %}{% fact label=label %}<span class="vr-verbatim" data-snippet-code="{{ code }}">{{ text }}</span>{% endfact %}{% endwith %}
+      {% endfor %}
+    </dl>
+  </details>
+  {% else %}
+  <p class="form-text mb-0">No snippets are available for this field.</p>
+  {% endif %}{% endif %}
+</div>

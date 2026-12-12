@@ -57,6 +57,8 @@ from core.models import AccessKind
 from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
+from snippets.models import Target
+from snippets.selectors import editor_snippets
 
 from .diagnosis import (
     MOVED,
@@ -272,6 +274,12 @@ def _form_context(seen, form, *, draft, saved_now=None, adding_after_removal=Fal
         if adding
         else f"Change the diagnosis of {facts.number}"
     )
+    may_edit = seen.may_draft and bool(form.fields["parts"].choices)
+    choices = (
+        editor_snippets(seen.reader, (Target.DIAGNOSIS, Target.MICROSCOPIC, Target.COMMENT))
+        if may_edit
+        else {}
+    )
     return {
         "page_title": title,
         "crumbs": _crumbs(facts, "Add a diagnosis" if adding else "Change the diagnosis", back),
@@ -288,7 +296,9 @@ def _form_context(seen, form, *, draft, saved_now=None, adding_after_removal=Fal
         "submit_label": "Save the diagnosis",
         "no_choice": not form.fields["parts"].choices,
         "cancelled": seen.cancelled,
-        "no_submit": not seen.may_draft or not form.fields["parts"].choices,
+        "no_submit": not may_edit,
+        "snippets_editable": may_edit,
+        "snippet_choices": choices,
         **seen.roles,
     }
 

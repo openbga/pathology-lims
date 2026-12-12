@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}The snippets this account may keep, with no reusable wording in the grid.{% endcomment %}
+{% block page_actions %}
+<a class="btn btn-primary" href="{{ create_url }}">{% icon name="plus-lg" %}New snippet</a>
+{% endblock %}
+{% block content %}
+{% panel title="Text snippets" heading_id="snippets-heading" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter text snippets" grid="snippets.management" %}
+  {% list_results items=page_obj noun="text snippets" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path empty_title="No text snippets yet" empty_body="Create a snippet to reuse a short passage in a narrative field." action_url=create_url action_label="New snippet" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="snippets.management" data-vr-grid-version="1" aria-labelledby="snippets-heading">
+      <thead><tr>
+        {% sort_header label="Code" asc="code" desc="-code" col="code" locked=True %}
+        {% sort_header label="Narrative field" asc="target" desc="-target" col="target" %}
+        {% sort_header label="Scope" asc="scope" desc="-scope" col="scope" %}
+        {% sort_header label="Procedure" asc="procedure" desc="-procedure" col="procedure" priority="low" %}
+        {% sort_header label="Status" asc="status" desc="-status" col="status" %}
+      </tr></thead>
+      {% chosen_query_string as list_query %}
+      <tbody>
+        {% for row in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link" href="{% url 'snippets:detail' row.pk %}{% if list_query %}?list={{ list_query|urlencode:'' }}{% endif %}">/{{ row.code }}</a></th>
+          <td>{{ row.get_target_display }}</td>
+          <td>{{ row.scope.label }}</td>
+          <td>{% if row.procedure %}{{ row.procedure.name }}{% else %}—{% endif %}</td>
+          <td>{% if row.current_retired %}{% status label="Retired" tone="neutral" plain=True %}{% else %}{% status label="Active" tone="success" plain=True %}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

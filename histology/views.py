@@ -31,7 +31,7 @@ from accounts.roles import PATIENT_CAPABILITY, ROLES
 from attachments.services import may_withdraw
 from cases.closing import refuses_closed
 from cases.forms import quiet, quiet_formset
-from cases.models import Case
+from cases.models import Case, Part
 from cases.selectors import case_facts, part_rows, readable_cases
 from cases.status import is_closed
 from core import access
@@ -39,6 +39,8 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import limit_text, menu_reading
 from core.lists import list_response
 from core.models import AccessKind, AuditEvent, Lab
+from snippets.models import Target
+from snippets.selectors import editor_snippets
 
 from .forms import (
     AddBlocksForm,
@@ -241,6 +243,23 @@ def _part_context(request, pk, part_pk):
     return facts, part, grossing, first
 
 
+def _gross_editor(request, case_id, part_id, *, include_snippets):
+    """Read the displayed part and its eligible text against the same procedure and roles."""
+    with one_reading():
+        facts, part, grossing, _first = _part_context(request, case_id, part_id)
+        choices = {}
+        if include_snippets:
+            procedure_id = (
+                Part.objects.filter(pk=part.pk, case_id=facts.pk)
+                .values_list("procedure_id", flat=True)
+                .get()
+            )
+            choices = editor_snippets(request.user, (Target.GROSS,), procedure_id=procedure_id).get(
+                Target.GROSS, {}
+            )
+    return facts, part, grossing, choices
+
+
 def _crumbs(facts, current):
     return [
         ("Grossing", reverse("histology:queue")),
@@ -273,7 +292,9 @@ def _render_form(request, template, facts, part, title, context):
 @login_required
 @refuses_closed
 def gross(request, pk, part_pk):
-    facts, part, grossing, _first = _part_context(request, pk, part_pk)
+    facts, part, grossing, choices = _gross_editor(
+        request, pk, part_pk, include_snippets=request.method == "GET"
+    )
     if grossing is not None and request.method == "GET":
         messages.info(request, f"Part {part.designator} is grossed already.")
         return redirect(_case_url(pk))
@@ -309,13 +330,21 @@ def gross(request, pk, part_pk):
     else:
         form = GrossingForm()
         formset = blocks_formset(rows=1)
+    if request.method == "POST":
+        facts, part, grossing, choices = _gross_editor(request, pk, part_pk, include_snippets=True)
     return _render_form(
         request,
         "histology/gross_form.html",
         facts,
         part,
         f"Gross part {part.designator}",
-        {"form": form, "formset": formset, "first": 1, "submit_label": "Save grossing"},
+        {
+            "form": form,
+            "formset": formset,
+            "first": 1,
+            "submit_label": "Save grossing",
+            "gross_snippets": choices,
+        },
     )
 
 
@@ -398,7 +427,9 @@ def blocks(request, pk, part_pk):
 @login_required
 @refuses_closed
 def correct(request, pk, part_pk):
-    facts, part, grossing, _first = _part_context(request, pk, part_pk)
+    facts, part, grossing, choices = _gross_editor(
+        request, pk, part_pk, include_snippets=request.method == "GET"
+    )
     if grossing is None:
         raise Http404("This part is not grossed yet.")
     if request.method == "POST":
@@ -429,13 +460,20 @@ def correct(request, pk, part_pk):
                 "expected_revision": grossing.revision,
             }
         )
+    if request.method == "POST":
+        facts, part, grossing, choices = _gross_editor(request, pk, part_pk, include_snippets=True)
     return _render_form(
         request,
         "histology/correct_form.html",
         facts,
         part,
         f"Correct the gross description of part {part.designator}",
-        {"form": form, "grossing": grossing, "submit_label": "Save correction"},
+        {
+            "form": form,
+            "grossing": grossing,
+            "submit_label": "Save correction",
+            "gross_snippets": choices,
+        },
     )
 
 
