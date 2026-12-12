@@ -181,7 +181,8 @@ BEGIN
         END IF;
         reading := collected + (corrected #>> '{case,collected_time}')::time;
         IF reading IS NOT NULL AND (
-            collection_instant AT TIME ZONE collection_zone IS DISTINCT FROM reading
+            -- Request the zone file even when its name also denotes a fixed abbreviation.
+            collection_instant AT TIME ZONE (':' || collection_zone) IS DISTINCT FROM reading
             OR collection_instant > received::timestamptz
         ) THEN
             RAISE EXCEPTION 'Use a real collection time no later than receipt.'
