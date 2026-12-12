@@ -16,6 +16,7 @@ from stain_runs.models import Attempt, Expected, Result, Run
 from stations.models import Scan
 
 from .helpers import abandon_args, close, scan, scan_args, start
+from .test_material_guards import before_material_guards
 from .test_storage import _raw_attempt
 from .test_storage_isolation import _check
 
@@ -79,14 +80,15 @@ def test_existing_checks_survive_the_upgrade_and_only_fresh_checks_are_refused(
     slide, direct, _ = roster
     try:
         MigrationExecutor(connection).migrate([("stain_runs", "0002_checking_gate")])
-        pk = start(supervisor, slide, direct)
-        for item in (slide, direct):
-            scan(supervisor, pk, item)
-        close(supervisor, pk)
-        record_checked(actor=supervisor, case_id=case.pk, slides=[slide])
-        checked = Slide.objects.get(pk=slide.pk).checked_at
-        issue = raised(accessioner, case, reason, slide.part)
-        decided(accessioner, issue, "reject", reviewed_material=True)
+        with before_material_guards():
+            pk = start(supervisor, slide, direct)
+            for item in (slide, direct):
+                scan(supervisor, pk, item)
+            close(supervisor, pk)
+            record_checked(actor=supervisor, case_id=case.pk, slides=[slide])
+            checked = Slide.objects.get(pk=slide.pk).checked_at
+            issue = raised(accessioner, case, reason, slide.part)
+            decided(accessioner, issue, "reject", reviewed_material=True)
     finally:
         MigrationExecutor(connection).migrate(original)
     assert checked and Slide.objects.get(pk=slide.pk).checked_at == checked
@@ -94,6 +96,7 @@ def test_existing_checks_survive_the_upgrade_and_only_fresh_checks_are_refused(
     with pytest.raises(IntegrityError, match="rejected part"), transaction.atomic():
         _check(direct, supervisor)
     assert Slide.objects.get(pk=direct.pk).checked_at is None
-    with pytest.raises(DatabaseError, match="history must be retained"):
+    # Keep all later migrations in place if the earlier guard refuses the downgrade.
+    with pytest.raises(DatabaseError, match="history must be retained"), transaction.atomic():
         MigrationExecutor(connection).migrate([("stain_runs", "0002_checking_gate")])
     assert set(original) <= set(MigrationExecutor(connection).loader.applied_migrations)
