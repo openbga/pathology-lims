@@ -1,7 +1,9 @@
 """Independent PostgreSQL writers cannot race a part rejection or revive old evidence."""
 
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from functools import partial
+from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
@@ -12,6 +14,9 @@ from django.utils import timezone
 
 from cases.tests.test_cancellation_and_files_take_turns import other_connection
 from custody.models import CustodyEvent
+from further_work import links
+from further_work.status import FURTHER_WORK
+from histology import checking
 from histology.models import Slide
 from processing.models import Embedding
 from processing.tests import helpers as processing
@@ -20,6 +25,7 @@ from requisitions.services import decide
 from requisitions.tests.conftest import reason as reason
 from requisitions.tests.helpers import decided, deciding, raised
 from requisitions.tests.test_concurrency import in_order
+from signout.tests.test_review_round1_upgrade import historical_case_stages
 from stain_runs.models import Attempt, Member, Result
 from stations.models import Scan
 
@@ -131,6 +137,17 @@ def test_direct_count_rechecks_a_different_counted_case(
     assert Scan.objects.count() == CustodyEvent.objects.count() == Attempt.objects.count() == 1
 
 
+@contextmanager
+def before_material_guards():
+    """Current service imports survive a rollback to a schema without further work."""
+    with (
+        historical_case_stages(FURTHER_WORK),
+        patch.object(checking, "work_count", return_value=0),
+        patch.object(links, "checked_locked", return_value=None),
+    ):
+        yield
+
+
 def test_joint_upgrade_preserves_earlier_bench_history_and_refuses_reversal_after_use(
     case, material, supervisor, accessioner, reason
 ):
@@ -147,19 +164,21 @@ def test_joint_upgrade_preserves_earlier_bench_history_and_refuses_reversal_afte
     previous = [("stain_runs", "0003_rejected_parts")]
     try:
         executor.migrate(previous)
-        run = processing.start(supervisor, material.block)
-        first = processing.scan(supervisor, run)
-        issue = raised(accessioner, case, reason, material.part)
-        decided(accessioner, issue, "reject", reviewed_material=True)
-        # A direct placement was possible under the earlier rules. The upgrade
-        # neither changes nor removes that record.
-        fields = dict(case=case, actor=supervisor, submission_id=uuid4())
-        earlier = Embedding.objects.create(**fields, block=material.block)
+        with before_material_guards():
+            run = processing.start(supervisor, material.block)
+            first = processing.scan(supervisor, run)
+            issue = raised(accessioner, case, reason, material.part)
+            decided(accessioner, issue, "reject", reviewed_material=True)
+            # A direct placement was possible under the earlier rules. The upgrade
+            # neither changes nor removes that record.
+            fields = dict(case=case, actor=supervisor, submission_id=uuid4())
+            earlier = Embedding.objects.create(**fields, block=material.block)
     finally:
         MigrationExecutor(connection).migrate(original)
     assert CustodyEvent.objects.get(scan_id=first.scan_id).action == "verified"
     assert Embedding.objects.get().embedded_at == earlier.embedded_at
-    with pytest.raises(DatabaseError, match="history must be retained"):
+    # Keep all later migrations in place if the earlier guard refuses the downgrade.
+    with pytest.raises(DatabaseError, match="history must be retained"), transaction.atomic():
         MigrationExecutor(connection).migrate(previous)
     assert set(original) <= set(MigrationExecutor(connection).loader.applied_migrations)
     with pytest.raises(IntegrityError, match="rejected part"), transaction.atomic():
