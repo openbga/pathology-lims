@@ -19,7 +19,7 @@
       "title": "Review your cases as a pathologist",
       "steps": [
         "In [[Work]], select [[My cases ready for review]] to open your worklist at Ready for review.",
-        "Select [[My cases in histology]] to see your cases not ready yet.",
+        "Select [[My cases in histology]] or [[My cases waiting for further work]] to open the corresponding worklist.",
         "Select [[Unassigned cases ready for review]] to open the cases that still need a pathologist.",
         "With Can sign out cases, select [[My amendments not signed]] to resume one of your drafts."
       ]
@@ -50,7 +50,7 @@
   "good_to_know": [
     "Each staff role has its own page. You can open only the pages of roles you hold, and an administrator can open every role's page. The page shows only records you may open.",
     "A figure and the list it opens show the same count.",
-    "\"My\" means assigned to you. Waiting time on the review figures counts from receipt, because no time a case became ready is stored.",
+    "Review figures use receipt time. The further-work figures use when the oldest open order was placed.",
     "The dashboard flags delayed cases, long times in fixative and late written authorizations only when the laboratory sets each limit. A renewal needs a certificate with a date.",
     "The page shows counts, case numbers and times only, never patient details. Client portal accounts do not see this page."
   ],
@@ -95,7 +95,7 @@
       "items": [
         {
           "label": "Work in progress by stage",
-          "description": "Laboratory supervisors. A table of open cases, meaning every status before sign-out, with a row for each open status. Columns: Stage (the status, which opens the case list with that status), Cases, Ahead of the default priority (shown only when a default priority is set) and Oldest received (how long ago the oldest case in that status was received, or a dash). A status with no cases stays in the table at zero. The Ahead number is a link that opens the case list for that status with Priority order set to Ahead of the default priority. The count is the cases in the table's rows; the list a row opens shows the same count for that status."
+          "description": "Laboratory supervisors. A table of open cases, meaning every status before sign-out, with a row for each open status. Columns: Stage (the status, which opens the case list with that status), Cases, Ahead of the default priority (shown only when a default priority is set) and Oldest received (how long ago the oldest case in that status was received, or a dash). A status with no cases stays in the table at zero. The Ahead number is a link that opens the case list for that status with Priority order set to Ahead of the default priority. The count is the cases in the table's rows; the list a row opens shows the same count for that status. Further work counts each unsigned case with open orders once, with the wait from receipt."
         },
         {
           "label": "Delayed cases",
@@ -108,6 +108,10 @@
         {
           "label": "My cases in histology",
           "description": "Pathologists. Counts cases assigned to you that are not ready for review yet (Accessioned, At grossing or In histology). The oldest is by when the case was received. Shows how many are ahead of the default priority. Opens your Worklist with Stage set to Still in histology."
+        },
+        {
+          "label": "My cases waiting for further work",
+          "description": "Pathologists. One case with open orders per current unsigned assignment or per eligible pathologist who ordered work on a signed case. The oldest is by order time. Opens Further work on the Worklist. Ahead uses the current case priority."
         },
         {
           "label": "My amendments not signed",
@@ -124,6 +128,10 @@
         {
           "label": "Blocks to cut",
           "description": "Counts blocks not withdrawn that have no slide yet. Blocks with a slide to cut again are counted under Cases with slides to cut again. Seen by Histotechnologists. The oldest is by when the block was created. Opens Microtomy with Waiting for set to First slides."
+        },
+        {
+          "label": "Further work to cut and stain",
+          "description": "Histotechnologists. One row per request group: Levels and recuts, Special stains, Immunohistochemistry and In situ hybridization. Each counts open orders before and after sign-out. The oldest is by order time. Select a group or its ahead count to open the queue with the same filters."
         },
         {
           "label": "Cases with slides to stain",
@@ -324,6 +332,8 @@
     "reports/amendments.py",
     "reports/contact_selectors.py",
     "reports/delivery_queue.py",
-    "reports/delivery_selectors.py"
+    "reports/delivery_selectors.py",
+    "further_work/dashboard.py",
+    "further_work/queues.py"
   ]
 }
