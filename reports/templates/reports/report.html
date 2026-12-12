@@ -74,7 +74,8 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
 .entry { break-inside: avoid; margin: 0 0 3mm; }
 .label { font-weight: 600; }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
-{% if addition %}.addendum-signature { margin-top: 3mm; break-before: avoid; break-inside: avoid; }
+{% if addition %}.addendum-text { white-space: pre-wrap; }
+.addendum-signature { margin-top: 3mm; break-before: avoid; break-inside: avoid; }
 .addendum-heading, .original-heading { font-size: 12pt; }
 .original-heading { margin-top: 8mm; }
 .original-intro { break-after: avoid; }
@@ -120,10 +121,10 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
 {% if addition %}<section aria-labelledby="addendum-heading">
   <h2 class="addendum-heading" id="addendum-heading">{{ addition.heading }}</h2>
   <h3>Addendum text</h3>
-  <p class="text">{{ addition.text }}</p>
+  <p class="text addendum-text">{{ addition.text }}</p>
   {% if addition.results %}
   <h3>Further-work results</h3>
-  <p class="text">{{ addition.results }}</p>
+  <p class="text addendum-text">{{ addition.results }}</p>
   {% endif %}
   <p class="addendum-signature">{{ addition.meaning }} by <span class="label">{{ signer }}</span> at {{ signed_at }}.</p>
 </section>
