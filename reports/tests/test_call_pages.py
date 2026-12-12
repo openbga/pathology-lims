@@ -1,9 +1,11 @@
 """Staff call log requests and projections on synthetic orders."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
+from django.db import connection
+from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 
@@ -130,7 +132,7 @@ def test_lookup_options_require_call_scope_and_use_the_exact_archived_order(
     lookup = reverse("lookup", args=["call-contacts"])
     clinician_lookup = reverse("lookup", args=["call-clinicians"])
     client.force_login(accessioner)
-    assert [row["value"] for row in client.get(lookup, {"case": case.pk}).json()["results"]] == [
+    assert [row["value"] for row in client.post(lookup, {"case": case.pk}).json()["results"]] == [
         str(general.pk)
     ]
     correct(supervisor, case, details={"site": clinic_site.pk, "ordering_clinician": clinician.pk})
@@ -144,20 +146,20 @@ def test_lookup_options_require_call_scope_and_use_the_exact_archived_order(
     update_client(
         actor=supervisor, client_id=clinic.pk, expected_revision=1, reason=REASON, is_active=False
     )
-    selected = client.get(lookup, {"case": case.pk, "q": "example desk"})
+    selected = client.post(lookup, {"case": case.pk, "q": "example desk"})
     response = checked(selected, case, accessioner)
     choices = selected.json()["results"]
     assert {row["value"] for row in choices} == {str(same.pk), str(general.pk)}
     assert all(set(row) == {"value", "text"} for row in choices)
     assert all(row.name not in response for row in (wrong, remote))
     assert same.email not in response
-    other_page = client.get(lookup, {"case": other_order.pk, "q": "example desk"})
+    other_page = client.post(lookup, {"case": other_order.pk, "q": "example desk"})
     checked(other_page, other_order, accessioner)
     assert [row["value"] for row in other_page.json()["results"]] == [str(remote.pk)]
-    choices = client.get(clinician_lookup, {"case": case.pk}).json()["results"]
+    choices = client.post(clinician_lookup, {"case": case.pk}).json()["results"]
     assert {row["value"] for row in choices} == {str(all_link.pk), str(local_link.pk)}
-    assert client.get(lookup, {"case": case.pk + 100}).status_code == 404
-    assert client.get(lookup, {"case": [case.pk, case.pk]}).status_code == 404
+    assert client.post(lookup, {"case": case.pk + 100}).status_code == 404
+    assert client.post(lookup, {"case": [case.pk, case.pk]}).status_code == 404
     form_url = url("call_record", case.pk)
     token = seen(client.get(form_url))
     for update in (
@@ -169,9 +171,61 @@ def test_lookup_options_require_call_scope_and_use_the_exact_archived_order(
         checked(form, case, accessioner)
     assert not CallEntry.objects.exists()
     client.force_login(billing)
-    refused = client.get(lookup, {"case": case.pk})
+    refused = client.post(lookup, {"case": case.pk})
     assert refused.status_code == 403 and same.name not in html(refused)
     assert not noted(refused).exists()
+
+
+def test_call_lookups_require_protected_post_bodies_and_keep_pagination(
+    case, accessioner, clinic, settings
+):
+    for index in range(23):
+        person(clinic, f"Pagination desk {index:02}")
+
+    browser = Client(enforce_csrf_checks=True)
+    browser.force_login(accessioner)
+    form = browser.get(url("call_record", case.pk))
+    headers = {"X-CSRFToken": browser.cookies[settings.CSRF_COOKIE_NAME].value}
+    data = {"case": case.pk, "q": "pagination desk", "page": 1}
+    body = checked(form, case, accessioner)
+    for name in ("call-contacts", "call-clinicians", "call-speakers"):
+        address = reverse("lookup", args=[name])
+        assert f'data-vr-lookup="{address}"' in body
+        assert f'data-vr-lookup-post="{{"case": {case.pk}}}"' in body
+        refused_get = browser.get(address, data)
+        assert refused_get.status_code == 405 and refused_get["Allow"] == "POST"
+        assert not noted(refused_get).exists()
+        missing_csrf = browser.post(address, data)
+        assert missing_csrf.status_code == 403 and not noted(missing_csrf).exists()
+        cross_origin = browser.post(
+            address, data, headers=headers | {"Origin": "https://outside.example.invalid"}
+        )
+        assert cross_origin.status_code == 403 and not noted(cross_origin).exists()
+
+    contact = reverse("lookup", args=["call-contacts"])
+    url_parameters = browser.post(f"{contact}?case={case.pk}", data, headers=headers)
+    assert url_parameters.status_code == 400 and not noted(url_parameters).exists()
+    for bad_case in ("", [case.pk, case.pk], 2**63):
+        refused_case = browser.post(contact, data | {"case": bad_case}, headers=headers)
+        assert refused_case.status_code == 404 and not noted(refused_case).exists()
+
+    first = browser.post(contact, data, headers=headers)
+    checked(first, case, accessioner)
+    assert [row["text"].split(" (contact")[0] for row in first.json()["results"]] == [
+        f"Pagination desk {index:02}" for index in range(20)
+    ]
+    assert first.json()["more"]
+    second = browser.post(contact, data | {"page": 2}, headers=headers)
+    checked(second, case, accessioner)
+    assert [row["text"].split(" (contact")[0] for row in second.json()["results"]] == [
+        f"Pagination desk {index:02}" for index in range(20, 23)
+    ]
+    assert not second.json()["more"]
+    assert browser.post(contact, data | {"page": 3}, headers=headers).json() == {
+        "results": [],
+        "more": False,
+    }
+    assert browser.post(contact, {"case": case.pk}, headers=headers).json() == first.json()
 
 
 def test_form_round_trip_keeps_exact_flag_time_and_freezes_both_parties(
@@ -185,11 +239,17 @@ def test_form_round_trip_keeps_exact_flag_time_and_freezes_both_parties(
 ):
     client.force_login(signer)
     raising_url = url("finding_raise", assigned.pk)
-    when = timezone.now().replace(microsecond=123456)
+    evidence = seen(client.get(raising_url))
+    # Take a database time after the assignment and first form read. Keep the test's
+    # fractional instant on the past side of the database trigger's clock check.
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT clock_timestamp()")
+        when = cursor.fetchone()[0]
+    if when.microsecond % 1_000 == 0:
+        when -= timedelta(microseconds=1)
+    fractions = f"{when.microsecond:06d}"
     monkeypatch.setattr(calls, "_now", lambda: when)
-    raised = client.post(
-        raising_url, {"seen": seen(client.get(raising_url)), "description": DESCRIPTION}
-    )
+    raised = client.post(raising_url, {"seen": evidence, "description": DESCRIPTION})
     assert raised.status_code == 302
     flag = CallEntry.objects.get(kind=CallKind.RAISED)
     assert flag.recorded_at == when
@@ -197,7 +257,7 @@ def test_form_round_trip_keeps_exact_flag_time_and_freezes_both_parties(
     client.force_login(accessioner)
     record = url("call_record", assigned.pk)
     body = checked(client.get(record), assigned, accessioner)
-    assert "Use the finding’s exact flag time" in body and "123456" in body
+    assert "Use the finding’s exact flag time" in body and fractions in body
     before = seen(client.get(record))
     data = submitted(
         assigned,
@@ -221,7 +281,7 @@ def test_form_round_trip_keeps_exact_flag_time_and_freezes_both_parties(
 
     fix = url("call_correct", assigned.pk, call.pk)
     body = checked(client.get(fix), assigned, accessioner)
-    assert "Original receipt at" in body and "123456" in body and 'name="finding_id"' not in body
+    assert "Original receipt at" in body and fractions in body and 'name="finding_id"' not in body
     update_contact(
         actor=supervisor,
         contact_id=recipient.pk,
@@ -244,7 +304,10 @@ def test_form_round_trip_keeps_exact_flag_time_and_freezes_both_parties(
     assert "To change the linked finding" in checked(wrong_link, assigned, accessioner)
     assert client.post(fix, correction).status_code == 302
     corrected = CallEntry.objects.get(kind=CallKind.CORRECTED)
-    assert corrected.occurred_at == call.occurred_at and corrected.occurred_at.microsecond == 123456
+    assert (
+        corrected.occurred_at == call.occurred_at
+        and corrected.occurred_at.microsecond == when.microsecond
+    )
     assert corrected.finding_id == flag.pk and corrected.read_back
     assert corrected.recipient_name == "Renamed Example Desk"
     body = checked(client.get(url("call_log", assigned.pk)), assigned, accessioner)
@@ -305,8 +368,8 @@ def test_cancelled_history_links_read_only_and_denies_old_routes(
     assert "Cancelled" in body and DESCRIPTION in body and recipient.name in body
     for action in destinations:
         assert action not in body and client.get(action).status_code == 404
-    lookup = reverse("lookup", args=["call-contacts"], query={"case": assigned.pk})
-    assert client.get(lookup).status_code == 404
+    lookup = reverse("lookup", args=["call-contacts"])
+    assert client.post(lookup, {"case": assigned.pk}).status_code == 404
     client.force_login(billing)
     public = client.get(reverse("cases:detail", args=[assigned.pk]))
     assert public.status_code == 200 and log not in html(public) and DESCRIPTION not in html(public)

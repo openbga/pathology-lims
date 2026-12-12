@@ -16,6 +16,13 @@
       ]
     },
     {
+      "title": "Pick up a corrected name",
+      "steps": [
+        "Have the person’s corrected name saved in the directory first.",
+        "Reopen [[Correct communication]]. Keep the same speaker or recipient, enter a [[Reason]] and save the correction."
+      ]
+    },
+    {
       "title": "Replace an incorrect link",
       "steps": [
         "Cancel and choose [[Void communication]] beside the entry in [[History]].",
@@ -74,7 +81,7 @@
       "items": [
         {
           "label": "Told by",
-          "description": "Required. Choose the active laboratory staff member who spoke. Your own name is the initial choice for a new entry. The log records your name separately as the recorder."
+          "description": "Required. Choose the active laboratory staff member who spoke. An eligible original speaker is selected when you open the form. The log records your name separately as the recorder."
         },
         {
           "label": "Clinician told and Client contact told",
@@ -110,7 +117,7 @@
         },
         {
           "label": "Correct communication",
-          "description": "Requires a real change to the exchange. Appends a revised entry. Earlier records and already issued reports keep their original contents."
+          "description": "Appends a revised entry when a detail of the exchange changes. A corrected directory name qualifies for the same speaker or recipient when the name has been saved in the directory before you open this action. A directory revision by itself still requires a change to a communication detail. Earlier entries and issued reports retain the details they recorded."
         },
         {
           "label": "No eligible recipients",
@@ -118,7 +125,7 @@
         },
         {
           "label": "Future reports",
-          "description": "If the laboratory enables printing, authorized recipients may see participant names and the communication on future reports."
+          "description": "If the laboratory enables printing, authorized recipients may see participant names and the communication on future reports. Printed entries show the speaker’s supplied name or Laboratory staff member when their account has no name."
         }
       ]
     },
