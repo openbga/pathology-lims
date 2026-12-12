@@ -2,7 +2,10 @@
 does, the case page, the list, one use's page, the settings, the Security settings panel and the
 administrator's figure. Synthetic data only."""
 
+import re
 from datetime import timedelta
+from html.parser import HTMLParser
+from urllib.parse import urljoin, urlsplit
 
 import pytest
 from django.conf import settings
@@ -10,7 +13,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.shortcuts import resolve_url
 from django.test import RequestFactory
-from django.urls import reverse
+from django.urls import Resolver404, resolve, reverse
 
 from accounts.roles import ROLES
 from attachments.inspection import inspect_bytes
@@ -389,6 +392,39 @@ def test_a_supervisor_without_the_capability_cannot_withdraw_during_a_use(
 # The case page ----------------------------------------------------------------------------------
 
 
+END_BUTTON = re.compile(r"<button\b[^>]*>\s*End emergency access\s*</button>")
+
+
+class EmergencyEndControls(HTMLParser):
+    """Find rendered controls by Django route, ignoring the dialog patterns in script text."""
+
+    def __init__(self, response):
+        super().__init__()
+        assert response.status_code == 200
+        self.page_path = response.wsgi_request.path
+        self.targets = []
+        self.feed(response.content.decode())
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        for attribute in ("action", "formaction", "href", "hx-get", "hx-post"):
+            target = attrs.get(attribute)
+            if not target:
+                continue
+            path = urlsplit(urljoin(self.page_path, target)).path
+            try:
+                route = resolve(path)
+            except Resolver404:
+                continue
+            if route.view_name == "emergency:end":
+                self.targets.append((tag, attribute, attrs.get("method"), target))
+
+
+def assert_no_emergency_end(page):
+    assert EmergencyEndControls(page).targets == []
+    assert not END_BUTTON.search(page.content.decode())
+
+
 def test_the_case_page_offers_emergency_access_only_to_those_eligible(
     client, make_user, grant_emergency, user_with_emergency, lab_settings, a_case, supervisor
 ):
@@ -396,13 +432,16 @@ def test_the_case_page_offers_emergency_access_only_to_those_eligible(
     offer = f'href="{reverse("emergency:start", args=[a_case.pk])}"'
     client.force_login(user_with_emergency)
     page = client.get(detail)
-    assert offer in page.content.decode() and "/end/" not in page.content.decode()
+    assert offer in page.content.decode()
+    assert_no_emergency_end(page)
     # An account without the capability, one that holds Can view patient information and a
     # holder of both are offered nothing.
     both = grant_emergency(make_user("both", "histotechnologist", grant=True))
     for other in (make_user("plain", "histotechnologist"), supervisor, both):
         client.force_login(other)
-        assert offer not in client.get(detail).content.decode(), other.username
+        page = client.get(detail)
+        assert offer not in page.content.decode(), other.username
+        assert_no_emergency_end(page)
 
 
 def test_the_case_page_during_and_after_a_use(
@@ -411,13 +450,19 @@ def test_the_case_page_during_and_after_a_use(
     detail = reverse("cases:detail", args=[a_case.pk])
     use = make_use(user_with_emergency, a_case)
     client.force_login(user_with_emergency)
-    page = client.get(detail).content.decode()
+    page = client.get(detail)
     start = f'href="{reverse("emergency:start", args=[a_case.pk])}"'
-    assert reverse("emergency:end", args=[use.pk]) in page and start not in page
-    assert "in force until" in page
-    services.end(actor=user_with_emergency, use_id=use.pk)
-    page = client.get(detail).content.decode()
-    assert reverse("emergency:end", args=[use.pk]) not in page and start in page
+    end = reverse("emergency:end", args=[use.pk])
+    assert EmergencyEndControls(page).targets == [("form", "action", "post", end)]
+    assert start not in page.content.decode()
+    assert END_BUTTON.search(page.content.decode())
+    assert "in force until" in page.content.decode()
+
+    page = client.post(end, follow=True)
+    assert page.redirect_chain == [(detail, 302)]
+    assert EmergencyUse.objects.filter(pk=use.pk, end__isnull=False).exists()
+    assert end not in page.content.decode() and start in page.content.decode()
+    assert_no_emergency_end(page)
 
 
 def test_the_case_page_never_holds_the_patient_before_a_reveal(
