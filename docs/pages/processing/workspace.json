@@ -13,7 +13,7 @@
     "A matched repeat is recorded but adds nothing to the count. The cassette keeps its first operator and time.",
     "The location choice is optional and starts blank for every scan, including retries and repeats.",
     "A mismatch shows the expected and the recognized scanned identifiers. Unknown input gives a fixed message and the typed value is cleared.",
-    "Closing a case or withdrawing a block can make a cassette unavailable. Its row and any earlier count stay on the run.",
+    "A requisition hold allows scanning and embedding. Part rejection, block withdrawal or case closure stops new work on that material. Earlier counts and embedding records stay visible.",
     "Embedding is a separate entry. You can record it from the case even when the cassette has no processing run."
   ],
   "sections": [
@@ -38,7 +38,7 @@
     {
       "title": "Expected cassettes",
       "items": [
-        {"label": "Cassette", "description": "Full identifier, linked to the case's Processing and embedding panel, with any closure or withdrawal status and a demonstration mark where applicable."},
+        {"label": "Cassette", "description": "Full identifier, linked to the case's Processing and embedding panel. The row shows Part rejected, Withdrawn or the closed case status when applicable. Demonstration records are marked."},
         {"label": "Count", "description": "Counted with the first matching scan's operator and time, plus the number of repeat scans here, or Missing when no match has counted."},
         {"label": "Other processing runs", "description": "Links to runs that counted this cassette, with each run's state and date plus the matching operator and time. A cassette only planned on another run does not appear here."},
         {"label": "Embedding", "description": "Shows the existing operator and time. Record embedding is available on eligible rows while working an open run. A separate confirmation records the entry. Dismissing the success dialog refreshes this workspace and preserves the selected cassette while it remains eligible."},
@@ -47,8 +47,8 @@
     },
     {
       "title": "Access",
-      "paragraphs": ["Histotechnologists, laboratory supervisors and administrators can work with runs. Each case displayed on the workspace leaves one access record, including another case shown by a mismatch. The workspace shows laboratory identifiers without patient details."]
+      "paragraphs": ["Histotechnologists, laboratory supervisors and administrators can work with runs. Each case displayed on the workspace leaves one access record for the patient at that visit, including another case shown by a mismatch. The workspace shows laboratory identifiers without patient details."]
     }
   ],
-  "sources": ["processing/urls.py", "processing/views.py", "processing/forms.py", "processing/selectors.py", "processing/services.py", "processing/templates/processing/workspace.html", "processing/templates/processing/_roster.html", "processing/templates/processing/_result.html", "processing/templates/processing/_visits.html", "stations/forms.py", "templates/includes/scan_camera.html"]
+  "sources": ["processing/urls.py", "processing/views.py", "processing/forms.py", "processing/selectors.py", "processing/services.py", "processing/templates/processing/workspace.html", "processing/templates/processing/_roster.html", "processing/templates/processing/_result.html", "processing/templates/processing/_visits.html", "stations/forms.py", "templates/includes/scan_camera.html", "requisitions/status.py", "processing/tests/test_requisitions.py", "access_review/tests/test_processing_activity.py"]
 }

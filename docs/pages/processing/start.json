@@ -9,7 +9,7 @@
     {"title": "Correct the planned roster", "steps": ["On the review, select [[Change selection]].", "Review any unavailable cassettes, update the names or choices, then select [[Review run]] again."]}
   ],
   "good_to_know": [
-    "You can select cassettes from several cases. Each cassette must be active on an open case.",
+    "You can select active cassettes from several open cases. A requisition hold allows selection. Rejection removes the affected part's cassettes from the choices.",
     "The list contains only the individual cassettes you select. Adding more blocks to a case leaves the reviewed list as it was.",
     "If the work changes before you confirm, review the current list. Resolve any unavailable cassette before starting."
   ],
@@ -25,12 +25,12 @@
     {
       "title": "Confirm the plan",
       "items": [
-        {"label": "Change selection", "description": "Returns to the names and keeps choices still eligible. Some cassettes are unavailable lists the identifiers and reasons you can still see. A general notice covers cassettes the page can no longer open."},
+        {"label": "Change selection", "description": "Returns to the names and keeps eligible choices. Under Some cassettes are unavailable, check the identifiers and reasons, such as Part rejected. A general notice covers cassettes you can no longer open."},
         {"label": "Start run", "description": "Checks that the reviewed cassettes and their processing history still match, and records the roster, names, staff member and start time. If a cassette becomes unavailable, the form keeps the eligible choices and explains the change. Select Review run and confirm the revised list before starting."},
         {"label": "Cancel", "description": "Leaves the form without starting a run."},
         {"label": "Who may start runs", "description": "Histotechnologists, laboratory supervisors and administrators."}
       ]
     }
   ],
-  "sources": ["processing/urls.py", "processing/views.py", "processing/forms.py", "processing/evidence.py", "processing/services.py", "processing/selectors.py", "processing/templates/processing/start.html"]
+  "sources": ["processing/urls.py", "processing/views.py", "processing/forms.py", "processing/evidence.py", "processing/services.py", "processing/selectors.py", "processing/templates/processing/start.html", "requisitions/status.py", "processing/tests/test_requisitions.py"]
 }

@@ -45,8 +45,12 @@ def _status(queryset, filters):
 
 
 def _note(request, items):
-    for case_id in sorted({item.case_id for item in items}):
-        access.note(request, AccessKind.RECORD, target=Case(pk=case_id))
+    # The roster and a mismatch can name the same case. Keep the roster's reading.
+    patients = {}
+    for item in items:
+        patients.setdefault(item.case_id, item.patient_id)
+    for case_id, patient_id in sorted(patients.items()):
+        access.note(request, AccessKind.RECORD, target=Case(pk=case_id), patient_id=patient_id)
 
 
 def _add_errors(form, exc):

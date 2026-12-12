@@ -7,7 +7,7 @@ lock. It never acquires a case lock or changes the work on a case.
 
 from collections import defaultdict
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -25,6 +25,7 @@ from custody import station as custody_station
 from custody.material import valid_id
 from custody.selectors import Place
 from histology.models import Block
+from requisitions.status import require_material
 from stations.identifiers import Item, resolve
 from stations.models import Kind, Outcome, Station
 from stations.services import record_run_scan
@@ -113,6 +114,7 @@ def _lock_blocks(user, block_ids, *, case_id=None):
     if list(locked.values_list("pk", "part_id", "part__case_id")) != links:
         raise ValidationError(evidence.CHANGED)
     require_processor(user)
+    return parts
 
 
 @sensitive_variables()
@@ -130,7 +132,8 @@ def start(*, actor, processor, program, block_ids, token):
         ) or list(previous.order_by("block_id").values_list("block_id", flat=True)) != keys:
             raise ValidationError(evidence.INVALID)
         return saved.pk
-    _lock_blocks(current, keys)
+    for case_id, part_ids in _lock_blocks(current, keys).items():
+        require_material(case_id, part_ids)
     selection = selectors.review(current, processor=processor, program=program, block_ids=keys)
     if submission.material != evidence.start(processor, program, selection.rows):
         raise ValidationError(evidence.CHANGED)
@@ -187,6 +190,9 @@ def scan(*, actor, run_id, expected_id, token, identifier, location_id=None):
     ):
         raise ValidationError(evidence.CHANGED)
     eligible = not row.status and selectors.eligible_blocks(current).filter(pk=row.item.pk).exists()
+    # A hold permits processing. A rejected row can only record a stale observation.
+    if eligible:
+        require_material(expected.case_id, [row.part_id])
     target = Selection(Station.PROCESSING, expected.case_id, Kind.BLOCK, expected.block_id)
     checked, created = record_run_scan(
         actor=current,
@@ -196,6 +202,12 @@ def scan(*, actor, run_id, expected_id, token, identifier, location_id=None):
         stale=not eligible or submission.material != evidence.material(row),
         location_id=location_id,
     )
+    if not created:
+        if not retries.filter(scan_id=checked.scan_id).exists():
+            raise ValidationError(evidence.INVALID)
+        if not eligible:
+            # A retry preserves its original count but cannot verify inactive material.
+            checked = replace(checked, outcome=Outcome.STALE, verified_at=None)
     already = checked.outcome == Outcome.MATCHED and row.scan_id not in (None, checked.scan_id)
     if created:
         with _ordered_time():
@@ -211,8 +223,6 @@ def scan(*, actor, run_id, expected_id, token, identifier, location_id=None):
         if checked.outcome == Outcome.MATCHED and not already:
             member = Member.objects.create(expected=expected, attempt=attempt)
             record_event(actor=current, action=COUNTED, obj=member, after=audit)
-    elif not retries.filter(scan_id=checked.scan_id).exists():
-        raise ValidationError(evidence.INVALID)
     return Result(
         checked.outcome,
         checked.item,
@@ -260,6 +270,7 @@ def embed(*, actor, case_id, block_id, token):
     row = selectors.block_row(current, case_id, block_id)
     if row.embedded_at:
         return Attribution(row.embedded_at, row.embedded_by, True)
+    require_material(case_id, [row.part_id])
     if (
         row.status
         or submission.material != evidence.embedding(row)

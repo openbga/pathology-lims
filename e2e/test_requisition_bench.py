@@ -9,6 +9,7 @@ from test_documentation import help_article, open_help
 from test_phone_layout import check
 
 from accounts.models import User
+from cases.seed import demo_cases
 from catalog.models import Stain
 from catalog.services import create_reason
 from custody.models import Location
@@ -16,6 +17,8 @@ from custody.tests.helpers import move, scope
 from histology.checking import send_back
 from histology.microtomy import prepare_from_part
 from labels.models import LabelIssue
+from processing.selectors import available, workspace
+from processing.tests.helpers import start
 from requisitions.tests.helpers import decided, raised
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -82,6 +85,57 @@ def test_custody_of_a_direct_slide_during_a_hold_and_after_rejection(page, sign_
     expect(help_article(page)).to_contain_text(
         "An exact tie with a move leaves the patient unknown."
     )
+    assert not page.console_errors, page.console_errors
+
+
+def test_processing_keeps_earlier_counts_and_ends_after_part_rejection(page, sign_in_as, view):
+    sign_in_as("supervisor")
+    actor = User.objects.get(username="demo_supervisor")
+    case = demo_cases(["DEMO-REQ-001"])["DEMO-REQ-001"]
+    first, second = available(actor).filter(part__case=case, part__sequence=2)
+    reason = create_reason(actor=actor, code="E2E-PROC", name="Synthetic processing example")
+    issue = raised(actor, case, reason, first.part)
+    pk = start(actor, first, second)
+    page.goto(reverse("processing:workspace", args=[pk]))
+    expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
+    open_help(page)
+    expect(help_article(page)).to_contain_text("A requisition hold allows scanning and embedding.")
+    page.get_by_role("button", name="Close documentation", exact=True).click()
+    identifier = field(page, "Identifier")
+    identifier.fill(first.identifier)
+    identifier.press("Enter")
+    expect(page.locator("#scan-result")).to_contain_text("Counted")
+    expect(page.locator("#scan-form")).to_contain_text(second.identifier)
+    embedding = page.get_by_role("link", name=f"Record embedding for {second.identifier}")
+    expect(embedding).to_be_visible()
+
+    decided(actor, issue, "reject", reviewed_material=True)
+    identifier.fill(second.identifier)
+    identifier.press("Enter")
+    expect(page.locator("#scan-result")).to_contain_text("Work changed")
+    expect(page.locator("#scan-form")).to_have_count(0)
+    expect(embedding).to_have_count(0)
+    roster = page.get_by_role("table", name="Expected cassettes")
+    for cassette, status in [(first, "Counted"), (second, "Missing")]:
+        row = roster.get_by_role("row").filter(has_text=cassette.identifier)
+        expect(row).to_contain_text("Part rejected")
+        expect(row).to_contain_text(status)
+        expect(row).to_contain_text("Unavailable")
+    if view.phone:
+        problems = []
+        check(page, "Processing after part rejection", problems)
+        assert not problems, problems
+    page.get_by_role("link", name="End processing run", exact=True).click()
+    dialog = page.locator("#vr-form-dialog")
+    expect(dialog).to_contain_text("1 of 2 counted")
+    expect(dialog).to_contain_text("1 missing")
+    expect(dialog).to_contain_text("Part rejected")
+    dialog.get_by_role("button", name="End processing run", exact=True).click()
+    expect(page.locator(".vr-page-meta").get_by_text("Ended", exact=True)).to_be_visible()
+    expect(roster.get_by_text("Part rejected", exact=True)).to_have_count(2)
+    history = workspace(actor, run_id=pk)
+    assert history.ended_at and history.counted == history.missing == 1
+    assert [attempt.outcome for attempt in history.attempts] == ["stale", "matched"]
     assert not page.console_errors, page.console_errors
 
 

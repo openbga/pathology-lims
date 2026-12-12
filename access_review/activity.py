@@ -102,6 +102,8 @@ WITH entries AS (
 # Custody follows the resolved case only. A lookup or mismatch can observe an item before
 # a patient move but have its audit inserted afterward. Use the observation's database
 # time for this link, leaving the audit time for display, paging and older lookups.
+# A processing attempt and its count belong to the expected cassette, even on a
+# mismatch. Starting or ending a run covers its whole roster and has no one case.
 # A case number stays fixed. The case's patient can change. An identifier can transfer many
 # times. Its changes name the actual patient or merge. For an older read without that key,
 # only a read written before the first transfer can reliably name the original patient.
@@ -135,6 +137,7 @@ LINKS = f"""
            coalesce(CASE WHEN s.object_type = 'cases.case' THEN s.target END,
                     u.case_id, part.case_id, deficiency.case_id, oral.case_id,
                     scan.case_id, inventory.case_id, custody.case_id,
+                    cassette.case_id, embedding.case_id,
                     back.case_id, a.case_id, d.case_id, r.case_id,
                     CASE WHEN f.owner_type = 'cases.case' THEN f.owner END) AS case_id
     FROM selected s
@@ -178,6 +181,15 @@ LINKS = f"""
       ON s.object_type = 'stations.inventory' AND inventory.id = s.target
     LEFT JOIN custody_custodyevent custody
       ON s.object_type = 'custody.custodyevent' AND custody.id = s.target
+    LEFT JOIN processing_attempt attempt
+      ON s.object_type = 'processing.attempt' AND attempt.id = s.target
+    LEFT JOIN processing_member member
+      ON s.object_type = 'processing.member' AND member.id = s.target
+    LEFT JOIN processing_expected cassette
+      ON cassette.id = coalesce(attempt.expected_id, member.expected_id,
+                                CASE WHEN s.object_type = 'processing.expected' THEN s.target END)
+    LEFT JOIN processing_embedding embedding
+      ON s.object_type = 'processing.embedding' AND embedding.id = s.target
     LEFT JOIN labels_labelissue issue
       ON s.object_type = 'labels.labelissue' AND issue.id = s.target
     LEFT JOIN histology_grossing g

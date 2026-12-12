@@ -21,6 +21,7 @@ from custody import evidence as custody_evidence
 from custody.material import valid_id
 from custody.models import Location
 from histology.models import Block
+from requisitions.status import rejected_parts
 from stations.identifiers import Item, item_for
 from stations.models import Outcome
 
@@ -96,10 +97,16 @@ class Workspace:
     attempts: tuple[Observation, ...]
 
 
+def _part_rejected():
+    return Exists(rejected_parts(OuterRef("part__case_id")).filter(part_id=OuterRef("part_id")))
+
+
 def eligible_blocks(user):
     """Common work scope for choices and the locked eligibility check."""
     require_processor(user)
-    return Block.objects.filter(part__case_id__in=open_cases(user), withdrawn_at=None)
+    return Block.objects.filter(
+        ~_part_rejected(), part__case_id__in=open_cases(user), withdrawn_at=None
+    )
 
 
 def available(user):
@@ -220,6 +227,7 @@ def _rows(user, blocks, *, run_id=None, embedding=False):
     scope = case_records(user)
     selected = list(
         blocks.filter(part__case_id__in=scope)
+        .annotate(part_rejected=_part_rejected())
         .select_related("part")
         .only(
             "number",
@@ -261,6 +269,8 @@ def _rows(user, blocks, *, run_id=None, embedding=False):
         status = label_of(case.status) if is_closed(case.status) else ""
         if block.is_withdrawn:
             status = "Withdrawn"
+        if block.part_rejected:
+            status = f"{status} · Part rejected" if status else "Part rejected"
         saved = embeddings.get(block.pk)
         row = Row(
             item_for(case, block.part, block),

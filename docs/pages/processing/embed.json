@@ -9,7 +9,7 @@
     {"title": "Check the saved attribution", "steps": ["Read the name and time under [[Embedding recorded]].", "Close the dialog to return to the refreshed run or case. On the full page, use its return link."]}
   ],
   "good_to_know": [
-    "A cassette can be embedded with or without a processing run.",
+    "You can record embedding during a requisition hold, with or without a processing run.",
     "A station identity match records the scan. Recording embedding requires this separate confirmation.",
     "If embedding is already recorded, the page shows the original staff member and time."
   ],
@@ -20,10 +20,10 @@
         {"label": "Cassette", "description": "Full identifier of the specific block, with a demonstration mark for a demonstration case."},
         {"label": "Record embedding", "description": "Saves one attributed entry when the cassette is eligible. If the work changed, check the refreshed identifier and status before confirming again."},
         {"label": "Embedding recorded", "description": "The staff member and time from the saved entry. A repeated submission keeps that attribution. Closing the success dialog refreshes the originating run or case, with the selected cassette ready to scan if it is still eligible."},
-        {"label": "Embedding unavailable", "description": "The cassette's closed or withdrawn status explains why it cannot take a new entry. Close the dialog or use its return link to refresh the run or case."},
+        {"label": "Embedding unavailable", "description": "A rejected part, withdrawn block or closed case prevents a new entry. Close the dialog or use its return link to refresh the run or case."},
         {"label": "Cancel, Go to Processing run, Go to Slides or Go to Case", "description": "The dialog's Go to link closes it and refreshes the originating run or case. The standalone form links back to Slides, or to the case's preserved history after cancellation."}
       ]
     }
   ],
-  "sources": ["processing/urls.py", "processing/views.py", "processing/selectors.py", "processing/services.py", "processing/templates/processing/embed.html", "static/js/processing_embed.js"]
+  "sources": ["processing/urls.py", "processing/views.py", "processing/selectors.py", "processing/services.py", "processing/templates/processing/embed.html", "static/js/processing_embed.js", "requisitions/status.py", "processing/tests/test_requisitions.py"]
 }
