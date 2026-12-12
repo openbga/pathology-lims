@@ -181,7 +181,11 @@ LINKS = f"""
     LEFT JOIN histology_sendback back ON s.object_type = 'histology.sendback' AND back.id = s.target
     LEFT JOIN signout_assignment a ON s.object_type = 'signout.assignment' AND a.id = s.target
     LEFT JOIN signout_diagnosis d ON s.object_type = 'signout.diagnosis' AND d.id = s.target
-    LEFT JOIN reports_reportversion v ON s.object_type = 'reports.reportversion' AND v.id = s.target
+    LEFT JOIN reports_amendmentdraft draft
+      ON s.object_type = 'reports.amendmentdraft' AND draft.id = s.target
+    LEFT JOIN reports_reportversion v
+      ON v.id = CASE WHEN s.object_type = 'reports.reportversion' THEN s.target
+                     ELSE draft.target_id END
     LEFT JOIN reports_report r
       ON r.id = coalesce(v.report_id, CASE WHEN s.object_type = 'reports.report' THEN s.target END)
 )

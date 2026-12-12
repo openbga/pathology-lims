@@ -16,7 +16,7 @@ class ReportsConfig(AppConfig):
         from . import lookups  # noqa: F401 - register the copy recipient lookup once
         from .dashboard import register_figures
         from .delivery import end_for_case
-        from .models import ReportFile, ReportVersion
+        from .models import AmendmentRevision, ReportFile, ReportVersion
         from .stage import SIGNED_OUT, SIGNED_OUT_LABEL, signed_out
 
         register_figures()
@@ -26,6 +26,7 @@ class ReportsConfig(AppConfig):
         # reads them): kept out of audit details, kept typing and notices by name.
         mark(ReportVersion, "content")
         mark(ReportFile, "pdf")
+        mark(AmendmentRevision, "amendment_values")
 
         # Signed out once the case has its original version: a closed stage, after Ready for
         # review (histology, earlier in INSTALLED_APPS), so the worklist, the unassigned list, the

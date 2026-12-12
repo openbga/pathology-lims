@@ -10,7 +10,9 @@ and size.
 
 Release is the signing: a version is released when its sign-off commits, and nothing lies between.
 The first version is the original. Each addendum names the version it supplements. Several
-addenda can supplement the same version without changing any earlier findings.
+addenda can supplement the same version without changing any earlier findings. An amendment
+replaces exactly one version, keeping the earlier issue intact. Its final revision belongs
+to its signer. A colleague's draft for the same target remains as superseded history.
 
 Nothing here is changed or deleted, and the database refuses it whatever path tries (migration
 0002): a version keeps its content, checksum, sign-off and number for good, and so does its file.
@@ -34,7 +36,9 @@ out, and reports.selectors decides who reads them.
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Lower
 
+from catalog.models import CODE_HELP, CODE_MAX, CODE_PATTERN, code_format
 from core.pdf import MAX_PDF_BYTES
 
 # A version's number: the case number, -R and the version's sequence (S26-000123-R1).
@@ -42,6 +46,7 @@ NUMBER_PATTERN = r"^[A-Z]{1,3}[0-9]{2}-[0-9]{6,}-R[1-9][0-9]*$"
 SHA256_PATTERN = r"^[0-9a-f]{64}$"
 ADDENDUM_TEXT_MAX = 10000
 ADDENDUM_RESULTS_MAX = 10000
+AMENDMENT_REASON_MAX = 2000
 
 
 def version_number(case_number, sequence):
@@ -52,6 +57,7 @@ def version_number(case_number, sequence):
 class VersionKind(models.TextChoices):
     ORIGINAL = "original", "Original"
     ADDENDUM = "addendum", "Addendum"
+    AMENDMENT = "amendment", "Amended report"
 
 
 class Report(models.Model):
@@ -95,6 +101,16 @@ class ReportVersion(models.Model):
     supplements = models.ForeignKey(
         "self", on_delete=models.PROTECT, related_name="addenda", null=True, editable=False
     )
+    replaces = models.OneToOneField(
+        "self", on_delete=models.PROTECT, related_name="replaced_by", null=True, editable=False
+    )
+    amendment_revision = models.OneToOneField(
+        "AmendmentRevision",
+        on_delete=models.PROTECT,
+        related_name="issued_version",
+        null=True,
+        editable=False,
+    )
     # The frozen content as the exact JSON text that was signed (reports.content.canonical:
     # sorted keys, no spaces), so its checksum can be computed again from the stored text.
     content = models.TextField(editable=False)
@@ -126,6 +142,24 @@ class ReportVersion(models.Model):
                 condition=Q(kind__in=VersionKind.values), name="report_version_kind"
             ),
             models.CheckConstraint(
+                condition=(
+                    Q(
+                        kind=VersionKind.AMENDMENT,
+                        replaces__isnull=False,
+                        amendment_revision__isnull=False,
+                        supplements__isnull=True,
+                    )
+                    | (
+                        Q(replaces__isnull=True, amendment_revision__isnull=True)
+                        & (
+                            Q(kind=VersionKind.ORIGINAL, supplements__isnull=True)
+                            | Q(kind=VersionKind.ADDENDUM, supplements__isnull=False)
+                        )
+                    )
+                ),
+                name="report_version_links",
+            ),
+            models.CheckConstraint(
                 condition=Q(sequence=1, kind=VersionKind.ORIGINAL)
                 | (Q(sequence__gt=1) & ~Q(kind=VersionKind.ORIGINAL)),
                 name="report_version_original_first",
@@ -144,6 +178,122 @@ class ReportVersion(models.Model):
     def __str__(self):
         # Never the content: whatever prints a version shows its number.
         return self.number
+
+
+class AmendmentCategory(models.Model):
+    """The laboratory's own list. A revision keeps the wording a pathologist selected."""
+
+    code = models.CharField(
+        max_length=CODE_MAX, unique=True, validators=[code_format], help_text=CODE_HELP
+    )
+    name = models.CharField(
+        max_length=120,
+        help_text="Clients can see this wording. Leave out names and identifying details.",
+    )
+    is_active = models.BooleanField("Active", default=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["name", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                Lower("name"),
+                condition=Q(is_active=True),
+                name="amendment_category_active_name",
+                violation_error_message="An active amendment category already has this name.",
+            ),
+            models.CheckConstraint(
+                condition=Q(code__regex=CODE_PATTERN), name="amendment_category_code"
+            ),
+            models.CheckConstraint(condition=Q(name__regex=r"\S"), name="amendment_category_name"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class AmendmentCategoryRevision(models.Model):
+    """Saved by PostgreSQL with each category edit, alongside the catalog audit trail."""
+
+    category = models.ForeignKey(
+        AmendmentCategory, on_delete=models.PROTECT, related_name="revisions"
+    )
+    revision = models.PositiveIntegerField()
+    code = models.CharField(max_length=CODE_MAX)
+    name = models.CharField(max_length=120)
+    is_active = models.BooleanField()
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["category_id", "revision"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["category", "revision"], name="amendment_category_revision_once"
+            )
+        ]
+
+
+class AmendmentDraft(models.Model):
+    """One opening per author and target. A replacement ends work on all its drafts."""
+
+    target = models.ForeignKey(
+        ReportVersion, on_delete=models.PROTECT, related_name="amendment_drafts"
+    )
+    opened_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    opened_at = models.DateTimeField()
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                fields=["target", "opened_by"], name="amendment_target_author_once"
+            )
+        ]
+        indexes = [models.Index(fields=["opened_by", "opened_at"], name="amendment_work_by_author")]
+
+
+class AmendmentRevisionManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().defer("amendment_values")
+
+    def with_values(self):
+        return super().get_queryset()
+
+
+class AmendmentRevision(models.Model):
+    """The author's proposal against one frozen source. The first revision states the reason.
+
+    Later revisions hold the selected changes, including any identifying values. The earlier
+    values stay in the protected content of the exact version named by source.
+    """
+
+    draft = models.ForeignKey(AmendmentDraft, on_delete=models.PROTECT, related_name="revisions")
+    revision = models.PositiveIntegerField()
+    saved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    saved_at = models.DateTimeField()
+    source = models.ForeignKey(ReportVersion, on_delete=models.PROTECT, related_name="+")
+    category = models.ForeignKey(AmendmentCategory, on_delete=models.PROTECT, related_name="+")
+    category_revision = models.PositiveIntegerField()
+    category_code = models.CharField(max_length=CODE_MAX)
+    category_name = models.CharField(max_length=120)
+    reason = models.TextField(max_length=AMENDMENT_REASON_MAX)
+    amendment_values = models.JSONField(editable=False)
+    changes = models.JSONField(editable=False)
+    has_identity = models.BooleanField(editable=False)
+
+    objects = AmendmentRevisionManager()
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["draft_id", "revision"]
+        constraints = [
+            models.UniqueConstraint(fields=["draft", "revision"], name="amendment_revision_once"),
+            models.CheckConstraint(condition=Q(reason__regex=r"\S"), name="amendment_reason"),
+        ]
 
 
 class ReportFileManager(models.Manager):

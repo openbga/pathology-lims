@@ -535,13 +535,14 @@ class SignOffMeaning(models.TextChoices):
     """What a sign-off means (core.signoffs). Approved: the signer approves what was signed for
     use. Reviewed: the signer reviewed it. Acknowledged: the signer read it. Signed out: the
     pathologist signed out a case. Addendum signed: the pathologist added findings to an
-    issued report (reports.services)."""
+    issued report. Amendment signed: the pathologist corrected an issued report."""
 
     APPROVED = "approved", "Approved"
     REVIEWED = "reviewed", "Reviewed"
     ACKNOWLEDGED = "acknowledged", "Acknowledged"
     SIGNED_OUT = "signed_out", "Signed out"
     ADDENDUM_SIGNED = "addendum_signed", "Addendum signed"
+    AMENDMENT_SIGNED = "amendment_signed", "Amendment signed"
 
 
 class SignOff(models.Model):
