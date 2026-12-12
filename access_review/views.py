@@ -202,9 +202,12 @@ def _post(request, person, patient, grid):
 def workspace(request, *, person=None, patient=None):
     try:
         grid = GridRequest.parse(request.GET, {"time": "time"}, "-time")
-    except ValueError as error:
+    except ValueError:
         require_reviewer(request.user)
-        return HttpResponseBadRequest(str(error))
+        return HttpResponseBadRequest(
+            "Invalid list link. Reopen Access review and choose 25, 50 or 100 rows per page.",
+            content_type="text/plain",
+        )
     refusal = None
     if request.method == "POST":
         try:
