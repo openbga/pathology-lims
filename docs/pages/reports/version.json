@@ -86,7 +86,7 @@
       "title": "The report as signed",
       "items": [
         {"label": "Report", "description": "The laboratory and the address where the work was done, the case, the version, the patient's number, name, identifier, sex and age, the client, the ordering clinician and the collection and receipt times."},
-        {"label": "Addendum to the selected version", "description": "The addendum text, any further-work results and the addendum's signature. The original or corrected findings appear with their own attribution."},
+        {"label": "Addendum to the selected version", "description": "The addendum text, any further-work results and the addendum's signature. The shared findings appear with their own attribution, from the original or the source amendment."},
         {"label": "Amended report", "description": "Names the exact version it replaces, the source of the shared details, the correction and the person who signed it. A change to collection date leaves age at collection as signed."},
         {"label": "Category", "description": "The laboratory's category name and code as selected for this correction. Later changes to the list do not change the report."},
         {"label": "Reason", "description": "The explanation the pathologist signed with the correction."},

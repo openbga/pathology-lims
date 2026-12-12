@@ -1,5 +1,7 @@
 """Staff call log requests and projections on synthetic orders."""
 
+import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -15,7 +17,9 @@ from clients.models import ClientSite, ClinicianAffiliation
 from clients.services import update_client, update_contact, update_site
 from histology.tests.helpers import accession_case
 from reports import calls
+from reports.call_forms import CommunicationForm
 from reports.call_models import CallEntry, CallKind
+from reports.call_selectors import call_review
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.conftest import sign
 from reports.tests.test_amendment_contacts import person
@@ -191,7 +195,7 @@ def test_call_lookups_require_protected_post_bodies_and_keep_pagination(
     for name in ("call-contacts", "call-clinicians", "call-speakers"):
         address = reverse("lookup", args=[name])
         assert f'data-vr-lookup="{address}"' in body
-        assert f'data-vr-lookup-post="{{"case": {case.pk}}}"' in body
+        assert f'data-vr-lookup-post="{{"case": "{case.pk}"}}"' in body
         refused_get = browser.get(address, data)
         assert refused_get.status_code == 405 and refused_get["Allow"] == "POST"
         assert not noted(refused_get).exists()
@@ -226,6 +230,18 @@ def test_call_lookups_require_protected_post_bodies_and_keep_pagination(
         "more": False,
     }
     assert browser.post(contact, {"case": case.pk}, headers=headers).json() == first.json()
+
+
+def test_call_picker_serializes_a_large_case_key_as_exact_text(case, accessioner):
+    case_id = 2**53 + 1
+    review = call_review(accessioner, case.pk, "record")
+    review = replace(review, case=review.case | {"pk": case_id})
+    form = CommunicationForm(reader=accessioner, review=review)
+
+    for name in ("speaker_id", "affiliation_id", "contact_id"):
+        widget = form.fields[name].widget
+        scope = widget.build_attrs(widget.attrs)["data-vr-lookup-post"]
+        assert json.loads(scope) == {"case": str(case_id)}
 
 
 def test_form_round_trip_keeps_exact_flag_time_and_freezes_both_parties(

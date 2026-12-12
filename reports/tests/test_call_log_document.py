@@ -260,7 +260,7 @@ def test_a_login_stays_in_staff_history_and_never_becomes_the_printed_speaker(
 
 
 @pytest.mark.django_db
-def test_correcting_only_a_printed_name_on_an_addendum_keeps_the_original_findings(
+def test_a_later_addendum_attributes_unchanged_findings_after_a_call_log_only_amendment(
     client, drafted, signer, supervisor, accessioner, place, renderer
 ):
     place(AFTER)
@@ -268,9 +268,15 @@ def test_correcting_only_a_printed_name_on_an_addendum_keeps_the_original_findin
     call = calls.record_call(**recording(accessioner, drafted, recipient))
     first = issue(signer, drafted)
     second = addendum(signer, drafted, first)
-    before = version_content(supervisor, second.number)
-    original_files = [version_pdf(supervisor, version.number)[1] for version in (first, second)]
-    assert recipient.name in poppler(original_files[1], "-layout").decode()
+    frozen = {
+        version.number: (
+            version_content(supervisor, version.number),
+            version_pdf(supervisor, version.number)[1],
+        )
+        for version in (first, second)
+    }
+    before, earlier_pdf = frozen[second.number]
+    assert recipient.name in poppler(earlier_pdf, "-layout").decode()
 
     def correct_name(prior, name):
         contact = update_contact(
@@ -295,17 +301,13 @@ def test_correcting_only_a_printed_name_on_an_addendum_keeps_the_original_findin
     third = amendment(signer, drafted, second, seen=current.seen)
     after = version_content(supervisor, third.number)
     assert third.sequence == 3 and third.replaces_number == second.number
-    assert content.shared_fields(after) == content.shared_fields(
-        version_content(supervisor, first.number)
-    )
+    assert content.shared_fields(after) == content.shared_fields(frozen[first.number][0])
     assert after["call_log"]["entries"] == [
         before["call_log"]["entries"][0] | {"recipient_name": RECIPIENT}
     ]
-    assert version_content(supervisor, second.number) == before
-    assert [
-        version_pdf(supervisor, version.number)[1] for version in (first, second)
-    ] == original_files
-    printed = poppler(version_pdf(supervisor, third.number)[1], "-layout").decode()
+    amended_pdf = version_pdf(supervisor, third.number)[1]
+    frozen[third.number] = after, amended_pdf
+    printed = poppler(amended_pdf, "-layout").decode()
     assert (
         RECIPIENT in printed
         and recipient.name not in printed
@@ -324,6 +326,33 @@ def test_correcting_only_a_printed_name_on_an_addendum_keeps_the_original_findin
     for route in ("cases:detail", "signout:case"):
         page = client.get(reverse(route, args=[drafted.pk]))
         assert f"Read {link} for the current shared findings." in page.content.decode()
+
+    fourth = addendum(signer, drafted, first, text="Further synthetic observations.")
+    document = version_content(supervisor, fourth.number)
+    assert fourth.sequence == 4
+    assert document["addition"]["target"] == first.number
+    assert document["addition"]["original"] == {
+        "version": after["version"],
+        "signature": after["signature"],
+    }
+    assert content.shared_fields(document) == content.shared_fields(after)
+    assert document["call_log"] == after["call_log"]
+
+    client.force_login(supervisor)
+    staff = client.get(reverse("reports:version", args=[fourth.number]))
+    assert staff.status_code == 200 and "no-store" in staff["Cache-Control"]
+    printed = poppler(version_pdf(supervisor, fourth.number)[1], "-layout").decode()
+    for shown in (staff.content.decode(), " ".join(printed.split())):
+        assert f"Addendum to {first.number}" in shown
+        assert f"Amended report {third.number}" in shown
+        assert "The findings below come from this amended report." in shown
+        assert "The corrected findings below" not in shown
+        assert "Further synthetic observations." in shown
+        assert RECIPIENT in shown and recipient.name not in shown
+
+    for number, (earlier_content, earlier_bytes) in frozen.items():
+        assert version_content(supervisor, number) == earlier_content
+        assert version_pdf(supervisor, number)[1] == earlier_bytes
 
 
 @pytest.mark.django_db

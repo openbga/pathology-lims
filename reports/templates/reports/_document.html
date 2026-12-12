@@ -63,7 +63,7 @@ the clinical history and any call log. Parameters (include ... with ... only):
 {% endpanel %}
 {% endif %}{% if doc.addition.original %}
 {% panel title=doc.addition.original.heading heading_id="report-original-heading" %}
-  {% if doc.addition.original.amended %}<p>The corrected findings below come from this amended report.</p>
+  {% if doc.addition.original.amended %}<p>The findings below come from this amended report.</p>
   {% else %}<p>When issued, this addendum stated “The original findings remain current.”</p>{% endif %}
   <dl class="vr-facts">
     {% fact label="Meaning" value=doc.addition.original.meaning %}
