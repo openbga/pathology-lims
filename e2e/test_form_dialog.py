@@ -316,6 +316,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from cases.models import Case
     from custody.models import Location
     from custody.tests.helpers import move
+    from processing.models import Run
     from signout.models import Diagnosis
     from signout.services import assign_case
 
@@ -327,6 +328,9 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     # Correcting handling requires a prior placement on this open item.
     move(admin, open_case, open_part, bench)
     custody_item = [open_case.pk, "part", open_part.pk]
+    # The demo leaves this processing run open and the cassette from this case unembedded.
+    processing_run = Run.objects.get(processor="Demo processor B")
+    cassette = open_part.blocks.get(number=1)
     # The demonstration's drafted case, handed to the administrator: the draft editors open for the
     # case's pathologist only.
     drafted = Diagnosis.objects.get(case__submitter_reference="DEMO-REQ-003")
@@ -380,6 +384,9 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "custody:correct": reverse("custody:correct", args=custody_item),
         "custody:location-create": reverse("custody:location-create"),
         "custody:location-edit": reverse("custody:location-edit", args=[bench.pk]),
+        "processing:start": reverse("processing:start"),
+        "processing:end": reverse("processing:end", args=[processing_run.pk]),
+        "processing:embed": reverse("processing:embed", args=[open_case.pk, cassette.pk]),
     }
     # Starting emergency access is for an account that may use it: the demonstration's billing
     # account, on a demonstration case (after the administrator's loop below).
