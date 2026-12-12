@@ -1,6 +1,7 @@
 """Follow the seeded control result between the dashboard, stain runs and case slides."""
 
 import re
+from itertools import pairwise
 
 import pytest
 from django.urls import reverse
@@ -12,6 +13,7 @@ from test_phone_layout import PHONES, check
 
 from accounts.models import User
 from cases.models import Case
+from catalog.revisions import frozen
 from histology.checking import record_stained
 from histology.models import Slide
 from stain_runs import services
@@ -40,6 +42,80 @@ def _press(page, target, key="Enter"):
 
 def _case(ref):
     return Case.objects.get(is_demonstration=True, submitter_reference=ref)
+
+
+def _assert_phone_detail(page, *values, badge=None):
+    for size in PHONES:
+        page.set_viewport_size(size)
+        boxes = []
+        for value in values:
+            expect(value).to_be_visible()
+            box = value.bounding_box()
+            assert box["width"] >= 44, (value.inner_text(), box)
+            assert box["height"] <= 60, (value.inner_text(), box)
+            boxes.append(box)
+        for first, second in pairwise(boxes):
+            assert abs(first["x"] - second["x"]) <= 1
+            assert first["y"] + first["height"] <= second["y"] + 1
+        if badge is not None:
+            assert (
+                badge.evaluate("""node => {
+                const text = document.createRange();
+                text.selectNode(node.lastChild);
+                return text.getClientRects().length;
+            }""")
+                == 1
+            )
+        assert page.evaluate("document.documentElement.scrollWidth") <= size["width"]
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_stain_run_detail_stacks_in_phone_table_cells(page, theme, sign_in_as):
+    page.set_viewport_size(PHONES[0])
+    page.emulate_media(color_scheme=theme)
+    sign_in_as("histotechnologist")
+    expect(page.locator("html")).to_have_attribute("data-bs-theme", theme)
+    actor = User.objects.get(username="demo_histotechnologist")
+    repeat = to_repeat(actor).get()
+    slide = Slide.objects.select_related("stain_revision").get(pk=repeat["pk"])
+    stain = frozen(slide.stain_revision)
+    run_id = repeat["run_id"]
+
+    page.goto(reverse("stain_runs:repeat"))
+    failed = page.get_by_role("row").filter(has_text=repeat["identifier"])
+    status = failed.get_by_text("Unacceptable", exact=True)
+    _assert_phone_detail(
+        page,
+        status,
+        failed.get_by_text(repeat["control_reference"], exact=True),
+        failed.get_by_text("Positive reaction · Unacceptable", exact=True),
+        failed.get_by_text("Negative reaction · Acceptable", exact=True),
+        badge=status,
+    )
+
+    page.get_by_role("link", name="All runs", exact=True).click()
+    run = page.get_by_role("link", name=f"Run {run_id}", exact=True)
+    row = page.get_by_role("row").filter(has=run)
+    _assert_phone_detail(
+        page,
+        row.get_by_text(f"{stain.code} · {stain.name}", exact=True),
+        row.get_by_text(f"Revision {stain.sequence}", exact=True),
+    )
+
+    run.click()
+    counted = (
+        page.get_by_role("row")
+        .filter(has_text=repeat["identifier"])
+        .filter(has_text="The control was not acceptable.")
+    )
+    expect(counted).to_contain_text("This run")
+    _assert_phone_detail(
+        page,
+        counted.get_by_text("The control was not acceptable.", exact=True),
+        counted.get_by_text(repeat["control_reference"], exact=True),
+        counted.get_by_text("Positive reaction · Unacceptable", exact=True),
+        counted.get_by_text("Negative reaction · Acceptable", exact=True),
+    )
 
 
 def test_checking_offers_only_available_rows_and_keeps_control_history(page, view, sign_in_as):

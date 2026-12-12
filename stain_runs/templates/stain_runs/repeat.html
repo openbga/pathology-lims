@@ -24,11 +24,13 @@
               <td class="vr-break-anywhere"><div>{% if row.run_readable %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'stain_runs:workspace' row.run_id %}">Run {{ row.run_id }}</a>{% else %}Run {{ row.run_id }}{% endif %}<div>{{ row.stainer }}</div></div></td>
               <td class="vr-break-anywhere">{{ row.stain_code }} · Revision {{ row.revision }}</td>
               <td class="vr-break-anywhere">
-                {% status label=row.status.label tone=row.status.tone plain=True %}
-                {% if row.control_reference %}<div>{{ row.control_reference }}</div>{% endif %}
-                {% if row.reactions.reaction %}<div>Reaction · {{ row.reactions.reaction }}</div>{% endif %}
-                {% if row.reactions.positive %}<div>Positive reaction · {{ row.reactions.positive }}</div>{% endif %}
-                {% if row.reactions.negative %}<div>Negative reaction · {{ row.reactions.negative }}</div>{% endif %}
+                <div>
+                  {% status label=row.status.label tone=row.status.tone plain=True %}
+                  {% if row.control_reference %}<div>{{ row.control_reference }}</div>{% endif %}
+                  {% if row.reactions.reaction %}<div>Reaction · {{ row.reactions.reaction }}</div>{% endif %}
+                  {% if row.reactions.positive %}<div>Positive reaction · {{ row.reactions.positive }}</div>{% endif %}
+                  {% if row.reactions.negative %}<div>Negative reaction · {{ row.reactions.negative }}</div>{% endif %}
+                </div>
               </td>
               <td><time datetime="{{ row.ended_at|date:'c' }}">{{ row.ended_at|date:"Y-m-d H:i T" }}</time></td>
               <td><a class="btn btn-sm btn-outline-secondary" href="{{ row.proposal_url }}">Start new run<span class="visually-hidden"> for {{ row.identifier }}</span></a></td>
