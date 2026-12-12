@@ -38,6 +38,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Security:** Clear protected details when leaving a page (2026-12-12)
+
+  Signed findings, patient reveals and other protected details clear when you leave the page, even if its controls are still loading.
+
 - **Added:** Find and merge duplicate patient records (2026-12-12, Patients)
 
   Supervisors with patient access can combine duplicate records while keeping both histories and preserving signed reports.
