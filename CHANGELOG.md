@@ -356,6 +356,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Choose where the call log prints (2026-12-12, Laboratory profile)
+
+  Administrators can choose whether the call log appears on future report issues and where it prints.
+
+  <details><summary>Technical notes</summary>
+
+  Migration `core.0014_lab_call_log_placement` adds the placement and its revision. Existing and new laboratories start with **Do not print**. The migration cannot be reversed after a placement change is recorded.
+
+  </details>
+
 - **Changed:** Find amended reports in the portal (2026-12-12, Cases)
 
   Clients can find amended reports, follow replacement links and download earlier signed versions. Eligible notice emails say when a report was amended.
