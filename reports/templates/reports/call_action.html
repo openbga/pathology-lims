@@ -2,6 +2,7 @@
 {% load ui %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
+<div data-vr-forget-content data-vr-forget-text="Call log action hidden after leaving the page. Close the form and open the action again.">
 {% panel title="Check the case" class="vr-narrow" %}
   <dl class="vr-facts">
     {% fact label="Case" %}{{ case.number }}{% if case.is_demonstration %} · Demonstration record{% endif %}{% endfact %}
@@ -41,4 +42,5 @@
     {% form_page form=form times=form.occurred_at cancel_url=cancel_url submit_label=page_title destructive=destructive %}{% endform_page %}
   {% endif %}
 {% endpanel %}
+</div>
 {% endblock %}

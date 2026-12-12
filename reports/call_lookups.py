@@ -14,7 +14,7 @@ from .call_selectors import available_affiliations, available_contacts, require_
 
 def _case_key(request):
     require_logger(request.user)
-    values = request.GET.getlist("case")
+    values = request.POST.getlist("case")
     case_id = whole_number(values[0]) if len(values) == 1 else None
     if not case_id or case_id > 2**63 - 1:
         raise Http404
@@ -61,9 +61,14 @@ register(
         ("clinician__family_name", "clinician__given_names", "site__name"),
         ("clinician__family_name", "clinician__given_names", "site__name", "pk"),
         label=clinician_label,
+        post_search=True,
     )
 )
-register(Lookup("call-contacts", contacts, ("name",), ("name", "pk"), label=contact_label))
+register(
+    Lookup(
+        "call-contacts", contacts, ("name",), ("name", "pk"), label=contact_label, post_search=True
+    )
+)
 register(
     Lookup(
         "call-speakers",
@@ -71,5 +76,6 @@ register(
         ("first_name", "last_name"),
         ("last_name", "first_name", "pk"),
         label=speaker_label,
+        post_search=True,
     )
 )

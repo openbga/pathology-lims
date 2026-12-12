@@ -149,7 +149,7 @@ class CommunicationForm(ChangeReasonForm):
         self.fields["affiliation_id"].queryset = available_affiliations(reader, case_id)
         self.fields["contact_id"].queryset = available_contacts(reader, case_id)
         for name in ("speaker_id", "affiliation_id", "contact_id"):
-            self.fields[name].widget.lookup_query = {"case": case_id}
+            self.fields[name].widget.lookup_body = {"case": case_id}
 
         self.prior = review.prior
         self.flag_times = {str(row["pk"]): row["recorded_at"] for row in review.findings}

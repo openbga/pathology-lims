@@ -224,8 +224,11 @@
 
   function remoteSettings(select) {
     var base = select.getAttribute("data-vr-lookup");
-    function url(query, page) {
-      return base + (base.indexOf("?") === -1 ? "?" : "&") + "q=" + encodeURIComponent(query) + "&page=" + page;
+    var post = select.getAttribute("data-vr-lookup-post");
+    var scope = post === null ? null : JSON.parse(post);
+    function nextPage(query, page) {
+      // The virtual-scroll plugin stores the next request. A body search only needs its page number.
+      return scope ? page : base + (base.indexOf("?") === -1 ? "?" : "&") + "q=" + encodeURIComponent(query) + "&page=" + page;
     }
     return {
       valueField: "value",
@@ -234,16 +237,33 @@
       score: function () { return function () { return 1; }; }, // The server has filtered.
       loadThrottle: 250,
       shouldLoad: function () { return true; }, // An empty query lists the first page.
-      firstUrl: function (query) { return url(query, 1); },
+      firstUrl: function (query) { return nextPage(query, 1); },
       load: function (query, callback) {
         var picker = this;
-        var address = picker.getUrl(query);
-        fetch(address, { credentials: "same-origin", headers: { Accept: "application/json" } })
+        var next = picker.getUrl(query);
+        var request = { credentials: "same-origin", headers: { Accept: "application/json" } };
+        if (scope) {
+          var token = select.form && select.form.elements.namedItem("csrfmiddlewaretoken");
+          if (!token || !token.value) {
+            callback();
+            return;
+          }
+          var body = new URLSearchParams(scope);
+          body.set("q", query);
+          body.set("page", next);
+          request.method = "POST";
+          request.mode = "same-origin";
+          request.redirect = "error";
+          request.cache = "no-store";
+          request.headers["X-CSRFToken"] = token.value;
+          request.body = body;
+        }
+        fetch(scope ? base : next, request)
           .then(function (response) { return response.ok ? response.json() : Promise.reject(response.status); })
           .then(function (data) {
             if (data.more) {
-              var page = Number(new URL(address, window.location.href).searchParams.get("page")) || 1;
-              picker.setNextUrl(query, url(query, page + 1));
+              var page = scope ? next : Number(new URL(next, window.location.href).searchParams.get("page")) || 1;
+              picker.setNextUrl(query, nextPage(query, page + 1));
             }
             callback(data.results);
           })

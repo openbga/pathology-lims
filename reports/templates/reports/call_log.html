@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
+{% block form_surface_attributes %}{{ block.super }} data-vr-forget-content data-vr-forget-text="Call log hidden after leaving the page. Open the Call log again to review it."{% endblock %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}
   {% if case.cancelled_at %}<li>{% status label="Cancelled" tone="neutral" plain=True %}</li>
