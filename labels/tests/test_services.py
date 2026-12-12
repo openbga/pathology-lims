@@ -3,9 +3,11 @@
 import json
 import subprocess
 from decimal import Decimal
+from io import StringIO
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.management.base import OutputWrapper
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.test.utils import CaptureQueriesContext
 from django.views.debug import SafeExceptionReporterFilter
@@ -23,7 +25,7 @@ from histology.services import withdraw_block
 from histology.tests.helpers import accession_case
 from labels import render, services
 from labels.models import Barcode, LabelIssue, LabelKind, LabelLayout
-from labels.seed import seed_setup
+from labels.seed import DEMO_STOCK, seed_setup
 from labels.selectors import label_options, layout_for, layout_history, layouts
 from labels.services import ConfirmationRequired, issue_labels
 from labels.tests.helpers import configure, request_of, selected
@@ -144,8 +146,9 @@ def test_stacked_qr_issues_each_selected_part_once(renderer, supervisor, case, w
 def test_demo_seeds_only_missing_layouts_and_never_issues(supervisor, make_user):
     actor = make_user("demo_supervisor", "supervisor")
     saved = configure(supervisor, "slide", include_name=True)
-    for _ in range(2):
-        seed_setup(SeedContext(password=""))
+    output = StringIO()
+    ctx = SeedContext(password="", stdout=OutputWrapper(output))
+    seed_setup(ctx)
     assert LabelLayout.objects.count() == 3
     assert layout_for(supervisor, "slide") == saved
     assert layout_for(supervisor, "cassette").stock == "25 × 12 mm"
@@ -153,7 +156,40 @@ def test_demo_seeds_only_missing_layouts_and_never_issues(supervisor, make_user)
         LabelLayout.objects.filter(actor=actor, is_demonstration=True, include_name=False).count()
         == 2
     )
+    customized = configure(supervisor, "cassette", expected_revision=1, width_mm=Decimal("60"))
+    seed_setup(ctx)
+    assert output.getvalue() == ""
+    assert LabelLayout.objects.count() == 4
+    assert layout_for(supervisor, "cassette") == customized
+    assert layout_for(supervisor, "slide") == saved
+    assert AuditEvent.objects.filter(action=services.LAYOUT_SAVED).count() == 4
     assert not LabelIssue.objects.exists()
+
+
+def test_demo_reports_invalid_trial_stock_and_sets_other_layouts(make_user, monkeypatch):
+    make_user("demo_supervisor", "supervisor")
+    monkeypatch.setitem(DEMO_STOCK, LabelKind.CASSETTE, ("1", "1"))
+    output = StringIO()
+    seed_setup(SeedContext(password="", stdout=OutputWrapper(output)))
+    assert output.getvalue().splitlines() == ["Skipped the demonstration cassette label layout."]
+    assert set(LabelLayout.objects.values_list("kind", flat=True)) == {
+        LabelKind.CONTAINER,
+        LabelKind.SLIDE,
+    }
+    assert AuditEvent.objects.filter(action=services.LAYOUT_SAVED).count() == 2
+
+
+def test_demo_reports_missing_layouts_when_its_actor_cannot_save(supervisor, make_user):
+    make_user("demo_supervisor", "billing")
+    saved = configure(supervisor, "slide")
+    output = StringIO()
+    seed_setup(SeedContext(password="", stdout=OutputWrapper(output)))
+    assert output.getvalue().splitlines() == [
+        "Skipped the demonstration container label layout.",
+        "Skipped the demonstration cassette label layout.",
+    ]
+    assert list(LabelLayout.objects.all()) == [saved]
+    assert AuditEvent.objects.filter(action=services.LAYOUT_SAVED).count() == 1
 
 
 @pytest.mark.parametrize(

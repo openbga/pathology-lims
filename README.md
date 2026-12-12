@@ -14,10 +14,10 @@ The project has its frame and the first records of a pathology laboratory: clien
 the clinicians who order work for them, and patients with their identifiers, whose identifying
 details only staff with an explicit permission reveal, one at a time and each recorded. Staff can
 accession a case with its requisition and specimen parts, gross it into blocks, cut slides,
-print labels, and stain and check the slides. They can mark the case ready, assign it to a
-pathologist, draft its diagnosis and issue a signed report as a PDF. Reports in the client portal
-are planned. See the [product scope](docs/product.md), the [roadmap](docs/roadmap.md) and the
-[safeguards](docs/safeguards.md).
+print labels, and stain and check the slides. They can see the case become ready for review,
+assign it to a pathologist, draft its diagnosis and issue a signed report as a PDF. Reports in the
+client portal are planned. See the [product scope](docs/product.md), the [roadmap](docs/roadmap.md)
+and the [safeguards](docs/safeguards.md).
 
 [Project site](https://openbga.github.io/pathology-lims/) · [Try the public demo](https://openbga-pathology-lims.onrender.com/) · [Deployment guide](#deploy-to-render) · [Roadmap](docs/roadmap.md)
 
