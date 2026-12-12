@@ -6,7 +6,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 
 from accounts.models import User
 
-from .models import Barcode, LabelKind
+from .models import Barcode, LabelKind, LabelLayout
 from .services import save_layout
 
 DEMO_STOCK = {
@@ -20,7 +20,10 @@ def seed_setup(ctx):
     actor = User.objects.filter(username="demo_supervisor", is_active=True).first()
     if actor is None:
         return
+    configured = set(LabelLayout.objects.values_list("kind", flat=True).distinct())
     for kind, (width, height) in DEMO_STOCK.items():
+        if kind in configured:
+            continue
         try:
             save_layout(
                 actor=actor,
