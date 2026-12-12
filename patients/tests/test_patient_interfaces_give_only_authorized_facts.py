@@ -172,6 +172,11 @@ PATIENT_LOOKUPS = {
     # signout/tests/test_pages.py (worklist and unassigned rows show the number and the
     # demonstration mark; the name only through the per-row reveal).
     "signout/selectors.py": {"patient__number", "patient__is_demonstration"},
+    # labels/tests/test_patient_interface.py: test_patient_revision_only_changes_named_issuance
+    # binds a named selection to the patient revision without displaying it, and
+    # test_label_marks_demonstration_case_or_patient uses the demonstration flag only for DEMO.
+    "labels/selectors.py": {"patient__revision", "patient__is_demonstration"},
+    "labels/services.py": {"patient__is_demonstration"},
 }
 
 
@@ -212,7 +217,7 @@ def test_new_patient_consumers_and_modules_require_review():
         if not {"tests", "migrations"}.intersection(p.relative_to(root).parts)
     } - reviewed
     assert not additions, f"Classify new production modules: {sorted(additions)}"
-    # Each entry is a binding at one consumer. The receiving-side adapters live in cases/tests.
+    # Each entry is a binding at one consumer, with its receiving-side tests.
     approved = {
         # test_accession_offers_only_patient_identifier_schemes: reference choices, no patients.
         ("cases/forms.py", "patients.selectors"): {"offered_schemes"},
@@ -311,6 +316,15 @@ def test_new_patient_consumers_and_modules_require_review():
         # reports/tests/test_render.py, test_the_report_names_what_the_content_holds: the
         # clinical age the case copied, formatted into the PDF that only those staff download.
         ("reports/render.py", "patients.ages"): {"Age"},
+        # labels/tests/test_services.py: test_either_bench_prints_without_a_patient_read,
+        # test_patient_move_or_name_change_refuses_old_selection and
+        # test_authority_checked_on_the_held_account cover implicit disclosure, stale choices
+        # and current capability. labels/tests/test_pages.py:
+        # test_named_pdf_checks_the_capability_then_confirms_then_records_the_read covers
+        # confirmation and the target-specific access record. The PDF holds only the names
+        # the layout permits (test_patient_revision_only_changes_named_issuance).
+        ("labels/services.py", "patients.models"): {"Patient"},
+        ("labels/services.py", "patients.permissions"): {"require_viewer"},
     }
     # The inventory also flags literal references to patient SQL or Python modules.
     # These references name a contract in a docstring; executable strings have no exception.
