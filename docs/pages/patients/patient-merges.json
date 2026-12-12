@@ -6,7 +6,7 @@
   "summary": "Check which patient record was kept, who merged the duplicate and why. Open either patient number to read its history.",
   "tasks": [
     {"title": "Find a merge by patient number", "steps": [
-      "Select [[Record merged]] or [[Record kept]] to sort by that number.",
+      "On a phone, open [[Filter and sort]] first. Select [[Record merged]] or [[Record kept]] to sort by that number.",
       "Select the patient number to open its history.",
       "If that record was merged again, follow the link to the current patient."]},
     {"title": "Check what changed", "steps": [
@@ -34,10 +34,10 @@
     ]},
     {"title": "Actions and table controls", "items": [
       {"label": "Merge two records", "description": "Opens the patient number chooser. Only staff with both the Laboratory supervisor role and Can view patient information can use it."},
-      {"label": "Filter and sort", "description": "On a phone, open this control to sort. Select Record merged, Record kept or Merged to order the list and select it again to reverse the order."},
+      {"label": "Filter and sort", "description": "On a phone, choose Record merged, Record kept or Merged. The list sorts immediately. Choose the same column again to reverse the order."},
       {"label": "Columns", "description": "Choose which optional columns to display and their order."},
       {"label": "Rows per page", "description": "Choose 25, 50 or 100 merges per page. The initial size is 25. Follow the page links to read earlier entries."},
-      {"label": "No merged records", "description": "No supervisor has completed a merge yet."}
+      {"label": "No merged records", "description": "No supervisor has completed a merge yet. The sorting and column controls appear after the first merge."}
     ]}
   ],
   "sources": ["patients/urls.py", "patients/views.py", "patients/models.py", "patients/merging.py", "patients/templates/patients/patient_merges.html", "patients/templates/patients/patient_detail.html", "core/grids.py", "templates/includes/grid_toolbar.html"]

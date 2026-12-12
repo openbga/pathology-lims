@@ -1,5 +1,7 @@
 """A supervisor finds and compares a synthetic pair, merges it and checks both histories."""
 
+import re
+
 import pytest
 from conftest import View
 from playwright.sync_api import Page, expect
@@ -26,6 +28,35 @@ def inspect_help(page: Page, title, task):
     expect(drawer.locator("#vr-help-tasks")).to_contain_text(task)
     page.keyboard.press("Escape")
     expect(drawer).not_to_be_visible()
+
+
+def inspect_merge_controls(page: Page, view: View, problems):
+    main = page.get_by_role("main")
+    columns = main.get_by_role("button", name="Columns", exact=True)
+    opener = main.get_by_role("button", name="Filter and sort", exact=True)
+    sheet = main.get_by_role("dialog", name="Filter and sort")
+    if view.phone:
+        opener.press("Enter")
+        expect(sheet).to_be_focused()
+        inspect_layout(page, view, "merge history sort sheet", problems)
+    expect(main.get_by_role("button", name="Apply", exact=True)).to_have_count(0)
+    columns.press("Space")
+    dialog = page.get_by_role("dialog", name="Columns")
+    expect(dialog.get_by_role("checkbox", name="Reason", exact=True)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+    expect(opener if view.phone else columns).to_be_focused()
+
+    # Opening Columns from a phone closes the sheet. Reopen it to use the sort links.
+    if view.phone:
+        page.keyboard.press("Enter")
+        expect(sheet).to_be_focused()
+    controls = sheet if view.phone else main.get_by_role("table")
+    controls.get_by_role("link", name="Record merged", exact=True).press("Enter")
+    expect(page).to_have_url(re.compile(r"[?&]sort=merged(?:&|$)"))
+    expect(main.locator('th[data-vr-col="merged"]')).to_have_attribute("aria-sort", "ascending")
+    if view.phone:
+        expect(main.locator(".vr-filter-summary")).to_contain_text("Sorted by Record merged")
 
 
 def test_merge_from_the_duplicate_worklist(page: Page, sign_in_as, view: View):
@@ -76,6 +107,11 @@ def test_merge_from_the_duplicate_worklist(page: Page, sign_in_as, view: View):
     before = matches.count()
     main.get_by_role("link", name="Merged records", exact=True).click()
     expect(main.get_by_role("heading", level=1)).to_have_text("Merged records")
+    expect(main.get_by_text("No merged records", exact=True)).to_be_visible()
+    expect(main.get_by_role("link", name="Merge two records")).to_be_visible()
+    for name in ("Apply", "Filter and sort", "Columns"):
+        expect(main.get_by_role("button", name=name, exact=True)).to_have_count(0)
+    inspect_layout(page, view, "empty merge history", problems)
     page.go_back()
     expect(main.get_by_role("heading", level=1)).to_have_text("Possible duplicates")
     if matches.count() == before:
@@ -126,6 +162,7 @@ def test_merge_from_the_duplicate_worklist(page: Page, sign_in_as, view: View):
     expect(main.get_by_role("row").filter(has_text=merged.number)).to_contain_text(kept.number)
     inspect_layout(page, view, "merge history", problems)
     inspect_help(page, "Merged records", "Find a merge by patient number")
+    inspect_merge_controls(page, view, problems)
     main.get_by_role("link", name=merged.number).click()
     expect(main).to_contain_text("This record was merged into")
     expect(main).to_contain_text("Merged into another record")
