@@ -38,6 +38,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Security:** Clear protected details when leaving a page (2026-12-12)
+
+  Signed findings, patient reveals and other protected details clear when you leave the page, even if its controls are still loading.
+
 - **Added:** Find and merge duplicate patient records (2026-12-12, Patients)
 
   Supervisors with patient access can combine duplicate records while keeping both histories and preserving signed reports.
@@ -85,6 +89,24 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Order further work from case review (2026-12-12, Worklist)
+
+  Pathologists can request further work on a block or slide and report work ordered after sign-out in an addendum.
+
+  <details><summary>Technical notes</summary>
+
+  Pause requests and jobs, let active writes finish and stop the old processes.
+  Run `manage.py migrate` before starting the updated application. Use PostgreSQL
+  `READ COMMITTED` for these changes.
+
+  `further_work.0001_initial` adds orders and events. `further_work.0002_history`
+  protects that history and blocks sign-out while orders remain open.
+  `reports.0014_further_completion` links an addendum to the completion it reports.
+  The migrations leave existing slides and signed versions unchanged. The database
+  refuses to remove recorded orders or issued links on reversal.
+
+  </details>
+
 - **Added:** Print container, cassette and slide labels (2026-12-12, Label layouts)
 
   Set the label stock for each type, open PDFs from Grossing or Microtomy and record the reason for each reprint.
@@ -119,6 +141,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   Existing checks and signed reports are retained. The upgrade does no historical backfill.
   Unchecked slides whose recorded stain revision requires a control need a newly recorded,
   completed run with an acceptable result before they can be checked.
+
+  </details>
+
+- **Added:** Report further work in an addendum (2026-12-12)
+
+  Pathologists can link a completed order to its signed results. Earlier reports and PDFs stay as issued.
+
+  <details><summary>Technical notes</summary>
+
+  Drain old writers before enabling further work. Run `python manage.py migrate` to apply reports.0014 after further_work.0002. Earlier versions need no backfill. The migration cannot be reversed after an addendum reports a linked order.
 
   </details>
 
@@ -505,6 +537,12 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   The migration adds an index on report signing time. Existing reports and access records stay as recorded.
 
   </details>
+
+- **Added:** Track further work on worklists and dashboards (2026-12-12)
+
+  Pathologists can find their waiting cases and open the shared list of completed work awaiting
+  an addendum. Histotechnologists can open the further-work queue by request group.
+  Laboratory supervisors see Further work in Work in progress by stage, including delayed cases.
 
 - **Changed:** Track station checks across case changes (2026-12-12, Scan)
 
