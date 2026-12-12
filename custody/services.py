@@ -276,7 +276,10 @@ def handover(
     ):
         raise ValidationError(evidence.STALE)
     destination = None
-    if destination_id is not None:
+    if correction and destination_id is not None and destination_id == seen.location_id:
+        # The source is locked and still at the signed revision, even if retired.
+        destination = LocationRevision.objects.get(pk=seen.source_id)
+    elif destination_id is not None:
         chosen = next((place for place in places if place.pk == destination_id), None)
         if not chosen:
             raise ValidationError({"destination_id": DESTINATION})

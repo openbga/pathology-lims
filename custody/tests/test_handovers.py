@@ -179,3 +179,49 @@ def test_location_and_material_edits_invalidate_pending_handovers(case, material
     with pytest.raises(ValidationError, match="changed"):
         handover(**post)
     assert CustodyEvent.objects.count() == 1
+
+
+def test_correct_only_the_handler_at_the_current_retired_place(
+    case, material, supervisor, assistant
+):
+    shelf = location(supervisor, "SHELF", "storage")
+    first = move(supervisor, case, material.block, shelf)
+    retired = edit(supervisor, shelf, is_active=False)
+    args = moves(
+        supervisor,
+        case,
+        material.block,
+        retired,
+        assistant,
+        correction=True,
+        reason="The wrong handler was recorded.",
+    )
+    corrected = handover(**args)
+    assert corrected.previous == first and corrected.handled_at == first.handled_at
+    assert corrected.source == corrected.destination == retired.revisions.get(revision=2)
+    assert corrected.handler == assistant and corrected.actor == supervisor
+    assert not corrected.received_by_id and not corrected.relinquished_by_id
+    assert handover(**args) == corrected
+    assert history(supervisor, **scope(case, material.block)).row.location == retired
+
+
+def test_keeping_a_retired_place_requires_an_actual_handler_correction(
+    case, material, supervisor, assistant
+):
+    other = edit(supervisor, location(supervisor, "OTHER"), is_active=False)
+    shelf = location(supervisor)
+    item = material.part
+    move(supervisor, case, item, shelf)
+    retired = edit(supervisor, shelf, is_active=False)
+    post = moves(supervisor, case, item, retired, assistant, correction=True, reason="Misread.")
+    for change in (
+        dict(receiver_id=None),
+        dict(receiver_id=supervisor.pk),
+        dict(reason="  "),
+        dict(destination_id=other.pk),
+    ):
+        with pytest.raises(ValidationError):
+            handover(**(post | change))
+    with pytest.raises(ValidationError, match="active destination"):
+        move(supervisor, case, item, retired, assistant)
+    assert CustodyEvent.objects.count() == 1

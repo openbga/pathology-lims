@@ -12,7 +12,7 @@ from core.models import AuditEvent
 from custody import events
 from custody.models import CustodyEvent
 from custody.selectors import history
-from custody.tests.helpers import location, move, scope
+from custody.tests.helpers import edit, location, move, scope
 from stations import services
 from stations.models import Scan
 from stations.selectors import lookup_token
@@ -167,3 +167,43 @@ def test_upgrade_preserves_scans_without_inventing_prior_custody(case, material,
     assert current.events[0] == prior and not current.events[1].legacy
     assert current.row.handler == supervisor.username and current.row.location is None
     assert CustodyEvent.objects.get().previous_id is None
+
+
+def test_only_the_current_retired_revision_can_be_kept_for_a_handler_correction(
+    case, material, supervisor, assistant
+):
+    item = material.block
+    shelf = location(supervisor)
+    previous = move(supervisor, case, item, shelf)
+    retired = edit(supervisor, shelf, is_active=False)
+    other = edit(supervisor, location(supervisor, "OTHER"), is_active=False)
+    revision = retired.revisions.get(revision=2)
+    row = _copy(previous) | dict(
+        previous_id=previous.pk,
+        source_id=revision.pk,
+        destination_id=revision.pk,
+        action="corrected",
+        reason="Wrong handler.",
+        handler_id=assistant.pk,
+        handler_specified=True,
+    )
+    for change in (
+        dict(destination_id=other.revisions.get(revision=2).pk),
+        dict(source_id=previous.destination_id),
+        dict(handler_id=previous.handler_id),
+        dict(handler_specified=False),
+        dict(reason=""),
+        dict(
+            action="handed",
+            reason="",
+            handler_specified=False,
+            relinquished_by_id=supervisor.pk,
+            received_by_id=assistant.pk,
+        ),
+    ):
+        with pytest.raises(IntegrityError), transaction.atomic():
+            CustodyEvent.objects.create(**(row | change))
+    edit(supervisor, retired, name="Retired shelf")
+    with pytest.raises(IntegrityError, match="active destination"), transaction.atomic():
+        CustodyEvent.objects.create(**row)
+    assert CustodyEvent.objects.get() == previous

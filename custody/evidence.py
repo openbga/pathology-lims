@@ -12,8 +12,9 @@ from dataclasses import dataclass
 
 from django.core import signing
 from django.core.exceptions import ValidationError
+from django.db.models import Subquery
 
-from .models import Action, CustodyEvent, Location, LocationKind
+from .models import Action, CustodyEvent, Location, LocationKind, LocationRevision
 
 INVALID = "Open this item again and review its current location."
 STALE = "The item or locations changed. Check the current details before saving again."
@@ -28,11 +29,19 @@ def _digest(facts):
 def offered(*, internal=False):
     places = Location.objects.filter(is_active=True)
     if internal:
-        places = places.exclude(kind=LocationKind.EXTERNAL)
+        # Read the complete internal menu and its boundary in one statement. A page
+        # still needs one_reading() to align its separate material and custody reads.
+        latest = LocationRevision.objects.order_by("-pk").values("pk")[:1]
+        places = places.exclude(kind=LocationKind.EXTERNAL).annotate(
+            catalog_boundary=Subquery(latest)
+        )
     return tuple(places)
 
 
 def options(locations):
+    """Sign only complete menus. A filtered menu would need its own eligibility check."""
+    if locations and hasattr(locations[0], "catalog_boundary"):
+        return f"internal:{locations[0].catalog_boundary}"
     return _digest([(place.pk, place.revision) for place in locations])
 
 
