@@ -1,7 +1,7 @@
 """Navigate marker groups on the signed demonstration case with and without scripts."""
 
 import pytest
-from conftest import View
+from conftest import NARROW, View
 from helpers import field, native_select, sign_in
 from playwright.sync_api import Page, expect
 from test_further_addendum import help_for
@@ -12,15 +12,12 @@ from test_sign_out import header
 pytestmark = pytest.mark.django_db(transaction=True)
 
 
-def open_draft(page, demo):
-    from django.urls import reverse
-
+def issue_report(demo):
     from accounts.models import User
     from cases.seed import demo_cases
     from catalog.services import create_stain
     from histology.models import Slide
     from reports.models import AmendmentCategory
-    from reports.tests.amendments import saved
     from reports.tests.conftest import sign
     from reports.tests.test_marker_amendment_size import record_outputs
 
@@ -37,6 +34,15 @@ def open_draft(page, demo):
     outputs = record_outputs(signer, bench, case, source, stain)
     original = sign(signer, case, password=demo.password)
     category = AmendmentCategory.objects.get(code="DEMO-CARE-DETAIL")
+    return case, signer, outputs, original, category
+
+
+def open_draft(page, demo):
+    from django.urls import reverse
+
+    from reports.tests.amendments import saved
+
+    case, signer, outputs, original, category = issue_report(demo)
     saved(signer, case, original, category=category)
     sign_in(page, signer.username, demo.password)
     page.goto(reverse("reports:amend", args=[original.number]))
@@ -119,3 +125,56 @@ def test_marker_groups_without_javascript(browser, browser_context_args, demo):
         summary = page.get_by_role("region", name="Review amendment")
         expect(summary).to_contain_text("Example revised site")
         expect(summary).to_contain_text("Example revised wording.")
+
+
+def test_reapply_conflicting_groups_on_a_phone(page: Page, demo):
+    from django.urls import reverse
+
+    from reports.tests.addenda import addendum
+    from reports.tests.amendments import amendment, saved
+
+    page.set_viewport_size(NARROW)
+    page.emulate_media(color_scheme="dark")
+    case, signer, outputs, original, category = issue_report(demo)
+    target = addendum(signer, case, original, password=demo.password)
+    first, last = (f"marker:{output}:intensity" for output in (outputs[0], outputs[-1]))
+    saved(
+        signer,
+        case,
+        target,
+        category=category,
+        values=[
+            (first + "_unit", "Example first"),
+            (last + "_unit", "Example last"),
+            (f"marker:{outputs[-1]}:proportion", "-0.010"),
+        ],
+    )
+    source = amendment(
+        signer,
+        case,
+        original,
+        category=category,
+        password=demo.password,
+        values=[(key, "") for key in (first, first + "_unit", last, last + "_unit")],
+    )
+    sign_in(page, signer.username, demo.password)
+    page.goto(reverse("reports:amend", args=[target.number]))
+    leave = field(page, "Leave the listed changes in the previous draft revision")
+    save = header(page).get_by_role("button", name="Save changes")
+    expect(leave).not_to_be_checked()
+    expect(page.get_by_role("main")).to_contain_text("Example last")
+    check_layout(page, View(NARROW, "dark"), "Marker conflicts", primary=save)
+    field(page, f"I checked {source.number} and want to apply these changes to it.").check()
+    field(page, f"Marker intensity ({outputs[0]})").fill("+0.00")
+    save.press("Enter")
+    expect(field(page, "Output group")).to_have_attribute("aria-invalid", "true")
+    expect(leave).not_to_be_checked()
+    leave.check()
+    save.press("Enter")
+    expect(leave).to_have_count(0)
+    header(page).get_by_role("button", name="Review amendment").press("Enter")
+    summary = page.get_by_role("region", name="Review amendment")
+    expect(summary).to_contain_text("Example first")
+    expect(summary).to_contain_text("-0.010")
+    expect(summary).not_to_contain_text("Example last")
+    assert not page.console_errors

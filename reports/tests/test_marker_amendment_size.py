@@ -67,8 +67,8 @@ def test_largest_part_list_with_1167_outputs_stays_within_the_request_limit():
     )
     options = {"categories": [("1:1", "Example")], "editor": editor}
     first = AmendmentForm(**options)
-    # Even if every Clear is checked, leave room for CSRF and the submitting button.
-    assert len(first.fields) + 2 < settings.DATA_UPLOAD_MAX_NUMBER_FIELDS
+    # Count every Clear plus CSRF, the submitting button and the optional recovery checkbox.
+    assert len(first.fields) + 3 < settings.DATA_UPLOAD_MAX_NUMBER_FIELDS
     assert len([key for key in first.fields if key.startswith("marker:")]) == 6 * OUTPUTS_PER_GROUP
     assert last not in first.fields and "site:ZZ" in first.fields
     post = submitted(first, reapply="on", **{"site:ZZ": "Revised site"})
@@ -80,6 +80,31 @@ def test_largest_part_list_with_1167_outputs_stays_within_the_request_limit():
     final = AmendmentForm(**options, group=final_group)
     assert final[last].value() == "+00.000"
     assert f"marker:{outputs[0]}:choice" not in final.fields
+
+
+def test_conflicts_identify_only_the_edits_that_rely_on_changed_companion_values():
+    output = "S26-000001-A1-1"
+    source = {
+        "case": {},
+        "parts": [],
+        "diagnoses": [],
+        "patient": {"identifier": None},
+        "markers": [
+            {"output": output, "choice": None, **VALUES, "proportion": "", "proportion_unit": ""}
+        ],
+    }
+    prefix = f"marker:{output}:"
+    changes = {
+        prefix + "narrative": "",
+        prefix + "intensity": "",
+        prefix + "proportion_unit": "Example",
+    }
+    fields = amendment_fields.fields(source, identity=False, saved=changes)
+    assert {field.key for field in fields if field.marker_conflict} == set(changes)
+    # Clearing the unit together with the value and adding a matching proportion resolve both.
+    changes.update({prefix + "intensity_unit": "", prefix + "proportion": "+0.00"})
+    fields = amendment_fields.fields(source, identity=False, saved=changes)
+    assert [field.key for field in fields if field.marker_conflict] == [prefix + "narrative"]
 
 
 def record_outputs(signer, bench, case, source, stain):
@@ -132,6 +157,12 @@ def test_groups_keep_exact_edits_and_clears_and_review_the_whole_revision(
     assert AmendmentRevision.objects.count() == 2
     forged = client.post(url, submitted(second, **{intensity: "+1.00"}))
     assert amendment_fields.BAD_SELECTION in forged.context["form"].non_field_errors()
+    incomplete = submitted(saved, **{"site:A": "Must not remove an omitted edit"})
+    del incomplete[intensity]
+    assert client.post(url, incomplete).context["form"].has_error(intensity)
+    bad_group = submitted(saved, "outputs", output_group="999")
+    assert client.post(url, bad_group).context["form"].has_error("output_group")
+    assert AmendmentRevision.objects.count() == 2
     assert client.post(url, submitted(second, **{other: "-00.0100"})).status_code == 302
     head = AmendmentRevision.objects.get(revision=3)
     assert head.amendment_values == {
