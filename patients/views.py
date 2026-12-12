@@ -582,7 +582,7 @@ def identifier_reveal(request, pk):
         identifier = get_object_or_404(PatientIdentifier.objects.select_related("scheme"), pk=pk)
         label, lines = identifier.scheme.name, [identifier.value]
         shown = _facts_of(identifier.patient_id)
-    access.note(request, AccessKind.REVEALED, target=identifier)
+    access.note(request, AccessKind.REVEALED, target=identifier, patient_id=shown.pk)
     return _revealed(request, label=label, lines=lines, patient=shown)
 
 
@@ -604,7 +604,12 @@ def correction_reveal(request, pk, detail):
         if earlier is None:
             raise Http404("No such correction of that detail.")
         shown = _facts_of(earlier.patient)
-    access.note(request, AccessKind.REVEALED, target=PatientCorrection(pk=earlier.correction))
+    access.note(
+        request,
+        AccessKind.REVEALED,
+        target=PatientCorrection(pk=earlier.correction),
+        patient_id=earlier.patient,
+    )
     return _revealed(
         request,
         label=f"{earlier.label} before this correction",
@@ -896,7 +901,7 @@ def identifier_status(request, pk):
         identifier, patient = _identifier_now(identifier)
         activating = not identifier.is_active
     verb = "Reactivate" if activating else "Deactivate"
-    access.note(request, AccessKind.RECORD, target=identifier)
+    access.note(request, AccessKind.RECORD, target=identifier, patient_id=patient.pk)
     return _no_store(
         render(
             request,
@@ -1002,7 +1007,7 @@ def identifier_correct(request, pk):
     if data is not None:
         # The page says what the refused save found (another editor replaced it, say).
         identifier, patient = _identifier_now(identifier)
-    access.note(request, AccessKind.RECORD, target=identifier)
+    access.note(request, AccessKind.RECORD, target=identifier, patient_id=patient.pk)
     return _no_store(
         render(
             request,

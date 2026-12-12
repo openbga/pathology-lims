@@ -149,7 +149,7 @@
         },
         {
           "label": "Records and history",
-          "description": "Change history, Access records, Kept out of."
+          "description": "Change history, Access records, Kept out of. Staff with Can review access records can examine activity and sign findings. Revealing the name on a patient report also needs Can view patient information."
         },
         {
           "label": "Patient information",

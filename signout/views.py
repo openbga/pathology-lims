@@ -279,7 +279,7 @@ def case_page(request, pk):
             **roles,
         }
         context.update(_header(context))
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(request, "signout/case.html", context)
 
 
@@ -511,7 +511,7 @@ def _assignment_page(
             else:
                 form.add_error(None, MOVED_TEXT.format(state=_state(current)))
     title, submit_label = title_for(facts, current)
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(
         request,
         "signout/assignment_form.html",

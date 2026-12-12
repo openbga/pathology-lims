@@ -52,6 +52,7 @@ NON_PAGE_ROUTES = {
     "cases:collection-age": "POST-only reveal documented on the case page.",
     "cases:container-label": "POST-only reveal documented on the case page.",
     "emergency:end": "POST-only end of a use of emergency access, documented on the case page.",
+    "access_review:reveal": "POST-only reveal of the name, documented on the patient report.",
     "patients:reveal": "POST-only reveal of one identifying detail on a patient's page (its help "
     "explains it)",
     "patients:identifier-reveal": "POST-only reveal of one identifier on a patient's page (its "

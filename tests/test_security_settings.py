@@ -381,6 +381,8 @@ def test_the_records_facts_state_what_the_release_keeps(db):
     stated = fact("access-records")
     assert stated.value == "Recorded for each sensitive read"
     assert "never with what was shown" in stated.note
+    assert "Can review access records" in stated.note
+    assert "Can view patient information" in stated.note
     assert fact("kept-out").value == "Email, logs and audit details"
 
 

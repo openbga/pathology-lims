@@ -1,0 +1,274 @@
+"""One ordered stream of safe facts, including reads whose account no longer exists.
+
+The sources have independent keys (including UUIDs) and generic targets. UNION ALL retains
+every event. Resolve its patient once for both the patient filter and the displayed evidence.
+From audit details read only explicit keys for a case correction, an identifier's recorded
+patient or a transfer. Never fetch the JSON, reason, explanation, filename, diagnosis,
+report content or a checksum.
+"""
+
+from datetime import date, timedelta
+
+from django.apps import apps
+from django.db import connection
+
+from histology.rejections import day_start
+
+from .permissions import require_reviewer
+
+SOURCES = {
+    "read": "Reads",
+    "emergency": "Emergency uses",
+    "change": "Changes",
+}
+
+
+def record_label(label):
+    try:
+        return str(apps.get_model(label)._meta.verbose_name).capitalize()
+    except LookupError, ValueError:
+        return label
+
+
+def _id(expression):
+    """Only fixed column expressions here. Out-of-range or nonnumeric keys cannot join
+    an integer primary key. Cast the reference so the primary key can use its index."""
+    return f"""CASE WHEN ({expression}) ~ '^[1-9][0-9]{{0,17}}$'
+                      OR (({expression}) ~ '^[1-9][0-9]{{18}}$'
+                          AND ({expression}) <= '9223372036854775807')
+                 THEN ({expression})::bigint END"""
+
+
+# Keep keys as text outside the joins: a record type may legitimately use non-numeric keys.
+# For a marked read the linked use must belong to the reader. Changes to a use (including an
+# administrator's review) instead belong to the actor of the change.
+ENTRIES = f"""
+WITH entries AS (
+    SELECT 'read' AS source, id::text AS entry_id, id AS serial, occurred_at AS at,
+           account_id AS person_id, kind AS operation, capacity, object_type, object_id,
+           request_ref, emergency_use_id AS marked_use, patient_at_read_id AS recorded_patient,
+           NULL::bigint AS correction, NULL::bigint AS transfer
+    FROM core_accessrecord
+    WHERE (%(read_ids)s::bigint[] IS NULL OR id = ANY(%(read_ids)s::bigint[]))
+      AND (%(patient)s::bigint IS NULL OR patient_at_read_id IS NULL
+           OR patient_at_read_id = %(patient)s)
+    UNION ALL
+    SELECT 'change', id::text, 0, occurred_at, actor_id, action, '', object_type, object_id,
+           request_ref, NULL,
+           CASE WHEN object_type = 'patients.patientidentifier'
+                     AND action NOT IN ('patient_identifier.moved_by_merge',
+                                        'patient_identifier.retired_by_merge')
+                THEN {_id("after ->> 'patient'")} END,
+           CASE WHEN action = 'case.moved' AND object_type = 'cases.case'
+                THEN {_id("after ->> 'correction'")} END,
+           CASE WHEN object_type = 'patients.patientidentifier'
+                     AND action IN ('patient_identifier.moved_by_merge',
+                                    'patient_identifier.retired_by_merge')
+                THEN {_id("after ->> 'merge'")} END
+    FROM core_auditevent
+    WHERE (%(change_ids)s::uuid[] IS NULL OR id = ANY(%(change_ids)s::uuid[]))
+    UNION ALL
+    SELECT 'emergency', id::text, id, started_at, user_id, 'emergency.started', 'laboratory',
+           'emergency.emergencyuse', id::text, request_ref, NULL, patient_at_start_id, NULL, NULL
+    FROM emergency_emergencyuse
+    WHERE (%(use_ids)s::bigint[] IS NULL OR id = ANY(%(use_ids)s::bigint[]))
+      AND (%(patient)s::bigint IS NULL OR patient_at_start_id IS NULL
+           OR patient_at_start_id = %(patient)s)
+), filtered AS (
+    SELECT entries.*, {_id("object_id")} AS target
+    FROM entries
+    WHERE (%(person)s::bigint IS NULL OR person_id = %(person)s)
+      AND (%(source)s::text IS NULL OR source = %(source)s)
+      AND (%(kind)s::text IS NULL OR (source = 'read' AND operation = %(kind)s))
+      AND (%(type)s::text IS NULL OR object_type = %(type)s)
+      AND (%(record)s::text IS NULL OR object_id = %(record)s)
+      AND (%(start)s::timestamptz IS NULL OR at >= %(start)s)
+      AND (%(end)s::timestamptz IS NULL OR at < %(end)s)
+)
+"""
+
+# Walk only a target's immutable relationships to its case. In particular, a gross photograph
+# belongs to the grossing, a requisition directly to the case, and a version to its report.
+# A case number stays fixed. The case's patient can change. An identifier can transfer many
+# times. Its changes name the actual patient or merge. For an older read without that key,
+# only a read written before the first transfer can reliably name the original patient.
+# Match the first transfer in lock order, once, so repeated transfers never multiply a row.
+LINKS = f"""
+, files AS (
+    SELECT id, owner_type, {_id("owner_id")} AS owner
+    FROM attachments_attachment
+), linked AS (
+    SELECT s.*, u.id AS use_id, coalesce(u.started_at, s.at) AS link_at,
+           r.id IS NOT NULL AS signed_case,
+           first_move.event_id IS NOT NULL AS identifier_history,
+           CASE WHEN s.operation = 'patient_identifier.retired_by_merge'
+                THEN transfer.kept_id ELSE transfer.merged_id END AS counterpart_id,
+           coalesce(s.recorded_patient,
+                    CASE WHEN s.object_type = 'patients.patient' THEN s.target END,
+                    u.patient_at_start_id, p.patient_id,
+                    CASE WHEN s.operation = 'patient_identifier.moved_by_merge'
+                           THEN transfer.kept_id
+                         WHEN s.operation = 'patient_identifier.retired_by_merge'
+                           THEN transfer.merged_id
+                         WHEN first_move.event_id IS NULL THEN i.patient_id
+                         WHEN s.at < first_move.recorded_at THEN first_move.merged_id
+                    END) AS direct_patient,
+           coalesce(CASE WHEN s.object_type = 'cases.case' THEN s.target END,
+                    u.case_id, part.case_id, back.case_id, a.case_id, d.case_id, r.case_id,
+                    CASE WHEN f.owner_type = 'cases.case' THEN f.owner END) AS case_id
+    FROM selected s
+    LEFT JOIN patients_patientidentifier i
+      ON s.object_type = 'patients.patientidentifier' AND i.id = s.target
+    LEFT JOIN patients_patientmerge transfer ON transfer.id = s.transfer
+    LEFT JOIN LATERAL (
+        SELECT event.id AS event_id, m.merged_id, m.recorded_at
+        FROM core_auditevent event
+        LEFT JOIN patients_patientmerge m ON m.id = {_id("event.after ->> 'merge'")}
+        WHERE i.id IS NOT NULL AND s.recorded_patient IS NULL AND s.transfer IS NULL
+          AND event.object_type = 'patients.patientidentifier' AND event.object_id = s.object_id
+          AND event.action = 'patient_identifier.moved_by_merge'
+        ORDER BY m.id NULLS FIRST LIMIT 1
+    ) first_move ON TRUE
+    LEFT JOIN patients_patientcorrection p
+      ON s.object_type = 'patients.patientcorrection' AND p.id = s.target
+    LEFT JOIN emergency_emergencyuse u
+      ON u.id = CASE WHEN s.object_type = 'emergency.emergencyuse' THEN s.target
+                     ELSE s.marked_use END
+     AND (s.source <> 'read' OR u.user_id = s.person_id)
+    LEFT JOIN files f
+      ON s.object_type = 'attachments.attachment' AND f.id = s.target
+    LEFT JOIN histology_grossing g
+      ON g.id = CASE WHEN s.object_type = 'histology.grossing' THEN s.target
+                     WHEN f.owner_type = 'histology.grossing' THEN f.owner END
+    LEFT JOIN histology_block b ON s.object_type = 'histology.block' AND b.id = s.target
+    LEFT JOIN histology_slide sl ON s.object_type = 'histology.slide' AND sl.id = s.target
+    LEFT JOIN cases_part part
+      ON part.id = coalesce(CASE WHEN s.object_type = 'cases.part' THEN s.target END,
+                            g.part_id, b.part_id, sl.part_id)
+    LEFT JOIN histology_sendback back ON s.object_type = 'histology.sendback' AND back.id = s.target
+    LEFT JOIN signout_assignment a ON s.object_type = 'signout.assignment' AND a.id = s.target
+    LEFT JOIN signout_diagnosis d ON s.object_type = 'signout.diagnosis' AND d.id = s.target
+    LEFT JOIN reports_reportversion v ON s.object_type = 'reports.reportversion' AND v.id = s.target
+    LEFT JOIN reports_report r
+      ON r.id = coalesce(v.report_id, CASE WHEN s.object_type = 'reports.report' THEN s.target END)
+)
+"""
+
+# The database timestamps an ordinary read when its answer is written. An older read dated
+# after a move may have been drawn before that move: leave its patient unknown. A change
+# recorded at exactly a move's time is ambiguous too. Move events have the correction's key
+# and belong to both patients. An emergency use and its end share the start's patient. A
+# report cannot predate sign-out, which closes the case to moves: it can safely follow the
+# signed case even if the case moved before signing. Other temporal links are labeled.
+ATTRIBUTION = """
+, attributed AS (
+    SELECT l.*, c.number AS case_number, c.is_demonstration AS demo_case,
+           coalesce(moved.from_patient_id, l.counterpart_id) AS other_id,
+           CASE WHEN l.operation = 'case.moved' THEN moved.to_patient_id
+                WHEN l.direct_patient IS NOT NULL THEN l.direct_patient
+                WHEN l.signed_case THEN c.patient_id
+                WHEN preceding.recorded_at = l.link_at THEN NULL
+                WHEN l.source = 'read' AND l.use_id IS NULL
+                     AND preceding.recorded_at IS NOT NULL THEN NULL
+                ELSE coalesce(following.from_patient_id, preceding.to_patient_id, c.patient_id)
+           END AS patient_id,
+           (l.identifier_history OR
+             (l.direct_patient IS NULL AND NOT l.signed_case AND moved.id IS NULL AND
+              (preceding.recorded_at IS NOT NULL OR following.recorded_at IS NOT NULL))) AS inferred
+    FROM linked l
+    LEFT JOIN cases_case c ON c.id = l.case_id
+    LEFT JOIN cases_casecorrection moved
+      ON moved.case_id = c.id AND moved.kind = 'move' AND moved.id = l.correction
+    LEFT JOIN LATERAL (
+        SELECT recorded_at, to_patient_id FROM cases_casecorrection
+        WHERE case_id = c.id AND kind = 'move' AND recorded_at <= l.link_at
+        ORDER BY sequence DESC LIMIT 1
+    ) preceding ON l.direct_patient IS NULL
+    LEFT JOIN LATERAL (
+        SELECT recorded_at, from_patient_id FROM cases_casecorrection
+        WHERE case_id = c.id AND kind = 'move' AND recorded_at > l.link_at
+        ORDER BY sequence LIMIT 1
+    ) following ON l.direct_patient IS NULL
+)
+"""
+
+PATIENT = " WHERE patient_id = %(patient)s OR other_id = %(patient)s"
+ORDER = {
+    "time": " ORDER BY at, source, serial, entry_id",
+    "-time": " ORDER BY at DESC, source, serial DESC, entry_id DESC",
+}
+LIMIT = " LIMIT %(limit)s OFFSET %(offset)s"
+
+
+def _params(scope, keys=None):
+    # Rechecking a selection uses each source's indexed primary key. Empty lists exclude
+    # that source entirely. None means an ordinary initial page rather than specific keys.
+    selected = {source: [] for source in SOURCES}
+    for key in keys or ():
+        source, entry_id = key.split(":", 1)
+        selected[source].append(entry_id)
+    first, last = (
+        date.fromisoformat(scope[k]) if k in scope else None for k in ("date_from", "date_to")
+    )
+    return {
+        "source": scope.get("source"),
+        "person": scope.get("person"),
+        "patient": scope.get("patient"),
+        "type": scope.get("record_type"),
+        "record": scope.get("record"),
+        "kind": scope.get("kind"),
+        "start": day_start(first) if first and first != date.min else None,
+        "end": day_start(last + timedelta(days=1)) if last and last != date.max else None,
+        "read_ids": selected["read"] if keys is not None else None,
+        "change_ids": selected["change"] if keys is not None else None,
+        "use_ids": selected["emergency"] if keys is not None else None,
+    }
+
+
+def count(reader, scope):
+    require_reviewer(reader)
+    query = ENTRIES + ", selected AS (SELECT * FROM filtered)"
+    if "patient" in scope:
+        query += LINKS + ATTRIBUTION + " SELECT COUNT(*) FROM attributed" + PATIENT
+    else:
+        query += " SELECT COUNT(*) FROM selected"
+    with connection.cursor() as cursor:
+        cursor.execute(query, _params(scope))
+        return cursor.fetchone()[0]
+
+
+def rows(reader, scope, *, keys=None):
+    """A page or the same specific keys again at signing. Only the patient report needs
+    attribution before paging. All SQL fragments are fixed, including the sort choices."""
+    require_reviewer(reader)
+    params = _params(scope, keys)
+    params["limit"] = scope["per_page"]
+    params["offset"] = 0 if keys else (scope["page"] - 1) * params["limit"]
+    order = ORDER[scope["sort"]]
+    if "patient" in scope:
+        query = (
+            ENTRIES
+            + ", selected AS (SELECT * FROM filtered)"
+            + LINKS
+            + ATTRIBUTION
+            + " SELECT * FROM attributed"
+            + PATIENT
+            + order
+            + LIMIT
+        )
+    else:
+        query = (
+            ENTRIES
+            + ", selected AS MATERIALIZED (SELECT * FROM filtered"
+            + order
+            + LIMIT
+            + ")"
+            + LINKS
+            + ATTRIBUTION
+            + " SELECT * FROM attributed"
+            + order
+        )
+    with connection.cursor() as cursor:
+        cursor.execute(query, params)
+        columns = [item.name for item in cursor.description]
+        return [dict(zip(columns, row, strict=True)) for row in cursor.fetchall()]

@@ -654,7 +654,7 @@ def case_detail(request, pk):
             "history": _history(pk, parts),
             **roles,
         }
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(request, "cases/case_detail.html", context)
 
 
@@ -796,8 +796,17 @@ def container_label(request, pk, part_pk):
             raise Http404
         if not reveal_confirmation.may_reveal(request):
             return reveal_confirmation_views.ask(request)
-        part = get_object_or_404(parts.only("container_label", "designator"), pk=part_pk)
-        access.note_read(request, AccessKind.REVEALED, target=part, emergency_use=use)
+        part = get_object_or_404(
+            parts.select_related("case").only("container_label", "designator", "case__patient_id"),
+            pk=part_pk,
+        )
+        access.note_read(
+            request,
+            AccessKind.REVEALED,
+            target=part,
+            emergency_use=use,
+            patient_id=part.case.patient_id,
+        )
         back = reverse("cases:detail", args=[pk])
         part_label = f"{case.number}-{part.designator}"
         mark = " (demonstration)" if case.is_demonstration else ""
@@ -1192,7 +1201,7 @@ def case_correct(request, pk):
                 **roles,
             },
         )
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=row["patient_id"])
     return response
 
 
@@ -1273,7 +1282,7 @@ def case_cancel(request, pk):
                 **roles,
             },
         )
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=row["patient_id"])
     return response
 
 
@@ -1430,11 +1439,16 @@ def _part_page(request, reader, roles, pk, part_pk, posted, refused, shown, *, h
     else:
         form = _part_form(row, holder, initial=initial, offered=offered)
     if serves_label:
-        access.note(request, AccessKind.REVEALED, target=Part(pk=part_pk))
+        access.note(
+            request,
+            AccessKind.REVEALED,
+            target=Part(pk=part_pk),
+            patient_id=row["case__patient_id"],
+        )
     case = case_label(row["case__number"], row["case__is_demonstration"])
     part = f"{row['case__number']}-{row['designator']}"
     title = f"Correct part {row['designator']}"
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=row["case__patient_id"])
     return render(
         request,
         "cases/part_correct.html",
@@ -1636,5 +1650,5 @@ def case_move(request, pk):
         else:
             context.update(find_form=find_form or MoveFindForm())
         response = render(request, "cases/case_move.html", context)
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return response

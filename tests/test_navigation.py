@@ -81,6 +81,8 @@ NON_PAGE_ROUTES = {
     "patients:correction-reveal",
     # Emergency access: ending a use is a POST that returns to the case
     "emergency:end",
+    # Access review: POST-only reveal on the patient report.
+    "access_review:reveal",
 }
 
 # Items whose label is not the title (h1) of the page they open, with the title expected. The
@@ -102,7 +104,6 @@ def plain_static_storage(settings):
 
 @pytest.fixture
 def admin_user(staff):
-    """The admin role, so that every destination opens."""
     return staff("nav-admin", "admin")
 
 
@@ -114,6 +115,16 @@ def patient_supervisor(staff):
         Permission.objects.get(
             content_type__app_label="accounts", codename="view_patient_information"
         )
+    )
+    return user
+
+
+@pytest.fixture
+def access_reviewer(staff):
+    """Only the access review pages need the explicit grant."""
+    user = staff("nav-reviewer", "supervisor")
+    user.user_permissions.add(
+        Permission.objects.get(content_type__app_label="accounts", codename="review_access_records")
     )
     return user
 
@@ -242,7 +253,7 @@ ROLE_MENUS = {
     "pathologist": COMMON_MENU | {"grossing", "worklist", "unassigned"},
     "client_services": CLINICIAN_KEEPER_MENU,
     "billing": COMMON_MENU,
-    "admin": STAFF_KEYS - {"accounts-roles"},
+    "admin": STAFF_KEYS - {"accounts-roles", "access-review"},
 }
 
 
@@ -286,7 +297,7 @@ def test_combined_roles_and_revocations_change_the_next_menu(client, staff):
 
 @pytest.mark.parametrize("group_grant", [False, True])
 def test_a_capability_adds_only_its_declared_items(client, staff, group_grant, monkeypatch):
-    """A capability opens only the items CAPABILITY_ITEMS names for it (none in the frame), and a
+    """A capability opens only the items CAPABILITY_ITEMS names for it, and a
     group named like it grants nothing."""
     from django.contrib.contenttypes.models import ContentType
 
@@ -305,6 +316,24 @@ def test_a_capability_adds_only_its_declared_items(client, staff, group_grant, m
     assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(ROLE_MENUS["supervisor"])
     supervisor.groups.add(Group.objects.create(name="example_capability"))
     assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(ROLE_MENUS["supervisor"])
+
+
+@pytest.mark.parametrize("group_grant", [False, True])
+def test_review_grant_adds_only_access_review(client, staff, group_grant):
+    user = staff("review-menu", "billing")
+    permission = Permission.objects.get(
+        content_type__app_label="accounts", codename="review_access_records"
+    )
+    grants = user.groups.get().permissions if group_grant else user.user_permissions
+    client.force_login(user)
+    grants.add(permission)
+    assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(
+        ROLE_MENUS["billing"] | {"access-review"}
+    )
+    assert client.get(reverse("access_review:workspace")).status_code == 200
+    grants.remove(permission)
+    assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(ROLE_MENUS["billing"])
+    assert client.get(reverse("access_review:workspace")).status_code == 403
 
 
 @pytest.mark.parametrize("group_grant", [False, True])
@@ -356,7 +385,7 @@ def test_staff_menu_respects_account_boundaries(staff, kind):
 
 
 def test_pages_without_arguments_mark_their_declared_item(
-    client, admin_user, client_user, patient_supervisor
+    client, admin_user, client_user, patient_supervisor, access_reviewer
 ):
     rendered = 0
     for name, key in ROUTE_ITEMS.items():
@@ -367,6 +396,8 @@ def test_pages_without_arguments_mark_their_declared_item(
         account = client_user if portal else admin_user
         if name in {"patients:merge", "patients:duplicates"}:
             account = patient_supervisor
+        elif key == "access-review":
+            account = access_reviewer
         client.force_login(account)
         response = client.get(url)
         assert response.status_code == 200, (name, response.status_code)
@@ -376,12 +407,13 @@ def test_pages_without_arguments_mark_their_declared_item(
     assert rendered >= 8  # every list, overview and create form; fewer means routes went missing
 
 
-def test_item_labels_equal_their_page_titles(client, admin_user, client_user):
+def test_item_labels_equal_their_page_titles(client, admin_user, client_user, access_reviewer):
     problems = []
     for item in STAFF_NAV + PORTAL_NAV:
         if item.url_name.startswith("admin:"):
             continue
-        client.force_login(client_user if item.key in PORTAL_KEYS else admin_user)
+        reader = access_reviewer if item.key == "access-review" else admin_user
+        client.force_login(client_user if item.key in PORTAL_KEYS else reader)
         title = heading(client.get(reverse(item.url_name)))
         expected = TITLE_MISMATCHES.get(item.key, item.label)
         if title != expected:
@@ -426,11 +458,13 @@ def test_error_pages_keep_the_shell_for_signed_in_users(client, admin_user, clie
     assert heading(rejected) == "The request could not be accepted"
 
 
-def test_section_tabs_stay_under_one_item_and_mark_the_open_list(client, admin_user):
-    client.force_login(admin_user)
+def test_section_tabs_stay_under_one_item_and_mark_the_open_list(
+    client, admin_user, access_reviewer
+):
     for tab_set in SECTION_TABS.values():
         owners = {ROUTE_ITEMS[tab.url_name] for tab in tab_set.tabs}
         assert len(owners) == 1 and owners <= STAFF_KEYS, tab_set.label
+        client.force_login(access_reviewer if owners == {"access-review"} else admin_user)
         for tab in tab_set.tabs:
             nav = region(client.get(reverse(tab.url_name)).content, '<nav class="vr-section-tabs"')
             current = re.findall(r'aria-current="page">(.*?)</a>', nav)

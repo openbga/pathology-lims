@@ -330,7 +330,9 @@ def sign(request, pk):
             return _to_issued(request, issued)
         preview = context["preview"]
         context["form"] = SignForm(initial={"seen": preview.seen}, asks_code=preview.asks_code)
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(
+        request, AccessKind.RECORD, target=Case(pk=pk), patient_id=context["case"].patient_pk
+    )
     return render(request, "reports/sign.html", context)
 
 

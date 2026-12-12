@@ -294,7 +294,9 @@ def _form_context(seen, form, *, draft, saved_now=None, adding_after_removal=Fal
 
 
 def _form_page(request, pk, context):
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(
+        request, AccessKind.RECORD, target=Case(pk=pk), patient_id=context["case"].patient_pk
+    )
     return render(request, "signout/diagnosis_form.html", context)
 
 
@@ -513,7 +515,7 @@ def diagnosis_remove(request, pk, draft_pk):
         return redirect(_page_url(pk))
     if request.method == "GET":
         # A page of the case's record, as the editor is: its read is noted.
-        access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+        access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
         return render(
             request,
             "signout/diagnosis_remove.html",
@@ -599,5 +601,5 @@ def preview(request, pk):
             "viewer": reading_may_see(roles["user_roles"], roles["user_capabilities"]),
             **roles,
         }
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(request, "signout/preview.html", context)

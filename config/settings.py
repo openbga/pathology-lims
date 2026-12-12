@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "histology",
     "signout",
     "emergency",
+    "access_review",
     "reports",
 ]
 MIDDLEWARE = [
