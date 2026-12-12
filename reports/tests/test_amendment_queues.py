@@ -6,6 +6,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from accounts.roles import PATIENT_CAPABILITY
 from catalog.models import Priority
 from histology.tests.helpers import accession_case
 from jobs import outbox
@@ -13,8 +14,9 @@ from jobs.tests.conftest import locmem as locmem
 from reports import amendments, contacts, delivery
 from reports.dashboard import CLIENT_NOTICE, MY_AMENDMENTS
 from reports.models import AmendmentContact, ReportDestination
+from reports.tests.addenda import addendum
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
-from reports.tests.amendments import amendment
+from reports.tests.amendments import amendment, saved
 from reports.tests.conftest import PASSWORD, grant_sign_out, sign
 from reports.tests.test_amendment_contacts import recipient as recipient
 from reports.tests.test_amendment_contacts import recording, voiding
@@ -65,7 +67,14 @@ def test_access_to_each_queue_requires_its_own_authority(
             assert (drafts in html(client.get(worklist))) == (user == signer)
         if user in (admin, pathologist, signer):
             response = client.get(reverse("dashboard"), {"role": "pathologist"})
-            assert (MY_AMENDMENTS.label in html(response)) == (user == signer)
+            # The general help names every figure. Check the actual link and queue definition.
+            shown = user == signer
+            assert (f'data-figure="{MY_AMENDMENTS.key}"' in html(response)) == shown
+            assert (f"<strong>{MY_AMENDMENTS.label}</strong>" in html(response)) == shown
+            assert (MY_AMENDMENTS.definition in html(response)) == shown
+            assert (
+                MY_AMENDMENTS.key in {item["key"] for item in response.context["figures"]}
+            ) == shown
             assert not any(item["key"] == MY_AMENDMENTS.key for item in response.context["absent"])
     signer.user_permissions.clear()
     assert client.get(drafts).status_code == 403
@@ -101,6 +110,50 @@ def test_each_signer_sees_only_their_draft_until_someone_replaces_the_target(
         client.force_login(who)
         assert figure(client, MY_AMENDMENTS)["count"] == 0
         assert not listed(client, pending["url"])
+
+
+def test_only_current_identity_changes_require_the_openers_patient_permission(
+    client, drafted, signer, viewer_signer
+):
+    # These two targets belong to a signed case assigned to a different pathologist.
+    first = sign(signer, drafted)
+    addition = addendum(signer, drafted, first)
+    private = "Zzsyntheticcorrection"
+    protected = saved(viewer_signer, drafted, first, values=(("family_name", private),))
+    earlier = saved(viewer_signer, drafted, addition, values=(("family_name", private),))
+    clinical = saved(viewer_signer, drafted, addition, values=(("site:A", "Revised location"),))
+    assert protected.has_identity and earlier.has_identity and not clinical.has_identity
+    client.force_login(viewer_signer)
+    first_link = url("amend", first.number)
+    second_link = url("amend", addition.number)
+
+    def check(*expected):
+        with CaptureQueriesContext(connection) as queries:
+            pending = figure(client, MY_AMENDMENTS)
+            response = client.get(pending["url"])
+        assert_no_documents(queries)
+        assert_private(response)
+        assert private not in html(response)
+        page = response.context["page_obj"]
+        assert page.paginator.count == pending["count"] == len(expected)
+        assert [row["number"] for row in page] == [target.number for target in expected]
+        oldest = protected.draft if first in expected else clinical.draft
+        assert pending["oldest_at"] == oldest.opened_at
+        assert (first_link in html(response)) == (first in expected)
+        assert second_link in html(response)
+        assert not noted(response).exists()
+
+    check(first, addition)
+    permission = viewer_signer.user_permissions.get(codename=PATIENT_CAPABILITY)
+    viewer_signer.user_permissions.remove(permission)
+    check(addition)
+    assert client.get(first_link).status_code == 403
+    assert client.get(second_link).status_code == 200
+    assert not listed(client, url("amendment_worklist") + "?q=" + first.number)
+    viewer_signer.user_permissions.add(permission)
+    check(first, addition)
+    reopened = client.get(first_link)
+    assert reopened.status_code == 200 and private in html(reopened)
 
 
 @pytest.mark.usefixtures("locmem")

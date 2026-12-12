@@ -25,7 +25,7 @@
     ]}
   ],
   "good_to_know": [
-    "A version stays on the list until every print and fax destination has a current delivery record.",
+    "Each original report, addendum and amendment stays on the list until every print and fax destination for that version has a current delivery record.",
     "Downloading the PDF and signing the report leave manual delivery pending. The application does not print, fax or email the report for you.",
     "The destinations were fixed at sign-out. A later directory change cannot redirect the report.",
     "A Portal designation does not prove that anyone opened the case or downloaded the report."
@@ -40,12 +40,12 @@
     ]},
     {"title": "Destinations and history", "items": [
       {"label": "Clinician, Organization, Site and Method", "description": "The additional destinations at sign-out. Use the directory record numbers to tell matching names apart. Whole organization means no site was selected. With no additional destinations, this version has no copies to deliver."},
-      {"label": "Status", "description": "Awaiting delivery means no delivery has been recorded or the last one was voided. Delivered means a manual record is in force. Portal designated means eligible accounts may have access. Withdrawn closes that Portal route for every version. The order or another active copy can still give access. Directory link unavailable flags a link no longer available, without changing the issued destination."},
+      {"label": "Status", "description": "Awaiting delivery means no delivery has been recorded or the last one was voided. Delivered means a manual record is in force. Portal designated means eligible accounts may have access. Withdrawn closes that Portal route for every version, including later addenda and amendments. The order or another active copy can still give access. Directory link unavailable flags a link no longer available, without changing the issued destination."},
       {"label": "Record delivery and Correct delivery", "description": "Under Delivery, record the actual print or fax delivery. A later correction requires a reason and fresh confirmation of the destination used. Portal routes have no manual action."},
       {"label": "Void delivery", "description": "Under Void, reopen a recorded delivery with a reason. Each action affects one destination of this version."},
       {"label": "History", "description": "Each recording, correction or void appears in order of entry, oldest first. See the recorder, time, role and reason when required. Manual deliveries also show the actual sender, role, time sent and destination used. A void leaves the earlier entry visible."},
       {"label": "Access", "description": "Only Accessioning and client services staff, Laboratory supervisors and Administrators may open these records. Each opening records access to the version."}
     ]}
   ],
-  "sources": ["reports/urls.py", "reports/delivery_views.py", "reports/delivery_selectors.py", "reports/delivery.py", "reports/selectors.py", "reports/templates/reports/delivery.html", "reports/templates/reports/_party_cells.html", "reports/templates/reports/_directory_name.html", "reports/templates/reports/_delivery_event.html", "reports/templates/reports/_copy_event.html", "cases/permissions.py"]
+  "sources": ["reports/urls.py", "reports/delivery_views.py", "reports/delivery_selectors.py", "reports/delivery.py", "reports/copies.py", "clients/portal_cases.py", "reports/selectors.py", "reports/templates/reports/delivery.html", "reports/templates/reports/_party_cells.html", "reports/templates/reports/_directory_name.html", "reports/templates/reports/_delivery_event.html", "reports/templates/reports/_copy_event.html", "cases/permissions.py"]
 }

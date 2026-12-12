@@ -16,13 +16,13 @@
     ]},
     {"title": "Check a signed version", "steps": [
       "In the [[Signed out]] notice, follow the Report delivery link for the version you sent.",
-      "Check each destination. Record print and fax deliveries separately for the original report and each addendum."
+      "Check each destination. Record print and fax deliveries separately for the original report, each addendum and each amendment."
     ]}
   ],
   "good_to_know": [
     "Portal gives eligible accounts case access as soon as you confirm. Print and Fax give no portal access.",
     "An unavailable selection blocks sign-out. Ending and restoring an organization link still requires a fresh selection.",
-    "An active Portal copy covers the report and later addenda. After signing, withdrawing a Portal copy closes that route for every version.",
+    "An active Portal copy covers the report and later addenda and amendments, including corrected patient identification. Withdrawing a Portal copy closes that route for every version.",
     "Cancelling or moving an open case withdraws its copies, including when a patient merge moves it. Moving it back does not restore them.",
     "A patient merge leaves signed reports, copy recipients and pending deliveries in place."
   ],
@@ -40,5 +40,5 @@
       "Only Accessioning and client services staff, Laboratory supervisors and Administrators can open this page. Each opening records access to the case. Cancelled cases leave this workflow."
     ]}
   ],
-  "sources": ["reports/urls.py", "reports/apps.py", "reports/delivery_views.py", "reports/delivery_selectors.py", "reports/delivery.py", "reports/copies.py", "reports/templates/reports/copies.html", "reports/templates/reports/_party_cells.html", "reports/templates/reports/_directory_name.html", "reports/templates/reports/_copy_event.html", "cases/permissions.py", "cases/selectors.py", "cases/corrections.py", "reports/tests/test_delivery_merges.py"]
+  "sources": ["reports/urls.py", "reports/apps.py", "reports/delivery_views.py", "reports/delivery_selectors.py", "reports/delivery.py", "reports/copies.py", "reports/amendments.py", "clients/portal_cases.py", "reports/templates/reports/copies.html", "reports/templates/reports/_party_cells.html", "reports/templates/reports/_directory_name.html", "reports/templates/reports/_copy_event.html", "cases/permissions.py", "cases/selectors.py", "cases/corrections.py", "reports/tests/test_delivery_merges.py"]
 }

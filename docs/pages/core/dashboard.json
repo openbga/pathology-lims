@@ -20,13 +20,15 @@
       "steps": [
         "In [[Work]], select [[My cases ready for review]] to open your worklist at Ready for review.",
         "Select [[My cases in histology]] to see your cases not ready yet.",
-        "Select [[Unassigned cases ready for review]] to open the cases that still need a pathologist."
+        "Select [[Unassigned cases ready for review]] to open the cases that still need a pathologist.",
+        "With Can sign out cases, select [[My amendments not signed]] to resume one of your drafts."
       ]
     },
     {
       "title": "See what needs attention",
       "steps": [
-        "Look at [[At risk]] and select a figure to open the list or page behind it."
+        "Look at [[At risk]] and select a figure to open the list or page behind it.",
+        "In Accessioning and client services, select [[Amended reports without a client notice]] to find amendments with no current record of who was told."
       ]
     },
     {
@@ -106,6 +108,10 @@
         {
           "label": "My cases in histology",
           "description": "Pathologists. Counts cases assigned to you that are not ready for review yet (Accessioned, At grossing or In histology). The oldest is by when the case was received. Shows how many are ahead of the default priority. Opens your Worklist with Stage set to Still in histology."
+        },
+        {
+          "label": "My amendments not signed",
+          "description": "Pathologists with Can sign out cases. Counts drafts you opened on signed versions that have no replacement, regardless of the original assignment. A draft whose latest changes include patient identification counts only while you hold Can view patient information. The oldest is by when you opened the draft. Ahead uses the case priority. Opens Amendments on your Worklist."
         },
         {
           "label": "Unassigned cases ready for review",
@@ -193,6 +199,10 @@
           "description": "Laboratory supervisors. Each case with at least one open hold counts once, including holds on individual parts. The oldest is by the time the earliest outstanding hold was raised. Opens Requisition holds."
         },
         {
+          "label": "Amended reports without a client notice",
+          "description": "Accessioning and client services. Counts each signed amendment with no current record of who at the ordering client was told, even if another amendment replaced it. Voiding the last contact returns the version to the count. Email notices, PDF downloads and report delivery do not count as a contact. The oldest is by signing time. Ahead uses the case priority. Opens Amended reports with Client notice set to Client not told."
+        },
+        {
           "label": "Oral requests past the laboratory's limit",
           "description": "Accessioning and client services. Counts cases awaiting written authorization more than the laboratory's limit in calendar days after receipt, including signed cases. The oldest is by receipt. Opens Oral requests with Time since receipt set to Past the limit. Hidden until an administrator sets Oral authorization limit on Laboratory profile. Open Oral requests under Deficiencies to see all pending requests at any time."
         }
@@ -216,7 +226,7 @@
       "items": [
         {
           "label": "Queue definitions",
-          "description": "The information button in the first section's header. Opens a side sheet that explains how figures count, how ages are written and what Ahead of the default priority means, then defines each figure on your page by its label, with a link on the count ahead of the default priority (for example, 3 ahead of Routine) that opens those cases, and the date and time of its oldest record. A figure that is not shown is listed there as Not shown, with what makes it appear. For Open deficiencies, select the holding count to see just the issues that hold a case or part."
+          "description": "The information button in the first section's header. Opens a side sheet that explains how figures count, how ages are written and what Ahead of the default priority means, then defines each figure on your page by its label, with a link on the count ahead of the default priority (for example, 3 ahead of Routine) that opens those cases, and the date and time of its oldest record. A figure waiting for a laboratory setting appears there as Not shown, with the setting it needs. Figures outside your permissions are omitted. For Open deficiencies, select the holding count to see just the issues that hold a case or part."
         },
         {
           "label": "Work in progress by stage",
@@ -256,7 +266,9 @@
       "title": "Privacy and access",
       "paragraphs": [
         "The dashboard shows counts, case numbers and times only. It never shows a patient's name, birth date, number or identifier, and it does not break counts down by sex, age or diagnosis.",
-        "Client portal accounts are redirected to portal Home. With active access, New reports counts signed versions you have yet to open from today and the previous 29 days in the laboratory's time zone. Cases in progress counts received cases that are still open. Queue definitions explains both. Accounts with no staff role are refused."
+        "Client portal accounts are redirected to portal Home. With active access, the portal counts only cases and report versions the account can open. Cases in progress counts received cases still open. Cases held for a requisition problem counts each case with an open hold on the case or any of its parts.",
+        "Both portal report counts cover versions signed today and in the previous 29 days in the laboratory's time zone. New reports counts versions the account has yet to open. Addenda and amended reports includes versions already opened. Queue definitions on portal Home explains each count.",
+        "Staff accounts with no laboratory role cannot open the dashboard."
       ]
     }
   ],
@@ -269,6 +281,8 @@
     "templates/core/_dashboard_definitions.html",
     "templates/core/_dashboard_definitions_button.html",
     "clients/templates/clients/portal/home.html",
+    "clients/portal_work.py",
+    "clients/portal_cases.py",
     "histology/dashboard.py",
     "clients/dashboard.py",
     "cases/dashboard.py",
@@ -292,6 +306,9 @@
     "cases/days.py",
     "core/lab_profile_views.py",
     "reports/dashboard.py",
+    "reports/amendment_queues.py",
+    "reports/amendments.py",
+    "reports/contact_selectors.py",
     "reports/delivery_queue.py",
     "reports/delivery_selectors.py"
   ]

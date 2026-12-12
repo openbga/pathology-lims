@@ -8,10 +8,11 @@ from django import forms
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, OuterRef, Subquery
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
+from accounts.roles import PATIENT_CAPABILITY, has_capability
 from cases.days import laboratory_zone
 from cases.selectors import readable_cases
 from catalog.selectors import ahead_of_default
@@ -22,7 +23,7 @@ from core.lists import list_response
 from .amendments import can_amend
 from .contact_selectors import amended_versions
 from .delivery_queue import PRIORITY, DeliveryFilter
-from .models import AmendmentDraft
+from .models import AmendmentDraft, AmendmentRevision
 
 DRAFT_PRIORITY = "target__" + PRIORITY
 CLIENT_NOT_TOLD = {"contact": "missing"}
@@ -32,10 +33,18 @@ def my_amendments(reader):
     """This reader's open drafts on signed cases, irrespective of R1 assignment."""
     if not can_amend(reader):
         raise PermissionDenied
-    return AmendmentDraft.objects.filter(
+    drafts = AmendmentDraft.objects.filter(
         opened_by=reader,
         target__report__case_id__in=readable_cases(reader),
         target__replaced_by__isnull=True,
+    )
+    if has_capability(reader, PATIENT_CAPABILITY):
+        return drafts
+    # The editor requires the patient grant only for identity changes still in the
+    # latest revision. Test that flag without fetching any proposed values.
+    latest = AmendmentRevision.objects.filter(draft_id=OuterRef("pk")).order_by("-revision")
+    return drafts.alias(has_identity=Subquery(latest.values("has_identity")[:1])).filter(
+        has_identity=False
     )
 
 

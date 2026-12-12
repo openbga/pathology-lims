@@ -20,17 +20,18 @@
   ],
   "good_to_know": [
     "You can open an amendment on a colleague's signed report. Its draft appears on your own list even if the original case was assigned to someone else.",
+    "A draft with changes to patient identification appears here and counts under My amendments not signed only while you hold Can view patient information.",
     "When someone signs a replacement for the version you chose, the draft leaves this list. Check the new report before deciding whether another correction is needed.",
     "An addendum supplies additional information. It does not replace the version it supplements."
   ],
   "sections": [
     {"title": "Your amendments", "items": [
-      {"label": "Assigned cases and Amendments", "description": "Assigned cases shows open cases. Amendments shows the drafts you opened on signed versions. Another pathologist's drafts cannot be selected here."},
+      {"label": "Assigned cases and Amendments", "description": "Assigned cases shows open cases. Amendments shows the drafts you can resume on signed versions. If Can view patient information is restored, an open draft with identification changes reappears. Another pathologist's drafts cannot be selected here."},
       {"label": "Version to replace", "description": "The link opens your draft on the exact signed report version, including an addendum or earlier amendment. Demonstration cases have a mark beside the number."},
       {"label": "Status", "description": "Not signed means the draft is waiting for a signature. Opening or saving a draft does not release a new report."},
       {"label": "Opened", "description": "When you first opened this draft in laboratory time. My amendments not signed uses the same time to show how long the oldest draft has waited."},
       {"label": "Priority", "description": "The priority of the case, in the order set by the laboratory."},
-      {"label": "No amendments awaiting your signature", "description": "You have no drafts on versions still open to correction. To begin, open the signed version and select Amend report."}
+      {"label": "No amendments awaiting your signature", "description": "You have no open drafts you can resume with your current permissions. To begin, open the signed version and select Amend report."}
     ]},
     {"title": "Find and arrange versions", "items": [
       {"label": "Search", "description": "Enter up to 200 characters from the report version number. It begins with the case number."},
@@ -43,7 +44,7 @@
     ]}
   ],
   "sources": [
-    "reports/urls.py", "reports/amendment_queues.py", "reports/amendments.py", "reports/dashboard.py",
+    "accounts/roles.py", "reports/urls.py", "reports/amendment_queues.py", "reports/amendments.py", "reports/dashboard.py",
     "reports/templates/reports/amendment_worklist.html", "reports/amendment_views.py",
     "signout/templates/signout/worklist.html", "core/templatetags/navigation.py", "core/lists.py", "core/grids.py",
     "templates/includes/grid_toolbar.html", "templates/includes/list_results.html", "templates/includes/pagination.html"
