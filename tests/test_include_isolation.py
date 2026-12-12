@@ -28,8 +28,8 @@ DECOY_NAMES = [
     "object", "hidden_name", "hidden_value", "chips", "grid", "invalid", "clear_url",
     "action_url", "action_label", "noun", "filtered", "post_name", "paginate", "actor", "at",
     "by", "reason", "changes", "detail", "rule", "table", "flush", "collapsible", "body_class",
-    "events", "newest_first", "embedded", "empty_title", "empty_body", "placeholder", "search_id", "prefix",
-    "suffix", "ready_label", "identifier", "portal", "hook", "slots",
+    "events", "newest_first", "embedded", "empty_title", "empty_body", "placeholder", "search_id",
+    "prefix", "suffix", "ready_label", "identifier", "portal", "hook", "slots",
 ]  # fmt: skip
 
 
