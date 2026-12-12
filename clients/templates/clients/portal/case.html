@@ -32,12 +32,14 @@
   {% panel title="Signed reports" count=versions|length table=True %}
     {% list_results items=versions empty_title="No signed report yet" empty_body="The report will appear here when the pathologist signs it." %}
       <div class="vr-table-wrap">
-        <table class="table vr-table" aria-label="Signed reports">
+        <table class="table vr-table" aria-label="Signed reports" aria-describedby="signed-reports-scope">
+          <caption id="signed-reports-scope">The latest issue, current findings and replacement links reflect the signed versions available to your account.</caption>
           <thead>
             <tr>
               <th scope="col">Version</th>
               <th scope="col">Addendum to</th>
               {% if has_addenda_links %}<th scope="col">Supplemented by</th>{% endif %}
+              {% if has_replacement_links %}<th scope="col">Replaces</th><th scope="col">Replaced by</th>{% endif %}
               <th scope="col">Signed by</th>
               <th scope="col">Signed</th>
               <th scope="col">Report</th>
@@ -49,7 +51,19 @@
               <th scope="row">
                 {{ version.number }}
                 {% if version.latest %}{% status label="Latest" tone="success" %}{% endif %}
-                <div class="vr-sub">{{ version.kind_label }}{% if not version.latest %} · Current for its findings{% endif %}</div>
+                {% if version.replacement_number %}{% status label="Replaced" tone="neutral" %}{% endif %}
+                <div class="vr-sub">
+                  {{ version.kind_label }}
+                  {% if version.shared_current %} · Current shared findings{% endif %}
+                  {% if not version.replacement_number %}
+                    {% if has_amendments %}
+                      {% if version.has_added_findings %} · Added findings still apply{% endif %}
+                      {% if version.shared_earlier %} · Earlier shared context{% endif %}
+                    {% elif not version.latest %}
+                      · Current for its findings
+                    {% endif %}
+                  {% endif %}
+                </div>
               </th>
               <td>
                 {% if version.target_number %}
@@ -64,6 +78,22 @@
                   <a href="#addenda-for-{{ version.number }}">{{ version.addenda|length }} addenda</a>
                 {% elif version.addenda %}
                   <a href="#report-{{ version.addenda.0 }}">{{ version.addenda.0 }}</a>
+                {% else %}
+                  <span class="vr-muted">—</span>
+                {% endif %}
+              </td>
+              {% endif %}
+              {% if has_replacement_links %}
+              <td>
+                {% if version.replaces_number %}
+                  <a href="#report-{{ version.replaces_number }}">{{ version.replaces_number }}</a>
+                {% else %}
+                  <span class="vr-muted">—</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if version.replacement_number %}
+                  <a href="#report-{{ version.replacement_number }}">{{ version.replacement_number }}</a>
                 {% else %}
                   <span class="vr-muted">—</span>
                 {% endif %}

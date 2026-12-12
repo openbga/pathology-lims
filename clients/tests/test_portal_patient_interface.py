@@ -125,6 +125,7 @@ def test_portal_projects_only_current_patient_name_and_demonstration_mark(
     ):
         assert row.patient_name == "ZzQuartz, QqCedar"
         assert row.patient_is_demonstration is True and row.is_demonstration is False
+        assert row.report_kind == ""
         assert set(vars(row)) == {
             "pk",
             "number",
@@ -137,6 +138,7 @@ def test_portal_projects_only_current_patient_name_and_demonstration_mark(
             "tone",
             "hold_reasons",
             "current",
+            "report_kind",
             "signed_at",
             "signed_display",
         }

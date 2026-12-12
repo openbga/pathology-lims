@@ -21,6 +21,7 @@ from histology.tests.helpers import accession_case
 from reports.delivery import withdraw_copy
 from reports.tests.addenda import addendum
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
+from reports.tests.amendments import amendment
 from reports.tests.conftest import *  # noqa: F403 - issue real signed reports with these fixtures
 from reports.tests.conftest import IDENTIFIER_VALUE, grant_sign_out, sign
 from reports.tests.test_delivery import add, withdrawal
@@ -79,11 +80,12 @@ def test_count_tracks_exact_versions_and_is_unchanged_after_opening(
     assert queued(ADDITIONS) == {second.number, third.number}
 
 
-def test_addenda_apply_laboratory_midnight_and_exclude_future_signatures(
-    reader, drafted, signer, settings
+@pytest.mark.parametrize("issue", (addendum, amendment))
+def test_additions_apply_laboratory_midnight_and_exclude_future_signatures(
+    reader, drafted, signer, settings, issue
 ):
     first = sign(signer, drafted)
-    added = addendum(signer, drafted, first)
+    added = issue(signer, drafted, first)
     signed_at = added.signed_at.astimezone(UTC)
     settings.TIME_ZONE = "Pacific/Honolulu" if signed_at.hour < 10 else "Pacific/Kiritimati"
     zone = ZoneInfo(settings.TIME_ZONE)
@@ -98,8 +100,19 @@ def test_addenda_apply_laboratory_midnight_and_exclude_future_signatures(
     assert not additional_reports(reader, after_window).exists()
 
 
+@pytest.mark.parametrize("issue", (addendum, amendment))
 def test_copy_scope_and_count_survive_overlapping_paths_until_the_last_route_is_withdrawn(
-    portal, reader, signer, accessioner, accession_args, assistant, supervisor, lab, link, make_user
+    portal,
+    reader,
+    signer,
+    accessioner,
+    accession_args,
+    assistant,
+    supervisor,
+    lab,
+    link,
+    make_user,
+    issue,
 ):
     other_site = ClientSite.objects.create(client=link.client, name="Synthetic south site")
     second_link = ClinicianAffiliation.objects.create(
@@ -111,7 +124,7 @@ def test_copy_scope_and_count_survive_overlapping_paths_until_the_last_route_is_
     first_copy = add(accessioner, item, link)
     second_copy = add(accessioner, item, second_link)
     original = second_report(item, assistant, supervisor, signer)
-    new = addendum(signer, item, original)
+    new = issue(signer, item, original)
     outsider = make_user("shared-addenda", client=link.client)
     grant = PortalAccess.objects.create(user=outsider, client=link.client)
     grant.sites.add(link.site, other_site)
@@ -143,6 +156,16 @@ def test_copy_scope_and_count_survive_overlapping_paths_until_the_last_route_is_
     for version in (original, new):
         assert portal.get(pdf(version)).status_code == 404
     assert not reads(outsider).filter(kind="file").exists()
+
+    # A move invalidates the old grant. Only independent access in the new organization
+    # can restore the report, and the order supplies the reference there.
+    type(outsider).objects.filter(pk=outsider.pk).update(client=reader.client)
+    assert portal.get(pdf(new)).status_code == 404
+    queue = reverse("portal:cases", query={"queue": ADDENDUM_OR_AMENDED})
+    assert portal.get(queue).context["page_obj"].paginator.count == 0
+    PortalAccess.objects.filter(pk=grant.pk).update(whole_organization=True, client=reader.client)
+    assert portal.get(pdf(new)).status_code == 200
+    assert [row.reference for row in copy_rows()] == [item.submitter_reference]
 
     portal.force_login(reader)
     assert [row.reference for row in copy_rows()] == [item.submitter_reference]
@@ -176,7 +199,10 @@ def test_version_relationships_only_name_versions_in_the_authorized_result(
     assert portal.get(pdf(second)).status_code == 404
 
 
-def test_queue_and_case_queries_do_not_grow_with_forty_addenda(portal, drafted, signer, make_user):
+@pytest.mark.parametrize("final_issue", (addendum, amendment))
+def test_queue_and_case_queries_do_not_grow_with_forty_additions(
+    portal, drafted, signer, make_user, final_issue
+):
     base = sign(signer, drafted)
     versions = [addendum(signer, drafted, base)]
     queue = reverse("portal:cases", query={"queue": ADDENDUM_OR_AMENDED})
@@ -201,7 +227,8 @@ def test_queue_and_case_queries_do_not_grow_with_forty_addenda(portal, drafted, 
         signer,
         *(grant_sign_out(make_user(f"addenda-signer-{i}", "pathologist")) for i in range(4)),
     ]
-    versions.extend(addendum(signers[i % len(signers)], drafted, base) for i in range(1, 40))
+    versions.extend(addendum(signers[i % len(signers)], drafted, base) for i in range(1, 39))
+    versions.append(final_issue(signers[39 % len(signers)], drafted, base))
     forty_sizes, forty = measure()
     assert first_sizes == forty_sizes
     assert figures(forty["home"])[ADDITIONS]["count"] == 40

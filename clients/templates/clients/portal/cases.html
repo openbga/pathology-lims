@@ -40,7 +40,7 @@
             <td class="text-break">{{ case.reference|default:"—" }}</td>
             <td><time datetime="{{ case.collected_on|date:'Y-m-d' }}">{{ case.collected_on|date:"Y-m-d" }}</time></td>
             <td>
-              {% if reports %}<div><span class="vr-sub"><span class="vr-id">{{ case.current }}</span> · <time datetime="{{ case.signed_at|date:'c' }}">{{ case.signed_display }}</time></span>{% endif %}
+              {% if reports %}<div><span class="vr-sub"><span class="vr-id">{{ case.current }}</span> · {{ case.report_kind }} · <time datetime="{{ case.signed_at|date:'c' }}">{{ case.signed_display }}</time></span>{% endif %}
               {% if case.current %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'portal:download' case.current %}">{% icon name="download" %}Download PDF<span class="visually-hidden"> {{ case.current }}</span></a>{% else %}<span class="vr-muted">Not signed yet</span>{% endif %}
               {% if reports %}</div>{% endif %}
             </td>

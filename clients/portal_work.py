@@ -69,9 +69,9 @@ ADDITIONS = replace(
     label="Addenda and amended reports",
     icon="journal-text",
     definition=(
-        "One row per addendum signed today or in the previous 29 days in the laboratory's time "
-        "zone, through the calculation time, including addenda you already opened. "
-        "The oldest report is measured from signing."
+        "One row per addendum or amended report signed today or in the previous 29 days in the "
+        "laboratory's time zone, through the calculation time, including versions you already "
+        "opened. The oldest report is measured from signing."
     ),
     rows=lambda reading: additional_reports(reading.reader, reading.now),
     params={"queue": ADDENDUM_OR_AMENDED},

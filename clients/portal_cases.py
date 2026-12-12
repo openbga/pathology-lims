@@ -145,8 +145,8 @@ def unopened_reports(user, now):
 
 
 def additional_reports(user, now):
-    """Recent addenda, including versions the account has already opened."""
-    return _recent_reports(user, now).filter(kind=VersionKind.ADDENDUM)
+    """Recent addenda and amendments, including versions the account has already opened."""
+    return _recent_reports(user, now).filter(kind__in=(VersionKind.ADDENDUM, VersionKind.AMENDMENT))
 
 
 REPORT_QUEUES = {UNOPENED: unopened_reports, ADDENDUM_OR_AMENDED: additional_reports}
@@ -187,7 +187,11 @@ def case_rows(user, search="", queue=""):
 def report_rows(rows, search=""):
     rows = _searched(rows, search, VERSION_CASE_PATH)
     return rows.values(
-        "number", "signed_at", "reference", *(VERSION_CASE_PATH + name for name in CASE_FIELDS)
+        "number",
+        "kind",
+        "signed_at",
+        "reference",
+        *(VERSION_CASE_PATH + name for name in CASE_FIELDS),
     )
 
 
@@ -199,6 +203,7 @@ def report_case_facts(row):
         "reference": row["reference"],
         "status": SIGNED_OUT,
         "current": row["number"],
+        "report_kind": VersionKind(row["kind"]).label,
         "signed_at": row["signed_at"],
     }
 
@@ -216,6 +221,7 @@ class CaseRow:
     tone: str
     hold_reasons: tuple[str, ...]
     current: str | None
+    report_kind: str
     signed_at: datetime | None
     signed_display: str
 
@@ -248,6 +254,7 @@ def case_row(row):
         tone=tone,
         hold_reasons=hold_reasons,
         current=row["current"],
+        report_kind=row.get("report_kind", ""),
         signed_at=row.get("signed_at"),
         signed_display=laboratory_time(row.get("signed_at")),
     )
@@ -263,21 +270,45 @@ def signed_versions(user, case_id):
             "pk",
             "number",
             "kind",
+            "sequence",
             "supplements_id",
+            "replaces_id",
             recorded_signed_at=RECORDED_SIGNED_AT,
             signer=F("signoff__signer_name"),
         )
     )
-    numbers = {version["pk"]: version["number"] for version in versions}
+    by_id = {version["pk"]: version for version in versions}
     additions = defaultdict(list)
+    replacements = {}
+    latest_amendment = next(
+        (version for version in versions if version["kind"] == VersionKind.AMENDMENT), None
+    )
+    carries_addition = set()
+    # Walk forward so a visible amendment can inherit its target's added findings.
+    for version in reversed(versions):
+        target = by_id.get(version.pop("supplements_id"))
+        replaced = by_id.get(version.pop("replaces_id"))
+        if target is not None:
+            additions[target["pk"]].append(version["number"])
+        if replaced is not None:
+            replacements[replaced["pk"]] = version["number"]
+        if version["kind"] == VersionKind.ADDENDUM or (
+            replaced is not None and replaced["pk"] in carries_addition
+        ):
+            carries_addition.add(version["pk"])
+        version["target_number"] = target["number"] if target is not None else None
+        version["replaces_number"] = replaced["number"] if replaced is not None else None
+
     for index, version in enumerate(versions):
-        target = version.pop("supplements_id")
+        pk = version["pk"]
         version["signed_display"] = laboratory_display(version["recorded_signed_at"])
         version["kind_label"] = VersionKind(version.pop("kind")).label
         version["latest"] = index == 0
-        version["target_number"] = numbers.get(target)
-        if target in numbers:
-            additions[target].append(version["number"])
-    for version in versions:
-        version["addenda"] = additions.get(version["pk"], ())
+        version["addenda"] = tuple(reversed(additions[pk]))
+        version["replacement_number"] = replacements.get(pk)
+        version["shared_current"] = version is latest_amendment
+        version["shared_earlier"] = (
+            latest_amendment is not None and version["sequence"] < latest_amendment["sequence"]
+        )
+        version["has_added_findings"] = pk in carries_addition
     return versions

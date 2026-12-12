@@ -292,13 +292,15 @@ def prepare(notice):
     if marker is None:
         return None
     if kind == VersionKind.ADDENDUM:
-        subject, ready = "Addendum ready", "An addendum is ready"
+        subject, opening = "Addendum ready", "An addendum is ready"
+    elif kind == VersionKind.AMENDMENT:
+        subject, opening = "Report amended", "A report was amended"
     else:
-        subject, ready = "Report ready", "A report is ready"
+        subject, opening = "Report ready", "A report is ready"
     return outbox.Prepared(
         to=person.email.strip(whitespace),
         mailbox_marker=marker,
         subject=f"{outbox.lab_name()} — {subject}",
-        body=(f"{ready} for case {case.number}.\n\nSign in to the portal at {_portal_url()}\n"),
+        body=(f"{opening} for case {case.number}.\n\nSign in to the portal at {_portal_url()}\n"),
         event=REPORT_READY_EVENT,
     )

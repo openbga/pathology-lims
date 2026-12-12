@@ -1,4 +1,4 @@
-"""Addendum notices retain the version outbox and contain only the case and portal link."""
+"""Addenda and amendments use the same version outbox and minimum notice content."""
 
 from datetime import timedelta
 
@@ -7,7 +7,8 @@ from django.core.mail import EmailMessage
 from django.urls import reverse
 from django.utils import timezone
 
-from clients.models import ClientSite, ClinicianAffiliation, PortalAccess
+from accounts.models import User
+from clients.models import ClientContact, ClientSite, ClinicianAffiliation, PortalAccess
 from core import demo
 from core.audit import record_event
 from jobs import outbox
@@ -17,6 +18,7 @@ from jobs.tests.conftest import locmem as locmem
 from reports.delivery import withdraw_copy
 from reports.tests.addenda import addendum
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
+from reports.tests.amendments import amendment
 from reports.tests.conftest import *  # noqa: F403 - use the real sign-out workflow
 from reports.tests.conftest import IDENTIFIER_VALUE, sign
 from reports.tests.test_copy_notices import account, desk, reader
@@ -53,18 +55,25 @@ def test_each_version_gets_one_notice_per_mailbox_and_only_its_type_and_case_are
             results="ZzFurtherWorkResults.",
         )
         third = addendum(signer, drafted, second)
+        corrected = amendment(signer, drafted, second, reason="ZzAmendmentReason.")
         assert not mailoutbox
-    assert len(pending) == 3
+    assert len(pending) == 4
     notices = list(Notice.objects.filter(topic=REPORT_READY).order_by("pk"))
-    assert [notice.object_id for notice in notices] == [original.pk, second.pk, third.pk]
-    assert len(mailoutbox) == 3 and len({notice.mailbox_marker for notice in notices}) == 3
+    versions = (original, second, third, corrected)
+    assert [notice.object_id for notice in notices] == [version.pk for version in versions]
+    assert len(mailoutbox) == 4 and len({notice.mailbox_marker for notice in notices}) == 4
 
     portal = settings.PUBLIC_URL + reverse("portal:home")
-    for index, (message, notice) in enumerate(zip(mailoutbox, notices, strict=True)):
-        label, body = ("Report", "A report") if index == 0 else ("Addendum", "An addendum")
-        assert message.subject == f"{lab.name} — {label} ready"
+    wording = (
+        ("Report ready", "A report is ready"),
+        ("Addendum ready", "An addendum is ready"),
+        ("Addendum ready", "An addendum is ready"),
+        ("Report amended", "A report was amended"),
+    )
+    for message, notice, (subject, lead) in zip(mailoutbox, notices, wording, strict=True):
+        assert message.subject == f"{lab.name} — {subject}"
         assert message.body == (
-            f"{body} is ready for case {drafted.number}.\n\nSign in to the portal at {portal}\n"
+            f"{lead} for case {drafted.number}.\n\nSign in to the portal at {portal}\n"
         )
         assert message.to == [ordered.email]
         assert not message.attachments
@@ -74,16 +83,18 @@ def test_each_version_gets_one_notice_per_mailbox_and_only_its_type_and_case_are
         for private in (
             identified.family_name,
             IDENTIFIER_VALUE,
-            second.number,
-            third.number,
+            *(version.number for version in versions),
             "ZzAddendumNarrative",
             "ZzFurtherWorkResults",
+            "ZzAmendmentReason",
+            "Updated site",
         ):
             assert private not in message.subject + message.body + str(notice.data)
 
 
-def test_addendum_retries_recheck_withdrawals_grants_and_shared_mailbox_opt_out(
-    drafted, signer, clinic, link, accessioner, monkeypatch, caplog, mailoutbox
+@pytest.mark.parametrize("issue", (addendum, amendment))
+def test_retries_recheck_withdrawals_recipient_scope_and_shared_mailbox_opt_out(
+    drafted, signer, clinic, link, accessioner, monkeypatch, caplog, mailoutbox, issue
 ):
     selection = add(accessioner, drafted, link)
     surviving_site = ClientSite.objects.create(client=link.client, name="Synthetic south site")
@@ -98,10 +109,12 @@ def test_addendum_retries_recheck_withdrawals_grants_and_shared_mailbox_opt_out(
     ended = reader(link.client, "ended", surviving_site)
     quiet = account(clinic, "quiet")
     quiet_contact = desk(link.client, quiet.email.upper(), surviving_site)
+    moved_reader = reader(link.client, "moved-reader", surviving_site)
+    moved_contact = desk(clinic, "moved-contact@example.invalid")
     original = sign(signer, drafted)
-    version = addendum(signer, drafted, original)
+    version = issue(signer, drafted, original)
     queued = Notice.objects.filter(topic=REPORT_READY, object_id=version.pk)
-    assert queued.count() == 5
+    assert queued.count() == 7
 
     def unavailable(message):
         raise ConnectionError(f"refused {message.to}")
@@ -113,11 +126,17 @@ def test_addendum_retries_recheck_withdrawals_grants_and_shared_mailbox_opt_out(
     withdraw_copy(**withdrawal(accessioner, selection))
     PortalAccess.objects.filter(user=ended).update(ends_at=timezone.now() - timedelta(days=1))
     switch(quiet)
+    # Both destinations participate in this report, but the notice was issued for the
+    # original organization. A newly valid grant or the same address cannot transfer it.
+    User.objects.filter(pk=moved_reader.pk).update(client=clinic)
+    PortalAccess.objects.filter(user=moved_reader, client=clinic).update(whole_organization=True)
+    ClientContact.objects.filter(pk=moved_contact.pk).update(client=link.client)
 
     deferred = timezone.now() + timedelta(hours=1)
-    for person in (withdrawn, ended):
+    for person in (withdrawn, ended, moved_reader):
         assert outbox.attempt(queued.get(recipient=person).pk, now=deferred) == "not_sent"
-    assert outbox.attempt(queued.get(contact=quiet_contact).pk, now=deferred) == "not_sent"
+    for person in (quiet_contact, moved_contact):
+        assert outbox.attempt(queued.get(contact=person).pk, now=deferred) == "not_sent"
     for person in (ordered, survivor):
         assert outbox.attempt(queued.get(recipient=person).pk, now=deferred) == "sent"
     assert set(queued.filter(status=NoticeStatus.SENT).values_list("recipient_id", flat=True)) == {
@@ -130,14 +149,16 @@ def test_addendum_retries_recheck_withdrawals_grants_and_shared_mailbox_opt_out(
             not_sent_reason=NotSentReason.NO_LONGER_APPLIES,
             mailbox_marker="",
         ).count()
-        == 3
+        == 5
     )
     assert {tuple(message.to) for message in mailoutbox} == {(ordered.email,), (survivor.email,)}
-    assert all("Addendum ready" in message.subject for message in mailoutbox)
+    subject = "Addendum ready" if issue is addendum else "Report amended"
+    assert all(subject in message.subject for message in mailoutbox)
 
 
-def test_sealed_demo_addendum_is_never_sent(
-    drafted, signer, clinic, lab, mailoutbox, django_capture_on_commit_callbacks
+@pytest.mark.parametrize("issue", (addendum, amendment))
+def test_sealed_demo_suppresses_notices_for_later_issues(
+    drafted, signer, clinic, lab, mailoutbox, django_capture_on_commit_callbacks, issue
 ):
     ordered = reader(clinic, "sealed-demo")
     original = sign(signer, drafted)
@@ -145,7 +166,7 @@ def test_sealed_demo_addendum_is_never_sent(
         actor=signer, action=demo.SEAL_ACTION, obj=lab, after={"seal": demo.seal_for(lab, signer)}
     )
     with django_capture_on_commit_callbacks(execute=True):
-        version = addendum(signer, drafted, original)
+        version = issue(signer, drafted, original)
     notice = Notice.objects.get(topic=REPORT_READY, object_id=version.pk, recipient=ordered)
     assert (notice.status, notice.not_sent_reason, notice.attempts) == (
         NoticeStatus.NOT_SENT,

@@ -203,6 +203,8 @@ def case(request, pk):
             "case": facts,
             "versions": versions,
             "has_addenda_links": any(version["addenda"] for version in versions),
+            "has_amendments": any(version["shared_current"] for version in versions),
+            "has_replacement_links": any(version["replaces_number"] for version in versions),
             "addenda_groups": [version for version in versions if len(version["addenda"]) > 1],
         },
     )
