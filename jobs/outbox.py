@@ -118,7 +118,16 @@ def mail_enabled():
 
 
 def record(
-    *, recipient=None, contact=None, topic, object_id, reference, events, data=None, mail_off=False
+    *,
+    recipient=None,
+    contact=None,
+    report_client_id=None,
+    topic,
+    object_id,
+    reference,
+    events,
+    data=None,
+    mail_off=False,
 ):
     """Record a notice in the current transaction (the change that raises it): waiting, or Not
     sent when email is off. A notice names a record by its number (`reference`); its `data` may
@@ -139,6 +148,7 @@ def record(
     return Notice.objects.create(
         recipient=recipient,
         contact=contact,
+        report_client_id=report_client_id,
         topic=topic,
         object_id=object_id,
         reference=reference,

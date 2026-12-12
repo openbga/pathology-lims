@@ -1,9 +1,9 @@
-"""Report-ready email for the ordering organization.
+"""Report-ready email for the ordering organization and explicitly shared portal copies.
 
-One route per mailbox, ignoring case and surrounding spaces. A portal opt-out at that
-organization wins over every route to the same address. At sign-out prefer a reader, then
-a Results contact. A contact is independent of any linked account and grants no access.
-Only recipient keys, the signed version's key, the case number and a fixed code are queued.
+One route per mailbox, ignoring case and surrounding spaces. A portal opt-out at any
+participating organization wins over every route to the same address. At sign-out prefer
+a reader, then a Results contact. A contact grants no access. Queue the recipient and
+organization keys, the signed version's key, the case number and a fixed code only.
 If addresses converge later, the first successful delivery counts for that mailbox.
 """
 
@@ -30,10 +30,11 @@ from clients.models import (
     ReportNoticePreference,
     Responsibility,
 )
-from clients.portal_cases import grants_for_case
+from clients.portal import grants_in_force
 from core import demo
 from core.concurrency import at_read_committed
 from core.models import Lab
+from reports.delivery_selectors import portal_pairs
 from reports.models import ReportVersion
 
 from . import outbox
@@ -55,29 +56,41 @@ def _case(version_id):
     )
 
 
-def _directory(model, client_id):
+def _destinations(case, version_id):
+    return {(case.client_id, case.site_id)} | portal_pairs(version_id)
+
+
+def _directory(model, pairs):
     # Use the same trim set for matching, preference checks, markers and the envelope.
     trimmed = Func("email", Value(whitespace), function="BTRIM")
     return (
-        model.objects.filter(client_id=client_id, is_active=True)
+        model.objects.filter(client_id__in={client for client, _ in pairs}, is_active=True)
         .exclude(email="")
-        .only("pk", "email")
+        .only("pk", "client_id", "email")
         .annotate(mailbox=Lower(trimmed))
         .order_by("pk")
     )
 
 
 @sensitive_variables()
-def _recipients(case, accounts, contacts, *, target=None):
+def _recipients(pairs, accounts, contacts, *, target=None):
     """Select both audiences in bulk. A free-text contact role is never a responsibility."""
-    readers = grants_for_case(case).filter(user_id=OuterRef("pk"))
+    # Match the exact organization and site together. A site-less destination can
+    # only use a whole-organization grant or a contact serving the whole organization.
+    sites = Q(pk__in=[])
+    for client_id, site_id in pairs:
+        if site_id is not None:
+            sites |= Q(client_id=client_id, sites__pk=site_id)
+    sites &= Q(sites__client_id=F("client_id"), sites__is_active=True)
+    readers = grants_in_force(OuterRef("client_id")).filter(
+        Q(whole_organization=True) | sites, user_id=OuterRef("pk")
+    )
     accounts = accounts.annotate(
         reader=Exists(readers), enabled=F("report_notice_preference__enabled")
     )
-    serves = Q(sites__isnull=True)
-    if case.site_id is not None:
-        serves |= Q(sites__pk=case.site_id, sites__client_id=case.client_id, sites__is_active=True)
-    contacts = contacts.filter(serves, responsibilities__contains=[Responsibility.RESULTS])
+    contacts = contacts.filter(
+        Q(sites__isnull=True) | sites, responsibilities__contains=[Responsibility.RESULTS]
+    ).distinct()
 
     routes, blocked = {}, set()
     for account in accounts:
@@ -103,13 +116,15 @@ def record_notices(version_id):
     """Called in sign-out, after its writes, while it holds the case and laboratory."""
     case = _case(version_id)
     off = case.is_demonstration or not mail_enabled(Lab.objects.filter(pk=1).first())
-    accounts = _directory(User, case.client_id)
-    contacts = _directory(ClientContact, case.client_id)
+    pairs = _destinations(case, version_id)
+    accounts = _directory(User, pairs)
+    contacts = _directory(ClientContact, pairs)
     waiting = []
-    for person in _recipients(case, accounts, contacts):
+    for person in _recipients(pairs, accounts, contacts):
         notice = outbox.record(
             recipient=person if isinstance(person, User) else None,
             contact=person if isinstance(person, ClientContact) else None,
+            report_client_id=person.client_id,
             topic=REPORT_READY,
             object_id=version_id,
             reference=case.number,
@@ -151,16 +166,22 @@ def _hold_mailbox(accounts, contacts):
 
 
 @sensitive_variables()
-def _recipient(notice, case):
+def _recipient(notice, case, pairs):
     """Resolve a current address through its recipient, never from an outbox value.
     Repeat the selection after locking. A competing address change leaves this attempt
     for a fresh reading if it brought a new row into the decision."""
-    accounts = _directory(User, case.client_id)
-    contacts = _directory(ClientContact, case.client_id)
+    accounts = _directory(User, pairs)
+    contacts = _directory(ClientContact, pairs)
+    # Legacy notices can only use the ordering route. Check mailbox opt-outs in
+    # all participating organizations even when the recipient is limited to one.
+    client_id = notice.report_client_id
+    if client_id is None:
+        client_id = case.client_id
+        pairs = {(case.client_id, case.site_id)}
     if notice.recipient_id:
-        target = accounts.filter(pk=notice.recipient_id)
+        target = accounts.filter(pk=notice.recipient_id, client_id=client_id)
     else:
-        target = contacts.filter(pk=notice.contact_id)
+        target = contacts.filter(pk=notice.contact_id, client_id=client_id)
     mailbox = target.values("mailbox")[:1]
     accounts = accounts.filter(mailbox=mailbox)
     contacts = contacts.filter(mailbox=mailbox)
@@ -172,7 +193,7 @@ def _recipient(notice, case):
     # A peer's opt-out blocks delivery. A new or still-waiting peer cannot displace the
     # queued recipient, even if they now share a mailbox.
     routes = _recipients(
-        case, accounts.filter(pk__in=users), contacts.filter(pk__in=people), target=notice
+        pairs, accounts.filter(pk__in=users), contacts.filter(pk__in=people), target=notice
     )
     return next(routes, None)
 
@@ -257,8 +278,11 @@ def prepare(notice):
     laboratory = Lab.objects.filter(pk=1).first()
     if case.is_demonstration or not mail_enabled(laboratory):
         return NotSentReason.MAIL_OFF
-    share_lock(ClientSite, [case.site_id], nowait=True)
-    person = _recipient(notice, case)
+    # The case lock excludes withdrawals through send. Scope comes from the signed
+    # version, while the grants and sites it can currently reach remain live.
+    pairs = _destinations(case, notice.object_id)
+    share_lock(ClientSite, [site for _, site in pairs], nowait=True)
+    person = _recipient(notice, case, pairs)
     if person is None:
         return None
     marker = _delivery_marker(notice.object_id, person.mailbox)

@@ -1,10 +1,11 @@
-"""Upgrading the outbox preserves the earlier account topics and their delivery state."""
+"""Upgrading the outbox preserves account and report notices and their delivery state."""
 
 from importlib import import_module
 
 import pytest
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
+from django.db.models.deletion import ProtectedError
 from django.utils import timezone
 
 from clients.models import ClientContact, ReportNoticePreference
@@ -42,6 +43,11 @@ def test_database_requires_one_recipient_and_fixed_report_payload(contact, clini
         {},
         {"contact": contact, "recipient": clinic_portal},
         {"contact": contact, "topic": "accounts.security"},
+        {
+            "recipient": clinic_portal,
+            "topic": "accounts.security",
+            "report_client_id": clinic_portal.client_id,
+        },
         {"contact": contact, "data": {"text": "hidden"}},
         {"recipient": clinic_portal, "events": ["extra"]},
         {"contact": contact, "reference": "other"},
@@ -107,11 +113,13 @@ def test_reverse_and_upgrade_keep_existing_user_notices(clinic_portal):
         )
         saved = OldNotice.objects.values().get(pk=old.pk)
     finally:
-        MigrationExecutor(connection).migrate(NEW)
+        executor = MigrationExecutor(connection)
+        executor.migrate(executor.loader.graph.leaf_nodes())
     assert Notice.objects.values().get(pk=old.pk) == {
         **saved,
         "contact_id": None,
         "mailbox_marker": "",
+        "report_client_id": None,
     }
     # A previous web process can still record account notices while deployment overlaps.
     overlap = OldNotice.objects.create(**{k: v for k, v in saved.items() if k != "id"})
@@ -121,6 +129,47 @@ def test_reverse_and_upgrade_keep_existing_user_notices(clinic_portal):
     change_preference(actor=clinic_portal, expected=record_token(preference_for(clinic_portal)))
     assert outbox.attempt(old.pk) == "sent"
     assert Notice.objects.get(pk=old.pk).mailbox_marker == ""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_organization_upgrade_preserves_report_retries_and_prevents_losing_scope(
+    clinic_portal, contact, clinic, other_clinic
+):
+    previous = [("jobs", "0002_report_notices")]
+    try:
+        state = MigrationExecutor(connection).migrate(previous)
+        OldNotice = state.apps.get_model("jobs", "Notice")
+        fields = {
+            "topic": REPORT_READY,
+            "object_id": 17,
+            "reference": "S26-000123",
+            "events": [REPORT_READY_EVENT],
+            "next_attempt_at": timezone.now(),
+        }
+        OldNotice.objects.create(**fields, contact_id=contact.pk, attempts=1, last_error="OSError")
+        OldNotice.objects.create(
+            **fields,
+            recipient_id=clinic_portal.pk,
+            attempts=1,
+            status=NoticeStatus.SENT,
+            sent_at=timezone.now(),
+            mailbox_marker="a" * 64,
+        )
+        rows = list(OldNotice.objects.values())
+    finally:
+        executor = MigrationExecutor(connection)
+        executor.migrate(executor.loader.graph.leaf_nodes())
+    assert list(Notice.objects.values()) == [{**row, "report_client_id": None} for row in rows]
+    overlap = OldNotice.objects.create(**(fields | {"object_id": 18}), contact_id=contact.pk)
+    assert Notice.objects.get(pk=overlap.pk).report_client_id is None
+    new = report(contact=contact, report_client=clinic, object_id=19)
+    ClientContact.objects.filter(pk=contact.pk).update(client=other_clinic)
+    with pytest.raises(ProtectedError) as error:
+        clinic.delete()
+    assert new in error.value.protected_objects
+    with pytest.raises(DatabaseError, match="Keep the original organization"):
+        MigrationExecutor(connection).migrate(previous)
+    assert Notice.objects.get(pk=new.pk).report_client == clinic
 
 
 def test_reverse_guards_protect_dependent_notices_and_preferences(clinic_portal, contact):

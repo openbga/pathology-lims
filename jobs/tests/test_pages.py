@@ -273,8 +273,9 @@ def test_a_recipient_whose_name_is_an_address_is_not_shown_as_one(make_user):
     assert views.recipient_label(named) == "Robin Lead"
 
 
+@pytest.mark.parametrize("bound", [False, True], ids=["legacy", "organization-recorded"])
 def test_failed_report_notices_hide_case_and_both_kinds_of_recipient(
-    signed_in, clinic_portal, clinic
+    signed_in, clinic_portal, clinic, bound
 ):
     from clients.models import ClientContact
 
@@ -285,6 +286,7 @@ def test_failed_report_notices_hide_case_and_both_kinds_of_recipient(
         Notice.objects.create(
             **target,
             topic=REPORT_READY,
+            report_client=clinic if bound else None,
             object_id=33,
             reference="S26-000321",
             events=[REPORT_READY_EVENT],
@@ -296,5 +298,12 @@ def test_failed_report_notices_hide_case_and_both_kinds_of_recipient(
     label = page_text(signed_in.get(reverse(OVERVIEW)))
     assert label.count("Report ready") == 2 and label.count("InvalidPortalOrigin") == 2
     assert label.count("Not available to you") == 2
-    for private in (clinic_portal.username, contact.name, "example.invalid", "S26-000321"):
+    for private in (
+        clinic.name,
+        clinic.account_number,
+        clinic_portal.username,
+        contact.name,
+        "example.invalid",
+        "S26-000321",
+    ):
         assert private not in label
