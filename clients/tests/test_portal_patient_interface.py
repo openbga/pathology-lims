@@ -5,6 +5,7 @@ from datetime import date, timedelta
 import pytest
 from django.utils import timezone
 
+from catalog.services import create_reason
 from clients.models import ClientSite
 from clients.portal_cases import UNOPENED
 from core.models import AccessCapacity, AccessKind, AccessRecord
@@ -12,6 +13,7 @@ from histology.tests.helpers import accession_case
 from patients.models import Patient
 from patients.services import _record_patient, create_patient
 from reports.tests.conftest import *  # noqa: F403 - issue real signed reports with these fixtures
+from requisitions.tests.helpers import raised
 
 from . import test_portal_cases as portal_cases
 from .test_portal_cases import cases, detail, numbers
@@ -73,6 +75,7 @@ def name_read(reader, case):
     )
 
 
+@pytest.mark.parametrize("on_hold", [False, True], ids=["received", "held"])
 def test_portal_projects_only_current_patient_name_and_demonstration_mark(
     portal,
     reader,
@@ -84,11 +87,18 @@ def test_portal_projects_only_current_patient_name_and_demonstration_mark(
     demonstration_patient,
     undisclosed,
     patient,
+    supervisor,
+    on_hold,
 ):
     other_site = ClientSite.objects.create(client=clinic, code="SOUTH", name="South office")
     allowed = accession_case(
         actor=accessioner, **accession_args(site=clinic_site, patient=demonstration_patient)
     )
+    reason_label = "Specimen label needs confirmation"
+    hold_note = "Internal projection note about specimen intake."
+    if on_hold:
+        reason = create_reason(actor=supervisor, code="PORTAL_CHECK", name=reason_label)
+        raised(accessioner, allowed, reason, note=hold_note)
     wrong_site = accession_case(actor=accessioner, **accession_args(site=other_site))
     foreign = accession_case(actor=accessioner, **accession_args(client=other_clinic))
     grant = reader.portal_access
@@ -99,7 +109,8 @@ def test_portal_projects_only_current_patient_name_and_demonstration_mark(
     summary = home(portal)
     progress = figures(summary)["cases-in-progress"]
     assert (progress["count"], progress["demonstration"]) == (1, 0)
-    assert demonstration_patient.family_name.encode() not in summary.content
+    for value in (demonstration_patient.family_name, reason_label, hold_note):
+        assert value.encode() not in summary.content
     assert not response_reads(summary)
 
     listing = portal.get(progress["url"])
@@ -123,6 +134,7 @@ def test_portal_projects_only_current_patient_name_and_demonstration_mark(
             "collected_on",
             "status",
             "tone",
+            "hold_reasons",
             "current",
             "signed_at",
             "signed_display",
@@ -131,7 +143,10 @@ def test_portal_projects_only_current_patient_name_and_demonstration_mark(
             row.patient_name.encode() in response.content
             and b">Demonstration</span>" in response.content
         )
-        assert all(value.encode() not in response.content for value in undisclosed)
+        assert row.hold_reasons == ((reason_label,) if on_hold else ())
+        assert row.status == ("On hold" if on_hold else "Received")
+        assert (reason_label.encode() in response.content) is on_hold
+        assert all(value.encode() not in response.content for value in (*undisclosed, hold_note))
     assert response_reads(listing) == [name_read(reader, allowed)]
     assert response_reads(opened) == [
         name_read(reader, allowed),
@@ -166,7 +181,8 @@ def test_portal_projects_only_current_patient_name_and_demonstration_mark(
     refused = portal.get(detail(allowed))
     assert numbers(filtered) == [] and refused.status_code == 404
     for response in (filtered, refused):
-        assert demonstration_patient.given_names.encode() not in response.content
+        for value in (demonstration_patient.given_names, reason_label, hold_note):
+            assert value.encode() not in response.content
         assert not response_reads(response)
 
 
@@ -220,6 +236,7 @@ def test_both_portal_queues_search_and_sort_only_displayed_patient_names(
         assert numbers(response) == [cedar[0].number]
         row = response.context["page_obj"][0]
         assert (row.patient_name, row.patient_is_demonstration) == ("ZzQuartz, QqCedar", True)
+        assert row.hold_reasons == ()
         assert all(value.encode() not in response.content for value in undisclosed)
         assert response_reads(response) == [name_read(reader, cedar[0])]
         for value in (*undisclosed, "ZZqUA unknown"):
