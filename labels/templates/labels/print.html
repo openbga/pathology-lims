@@ -9,6 +9,7 @@
   {% if options %}<a class="btn btn-outline-secondary" href="{{ bench_url }}">{{ bench_page }}</a>{% endif %}
   {% if layout_url %}<a class="btn btn-outline-secondary" href="{{ layout_url }}">Label layout</a>{% endif %}
   {% if options %}<a class="btn btn-outline-secondary" href="{{ refresh_url }}">Refresh print counts</a>{% else %}<a class="btn btn-outline-secondary" href="{% url 'cases:detail' case.pk %}">Case page</a>{% endif %}
+  {% if can_submit %}<button class="btn btn-primary" type="submit" form="label-print-form">{% if options.layout.include_name %}Open PDF with patient name{% else %}Open label PDF{% endif %}</button>{% endif %}
 {% endblock %}
 {% block content %}
 {% if options %}
@@ -26,11 +27,7 @@
   {% endif %}
   {% if can_submit %}
     <p>Choose up to {{ max_pages }} PDF pages. In the print dialog, choose actual size (100%). Use <strong>Refresh print counts</strong> after returning from the PDF.</p>
-    {% if options.layout.include_name %}
-      {% with submit_label="Open PDF with patient name" %}{% include "labels/_print_form.html" %}{% endwith %}
-    {% else %}
-      {% with submit_label="Open label PDF" %}{% include "labels/_print_form.html" %}{% endwith %}
-    {% endif %}
+    {% include "labels/_print_form.html" %}
   {% else %}
     {% include "labels/_items.html" %}
   {% endif %}

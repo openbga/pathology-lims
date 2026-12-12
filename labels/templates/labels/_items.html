@@ -11,18 +11,18 @@
         {% for item in options.items %}
           <tr>
             <th scope="row">
-              <div class="d-flex align-items-center gap-2">
-                {% if can_submit and item.pages <= max_pages %}
-                  {% with number=item.pk|stringformat:"s" %}
-                    {% with checkbox_id="label-item-"|add:number %}
+              {% if can_submit and item.pages <= max_pages %}
+                {% with number=item.pk|stringformat:"s" %}
+                  {% with checkbox_id="label-item-"|add:number %}
+                    <div class="form-check mb-0">
                       {% row_select name="items" id=checkbox_id value=item.token label="Select "|add:item.identifier selected_values=selected %}
-                      <label class="vr-id" for="{{ checkbox_id }}">{{ item.identifier }}</label>
-                    {% endwith %}
+                      <label class="form-check-label vr-id" for="{{ checkbox_id }}">{{ item.identifier }}</label>
+                    </div>
                   {% endwith %}
-                {% else %}
-                  <span class="vr-id">{{ item.identifier }}</span>
-                {% endif %}
-              </div>
+                {% endwith %}
+              {% else %}
+                <span class="vr-id">{{ item.identifier }}</span>
+              {% endif %}
             </th>
             {% if kind == "slide" %}<td>{{ item.stain }}</td>{% endif %}
             <td>{{ item.pages }}{% if item.pages > max_pages %}<span class="vr-sub">This part exceeds the {{ max_pages }}-page limit.</span>{% endif %}</td>

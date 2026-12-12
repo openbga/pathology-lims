@@ -168,6 +168,8 @@ def test_stale_issue_refreshes_evidence_and_never_retries_a_partial_selection(
     refused = client.post(url, stale)
     assert b"The labels changed." in refused.content
     assert b"Keep this replacement reason." in refused.content
+    assert refused.content.count(b'type="submit" form="label-print-form"') == 1
+    assert refused.content.count(b'id="label-print-form"') == 1
     assert list(refused.context["selected"]) == []
     assert refused.context["options"].items[0].issued == 1
     assert (
@@ -217,6 +219,7 @@ def test_named_pdf_checks_the_capability_then_confirms_then_records_the_read(
     client.force_login(plain_assistant)
     page = client.get(url)
     assert b"Permission required" in page.content
+    assert b"label-print-form" not in page.content
     assert client.post(url, data_from(page, 0)).status_code == 403
 
     client.logout()
@@ -228,7 +231,7 @@ def test_named_pdf_checks_the_capability_then_confirms_then_records_the_read(
     )
     page = client.get(url)
     assert patient.family_name.encode() not in page.content
-    assert b"Open PDF with patient name" in page.content
+    assert b'form="label-print-form">Open PDF with patient name</button>' in page.content
     assert not AccessRecord.objects.filter(kind=AccessKind.REVEALED).exists()
 
     confirm = reverse("account-confirm-reveal")
