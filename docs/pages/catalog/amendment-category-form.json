@@ -1,0 +1,57 @@
+{
+  "id": "catalog-amendment-category-form",
+  "routes": ["catalog:amendment-category-create", "catalog:amendment-category-edit"],
+  "title": "Amendment category form",
+  "purpose": "Add a category or change the wording or status of a category the laboratory already uses.",
+  "summary": "Laboratory supervisors and Administrators can add or update categories. Use wording suitable for clients to read in an amended report.",
+  "tasks": [
+    {
+      "title": "Add a category",
+      "steps": [
+        "Enter [[Name]] and [[Code]].",
+        "Select [[Create amendment category]]."
+      ]
+    },
+    {
+      "title": "Rename, retire or restore a category",
+      "steps": [
+        "Update [[Name]], or use [[Active]] to retire or restore the category.",
+        "Enter [[Reason for change]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An amendment can use an active category. A saved draft needs a current choice and a new review after a rename or retirement.",
+    "Signed reports retain the wording they used when issued.",
+    "If someone changes the category while you edit it, reopen the form and review the current details before saving."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {"label": "Name", "description": "Required, up to 120 characters. Active names must be unique regardless of capitalization. This wording can appear on an amended report clients can read. Leave out names and identifying details."},
+        {"label": "Code", "description": "Required when you create a category and fixed after saving. Use up to 20 letters, digits, hyphens or underscores, starting with a letter or digit. Letters are saved in capitals. Every code is unique, including codes for retired categories."},
+        {"label": "Active", "description": "On edit, clear this to retire a category or select it to restore one. Restoring requires an available active name."},
+        {"label": "Inactive", "description": "The notice on the edit form when the category was already retired when you opened it."},
+        {"label": "Reason for change", "description": "Required on edit. It stays in the staff setup history with the before and after values. Leave out names and identifying details."},
+        {"label": "Create amendment category", "description": "Adds an active category and opens its record."},
+        {"label": "Save changes", "description": "Records a change and its reason, then opens the category. An unchanged or stale edit is refused. Correct errors or reopen the form from the current category record."},
+        {"label": "Cancel", "description": "Returns to the list from a new form, or to the category from an edit. Close a dialog with Escape. If you typed a change, choose Keep editing or Discard changes."}
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/forms.py",
+    "catalog/permissions.py",
+    "catalog/services.py",
+    "catalog/views.py",
+    "catalog/models.py",
+    "catalog/tests/test_amendment_categories.py",
+    "catalog/templates/catalog/record_form.html",
+    "core/form_surfaces.py",
+    "templates/core/record_form.html",
+    "static/js/form-dialog.js",
+    "reports/models.py"
+  ]
+}

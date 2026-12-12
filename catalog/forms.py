@@ -5,6 +5,7 @@ revision the page was drawn from."""
 from django import forms
 
 from core.forms import REASON_HELP, ActiveFilter, GroupedForm, StyledForm
+from reports.models import AmendmentCategory
 from requisitions.models import DeficiencyReason
 
 from .models import CaseKind, CaseType, Fixative, Priority, Procedure, SexValue, Stain, StainKind
@@ -254,4 +255,29 @@ class DeficiencyReasonEditForm(DeficiencyReasonForm):
         fields = ["name", "is_active"]
         help_texts = {
             "is_active": "Clear to retire this reason. Existing deficiencies keep their wording.",
+        }
+
+
+class AmendmentCategoryForm(GroupedForm, StyledForm, forms.ModelForm):
+    groups = (
+        ("Amendment category", (("name", "col-md-8"), ("code", "col-md-4"))),
+        ("Status", (("is_active", "col-12"),)),
+        ("Change record", (("reason", "col-12"),)),
+    )
+
+    class Meta:
+        model = AmendmentCategory
+        fields = ["name", "code"]
+        field_classes = {"code": CodeField}
+
+
+class AmendmentCategoryEditForm(AmendmentCategoryForm):
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput)
+    reason = _reason_field()
+    reason.help_text = "Kept in setup history. Leave out names and identifying details."
+
+    class Meta(AmendmentCategoryForm.Meta):
+        fields = ["name", "is_active"]
+        help_texts = {
+            "is_active": "Clear to retire this category. Signed reports keep their wording.",
         }

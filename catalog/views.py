@@ -18,6 +18,7 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.lists import list_response, return_list_params
 from core.models import AuditEvent
+from reports.models import AmendmentCategory
 from requisitions.models import DeficiencyReason
 
 from . import forms, services
@@ -160,6 +161,26 @@ DEFICIENCY_REASONS = Kind(
     placeholder="Name or code",
     labels={"name": "Name", "is_active": "Active"},
     empty_body="Add the reasons your laboratory records, such as a leaking container.",
+    section="Setup",
+)
+AMENDMENT_CATEGORIES = Kind(
+    model=AmendmentCategory,
+    noun="amendment category",
+    title="Amendment categories",
+    route="catalog:amendment-category",
+    template="catalog/amendment_category_list.html",
+    form=forms.AmendmentCategoryForm,
+    edit_form=forms.AmendmentCategoryEditForm,
+    filter=forms.StatusFilter,
+    create=services.create_amendment_category,
+    update=services.update_amendment_category,
+    id_name="category_id",
+    columns={"name": "name", "code": "code", "is_active": "is_active"},
+    default_sort="name",
+    search_fields=("name", "code"),
+    placeholder="Name or code",
+    labels={"name": "Name", "is_active": "Active"},
+    empty_body="Add the categories pathologists can choose when amending reports.",
     section="Setup",
 )
 PRIORITIES = Kind(
@@ -468,7 +489,6 @@ def _edit(request, kind, pk):
             "form": form,
             "object": obj,
             "code": code,
-            "noun": kind.noun,
             "inactive_notice": kind.retired,
             "crumbs": [
                 (kind.section, None),
@@ -518,6 +538,12 @@ stain_list, stain_detail, stain_create, stain_edit = _views(STAINS)
     deficiency_reason_create,
     deficiency_reason_edit,
 ) = _views(DEFICIENCY_REASONS)
+(
+    amendment_category_list,
+    amendment_category_detail,
+    amendment_category_create,
+    amendment_category_edit,
+) = _views(AMENDMENT_CATEGORIES)
 
 
 @transaction.non_atomic_requests  # one_reading opens its own transaction

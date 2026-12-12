@@ -1,8 +1,7 @@
 """Changes to the laboratory's reference lists: case types, procedures, fixatives, priorities,
-deficiency reasons, patient sex values and the stain and procedure catalogs. Each change holds the
-acting account, checks its role on that reading, locks the record, rechecks its revision and
-records an attributed audit event in the same transaction. A code never changes once saved; a
-record is retired, never deleted (the database refuses both: migrations 0003 and 0005).
+deficiency reasons, amendment categories, patient sex values and stains. Each change holds the
+acting account, checks its role, locks the record, rechecks its revision and records an attributed
+audit event in the same transaction. Codes stay fixed and records can be retired.
 
 Three lists mark one record: the default priority, the sex value that means unknown and the
 default stain for new blocks. Marking another record moves the mark there (the record that had it
@@ -33,6 +32,7 @@ from django.db import IntegrityError, connection, transaction
 from accounts.acting import hold_actor
 from core.audit import record_event, snapshot
 from core.preferences import WRITABLE_ISOLATION
+from reports.models import AmendmentCategory
 from requisitions.models import DeficiencyReason
 
 from .models import CaseType, Fixative, Priority, Procedure, SexValue, Stain
@@ -41,6 +41,7 @@ from .revisions import freeze
 from .usage import prefix_in_use
 
 FIELDS = {
+    AmendmentCategory: ("name", "is_active"),
     DeficiencyReason: ("name", "is_active"),
     CaseType: ("name", "kind", "prefix", "is_active"),
     Procedure: ("name", "is_active"),
@@ -51,6 +52,7 @@ FIELDS = {
 }
 # Text fields saved without the spaces around them.
 STRIPPED = {
+    AmendmentCategory: ("name",),
     DeficiencyReason: ("name",),
     CaseType: ("name", "prefix"),
     Procedure: ("name",),
@@ -85,6 +87,7 @@ MARKS = {
 # catalog's own, as clients.services.DIRECTORY_LOCK is the organization directory's).
 LIST_LOCKS = {Priority: (19571, 1), SexValue: (19571, 2), Stain: (19571, 3)}
 NOUNS = {
+    AmendmentCategory: "amendment category",
     DeficiencyReason: "deficiency reason",
     CaseType: "case type",
     Procedure: "procedure",
@@ -268,7 +271,7 @@ def _record_id(model, value):
         return value.pk
     if _whole(value) and value > 0:
         return value
-    raise ValidationError(f"Choose a {NOUNS[model]} from the list.")
+    raise ValidationError(f"Choose an entry from the {NOUNS[model]} list.")
 
 
 def _expected_revision(value):
@@ -526,3 +529,21 @@ def update_reason(*, actor, reason_id, expected_revision, reason, **data):
     actor = _held_keeper(actor)
     data = _typed(DeficiencyReason, data)
     return _update(DeficiencyReason, actor, reason_id, expected_revision, data, reason)
+
+
+@transaction.atomic
+def create_amendment_category(*, actor, code, name, reason=""):
+    """Add a client-visible category for amended reports."""
+    actor = _held_keeper(actor)
+    values = _typed(AmendmentCategory, {"code": code, "name": name})
+    return _create(AmendmentCategory, actor, values, reason)
+
+
+@transaction.atomic
+def update_amendment_category(*, actor, category_id, expected_revision, reason, **data):
+    """Rename, retire or restore a category. PostgreSQL freezes each saved revision."""
+    require_catalog_keeper(actor)
+    reason = _reason(reason)
+    actor = _held_keeper(actor)
+    data = _typed(AmendmentCategory, data)
+    return _update(AmendmentCategory, actor, category_id, expected_revision, data, reason)

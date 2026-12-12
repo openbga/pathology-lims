@@ -284,6 +284,17 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "amendment-categories",
+        "Amendment categories",
+        "catalog:amendment-category-list",
+        "list-check",
+        (
+            "catalog:amendment-category-create",
+            "catalog:amendment-category-detail",
+            "catalog:amendment-category-edit",
+        ),
+    ),
+    NavItem(
         "identifier-schemes",
         "Identifier schemes",
         "clinicians:scheme-list",
@@ -347,6 +358,7 @@ STAFF_SECTIONS = (
             "access-review",
             "reference-data",
             "deficiency-reasons",
+            "amendment-categories",
             "identifier-schemes",
             "label-layouts",
             "record-retention",
@@ -383,6 +395,7 @@ STAFF_MENU_ROLES = {
     # Every staff role reads the list; the supervisor keeps it, and client services use it most.
     "identifier-schemes": ("supervisor", "client_services"),
     "deficiency-reasons": ("supervisor", "client_services"),
+    "amendment-categories": ("supervisor",),
     "label-layouts": ("supervisor",),  # labels.permissions.MANAGE_ROLES
     "record-retention": ("admin",),
     "scheduled-jobs": ("admin",),

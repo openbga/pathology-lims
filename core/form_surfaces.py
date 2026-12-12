@@ -46,6 +46,8 @@ FORM_SURFACES = {
     "reports:copy_withdraw": "lg",
     "reports:delivery_record": "lg",
     "reports:delivery_void": "lg",
+    "catalog:amendment-category-create": "lg",
+    "catalog:amendment-category-edit": "lg",
 }
 
 

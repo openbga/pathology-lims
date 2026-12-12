@@ -254,7 +254,16 @@ CLINICIAN_KEEPER_MENU = COMMON_MENU | {"identifier-schemes", "deficiency-reasons
 CLIENT_SERVICES_MENU = CLINICIAN_KEEPER_MENU | {"report-delivery"}
 ROLE_MENUS = {
     "supervisor": CLIENT_SERVICES_MENU
-    | {"grossing", "microtomy", "staining", "worklist", "unassigned", "label-layouts", "quality"},
+    | {
+        "amendment-categories",
+        "grossing",
+        "microtomy",
+        "staining",
+        "worklist",
+        "unassigned",
+        "label-layouts",
+        "quality",
+    },
     "histotechnologist": COMMON_MENU | {"microtomy", "staining"},
     "pathologist": COMMON_MENU | {"grossing", "worklist", "unassigned"},
     "client_services": CLIENT_SERVICES_MENU,

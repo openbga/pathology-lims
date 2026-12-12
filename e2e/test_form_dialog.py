@@ -340,6 +340,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from clients.models import Client, ClientContact
     from core.announcements import save_announcement
     from core.models import Announcement, LabCertificate
+    from reports.models import AmendmentCategory
 
     sign_in_as("admin")
     client = Client.objects.get(name="Example Dermatology Associates")
@@ -372,6 +373,11 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     )
     paths = {
         **_delivery_paths(admin, open_case),
+        "catalog:amendment-category-create": reverse("catalog:amendment-category-create"),
+        "catalog:amendment-category-edit": reverse(
+            "catalog:amendment-category-edit",
+            args=[AmendmentCategory.objects.get(code="DEMO-DIAGNOSIS").pk],
+        ),
         "clients:client-create": reverse("clients:client-create"),
         "clients:client-edit": reverse("clients:client-edit", args=[client.pk]),
         "clients:contact-create": reverse("clients:contact-create", args=[client.pk]),

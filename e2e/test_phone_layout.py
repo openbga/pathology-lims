@@ -158,6 +158,7 @@ LISTS = [
             "priorities",
             "sex-values",
             "stains",
+            "amendment-categories",
         )
     ),
 ]

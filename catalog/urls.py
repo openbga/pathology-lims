@@ -12,6 +12,7 @@ for prefix, route, name in (
     ("sex-values", "sex-value", "sex_value"),
     ("stains", "stain", "stain"),
     ("deficiency-reasons", "deficiency-reason", "deficiency_reason"),
+    ("amendment-categories", "amendment-category", "amendment_category"),
 ):
     urlpatterns += [
         path(f"{prefix}/", getattr(views, f"{name}_list"), name=f"{route}-list"),
