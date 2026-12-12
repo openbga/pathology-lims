@@ -274,7 +274,7 @@ def _reading(actor, case_id, target_id, *, expected_revision=None, identity=Fals
 
 
 @sensitive_variables()
-def _append(state, category, reason, *, values, changes):
+def _append(state, category, reason, *, values, changes, collection=None):
     head = state.head
     saved_at = services._database_clock()
     if head is not None and saved_at < head.saved_at:
@@ -297,6 +297,8 @@ def _append(state, category, reason, *, values, changes):
             amendment_values=values,
             changes=changes,
             has_identity=bool(values.keys() & amendment_fields.IDENTITY_KEYS),
+            collection_zone=collection.tzinfo.key if collection else None,
+            collection_instant=collection,
         )
         record_event(
             actor=state.current,
@@ -407,7 +409,9 @@ def save_amendment(
             _require_identity(state.current)
         category = _selection(category_id, category_revision)
         reason = checked_text(reason, "reason", AMENDMENT_REASON_MAX)
-        _, proposed, changes = amendment_fields.correction(state.versions.source_content, values)
+        proposed, changes, collection = amendment_fields.revision_values(
+            state.versions.source_content, values
+        )
         if (
             head.source_id == source_id
             and head.category_id == category_id
@@ -416,7 +420,9 @@ def save_amendment(
             and head.amendment_values == proposed
         ):
             raise ValidationError("These changes are already saved.", code="no_changes")
-        return _append(state, category, reason, values=proposed, changes=changes)
+        return _append(
+            state, category, reason, values=proposed, changes=changes, collection=collection
+        )
 
 
 @sensitive_variables()
@@ -426,7 +432,7 @@ def _proposal(state, *, verified=None):
         raise _changed()
     saved = _saved(state)
     corrected, values, changes = amendment_fields.correction(
-        versions.source_content, saved["values"]
+        versions.source_content, saved["values"], revision=head
     )
     if values != saved["values"] or changes != head.changes:
         raise ValidationError(services.DAMAGED_TARGET, code="damaged")

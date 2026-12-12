@@ -9,6 +9,7 @@ import re
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.core.exceptions import ValidationError
 from django.views.decorators.debug import sensitive_variables
@@ -98,8 +99,10 @@ def fields(source, *, identity):
 
 
 @sensitive_variables()
-def _collection(case):
+def _collection(case, proposed, *, revision=None):
     """Check the proposed day and clock reading against the receipt in the signed document."""
+    if not proposed.keys() & {"collected_on", "collected_time"}:
+        return None
     try:
         day = date.fromisoformat(case["collected_on"])
         if day.isoformat() != case["collected_on"]:
@@ -109,13 +112,24 @@ def _collection(case):
     received = datetime.fromisoformat(case["received_at"])
     if day > received.date():
         raise ValidationError({"collected_on": "Collection cannot be after receipt."})
-    if case["collected_time"] is not None:
-        try:
-            taken = wall_time(datetime.combine(day, time.fromisoformat(case["collected_time"])))
-            if taken.astimezone(UTC) > received:
-                raise ValidationError({"collected_time": "Collection cannot be after receipt."})
-        except ValueError, OverflowError:
-            raise ValidationError({"collected_time": INVALID_TIME}) from None
+    if case["collected_time"] is None:
+        return None
+    try:
+        reading = datetime.combine(day, time.fromisoformat(case["collected_time"]))
+        if revision is None:
+            taken = wall_time(reading)
+        else:
+            # The deployment zone may have changed since the author saved this reading.
+            if not revision.collection_zone or revision.collection_instant is None:
+                raise ValueError
+            taken = revision.collection_instant.astimezone(ZoneInfo(revision.collection_zone))
+            if taken.fold or taken.replace(tzinfo=None) != reading:
+                raise ValueError
+        if taken.astimezone(UTC) > received:
+            raise ValidationError({"collected_time": "Collection cannot be after receipt."})
+        return taken
+    except ValueError, OverflowError, ZoneInfoNotFoundError:
+        raise ValidationError({"collected_time": INVALID_TIME}) from None
 
 
 @sensitive_variables()
@@ -142,7 +156,7 @@ def _identity(patient):
 
 
 @sensitive_variables()
-def correction(source, values):
+def _apply(source, values):
     """Apply the specified replacements to a copy. A correction to collection
     does not recalculate the separately signed age from a live birth date."""
     corrected = deepcopy(
@@ -177,11 +191,23 @@ def correction(source, values):
             changes.append(field.label)
     if not proposed:
         raise ValidationError(NO_CHANGES, code="no_changes")
-    if proposed.keys() & {"collected_on", "collected_time"}:
-        _collection(corrected["case"])
     if proposed.keys() & IDENTITY_KEYS:
         _identity(patient)
     else:
         # An absent identifier has no scheme, issuer or value in a signed report.
         patient["identifier"] = source["patient"]["identifier"]
+    return corrected, proposed, changes
+
+
+@sensitive_variables()
+def revision_values(source, values):
+    """Resolve new clock readings once, in the deployment zone at the time of the edit."""
+    corrected, proposed, changes = _apply(source, values)
+    return proposed, changes, _collection(corrected["case"], proposed)
+
+
+@sensitive_variables()
+def correction(source, values, *, revision=None):
+    corrected, proposed, changes = _apply(source, values)
+    _collection(corrected["case"], proposed, revision=revision)
     return corrected, proposed, changes
