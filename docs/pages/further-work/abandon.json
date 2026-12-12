@@ -1,0 +1,59 @@
+{
+  "id": "further-work-abandon",
+  "routes": [
+    "further_work:abandon"
+  ],
+  "title": "Abandon stain run",
+  "purpose": "Close an unfinished run and record why its evidence will not count.",
+  "summary": "Close an unfinished run and record why its evidence will not count.",
+  "tasks": [
+    {
+      "title": "Abandon stain run",
+      "steps": [
+        "Review [[Open run]], enter the [[Reason]] and select [[Abandon stain run]]."
+      ]
+    },
+    {
+      "title": "Return to the order",
+      "steps": [
+        "Select [[Cancel]] to leave this form without saving."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Histotechnologists and supervisors can use this action when the order is eligible.",
+    "The form shows the order and its source, plus the reviewed output and stain revision when they apply.",
+    "If the order changes while the form is open, follow [[Review the order]] and check its current state."
+  ],
+  "sections": [
+    {
+      "title": "Review and record",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 1000 characters. It stays with the action and audit. Leave out patient names, identifiers and clinical details."
+        },
+        {
+          "label": "Abandon stain run",
+          "description": "The active run stops. Earlier counted, ended evidence on this output remains available."
+        },
+        {
+          "label": "Order and Source",
+          "description": "The order's full number and the full identifier of the selected block or slide."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the order without recording the action."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "further_work/urls.py",
+    "further_work/views.py",
+    "further_work/actions.py",
+    "further_work/forms.py",
+    "further_work/services.py",
+    "further_work/templates/further_work/action.html"
+  ]
+}

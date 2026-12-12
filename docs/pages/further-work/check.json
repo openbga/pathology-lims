@@ -1,0 +1,59 @@
+{
+  "id": "further-work-check",
+  "routes": [
+    "further_work:check"
+  ],
+  "title": "Complete order",
+  "purpose": "Complete the check of this signed-case output and make it available for an addendum.",
+  "summary": "Complete the check of this signed-case output and make it available for an addendum.",
+  "tasks": [
+    {
+      "title": "Complete order",
+      "steps": [
+        "Check [[Output]], then select [[Complete order]]."
+      ]
+    },
+    {
+      "title": "Return to the order",
+      "steps": [
+        "Select [[Cancel]] to leave this form without saving."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Histotechnologists and supervisors can use this action when the order is eligible.",
+    "The form shows the order and its source, plus the reviewed output and stain revision when they apply.",
+    "If the order changes while the form is open, follow [[Review the order]] and check its current state."
+  ],
+  "sections": [
+    {
+      "title": "Review and record",
+      "items": [
+        {
+          "label": "Output",
+          "description": "The exact output being checked. An open run or missing or unacceptable required evidence prevents completion."
+        },
+        {
+          "label": "Complete order",
+          "description": "Appends a completion for the reviewed output and offers it to authorized addendum signers."
+        },
+        {
+          "label": "Order and Source",
+          "description": "The order's full number and the full identifier of the selected block or slide."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the order without recording the action."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "further_work/urls.py",
+    "further_work/views.py",
+    "further_work/actions.py",
+    "further_work/forms.py",
+    "further_work/services.py",
+    "further_work/templates/further_work/action.html"
+  ]
+}

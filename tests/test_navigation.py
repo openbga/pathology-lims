@@ -428,7 +428,11 @@ def test_pages_without_arguments_mark_their_declared_item(
         account = client_user if portal else admin_user
         if name in {"patients:merge", "patients:duplicates"}:
             account = patient_supervisor
-        elif name == "reports:amendment_worklist":
+        elif name in {
+            "reports:amendment_worklist",
+            "further_work:waiting",
+            "further_work:awaiting",
+        }:
             account = signing_pathologist
         elif key == "access-review":
             account = access_reviewer
@@ -504,3 +508,25 @@ def test_section_tabs_stay_under_one_item_and_mark_the_open_list(
             nav = region(client.get(reverse(tab.url_name)).content, '<nav class="vr-section-tabs"')
             current = re.findall(r'aria-current="page">(.*?)</a>', nav)
             assert current == [tab.label], (tab.url_name, current)
+
+
+def test_follow_up_tabs_respect_direct_pathologist_membership_and_signing_capability(
+    client, staff, signing_pathologist
+):
+    worklist = reverse("signout:worklist")
+    client.force_login(staff("navigation-pathologist", "pathologist"))
+    body = client.get(worklist).content.decode()
+    assert reverse("further_work:waiting") in body
+    assert reverse("further_work:awaiting") not in body
+    assert reverse("reports:amendment_worklist") not in body
+
+    client.force_login(signing_pathologist)
+    body = client.get(worklist).content.decode()
+    assert reverse("further_work:waiting") in body
+    assert reverse("further_work:awaiting") in body
+    assert reverse("reports:amendment_worklist") in body
+
+    client.force_login(staff("navigation-admin", "admin"))
+    body = client.get(worklist).content.decode()
+    assert reverse("further_work:waiting") not in body
+    assert reverse("further_work:awaiting") not in body

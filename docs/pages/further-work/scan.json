@@ -1,0 +1,59 @@
+{
+  "id": "further-work-scan",
+  "routes": [
+    "further_work:scan"
+  ],
+  "title": "Check output identifier",
+  "purpose": "Record whether a typed or scanned identifier matches this run's output.",
+  "summary": "Record whether a typed or scanned identifier matches this run's output.",
+  "tasks": [
+    {
+      "title": "Check output identifier",
+      "steps": [
+        "Scan or type the full [[Output identifier]], then select [[Check output identifier]]."
+      ]
+    },
+    {
+      "title": "Return to the order",
+      "steps": [
+        "Select [[Cancel]] to leave this form without saving."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Histotechnologists and supervisors can use this action when the order is eligible.",
+    "The form shows the order and its source, plus the reviewed output and stain revision when they apply.",
+    "If the order changes while the form is open, follow [[Review the order]] and check its current state."
+  ],
+  "sections": [
+    {
+      "title": "Review and record",
+      "items": [
+        {
+          "label": "Output identifier",
+          "description": "Required. The identifier must match the output shown, including every hyphen. Raw entered text is neither stored as history nor shown after submission."
+        },
+        {
+          "label": "Identifier",
+          "description": "The order's History shows Matched, Did not match or Already counted. Only the first exact match counts for that run."
+        },
+        {
+          "label": "Order and Source",
+          "description": "The order's full number and the full identifier of the selected block or slide."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the order without recording the action."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "further_work/urls.py",
+    "further_work/views.py",
+    "further_work/actions.py",
+    "further_work/forms.py",
+    "further_work/services.py",
+    "further_work/templates/further_work/action.html"
+  ]
+}

@@ -267,6 +267,7 @@
     {
       "title": "Specimen parts",
       "items": [
+        {"label": "Further work", "description": "The order number opens its record with the source, output and history. Order further work is shown to the assigned pathologist on an eligible surgical case or to an authorized addendum signer on a signed surgical case. An open order holds sign-out. Signed-case completions awaiting a report appear under Awaiting addendum."},
         {
           "label": "Part",
           "description": "Each part with Site, Laterality (the side, where the requisition gives one) and Procedure. Part rejected marks the parts kept as history and links to the case's requisition deficiencies."
@@ -334,6 +335,8 @@
     }
   ],
   "sources": [
+    "further_work/presentation.py",
+    "further_work/templates/further_work/_case_orders.html",
     "signout/urls.py",
     "signout/views.py",
     "signout/selectors.py",

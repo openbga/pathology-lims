@@ -27,6 +27,7 @@
   "sections": [
     {"title": "Your amendments", "items": [
       {"label": "Assigned cases and Amendments", "description": "Assigned cases shows open cases. Amendments shows the drafts you can resume on signed versions. If Can view patient information is restored, an open draft with identification changes reappears. Another pathologist's drafts cannot be selected here."},
+      {"label": "Further work and Awaiting addendum", "description": "Further work shows the cases waiting on ordered work. Awaiting addendum shows completed signed-case orders that are ready to report."},
       {"label": "Version to replace", "description": "The link opens your draft on the exact signed report version, including an addendum or earlier amendment. Demonstration cases have a mark beside the number."},
       {"label": "Status", "description": "Not signed means the draft is waiting for a signature. Opening or saving a draft does not release a new report."},
       {"label": "Opened", "description": "When you first opened this draft in laboratory time. My amendments not signed uses the same time to show how long the oldest draft has waited."},
