@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% status label="Signed out" tone="success" plain=True %}</li>
+  <li>Case {{ target.case_number }}</li>
+  {% if target.case_is_demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Use an addendum to add information to a signed report. The earlier findings remain current and the case stays signed out.</p>{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}{% panel title="Report being supplemented" %}
+    <dl class="vr-facts">
+      {% fact label="Supplements" %}<a href="{{ cancel_url }}">{{ target.number }}</a>{% endfact %}
+      {% fact label="Kind" value=target.kind_label %}
+      {% if original.pk != target.pk %}
+        {% fact label="Target signed by" value=target.signer %}
+        {% fact label="Target signed" %}<time datetime="{{ target.recorded_signed_at }}">{{ target.signed_display }}</time>{% endfact %}
+      {% endif %}
+      {% fact label="Original report" %}{% if original.pk == target.pk %}{{ original.number }}{% else %}<a href="{% url 'reports:version' original.number %}">{{ original.number }}</a>{% endif %}{% endfact %}
+      {% fact label="Original signed by" value=original.signer %}
+      {% fact label="Original signed" %}<time datetime="{{ original.recorded_signed_at }}">{{ original.signed_display }}</time>{% endfact %}
+    </dl>
+  {% endpanel %}{% endfill %}
+  {% if preview %}
+    {% panel title="Review addendum" %}
+      <dl class="vr-facts">
+        {% fact label="New report version" value=preview.number %}
+        {% fact label="Meaning" value="Addendum signed" %}
+        {% fact label="Signer" %}{{ preview.signer }} (you){% endfact %}
+        {% fact label="Ordering organization" value=preview.ordering_organization %}
+        {% if preview.ordering_site %}{% fact label="Ordering site" value=preview.ordering_site %}{% endif %}
+      </dl>
+      <dl class="vr-facts">
+        {% fact label="Addendum text" value=preview.text wide=True class="vr-verbatim" %}
+        {% fact label="Further-work results" value=preview.results empty="None entered" wide=True class="vr-verbatim" %}
+      </dl>
+    {% endpanel %}
+    {% include "reports/_sign_copies.html" with destinations=preview.destinations addendum=True only %}
+    {% panel title="Sign addendum" %}
+      <p>Signing issues {{ preview.number }} immediately as an addendum to {{ preview.target_number }}. To change the wording, select Edit text and review it again before signing.</p>
+      {% form_page form=form cancel_url=cancel_url submit_label="Sign addendum" %}
+        <fieldset class="vr-form-section">
+          {{ form.step }}{{ form.seen }}{{ form.text }}{{ form.results }}
+          {% field field=form.password_field %}{% if form.code_field %}{% field field=form.code_field %}{% endif %}
+        </fieldset>
+        {% fill actions %}<button type="submit" name="edit" value="1" class="btn btn-outline-secondary">Edit text</button>{% endfill %}
+      {% endform_page %}
+    {% endpanel %}
+  {% else %}
+    {% panel title="Enter addendum" %}
+      <p>Enter the information you are adding. Use an addendum only when the diagnosis and earlier findings stay current.</p>
+      {% form_page form=form cancel_url=cancel_url submit_label="Review addendum" %}{% endform_page %}
+    {% endpanel %}
+  {% endif %}
+{% endrecord_layout %}
+{% endblock %}

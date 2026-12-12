@@ -1,0 +1,91 @@
+{
+  "id": "reports-addendum",
+  "routes": ["reports:add_addendum"],
+  "title": "Add addendum",
+  "purpose": "Sign additional information as a new version of a signed report.",
+  "summary": "Add information to the selected report version. Review the wording and copy recipients, then sign to issue the next report version. The earlier findings remain current.",
+  "tasks": [
+    {
+      "title": "Review an addendum",
+      "steps": [
+        "Check [[Supplements]] for the exact version. Choose [[Cancel]] and open another version if you need a different target.",
+        "Enter [[Addendum text]] and any [[Further-work results]]. Leave out patient names and identifiers.",
+        "Select [[Review addendum]]. Check the new number, signer, wording and copy recipients."
+      ]
+    },
+    {
+      "title": "Sign the reviewed addendum",
+      "steps": [
+        "Enter [[Your password]] and, if asked, an [[Authenticator or recovery code]].",
+        "Select [[Sign addendum]] to issue and open the new version."
+      ]
+    },
+    {
+      "title": "Change the wording or review again",
+      "steps": [
+        "Select [[Edit text]] to return to your entries.",
+        "If a version or a destination changed before signing, check your entries and select [[Review addendum]] again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A pathologist with Can sign out cases can add to a case signed by a colleague.",
+    "The case stays signed out. The original diagnosis and all earlier signatures stay in their signed versions.",
+    "The original report and any issued addendum can be supplemented more than once.",
+    "A refusal keeps your text for retry when the case is still available and you still have access. Type your password and any code again.",
+    "The addendum uses the original copy recipients except those withdrawn before signing."
+  ],
+  "sections": [
+    {
+      "title": "Report being supplemented",
+      "items": [
+        {"label": "Supplements", "description": "The signed version you opened Add addendum from. The link opens that exact version. The target stays the same if someone else issues a version while you work."},
+        {"label": "Kind", "description": "Original or Addendum, for the version being supplemented."},
+        {"label": "Target signed by and Target signed", "description": "For an addendum target, the signer and signing time of that addendum."},
+        {"label": "Original report", "description": "The original report for the case. Links to its page when the selected target is a later version. Opening a report's contents or PDF needs Can view patient information and any required reveal confirmation."},
+        {"label": "Original signed by and Original signed", "description": "The original signer and recorded signing time for the case."}
+      ]
+    },
+    {
+      "title": "Addendum text and review",
+      "items": [
+        {"label": "Addendum text", "description": "What you are adding. Required, up to 10,000 characters. Leave out patient names, identifiers and other identifying details."},
+        {"label": "Further-work results", "description": "Results to issue with the added information, when available. Optional, up to 10,000 characters. Leave out patient names, identifiers and other identifying details."},
+        {"label": "Review addendum", "description": "Shows the exact text, further-work results, new number, signer and recipients before signing. A blank optional field reads None entered."},
+        {"label": "New report version", "description": "The next version number when you review, such as S26-000123-R2. A change before signing that affects the number, content or recipients requires another review."},
+        {"label": "Meaning", "description": "Addendum signed, the meaning of the new signature."},
+        {"label": "Signer", "description": "You, as your name will appear on the addendum."},
+        {"label": "Ordering organization and Ordering site", "description": "The ordering destination as recorded on the signed report. The site is shown when recorded. A later directory change does not change those names in the report."},
+        {"label": "Edit text", "description": "Returns to the form with your entries. Review again before signing."},
+        {"label": "Cancel", "description": "Returns to the version you selected and discards your entries."}
+      ]
+    },
+    {
+      "title": "Copy recipients",
+      "items": [
+        {"label": "Clinician, Organization, Site and Method", "description": "The original version's recorded copy recipients and delivery methods, except recipients withdrawn before signing. The ordering organization also receives the report."},
+        {"label": "Status", "description": "Selected, or Directory changed if an original recipient's directory record is no longer current. The addendum keeps the recorded destination while the selection is in effect."},
+        {"label": "No additional recipients", "description": "Only the ordering organization is designated."}
+      ]
+    },
+    {
+      "title": "Sign addendum",
+      "items": [
+        {"label": "Your password", "description": "Your account password. Signing requires it again. The form clears it when you retry."},
+        {"label": "Authenticator or recovery code", "description": "Shown when your account has an authenticator app. Enter a code from the app or a recovery code."},
+        {"label": "Sign addendum", "description": "Issues the reviewed version under your name immediately. It stays with the report versions for the closed case."},
+        {"label": "Refused signature", "description": "Follow the error on the page. If the report, text, signer or recipients changed, review the addendum again. If the selected report cannot be verified, tell your administrator."},
+        {"label": "Who can sign", "description": "An active account with the Pathologist role and Can sign out cases. You sign as yourself, including when the case was signed out by a colleague."}
+      ]
+    }
+  ],
+  "sources": [
+    "reports/urls.py",
+    "reports/addendum_views.py",
+    "reports/forms.py",
+    "reports/services.py",
+    "reports/copies.py",
+    "reports/templates/reports/addendum.html",
+    "reports/templates/reports/_sign_copies.html"
+  ]
+}

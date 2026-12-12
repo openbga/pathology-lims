@@ -13,6 +13,13 @@
       ]
     },
     {
+      "title": "Add information to this version",
+      "steps": [
+        "Pathologists with Can sign out cases select [[Add addendum]] to add information to this version.",
+        "To add information to a different version, follow its link under [[Supplements]], [[Supplemented by]] or the case's Report versions."
+      ]
+    },
+    {
       "title": "Download the PDF",
       "steps": [
         "Select [[Download PDF]]. The file is named after the version's number."
@@ -32,7 +39,7 @@
     }
   ],
   "good_to_know": [
-    "A version never changes. A correction would be a later version; addenda and amendments are planned.",
+    "A signed version stays current for its findings. An addendum adds information in a new version and links to the version it supplements.",
     "Staff need Can view patient information to read the content or download the PDF. Emergency access does not open them. Each reading is recorded.",
     "Other staff who may open the case see the number, signer and time, and [[Checksums]] reads Checksum recorded. The checksums and the PDF's size go only to those who may read the content.",
     "If the stored report no longer matches its checksum, the page shows nothing of it and the download sends nothing. Tell your administrator.",
@@ -43,11 +50,15 @@
       "title": "Report version",
       "items": [
         {"label": "Version", "description": "The number: the case number, R and the sequence, such as S26-000123-R1. It is also the PDF's file name."},
-        {"label": "Kind", "description": "Original for the first report of a case."},
+        {"label": "Kind", "description": "Original for the first report of a case. Addendum for information signed later."},
         {"label": "Case", "description": "The case, linking to its Pathologist page."},
-        {"label": "Meaning", "description": "Signed out."},
+        {"label": "Meaning", "description": "Signed out for the original or Addendum signed for an addendum."},
         {"label": "Signed by", "description": "The pathologist who signed."},
         {"label": "Signed", "description": "The moment of signing as the report recorded it: the laboratory's local time then, with its offset from UTC, as its PDF prints it. A later change of time zone does not change it. The report was released at that moment."},
+        {"label": "Version order", "description": "Latest marks the version with the highest number."},
+        {"label": "Supplements", "description": "On an addendum, the link to the exact signed version it supplements."},
+        {"label": "Supplemented by", "description": "Links to each addendum that directly supplements this version. This version remains current for its findings."},
+        {"label": "Add addendum", "description": "Pathologists with Can sign out cases open the entry and review page for this signed version. The case can have been signed out by a colleague."},
         {"label": "Content SHA-256", "description": "The checksum of the report's frozen content. Shown only to staff with Can view patient information: a plain checksum of a document with a patient's name would let someone who knows the patient confirm a guess."},
         {"label": "PDF SHA-256", "description": "The checksum of the PDF. Shown to the same readers."},
         {"label": "PDF size", "description": "The size of the PDF. Shown to the same readers."},
@@ -60,6 +71,7 @@
       "title": "The report as signed",
       "items": [
         {"label": "Report", "description": "The laboratory and the address where the work was done, the case, the version, the patient's number, name, identifier, sex and age, the client, the ordering clinician and the collection and receipt times."},
+        {"label": "Addendum to the selected version", "description": "The addendum text, any further-work results and the addendum's signature. The original findings and their signature are shown with their own attribution."},
         {"label": "Diagnosis", "description": "Each diagnosis with the parts it covers, then Microscopic description, Gross description and Clinical history, as signed."},
         {"label": "As signed", "description": "Says the report is as signed, not the case as it stands now. Opening the page is an access record of the version, and showing the content another, of revealed patient information."},
         {"label": "Confirm it is you", "description": "Where the laboratory asks for confirmation before the first reveal of patient information in a session, the report is not shown until you confirm."},
@@ -71,7 +83,7 @@
       "title": "Who reads what",
       "items": [
         {"label": "Content and PDF", "description": "Laboratory staff who hold Can view patient information, no role implying it."},
-        {"label": "Facts only", "description": "Every other staff role that may open the case, including a person with emergency access on it: number, kind, signer, time and that a checksum is recorded."},
+        {"label": "Facts only", "description": "Every other staff role that may open the case, including a person with emergency access on it: number, kind, related versions, signer, time and that a checksum is recorded."},
         {"label": "Portal accounts", "description": "Client accounts use Cases in the portal to download signed PDFs. A current grant must cover the order or an unwithdrawn Portal copy for this exact version at their organization. A destination without a site requires whole-organization access. Print and Fax give no portal access."}
       ]
     }
@@ -79,6 +91,7 @@
   "sources": [
     "reports/urls.py",
     "reports/views.py",
+    "reports/addendum_views.py",
     "reports/selectors.py",
     "reports/models.py",
     "reports/templates/reports/version.html",

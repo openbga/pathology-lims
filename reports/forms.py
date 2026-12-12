@@ -19,6 +19,7 @@ from accounts.confirmation import (
 )
 from core.forms import StyledForm
 
+from .models import ADDENDUM_RESULTS_MAX, ADDENDUM_TEXT_MAX
 from .seen import MAX_LENGTH
 from .services import CODE_REQUIRED, PASSWORD_REQUIRED
 
@@ -63,3 +64,33 @@ class SignForm(StyledForm, forms.Form):
 
     def code_field(self):
         return self[CODE_FIELD] if CODE_FIELD in self.fields else None
+
+
+ADDENDUM_HELP = "Leave out patient names, identifiers and other identifying details."
+
+
+class AddendumDraftForm(StyledForm, forms.Form):
+    """Narrative for an explicit review. The page keeps no typing across sign-ins."""
+
+    step = forms.CharField(widget=forms.HiddenInput, initial="preview")
+    text = forms.CharField(
+        label="Addendum text",
+        max_length=ADDENDUM_TEXT_MAX,
+        widget=forms.Textarea(attrs={"rows": 5, "autocomplete": "off"}),
+        help_text=ADDENDUM_HELP,
+    )
+    results = forms.CharField(
+        label="Further-work results",
+        required=False,
+        max_length=ADDENDUM_RESULTS_MAX,
+        widget=forms.Textarea(attrs={"rows": 4, "autocomplete": "off"}),
+        help_text=ADDENDUM_HELP,
+    )
+
+
+class AddendumReviewForm(SignForm):
+    """The reviewed text and evidence, plus the signer's fresh confirmation."""
+
+    step = forms.CharField(widget=forms.HiddenInput, initial="confirm")
+    text = forms.CharField(widget=forms.HiddenInput)
+    results = forms.CharField(widget=forms.HiddenInput, required=False)

@@ -8,10 +8,11 @@
       <tbody>{% for row in destinations %}
         <tr>
           {% include "reports/_party_cells.html" with row=row only %}
-          <td>{% if row.valid %}Selected{% else %}{% status label="Unavailable" tone="warning" plain=True %}{% endif %}</td>
+          <td>{% if row.valid %}Selected{% elif addendum %}{% status label="Directory changed" tone="warning" plain=True %}{% else %}{% status label="Unavailable" tone="warning" plain=True %}{% endif %}</td>
         </tr>
       {% endfor %}</tbody>
     </table></div>
   {% endlist_results %}
-  {% fill footer %}Signing fixes these destinations separately from the PDF. Portal copies give eligible accounts access to the report. Staff deliver Print and Fax copies separately.{% endfill %}
+  {% fill footer %}{% if addendum %}The ordering organization also receives the addendum. The addendum uses the copy recipients recorded on the original report, except any that were withdrawn. Portal copies give eligible accounts access. Staff deliver Print and Fax copies separately.
+  {% else %}Signing fixes these destinations separately from the PDF. Portal copies give eligible accounts access to the report. Staff deliver Print and Fax copies separately.{% endif %}{% endfill %}
 {% endpanel %}

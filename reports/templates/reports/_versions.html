@@ -1,18 +1,19 @@
 {% comment %}
 A case's report versions as a table card: each version's number (its page), signer and time (as
-its content recorded it, in the laboratory's offset when it was signed).
+its content recorded it, in the laboratory's offset when it was signed), and its addendum relationship.
 Never a checksum or content. Parameters (include ... with ... only): versions, a list of
-reports.selectors.VersionFacts, first first.
+reports.selectors.VersionFacts, first first, and optional may_add.
 {% endcomment %}{% load ui %}
 {% panel title="Report versions" heading_id="report-versions-heading" count=versions|length table=True %}
   {% list_results items=versions empty_title="No report version yet" empty_body="The case's pathologist issues the report by signing it out." %}
     <div class="vr-table-wrap"><table class="table table-hover vr-table">
-      <thead><tr><th scope="col">Version</th><th scope="col">Kind</th><th scope="col">Signed by</th><th scope="col">Signed</th></tr></thead>
+      <thead><tr><th scope="col">Version</th><th scope="col">Kind</th><th scope="col">Supplements</th><th scope="col">Signed by</th><th scope="col">Signed</th></tr></thead>
       <tbody>
         {% for version in versions %}
         <tr>
           <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'reports:version' version.number %}">{{ version.number }}</a></th>
-          <td>{{ version.kind_label }}</td>
+          <td>{{ version.kind_label }}{% if version.is_latest %} · Latest{% endif %}{% if version.addenda_numbers %} · Supplemented{% endif %}</td>
+          <td>{% if version.supplements_number %}<a href="{% url 'reports:version' version.supplements_number %}">{{ version.supplements_number }}</a>{% else %}—{% endif %}</td>
           <td>{{ version.signer }}</td>
           <td class="vr-nowrap"><time datetime="{{ version.recorded_signed_at }}">{{ version.signed_display }}</time></td>
         </tr>
@@ -20,4 +21,5 @@ reports.selectors.VersionFacts, first first.
       </tbody>
     </table></div>
   {% endlist_results %}
+  {% fill footer %}{% if may_add %}To add information, open the report version you want to supplement and select Add addendum.{% endif %}{% endfill %}
 {% endpanel %}

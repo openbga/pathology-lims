@@ -98,7 +98,7 @@
         },
         {
           "label": "Report versions",
-          "description": "Shown once the case is signed out, to every staff role that may open the case: each version's number (linking to its page), kind, signer and signing time. It never holds a checksum or any of the report. The report and its PDF are read on the version's page by staff with Can view patient information, each download recorded. A version never changes."
+          "description": "Shown once the case is signed out. Each row has a version link, kind, signer and signing time. Latest marks the highest version number. An addendum links to the version it supplements, which is marked Supplemented. The version page shows the report and PDF to staff with Can view patient information."
         }
       ]
     },

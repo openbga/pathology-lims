@@ -656,6 +656,8 @@ class AddendumPreview:
     destinations: tuple[copies.Selection, ...]
     asks_code: bool
     seen: str
+    ordering_organization: str
+    ordering_site: str | None
 
 
 def can_add_addendum(user):
@@ -779,6 +781,8 @@ def _proposal(current, case, report, target_id, text, results, *, verified=None)
         destinations=destinations,
         asks_code=factors.app,
         seen=seen.hexdigest(),
+        ordering_organization=body["client"]["name"],
+        ordering_site=body["client"]["site"],
     ), body
 
 

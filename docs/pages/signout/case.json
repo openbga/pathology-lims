@@ -37,16 +37,17 @@
     {
       "title": "Open a signed report",
       "steps": [
-        "Under [[Report versions]], select the version's number to read its facts, and its report and PDF if you may view patient information."
+        "Under [[Report versions]], select a version number. With Can view patient information, you can read the report and download its PDF.",
+        "A pathologist with Can sign out cases can select [[Add addendum]] on the version to supplement."
       ]
     }
   ],
   "good_to_know": [
-    "Only the case's pathologist drafts and signs, holding the Pathologist role and Can sign out cases, with the password entered again. A pathologist who will not sign has the case reassigned.",
+    "The assigned pathologist signs out the case with Can sign out cases. A pathologist with this permission can add to a case signed by a colleague.",
     "Only pathologists, pathologists' assistants and supervisors read draft text. Other roles see that a draft is being prepared.",
     "Once signed out, the case is closed: its diagnosis and assignment no longer change and Preview the report is gone. The report version never changes.",
     "The page shows the patient's number. Holders of Can view patient information reveal the name with [[Reveal]]; each reveal is recorded. Do not put names or identifiers in drafts or reasons.",
-    "Everyone who opens the case sees each version's number, signer and time. Only holders of Can view patient information read the report and its checksums."
+    "Everyone who opens the case sees each version's facts and links. Staff with Can view patient information can open the report and read its checksums."
   ],
   "sections": [
     {
@@ -188,7 +189,7 @@
         },
         {
           "label": "Signed out",
-          "description": "Shown once the case is signed out: who signed it, when (as the report recorded it, in the laboratory's time and offset then, as its PDF prints it), and the report's number as a link to its page. Its diagnosis and assignment are no longer changed here."
+          "description": "Shown once the case is signed out. Names the original signer, signing time and report, with a link to that version. The signing time is the laboratory's time and offset then, as printed in its PDF."
         }
       ]
     },
@@ -218,15 +219,19 @@
       "items": [
         {
           "label": "Report versions",
-          "description": "A table, shown once the case has a version: Version (the number, linking to the version's page), Kind, Signed by and Signed. The same table is on the case's own page. It holds no content and no checksum."
+          "description": "A table shown once a case has a report. It shows Version with a link, Kind, Supplements with a link for an addendum, Signed by and Signed. Latest is the highest version number. Supplemented marks a version with one or more addenda."
         },
         {
           "label": "Who sees what",
           "description": "Every staff role that may open the case sees the table. Only staff with Can view patient information read the report and download its PDF from the version's page; each download is recorded."
         },
         {
-          "label": "Never changed",
-          "description": "A signed version is kept as signed. Addenda and amendments, which would add later versions, are planned."
+          "label": "Latest report version",
+          "description": "After an addendum is signed, the notice gives the latest addendum's number, signer and time. The original sign-out notice still names the original signer."
+        },
+        {
+          "label": "Add addendum",
+          "description": "Open the exact signed version to supplement and select Add addendum there. An active pathologist with Can sign out cases can add information while the case stays closed. The earlier findings remain current."
         },
         {
           "label": "No Preview once signed",
@@ -311,6 +316,7 @@
     "reports/urls.py",
     "reports/templates/reports/_versions.html",
     "reports/rules.py",
+    "reports/addendum_views.py",
     "reports/stage.py"
   ]
 }

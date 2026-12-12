@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from . import delivery_queue, delivery_views, views
+from . import addendum_views, delivery_queue, delivery_views, views
 
 app_name = "reports"
 
@@ -19,6 +19,7 @@ urlpatterns = [
         name="copy_withdraw",
     ),
     re_path(rf"^{VERSION}/$", views.version, name="version"),
+    re_path(rf"^{VERSION}/addendum/$", addendum_views.add_addendum, name="add_addendum"),
     re_path(rf"^{VERSION}/pdf/$", views.download, name="download"),
     re_path(rf"^{VERSION}/delivery/$", delivery_views.delivery, name="delivery"),
     re_path(rf"^{DESTINATION}/record/$", delivery_views.delivery_record, name="delivery_record"),
