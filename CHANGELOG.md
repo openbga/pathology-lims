@@ -327,6 +327,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Changed:** Find amended reports in the portal (2026-12-12, Cases)
+
+  Clients can find amended reports, follow replacement links and download earlier signed versions. Eligible notice emails say when a report was amended.
+
 - **Fixed:** Keep changes with the right patient after a case moves (2026-12-12, Access review)
 
   Access review now orders new changes and case moves by the same clock, even when application
