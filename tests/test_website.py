@@ -12,6 +12,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE_URL = "https://openbga.github.io/pathology-lims/"
+VISIT_COUNTER = "https://plausible.io/js/pa-As5SrVpCQgama4d7wsW_9.js"
 
 
 def _builder():
@@ -36,16 +37,19 @@ def test_site_builds_with_every_link_resolved(site):
     assert (site / "index.html").is_file() and (site / "roadmap" / "index.html").is_file()
 
 
-def test_site_counts_no_visits(site):
-    """No analytics until this site is registered with a counter of its own: the only script on
-    a page is its structured data, and nothing is loaded from another site."""
+def test_site_loads_only_the_shared_visit_counter(site):
+    """The site is registered with the visit counter the OpenBGA project sites share: beside its
+    structured data, a page carries that counter's loader and the short script that starts it,
+    and nothing else is loaded from another site."""
+    counter = [f' async src="{VISIT_COUNTER}"', ""]
     for page in sorted(site.rglob("*.html")):
         markup = page.read_text()
         scripts = re.findall(r"<script\b([^>]*)>", markup)
-        assert scripts in ([], [' type="application/ld+json"']), page
-        assert not re.search(r'(src|href)="(https?:)?//[^"]+\.js', markup), page
-        assert "plausible" not in markup and "analytics" not in markup.lower(), page
-    assert "plausible" not in (ROOT / "tools/website/build.py").read_text()
+        assert scripts in (counter, [' type="application/ld+json"', *counter]), page
+        loaded = re.findall(r'(?:src|href)="((?:https?:)?//[^"]+\.js)"', markup)
+        assert loaded == [VISIT_COUNTER], page
+        (started,) = re.findall(r"<script>(.*?)</script>", markup, flags=re.S)
+        assert "plausible.init()" in started, page
 
 
 def test_no_other_product_is_named_except_as_a_link_to_it(site):
@@ -193,9 +197,17 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
 def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_roadmap():
     tiles = re.findall(r"<li>\s*<span class=\"mark mark-(\w+)\">(.*?)</li>", OVERVIEW, re.S)
     assert {kind for kind, _ in tiles} == {"built", "planned"}
+    status = {re.search(r"<h3>(.*?)</h3>", tile)[1]: kind for kind, tile in tiles}
+    assert status["Sign-out and reports"] == "built"
+    assert status["Reports in the client portal"] == "planned"
     for kind, tile in tiles:
         links = re.findall(r'href="roadmap/#[^"]+"', tile)
         assert (kind == "planned") == bool(links), tile
+
+
+def test_overview_links_to_the_demo_and_paid_hosting():
+    assert 'href="https://openbga-pathology-lims.onrender.com/"' in OVERVIEW
+    assert 'href="https://bgasoft.com/openbga/#hosting"' in OVERVIEW
 
 
 def test_structured_data_says_the_software_is_free_and_agpl(site):
@@ -203,6 +215,9 @@ def test_structured_data_says_the_software_is_free_and_agpl(site):
     data = json.loads(block[1])
     assert data["@type"] == "SoftwareApplication" and data["name"] == "OpenBGA Pathology LIMS"
     assert data["isAccessibleForFree"] is True
+    description = re.search(r'<meta name="description" content="([^"]+)">', OVERVIEW)[1]
+    assert data["description"] == html.unescape(description)
+    assert f'<meta property="og:description" content="{description}">' in OVERVIEW
     assert data["author"] == {
         "@type": "Organization",
         "name": "BGASoft Inc.",

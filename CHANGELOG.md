@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
-## December 2026 (2026-12-08 to 2026-12-11)
+## December 2026 (2026-12-08 to 2026-12-12)
 
 ### High impact
 
@@ -195,6 +195,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   Pathologists now open their own dashboard page. It shows their cases ready for review and their cases still in histology, the cases ready for review that need a pathologist (none is assigned, or the one assigned can no longer take cases), and the grossing figures. Pathologists' assistants and supervisors see the unassigned cases ready for review too. Each count opens the worklist or the unassigned list with the same cases, and both lists can be filtered to priorities ahead of the default. Waiting time is counted from receipt.
 
 ### Low impact
+
+- **Changed:** See who can open a signed pathology report (2026-12-12)
+
+  The project site explains how staff track slides through sign-out and which reports they can read.
 
 - **Added:** Emergency access uses awaiting review on the Administrator's dashboard (2026-12-11, Dashboard)
 
