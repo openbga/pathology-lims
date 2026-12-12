@@ -290,7 +290,12 @@ def _produce(current, case, part, review, submission):
 
 @sensitive_variables()
 def _scan_fields(current, submission, review, identifier, saved):
-    if not isinstance(identifier, str) or not identifier.strip() or len(identifier) > 128:
+    if (
+        not isinstance(identifier, str)
+        or not identifier.strip()
+        or len(identifier) > 128
+        or "\0" in identifier
+    ):
         raise ValidationError({"identifier": "Enter or scan the full output identifier."})
     if saved:
         number = f"{review.detail.number}-{saved.output_number}"
@@ -308,6 +313,7 @@ def _scan_fields(current, submission, review, identifier, saved):
     )
 
 
+@sensitive_variables()
 def _run_fields(current, submission, review, action, saved, fields):
     if action == "start":
         stainer, _ = controls.selection(fields["stainer"], [review.order.pk])

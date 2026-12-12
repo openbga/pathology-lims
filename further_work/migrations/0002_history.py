@@ -76,7 +76,8 @@ CREATE FUNCTION further_work_ready(subject bigint) RETURNS boolean AS $$
           AND NOT EXISTS (SELECT FROM requisitions_rejectedpart WHERE part_id = p.id)
     )
     SELECT further_work_open(subject) OR (
-        NOT EXISTS (SELECT FROM histology_sendback WHERE case_id = subject AND resolved_at IS NULL)
+        EXISTS (SELECT FROM active)
+        AND NOT EXISTS (SELECT FROM histology_sendback WHERE case_id = subject AND resolved_at IS NULL)
         AND NOT EXISTS (SELECT FROM active a WHERE NOT EXISTS (
             SELECT FROM histology_grossing WHERE part_id = a.id
         ))
@@ -156,7 +157,7 @@ BEGIN
     IF NEW.replaces_id IS NOT NULL AND NOT EXISTS (
         SELECT FROM further_work_order o JOIN further_work_event e ON e.order_id = o.id
         WHERE o.id = NEW.replaces_id AND o.case_id = NEW.case_id AND e.kind = 'cancelled'
-          AND (o.target_id IS NOT NULL) = issued
+          AND (o.target_id IS NOT NULL) = issued AND e.recorded_at <= NEW.ordered_at
     ) THEN
         RAISE EXCEPTION 'Only a cancelled request on the same case can be replaced.'
             USING ERRCODE = 'check_violation';
@@ -417,6 +418,24 @@ CREATE TRIGGER further_slide_fresh AFTER INSERT ON further_work_event
 FOR EACH ROW WHEN (NEW.kind = 'output' AND NEW.slide_id IS NOT NULL)
 EXECUTE FUNCTION further_work_slide_fresh();
 
+-- An unstained output and its completion are one action in either mode.
+-- The step guard above verifies the matching actor and slide or output number.
+CREATE FUNCTION further_work_unstained_complete() RETURNS trigger AS $$
+BEGIN
+    IF EXISTS (SELECT FROM further_work_order WHERE id = NEW.order_id AND kind = 'unstained')
+       AND NOT EXISTS (SELECT FROM further_work_event
+                       WHERE order_id = NEW.order_id AND sequence = NEW.sequence + 1
+                         AND kind = 'completed') THEN
+        RAISE EXCEPTION 'Complete the unstained output when it is recorded.'
+            USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
+    END IF;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+CREATE CONSTRAINT TRIGGER further_unstained_complete AFTER INSERT ON further_work_event
+DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.kind = 'output')
+EXECUTE FUNCTION further_work_unstained_complete();
+
 -- A direct writer must not leave a rejected slide as valid evidence or cut a
 -- substitute against a different revision. Normal station changes and their
 -- events commit together. A cancelled order releases its output to histology.
@@ -474,6 +493,8 @@ $$;
 DROP TRIGGER further_slide_replacement ON histology_slide;
 DROP TRIGGER further_slide_steps ON histology_slide;
 DROP FUNCTION further_work_slide_agrees();
+DROP TRIGGER further_unstained_complete ON further_work_event;
+DROP FUNCTION further_work_unstained_complete();
 DROP TRIGGER further_slide_fresh ON further_work_event;
 DROP FUNCTION further_work_slide_fresh();
 DROP TRIGGER further_event_valid ON further_work_event;

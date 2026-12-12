@@ -148,6 +148,7 @@ LINKS = f"""
            coalesce(s.recorded_patient,
                     CASE WHEN s.object_type = 'patients.patient' THEN s.target END,
                     u.patient_at_start_id, p.patient_id,
+                    work_step.patient_id, work_order.patient_id,
                     CASE WHEN s.operation = 'patient_identifier.moved_by_merge'
                            THEN transfer.kept_id
                          WHEN s.operation = 'patient_identifier.retired_by_merge'
@@ -160,7 +161,7 @@ LINKS = f"""
                     scan.case_id, inventory.case_id, custody.case_id,
                     cassette.case_id, embedding.case_id, stain_slide.case_id,
                     CASE WHEN stain_result.id IS NOT NULL THEN s.result_case END,
-                    back.case_id, a.case_id, d.case_id, r.case_id,
+                    work_order.case_id, back.case_id, a.case_id, d.case_id, r.case_id,
                     CASE WHEN f.owner_type = 'cases.case' THEN f.owner END) AS case_id
     FROM selected s
     LEFT JOIN {_table(PatientIdentifier)} i
@@ -227,6 +228,17 @@ LINKS = f"""
          SELECT 1 FROM stain_runs_expected e JOIN stain_runs_member m ON m.expected_id = e.id
          WHERE e.run_id = stain_result.run_id AND e.case_id = s.result_case
      )
+    -- A request and its later steps can belong to different patients. Resolve
+    -- each from the key recorded at that step, never from today's case owner.
+    LEFT JOIN further_work_event work_step
+      ON s.source = 'change' AND s.object_type = 'further_work.event'
+     AND work_step.id = s.target AND work_step.actor_id = s.person_id
+     AND s.operation = 'further_work.' || work_step.kind
+    LEFT JOIN further_work_order work_order
+      ON work_order.id = coalesce(work_step.order_id,
+          CASE WHEN s.source = 'change' AND s.object_type = 'further_work.order'
+                AND s.operation = 'further_work.ordered' THEN s.target END)
+     AND (work_step.id IS NOT NULL OR work_order.ordered_by_id = s.person_id)
     LEFT JOIN labels_labelissue issue
       ON s.object_type = 'labels.labelissue' AND issue.id = s.target
     LEFT JOIN histology_grossing g
