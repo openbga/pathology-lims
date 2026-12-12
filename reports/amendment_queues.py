@@ -19,11 +19,13 @@ from catalog.selectors import ahead_of_default
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.lists import list_response
+from signout.permissions import can_take
 
 from .amendments import can_amend
 from .contact_selectors import amended_versions
 from .delivery_queue import PRIORITY, DeliveryFilter
 from .models import AmendmentDraft, AmendmentRevision
+from .services import can_add_addendum
 
 DRAFT_PRIORITY = "target__" + PRIORITY
 CLIENT_NOT_TOLD = {"contact": "missing"}
@@ -99,7 +101,12 @@ def amendment_worklist(request):
             title="Worklist",
             placeholder="Report version number",
             inline=("ahead",),
-            extra=menu_reading(request, reader),
+            extra={
+                **menu_reading(request, reader),
+                "can_order_further_work": can_take(reader),
+                "can_follow_further_work": can_add_addendum(reader),
+                "can_amend": True,  # my_amendments already required this role and capability
+            },
             present=list,
             **DRAFT_FILTERS,
         )

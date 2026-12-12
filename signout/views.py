@@ -36,6 +36,7 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind
+from further_work.presentation import review_history
 from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
@@ -53,7 +54,16 @@ from .forms import (
     WorklistFilter,
     freeze_choices,
 )
-from .permissions import ASSIGN_ROLES, LIST_ROLES, can_read_drafts, is_pathologist, own_roles
+from .permissions import (
+    ASSIGN_ROLES,
+    LIST_ROLES,
+    can_read_drafts,
+    is_pathologist,
+    own_roles,
+)
+from .permissions import (
+    can_take as can_order,
+)
 from .selectors import (
     GROUPS,
     HISTOLOGY,
@@ -179,6 +189,8 @@ def worklist(request):
             extra={
                 **context,
                 "can_amend": can_amend(reader),
+                "can_order_further_work": can_order(reader),
+                "can_follow_further_work": can_add_addendum(reader),
                 "whose": pathologist_label(whose) if whose else "",
                 "whose_inactive": whose is not None and not whose.is_active,
                 "own": own,
@@ -282,6 +294,7 @@ def case_page(request, pk):
             "mine": current is not None and current.pathologist_pk == reader.pk,
             **work,
             **_signing(reader, pk, open_case, can_take),
+            **review_history(request, reader, facts, current),
             **roles,
         }
         context.update(_header(context))

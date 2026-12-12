@@ -19,6 +19,8 @@
   {% panel title="Specimen parts" %}
     {% if rejected_parts %}<p>Part{{ rejected_parts|length|pluralize }} {% for part in rejected_parts %}{{ part.designator }}{% if not forloop.last %}, {% endif %}{% endfor %} {% if rejected_parts|length == 1 %}was{% else %}were{% endif %} rejected. {% include "histology/_requisition_link.html" with case_pk=case.pk only %}</p>{% endif %}
     {% for row in work_parts %}{% panel_section rule=forloop.counter0 %}<h3>{{ row.part.label }}</h3>{% include "signout/_part_work.html" with row=row %}{% endpanel_section %}{% endfor %}
-  {% endpanel %}{% endfill %}
+  {% endpanel %}
+  {% include "further_work/_case_orders.html" with case_id=case.pk may_order=may_order_further_work rows=further_work_history awaiting=further_work_awaiting new_tab=True only %}
+  {% endfill %}
 {% endrecord_layout %}
 {% endblock %}

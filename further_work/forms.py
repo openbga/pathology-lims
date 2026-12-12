@@ -4,6 +4,8 @@ from django import forms
 
 from core.forms import REASON_HELP, StyledForm
 from signout.forms import NarrativeField
+from stain_runs.forms import reaction_field
+from stain_runs.models import NAME_MAX, REFERENCE_MAX
 
 from .models import REASON_MAX, Kind
 
@@ -31,7 +33,14 @@ def reference_field(label, *, help_text=""):
 
 
 class ReviewForm(StyledForm, forms.Form):
-    token = forms.CharField(max_length=512, widget=forms.HiddenInput)
+    token = forms.CharField(strip=False, max_length=512, widget=forms.HiddenInput)
+
+    def clean(self):
+        cleaned = super().clean()
+        for name in self.fields:
+            if len(self.data.getlist(name)) > 1:
+                self.add_error(name, "Enter one value.")
+        return cleaned
 
 
 class OrderForm(ReviewForm):
@@ -72,3 +81,53 @@ class OrderForm(ReviewForm):
             ("", "No replacement"),
             *((row.pk, row.number) for row in options.replacements),
         ]
+
+
+class ReasonForm(ReviewForm):
+    reason = reason_field()
+
+
+class StartForm(ReviewForm):
+    stainer = forms.CharField(
+        max_length=NAME_MAX,
+        help_text="Use the laboratory's stainer name.",
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+    )
+    fluorescent = forms.TypedChoiceField(
+        label="Is this run fluorescent?",
+        choices=[("", "Choose Yes or No"), ("yes", "Yes"), ("no", "No")],
+        coerce={"yes": True, "no": False}.__getitem__,
+        empty_value=None,
+        required=False,
+    )
+
+
+class ScanForm(ReviewForm):
+    identifier = forms.CharField(
+        label="Output identifier",
+        strip=False,
+        max_length=128,
+        help_text="Scan or type the complete output identifier. Press Enter to check it.",
+        widget=forms.TextInput(
+            attrs={"autocomplete": "off", "autocorrect": "off", "spellcheck": "false"}
+        ),
+    )
+
+
+def _reaction(label):
+    field = reaction_field(label)
+    field.required = False
+    return field
+
+
+class EndForm(ReviewForm):
+    control_reference = forms.CharField(
+        label="Control slide reference",
+        max_length=REFERENCE_MAX,
+        required=False,
+        help_text="Leave blank if every applicable reaction is Missing. Exclude patient details.",
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+    )
+    reaction = _reaction("Reaction")
+    positive = _reaction("Positive reaction")
+    negative = _reaction("Negative reaction")

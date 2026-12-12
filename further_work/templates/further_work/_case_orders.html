@@ -1,0 +1,7 @@
+{% load ui %}
+{% if may_order or rows %}
+  {% include "further_work/_order_table.html" with title="Further work" case_id=case_id may_order=may_order rows=rows new_tab=new_tab only %}
+{% endif %}
+{% if awaiting %}
+  {% include "further_work/_order_table.html" with title="Awaiting addendum" case_id=case_id rows=awaiting new_tab=new_tab only %}
+{% endif %}

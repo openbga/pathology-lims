@@ -39,6 +39,7 @@ class NavItem:
 class Tab:
     label: str
     url_name: str
+    visible_if: str = ""
 
 
 @dataclass(frozen=True)
@@ -125,6 +126,17 @@ STAFF_NAV = (
             "reports:call_record",
             "reports:call_correct",
             "reports:call_void",
+            "further_work:detail",
+            "further_work:order",
+            "further_work:produce",
+            "further_work:stain",
+            "further_work:check",
+            "further_work:start",
+            "further_work:scan",
+            "further_work:end",
+            "further_work:cancel",
+            "further_work:invalidate",
+            "further_work:abandon",
             "custody:history",
             "custody:handover",
             "custody:correct",
@@ -197,6 +209,7 @@ STAFF_NAV = (
         "histology:staining",
         "eyedropper",
         (
+            "further_work:queue",
             "histology:staining-case",
             "histology:rejected",
             "histology:stained",
@@ -226,6 +239,8 @@ STAFF_NAV = (
         "signout:worklist",
         "list-check",
         (
+            "further_work:waiting",
+            "further_work:awaiting",
             "signout:case",
             "signout:assign",
             "signout:take",
@@ -536,7 +551,9 @@ SECTION_TABS = {
         "Worklist",
         (
             Tab("Assigned cases", "signout:worklist"),
-            Tab("Amendments", "reports:amendment_worklist"),
+            Tab("Further work", "further_work:waiting", "can_order_further_work"),
+            Tab("Awaiting addendum", "further_work:awaiting", "can_follow_further_work"),
+            Tab("Amendments", "reports:amendment_worklist", "can_amend"),
         ),
     ),
     "access-review": TabSet(
@@ -658,10 +675,11 @@ def section_tabs(context, name):
     tab_set = SECTION_TABS[name]
     match = getattr(context.get("request"), "resolver_match", None)
     view_name = match.view_name if match else None
-    return {
-        "label": tab_set.label,
-        "tabs": [
-            {"label": tab.label, "url": _url(tab.url_name), "current": tab.url_name == view_name}
-            for tab in tab_set.tabs
-        ],
-    }
+    tabs = []
+    for tab in tab_set.tabs:
+        if tab.visible_if and not context.get(tab.visible_if):
+            continue
+        url = _url(tab.url_name)
+        if url:
+            tabs.append({"label": tab.label, "url": url, "current": tab.url_name == view_name})
+    return {"label": tab_set.label, "tabs": tabs}

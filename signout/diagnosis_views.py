@@ -54,6 +54,7 @@ from core import access
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.models import AccessKind
+from further_work.presentation import review_history
 from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
@@ -268,7 +269,9 @@ def _not_drafting(seen):
     return REASSIGNED.format(person=seen.current.pathologist)
 
 
-def _form_context(seen, form, *, draft, saved_now=None, adding_after_removal=False, changing=False):
+def _form_context(
+    request, seen, form, *, draft, saved_now=None, adding_after_removal=False, changing=False
+):
     """What the editor shows, all from reading `seen`. `changing`: a Change posted on a case
     cancelled since, whose draft the reading no longer offers."""
     facts = seen.facts
@@ -300,6 +303,7 @@ def _form_context(seen, form, *, draft, saved_now=None, adding_after_removal=Fal
         "cancelled": seen.cancelled,
         "no_submit": not seen.may_draft or not form.fields["parts"].choices,
         **seen.roles,
+        **review_history(request, seen.reader, facts, seen.current),
     }
 
 
@@ -341,7 +345,7 @@ def _draft_page(request, pk, draft_pk=None):
             form = DiagnosisForm(
                 initial=initial, part_choices=_choices(seen.parts, seen.drafts, draft)
             )
-            context = _form_context(seen, form, draft=draft)
+            context = _form_context(request, seen, form, draft=draft)
     if context is not None:
         return _form_page(request, pk, context)
     if notice is not None:
@@ -492,6 +496,7 @@ def _redraw(request, pk, draft_pk, *, refused_by_database=False):
             # refused it (said as the service says it), or what refused it changed back.
             form.add_error(None, REFUSED if refused_by_database else CHANGED_BACK)
         context = _form_context(
+            request,
             seen,
             form,
             draft=None if removed else draft,

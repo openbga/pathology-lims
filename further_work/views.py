@@ -16,10 +16,12 @@ from cases.selectors import case_records
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from custody.material import valid_id
+from histology.permissions import can_check
 from reports.services import can_add_addendum
 from signout.permissions import can_take
 
 from . import evidence, links, selectors, services
+from .actions import ACTIONS, field_names
 from .forms import OrderForm
 
 
@@ -36,10 +38,10 @@ def _visible_case(user, case_id):
     return found
 
 
-def _crumbs(case_id, case_number, *tail):
+def _crumbs(case_id, case_number, *tail, case_route="signout:case"):
     return [
         ("Cases", reverse("cases:list")),
-        (case_number, reverse("signout:case", args=[case_id])),
+        (case_number, reverse(case_route, args=[case_id])),
         *tail,
     ]
 
@@ -147,15 +149,125 @@ def detail(request, case_id, order_id):
     if completion:
         target = reverse("reports:add_addendum", args=[completion.current_target_number])
         addendum_url = f"{target}?{urlencode({'completion': completion.pk})}"
+    action_links = {
+        key: reverse(f"further_work:{key}", args=[case_id, order_id]) for key in page.tokens
+    }
+    case_route = "cases:detail" if page.cancellation_id else "signout:case"
+    primary = next(
+        (
+            key
+            for key in ("produce", "end", "scan", "check", "start", "stain")
+            if key in action_links
+        ),
+        None,
+    )
     return render(
         request,
         "further_work/detail.html",
         {
             **context,
             "page_title": page.number,
-            "crumbs": _crumbs(case_id, page.case_number, (page.number, None)),
+            "crumbs": _crumbs(
+                case_id, page.case_number, (page.number, None), case_route=case_route
+            ),
+            "case_url": reverse(case_route, args=[case_id]),
             "page": page,
             "addendum_url": addendum_url,
+            "primary_action": (ACTIONS[primary].title, action_links.pop(primary))
+            if primary
+            else None,
+            "secondary_actions": [
+                (ACTIONS[key].title, url, ACTIONS[key].destructive)
+                for key, url in action_links.items()
+            ],
+            "can_work_slides": can_check(user),
+            "is_demonstration": case["is_demonstration"],
+        },
+    )
+
+
+def _action_reader(request, case_id, order_id, action):
+    user, page, case = _read_detail(request, case_id, order_id)
+    allowed = can_take(user) if action in ("cancel", "invalidate") else can_check(user)
+    if not allowed:
+        raise PermissionDenied
+    return user, page, case
+
+
+@transaction.non_atomic_requests
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+@sensitive_post_parameters()
+def order_action(request, case_id, order_id, action):
+    spec = ACTIONS[action]
+    form = None
+    stale = ""
+    if request.method == "POST":
+        with one_reading():
+            user, _, _ = _action_reader(request, case_id, order_id, action)
+        form = spec.form_class(request.POST)
+        if form.is_valid():
+            try:
+                saved = spec.save(
+                    actor=user, case_id=case_id, order_id=order_id, **form.cleaned_data
+                )
+            except ValidationError as exc:
+                stale = _review_error(form, exc)
+            else:
+                if action == "scan" and saved.observation != "matched":
+                    messages.warning(request, saved.get_observation_display())
+                else:
+                    messages.success(request, spec.success)
+                return redirect("further_work:detail", case_id, order_id)
+        elif form.has_error("token"):
+            stale = evidence.CHANGED
+
+        if action == "scan":
+            # Keep the error but never send the submitted identifier back.
+            safe = request.POST.copy()
+            safe["identifier"] = ""
+            form.data = safe
+
+    with one_reading():
+        user, page, case = _action_reader(request, case_id, order_id, action)
+        selectors.note(request, user, case_id)
+        context = menu_reading(request, user)
+        current_token = page.tokens.get(action)
+    if not current_token:
+        stale = evidence.CHANGED
+
+    detail_url = reverse("further_work:detail", args=[case_id, order_id])
+    if not stale:
+        if form is None:
+            form = spec.form_class(initial={"token": current_token})
+        fields = [form[name] for name in field_names(action, page)]
+        for field in fields:
+            if field.name in {"fluorescent", "reaction", "positive", "negative"}:
+                field.field.required = True
+    else:
+        fields = []
+
+    return render(
+        request,
+        "further_work/action.html",
+        {
+            **context,
+            "page_title": spec.title,
+            "crumbs": _crumbs(
+                case_id,
+                page.case_number,
+                (page.number, detail_url),
+                (spec.title, None),
+                case_route="cases:detail" if page.cancellation_id else "signout:case",
+            ),
+            "page": page,
+            "form": form,
+            "fields": fields,
+            "no_required_note": not fields,
+            "action": action,
+            "destructive": spec.destructive,
+            "stale": stale,
+            "cancel_url": detail_url,
             "is_demonstration": case["is_demonstration"],
         },
     )
