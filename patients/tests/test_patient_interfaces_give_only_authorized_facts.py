@@ -229,6 +229,11 @@ def test_new_patient_consumers_and_modules_require_review():
         # (test_first_name_reveal_requires_confirmation_and_records_only_the_answer): the
         # preview's reveal button only for holders of the capability, from the page's reading.
         ("signout/diagnosis_views.py", "patients.permissions"): {"reading_may_see"},
+        # reports/tests/test_pages.py, test_the_sign_page_shows_the_report_to_sign_and_asks_for_
+        # the_password and test_a_holder_reveals_the_name_through_the_existing_reveal: the sign
+        # page's Reveal buttons only for holders, from the page's reading; the page itself shows
+        # the patient's names, identifier value and age to no reader.
+        ("reports/views.py", "patients.permissions"): {"reading_may_see"},
         # test_age_precision_by_capability: the audit event always takes the range.
         ("cases/services.py", "patients.ages"): {"age_range"},
         # test_wrong_site_clinician_and_stale_patient: type of the supplied patient id only.
@@ -288,6 +293,24 @@ def test_new_patient_consumers_and_modules_require_review():
         # test_duplicate_patient_confirmation_is_bound_to_the_received_identifier:
         # holder numbers and the confirmation of this exact duplicate.
         ("cases/views.py", "patients.services"): {"DuplicateIdentifier", "read_confirmation"},
+        # A signed report version freezes the patient's names and first active identifier, read
+        # under the sign-out's locks (reports.content.build, hold_sources). They leave the
+        # reports app only to staff with a role who hold the capability, and never in a payload:
+        # reports/tests/test_readers.py, test_staff_without_the_capability_read_neither_content_
+        # nor_pdf, test_a_holder_downloads_it_and_the_download_is_recorded (an access record),
+        # test_the_preview_withholds_the_patient_and_checksums_everything,
+        # test_revealing_needs_the_capability and test_every_staff_role_sees_that_the_version_
+        # exists (the facts every role gets hold no content); reports/tests/test_services.py,
+        # test_the_audit_event_and_the_sign_off_carry_no_patient_value.
+        ("reports/content.py", "patients.models"): {"Patient", "PatientIdentifier"},
+        # The identifier lock's key, which a sign-out takes in shared mode so that the patient's
+        # identifiers it reads cannot change until it commits (review round 1, SO02): a lock key,
+        # no reader of patient data. reports/tests/test_review_round1_sources.py,
+        # test_changed_first_identifier_requires_a_new_preview and its neighbours.
+        ("reports/content.py", "patients.services"): {"IDENTIFIERS_LOCK"},
+        # reports/tests/test_render.py, test_the_report_names_what_the_content_holds: the
+        # clinical age the case copied, formatted into the PDF that only those staff download.
+        ("reports/render.py", "patients.ages"): {"Age"},
     }
     # The inventory also flags literal references to patient SQL or Python modules.
     # These references name a contract in a docstring; executable strings have no exception.

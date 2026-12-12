@@ -6,6 +6,26 @@ browser uses ordinary URLs and forms, with HTMX for partial updates. The applica
 online access. Python dependencies are pinned in [uv.lock](../uv.lock) and browser assets are
 served locally. [Browser dependency versions and licenses](../static/vendor/README.md)
 
+PDFs are rendered on the server by WeasyPrint through one helper, `core.pdf`: a feature passes in
+the HTML of its document, and the renderer loads only the vendored fonts (Overpass, and DejaVu Sans
+for what it lacks, one family name of their own per file: the same files on every host) and the
+resources the feature hands it under private URL schemes. It refuses every other URL (network,
+`file:` and `data:`), so rendering makes no outbound request. What can be printed is a declared
+list, decided before rendering: the feature passes every value it prints by field, each character
+must be on the list and held by the font that draws it, and any other is refused with the field's
+name, never the value. No glyph-substitution feature of the fonts is on, so a character is drawn by
+its own glyph. Every character on the list, and a sample of the sequences a substitution rule of the
+fonts names (every admitted character at every position of each rule), is proven in a printed PDF,
+on Linux in the unit tests and in the built image (`reports.proof`): each painted by a page with its
+font's own outline at each weight a report prints a value in, read from the font program the file
+embeds, and its text read back with Poppler as itself (a special space as a blank or nothing between
+its neighbours). A page the check cannot read fails it. The proof establishes the characters, not
+the layout: whether a stylesheet leaves a glyph visible is tested on the report itself
+(`reports/tests/test_render.py`, `test_review_round1_printing.py`, `test_review_round2_printing.py`). After rendering, a PDF that embeds any other face, or drew a character as a box, fails. The
+renderer's own log messages can repeat the document's text, so a log record factory makes them
+harmless as they are created: no handler, wherever it is attached, receives their text, and a render
+logs codes and counts only. [PDF rendering](../core/pdf.py)
+
 This repository holds the frame: what every laboratory workflow needs before it has records of its
 own. The domain (blocks, slides, stains, pathologist sign-out and versioned
 reports) is planned work that registers its pieces with the frame ([roadmap](roadmap.md)); this
@@ -19,14 +39,15 @@ safeguards ([safeguards](safeguards.md)).
 | --- | --- |
 | `config` | Runtime settings, URL configuration, logging and the digests the security settings compare |
 | `accounts` | User identities, roles, explicit capabilities and their end dates, authentication and its limits, sessions, sign-in history, the second-factor rule's enforcement, compromised passwords, Confirm it is you (before a change to access or security settings), deactivation records, kept typing, the account administration console and the initial setup command |
-| `core` | Laboratory profile (logo, certificates, privacy, security and laboratory director contacts), the security settings facts (patient information among them), session limits, the second-factor rule and the rule for confirming before the first reveal of patient information, the marking of fields that hold patient information, audit events, access records, sign-offs, record retention statement, navigation, preferences, page help, lists and grids, announcements, What's new and the changelog, shared controls, request logging and limits, security headers, error pages and the demonstration commands |
+| `core` | Laboratory profile (logo, certificates, privacy, security and laboratory director contacts), the security settings facts (patient information among them), session limits, the second-factor rule and the rule for confirming before the first reveal of patient information, the marking of fields that hold patient information, audit events, access records, sign-offs, record retention statement, navigation, preferences, page help, lists and grids, announcements, What's new and the changelog, PDF rendering, shared controls, request logging and limits, security headers, error pages and the demonstration commands |
 | `clients` | Client organizations with parent organizations, sites, contacts, portal accounts and portal access, the staff timeline of an organization's changes, the portal home page, ordering clinicians with their identifiers and organization links, and the laboratory's identifier schemes |
 | `attachments` | Upload inspection, file metadata and bytes, withdrawal, authorized downloads and the download answer every file download uses, for the record kinds that feature work registers |
 | `jobs` | The notification outbox, the scheduled jobs command and its registry, and the account the jobs act as |
 | `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, format `pl.stain-revision/1`), the starter for `setup_lab`, and the selectors the records that use them read |
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
-| `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions and the report preview; later sign-out |
+| `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions and the report preview |
+| `reports` | Sign-out of a case, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, and the starter patient identifier schemes |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
@@ -636,6 +657,41 @@ that has no cookie yet, answers of two different sign-ins arriving in either ord
 sign-in's value; and if the cookie is deleted while two pages of an ended session send their
 typing, only one copy comes back.
 
+`reports.services.sign_out` signs a case out and issues its original report version. The password
+and the authenticator code are checked first, in a transaction of their own that commits whatever
+the answer (`accounts.confirmation.verify`), so a failed attempt stays in the sign-in history and
+counts toward the limit. The signing transaction then locks in this order: the signer
+(`accounts.acting.hold_actors`); the patients' identifier lock in shared mode, then the rows
+outside the case that the report names (the patient and its identifiers, read after that lock, the
+client organization and site, the ordering clinician, the laboratory), `FOR SHARE`; the case and
+its parts (`lock_case_parts`), then the gross photographs `FOR SHARE`; the
+case's assignments, drafts and part links; and last the case's report row. The sign page carries a
+claim the server signs (`reports.seen`): the reader, the case's revision, its assignment, the case
+sequence of its draft history's latest revision, its histology handoffs and work, and keyed
+digests of the revisions of the rows outside the case that the report names (the laboratory's by
+its row version), of the signer's printed name and of the content. The sign-out reads each again
+under its locks and builds the content again from the rows it holds; any difference, a change
+undone included, means nothing is signed. A missing laboratory profile or a blank address refuses
+the sign-out, since the report names where the work was done. It then
+reads one time (the database's clock, or a tie with the case's latest draft change where the clock
+reads earlier) and writes the version with its content, PDF (`core.pdf`) and checksums, the
+sign-off meaning Signed out (`core.signoffs`) and the audit event, all stating that time, in one
+transaction; a rule of the database that refuses them is an ordinary refusal. Neither the
+sign-off's facts nor the audit event holds the patient or the content; the audit event holds no
+checksum either. Versions are immutable: the database refuses to change or delete a version, its
+content or its PDF, a version dated before its case's latest draft change, and any draft change of
+a signed-out case. Whatever path writes a release, the database also checks that the version's
+sign-off is intact as `core.signoffs.intact()` defines it (decided in SQL, at least as strictly)
+and that the content names its own version, its case's and patient's numbers and the sign-off's
+signer, time and meaning. The case stage Signed out (`reports.stage`) is registered with
+`cases.status` and closes the case to the services of open cases: `cases.services.lock_case_parts`,
+which every histology, assignment and draft change passes, refuses a case that has reached a closed
+stage (`cases.status.closed()`), and the histology pages (`cases.closing`) refuse it too. The content and the PDF hold the
+patient's identity, so `reports.selectors` is the only reader: staff with Can view patient
+information read them, after the first-reveal confirmation and each against its checksum, with an
+access record; any other reader gets the version's facts, with no content and no checksum value.
+The case pages show the versions through `cases.actions.register_case_panel`.
+
 ## Sign-offs
 
 A sign-off (`core.models.SignOff`, written only by `core.signoffs.sign`) is one person's signature
@@ -644,13 +700,13 @@ foreign key, so one table serves every feature that asks for a signature. The fe
 may sign, checks the password entered again, holds the acting account and locks its record, then
 calls `sign()` in the transaction of the change the signature makes and its audit event; `sign()`
 refuses to run outside one. `content` is exactly what was signed: the facts the feature passes, the
-record named, the meaning (`approved`, `reviewed` or `acknowledged`), and the signer's id, name,
+record named, the meaning (`approved`, `reviewed`, `acknowledged` or `signed_out`), and the signer's id, name,
 username and roles as they stood (`roles_label`), with the time by the application's clock, as JSON
 with sorted keys and no spaces. `checksum` is its SHA-256. The signer is kept by id without a
 foreign key constraint, as for access records. Pages show who signed, with which roles and when,
 from the sign-off's own columns, and `intact()` compares those columns with the content and the
 content with the checksum. The trigger `sign_off_immutable` refuses `UPDATE` and `DELETE`, and
-`reset_demo`'s `TRUNCATE` is not seen by row triggers. The frame has no feature that signs yet. The
+`reset_demo`'s `TRUNCATE` is not seen by row triggers. `reports.services.sign_out` signs with the meaning `signed_out`. The
 laboratory director is a third `LabContact` kind; `core.lab_profile.contacts()`, which Security
 settings and the profile's contacts panel list, leaves it out, and `director()` reads it, so that
 signed records can show the name beside a signature. Naming a director gives no one any right.
@@ -758,8 +814,9 @@ changelog read the same entries from `changelog.d/`. [Release notes](../CHANGELO
 
 ## Deployment and recovery
 
-The Docker image runs Gunicorn and serves static assets through WhiteNoise. PostgreSQL holds the
-persistent data. Migrate once before serving a new release, and keep migrations compatible with any
+The Docker image runs Gunicorn and serves static assets through WhiteNoise. It adds Debian's Pango,
+HarfBuzz and DejaVu font packages, the system libraries WeasyPrint renders PDFs with. PostgreSQL
+holds the persistent data. Migrate once before serving a new release, and keep migrations compatible with any
 older instances still serving traffic. Publish subsequent schema changes as new migrations. A code
 rollback does not reverse a migration.
 

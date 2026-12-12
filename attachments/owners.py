@@ -7,7 +7,13 @@ A feature app registers each model whose records carry files, once, from its App
         readable=staff_or_portal_submissions,   # (user) -> queryset of the records it may open
         attachable=may_add_files,               # (user, record) -> bool
         page_url=submission_page,               # (record, user) -> the record's page
+        changeable=open_for_files,              # optional: (record id) -> None, or refuses
     )
+
+`changeable`, when given, decides whether the record's files may change at all, whoever asks:
+called inside the writer's transaction before a file is added (after `attachable`) and before one
+is withdrawn, it raises ValidationError to refuse (cases: a closed case takes no file and gives none
+up), taking whatever lock it decides under first.
 
 `readable` supplies the record scope for a download. A kind returning
 a projected row can supply display_name(row) for its file breadcrumb. A kind registered with
@@ -36,6 +42,7 @@ class OwnerKind:
     patient_information: bool = False
     display_name: Callable = str
     patient_grant: Callable | None = None
+    changeable: Callable | None = None
 
 
 OWNERS = {}
@@ -50,11 +57,19 @@ def register(
     patient_information=False,
     display_name=str,
     patient_grant=None,
+    changeable=None,
 ):
     """Register `label` (a model label in lower case, "app.model") as a kind of record that carries
     files. Registering the same label again replaces it (tests do)."""
     OWNERS[label] = OwnerKind(
-        label, readable, attachable, page_url, patient_information, display_name, patient_grant
+        label,
+        readable,
+        attachable,
+        page_url,
+        patient_information,
+        display_name,
+        patient_grant,
+        changeable,
     )
 
 

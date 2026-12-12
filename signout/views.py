@@ -1,5 +1,7 @@
 """Staff pages of the sign-out work: the Worklist, Unassigned cases, a case's review page, and the
-pages that assign, reassign and take a case.
+pages that assign, reassign and take a case. The review page offers Sign out (reports:sign) to the
+case's pathologist when the sign-out's rules allow it, says why not to a pathologist otherwise, and
+lists the case's report versions; a signed-out case offers no draft, assign or take action.
 
 Who may do what is signout.permissions; signout.services checks again on the account as it holds
 it. Each page is drawn from one reading (core.concurrency.one_reading): the account, its roles,
@@ -37,6 +39,7 @@ from core.models import AccessKind
 from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
+from reports.selectors import case_versions, signing_blockers
 
 from .forms import (
     AssignForm,
@@ -272,6 +275,7 @@ def case_page(request, pk):
             and (current is None or current.pathologist_pk != reader.pk),
             "mine": current is not None and current.pathologist_pk == reader.pk,
             **work,
+            **_signing(reader, pk, open_case, can_take),
             **roles,
         }
         context.update(_header(context))
@@ -286,7 +290,8 @@ HEADER_SECONDARY = 3
 
 def _header(context):
     """The review page's header actions, from the page's context: the one primary action, by this
-    order: Add a diagnosis (the case's pathologist, while a part has none), Take this case (a case
+    order: Sign out (the case's pathologist, when the sign-out's rules allow it), Add a diagnosis
+    (the case's pathologist, while a part has none), Take this case (a case
     nobody has, for a pathologist), Assign or Reassign (for those who assign), Take over (a
     colleague's case, for a pathologist); then the secondary actions, the first three shown and
     the rest in More."""
@@ -294,7 +299,11 @@ def _header(context):
     current = context["current"]
     assign = reverse("signout:assign", args=[pk])
     secondary = []
-    if context["can_draft"] and context["uncovered"]:
+    if context.get("can_sign"):
+        primary = "sign"
+        if context["can_assign"]:
+            secondary.append(("Reassign", assign))
+    elif context["can_draft"] and context["uncovered"]:
         primary = "draft"
         if context["can_assign"]:
             secondary.append(("Reassign" if current else "Assign", assign))
@@ -310,7 +319,7 @@ def _header(context):
         primary = "take_over"
     else:
         primary = None
-    if context["read_drafts"]:
+    if context["read_drafts"] and not context.get("signed_version"):
         secondary.append(("Preview the report", reverse("signout:preview", args=[pk])))
     secondary.append(("Case", reverse("cases:detail", args=[pk])))
     if context["case"].status != "accessioned":
@@ -355,6 +364,20 @@ def _work(reader, pk, roles, open_case, current, can_take):
         and current is not None
         and current.pathologist_pk == reader.pk,
         "uncovered": [part for part in parts if part.pk not in covered],
+    }
+
+
+def _signing(reader, pk, open_case, can_take):
+    """The case's report versions, and for a pathologist on an open case whether they may sign it
+    out now or why not (reports.selectors.signing_blockers, the sign-out's own rules), read in the
+    page's reading."""
+    versions = case_versions(reader, pk)
+    blockers = signing_blockers(reader, pk) if open_case and can_take and not versions else ()
+    return {
+        "versions": versions,
+        "signed_version": versions[0] if versions else None,
+        "can_sign": open_case and can_take and not versions and not blockers,
+        "sign_blockers": blockers,
     }
 
 

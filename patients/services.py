@@ -10,7 +10,9 @@ Lock order. Every change here takes, in this order, those of these locks it need
 2. the patient identifier lock (hold_identifiers): every change that can change who holds an
    identifier takes it before it reads anything, so the holders of every identifier it saves are
    read under that one lock, as one consistent state: recording a patient, adding an identifier,
-   and deactivating or reactivating a patient or an identifier;
+   and deactivating or reactivating a patient or an identifier. A sign-out takes it in shared mode
+   to read the patient's identifiers for its report, so such a change waits for a sign-out under
+   way and a sign-out for it;
 3. identifier schemes FOR SHARE, by ascending id (a scheme's own change, clients.clinicians, locks
    it FOR UPDATE: retiring a scheme waits for an identifier being added under it, and one added
    later reads it retired);

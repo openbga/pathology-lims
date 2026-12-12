@@ -20,6 +20,8 @@ from core.page_docs import (
 NON_PAGE_ROUTES = {
     "attachments:download": "Binary file download of a stored file; the pages that list files "
     "explain it",
+    "reports:download": "Binary PDF download of a signed report version; the case's pages that "
+    "list its versions explain it",
     "health": "JSON process health probe",
     "ready": "JSON database readiness probe",
     "lookup": "JSON option lookup for remote selects (core/lookups.py)",

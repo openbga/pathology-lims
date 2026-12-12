@@ -24,6 +24,9 @@ longer those the person wrote on the cassettes, and the change is refused, not r
 The right record. Every change names the case, and the part or block within it; a part or block
 of another case is refused before anything is changed, and so is a withdrawn block.
 
+A closed case. A case at a closed stage (Signed out) takes no more work: the case lock
+(cases.services.lock_case_parts) refuses it, with CLOSED, for every change here.
+
 Patient information. Nothing here reads or copies a marked field. The gross description, the
 notes and reasons are narrative, audited as written; their help says not to repeat a patient's
 details there. Photographs are stored under a neutral name (the part's letter), never the name

@@ -26,6 +26,9 @@ meanwhile the numbers are no longer those written on the slides, and the change 
 The right record. Every change names the case and the blocks or part within it; a block or part of
 another case, and a withdrawn block, are refused before anything is changed.
 
+A closed case. A case at a closed stage (Signed out) takes no more work: the case lock
+(cases.services.lock_case_parts) refuses it, with CLOSED, for every change here.
+
 Patient information. Nothing here reads or copies a patient's details.
 """
 

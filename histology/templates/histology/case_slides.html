@@ -7,6 +7,7 @@
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}{% if can_cut and uncut %}<a class="btn btn-primary" href="{% url 'histology:cut-case' case.pk %}">Cut first slides</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'histology:staining-case' case.pk %}">Staining and checking</a><a class="btn btn-outline-secondary" href="{% url 'histology:case' case.pk %}">Grossing page</a>{% endblock %}
 {% block content %}
+{% if closed %}{% notice tone="neutral" label="Closed" %}This case is closed: it is {{ case.status_label }}, so it takes no more work.{% endnotice %}{% endif %}
 {% for row in rows %}{% with part=row.part %}
 {% panel title=part.label heading_id="slides-part-"|add:part.designator|add:"-heading" class="mb-3" %}
   {% fill title %}Part <span class="vr-id">{{ part.label }}</span>{% endfill %}

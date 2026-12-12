@@ -7,6 +7,7 @@
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'histology:slides' case.pk %}">Slides</a><a class="btn btn-outline-secondary" href="{% url 'cases:detail' case.pk %}">Case page</a>{% endblock %}
 {% block content %}
+{% if closed %}{% notice tone="neutral" label="Closed" %}This case is closed: it is {{ case.status_label }}, so it takes no more work.{% endnotice %}{% endif %}
 {% record_layout %}
   {% fill lead %}{% panel title="Case" %}
     <dl class="vr-facts">

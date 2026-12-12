@@ -17,7 +17,13 @@ from accounts.passwords import (
     check_published_password,
     laboratory_named,
 )
-from accounts.roles import EMERGENCY_CAPABILITY, PATIENT_CAPABILITY, ROLE_LABELS, ROLES
+from accounts.roles import (
+    EMERGENCY_CAPABILITY,
+    PATIENT_CAPABILITY,
+    ROLE_LABELS,
+    ROLES,
+    SIGN_OUT_CAPABILITY,
+)
 from accounts.setup import seed_snapshot
 from clients.services import hold_directory
 from core import demo, lab_profile
@@ -84,8 +90,8 @@ ANNOUNCED_ACCOUNTS = (
     ),
     (
         "demo_pathologist",
-        "pathologist: reads client organizations, clinicians and patients, sees patient "
-        "information",
+        "pathologist: reads client organizations, clinicians and patients, signs out its cases, "
+        "sees patient information",
     ),
     (
         "demo_pathologists_assistant",
@@ -118,6 +124,9 @@ PATIENT_INFORMATION_ROLES = tuple(role for role in ROLES if role != "billing")
 # without "Can view patient information", so emergency access can be tried (docs/roadmap.md,
 # Emergency access to a case's patient information). A laboratory decides who holds it.
 EMERGENCY_ROLES = ("billing",)
+# ... and "Can sign out cases" to the pathologist's account, so a visitor can sign out a case. The
+# seed signs nothing: a signature needs the signer's password at a request.
+SIGN_OUT_ROLES = ("pathologist",)
 
 # Every account the seed's steps act as (see each app's seed).
 SEED_ACTORS = ("demo_admin", *(username for username, _summary in ANNOUNCED_ACCOUNTS))
@@ -127,6 +136,12 @@ def patient_capability(codename=PATIENT_CAPABILITY):
     from django.contrib.auth.models import Permission
 
     return Permission.objects.get(codename=codename, content_type__app_label="accounts")
+
+
+def sign_out_capability():
+    from django.contrib.auth.models import Permission
+
+    return Permission.objects.get(codename=SIGN_OUT_CAPABILITY, content_type__app_label="accounts")
 
 
 def staff_account_fields(role):
@@ -283,6 +298,8 @@ class Command(BaseCommand):
                     user.user_permissions.add(patient_capability())
                 if role in EMERGENCY_ROLES:
                     user.user_permissions.add(patient_capability(EMERGENCY_CAPABILITY))
+                if role in SIGN_OUT_ROLES:
+                    user.user_permissions.add(sign_out_capability())
                 # Recorded as the account administration records a new account, less its email
                 # address (seed_snapshot), so the history says who gave the role and when: the
                 # demonstration's administrator, created first.
@@ -465,7 +482,8 @@ def seeded_authority(username):
     Derived from the seed's own definitions, so the announcement can only describe what the seed
     built: the staff role in the account's name (this command), Can view patient information for
     every staff role but billing (PATIENT_INFORMATION_ROLES), Can use emergency access for billing
-    (EMERGENCY_ROLES), and the portal grant (clients.seed).
+    (EMERGENCY_ROLES), Can sign out cases for the pathologist (SIGN_OUT_ROLES), and the portal grant
+    (clients.seed).
     A portal grant is (account code, linked contact's email, site codes or None for the whole
     organization).
     """
@@ -476,10 +494,14 @@ def seeded_authority(username):
     if grant is not None:
         grant = (grant[0], grant[1], None if grant[2] is None else frozenset(grant[2]))
     roles = {role for role in ROLES if username == f"demo_{role}"}
+    capabilities = {PATIENT_CAPABILITY} if roles & set(PATIENT_INFORMATION_ROLES) else set()
+    if roles & set(EMERGENCY_ROLES):
+        capabilities.add(EMERGENCY_CAPABILITY)
+    if roles & set(SIGN_OUT_ROLES):
+        capabilities.add(SIGN_OUT_CAPABILITY)
     return {
         "roles": roles,
-        "capabilities": ({PATIENT_CAPABILITY} if roles & set(PATIENT_INFORMATION_ROLES) else set())
-        | ({EMERGENCY_CAPABILITY} if roles & set(EMERGENCY_ROLES) else set()),
+        "capabilities": capabilities,
         "portal": grant,
     }
 

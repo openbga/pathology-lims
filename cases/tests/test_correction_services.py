@@ -686,7 +686,9 @@ def test_a_cancelled_case_takes_no_lock_for_work_and_no_file(accessioner, superv
         lock_case_parts(actor=supervisor, case_id=case.pk)
     with pytest.raises(ValidationError) as caught:
         attach_files(actor=accessioner, case_id=case.pk, files=[object()])
-    assert "files" in caught.value.message_dict
+    # The one refusal of a closed case (sign-out's fit with this item): code and stage, said
+    # before any file is read.
+    assert caught.value.code == "closed" and caught.value.params == {"stage": CANCELLED}
 
 
 def test_a_cancelled_case_leaves_the_histology_queues(

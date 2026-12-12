@@ -1,0 +1,404 @@
+"""The download of a signed report version's PDF.
+
+Who may download it is reports.selectors (the module docstring): laboratory staff who hold Can
+view patient information, decided on the account as held in the download's transaction
+(accounts.acting.holding), after the laboratory's first-reveal confirmation
+(core.reveal_confirmation.may_reveal) and before the bytes are read. Other staff are refused (403);
+a version that does not exist, or any request of a client portal account, answers 404. The bytes
+are checked against the stored checksum before they are sent; a mismatch sends nothing.
+
+The answer is the frame's download (attachments.downloads.file_response): an attachment named
+after the version's number only, never cached, never rendered in the application's origin. Each
+download is an access record ("Downloaded a file", the version as its target) written with the
+answer (core.access). The address carries the version's number only. The view handles patient
+information: an error report of its request keeps nothing the request or the error carried.
+
+The sign page (`sign`, reached from the case's Pathologist page) and a version's page (`version`).
+
+A case signed out already has no sign page: its address, asked for or posted (an earlier tab),
+leads to the issued version's page, with a message naming it, so nothing live is shown under the
+number it issued and no password is asked. The same holds after a refused post when the case was
+signed meanwhile.
+
+The sign page is drawn from one reading (core.concurrency.one_reading): the account, the case and
+the preview of what a sign-out would sign now (reports.selectors.preview_content: its blockers,
+the version number it would issue, whether a code is asked, and the claim `seen` of what the page
+shows, reports.seen). The patient's names, identifier value and age are withheld; holders of Can
+view patient information reveal the name and the clinical age one at a time through the existing
+Reveal (patients:reveal, cases:collection-age), which checks and notes each. Opening it is a case
+access (core.access, "Opened the record"), noted once for each page drawn. A post calls
+reports.services.sign_out, which decides everything: on success the version's page, with a message
+naming the case and the version.
+
+A refused post is drawn again from one reading taken after the attempt, and from nothing else:
+a new preview, a new claim, and every message about the case said from that reading, since what
+refused the attempt may have changed back by then. The posted claim is compared with that reading
+(reports.seen.Seen.differences) and each difference named under Changed (reassigned, a diagnosis
+saved or removed, sent back or ready again, the histology work, the case's record, a record the
+report names, the signer's printed name, the content);
+the reading's own blockers say why it cannot be signed now. Only what the attempt itself was told
+and no reading can see is kept: a password or code not accepted (under its field), the failed
+sign-in limit, the factors changed while signing, a PDF that could not be made (or a character in
+a field the PDF cannot print, named by its field), and a refusal by the database's own rules
+(reports.services.REFUSED). A refusal that none of these explains (a permission removed and given
+back, say) is said as such: nothing was signed, sign again. The page has no other typed field; the
+password and the code are never drawn back, kept or put in a message.
+
+A version's page shows its facts to every staff role that may open the case (no checksum values
+without the capability: reports.selectors). A reader of the content also gets the frozen content as
+signed, read on the account as held after the laboratory's first-reveal confirmation
+(core.reveal_confirmation.may_reveal; without it the page says how to confirm and shows no
+content), and the Download PDF link. Opening it is an access record of the version; showing its
+content another ("Revealed patient information").
+"""
+
+import logging
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
+from django.db import transaction
+from django.forms.utils import ErrorDict
+from django.http import Http404, HttpResponse
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils.http import urlencode
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_http_methods
+
+from accounts.acting import holding
+from accounts.confirmation import CODE_FIELD, PASSWORD_FIELD
+from accounts.roles import effective_roles, has_role
+from attachments.downloads import file_response
+from cases.models import Case
+from cases.selectors import case_facts
+from core import access, reveal_confirmation, reveal_confirmation_views
+from core.concurrency import one_reading, reading_account
+from core.lab_profile_views import menu_reading
+from core.models import AccessKind
+from core.patient_information import handles_patient_information
+from core.signoffs import name_of
+from histology.status import READY_FOR_REVIEW
+from patients.permissions import reading_may_see
+from signout.permissions import LIST_ROLES, can_read_drafts
+
+from . import seen as claims
+from .forms import SignForm
+from .models import ReportVersion
+from .render import presentation
+from .rules import ALREADY
+from .selectors import (
+    Damaged,
+    may_read_content,
+    preview_content,
+    readable_version,
+    version_content,
+    version_facts,
+    version_pdf,
+)
+from .services import CHANGED, sign_out
+
+logger = logging.getLogger(__name__)
+
+DAMAGED = (
+    "This report version's PDF does not match the checksum it was signed with, so it is not sent. "
+    "Tell your administrator."
+)
+
+
+@never_cache
+@handles_patient_information
+@login_required
+@require_GET
+def download(request, number):
+    with transaction.atomic(), holding(request.user) as current:
+        if current is None:
+            raise Http404
+        try:
+            # Who may read it, from the account as held; then the reveal; then the bytes.
+            readable_version(current, number)
+            if not reveal_confirmation.may_reveal(request):
+                return reveal_confirmation_views.ask(request)
+            facts, data = version_pdf(current, number)
+        except ObjectDoesNotExist as error:
+            raise Http404 from error
+        except Damaged:
+            logger.error("report version %s: the PDF does not match its checksum", number)
+            return HttpResponse(DAMAGED, status=500, content_type="text/plain; charset=utf-8")
+    access.note(request, AccessKind.FILE, target=ReportVersion(pk=facts.pk))
+    return file_response(
+        data, content_type="application/pdf", size=facts.size, filename=facts.filename
+    )
+
+
+# --- The sign page ------------------------------------------------------------------------------
+
+NOT_A_DRAFT_READER = "Your role does not permit this action."
+# A refusal's field (reports.services) and the form's field that shows it.
+FACTOR_FIELDS = {"password": PASSWORD_FIELD, "otp": CODE_FIELD}
+
+
+def _section(reader):
+    """The list a case's pages lead back to (as signout.views): the Worklist for those who read
+    it, Cases for the other staff roles."""
+    if has_role(reader, *LIST_ROLES):
+        return ("Worklist", reverse("signout:worklist"))
+    return ("Cases", reverse("cases:list"))
+
+
+def _case_url(pk):
+    return reverse("signout:case", kwargs={"pk": pk})
+
+
+def _case_reading(request, pk):
+    """The reader and the case's facts, read now; a case the reader may not open answers 404,
+    a role that does not read diagnosis drafts 403."""
+    reader = reading_account(request)
+    facts = case_facts(reader, pk)
+    if facts is None:
+        raise Http404("No such case.")
+    if not can_read_drafts(effective_roles(reader)):
+        raise PermissionDenied(NOT_A_DRAFT_READER)
+    return reader, facts
+
+
+def _issued(pk):
+    """The number of case `pk`'s issued version (its original), or None: read inside a reading."""
+    return (
+        ReportVersion.objects.filter(report__case_id=pk)
+        .order_by("sequence")
+        .values_list("number", flat=True)
+        .first()
+    )
+
+
+def _to_issued(request, number):
+    """A signed case's sign page leads to its issued version: nothing live is shown under the
+    number it issued."""
+    messages.info(request, ALREADY.format(number=number))
+    return redirect("reports:version", number=number)
+
+
+def _sign_context(request, pk):
+    """Everything the sign page shows, from one reading (call inside it)."""
+    reader, facts = _case_reading(request, pk)
+    roles = menu_reading(request, reader)
+    try:
+        preview = preview_content(reader, pk)
+    except Case.DoesNotExist as exc:
+        raise Http404("No such case.") from exc
+    return {
+        "page_title": f"Sign out {facts.number}",
+        "crumbs": [_section(reader), (facts.number, _case_url(pk)), ("Sign out", None)],
+        "case": facts,
+        "ready": facts.status == READY_FOR_REVIEW,
+        "preview": preview,
+        "doc": presentation(preview.content) if preview.content is not None else None,
+        "viewer": reading_may_see(roles["user_roles"], roles["user_capabilities"]),
+        "signer": name_of(reader),
+        "cancel_url": _case_url(pk),
+        **roles,
+    }
+
+
+# What changed since the page was drawn, by reports.seen aspect, as the redrawn page names it.
+CHANGES = {
+    "revision": "The case's record was corrected.",
+    "assignment": "The case was reassigned.",
+    "history": "A diagnosis was saved or removed.",
+    "handoffs": "The case was sent back to histology, or marked ready again.",
+    "work": "The case's grossing, blocks or slides changed (a slide rejected or cut, say).",
+    "sources": (
+        "A record the report names changed, even if it was changed back: the patient, an "
+        "identifier, the client, its site, the ordering clinician or the laboratory's profile."
+    ),
+    "signer": "Your name as the report prints it was changed, even if it was changed back.",
+    "content": "The report's details changed.",
+}
+OUT_OF_DATE = "This page is out of date. Nothing was signed: read the report again, then sign."
+CHANGED_BACK = (
+    "Nothing was signed: the case or your permissions changed while you were signing. Read the "
+    "report again, then sign."
+)
+# Refusals no reading can see again: said as the attempt was told them.
+ATTEMPT_CODES = {"limit", "factors", "not_rendered", "unprintable", "refused"}
+
+
+def _changes(posted, preview):
+    """What differs between the claim the refused post carried and this reading's preview, in
+    words: [] when nothing, [OUT_OF_DATE] when the post carried no claim this page issued for this
+    reader and case."""
+    shown, now = claims.read(posted), claims.read(preview.seen)
+    if now is None:
+        return []  # nothing to sign in this reading (no content): its blockers say why
+    if shown is None or shown.reader != now.reader or shown.case != now.case:
+        return [OUT_OF_DATE]
+    found = shown.differences(now)
+    named = [CHANGES[name] for name in found if name != "content"]
+    if not named and "content" in found:
+        named.append(CHANGES["content"])
+    return named
+
+
+def _redrawn_form(context, refusal):
+    """A new form for the page drawn after a refusal: the claim of this reading's preview, no
+    password and no code, and what the attempt itself was told that no reading sees again (its
+    factors under their fields; the limit, a changed factor, a PDF not made, a refusal by the
+    database). Returns (form, those other messages)."""
+    preview = context["preview"]
+    form = SignForm({"seen": preview.seen}, asks_code=preview.asks_code)
+    form.is_valid()
+    form._errors = ErrorDict()
+    kept = []
+    if isinstance(refusal, ValidationError):
+        if hasattr(refusal, "error_dict"):
+            for name, errors in refusal.message_dict.items():
+                field = FACTOR_FIELDS.get(name)
+                for error in errors:
+                    if field in form.fields:
+                        form.add_error(field, error)
+                    else:
+                        kept.append(error)
+        else:
+            kept.extend(
+                error.message % (error.params or {})
+                for error in refusal.error_list
+                if error.code in ATTEMPT_CODES
+            )
+    return form, kept
+
+
+@handles_patient_information
+@require_http_methods(["GET", "POST"])
+@transaction.non_atomic_requests  # one_reading opens its own transaction; sign_out its own
+@login_required
+def sign(request, pk):
+    """Sign out case `pk`: the report as it would be issued, and the signer's password."""
+    if request.method == "POST":
+        with one_reading():
+            _case_reading(request, pk)  # who may post here at all: 404 or 403 before the factors
+            issued = _issued(pk)
+        if issued is not None:
+            return _to_issued(request, issued)  # an earlier tab: signed already, nothing asked
+        try:
+            made = sign_out(
+                actor=request.user,
+                case_id=pk,
+                password=request.POST.get(PASSWORD_FIELD, ""),
+                otp=request.POST.get(CODE_FIELD, "") or None,
+                seen=request.POST.get("seen", ""),
+            )
+        except (ValidationError, PermissionDenied) as exc:
+            refusal = exc
+        else:
+            messages.success(
+                request, f"Case {made.case_label} signed out. Report {made.number} is issued."
+            )
+            return redirect("reports:version", number=made.number)
+        # Drawn again from one reading taken now, which says why (the module docstring).
+        with one_reading():
+            context = _sign_context(request, pk)  # who may read it, before anything is said
+            issued = _issued(pk)
+            if issued is None:
+                form, said = _redrawn_form(context, refusal)
+                changes = _changes(request.POST.get("seen", ""), context["preview"])
+                stale = changes == [OUT_OF_DATE]
+                if changes:
+                    said.insert(0, OUT_OF_DATE if stale else CHANGED)
+                if context["preview"].blockers:
+                    # The form is not drawn while the case cannot be signed: a password or code
+                    # the attempt was told is wrong is said with the refusal instead.
+                    for field in FACTOR_FIELDS.values():
+                        said.extend(form.errors.get(field, []))
+                if not (said or form.errors or context["preview"].blockers):
+                    said.append(CHANGED_BACK)
+        if issued is not None:
+            return _to_issued(request, issued)  # signed meanwhile, by another attempt
+        context |= {
+            "form": form,
+            "refusal": said,
+            "changed": bool(changes),
+            "changes": [] if stale else changes,
+        }
+    else:
+        with one_reading():
+            _case_reading(request, pk)  # 404 or 403 before anything is said of a version
+            issued = _issued(pk)
+            if issued is None:
+                context = _sign_context(request, pk)
+        if issued is not None:
+            return _to_issued(request, issued)
+        preview = context["preview"]
+        context["form"] = SignForm(initial={"seen": preview.seen}, asks_code=preview.asks_code)
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    return render(request, "reports/sign.html", context)
+
+
+# --- A version's page ---------------------------------------------------------------------------
+
+
+def _confirm_url(request):
+    return reverse("account-confirm-reveal") + "?" + urlencode({"next": request.path})
+
+
+@handles_patient_information
+@require_GET
+@transaction.non_atomic_requests  # one_reading opens its own transaction
+@login_required
+def version(request, number):
+    """A signed report version: its facts, and for a reader of the content the content as
+    signed and its PDF."""
+    with one_reading():
+        reader = reading_account(request)
+        try:
+            facts = version_facts(reader, number)
+        except (ReportVersion.DoesNotExist, PermissionDenied) as exc:
+            raise Http404("No such report version.") from exc
+        roles = menu_reading(request, reader)
+        holder = may_read_content(reader)
+        section = _section(reader)
+    content = None
+    confirm_url = None
+    damaged = False
+    if holder:
+        # The content, as the download reads it: on the account as held, after the confirmation.
+        with transaction.atomic(), holding(request.user) as current:
+            try:
+                if current is None:
+                    raise PermissionDenied
+                readable_version(current, number)
+                if reveal_confirmation.may_reveal(request):
+                    content = version_content(current, number)
+                else:
+                    confirm_url = _confirm_url(request)
+            except ObjectDoesNotExist as error:
+                raise Http404("No such report version.") from error
+            except PermissionDenied:
+                holder = False
+            except Damaged:
+                logger.error("report version %s: the content does not match its checksum", number)
+                damaged = True
+    if not holder:
+        facts = facts.restricted()
+    target = ReportVersion(pk=facts.pk)
+    access.note(request, AccessKind.RECORD, target=target)
+    if content is not None:
+        access.note(request, AccessKind.REVEALED, target=target)
+    return render(
+        request,
+        "reports/version.html",
+        {
+            "page_title": facts.number,
+            "crumbs": [
+                section,
+                (facts.case_number, _case_url(facts.case_pk)),
+                (facts.number, None),
+            ],
+            "version": facts,
+            "reader": holder,
+            "doc": presentation(content) if content is not None else None,
+            "confirm_url": confirm_url,
+            "damaged": damaged,
+            **roles,
+        },
+    )

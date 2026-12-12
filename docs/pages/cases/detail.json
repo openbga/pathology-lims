@@ -39,19 +39,20 @@
       ]
     },
     {
-      "title": "See or change who reviews the case",
+      "title": "Follow the case to its pathologist and report",
       "steps": [
         "Select Pathologist at the top of the page to open the case's Pathologist page: who the case is assigned to, by whom and when, and its assignment history.",
-        "Supervisors and pathologists' assistants assign or reassign it there; a pathologist takes it there."
+        "Supervisors and pathologists' assistants assign or reassign it there; a pathologist takes it there and, with Can sign out cases, signs it out.",
+        "Once it is signed out, select the version's number under [[Report versions]]. Staff with Can view patient information read the report and download its PDF there."
       ]
     }
   ],
   "good_to_know": [
-    "Every visit to a case and every successful scan download is an access record.",
     "Everyone sees an age range. With Can view patient information, reveal the clinical age as recorded at collection. The reveal leaves an access record for the patient.",
     "Emergency access opens only this case's patient name, age at collection, container labels and requisition files, for a limited time. Each reveal is recorded as emergency access and reviewed.",
     "Corrections keep what they replaced, who, when and why, and show before and after values in History. Cancelling cannot be undone.",
-    "A cancelled case shows a Cancelled notice, keeps its number and records, and offers no Correct, Cancel, Move, emergency access or work pages. Part letters and the case number stay fixed."
+    "A closed case (cancelled or signed out) keeps its records and takes no file, correction, move or cancellation; a cancelled one has no work pages either. Each visit and scan download is recorded.",
+    "Once a case is signed out, Report versions lists each version's number, signer and time. Reading the report needs Can view patient information; emergency access does not open it."
   ],
   "sections": [
     {
@@ -92,6 +93,10 @@
         {
           "label": "History",
           "description": "Case, part and file events in the order they happened, with their date and actor. A correction or a cancellation is dated when it was made, after any change it waited for, and never shows before the case was accessioned. A correction shows as Case details corrected, Part corrected: part A, Case cancelled or Case moved to another patient, with the reason and each changed field before and after. A moved case shows the patient numbers. An ordering clinician is shown by name as it reads now."
+        },
+        {
+          "label": "Report versions",
+          "description": "Shown once the case is signed out, to every staff role that may open the case: each version's number (linking to its page), kind, signer and signing time. It never holds a checksum or any of the report. The report and its PDF are read on the version's page by staff with Can view patient information, each download recorded. A version never changes."
         }
       ]
     },
@@ -164,6 +169,9 @@
     "cases/corrections.py",
     "cases/status.py",
     "cases/actions.py",
-    "cases/permissions.py"
+    "cases/permissions.py",
+    "reports/apps.py",
+    "reports/selectors.py",
+    "reports/templates/reports/_versions.html"
   ]
 }

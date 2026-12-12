@@ -70,8 +70,9 @@ NON_PAGE_ROUTES = {
     "account-sessions-sign-out-others",
     "ready",
     "mfa_download_recovery_codes",
-    # Attachments: a binary download
+    # Attachments and signed report versions: binary downloads
     "attachments:download",
+    "reports:download",
     # Patients: a reveal is a POST answered with one detail (an HTMX fragment, or a small page
     # without JavaScript) on the patient's page
     "patients:reveal",

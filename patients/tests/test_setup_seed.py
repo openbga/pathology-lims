@@ -435,12 +435,15 @@ def test_every_staff_demo_account_but_billing_holds_the_patient_permission(demo)
         event = AuditEvent.objects.get(
             action="account.created", object_id=str(User.objects.get(username=f"demo_{role}").pk)
         )
-        # Billing's account holds Can use emergency access instead (emergency access demo).
+        # Billing's account holds Can use emergency access instead (emergency access demo); the
+        # pathologist's holds Can sign out cases too (sign-out demo).
         expected = (
             ["accounts.use_emergency_access"]
             if role == "billing"
             else ["accounts.view_patient_information"]
         )
+        if role == "pathologist":
+            expected = ["accounts.sign_out_cases", "accounts.view_patient_information"]
         assert event.after["permissions"] == expected, role
 
 
@@ -452,6 +455,8 @@ def test_the_announced_authority_says_the_same_and_matches_the_accounts(demo):
         expected = {"view_patient_information"} if name in holders else set()
         if name == "demo_billing":
             expected = {"use_emergency_access"}
+        if name == "demo_pathologist":
+            expected = expected | {"sign_out_cases"}
         assert authority["capabilities"] == expected, name
         assert seed_demo.held_authority(User.objects.get(username=name)) == authority, name
         if name in ("demo_client", "demo_client_site"):

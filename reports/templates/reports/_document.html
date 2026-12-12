@@ -1,0 +1,52 @@
+{% comment %}
+A report's content on a page, in the order of its PDF (reports/report.html): the report's facts,
+the diagnoses, the microscopic descriptions, the gross descriptions and the clinical history, each
+a panel. Parameters (include ... with ... only):
+  doc        reports.render.presentation of the content
+  revealed   truthy when the content holds the patient's names, identifier value and age (a
+             signed version's frozen content, for a reader of it); otherwise they are withheld
+  case       the case's facts (cases.selectors.CaseFacts) for the Reveal buttons of a withheld
+             content; viewer: truthy for a holder of Can view patient information, who reveals
+             the name and the clinical age one at a time (patients:reveal, cases:collection-age)
+  csrf_token the page's token, for the Reveal buttons
+{% endcomment %}{% load ui %}
+{% panel title="Report" heading_id="report-heading" %}
+  <dl class="vr-facts">
+    {% fact label="Laboratory" wide=True %}{{ doc.laboratory.name }}{% for line in doc.laboratory.address %}<br>{{ line }}{% endfor %}{% endfact %}
+    {% fact label="Case" value=doc.case_label %}{% fact label="Report version" %}{{ doc.number }} ({{ doc.kind }}){% endfact %}
+    {% fact label="Patient number" %}{{ doc.patient.number }}{% if doc.patient.demonstration %} (demonstration){% endif %}{% endfact %}
+    {% if revealed %}{% fact label="Patient" value=doc.patient_label %}
+    {% elif viewer %}{% fact label="Patient" %}{% url 'patients:reveal' case.patient_pk 'name' as name_url %}{% include "patients/_reveal_button.html" with url=name_url cell="report-patient-name" what="the patient name" masked="" csrf_token=csrf_token only %}{% endfact %}{% endif %}
+    {% fact label="Identifier" %}{% if not doc.patient.identifier %}None recorded{% elif revealed %}{{ doc.identifier }}{% else %}{{ doc.patient.identifier.scheme }}{% if doc.patient.identifier.issuer %} ({{ doc.patient.identifier.issuer }}){% endif %}: <span class="vr-muted">value not shown here</span>{% endif %}{% endfact %}
+    {% fact label="Sex" value=doc.patient.sex %}
+    {% fact label="Age at collection" %}{% if revealed %}{{ doc.age|default:"Not recorded" }}{% elif viewer and case.age %}{% url 'cases:collection-age' case.pk as age_url %}{% include "patients/_reveal_button.html" with url=age_url cell="report-collection-age" what="the clinical age at collection" masked=case.age csrf_token=csrf_token only %}{% else %}{{ case.age|default:"Unknown" }}{% endif %}{% endfact %}
+    {% fact label="Client" value=doc.client wide=True %}
+    {% fact label="Ordering clinician" value=doc.clinician empty="None named" %}
+    {% fact label="Collected" value=doc.collected class="vr-nowrap" %}{% fact label="Received" value=doc.received class="vr-nowrap" %}
+  </dl>
+{% endpanel %}
+{% panel title="Diagnosis" heading_id="report-diagnosis-heading" %}
+  {% for entry in doc.diagnoses %}
+  {% panel_section rule=forloop.counter0 %}
+    <h3>{{ entry.heading }}</h3>
+    <dl class="vr-facts">
+      {% fact label="Diagnosis" wide=True %}{{ entry.diagnosis|linebreaksbr }}{% endfact %}
+      {% if entry.comment %}{% fact label="Comment" wide=True %}{{ entry.comment|linebreaksbr }}{% endfact %}{% endif %}
+    </dl>
+  {% endpanel_section %}
+  {% empty %}<p>No diagnosis.</p>
+  {% endfor %}
+{% endpanel %}
+{% if doc.microscopic %}{% panel title="Microscopic description" heading_id="report-microscopic-heading" %}
+  {% for entry in doc.microscopic %}
+  {% panel_section rule=forloop.counter0 %}<h3>{{ entry.heading }}</h3><p class="mb-0">{{ entry.microscopic|linebreaksbr }}</p>{% endpanel_section %}
+  {% endfor %}
+{% endpanel %}{% endif %}
+{% panel title="Gross description" heading_id="report-gross-heading" %}
+  {% for part in doc.parts %}
+  {% panel_section rule=forloop.counter0 %}<h3>{{ part.heading }}</h3><p class="mb-0">{% if part.gross %}{{ part.gross|linebreaksbr }}{% else %}Not recorded{% endif %}</p>{% endpanel_section %}
+  {% endfor %}
+{% endpanel %}
+{% panel title="Clinical history" heading_id="report-history-heading" %}
+  <p class="mb-0">{% if doc.clinical_history %}{{ doc.clinical_history|linebreaksbr }}{% else %}None given{% endif %}</p>
+{% endpanel %}

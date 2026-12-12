@@ -23,8 +23,10 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
+from cases.closing import refuses_closed
 from cases.models import Case, case_label
 from cases.selectors import case_facts, part_rows, readable_cases
+from cases.status import is_closed
 from core import access
 from core.concurrency import one_reading, reading_account
 from core.ids import whole_number
@@ -155,7 +157,10 @@ def case_slides_page(request, pk):
             "case": facts,
             "rows": rows,
             "uncut": uncut,
-            "can_cut": bool(roles["user_roles"].intersection(CUT_ROLES)),
+            # A closed case takes no work (cases.services): its page offers none.
+            "closed": is_closed(facts.status),
+            "can_cut": bool(roles["user_roles"].intersection(CUT_ROLES))
+            and not is_closed(facts.status),
             **roles,
         }
     access.note(request, AccessKind.RECORD, target=Case(pk=pk))
@@ -261,6 +266,7 @@ def _retire(form, stain_said, message):
 
 @require_http_methods(["GET", "POST"])
 @login_required
+@refuses_closed
 def cut_block(request, pk, block_pk):
     """Cut slides from one block. The numbers and the stain options the form shows come from one
     reading. A form posted and not saved is drawn again from one reading taken after the attempt
@@ -407,6 +413,7 @@ def _said(form, state, stain_said, posted_first, first, where, *, room, kept, la
 
 @require_http_methods(["GET", "POST"])
 @login_required
+@refuses_closed
 def prepare_part(request, pk, part_pk):
     """Make touch or smear preparations from a part. The numbers and the stain options the form
     shows come from one reading; a form posted and not saved is drawn again from one reading taken
@@ -790,6 +797,7 @@ def _case_redraw(request, pk, refused):
 
 @require_http_methods(["GET", "POST"])
 @login_required
+@refuses_closed
 def cut_case(request, pk):
     """Cut the first slides of every block of a case without slides. The blocks the form lists
     and its stain options come from one reading, at most MAX_ROWS blocks at a time. A form posted

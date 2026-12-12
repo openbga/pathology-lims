@@ -487,7 +487,10 @@ def test_patient_fields_count_the_marked_fields(db):
         "previous_age_value",
         "previous_age_unit",
     }
-    marked = 2 * len(PATIENT_FIELDS) + 8
+    # A signed report version's content and its PDF hold the patient's identity (reports.apps).
+    assert patient_information.fields_of("reports.reportversion") == {"content"}
+    assert patient_information.fields_of("reports.reportfile") == {"pdf"}
+    marked = 2 * len(PATIENT_FIELDS) + 10
     assert len(pairs) == len(patient_information.marked_pairs()) == marked
     assert fact("patient-fields").value == f"{marked} fields"
     # A field of the same name on another record kind is another field.

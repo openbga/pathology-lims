@@ -55,7 +55,7 @@ SETTINGS_MODULE = "config.settings"
 # says so and names the file. Whoever changes either file in this repository checks each fact
 # against it and updates the value (tests/test_security_settings.py prints it).
 RELEASE_FILES = ("config/settings.py", "config/logging.py")
-RELEASE_SETTINGS_SHA256 = "6a4894edb8b8ff1888190ab7d27854f636e3044b1124c5ddd2aa5354f85a9bb0"
+RELEASE_SETTINGS_SHA256 = "e5f26582b76c38842c5833dbae16a95d20860dcba050ced1c216d006bce77fe9"
 RELEASE_LOGGING_SHA256 = "ca4aaff0aa4cc877d50260cad2bbd5918b5cfbf88d26cbaa5b50e4e888e99fe0"
 MODULE = "settings module"
 FILES = (MODULE, *RELEASE_FILES)
@@ -1054,9 +1054,10 @@ def _patient(facts):
             "Each field counts once for each kind of record that holds it. The count includes "
             "patient names, date of birth, address and phone, their values before a correction, "
             "identifier values and matching keys, the clinical age and unit at collection, "
-            "specimen container labels, and the container label and clinical age a case's "
-            "correction replaced. Staff use the permission above to reveal one value at a "
-            "time. Each reveal leaves an access record.",
+            "specimen container labels, the container label and clinical age a case's "
+            "correction replaced, and the content and PDF of signed report versions. Staff use "
+            "the permission above to reveal one value at a time, and to open or download a "
+            "report version. Each reveal and download leaves an access record.",
         ),
         _reveal_confirmation(),
         *_emergency_access(),

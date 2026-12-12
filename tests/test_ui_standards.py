@@ -19,8 +19,7 @@ from core.templatetags.ui import COMPONENTS
 ROOT = Path(settings.BASE_DIR)
 
 # Print documents rendered to PDF carry their own stylesheet; they are not workspace pages.
-# None today: the frame renders no PDF.
-DOCUMENTS = set()
+DOCUMENTS = {"reports/templates/reports/report.html"}
 
 
 def page_actions(source):

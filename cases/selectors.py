@@ -54,6 +54,17 @@ def readable_cases(user):
     return case_records(user).filter(cancelled_at__isnull=True)
 
 
+def open_cases(user):
+    """Primary keys of the cases in open work this active laboratory staff member may see: every
+    case but one that has reached a closed stage (cases.status.closed(): Cancelled, Signed out), by
+    the stages' own registered condition. Every list and figure of open work starts here (the bench
+    queues, the worklist and Unassigned cases, the case list's Open choice and the dashboards); a
+    closed case's own pages read case_records or readable_cases."""
+    from .status import closed
+
+    return case_records(user).exclude(closed())
+
+
 def _scope(user, records):
     return case_records(user) if records else readable_cases(user)
 

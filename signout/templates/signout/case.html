@@ -9,7 +9,8 @@
   {% comment %}Secondary actions first, the first three shown and the rest in More, then the one primary action (signout.views._header decides which).{% endcomment %}
   {% for label, url in header_secondary %}<a class="btn btn-outline-secondary" href="{{ url }}">{{ label }}</a>{% endfor %}
   {% if header_more %}{% more_actions %}{% for label, url in header_more %}<li><a class="dropdown-item" href="{{ url }}">{{ label }}</a></li>{% endfor %}{% endmore_actions %}{% endif %}
-  {% if header_primary == "draft" %}<a class="btn btn-primary" href="{% url 'signout:diagnosis-new' case.pk %}">Add a diagnosis</a>
+  {% if header_primary == "sign" %}<a class="btn btn-primary" href="{% url 'reports:sign' case.pk %}">Sign out</a>
+  {% elif header_primary == "draft" %}<a class="btn btn-primary" href="{% url 'signout:diagnosis-new' case.pk %}">Add a diagnosis</a>
   {% elif header_primary == "take" %}{% url 'signout:take' case.pk as take_url %}{% post_button action=take_url label="Take this case" variant="primary" name="seen" value="0" %}
   {% elif header_primary == "assign" %}<a class="btn btn-primary" href="{% url 'signout:assign' case.pk %}">{% if current %}Reassign{% else %}Assign{% endif %}</a>
   {% elif header_primary == "take_over" %}<a class="btn btn-primary" href="{% url 'signout:take' case.pk %}">Take over</a>
@@ -38,7 +39,10 @@
     {% else %}
     <p>No pathologist is assigned yet.{% if open_case %} The case is on the unassigned list.{% endif %}</p>
     {% endif %}
+    {% if signed_version %}{% notice tone="success" label="Signed out" %}Signed out by {{ signed_version.signer }} at <time datetime="{{ signed_version.recorded_signed_at }}">{{ signed_version.signed_display }}</time>: report <a href="{% url 'reports:version' signed_version.number %}">{{ signed_version.number }}</a>. Its diagnosis and assignment are no longer changed here.{% endnotice %}
+    {% elif sign_blockers %}{% notice tone="neutral" label="Not ready to sign out" %}{% for blocker in sign_blockers %}<p{% if forloop.last %} class="mb-0"{% endif %}>{{ blocker }}</p>{% endfor %}{% endnotice %}{% endif %}
   {% endpanel %}{% endfill %}
+  {% if versions %}{% include "reports/_versions.html" with versions=versions only %}{% endif %}
   {% panel title="Clinical information" %}
     <dl class="vr-facts">{% fact label="Clinical history" value=case.clinical_history %}{% fact label="Clinical diagnosis" value=case.clinical_diagnosis %}</dl>
   {% endpanel %}
@@ -60,6 +64,7 @@
       {% empty %}<p>No diagnosis is drafted yet.{% if can_draft %} Select Add a diagnosis to draft one for a part or for several parts together.{% endif %}</p>
       {% endfor %}
       {% if drafts and uncovered %}<p class="mb-0">No diagnosis yet for part{{ uncovered|length|pluralize }} {% for part in uncovered %}{{ part.designator }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+    {% elif signed_version %}<p>This case is signed out: its diagnosis is in report <a href="{% url 'reports:version' signed_version.number %}">{{ signed_version.number }}</a>.</p>
     {% elif draft_count %}<p>A diagnosis is being drafted. Pathologists, pathologists' assistants and supervisors read drafts.</p>
     {% else %}<p>No diagnosis is drafted yet.</p>{% endif %}
   {% endpanel %}

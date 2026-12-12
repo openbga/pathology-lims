@@ -8,7 +8,9 @@
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}{% if can_send_back %}<a class="btn btn-outline-secondary" href="{% url 'histology:send-back' case.pk %}">Send back to histology</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'histology:slides' case.pk %}">Slides page</a>{% endblock %}
 {% block content %}
-{% if open_send_back %}
+{% if closed %}
+{% notice tone="neutral" label="Closed" %}This case is closed: it is {{ case.status_label }}, so it takes no more work.{% endnotice %}
+{% elif open_send_back %}
 {% notice tone="hold" label="Sent back" %}
   <p class="mb-1">Sent back to histology by {{ open_send_back.sent_by }} at <time datetime="{{ open_send_back.sent_at|date:'c' }}">{{ open_send_back.sent_at|date:"Y-m-d H:i" }}</time>: {{ open_send_back.reason }}</p>
   {% if can_ready_again %}{% url 'histology:ready-again' case.pk as ready_url %}{% post_button action=ready_url label="Mark ready again" variant="primary" fields=ready_again_form %}{% elif can_check %}<p class="mb-0">The case stays in histology until it is marked ready again. Stain, check or cut again the slides listed below first.</p>{% else %}<p class="mb-0">The case stays in histology until histology marks it ready again.</p>{% endif %}

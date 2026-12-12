@@ -3,8 +3,11 @@ FROM python:3.14.10-slim-bookworm
 # Debian's published updates, security fixes included, which the base image can lag behind
 # (SECURITY.md: the image check fails on a High or Critical vulnerability with a published fix).
 # Docker caches this step: build with --pull --no-cache to fetch updates published since.
+# Then the system libraries and fallback font WeasyPrint needs to render PDFs (core/pdf.py).
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1
 WORKDIR /app

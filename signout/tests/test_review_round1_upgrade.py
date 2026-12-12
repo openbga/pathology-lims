@@ -63,8 +63,14 @@ def command(name, **options):
 
 
 def migrate_to(target):
-    # Refresh the graph's applied state after each real forward or reverse migration.
-    MigrationExecutor(connection).migrate([("signout", target)])
+    # Refresh the graph's applied state after each real forward or reverse migration. LATEST is
+    # every app's latest: a later app's migration that depends on signout's (reports 0003) is
+    # unapplied with it, and applied again here.
+    executor = MigrationExecutor(connection)
+    if target == LATEST:
+        executor.migrate(executor.loader.graph.leaf_nodes())
+    else:
+        executor.migrate([("signout", target)])
 
 
 @contextmanager
