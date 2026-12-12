@@ -24,6 +24,7 @@
     }
   ],
   "good_to_know": [
+    "A hold can apply to one part or the whole case. Resolve it on the case page before grossing an affected part.",
     "Blocks take their numbers in order within the part: A1, A2 and so on. A number is never renumbered or reused.",
     "A part that was not submitted has no blocks, and any other choice needs at least one. The form says so when you save.",
     "If someone grossed the part while you typed, nothing is saved and your typing is kept; the message names who and when.",
@@ -33,6 +34,10 @@
     {
       "title": "Page",
       "items": [
+        {
+          "label": "Work unavailable",
+          "description": "A part on requisition hold or rejected cannot be grossed. The form explains the requisition status and links to the case. It has no save action while the work is blocked."
+        },
         {
           "label": "Part summary above the form",
           "description": "Shows the case's patient number, sex and age, site, laterality, procedure, fixative, containers, pieces and the clinical history, so you can check the right specimen. It shows no patient name. Opening it is noted as an access to the case."

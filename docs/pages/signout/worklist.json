@@ -108,7 +108,7 @@
         },
         {
           "label": "Status",
-          "description": "Ready for review, or the stage before it. Sortable."
+          "description": "Ready for review, or the stage before it. Sortable. Requisition hold marks an open hold on the case or a part. A held case can be Ready for review, and sign-out waits for the hold to be resolved."
         },
         {
           "label": "Priority",

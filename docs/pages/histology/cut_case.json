@@ -34,7 +34,7 @@
       "items": [
         {"label": "Kind", "description": "One kind for every block: Initial (the default), Level, Deeper, Recut or Unstained."},
         {"label": "Stain", "description": "From the laboratory's stain catalog, with the default stain filled in. Required unless the kind is Unstained, where it is ignored. A retired stain is refused."},
-        {"label": "Block (one row per block)", "description": "Each row is named by its block, such as Block A1, and holds Slides, 0 to 50, set to 1 at first. 0 leaves this block for later."}
+        {"label": "Block (one row per block)", "description": "Each row is named by its block, such as Block A1, and holds Slides, 0 to 50, set to 1 at first. 0 leaves this block for later. Blocks from rejected parts do not appear."}
       ]
     },
     {
@@ -47,11 +47,12 @@
     {
       "title": "Refusals",
       "items": [
+        {"label": "Part rejected", "description": "A batch that includes a block from a rejected part saves nothing. The form removes those blocks and keeps the counts on eligible rows."},
         {"label": "Numbers moved", "description": "Slides were cut from a block, or it was withdrawn, meanwhile: nothing was saved for any block. The form is shown again from the case as it is then, without that block, named in the message, and with your counts, kind and stain kept for the others; save again."},
         {"label": "Nothing to cut", "description": "Give how many slides to cut, at least one: every count was 0."},
         {"label": "Withdrawn block", "description": "A block withdrawn while you fill in the form is refused on save."},
         {"label": "Block added meanwhile", "description": "A block added to the case after you opened the form is listed and named, with a count of 0: it is cut only if you give it a count."},
-        {"label": "Nothing left to cut", "description": "When no block is waiting for its first slides by the time you save (each has slides or was withdrawn), the page says so and no longer offers the button."},
+        {"label": "Nothing left to cut", "description": "When no block is waiting for its first slides by the time you save (each has slides or was withdrawn), the page says so and no longer offers the button. A rejected part's blocks are left out and named if they were on the earlier form."},
         {"label": "Stain changed", "description": "The stain was changed in the catalog meanwhile, or is no longer offered: the field says so, with the stain as it is now. Not said for an unstained cut, which takes no stain."},
         {"label": "Block of another case", "description": "A row naming a block of another case is refused: This block is not in this case."},
         {"label": "Role", "description": "Your role does not permit this action. Other staff roles see no button."},

@@ -86,7 +86,7 @@ from . import seen as claims
 from .forms import SignForm
 from .models import ReportVersion
 from .render import presentation
-from .rules import ALREADY
+from .rules import ALREADY, HELD
 from .selectors import (
     Damaged,
     may_read_content,
@@ -193,6 +193,7 @@ def _sign_context(request, pk):
         "case": facts,
         "ready": facts.status == READY_FOR_REVIEW,
         "preview": preview,
+        "holding": HELD in preview.blockers,
         "doc": presentation(preview.content) if preview.content is not None else None,
         "viewer": reading_may_see(roles["user_roles"], roles["user_capabilities"]),
         "signer": name_of(reader),

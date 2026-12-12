@@ -17,6 +17,7 @@
   {% endif %}
 {% endblock %}
 {% block content %}
+{% if holding %}{% include "histology/_signout_hold.html" with case_pk=case.pk only %}{% endif %}
 {% record_layout %}
   {% fill lead %}{% panel title="Case" %}
     <dl class="vr-facts">
@@ -71,7 +72,8 @@
   {% panel title="Specimen parts" %}
     {% for row in work_parts %}
     {% panel_section rule=forloop.counter0 %}
-      <h3>{{ row.part.label }}</h3>
+      <h3>{{ row.part.label }}{% if row.rejected %} {% status label="Part rejected" tone="neutral" plain=True %}{% endif %}</h3>
+      {% if row.rejected %}<p>{% include "histology/_requisition_link.html" with case_pk=case.pk only %}</p>{% endif %}
       {% include "signout/_part_work.html" with row=row %}
     {% endpanel_section %}
     {% endfor %}

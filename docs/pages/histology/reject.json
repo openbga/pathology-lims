@@ -53,6 +53,7 @@
     {
       "title": "Refusals",
       "items": [
+        {"label": "Part rejected", "description": "The part takes no further work. Open Requisition deficiencies on the case page to review its status. The page has no save action."},
         {"label": "Already rejected", "description": "Opening the page for a rejected slide returns to the case with a note. Rejecting one that someone rejected meanwhile is refused, naming who and when."},
         {"label": "Changed by someone else", "description": "If the slide was stained, checked or changed since the page was drawn, nothing is saved. The page shows the slide as it is now with your reason kept; save again to reject it."},
         {"label": "Reason", "description": "A missing reason is refused (Give the reason)."},

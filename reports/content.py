@@ -381,8 +381,8 @@ def _patient(case):
     }
 
 
-def _dispositions(case_id):
-    """Only report wording and the decision, never internal notes or participants.
+def part_dispositions(case_id):
+    """The decisions and report wording for an already authorized case, keyed by part letter.
 
     Entries are optional in pl.report/1. Existing reports and parts without failures keep
     their exact shape. A case decision names the letters it covered at the time.
@@ -410,7 +410,7 @@ def _dispositions(case_id):
 
 
 def _parts_and_diagnoses(case_id):
-    dispositions = _dispositions(case_id)
+    dispositions = part_dispositions(case_id)
     parts = list(
         Part.objects.filter(case_id=case_id)
         .order_by("sequence")

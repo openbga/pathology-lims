@@ -44,6 +44,7 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind
+from requisitions.selectors import part_statuses
 
 from .checking import (
     histology_work,
@@ -66,17 +67,20 @@ from .models import SlideKind
 from .permissions import CUT_ROLES, SEND_BACK_ROLES, require_cutter
 from .queues import STAINING_FILTERS
 from .redraw import (
+    REJECTED_PART,
     changed_while_saving,
     claim_given,
+    clear_errors,
     full,
     full_message,
     incomplete,
     input_errors,
     numbers_moved,
+    retire_drawn,
     say_stain,
     stain_now,
 )
-from .selectors import case_blocks, case_send_backs, case_slides, slide_by_identifier
+from .selectors import case_blocks, case_send_backs, case_slides, slide_by_identifier, uncut_blocks
 from .selectors import staining_queue as queue_rows
 from .status import IN_HISTOLOGY, READY_FOR_REVIEW
 
@@ -142,12 +146,10 @@ def _reading(request, pk):
 
 def _summary(facts, blocks, slides, send_backs):
     """What the page says of the case's slides, from one reading."""
-    uncut = [
-        block
-        for block in blocks
-        if not block.withdrawn and not any(slide.block_pk == block.pk for slide in slides)
+    uncut = uncut_blocks(blocks, slides)
+    expected = [
+        slide for slide in slides if not (slide.unstained or slide.rejected or slide.part_rejected)
     ]
-    expected = [slide for slide in slides if not slide.unstained and not slide.rejected]
     to_stain = [slide for slide in slides if slide.to_stain]
     to_check = [slide for slide in slides if slide.to_check]
     to_cut_again = [slide for slide in slides if slide.awaiting_cut_again]
@@ -175,6 +177,7 @@ def _context(request, reader, facts, blocks, slides, send_backs, **forms):
     roles = menu_reading(request, reader)
     held = roles["user_roles"]
     summary = _summary(facts, blocks, slides, send_backs)
+    statuses = part_statuses(reader, facts.pk)
     # A closed case takes no work (cases.services): its page offers none.
     closed = is_closed(facts.status)
     can_check = bool(held.intersection(CUT_ROLES)) and not closed
@@ -190,6 +193,8 @@ def _context(request, reader, facts, blocks, slides, send_backs, **forms):
         "list_url": reverse("histology:staining"),
         "case": facts,
         "slides": slides,
+        "holding": any(row.holding for row in statuses.values()),
+        "has_rejection": any(row.rejected for row in statuses.values()),
         "send_backs": send_backs,
         "closed": closed,
         "can_check": can_check,
@@ -341,13 +346,13 @@ def reject(request, pk, slide_pk):
     with one_reading():
         reader, facts, slide, _slides = _slide(request, pk, slide_pk)
         require_cutter(reader)
-    if slide.rejected and request.method == "GET":
+    if slide.rejected and not slide.part_rejected and request.method == "GET":
         _notify(request, "info", facts, f"Slide {slide.code} was rejected already.")
         return redirect(_page_url(pk))
     if request.method == "POST":
         form = RejectForm(request.POST)
         refused = None
-        if form.is_valid():
+        if form.is_valid() and not slide.part_rejected:
             try:
                 reject_slide(
                     actor=request.user,
@@ -375,8 +380,12 @@ def reject(request, pk, slide_pk):
             form.is_valid()
         form.errors.pop("expected_revision", None)  # the page's claim, not an entry
         # A retired form takes no step: the refusal's account of the entries no longer applies.
-        state = refused is not None and not slide.rejected and input_errors(form, refused)
-        if slide.rejected:
+        retired = slide.rejected or slide.part_rejected
+        state = refused is not None and not retired and input_errors(form, refused)
+        if slide.part_rejected:
+            clear_errors(form)
+            form.add_error(None, REJECTED_PART)
+        elif slide.rejected:
             form.add_error(None, f"{_rejected_by(slide)}: it has no further step.")
         elif not claim_given(RejectForm.base_fields["expected_revision"], posted):
             form.add_error(None, incomplete("the slide"))
@@ -390,6 +399,8 @@ def reject(request, pk, slide_pk):
             form.add_error(None, changed_while_saving("the slide"))
     else:
         form = RejectForm(initial={"expected_revision": slide.revision})
+        if slide.part_rejected:
+            form = retire_drawn(form, REJECTED_PART)
     title = f"Reject slide {slide.code}"
     access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(
@@ -400,7 +411,7 @@ def reject(request, pk, slide_pk):
             "case": facts,
             "target": slide,
             "form": form,
-            "retired": slide.rejected,
+            "retired": slide.rejected or slide.part_rejected,
             "crumbs": _crumbs(facts, title),
             "cancel_url": _page_url(pk),
             "submit_label": "Reject slide",
@@ -434,6 +445,8 @@ def _source_label(slide):
 
 
 def _not_waiting(slide):
+    if slide.part_rejected:
+        return REJECTED_PART
     if slide.replaced_by:
         return f"Slide {slide.code} was cut again already, as {slide.replaced_by}."
     return f"Slide {slide.code} is not waiting to be cut again."
@@ -465,7 +478,7 @@ def cut_again_slide(request, pk, slide_pk):
         first = _next_number(slides, slide)
         form = RecutForm(initial={"first": first}, **options)
         no_stain = form.no_stain_offered
-    if not slide.awaiting_cut_again:
+    if not slide.awaiting_cut_again and not slide.part_rejected:
         _notify(request, "info", facts, _not_waiting(slide))
         return redirect(_page_url(pk))
     where = _source(slide)
@@ -475,7 +488,7 @@ def cut_again_slide(request, pk, slide_pk):
         # A valid post not attempted because the first reading had no number or no stain to
         # offer: if the page can now take it, it says the records changed meanwhile.
         skipped = posted.is_valid() and (full(first) or no_stain)
-        if posted.is_valid() and not full(first) and not no_stain:
+        if posted.is_valid() and slide.awaiting_cut_again and not full(first) and not no_stain:
             try:
                 made = cut_again(
                     actor=request.user,
@@ -521,6 +534,8 @@ def cut_again_slide(request, pk, slide_pk):
                 form.add_error(None, numbers_moved(label, where, first, posted_first))
             elif (state or skipped) and stain_said is None:
                 form.add_error(None, changed_while_saving("the slides or the stain catalog"))
+    elif slide.part_rejected:
+        form = _retired_form(REJECTED_PART)
     elif full(first):
         form = _retired_form(full_message(f"{_source_label(slide)} {where}"))
     elif no_stain:

@@ -53,6 +53,7 @@
     {
       "title": "Refusals",
       "items": [
+        {"label": "Part rejected", "description": "The part takes no further work. Open Requisition deficiencies on the case page to review its status. The page has no save action."},
         {"label": "Not waiting", "description": "A slide that is not rejected to be cut again returns to the case with a note. One already cut again is refused, naming the new slide."},
         {"label": "Numbers moved", "description": "Slides were added to the block or part meanwhile: its next slide is now A1-3, not A1-2. Nothing was saved and the page shows the new number."},
         {"label": "Stain", "description": "Choose the stain, or choose an active stain from the list. A stain changed after the page was drawn is shown as it is now."},

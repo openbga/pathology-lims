@@ -44,8 +44,9 @@
     {
       "title": "Header and navigation",
       "items": [
+        {"label": "Requisition hold", "description": "An open hold blocks the case's sign-out. The notice links to Requisition deficiencies on the case page."},
         {"label": "Status and priority", "description": "The case's current status label and its priority."},
-        {"label": "Blocks without slides", "description": "N blocks without slides, or Every block has slides. A withdrawn block is not counted."},
+        {"label": "Blocks without slides", "description": "N blocks without slides, or Every block has slides. A withdrawn block is not counted. Blocks from rejected parts do not count."},
         {"label": "Demonstration record", "description": "Shown for demonstration cases."},
         {"label": "Grossing page", "description": "Opens the case's grossing page. The breadcrumb Microtomy returns to the queue."},
         {"label": "Cut first slides", "description": "Shown to histotechnologists and supervisors only while at least one block has no slide. Opens the form for the whole case."},
@@ -55,13 +56,13 @@
     {
       "title": "Each part",
       "items": [
-        {"label": "Heading", "description": "The part's letter and label, with its site and procedure as recorded at accessioning."},
-        {"label": "Make preparations", "description": "Opens the form for touch preparations and smears made from the part directly. Cutters only."},
+        {"label": "Heading", "description": "The part's letter and label, with its site and procedure as recorded at accessioning. On hold marks the affected parts without stopping slide work. Part rejected identifies material kept as history and links to the case's requisition deficiencies."},
+        {"label": "Make preparations", "description": "Opens the form for touch preparations and smears made from the part directly. Cutters only. Rejected parts have no preparation action."},
         {"label": "From the part", "description": "The part's own preparations, numbered A-1, A-2. Shown only once there are some."},
         {"label": "Block", "description": "The block's number (A1) and what it holds. With no blocks and no preparations the part says No blocks."},
         {"label": "Slides", "description": "Each slide with its number (A1-1), kind, stain (none for an unstained slide), who cut it and when. A block with none says No slides yet; a withdrawn block says Withdrawn. Once a slide is stained, checked or rejected, its step is shown after the time, such as Checked or Rejected, to cut again."},
-        {"label": "Cut slides", "description": "On each block that is not withdrawn, for cutters. Opens the form for that block, also when it already has slides."},
-        {"label": "Cut again", "description": "Shown beside a rejected slide waiting to be cut again, for cutters. Opens the form that records the new slide in place of it."}
+        {"label": "Cut slides", "description": "On each block that is not withdrawn, for cutters. Opens the form for that block, also when it already has slides. Blocks from rejected parts have no cutting action."},
+        {"label": "Cut again", "description": "Shown beside a rejected slide waiting to be cut again, for cutters. Opens the form that records the new slide in place of it. A slide from a rejected part has no recut action."}
       ]
     },
     {

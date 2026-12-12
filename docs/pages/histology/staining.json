@@ -63,7 +63,7 @@
       "items": [
         {
           "label": "Which cases appear",
-          "description": "Every case you may read that has at least one slide to stain, one slide to check or one rejected slide still to cut again, or that has an open send-back."
+          "description": "Every case you may read that has at least one slide to stain, one slide to check or one rejected slide still to cut again, or that has an open send-back. Slides from rejected parts do not make the case appear. An open send-back still does."
         },
         {
           "label": "Default order",
@@ -92,15 +92,15 @@
         },
         {
           "label": "To stain",
-          "description": "How many slides are cut but neither stained nor rejected. Unstained slides are not counted."
+          "description": "How many slides are cut but neither stained nor rejected. Unstained slides are not counted. Slides from rejected parts are excluded."
         },
         {
           "label": "To check",
-          "description": "How many slides are recorded stained but neither checked nor rejected."
+          "description": "How many slides are recorded stained but neither checked nor rejected. Slides from rejected parts are excluded."
         },
         {
           "label": "To cut again",
-          "description": "How many slides were rejected to be cut again and have not been cut again yet."
+          "description": "How many slides were rejected to be cut again and have not been cut again yet. Slides from rejected parts are excluded."
         },
         {
           "label": "Sent back",

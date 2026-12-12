@@ -1,0 +1,125 @@
+"""A requisition hold and a part rejection follow the case from the bench to sign-out."""
+
+import pytest
+from django.urls import reverse
+from helpers import field, sign_in
+from playwright.sync_api import expect
+from test_diagnosis import GROSS, give, switch_to, two_part_case
+from test_phone_layout import check
+
+from accounts.models import User
+from catalog.models import Stain
+from catalog.services import create_reason
+from histology.checking import send_back
+from histology.microtomy import prepare_from_part
+from requisitions.tests.helpers import decided, raised
+
+pytestmark = pytest.mark.django_db(transaction=True)
+
+
+def test_requisition_hold_and_rejection_on_the_bench_and_at_review(page, demo, view):
+    case = two_part_case("E2E-REQUISITION-BENCH")
+    first, second = case.parts.order_by("sequence")
+    pathologist = User.objects.get(username="demo_pathologist")
+    accessioner = User.objects.get(username="demo_client_services")
+    cutter = User.objects.get(username="demo_histotechnologist")
+    reason = create_reason(
+        actor=User.objects.get(username="demo_supervisor"),
+        code="E2E-PART",
+        name="Synthetic container mismatch",
+    )
+    routine = Stain.objects.get(code="HE")
+    prepare_from_part(
+        actor=cutter,
+        case_id=case.pk,
+        part_id=first.pk,
+        first=1,
+        count=1,
+        kind="touch",
+        stain=routine.pk,
+    )
+    give(case, pathologist)
+    issue = raised(accessioner, case, reason, first)
+    problems = []
+
+    def open_page(name):
+        page.goto(reverse(name, args=[case.pk]))
+
+    sign_in(page, "demo_pathologists_assistant", demo.password)
+    open_page("histology:case")
+    expect(page.get_by_text("Requisition hold", exact=True)).to_be_visible()
+    expect(page.get_by_text("On hold", exact=True)).to_be_visible()
+    deficiency_link = page.get_by_role("link", name="Requisition deficiencies on the case page")
+    expect(deficiency_link).to_have_attribute(
+        "href", f"{reverse('cases:detail', args=[case.pk])}#requisition-deficiencies"
+    )
+    if view.phone:
+        check(page, "Grossing with a held part", problems)
+
+    decided(
+        accessioner,
+        issue,
+        "reject",
+        reviewed_material=True,
+        condition="Specimen label detached.",
+        disposition="Specimen rejected.",
+    )
+    send_back(
+        actor=pathologist,
+        case_id=case.pk,
+        reason="Review preserved slide records.",
+        seen_handoffs=0,
+    )
+    switch_to(page, cutter.username, demo.password)
+    open_page("histology:slides")
+    expect(page.get_by_text("Part rejected", exact=True)).to_be_visible()
+    expect(page.get_by_text("A-1", exact=True)).to_be_visible()
+    expect(page.get_by_role("link", name="Make preparations from part A")).to_have_count(0)
+    expect(page.get_by_role("link", name="Make preparations from part B")).to_be_visible()
+    if view.phone:
+        check(page, "Slides from a rejected part", problems)
+
+    open_page("histology:staining-case")
+    expect(page.get_by_text("0 of 0 slides checked")).to_be_visible()
+    expect(page.get_by_text("Review preserved slide records.", exact=False).first).to_be_visible()
+    expect(page.get_by_role("link", name="Reject slide A-1")).to_have_count(0)
+    page.get_by_role("button", name="Mark ready again").click()
+    expect(page.get_by_text("The case is ready for review again.", exact=False)).to_be_visible()
+    hold = raised(accessioner, case, reason, second)
+
+    switch_to(page, pathologist.username, demo.password)
+    open_page("signout:case")
+    expect(page.get_by_text("Requisition hold", exact=True)).to_be_visible()
+    page.get_by_role("link", name="Add a diagnosis", exact=True).click()
+    expect(page.get_by_role("checkbox", name="A · Skin, left forearm")).to_have_count(0)
+    page.get_by_role("checkbox", name="B · Skin, right shoulder").check()
+    field(page, "Diagnosis").fill("Synthetic observation for the remaining part.")
+    page.get_by_role("button", name="Save the diagnosis").click()
+    expect(page.get_by_text("Diagnosis drafted.", exact=False)).to_be_visible()
+    expect(page.get_by_role("link", name="Sign out", exact=True)).to_have_count(0)
+    open_page("signout:preview")
+    history = page.get_by_role("region", name="Specimen condition and disposition")
+    expect(history.get_by_text(GROSS["A"], exact=True)).to_be_visible()
+    expect(page.get_by_text("Specimen label detached.", exact=True)).to_be_visible()
+    expect(page.get_by_text("Specimen rejected.", exact=True)).to_be_visible()
+    expect(page.get_by_text("No diagnosis drafted yet", exact=True)).to_have_count(0)
+    if view.phone:
+        check(page, "Preview with a rejected part", problems)
+    open_page("reports:sign")
+    expect(page.get_by_text("Cannot sign yet", exact=True)).to_be_visible()
+    expect(deficiency_link).to_be_visible()
+    expect(field(page, "Your password")).to_have_count(0)
+
+    decided(accessioner, hold)
+    open_page("signout:case")
+    sign = page.get_by_role("link", name="Sign out", exact=True)
+    expect(sign).to_be_visible()
+    if view.phone:
+        check(page, "Review with a rejected part", problems)
+    sign.click()
+    field(page, "Your password").fill(demo.password)
+    page.get_by_role("button", name="Sign out", exact=True).click()
+    expect(page.get_by_role("heading", level=1, name=f"{case.number}-R1")).to_be_visible()
+    expect(page.get_by_text("Specimen rejected.", exact=True)).to_be_visible()
+    assert not problems, problems
+    assert not page.console_errors, page.console_errors

@@ -54,7 +54,7 @@
       "items": [
         {
           "label": "Sign out",
-          "description": "Shown to the case's pathologist (holding the Pathologist role) when the sign-out's rules are met now: the case is Ready for review, every part has a diagnosis and the case is assigned to you. Opens the sign page, where you read the report and enter your password. It is the main action, ahead of Add a diagnosis."
+          "description": "Shown to the case's pathologist (holding the Pathologist role) when the sign-out's rules are met now: the case is Ready for review, every part has a diagnosis and the case is assigned to you. Opens the sign page, where you read the report and enter your password. It is the main action, ahead of Add a diagnosis. All requisition holds must be resolved. Only remaining parts require a diagnosis."
         },
         {
           "label": "Take this case",
@@ -163,6 +163,10 @@
       "title": "Pathologist",
       "items": [
         {
+          "label": "Requisition hold",
+          "description": "An open hold on any part or the whole case blocks sign-out even if the case is Ready for review. The notice links to the case's requisition deficiencies."
+        },
+        {
           "label": "Assigned to",
           "description": "The current pathologist, with (you) when it is you. Without one the panel says No pathologist is assigned yet, and adds that the case is on the unassigned list while the case is open."
         },
@@ -197,7 +201,7 @@
         },
         {
           "label": "No diagnosis yet",
-          "description": "Lists parts no draft covers. With no drafts the panel says so."
+          "description": "Lists parts no draft covers. With no drafts the panel says so. Rejected parts are excluded from the list of missing diagnoses."
         },
         {
           "label": "Without the right to read drafts",
@@ -235,11 +239,11 @@
       "items": [
         {
           "label": "Part",
-          "description": "Each part with Site, Laterality (the side, where the requisition gives one) and Procedure."
+          "description": "Each part with Site, Laterality (the side, where the requisition gives one) and Procedure. Part rejected marks the parts kept as history and links to the case's requisition deficiencies."
         },
         {
           "label": "Gross description",
-          "description": "As grossed, or Not grossed yet. Submitted shows how the part was submitted once grossed."
+          "description": "As grossed, or Not grossed yet. Submitted shows how the part was submitted once grossed. A rejected part with no recorded gross description has no required grossing step."
         },
         {
           "label": "Blocks",

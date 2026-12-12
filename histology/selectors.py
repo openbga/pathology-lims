@@ -59,6 +59,7 @@ def grossing_queue(user):
         grossing_cases(user)
         .annotate(
             part_count=Count("parts", distinct=True),
+            remaining_parts=Count("parts", filter=Q(parts__rejection__isnull=True), distinct=True),
             to_gross=Count(
                 "parts",
                 filter=Q(parts__grossing__isnull=True, parts__rejection__isnull=True),
@@ -71,6 +72,7 @@ def grossing_queue(user):
         )
         .values(
             "part_count",
+            "remaining_parts",
             "to_gross",
             "holding",
             "queue_rank",
@@ -119,6 +121,7 @@ class BlockRow:
     withdrawn_by: str
     withdrawn_reason: str
     revision: int
+    part_rejected: bool = False
 
 
 def _photographs(grossing_ids):
@@ -215,6 +218,7 @@ def case_blocks(user, case_id):
             "withdrawn_by__username",
             "withdrawn_reason",
             "revision",
+            part_rejected=Q(part__rejection__isnull=False),
         )
     ):
         rows.append(
@@ -244,9 +248,20 @@ def case_blocks(user, case_id):
                 else "",
                 withdrawn_reason=row["withdrawn_reason"],
                 revision=row["revision"],
+                part_rejected=row["part_rejected"],
             )
         )
     return rows
+
+
+def uncut_blocks(blocks, slides):
+    """Blocks that can still take their first slides, from a case page's reading."""
+    cut = {slide.block_pk for slide in slides}
+    return [
+        block
+        for block in blocks
+        if not block.withdrawn and not block.part_rejected and block.pk not in cut
+    ]
 
 
 def next_block_number(user, case_id, part_id):
@@ -411,6 +426,8 @@ class SlideRow:
                 return "Rejected, to cut again"
             if self.replaced_by:
                 return f"Rejected, cut again as {self.replaced_by}"
+            if self.part_rejected and self.to_cut_again:
+                return "Rejected, recut stopped after part rejection"
             return "Rejected, not cut again"
         if self.unstained:
             return "Unstained, kept in histology"
@@ -422,6 +439,8 @@ class SlideRow:
 
     @property
     def step_tone(self):
+        if self.part_rejected:
+            return "neutral"
         if self.rejected:
             return "warning" if self.awaiting_cut_again else "neutral"
         if self.unstained:

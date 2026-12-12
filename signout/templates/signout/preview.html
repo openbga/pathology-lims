@@ -6,6 +6,7 @@
 {% block content %}
 {% record_layout %}
 {% notice tone="warning" label="Preview" %}This is how the report would read from the drafts now. It is not a report: nothing here is signed or sent.{% endnotice %}
+{% if holding %}{% include "histology/_signout_hold.html" with case_pk=case.pk only %}{% endif %}
 {% panel title="Report" %}
   <dl class="vr-facts">
     {% fact label="Laboratory" %}{{ report_lab.name }}{% if report_lab.city %}, {{ report_lab.city }}{% endif %}{% if report_lab.region %}, {{ report_lab.region }}{% endif %}{% endfact %}
@@ -33,5 +34,19 @@
   {% endfor %}
   {% if missing %}<p class="mb-0">Sign-out will need a diagnosis for part{{ missing|length|pluralize }} {% for part in missing %}{{ part.designator }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
 {% endpanel %}
+{% if dispositions %}
+{% panel title="Specimen condition and disposition" %}
+  {% for row in dispositions %}{% panel_section rule=forloop.counter0 %}
+    <h3>Part {{ row.part.designator }}{% if row.wording.rejected %} {% status label="Part rejected" tone="neutral" plain=True %}{% endif %}</h3>
+    {% if row.grossing %}<dl class="vr-facts">{% fact label="Gross description" %}{{ row.grossing.description|linebreaksbr }}{% endfact %}</dl>{% endif %}
+    {% for entry in row.wording.dispositions %}<dl class="vr-facts">
+      {% fact label="Decision" value=entry.outcome %}
+      {% fact label="Condition" value=entry.condition %}
+      {% fact label="Disposition" value=entry.disposition %}
+    </dl>{% endfor %}
+  {% endpanel_section %}{% endfor %}
+  <p>{% include "histology/_requisition_link.html" with case_pk=case.pk only %}</p>
+{% endpanel %}
+{% endif %}
 {% endrecord_layout %}
 {% endblock %}

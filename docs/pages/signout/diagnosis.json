@@ -51,7 +51,7 @@
     {
       "title": "Fields",
       "items": [
-        {"label": "Parts", "description": "Required. At least one part, each named once, shown as its letter, site and side (where the requisition gives one). Parts covered by another diagnosis of the case are not offered. When every part is covered, the page says so and has no Save button; change a draft to free a part."},
+        {"label": "Parts", "description": "Required. At least one remaining part, named once, with its letter, site and side. Rejected parts and parts covered by another diagnosis are unavailable. If every remaining part is covered, change a draft to free a part."},
         {"label": "Diagnosis", "description": "Required, up to 4000 characters, in the laboratory's own wording. A line break counts as one character."},
         {"label": "Microscopic description", "description": "Optional, up to 10000 characters. A line break counts as one character."},
         {"label": "Comment", "description": "Optional, up to 4000 characters. A line break counts as one character."},
@@ -61,8 +61,9 @@
     {
       "title": "Beside the form",
       "items": [
+        {"label": "Requisition hold", "description": "Drafting can continue on the remaining parts. Sign-out waits until all holds are resolved."},
         {"label": "Clinical information", "description": "The case's clinical history and clinical diagnosis, as recorded at accessioning."},
-        {"label": "Specimen parts", "description": "For each part, as on the case's review page: its label, Site, Laterality and Procedure, its Gross description (or Not grossed yet) and how it was submitted, its Blocks with their contents (withdrawn ones marked) and its Slides with their stain or kind and their step."},
+        {"label": "Specimen parts", "description": "Each remaining part's label, site, laterality, procedure, gross description, submission, blocks and slides. Rejected parts are named separately and link to the case's requisition deficiencies."},
         {"label": "Saved meanwhile", "description": "Shown only when the draft was saved again after you opened the page. It shows the draft as saved now: its revision, who saved it and when, its parts, and its Diagnosis, Microscopic description and Comment. Your save was refused; the form now carries that revision, so saving again saves over it."},
         {"label": "In a dialog", "description": "Add a diagnosis and Change open in the form dialog over the case page, with the side panels beside the form on a wide screen and below it on a narrow one. The page's own address opens the same dialog; without JavaScript it is a page."}
       ]
@@ -71,10 +72,10 @@
       "title": "Who and when",
       "items": [
         {"label": "Who drafts", "description": "Only the case's current pathologist, and that account must hold the Pathologist role. Supervisors and assistants cannot draft for them."},
-        {"label": "Pathologists who will not sign", "description": "A pathologist who will not sign out prepares the drafts on a case assigned to them. The case is then reassigned to the pathologist who signs. The pathologist who signs does so from the case's page, once it is Ready for review and every part has a diagnosis."},
+        {"label": "Pathologists who will not sign", "description": "A pathologist prepares drafts on a case assigned to them. The case can then be reassigned for sign-out once it is Ready for review, all requisition holds are resolved and remaining parts have diagnoses."},
         {"label": "Open cases only", "description": "Drafting stops once the case is past review or cancelled: the case is no longer drafted here. A cancelled case's pages here answer as missing; its own case page keeps it."},
         {"label": "Revisions", "description": "Each save is numbered and kept. A draft is changed against the revision the page showed; a later save refuses yours instead of overwriting it. A removed draft cannot be changed. The database refuses any other write that would leave a draft and its revisions or parts disagreeing."},
-        {"label": "Changed meanwhile", "description": "A refused save is drawn again from the case as it is now, with what you typed, and says only what is true now. Another save shows Saved meanwhile. A part you chose that another diagnosis took meanwhile is unchecked and named; a part freed meanwhile stays chosen. A draft removed meanwhile stays removed: the form then adds a new diagnosis of the parts that are free, or, if none is, shows your text to copy. A case reassigned, past review or cancelled, or a Pathologist role removed, leaves nothing to save: if you still read drafts, the page shows your text to copy; otherwise the page is refused. If the case changed and changed back while you saved, the page says so and you save again. A form whose revision the page never wrote says it is out of date."},
+        {"label": "Changed meanwhile", "description": "A refused save is drawn again from the case as it is now, with what you typed, and says only what is true now. Another save shows Saved meanwhile. A part you chose that another diagnosis took meanwhile is unchecked and named; a part freed meanwhile stays chosen. A draft removed meanwhile stays removed: the form then adds a new diagnosis of the parts that are free, or, if none is, shows your text to copy. A case reassigned, past review or cancelled, or a Pathologist role removed, leaves nothing to save: if you still read drafts, the page shows your text to copy; otherwise the page is refused. If the case changed and changed back while you saved, the page says so and you save again. A form whose revision the page never wrote says it is out of date. If a selected part was rejected meanwhile, the form removes it from your choices, names it and keeps your wording."},
         {"label": "Patient information", "description": "The page never shows the patient's name or identifiers. The three texts are kept as written, so do not repeat them there."}
       ]
     }

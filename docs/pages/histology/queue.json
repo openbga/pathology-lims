@@ -73,7 +73,7 @@
       "items": [
         {
           "label": "Which cases appear",
-          "description": "Every case you may read that has at least one part with no grossing record. A part recorded as not submitted counts as grossed."
+          "description": "Open cases with a remaining part to gross. Held parts stay in the queue until resolved. Rejected parts are excluded."
         },
         {
           "label": "Initial order",
@@ -97,11 +97,11 @@
         },
         {
           "label": "Parts to gross",
-          "description": "Parts without a grossing record, out of all the case's parts."
+          "description": "The number still to gross out of the remaining parts. Requisition hold marks a case with an open hold on the case or a part."
         },
         {
           "label": "Nothing to gross",
-          "description": "Shown when no case has a part left to gross. A search or filter with no match says No matching cases and can be cleared."
+          "description": "No remaining part of an open case needs grossing."
         }
       ]
     },

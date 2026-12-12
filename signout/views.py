@@ -40,6 +40,7 @@ from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
 from reports.selectors import case_versions, signing_blockers
+from requisitions.selectors import part_statuses
 
 from .forms import (
     AssignForm,
@@ -338,6 +339,7 @@ def _work(reader, pk, roles, open_case, current, can_take):
     their wording is read); whether the reader may draft (the case's pathologist, on an open
     case)."""
     parts = part_rows(reader, pk)
+    statuses = part_statuses(reader, pk)
     grossings = part_grossings(reader, pk)
     blocks = case_blocks(reader, pk)
     slides = case_slides(reader, pk)
@@ -351,6 +353,7 @@ def _work(reader, pk, roles, open_case, current, can_take):
                 "grossing": grossings.get(part.pk),
                 "blocks": [block for block in blocks if block.part_pk == part.pk],
                 "slides": [slide for slide in slides if slide.part_pk == part.pk],
+                "rejected": statuses[part.pk].rejected,
                 "covered": part.pk in covered,
             }
             for part in parts
@@ -363,7 +366,10 @@ def _work(reader, pk, roles, open_case, current, can_take):
         and can_take
         and current is not None
         and current.pathologist_pk == reader.pk,
-        "uncovered": [part for part in parts if part.pk not in covered],
+        "uncovered": [
+            part for part in parts if part.pk not in covered and not statuses[part.pk].rejected
+        ],
+        "holding": any(status.holding for status in statuses.values()),
     }
 
 
