@@ -115,34 +115,48 @@ def test_filter_sheet_keeps_the_current_scope_for_a_dual_role_reader(page: Page,
     page.goto(reverse("reports:outstanding_findings", query={"scope": "mine", "ahead": "yes"}))
 
     button = page.get_by_role("button", name=re.compile("^Filter and sort"))
-    scope = page.get_by_role("dialog", name="Filter and sort") if view.phone else page
+    sheet = page.get_by_role("dialog", name="Filter and sort")
+    scope = sheet if view.phone else page
+
+    def open_filters():
+        if view.phone:
+            button.tap()
+            expect(sheet).to_be_visible()
+            # Bootstrap moves focus to the sheet when the opening transition finishes.
+            expect(sheet).to_be_focused()
+
     if view.phone:
         expect(button).to_be_visible()
         assert button.bounding_box()["height"] >= 44
-        button.tap()
-        expect(scope).to_be_visible()
-        expect(scope).to_be_focused()
-        expect(scope.get_by_role("heading", name="Sort by")).to_be_visible()
+    open_filters()
+    if view.phone:
+        expect(sheet.get_by_role("heading", name="Sort by")).to_be_visible()
 
     bar = scope.get_by_role("search", name="Filter outstanding findings")
+    apply_filters = bar.get_by_role("button", name="Apply")
     search = grid_search(page, "Filter outstanding findings")
     search.fill(case.number)
-    bar.get_by_role("button", name="Apply").press("Enter")
+    tab_to(page, apply_filters)
+    page.keyboard.press("Enter")
     expect(page).to_have_url(re.compile(r"\bscope=mine\b"))
     expect(page).to_have_url(re.compile(r"\bahead=yes\b"))
     expect(page).to_have_url(re.compile(r"\bq=" + case.number))
     assert list_total(page) == 1
 
-    if view.phone:
-        button.tap()
-    bar.get_by_role("link", name="Clear all").press("Enter")
+    open_filters()
+    clear_all = bar.get_by_role("link", name="Clear all")
+    expect(clear_all).to_have_attribute(
+        "href", reverse("reports:outstanding_findings", query={"scope": "mine"})
+    )
+    tab_to(page, clear_all)
+    page.keyboard.press("Enter")
     expect(page).to_have_url(re.compile(r"\?scope=mine$"))
     assert list_total(page) == 1
 
-    if view.phone:
-        button.tap()
+    open_filters()
     pick(field(bar, "Cases"), value="all")
-    bar.get_by_role("button", name="Apply").press("Enter")
+    tab_to(page, apply_filters)
+    page.keyboard.press("Enter")
     expect(page).to_have_url(re.compile(r"\bscope=all\b"))
     assert list_total(page) == 1
     fit(page, view)
