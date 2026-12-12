@@ -88,6 +88,12 @@ NUMBERS_MOVED = (
     "Check the numbers written on your cassettes; your notes are kept below."
 )
 STALE = "This record was changed by someone else meanwhile. Reopen it to see the change."
+PROCEDURE_CHANGED = "The procedure for this part changed while this form was open."
+PROCEDURE_CHANGED_CODE = "procedure_changed"
+REVIEW_PROCEDURE = (
+    "Your entries were kept. Review the current procedure and gross description, including any "
+    "inserted wording, before saving again."
+)
 REASON_REQUIRED = "Give the reason."
 NO_CHANGE = "Nothing was changed."
 HAS_BLOCKS = "Part {part} has blocks. Withdraw them before recording it as not submitted."
@@ -218,6 +224,18 @@ def _locked_grossing(part):
     return Grossing.objects.select_for_update().filter(part_id=part.pk).first()
 
 
+def _check_procedure(part, expected_procedure_id):
+    """Check the editor's procedure under the case and part locks."""
+    if expected_procedure_id is None:
+        return
+    expected = _number("expected_procedure_id", expected_procedure_id)
+    current = Part.objects.values_list("procedure_id", flat=True).get(pk=part.pk)
+    if current != expected:
+        raise ValidationError(
+            f"{PROCEDURE_CHANGED} {REVIEW_PROCEDURE}", code=PROCEDURE_CHANGED_CODE
+        )
+
+
 def _next_number(part):
     """The part's next block number, read under the case lock every block addition takes."""
     highest = Block.objects.filter(part_id=part.pk).aggregate(highest=Max("number"))["highest"]
@@ -287,10 +305,12 @@ def gross_part(
     inking="",
     decalcification="",
     blocks=(),
+    expected_procedure_id=None,
 ):
     """Record the grossing of a part with the blocks submitted from it (`blocks`: what each holds,
     in order; they are numbered 1, 2, ... within the part). Refused when the part was grossed
-    already. Returns the grossing record and its blocks."""
+    already or the procedure the editor showed has changed. Returns the grossing record and its
+    blocks."""
     case_id = _pk(case_id, Case, "case")
     part_id = _pk(part_id, Part, "part")
     details = {
@@ -309,6 +329,7 @@ def gross_part(
     current, readings = _hold(actor)
     with scope(readings):
         _case, part = _lock_part(current, case_id, part_id)
+        _check_procedure(part, expected_procedure_id)
         existing = _locked_grossing(part)
         if existing is not None:
             raise ValidationError(
@@ -366,9 +387,11 @@ def add_blocks(*, actor, case_id, part_id, first_number, blocks):
 
 
 @transaction.atomic
-def correct_grossing(*, actor, case_id, part_id, expected_revision, reason, **changes):
+def correct_grossing(
+    *, actor, case_id, part_id, expected_revision, reason, expected_procedure_id=None, **changes
+):
     """Correct a part's grossing record (GROSSING_FIELDS) with a reason. Who grossed it and when
-    stay as they were."""
+    stay as they were. Refused when the procedure the editor showed has changed."""
     case_id = _pk(case_id, Case, "case")
     part_id = _pk(part_id, Part, "part")
     expected_revision = _number("expected_revision", expected_revision)
@@ -390,6 +413,7 @@ def correct_grossing(*, actor, case_id, part_id, expected_revision, reason, **ch
     current, readings = _hold(actor)
     with scope(readings):
         _case, part = _lock_part(current, case_id, part_id)
+        _check_procedure(part, expected_procedure_id)
         grossing = _locked_grossing(part)
         if grossing is None:
             raise ValidationError(NOT_GROSSED.format(part=part.designator))

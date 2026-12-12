@@ -7,6 +7,7 @@
 {% form_page form=form formset=formset formset_label="Block" cancel_url=cancel_url submit_label=submit_label id="grossing-form" %}
   <fieldset class="vr-form-section">
     <legend>Gross description</legend>
+    {{ form.expected_procedure_id }}
     {% include "snippets/_editor_field.html" with field=form.description choices=gross_snippets editable=True only %}
     {% field field=form.submission %}
     {% field field=form.tissue_kept %}

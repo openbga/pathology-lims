@@ -35,6 +35,7 @@
     "Blocks take their numbers in order within the part: A1, A2 and so on. A number is never renumbered or reused.",
     "A part that was not submitted has no blocks, and any other choice needs at least one. The form says so when you save.",
     "If someone grossed the part while you typed, nothing is saved and your typing is kept; the message names who and when.",
+    "If the procedure changes, review the current procedure and any inserted wording before you select [[Save grossing]] again.",
     "Do not repeat the patient's name or identifiers in the description or notes. They are kept as written in the history."
   ],
   "sections": [
@@ -113,6 +114,10 @@
     {
       "title": "Text snippets",
       "items": [
+        {
+          "label": "Procedure changed",
+          "description": "If someone changes the part's procedure while this form is open, the page shows the current procedure and available snippets. Your entries stay as typed. Review the procedure and any inserted wording before you select Save grossing again."
+        },
         {
           "label": "Insert snippet",
           "description": "Type a slash followed by the code, such as /CODE. Use letters, digits or hyphens, starting with a letter. Capitalization does not matter. Start the code on its own, after a space or just inside opening punctuation. Insert snippet or Alt+Enter replaces just the code; the surrounding text stays as typed."

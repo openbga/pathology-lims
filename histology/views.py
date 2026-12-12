@@ -18,7 +18,7 @@ answers as not found, and the service refuses it again under its locks.
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ValidationError
+from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
@@ -60,7 +60,16 @@ from .selectors import (
     next_block_number,
     part_grossings,
 )
-from .services import add_blocks, add_photographs, correct_grossing, gross_part, withdraw_block
+from .services import (
+    PROCEDURE_CHANGED,
+    PROCEDURE_CHANGED_CODE,
+    REVIEW_PROCEDURE,
+    add_blocks,
+    add_photographs,
+    correct_grossing,
+    gross_part,
+    withdraw_block,
+)
 
 QUEUE_COLUMNS = {
     # In issue order, as the case list sorts them: a sequence past six digits sorts after 999999.
@@ -247,7 +256,7 @@ def _gross_editor(request, case_id, part_id, *, include_snippets):
     """Read the displayed part and its eligible text against the same procedure and roles."""
     with one_reading():
         facts, part, grossing, _first = _part_context(request, case_id, part_id)
-        choices = {}
+        procedure_id, choices = None, {}
         if include_snippets:
             procedure_id = (
                 Part.objects.filter(pk=part.pk, case_id=facts.pk)
@@ -257,7 +266,22 @@ def _gross_editor(request, case_id, part_id, *, include_snippets):
             choices = editor_snippets(request.user, (Target.GROSS,), procedure_id=procedure_id).get(
                 Target.GROSS, {}
             )
-    return facts, part, grossing, choices
+    return facts, part, grossing, procedure_id, choices
+
+
+def _refresh_procedure(form, procedure_id):
+    """Draw a fresh procedure claim while keeping the posted fields and their errors."""
+    field = "expected_procedure_id"
+    shown = form[field].value()
+    if shown == str(procedure_id):
+        return
+    form.data = form.data.copy()
+    form.data[field] = str(procedure_id)
+    invalid = form.errors.pop(field, None)
+    if invalid or not shown:
+        form.add_error(None, f"This form could not confirm the procedure. {REVIEW_PROCEDURE}")
+    elif not form.has_error(NON_FIELD_ERRORS, PROCEDURE_CHANGED_CODE):
+        form.add_error(None, f"{PROCEDURE_CHANGED} {REVIEW_PROCEDURE}")
 
 
 def _crumbs(facts, current):
@@ -292,7 +316,7 @@ def _render_form(request, template, facts, part, title, context):
 @login_required
 @refuses_closed
 def gross(request, pk, part_pk):
-    facts, part, grossing, choices = _gross_editor(
+    facts, part, grossing, procedure_id, choices = _gross_editor(
         request, pk, part_pk, include_snippets=request.method == "GET"
     )
     if grossing is not None and request.method == "GET":
@@ -314,6 +338,7 @@ def gross(request, pk, part_pk):
                         actor=request.user,
                         case_id=pk,
                         part_id=part_pk,
+                        expected_procedure_id=form.cleaned_data["expected_procedure_id"],
                         blocks=formset.notes(),
                         **form.details(),
                     )
@@ -328,10 +353,13 @@ def gross(request, pk, part_pk):
                     )
                     return redirect(_case_url(pk))
     else:
-        form = GrossingForm()
+        form = GrossingForm(initial={"expected_procedure_id": procedure_id})
         formset = blocks_formset(rows=1)
     if request.method == "POST":
-        facts, part, grossing, choices = _gross_editor(request, pk, part_pk, include_snippets=True)
+        facts, part, grossing, procedure_id, choices = _gross_editor(
+            request, pk, part_pk, include_snippets=True
+        )
+        _refresh_procedure(form, procedure_id)
     return _render_form(
         request,
         "histology/gross_form.html",
@@ -427,7 +455,7 @@ def blocks(request, pk, part_pk):
 @login_required
 @refuses_closed
 def correct(request, pk, part_pk):
-    facts, part, grossing, choices = _gross_editor(
+    facts, part, grossing, procedure_id, choices = _gross_editor(
         request, pk, part_pk, include_snippets=request.method == "GET"
     )
     if grossing is None:
@@ -440,6 +468,7 @@ def correct(request, pk, part_pk):
                     actor=request.user,
                     case_id=pk,
                     part_id=part_pk,
+                    expected_procedure_id=form.cleaned_data["expected_procedure_id"],
                     expected_revision=form.cleaned_data["expected_revision"],
                     reason=form.cleaned_data["reason"],
                     **form.details(),
@@ -457,11 +486,15 @@ def correct(request, pk, part_pk):
                 "tissue_kept": "yes" if grossing.tissue_kept else "no",
                 "inking": grossing.inking,
                 "decalcification": grossing.decalcification,
+                "expected_procedure_id": procedure_id,
                 "expected_revision": grossing.revision,
             }
         )
     if request.method == "POST":
-        facts, part, grossing, choices = _gross_editor(request, pk, part_pk, include_snippets=True)
+        facts, part, grossing, procedure_id, choices = _gross_editor(
+            request, pk, part_pk, include_snippets=True
+        )
+        _refresh_procedure(form, procedure_id)
     return _render_form(
         request,
         "histology/correct_form.html",

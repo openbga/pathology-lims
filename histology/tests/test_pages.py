@@ -57,13 +57,14 @@ def block_post(first, *notes, **extra):
     return data
 
 
-def gross_post(*notes, **extra):
+def gross_post(part, *notes, **extra):
     data = {
         "description": "Skin punch, 4 mm.",
         "submission": "entire",
         "tissue_kept": "no",
         "inking": "",
         "decalcification": "",
+        "expected_procedure_id": str(part.procedure_id),
         "block-TOTAL_FORMS": str(len(notes)),
         "block-INITIAL_FORMS": "0",
         **extra,
@@ -136,7 +137,7 @@ def test_forms_open_for_the_grossing_roles(client, users, case, parts, grossed, 
 def test_gross_post_by_other_roles_saves_nothing(client, users, case, parts, name):
     client.force_login(users[name])
     url = reverse("histology:gross", args=[case.pk, parts[0].pk])
-    assert client.post(url, gross_post("One")).status_code == 403
+    assert client.post(url, gross_post(parts[0], "One")).status_code == 403
     assert not Grossing.objects.exists() and not Block.objects.exists()
 
 
@@ -163,7 +164,9 @@ def test_part_or_block_of_another_case_is_not_found(
     for kind in ("gross", "blocks", "correct", "photographs"):
         url = reverse(f"histology:{kind}", args=[case.pk, foreign_part.pk])
         assert client.get(url).status_code == 404, kind
-        assert client.post(url, gross_post("x") | {"first_number": "1"}).status_code == 404, kind
+        assert (
+            client.post(url, gross_post(foreign_part, "x", first_number="1")).status_code == 404
+        ), kind
     url = reverse("histology:withdraw", args=[case.pk, foreign_block.pk])
     assert client.get(url).status_code == 404
     assert client.post(url, {"reason": "x", "expected_revision": "1"}).status_code == 404
@@ -275,11 +278,11 @@ def test_responses_are_not_stored(client, assistant, case, parts, grossed):
 def test_gross_form_end_to_end(client, assistant, case, parts):
     client.force_login(assistant)
     url = reverse("histology:gross", args=[case.pk, parts[0].pk])
-    drawn = client.post(url, gross_post("One", **{"add_block": "1"}))
+    drawn = client.post(url, gross_post(parts[0], "One", add_block="1"))
     assert drawn.status_code == 200
     assert drawn.context["formset"].total_form_count() == 2
     assert not Grossing.objects.exists()
-    saved = client.post(url, gross_post("Bisected", "Rest"))
+    saved = client.post(url, gross_post(parts[0], "Bisected", "Rest"))
     assert saved.status_code == 302 and saved.url == reverse("histology:case", args=[case.pk])
     grossing = Grossing.objects.get()
     assert grossing.grossed_by == assistant and grossing.tissue_kept is False
@@ -297,9 +300,9 @@ def test_gross_form_end_to_end(client, assistant, case, parts):
 def test_gross_form_invalid_input_is_shown_again(client, assistant, case, parts):
     client.force_login(assistant)
     url = reverse("histology:gross", args=[case.pk, parts[0].pk])
-    page = client.post(url, gross_post("One", description=""))
+    page = client.post(url, gross_post(parts[0], "One", description=""))
     assert page.status_code == 200 and not Grossing.objects.exists()
-    page = client.post(url, gross_post(submission="entire"))
+    page = client.post(url, gross_post(parts[0], submission="entire"))
     assert page.status_code == 200 and b"at least one" in page.content
     assert not Grossing.objects.exists()
 
@@ -318,7 +321,7 @@ def test_gross_after_someone_else_grossed_keeps_the_typing(
     )
     client.force_login(assistant)
     url = reverse("histology:gross", args=[case.pk, parts[0].pk])
-    page = client.post(url, gross_post("Mine", description="My typed description"))
+    page = client.post(url, gross_post(parts[0], "Mine", description="My typed description"))
     body = page.content.decode()
     assert page.status_code == 200
     assert "My typed description" in body and "meanwhile" in body and "super" in body
@@ -330,27 +333,27 @@ def test_blank_block_rows(client, assistant, case, parts):
     client.force_login(assistant)
     url = reverse("histology:gross", args=[case.pk, parts[0].pk])
     # A submitted part with only blank rows is refused by the service.
-    page = client.post(url, gross_post(""))
+    page = client.post(url, gross_post(parts[0], ""))
     assert page.status_code == 200 and b"Record the blocks submitted, at least one." in page.content
     # An empty row before a filled one would move its number: refused, nothing saved.
-    page = client.post(url, gross_post("", "Filled"))
+    page = client.post(url, gross_post(parts[0], "", "Filled"))
     assert page.status_code == 200
     assert "empty between filled ones" in str(page.context["formset"].non_form_errors())
     assert not Grossing.objects.exists() and not Block.objects.exists()
     # A part not submitted is saved with the one blank row the form draws.
-    saved = client.post(url, gross_post("", submission="none"))
+    saved = client.post(url, gross_post(parts[0], "", submission="none"))
     assert saved.status_code == 302
     assert Grossing.objects.get().submission == "none" and not Block.objects.exists()
     # Blank rows after the filled ones are no blocks.
     url = reverse("histology:gross", args=[case.pk, parts[1].pk])
-    assert client.post(url, gross_post("First", "")).status_code == 302
+    assert client.post(url, gross_post(parts[1], "First", "")).status_code == 302
     assert list(Block.objects.values_list("content_note", flat=True)) == ["First"]
 
 
 def test_empty_row_refusal_is_visible_on_the_page(client, assistant, case, parts):
     client.force_login(assistant)
     url = reverse("histology:gross", args=[case.pk, parts[0].pk])
-    page = client.post(url, gross_post("", "Filled"))
+    page = client.post(url, gross_post(parts[0], "", "Filled"))
     assert b"empty between filled ones" in page.content
 
 
@@ -453,6 +456,7 @@ def test_correct_form_and_photographs(client, assistant, case, parts, grossed):
         "tissue_kept": "yes",
         "inking": "",
         "decalcification": "",
+        "expected_procedure_id": str(parts[0].procedure_id),
         "expected_revision": "1",
         "reason": "Typo",
     }

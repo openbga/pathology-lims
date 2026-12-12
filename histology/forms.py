@@ -23,6 +23,7 @@ TISSUE_KEPT = (("yes", "Yes, tissue is kept"), ("no", "No, none is kept"))
 class GrossingForm(StyledForm, forms.Form):
     """What a part's grossing record says (gross a part; correct it with a reason)."""
 
+    expected_procedure_id = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
     description = forms.CharField(
         label="Gross description",
         max_length=10000,

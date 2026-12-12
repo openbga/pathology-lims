@@ -35,7 +35,8 @@
     "A correction needs a reason. It is kept in the history with the earlier values.",
     "Who grossed the part and when never change, whoever corrects it.",
     "You cannot record a part as Not submitted while it has blocks that are not withdrawn. Withdraw them first.",
-    "If someone else changed the record meanwhile, the save is refused. Reopen the form to see their change."
+    "If someone else saved a gross correction meanwhile, reopen the form to see their change.",
+    "If the procedure changes, review the current procedure and any inserted wording before you select [[Save correction]] again."
   ],
   "sections": [
     {
@@ -103,6 +104,10 @@
         {
           "label": "Changed by someone else",
           "description": "This record was changed by someone else meanwhile. Reopen it to see the change."
+        },
+        {
+          "label": "Procedure changed",
+          "description": "If someone changes the part's procedure while this form is open, the page shows the current procedure and available snippets. Your entries stay as typed. Review the procedure and any inserted wording before you select Save correction again."
         },
         {
           "label": "Has blocks",
