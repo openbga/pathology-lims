@@ -38,7 +38,7 @@
       "title": "Open a signed report",
       "steps": [
         "Under [[Report versions]], select a version number. With Can view patient information, you can read the report and download its PDF.",
-        "Check [[Latest shared findings]] for corrections. Follow [[Replaced by]] to read a replacement.",
+        "Check [[Latest shared findings]] for corrections. Follow [[Replaced by]] to read a replacement. Read each version marked [[Added findings still apply]].",
         "On an unreplaced version, a pathologist with Can sign out cases can select [[Add addendum]] for new findings or [[Amend report]] for a correction."
       ]
     }
@@ -228,7 +228,11 @@
         },
         {
           "label": "Latest shared findings",
-          "description": "Links to the most recent amendment. Earlier findings marks an issue that carries older details. Read the separate added findings on each unreplaced addendum, even if its copy of the earlier report is historical."
+          "description": "Links to the most recent amendment. Earlier shared findings marks a version with older shared details."
+        },
+        {
+          "label": "Added findings still apply",
+          "description": "After a correction, this marks an addendum or an amended report that still supplies additional findings. Read those findings even if this version also shows Earlier shared findings."
         },
         {
           "label": "Original case record",

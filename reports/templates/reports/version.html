@@ -12,7 +12,7 @@
 {% endblock %}
 {% block content %}
 {% if version.replaced_by_number %}{% include "reports/_replaced.html" with version=version only %}
-{% elif version.earlier_findings %}{% notice tone="warning" label="Earlier findings" %}{% if version.supplements_number %}The added findings in this addendum remain current. Its copy of the earlier report is historical.{% else %}This version still stands, but another amendment changed the shared findings.{% endif %} Read the latest shared findings in <a href="{% url 'reports:version' version.latest_source_number %}">{{ version.latest_source_number }}</a>.{% endnotice %}{% endif %}
+{% elif version.earlier_findings %}{% notice tone="warning" label="Earlier shared findings" %}{% if version.supplements_number %}The added findings in this addendum remain current. Its copy of the earlier report is historical.{% elif addition %}The added findings from {{ addition }} remain current in this amended report. Its shared findings are historical.{% else %}This version still stands, but another amendment changed the shared findings.{% endif %} Read the latest shared findings in <a href="{% url 'reports:version' version.latest_source_number %}">{{ version.latest_source_number }}</a>.{% endnotice %}{% endif %}
 {% record_layout %}
   {% fill lead %}{% panel title="Report version" heading_id="version-heading" %}
     <dl class="vr-facts">
@@ -25,8 +25,15 @@
       {% if can_manage_copies and version.replaces_number %}{% fact label="Client notice" %}<a class="btn btn-sm btn-link" href="{% url 'reports:amendment_contacts' version.number %}">Amendment contacts</a>{% endfact %}{% endif %}
       {% if version.replaced_by_number %}{% fact label="Replaced by" %}<a class="btn btn-sm btn-link" href="{% url 'reports:version' version.replaced_by_number %}">{{ version.replaced_by_number }}</a>{% endfact %}{% endif %}
       {% if version.supplements_number %}{% fact label="Supplements" %}<a class="btn btn-sm btn-link" href="{% url 'reports:version' version.supplements_number %}">{{ version.supplements_number }}</a>{% endfact %}{% endif %}
-      {% if version.source_number %}{% fact label="Source report" %}{% if version.source_number == version.replaces_number or version.source_number == version.supplements_number %}{{ version.source_number }}{% else %}<a class="btn btn-sm btn-link" href="{% url 'reports:version' version.source_number %}">{{ version.source_number }}</a>{% endif %}{% endfact %}{% endif %}
+      {% if version.source_number %}{% fact label="Source report" %}{% if version.source_number == version.replaces_number or version.source_number == version.supplements_number or version.source_number in separate_additions %}{{ version.source_number }}{% else %}<a class="btn btn-sm btn-link" href="{% url 'reports:version' version.source_number %}">{{ version.source_number }}</a>{% endif %}{% endfact %}{% endif %}
       {% if version.earlier_findings %}{% fact label="Latest shared findings" %}{% if version.latest_source_number == version.replaced_by_number %}{{ version.latest_source_number }}{% else %}<a class="btn btn-sm btn-link" href="{% url 'reports:version' version.latest_source_number %}">{{ version.latest_source_number }}</a>{% endif %}{% endfact %}{% endif %}
+      {% if version.replaces_number and addition %}{% fact label="Added findings still apply" %}From addendum {{ addition }}{% endfact %}{% endif %}
+      {% if separate_additions %}{% fact label="Separate added findings" wide=True %}
+        <p>Read these versions for additional findings that still apply.</p>
+        <ul class="vr-link-list mb-0">
+          {% for number in separate_additions %}<li>{% if number == version.supplements_number %}{{ number }} (see Supplements){% else %}<a href="{% url 'reports:version' number %}">{{ number }}</a>{% endif %}</li>{% endfor %}
+        </ul>
+      {% endfact %}{% endif %}
       {% if version.addenda_numbers %}{% fact label="Supplemented by" wide=True %}
         <ul class="vr-link-list mb-0">
           {% for number in version.addenda_numbers %}<li><a href="{% url 'reports:version' number %}">{{ number }}</a></li>{% endfor %}

@@ -94,6 +94,7 @@ from .selectors import (
     may_read_content,
     preview_content,
     readable_version,
+    version_additions,
     version_content,
     version_facts,
     version_pdf,
@@ -364,6 +365,7 @@ def version(request, number):
         reader = reading_account(request)
         try:
             facts = version_facts(reader, number)
+            addition, separate_additions = version_additions(reader, facts)
             patient_id = _patient_id(reader, facts)
         except (ReportVersion.DoesNotExist, PermissionDenied) as exc:
             raise Http404("No such report version.") from exc
@@ -411,6 +413,8 @@ def version(request, number):
                 (facts.number, None),
             ],
             "version": facts,
+            "addition": addition,
+            "separate_additions": separate_additions,
             "reader": holder,
             "can_manage_copies": can_manage_copies,
             "may_add": may_add,

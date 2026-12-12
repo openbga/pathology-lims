@@ -38,8 +38,8 @@ from .amendment_forms import (
     selected_category,
 )
 from .forms import factor_error
-from .models import AmendmentCategory, AmendmentDraft, ReportVersion, VersionKind
-from .selectors import VersionFacts, case_versions, version_facts
+from .models import AmendmentCategory, AmendmentDraft, ReportVersion
+from .selectors import VersionFacts, version_additions, version_facts
 from .stage import SIGNED_OUT
 from .views import _case_url, _section
 
@@ -70,15 +70,6 @@ class _Page:
                 access.note(request, AccessKind.REVEALED, target=draft, patient_id=self.patient_id)
         for target in targets:
             access.note(request, AccessKind.RECORD, target=target, patient_id=self.patient_id)
-
-
-def _addition(reader, target):
-    """Follow only public issue links to name an addendum kept through repeated corrections."""
-    if target.replaces_number:
-        versions = {v.number: v for v in case_versions(reader, target.case_pk)}
-        while target.replaces_number:
-            target = versions[target.replaces_number]
-    return target.number if target.kind == VersionKind.ADDENDUM else None
 
 
 @one_reading()
@@ -126,9 +117,8 @@ def _reading(request, number):
         "may_identify": may_view(reader),
         **menu_reading(request, reader),
     }
-    return _Page(
-        target, source, _addition(reader, target), draft_id, patient_id, categories, context
-    )
+    addition, _ = version_additions(reader, target)
+    return _Page(target, source, addition, draft_id, patient_id, categories, context)
 
 
 @sensitive_variables()
