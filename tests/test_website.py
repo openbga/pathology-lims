@@ -225,6 +225,7 @@ def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_road
     assert {kind for kind, _ in tiles} == {"built", "planned"}
     status = {re.search(r"<h3>(.*?)</h3>", tile)[1]: kind for kind, tile in tiles}
     assert status["Sign-out and reports"] == "built"
+    assert status["Amended reports"] == "built"
     assert status["Duplicate patients and merging"] == "built"
     assert status["Access review"] == "built"
     assert status["Reports in the client portal"] == "built"

@@ -67,10 +67,10 @@ role. Superuser status alone grants no role.
 
 | Role | Group name | Work |
 | --- | --- | --- |
-| Administrator | `admin` | Laboratory settings, accounts and roles, security settings, scheduled jobs, announcements; also does the work of every other role |
-| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Maintains deficiency reasons, accessions cases and records requisition follow-up. Reviews monthly quality indicators and delayed cases by stage. Grosses parts and submits blocks. Cuts, stains and checks slides, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Sets label layouts. Retention rules and turnaround targets are planned |
-| Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts, corrects their accessioning details and parts and cancels a case, each with a reason. Records deficiencies and decisions, client contacts and oral authorization follow-up. Selects copy recipients and records print and fax delivery |
-| Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Takes a case from the unassigned list, or takes over a colleague's case with a reason, and works from a worklist. Drafts the diagnosis of a case assigned to them, part by part, with a microscopic description and comment, and previews the report. Signs out the case assigned to them, with the capability Can sign out cases and the password entered again, which issues its report, and reads and downloads report versions with Can view patient information. With Can sign out cases, signs an addendum to a version of a case they can access, including one signed by a colleague. Planned: reviews slides, orders further work, records structured findings, issues amendments |
+| Administrator | `admin` | Laboratory settings, accounts and roles, security settings, scheduled jobs, announcements and routine work across roles. Signing reports requires direct Pathologist membership and the sign-out capability |
+| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Maintains deficiency reasons and amendment categories, accessions cases and records requisition follow-up. Reviews monthly quality indicators and delayed cases by stage. Grosses parts and submits blocks. Cuts, stains and checks slides, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Sets label layouts. Retention rules and turnaround targets are planned |
+| Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts, corrects their accessioning details and parts and cancels a case, each with a reason. Records deficiencies and decisions, client contacts and oral authorization follow-up. Selects copy recipients, records print and fax delivery and records who was told about an amended report |
+| Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Takes a case from the unassigned list, or takes over a colleague's case with a reason, and works from a worklist. Drafts the diagnosis of a case assigned to them, part by part, with a microscopic description and comment, and previews the report. Signs out the case assigned to them, with the capability Can sign out cases and the password entered again, which issues its report, and reads and downloads report versions with Can view patient information. With Can sign out cases, signs addenda and amendments on cases they can access, including reports signed by a colleague. Planned: reviews slides, orders further work, records structured findings |
 | Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Assigns and reassigns cases to pathologists |
 | Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Cuts slides from blocks and makes touch and smear preparations from parts. Records slides stained and checked against their block, rejects a slide and cuts it again, and marks a case sent back ready again. Planned: processing, embedding, runs and controls, case assembly by scanning, filing, loans |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: cytology preparations, screening, workload records, release of the categories the laboratory allows |
@@ -92,7 +92,7 @@ person can have a last day.
 | Can view patient information | `view_patient_information` | Built | See a patient's identifying details (names, date of birth, identifiers, address and phone), one reveal at a time, each recorded; search patients by name and review possible duplicates. Staff with a keeping role can correct patient details. Supervisors can merge duplicate records. Its holders can be required to have a second factor |
 | Can use emergency access | `use_emergency_access` | Built | Reveal one case's patient information for the laboratory's time limit, with a reason from its list and in the person's own words and Confirm it is you; each reveal recorded as emergency access and each use reviewed by an administrator other than the person. Holders of Can view patient information need none |
 | Can review access records | `review_access_records` | Built ([Access review](workflows.md#review-access-and-sign-findings)) | Staff with this grant can examine laboratory-wide reads, emergency uses and changes and sign findings for one page of entries. Revealing a patient's name requires Can view patient information as well |
-| Can sign out cases | `sign_out_cases` | Built ([Sign out a case and issue the report](workflows.md#sign-out-a-case-and-issue-the-report)) and [Sign an addendum](workflows.md#sign-an-addendum) | Held with the Pathologist role. Sign out an assigned case or sign an addendum to an accessible signed version. Both require the password again and an authenticator or recovery code where the account has an authenticator |
+| Can sign out cases | `sign_out_cases` | Built ([Sign out a case and issue the report](workflows.md#sign-out-a-case-and-issue-the-report)) | Requires direct Pathologist membership. Sign out an assigned case. On an accessible signed case, [sign an addendum](workflows.md#sign-an-addendum) or [amend an issued report](workflows.md#amend-a-signed-report). Each signature requires the password again and an authenticator or recovery code where the account has an authenticator |
 | Can supervise cytology | `supervise_cytology` | Planned ([Gynecologic screening and release](roadmap.md#gynecologic-screening-and-release)) | Confirm and sign gynecologic cases a cytotechnologist may not release, and set each screener's workload limit |
 | Can rescreen gynecologic cytology | `rescreen_gynecologic_cytology` | Planned ([Rescreening of negative gynecologic cases](roadmap.md#rescreening-of-negative-gynecologic-cases)) | Record the rescreen of a selected negative gynecologic case |
 | Can authorize disposal | `authorize_disposal` | Planned ([Disposal with authorization](roadmap.md#disposal-with-authorization)) | Authorize the disposal of blocks, slides and tissue whose retention has ended |
@@ -143,19 +143,22 @@ contacts who serve the whole organization. It has no case or report access.
 Within the grant, the account can see non-cancelled cases its organization ordered or received
 as an explicit Portal copy. A grant for selected sites must cover the exact active site on that
 route. A route without a site requires whole-organization access. A Portal copy shares the case
-immediately and can be withdrawn after signing. Cases shows the patient name, collection date and
-status (Received, In progress, On hold or Signed out). The client's reference is visible only
+immediately and can be withdrawn after signing. Within current access it covers later addenda
+and amendments, including corrections to printed patient identification. Cases shows the
+patient name, collection date and status (Received, In progress, On hold or Signed out). The client's reference is visible only
 through the ordering route. An open hold on the case or any of its parts shows the laboratory's
 reason label and asks the client to contact the laboratory. A case outside the grant appears missing. Its portal page
-lists signed versions, each available as a PDF as soon as it is issued. Drafts, preliminary
+lists signed versions, each available as a PDF as soon as it is issued. It shows replacement
+and supplementation links between visible versions. Drafts, preliminary
 findings, internal notes, contact and decision history, and oral authorization files stay private.
 The system keeps access records in the client capacity for the patient names shown, the cases and
 versions opened, and the PDFs downloaded.
 
 Portal Home shows cases still open, cases with a requisition hold and new reports the account
 has yet to open. Held cases count as open. **New reports** counts each signed version from today
-and the preceding 29 dates in the laboratory's time zone, through the calculation time. Opening a case counts the versions on that page, and downloading
-a PDF counts that version. The Home counts contain no patient information.
+and the preceding 29 dates in the laboratory's time zone, through the calculation time. Opening a case marks the versions on that page as opened.
+Downloading a PDF marks that version as opened. **Addenda and amended reports** counts both
+kinds in the same window, including opened versions. The Home counts contain no patient information.
 
 With email configured, signing records a report-ready notice for eligible recipients at the
 ordering organization and any current Portal copy destinations. Recipients include active
@@ -204,7 +207,7 @@ Case --< Charge line
 | Assignment (built) | Case, pathologist, assigned by and when, the assignment it replaces, reason for a reassignment | The case's pathologist is its latest assignment; each reassignment keeps the earlier ones and gives a reason; never changed or deleted |
 | Work order | Case, block or slide, what is asked (level, recut, deeper sections, unstained slides, a stain), ordered by and when, reason, status | Cancelled with a reason; never deleted |
 | Diagnosis (drafts built) | Case, parts it covers, diagnosis text, microscopic description, comment, coded values the laboratory adds (planned) | A part is covered by one draft at a time; drafts change freely until sign-out and each save is kept as a revision; signed text changes only through an amendment |
-| Report version (original and addendum built) | Number, kind, exact version supplemented by an addendum, frozen content, PDF, checksums of the content and PDF, signer and time | Each version stays as signed. Staff need Can view patient information to read or download the contents. Clients can download versions within their current grant. Amendments that replace a version are planned |
+| Report version (built) | Number, kind, exact supplemented or replaced version, frozen content, PDF, checksums of the content and PDF, signer and time | Each version stays as signed. Staff need Can view patient information to read or download the contents. Clients can download versions within their current grant |
 | Custody event | Item, event (received, scanned at a station, moved, loaned, returned, disposed of), from and to location, person, time | Append-only |
 | Retained item | Item, retention rule, retain-until date, location, state (kept, on loan, due for review, disposed of) | Disposal needs an authorization and is recorded; nothing is deleted automatically |
 
@@ -226,7 +229,7 @@ administrative follow-up and written authorization for an existing oral request.
 | Cancelled | Cancelled with a reason before sign-out. The case is closed, as a signed-out one is, and its work pages answer as missing |
 
 The status is worked out from the parts, blocks, slides and work orders; nobody sets it by hand.
-A case with an addendum stays signed out and shows its newest version alongside the original sign-out.
+After an addendum or amendment, the case stays signed out and shows its newest version alongside the original sign-out.
 
 ### Requisition and accessioning
 
@@ -297,7 +300,7 @@ checksum. The report is released to the client at sign-out.
 ### Reports and their versions
 
 Each signed act issues a report version numbered after the case (`S26-000123-R1`): the original
-report and any later addenda. A version is a frozen copy of what it reports and a PDF made
+report and any later addenda or amendments. A version is a frozen copy of what it reports and a PDF made
 from that copy with its SHA-256 checksum, and it never changes. The PDF carries the laboratory's
 name and address where the work was done, the case number and page numbers on every page, the
 patient's name and an identifier, the client and ordering clinician, collected and received dates,
@@ -307,15 +310,22 @@ and when, and a clear end of report.
 
 ### Addenda and amendments
 
-[Addenda](workflows.md#sign-an-addendum) add information to a specific signed version. A
-pathologist with sign-out permission can issue the next numbered version with their own signature.
-It contains the original findings and attribution, with a separate heading for the new information
-that names the version it supplements. Earlier findings stay current and every earlier PDF stays
-as issued. Staff and clients can follow the links between versions they can access.
+A pathologist with sign-out permission can [add information](workflows.md#sign-an-addendum)
+to an unreplaced version. The new signature covers the added findings. The version identifies
+the report it supplements and carries the latest shared findings with their attribution.
 
-[Amendments](roadmap.md#amended-reports) are planned. An amendment would change what was reported,
-such as a diagnosis, part site or patient identification. It would issue a replacement version with
-a reason, preserve earlier versions and record who at the client was told and when.
+A pathologist with that permission can also [amend an unreplaced report](workflows.md#amend-a-signed-report)
+with a category and reason. The amendment replaces exactly one version and starts with the latest
+corrected shared findings, or the original if there has been no correction. If the selected
+version contains its own added findings, the amendment preserves them and their original
+attribution. Other additions remain separate. Corrections to printed patient identification
+need **Can view patient information** and any required confirmation. A draft belongs to its
+opener and stays unsigned until they issue the replacement. The case stays signed out and
+earlier reports and PDFs stay as issued.
+
+The laboratory supplies its own amendment categories. Staff record contact with the ordering
+client separately from issuing the report, delivering a copy or sending an automatic notice.
+Clients can follow the replacement and supplementation links their current access allows.
 
 ### Retention
 
@@ -331,8 +341,8 @@ application.
 
 Laboratory supervisors and administrators can [review monthly quality indicators](workflows.md#review-monthly-quality-indicators)
 and open the records behind each count. These cover requisition deficiencies by reason,
-slide rejections and, when the laboratory sets a delay limit, first sign-outs and open cases
-past the limit. The supervisor dashboard also shows delayed cases by stage. The laboratory
+slide rejections, amended versions per 1,000 first reports by category, and, when the
+laboratory sets a delay limit, first sign-outs and open cases past the limit. The supervisor dashboard also shows delayed cases by stage. The laboratory
 chooses its own objectives and interprets the figures.
 
 ## Identifiers and labels
@@ -487,7 +497,7 @@ requirement below is built by exactly one roadmap item.
 | 23 | Stain runs with control slides | [Stain runs with control slides](roadmap.md#stain-runs-with-control-slides) |
 | 24 | Copy-to clinicians, report destinations and delivery records | [Built — copy-to clinicians and report delivery records](workflows.md#copy-to-clinicians-and-report-delivery-records) |
 | 25 | Addenda | [Built — sign an addendum](workflows.md#sign-an-addendum) |
-| 26 | Amendments with reason and notification record | [Amended reports](roadmap.md#amended-reports) |
+| 26 | Amendments with reason and notification record | [Built — amend a signed report](workflows.md#amend-a-signed-report) |
 | 27 | A call log for significant findings | [Significant findings and the call log](roadmap.md#significant-findings-and-the-call-log) |
 | 28 | The patient's previous cases at review | [Previous cases of the patient](roadmap.md#previous-cases-of-the-patient) |
 | 29 | Text snippets for gross descriptions and diagnoses | [Text snippets for gross and diagnosis](roadmap.md#text-snippets-for-gross-and-diagnosis) |

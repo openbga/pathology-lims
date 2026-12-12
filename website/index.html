@@ -167,19 +167,19 @@
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Sign-out and reports</h3>
-            <p>The assigned pathologist needs sign-out permission, a diagnosis for each remaining part and resolution of all requisition holds. Signing closes the case and issues its PDF. A pathologist with sign-out permission can sign an addendum to an accessible version. Earlier findings and PDFs stay as signed.</p>
+            <p>The assigned pathologist needs sign-out permission, a diagnosis for each remaining part and resolution of all requisition holds. Signing closes the case and issues its PDF. A pathologist with sign-out permission can add findings to an accessible version. Earlier findings and PDFs stay as issued.</p>
             <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#sign-an-addendum">Sign an addendum</a></p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Dashboards by role</h3>
-            <p>A histotechnologist can open the list of cases that need recuts. A pathologist can see cases ready for review, including those that still need a pathologist. Supervisors see work by stage, requisition holds and the share of slides rejected.</p>
+            <p>A histotechnologist can open the list of cases that need recuts. A pathologist can see cases ready for review and resume their own unsigned amendments. Supervisors see work by stage, requisition holds and the share of slides rejected.</p>
             <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#the-dashboard">What each staff dashboard shows</a></p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Quality indicators for supervisors</h3>
-            <p>Compare requisition deficiencies and slide rejections for this month and the previous 12 months. Select a count to see the records behind it.</p>
+            <p>Compare requisition deficiencies, slide rejections and amendment rates for this month and the previous 12 months. Select a count to see the records behind it.</p>
             <p>When an administrator sets a case delay limit, supervisors can review late first sign-outs and open cases past the limit. The dashboard also shows delayed cases by stage.</p>
             <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#review-monthly-quality-indicators">How the monthly figures are counted</a></p>
           </li>
@@ -230,16 +230,16 @@
             <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#copy-to-clinicians-and-report-delivery-records">Copy recipients and delivery workflow</a></p>
           </li>
           <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Amended reports</h3>
+            <p>A pathologist with sign-out permission can replace a signed report with a reason. Earlier PDFs stay as issued. Staff can record who at the ordering client was told about the error.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#amend-a-signed-report">Amend a signed report</a></p>
+          </li>
+          <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
             <h3>Scanning at each station</h3>
             <p>Station checks would use a scanner or a phone's camera to flag a mismatch between a block and its slides.</p>
             <p class="more"><a href="roadmap/#scanning-at-the-stations">Scanning</a></p>
-          </li>
-          <li>
-            <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
-            <h3>Amended reports</h3>
-            <p>An amendment would correct an issued report and explain why. Earlier versions would remain readable.</p>
-            <p class="more"><a href="roadmap/#amended-reports">Amendments</a></p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
@@ -316,7 +316,7 @@
           <div class="feature-text">
             <p class="eyebrow">Client portal</p>
             <h3>What clients see</h3>
-            <p>Clients can open new reports, recent addenda, cases in progress or cases on hold from Home. They can also check their sites and contacts, find the laboratory's details and change their report notice preference.</p>
+            <p>Clients can open new reports, recent addenda and amendments, cases in progress or cases on hold from Home. They can also check their sites and contacts, find the laboratory's details and change their report notice preference.</p>
           </div>
           <figure class="shot">
             <div class="window"><picture>
