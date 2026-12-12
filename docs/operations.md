@@ -287,6 +287,30 @@ The laboratory chooses its stainer names, control references and assessment proc
 Camera scanning uses the same requirements as [station scanning](#set-up-station-scanning).
 [Record stain runs and controls](workflows.md#record-stain-runs-and-controls)
 
+## Upgrade for marker reference data
+
+1. [Back up PostgreSQL](#take-a-backup) and pause requests and jobs. Let active writes finish
+   and stop all older writers, including any catalog importers and the demonstration reset job,
+   before running migrations.
+2. Run `python manage.py migrate --noinput` to apply `catalog.0006_marker_catalog` before
+   serving the updated application. The migration adds optional stain fields and creates the
+   marker result choice and panel histories. Earlier stain revisions and their checksums,
+   recorded slides and orders, and signed reports stay as recorded.
+3. Upgrade all stain revision readers before entering any of the new stain details, including
+   any integrations that read revision data. Readers must handle both
+   `pl.stain-revision/1` and `pl.stain-revision/2`. A new revision uses format 2 when at least
+   one marker detail is filled in. Clearing all three details writes a new revision in format 1.
+
+Reversal restores the earlier catalog rules at PostgreSQL's `READ COMMITTED` isolation level.
+It is available only before marker details, format 2 revisions, marker choices, panels or their
+audit history exist. Clearing details or retiring entries preserves that history. After use,
+keep the migration applied and roll forward. For recovery, see [Recover production](#recover-production).
+
+Laboratory supervisors and administrators can then enter the laboratory's own choices and panels
+under **Setup > Reference data**. A new or freshly reset sealed demonstration has synthetic
+examples. The laboratory setup command leaves both marker lists empty.
+[Set up marker reference data](workflows.md#set-up-marker-reference-data)
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them

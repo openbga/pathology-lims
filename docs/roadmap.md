@@ -61,6 +61,7 @@ authorization for an existing oral request can continue after sign-out.
 | [Access review](workflows.md#review-access-and-sign-findings) | Staff with **Can review access records** trace reads, emergency uses and changes across the laboratory. They can open activity by person or patient number and sign the entries on one page with their findings. Revealing the patient's name requires a separate grant. Administrators review emergency uses separately. Basis is 45 CFR §164.312(b) (audit controls, United States). Automated alerts and export to a security information system are outside scope. |
 | Reference data | Supervisors maintain case types and number prefixes, procedures, fixatives, ordered priorities with a default, and patient sex values including unknown. Keep codes fixed and retire entries while retaining them. The audit records each change and its reason. `setup_lab` loads a small starter list for each. |
 | Stain and procedure catalog | Keep routine and special stains, immunohistochemistry, in situ hybridization and other procedures. Record whether each needs a control slide and add a staff note. Choose one default stain for new blocks. Changes to name, kind, required control and note create permanent numbered revisions with checksums. Slides and orders keep the revision they used. Retire entries while retaining them. |
+| [Marker reference data](workflows.md#set-up-marker-reference-data) | Supervisors and administrators can enter internal clone, supplier and protocol notes on IHC and ISH stains, define result choices and save ordered panels. Staff can read the lists and their revision history. Active panels need review when a member's revision or availability changes. |
 | Laboratory profile | An administrator keeps the laboratory's name, address, contacts, logo, certificates, director, security and privacy contacts, and retention statement. |
 | Accounts and sign-in | Administrators create staff and portal accounts. Require an authenticator with recovery codes if needed. The system enforces password and failed sign-in limits, warns before session limits, and lists sessions and sign-in history. Administrators can mark a password as compromised and deactivate an account, keeping a record of its access at deactivation. |
 | Roles and capabilities | The server checks eight staff roles: Administrator, Laboratory supervisor, Accessioning and client services, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist and Billing. Grant the explicit Can view patient information capability to a person or group. A grant can have an end date. |
@@ -194,9 +195,9 @@ Reviewed 2026-12-08.
 ### Immunohistochemistry and in situ hybridization
 
 Record marker results on the diagnosis page and print them in the report or an addendum. Use the
-laboratory's result list and free text, plus intensity and proportion where it uses them. Keep the
-clone, supplier as text and protocol note in the stain catalog. Let staff order panels of markers
-together.
+laboratory's result list and free text, plus intensity and proportion where it uses them. Let staff
+order panels of markers together. [Marker reference setup](workflows.md#set-up-marker-reference-data)
+is built.
 
 - **Depends on:** [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) (built).
 - **Patient information:** as for diagnoses (rule 4).

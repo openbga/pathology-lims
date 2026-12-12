@@ -215,8 +215,8 @@ matches, select a fresh count. Reviewing the figures leaves signed reports uncha
 
 ## Reference data
 
-**Reference data** (under Setup, read by every staff role) holds the lists that cases, their parts,
-patients, blocks and slides choose from, one tab each:
+**Reference data** (under Setup, read by every staff role) holds the laboratory's setup lists,
+one tab each.
 
 | List | What each record holds |
 | --- | --- |
@@ -225,7 +225,9 @@ patients, blocks and slides choose from, one tab each:
 | Fixatives | What a specimen arrives in, such as 10% neutral buffered formalin |
 | Priorities | How urgently a case is worked, most urgent first (the work queues take a lower order first); one is the default for a new case |
 | Sex values | The values a patient's sex is recorded with, in the laboratory's order; one means unknown |
-| Stains | The stains and procedures the laboratory performs: kind (routine, special stain, immunohistochemistry, in situ hybridization or other procedure), whether each run needs a control slide and a note for staff; one is the default for new blocks |
+| Stains | The stains and procedures the laboratory performs: kind (routine, special stain, immunohistochemistry, in situ hybridization or other procedure), whether each run needs a control slide and a note for staff; one is the default for new blocks. IHC and ISH stains can also have internal marker details |
+| Marker result choices | The laboratory's result wording, in its own order |
+| Marker panels | Named, ordered lists of current IHC or ISH stain revisions |
 
 A Laboratory supervisor or an Administrator adds a record with **New ...** on its tab and changes
 it with **Edit** on its page, giving a reason that the record's history keeps with the change.
@@ -243,16 +245,53 @@ it with **Edit** on its page, giving a reason that the record's history keeps wi
   always has a value to name.
 - A form opened before someone else saved the same record is refused with what was typed kept;
   reload the record and save again.
-- Each saved change of what a stain is (its name, kind, control slide or note) is kept as a
-  numbered revision that never changes, listed on the stain's page with who saved it, when and
-  why, and its SHA-256 checksum. Slides and orders keep the revision they were made against, so a
-  later change does not rewrite what earlier work was done with. Retiring a stain or moving the
-  default mark writes no revision; the stain's history shows those changes.
+- Changes to a stain's name, kind, control requirement, staff note or marker details create a
+  permanent numbered revision with a SHA-256 checksum. The stain's page shows who saved each
+  revision, when and why. Slides and orders keep the revision they used. The stain's change
+  history also records retirement and moves of the default mark.
 
-`setup_lab` loads a small starter of each list (for example Surgical pathology with prefix `S`,
-STAT, Rush and Routine in that order with Routine as the default priority, and Female, Male, Other and Unknown with the codes F, M, O and U).
-It adds only codes that are missing and never changes a record that exists, so running it again
-keeps the laboratory's edits. It loads no stains: the laboratory enters the stains it performs.
+`setup_lab` loads starter case types, procedures, fixatives, priorities and sex values. Examples
+include Surgical pathology with prefix `S`, STAT, Rush and Routine in that order with Routine
+as the default priority, and Female, Male, Other and Unknown with the codes F, M, O and U. It
+adds only codes that are missing and never changes a record that exists, so running it again
+keeps the laboratory's edits. The laboratory enters its own stains, marker result choices and
+panels.
+
+### Set up marker reference data
+
+Staff can read these tabs under **Setup > Reference data**. Laboratory supervisors and
+administrators can add, edit and retire entries.
+
+1. In **Stains**, add or edit an **Immunohistochemistry** (IHC) or **In situ hybridization**
+   (ISH) stain. **Clone**, **Supplier** and **Protocol note** are optional internal text fields.
+   Leave out patient details. Clear these fields before saving a change to any other kind.
+2. In **Marker result choices**, select **New marker result choice**. Enter a fixed code and the
+   laboratory's wording in **Name**. Use **Order** to set the display sequence, with lower numbers
+   first.
+3. In **Marker panels**, select **New marker panel** and enter a fixed code and an internal name.
+   Give each chosen active IHC or ISH stain a distinct positive number. Lower numbers come first.
+   Choose at least one marker and leave unused fields blank. Saving keeps the exact revisions
+   in that order. A panel can contain both kinds.
+
+An active panel is unavailable and shows **Needs review** when a member changes revision,
+is retired or is restored, even if the restored stain still has the same revision number. Open
+the panel to compare the **Saved markers** with the **Available revision** for each. Edit the
+panel and enter the intended order with the current selections. Select **Confirm revised marker order**
+and save with a reason. To retire the panel, clear **Active** and give a reason. The saved order
+stays in its history.
+
+If a selected marker changes revision or status while the form is open, saving an active panel
+is refused and the form keeps your input. Reopen it and review the current revisions and
+statuses before saving.
+
+**Revision history** keeps earlier choice wording and panel rosters, including who edited or
+retired an entry, when and why. Slides and orders keep their saved stain revisions, and signed
+reports stay as issued. [Panel ordering and marker results in diagnoses, reports and addenda](roadmap.md#immunohistochemistry-and-in-situ-hybridization)
+are planned.
+
+A fresh [synthetic demonstration](#the-public-demonstration) has result choices `DEMO-A` and
+`DEMO-B` and panel `DEMO-PAIR`, with an IHC stain followed by an ISH stain. A regular laboratory
+starts with empty marker lists. [Upgrade for marker reference data](operations.md#upgrade-for-marker-reference-data)
 
 ## Client organizations and portal access
 
