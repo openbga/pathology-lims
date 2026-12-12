@@ -24,7 +24,13 @@ from reports.tests.test_amendment_contacts import recording as telling
 from reports.tests.test_call_history import REASON, raising, recording, retracting, voiding
 from reports.tests.test_call_history import recipient as recipient
 from reports.tests.test_database import guard, run
-from reports.tests.test_review_round1_storage import applied, archive, migrate, restore_release
+from reports.tests.test_review_round1_storage import (
+    applied,
+    archive,
+    historical_archive,
+    migrate,
+    restore_release,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -325,11 +331,12 @@ def test_upgrade_preserves_prior_amendment_contacts_and_refuses_to_drop_call_his
     record_contact(**telling(accessioner, changed, recipient))
     archived = archive(ReportVersion, ReportFile, AmendmentContact, AuditEvent)
     previous = ("reports", "0011_amendment_contacts")
+    historical = historical_archive(previous, *archived)
     latest = applied()
     with restore_release():
         migrate(previous)
         assert ("reports", MIGRATION) not in applied()
-        assert archived == archive(*archived)
+        assert historical == archive(*historical)
     assert latest == applied() and archived == archive(*archived)
     assert not CallEntry.objects.exists()
     flag = calls.raise_finding(**raising(signer, drafted))

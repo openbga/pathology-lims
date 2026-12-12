@@ -55,6 +55,12 @@ def archive(*models):
     return {model: list(model.objects.order_by("pk").values()) for model in models}
 
 
+def historical_archive(target, *models):
+    """Capture all columns present at the rollback target for the mid-upgrade check."""
+    apps = MigrationLoader(connection).project_state(nodes=[target]).apps
+    return archive(*(apps.get_model(model._meta.label) for model in models))
+
+
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 

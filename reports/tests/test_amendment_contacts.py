@@ -24,7 +24,13 @@ from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.amendments import amendment
 from reports.tests.conftest import sign
 from reports.tests.test_database import guard, run
-from reports.tests.test_review_round1_storage import applied, archive, migrate, restore_release
+from reports.tests.test_review_round1_storage import (
+    applied,
+    archive,
+    historical_archive,
+    migrate,
+    restore_release,
+)
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("synthetic_pdf")]
 
@@ -352,10 +358,11 @@ def test_migrate_over_existing_amendment_but_never_drop_a_contact(issued, access
     latest = applied()
     old = ("reports", "0010_amendment_rules")
     snapshot = archive(ReportVersion, ReportFile, AmendmentRevision, AuditEvent)
+    historical = historical_archive(old, *snapshot)
     with restore_release():
         migrate(old)
         assert ("reports", MIGRATION) not in applied()
-        assert archive(*snapshot) == snapshot
+        assert archive(*historical) == historical
     assert latest == applied() and archive(*snapshot) == snapshot
     row = contacts.record_contact(**recording(accessioner, version, recipient))
     with restore_release():

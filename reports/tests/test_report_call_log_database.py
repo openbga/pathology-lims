@@ -25,7 +25,13 @@ from reports.tests.test_call_history import recording, voiding
 from reports.tests.test_database import at_commit, insert_file, insert_version
 from reports.tests.test_report_call_log import AFTER, BEFORE, KINDS, OFF, STEP, opened
 from reports.tests.test_report_call_log import place as place
-from reports.tests.test_review_round1_storage import applied, archive, migrate, restore_release
+from reports.tests.test_review_round1_storage import (
+    applied,
+    archive,
+    historical_archive,
+    migrate,
+    restore_release,
+)
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("synthetic_pdf")]
 MIGRATION = ("reports", "0013_report_call_log")
@@ -250,10 +256,11 @@ def test_populated_upgrade_keeps_earlier_issues_and_clock_evidence_then_guards_t
     assert head.collection_instant is not None and head.collection_zone
     latest = applied()
     prior = archive(ReportVersion, ReportFile, AmendmentRevision, SignOff)
+    historical = historical_archive(PRIOR, *prior)
     with restore_release():
         migrate(PRIOR)
         assert MIGRATION not in applied()
-        assert archive(*prior) == prior
+        assert archive(*historical) == historical
     assert latest == applied() and archive(*prior) == prior
     calls.record_call(**recording(accessioner, drafted, recipient))
     place(AFTER)
