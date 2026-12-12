@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.db import connection, transaction
+from django.db.models import Max
 from django.utils import timezone
 from django.views.decorators.debug import sensitive_variables
 
@@ -145,8 +146,10 @@ def add_copy(*, actor, case_id, affiliation_id, method, seen, confirm_portal=Fal
 
 @sensitive_variables()
 def _withdraw(actor, row, at, reason):
+    # A clock set back can tie the selection. The withdrawal takes effect at commit,
+    # without changing the time of a move or cancellation that caused it.
     end = CopyWithdrawal.objects.create(
-        recipient=row, withdrawn_by=actor, withdrawn_at=at, reason=reason
+        recipient=row, withdrawn_by=actor, withdrawn_at=max(at, row.added_at), reason=reason
     )
     record_event(
         actor=actor,
@@ -166,8 +169,18 @@ def withdraw_copy(*, actor, case_id, recipient_id, seen, reason):
         _lock(current, case_id)
         review = withdrawal_review(current, case_id, recipient_id)
         check_seen(seen, review.seen)
-        row = copies.selected().get(case_id=case_id, pk=recipient_id)
-        return _withdraw(current, row, _now(), _reason(reason))
+        # Sign-out can tie a draft ahead of the clock. Under the case lock, include
+        # the latest signature in the history the withdrawal must follow.
+        row = (
+            copies.selected()
+            .only("case_id", "added_at")
+            .annotate(last_signed_at=Max("case__report__versions__signed_at"))
+            .get(case_id=case_id, pk=recipient_id)
+        )
+        at = _now()
+        if row.last_signed_at is not None:
+            at = max(at, row.last_signed_at)
+        return _withdraw(current, row, at, _reason(reason))
 
 
 def end_for_case(*, actor, case_id):
@@ -175,7 +188,9 @@ def end_for_case(*, actor, case_id):
     require_accessioner(actor)
     if not at_read_committed():
         raise ValidationError(ISOLATION)
-    recipients = list(copies.selected().filter(case_id=case_id).only("case_id").order_by("pk"))
+    recipients = list(
+        copies.selected().filter(case_id=case_id).only("case_id", "added_at").order_by("pk")
+    )
     if not recipients:
         return None
 
@@ -233,6 +248,11 @@ def _record(
         elif reason != "":
             raise ValidationError({"reason": "Give a reason only when correcting a delivery."})
         now = _now()
+        if now < review.signed_at or (latest and now < latest.recorded_at):
+            raise ValidationError(
+                "The clock is earlier than sign-out or the last delivery entry. "
+                "Try again when the clock catches up."
+            )
         if voided:
             if not latest or latest.voided:
                 raise ValidationError("Choose a recorded delivery to void.")
