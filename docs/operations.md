@@ -113,6 +113,21 @@ dialog. QR can fit where Code 128 needs wider stock. For devices that require th
 commands, the roadmap is [exploring direct printing](roadmap.md#exploring).
 [Print specimen labels](workflows.md#print-specimen-labels)
 
+## Set up station scanning
+
+Apply `stations.0001_initial` before serving requests and collect static assets to include the
+local QR and Code 128 reader. The migration creates append-only scan and inventory history.
+Reversal is refused once it has scan, inventory or related audit records.
+
+Use HTTPS for phone cameras. Preserve the application's page-specific Permissions-Policy
+through the proxy. On supported browsers, the authorized lookup and station pages offer
+**Use camera** when there is a scan form. Camera access requires browser permission. Keyboard
+entry and scanners that type into the field work without camera access.
+
+Test both label formats used by the laboratory on its actual phones and printed stock.
+Check small labels, glare and rotation, and try manual entry after denying camera access.
+[Scan labels at the bench](workflows.md#scan-labels-at-the-bench)
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
@@ -205,7 +220,8 @@ session shows the proxy's address.
 ## Browser security headers
 
 The default Content Security Policy restricts resources to the application's origin.
-The Permissions Policy disables camera, microphone, geolocation, payment and USB access.
+The Permissions Policy allows same-origin camera access only on authorized pages with a scan
+form. It disables microphone, geolocation, payment and USB access on all pages.
 `CONTENT_SECURITY_POLICY` replaces the entire policy. Review any replacement before deployment.
 
 ## Request size
