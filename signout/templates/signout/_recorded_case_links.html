@@ -9,11 +9,11 @@
           <h3><a class="btn btn-link" href="{{ item.url }}">{{ item.number }}</a></h3>
           <details class="vr-disclosure">
             <summary>{{ item.state }}</summary>
-            <ol class="vr-timeline text-break">
+            {% history_panel events=item.events class="text-break" embedded=True %}
               {% for event in item.events %}
                 {% history_item title=event.label at=event.at reason=event.reason detail=event.by %}
               {% endfor %}
-            </ol>
+            {% endhistory_panel %}
           </details>
         {% endpanel_section %}
       {% endfor %}

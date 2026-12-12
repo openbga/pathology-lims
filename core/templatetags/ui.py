@@ -295,7 +295,7 @@ COMPONENTS = {
     "history_panel": Component(
         I + "history_panel.html",
         ("events", "newest_first", "title", "heading_id", "count", "class", "empty_title",
-         "empty_body"),
+         "empty_body", "embedded"),
         body="block",
         reads=("form_dialog",),
         derive=history_panel_values,

@@ -28,7 +28,7 @@ DECOY_NAMES = [
     "object", "hidden_name", "hidden_value", "chips", "grid", "invalid", "clear_url",
     "action_url", "action_label", "noun", "filtered", "post_name", "paginate", "actor", "at",
     "by", "reason", "changes", "detail", "rule", "table", "flush", "collapsible", "body_class",
-    "events", "newest_first", "empty_title", "empty_body", "placeholder", "search_id", "prefix",
+    "events", "newest_first", "embedded", "empty_title", "empty_body", "placeholder", "search_id", "prefix",
     "suffix", "ready_label", "identifier", "portal", "hook", "slots",
 ]  # fmt: skip
 
@@ -157,3 +157,16 @@ def test_include_ignores_page_variables_it_was_not_given(case, rf, django_user_m
 
 def test_decoy_names_are_unique():
     assert len(DECOY_NAMES) == len(set(DECOY_NAMES))
+
+
+@pytest.mark.parametrize("form_dialog", [False, True])
+def test_embedded_history_renders_only_the_ordered_event_list(form_dialog):
+    template = Template(
+        '{% load ui %}{% history_panel events=events embedded=True class="text-break" %}'
+        "{% for item in events %}{% history_item title=item %}{% endfor %}{% endhistory_panel %}"
+    )
+    rendered = template.render(Context({"events": ["First", "Second"], "form_dialog": form_dialog}))
+    assert '<ol class="vr-timeline text-break">' in rendered
+    assert rendered.index("First") < rendered.index("Second")
+    assert "vr-page-only" not in rendered and "<section" not in rendered
+    assert not template.render(Context({"events": [], "form_dialog": form_dialog})).strip()
