@@ -214,6 +214,7 @@ Case --< Charge line
 | Stain run (built) | Stainer, frozen stain revision, expected slides, scan attempts, counted slides, control reference and applicable reactions, operators and times | One final result or reasoned abandonment. A new run keeps the earlier evidence in history |
 | Assignment (built) | Case, pathologist, assigned by and when, the assignment it replaces, reason for a reassignment | The case's pathologist is its latest assignment; each reassignment keeps the earlier ones and gives a reason; never changed or deleted |
 | Further-work order (built) | Case, part, source block or slide, kind, stain revision when applicable, orderer, time, reason, original assignment or signed target, and recorded output history | One new output per order. Before first sign-out, checks use the case's slide history. After sign-out, results for a completed output can be linked to an addendum. Cancellation and withdrawal of an unreported completion add attributed events with reasons |
+| Marker panel order (built) | One case, source, recorded part and procedure, panel revision, one reason and one unreplaced report target after sign-out | All members are placed together in the reviewed sequence. Each remains an individual further-work order |
 | Diagnosis (drafts built) | Case, parts it covers, diagnosis text, microscopic description, comment, coded values the laboratory adds (planned) | A part is covered by one draft at a time; drafts change freely until sign-out and each save is kept as a revision; signed text changes only through an amendment |
 | Significant finding and communication (built) | Case, flag description, linking finding if any, speaker, recipient, method, actual time, message, read-back, recorder and recording time | Corrections, voids and retractions add attributed entries with reasons. Each communication keeps the patient and ordering site context in effect when recorded |
 | Report version (built) | Number, kind, exact supplemented or replaced version, frozen content, PDF, checksums of the content and PDF, signer and time | Each version stays as signed. Staff need Can view patient information to read or download the contents. Clients can download versions within their current grant |
@@ -306,6 +307,11 @@ After sign-out, a pathologist with **Can sign out cases** can order on an access
 and must choose an unreplaced report version. Bench staff record a separate output and evidence
 on the order, preserving the signed casework. A qualified pathologist can report its completed
 results in an addendum. See [the further-work workflow and queues](workflows.md#order-and-complete-further-work).
+
+Eligible pathologists can also [order a marker panel](workflows.md#order-a-marker-panel) from
+one source in either stage. The reviewed roster is saved as individual orders with the same
+reason and, after sign-out, the same original report target. Each member has its own completion,
+cancellation and addendum history. Structured marker result entry and reporting are planned.
 
 ### Diagnosis and sign-out
 
@@ -559,7 +565,7 @@ requirement below is built by exactly one roadmap item.
 | 28 | The patient's previous cases at review | [Built — review and link previous cases](workflows.md#review-and-link-previous-cases) |
 | 29 | Text snippets for gross descriptions and diagnoses | [Built — text snippets for gross and diagnosis](workflows.md#text-snippets-for-gross-and-diagnosis) |
 | 30 | Levels, recuts, deeper sections and special stains ordered from the microscope | [Further work ordered from the microscope](roadmap.md#further-work-ordered-from-the-microscope) |
-| 31 | Immunohistochemistry and in situ hybridization with results by marker | [Marker reference data](workflows.md#set-up-marker-reference-data) is built. [Panel ordering and reporting](roadmap.md#immunohistochemistry-and-in-situ-hybridization) are planned |
+| 31 | Immunohistochemistry and in situ hybridization with results by marker | [Marker reference data](workflows.md#set-up-marker-reference-data) and [panel ordering](workflows.md#order-a-marker-panel) are built. [Structured marker result entry and reporting](roadmap.md#immunohistochemistry-and-in-situ-hybridization) are planned |
 | 32 | Tests sent to another laboratory and their reports kept unchanged | [Send-out tests to another laboratory](roadmap.md#send-out-tests-to-another-laboratory) |
 | 33 | Non-gynecologic cytology cases and preparations | [Non-gynecologic cytology cases and preparations](roadmap.md#non-gynecologic-cytology-cases-and-preparations) |
 | 34 | Gynecologic cytology cases with their history | [Gynecologic cytology cases with their history](roadmap.md#gynecologic-cytology-cases-with-their-history) |

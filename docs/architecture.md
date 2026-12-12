@@ -470,6 +470,13 @@ keep the order's output, check and replacement history in step with the linked s
 stage derives from outstanding unsigned orders and PostgreSQL guards first sign-out against
 them. Each order and event advances the history used to check signing and review forms.
 
+A panel placement commits the complete reviewed roster and each member's audit event in one
+transaction. It retains the source, part and procedure revision, panel and stain revisions, member
+positions, shared reason and original report target, when present. The service rechecks current
+authority and reviewed evidence. A send-back and return to review invalidates an earlier placement
+review even if the available material is identical. An exact authorized retry can reuse the saved
+orders. An individual replacement links to its cancelled order and leaves the original roster intact.
+
 Signed-case work records its own outputs and stain evidence without reopening ordinary
 histology writes. The separate order history keeps its original report target. The pathologist
 and bench figures use the same scoped selectors as their linked lists. Order reads leave

@@ -309,7 +309,18 @@ keep the migration applied and roll forward. For recovery, see [Recover producti
 Laboratory supervisors and administrators can then enter the laboratory's own choices and panels
 under **Setup > Reference data**. A new or freshly reset sealed demonstration has synthetic
 examples. The laboratory setup command leaves both marker lists empty.
-[Set up marker reference data](workflows.md#set-up-marker-reference-data)
+See [Set up marker reference data](workflows.md#set-up-marker-reference-data).
+
+### Enable marker panel ordering
+
+Follow the pause and backup steps above. Apply `further_work.0003_panel_orders` and its
+prerequisites, including `catalog.0006_marker_catalog`, before accepting panel orders.
+Existing individual orders need no backfill. Use PostgreSQL's **READ COMMITTED** isolation.
+Once a panel order or its audit history exists, keep the migration applied and roll forward.
+
+Review available panels and their member revisions before resuming ordering. In an isolated
+fresh demonstration, [place a synthetic panel](workflows.md#try-a-marker-panel-in-the-demonstration)
+and confirm that it creates one order for each member.
 
 ## Security settings
 

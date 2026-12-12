@@ -286,7 +286,8 @@ statuses before saving.
 
 **Revision history** keeps earlier choice wording and panel rosters, including who edited or
 retired an entry, when and why. Slides and orders keep their saved stain revisions, and signed
-reports stay as issued. [Panel ordering and marker results in diagnoses, reports and addenda](roadmap.md#immunohistochemistry-and-in-situ-hybridization)
+reports stay as issued. Pathologists can [order an available panel](#order-a-marker-panel).
+[Structured marker results in diagnoses, reports and addenda](roadmap.md#immunohistochemistry-and-in-situ-hybridization)
 are planned.
 
 A fresh [synthetic demonstration](#the-public-demonstration) has result choices `DEMO-A` and
@@ -1031,6 +1032,44 @@ orders and their status. Each order keeps the selected source, orderer, time and
 catalog revision. That revision stays with its outputs and repeats even if the catalog entry
 changes or is retired. **Next output** identifies the proposed new item separately from its
 source. If the case or choices have changed, reload the form and review them again.
+
+### Order a marker panel
+
+On a surgical case before sign-out, the assigned pathologist can order at **Ready for review**
+or **Further work**. After sign-out, a pathologist with **Can sign out cases** can order on a
+case they can access.
+
+1. Open **Order further work**. Under **Marker panels**, select an available panel.
+2. Review the panel revision and every stain revision under **Markers in order**. In **Source**,
+   select one active block or slide and review the part and procedure shown with it. After sign-out,
+   choose one unreplaced **Report version** for all members.
+3. Enter one **Reason** for the panel, leaving out patient names, identifiers and clinical details.
+   Select **Order marker panel**. The application saves all the member orders together and opens
+   the first order. **Other orders in panel** links to the other members.
+
+The orders retain the panel revision, member sequence and exact stain revisions, selected source,
+part and procedure as reviewed, and the shared reason. **Panel order** shows the first order number
+and the member's position. On a signed case, every member keeps the same original **Requested
+for** version.
+
+If the case, roster or reviewed choices change, select **Reload panel form** when offered. Review
+the current choices and enter the request again.
+Sending a case back to histology and returning it to review also requires a fresh review, even
+when the material is the same. If the panel is no longer available, return to **Order further work**
+to see current panels and individual requests. Submitting the same reviewed request again opens
+the first saved order if you still have access and authority and the source remains eligible,
+even if the panel has since been retired.
+
+Use the ordinary bench and follow-up steps below for each member. Each has its own output, status,
+history and any required control evidence. Each open member blocks first sign-out. Cancelling a
+member with a reason leaves the other orders in place. To replace it, place an individual request
+using **Replaces order**. The original panel roster stays in the history. Before sign-out, rejecting
+a member's completed output reopens that order and **Cut again** keeps the same stain revision
+for its replacement slide. Rejecting the part removes its affected orders from active lists and
+keeps their history. After sign-out,
+each completed member can be reported in its own addendum through **Add addendum**. Signing it
+reports that member only. If the target has been replaced, review its unreplaced successor when
+adding the results. The signed casework and previously issued reports stay as recorded.
 
 ### Before sign-out
 
@@ -1852,6 +1891,15 @@ case. Existing visits and changes to the example remain until the demo resets.
    Review the target and the order and output numbers, then sign. Check **Issued in**
    on the order and **Results from order** on the new version. You can still open the
    original version and its issued PDF.
+
+### Try a marker panel in the demonstration
+
+On a fresh demonstration, sign in as `demo_pathologist` and find `DEMO-REQ-016` in **Cases**.
+Open **Pathologist** and select **Take this case**. In **Order further work**, select
+**Demonstration marker pair** (`DEMO-PAIR`) under **Marker panels**. Review the IHC and ISH
+members in that order, choose the block whose identifier ends in `A1`, and order with a
+synthetic reason. The first order opens with a link to the second. The demo provides the
+panel definition and starts this case with no submitted panel orders.
 
 ## Planned work
 

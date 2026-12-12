@@ -89,6 +89,19 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Order a panel of markers (2026-12-12)
+
+  Pathologists can order a panel together and track each marker separately, including its own
+  addendum after sign-out.
+
+  <details><summary>Technical notes</summary>
+
+  Apply catalog migration 0006 and further_work migration 0003 before accepting panel orders.
+  Existing orders stay unchanged. Once a panel order or its audit exists, keep the migration
+  in place to preserve that history.
+
+  </details>
+
 - **Added:** Order further work from case review (2026-12-12, Worklist)
 
   Pathologists can request one new output from a block or slide. Histology can record the output and complete the order. Open orders block first sign-out.

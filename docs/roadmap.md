@@ -176,7 +176,10 @@ subset when a limit is set.
 - **Depends on:** [Addenda](#addenda) and [stain runs with control slides](workflows.md#record-stain-runs-and-controls) (built).
 - **Patient information:** further-work lists show case and order identifiers, request, priority,
   mode and order time. Patient details and narrative stay off those lists.
-- **Leaves out:** marker-level results, panel orders and send-outs.
+- **Leaves out:** the initial release excluded panel orders, marker-level results and send-outs.
+  [Marker panel ordering](workflows.md#order-a-marker-panel) has since been added.
+  [Structured marker results](#immunohistochemistry-and-in-situ-hybridization) and
+  [send-outs](#send-out-tests-to-another-laboratory) remain planned.
 
 ## Why this order
 
@@ -194,10 +197,14 @@ Reviewed 2026-12-08.
 
 ### Immunohistochemistry and in situ hybridization
 
-Record marker results on the diagnosis page and print them in the report or an addendum. Use the
-laboratory's result list and free text, plus intensity and proportion where it uses them. Let staff
-order panels of markers together. [Marker reference setup](workflows.md#set-up-marker-reference-data)
-is built.
+[Marker reference setup](workflows.md#set-up-marker-reference-data) and
+[ordering a panel](workflows.md#order-a-marker-panel) are available. Pathologists can place the
+reviewed roster together from one source and follow each member as an individual further-work
+order before or after sign-out.
+
+Next, record structured marker results on the diagnosis page and print them in the report or an
+addendum. Use the laboratory's result list and free text, plus intensity and proportion where it
+uses them.
 
 - **Depends on:** [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) (built).
 - **Patient information:** as for diagnoses (rule 4).
