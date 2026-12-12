@@ -277,11 +277,15 @@ def _reading(actor, case_id, target_id, *, expected_revision=None, identity=Fals
 
 
 @sensitive_variables()
-def _append(state, category, reason, *, values, changes, collection=None):
+def _append(state, category, reason, *, values, changes, collection=None, calls=None):
     head = state.head
     saved_at = services._database_clock()
     if head is not None and saved_at < head.saved_at:
         raise ValidationError("The clock precedes the last save. Try again later.", code="clock")
+    if calls and calls.recorded_at and saved_at < calls.recorded_at:
+        raise ValidationError(
+            "The clock precedes the latest call log entry. Try again later.", code="clock"
+        )
     with services._checked(("reports_amendment_has_revision",)):
         draft = state.draft or AmendmentDraft.objects.create(
             target_id=state.versions.target.pk, opened_by_id=state.current.pk, opened_at=saved_at
@@ -386,14 +390,12 @@ def amendment_editor(actor, case_id, target_id, *, identity=False):
 @sensitive_variables()
 def _conversations(section):
     """A different placement or an offset showing the same instant is not a correction."""
-    return (
-        [
-            {**entry, "occurred_at": datetime.fromisoformat(entry["occurred_at"])}
-            for entry in section["entries"]
-        ]
-        if section
-        else []
-    )
+    if not section:
+        return []
+    return [
+        {**entry, "occurred_at": datetime.fromisoformat(entry["occurred_at"])}
+        for entry in section["entries"]
+    ]
 
 
 @sensitive_variables()
@@ -441,8 +443,9 @@ def save_amendment(
             _require_identity(state.current)
         category = _selection(category_id, category_revision)
         reason = checked_text(reason, "reason", AMENDMENT_REASON_MAX)
-        if correct_call_log:
-            _require_different_calls(state.versions, services._review_calls(case_id))
+        calls = services._review_calls(case_id) if correct_call_log else None
+        if calls is not None:
+            _require_different_calls(state.versions, calls)
         proposed, changes, collection = amendment_fields.revision_values(
             state.versions.source_content, values, correct_call_log=correct_call_log
         )
@@ -456,7 +459,13 @@ def save_amendment(
         ):
             raise ValidationError("These changes are already saved.", code="no_changes")
         return _append(
-            state, category, reason, values=proposed, changes=changes, collection=collection
+            state,
+            category,
+            reason,
+            values=proposed,
+            changes=changes,
+            collection=collection,
+            calls=calls,
         )
 
 

@@ -246,7 +246,7 @@ def directory_revisions(case_id, *, calls=None):
         "site": _revision(ClientSite, site_id),
         "clinician": _revision(Clinician, clinician_id),
         "laboratory": laboratory_version(),
-        "call_log": calls.evidence if calls is not None else call_log_for(case_id).evidence,
+        **({"call_log": calls.evidence} if calls is not None else {}),
         "copies": copies.revisions(case_id),
     }
 

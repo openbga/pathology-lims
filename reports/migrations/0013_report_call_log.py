@@ -41,6 +41,7 @@ DECLARE
     case_key bigint;
     placement text;
     conversation record;
+    entries jsonb := section -> 'entries';
     item jsonb;
     at_text text;
     position integer := 0;
@@ -55,7 +56,7 @@ BEGIN
         SELECT occurred_at, method, speaker_name, recipient_name, message, read_back
         FROM reports_printable_calls(case_key) ORDER BY occurred_at, first_sequence
     LOOP
-        item := section -> 'entries' -> position;
+        item := entries -> position;
         at_text := item ->> 'occurred_at';
         IF at_text IS NULL OR at_text !~ instant_form
             OR at_text::timestamptz IS DISTINCT FROM conversation.occurred_at
@@ -72,10 +73,10 @@ BEGIN
     IF position = 0 THEN
         RETURN section IS NULL;
     END IF;
-    RETURN jsonb_array_length(section -> 'entries') = position
+    RETURN jsonb_array_length(entries) = position
         AND section = jsonb_build_object(
             'placement', CASE WHEN check_placement THEN placement ELSE section ->> 'placement' END,
-            'entries', section -> 'entries'
+            'entries', entries
         );
 EXCEPTION WHEN data_exception THEN
     RAISE EXCEPTION 'Keep the printed call log in its recorded form.'
@@ -84,14 +85,16 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- The case is locked at this point. Each append takes that same lock.
+CREATE FUNCTION reports_last_call_time(report_key bigint) RETURNS timestamptz AS $$
+    SELECT e.recorded_at FROM reports_callentry e
+    JOIN reports_report r ON r.case_id = e.case_id
+    WHERE r.id = report_key ORDER BY e.sequence DESC LIMIT 1;
+$$ LANGUAGE sql STABLE;
+
 CREATE FUNCTION reports_reportversion_log_agrees() RETURNS trigger AS $$
 BEGIN
     IF NOT (NEW.content IS JSON OBJECT WITH UNIQUE KEYS)
-        OR NEW.signed_at < (
-            SELECT e.recorded_at FROM reports_callentry e
-            JOIN reports_report r ON r.case_id = e.case_id
-            WHERE r.id = NEW.report_id ORDER BY e.sequence DESC LIMIT 1
-        )
+        OR NEW.signed_at < reports_last_call_time(NEW.report_id)
         OR NOT reports_same_calls(NEW.report_id, NEW.content::jsonb -> 'call_log', true) THEN
         RAISE EXCEPTION 'Issue the current printed call log after its latest entry.'
             USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
@@ -103,20 +106,28 @@ CREATE TRIGGER reports_reportversion_log_agrees BEFORE INSERT ON reports_reportv
     FOR EACH ROW EXECUTE FUNCTION reports_reportversion_log_agrees();
 
 CREATE FUNCTION reports_revision_fields(
-    source jsonb, target_key bigint, proposal reports_amendmentrevision
+    source jsonb, target_key bigint, proposal reports_amendmentrevision, saving boolean
 ) RETURNS jsonb AS $$
 DECLARE
     labels jsonb := proposal.changes;
-    target reports_reportversion;
+    target_report bigint;
+    printed jsonb;
 BEGIN
-    IF labels -> -1 = '"Printed call log"'::jsonb THEN
-        SELECT * INTO target FROM reports_reportversion WHERE id = target_key;
-        IF reports_same_calls(target.report_id, target.content::jsonb -> 'call_log', false) THEN
+    IF jsonb_typeof(labels) = 'array' AND labels -> -1 = '"Printed call log"'::jsonb THEN
+        SELECT report_id, content::jsonb -> 'call_log' INTO target_report, printed
+        FROM reports_reportversion WHERE id = target_key;
+        IF saving AND proposal.saved_at < reports_last_call_time(target_report) THEN
+            RAISE EXCEPTION 'Save the proposed log correction after its latest entry.'
+                USING ERRCODE = 'check_violation', CONSTRAINT = 'reports_revision_fields';
+        END IF;
+        IF reports_same_calls(target_report, printed, false) THEN
             RAISE EXCEPTION 'The printed conversations must differ from the version replaced.'
                 USING ERRCODE = 'check_violation', CONSTRAINT = 'reports_revision_fields';
         END IF;
         labels := labels - (-1);
         IF labels = '[]'::jsonb AND proposal.amendment_values = '{{}}'::jsonb
+            AND jsonb_typeof(source -> 'diagnoses') = 'array'
+            AND jsonb_typeof(source -> 'parts') = 'array'
             AND proposal.collection_zone IS NULL AND proposal.collection_instant IS NULL THEN
             RETURN source - ARRAY['version', 'signature', 'addition', 'amendment', 'call_log'];
         END IF;
@@ -146,7 +157,7 @@ SAVE = (
     .replace(
         "reports_corrected_fields(source, NEW.amendment_values, NEW.changes,\n"
         "            NEW.collection_zone, NEW.collection_instant)",
-        "reports_revision_fields(source, draft.target_id, NEW)",
+        "reports_revision_fields(source, draft.target_id, NEW, true)",
     )
 )
 ISSUE = (
@@ -155,14 +166,15 @@ ISSUE = (
     .replace(
         "reports_corrected_fields(frozen, head.amendment_values, head.changes,\n"
         "        head.collection_zone, head.collection_instant)",
-        "reports_revision_fields(frozen, target.id, head)",
+        "reports_revision_fields(frozen, target.id, head, false)",
     )
 )
 
 DROP = """
 DROP TRIGGER reports_reportversion_log_agrees ON reports_reportversion;
 DROP FUNCTION reports_reportversion_log_agrees();
-DROP FUNCTION reports_revision_fields(jsonb, bigint, reports_amendmentrevision);
+DROP FUNCTION reports_revision_fields(jsonb, bigint, reports_amendmentrevision, boolean);
+DROP FUNCTION reports_last_call_time(bigint);
 DROP FUNCTION reports_same_calls(bigint, jsonb, boolean);
 DROP TRIGGER reports_amendment_call_placement ON reports_amendmentrevision;
 DROP TRIGGER reports_reportversion_call_placement ON reports_reportversion;
