@@ -35,6 +35,8 @@ core/templatetags/navigation.py. Error pages (400/403/404) keep this shell for s
   <meta name="color-scheme" content="light dark">
   {# Synchronous on purpose: sets data-bs-theme from the saved choice before the first paint. #}
   <script src="{% static 'js/theme-init.js' %}"></script>
+  {# Register page-leave cleanup before the browser parses any protected content. #}
+  <script src="{% static 'js/forget-on-leave.js' %}"></script>
   <meta name="htmx-config" content='{"allowEval": false, "includeIndicatorStyles": false, "attributesToSettle": ["class", "width", "height"], "responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "422", "swap": true}, {"code": "[45]..", "swap": false, "error": true}]}'>
   <title>{% block title %}{% if page_title %}{{ page_title }} · {% endif %}OpenBGA Pathology LIMS{% endblock %}</title>
   <link rel="icon" href="{% static 'img/mark.svg' %}" type="image/svg+xml">
