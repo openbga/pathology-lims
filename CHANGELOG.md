@@ -8,6 +8,18 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Choose copy recipients and record report delivery (2026-12-12, Cases)
+
+  Choose copy recipients, confirm immediate portal access and track each signed version’s print and fax deliveries.
+
+  <details><summary>Technical notes</summary>
+
+  Stop older application and notice workers before applying jobs.0003 so only workers that check the original organization process queued notices. Run `python manage.py migrate`, then start the updated application and workers.
+
+  Reports migrations 0006 and 0007 add copy selections, withdrawals, signed destinations and manual delivery history. Jobs migration 0003 ties queued report notices to their original organization. Existing signed versions keep their original PDFs and ordering access. Older notices remain limited to the ordering organization. Keep the reports migrations once a copy has been selected and the jobs migration once any notice records its organization.
+
+  </details>
+
 - **Added:** Find and merge duplicate patient records (2026-12-12, Patients)
 
   Supervisors with patient access can combine duplicate records while keeping both histories and preserving signed reports.
@@ -81,6 +93,18 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   Laboratory profile. The current limit applies to every month and to the supervisor dashboard.
   Only the demonstration laboratory starts with an example of 20 days. Reversing core.0009
   is blocked while a value or its history exists.
+
+  </details>
+
+- **Added:** Sign an addendum to a report (2026-12-12)
+
+  Pathologists with Can sign out cases can issue additional findings while keeping earlier versions and their findings available.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before enabling addenda. Replace older application and notice workers before
+  issuing the first addendum. The database prevents reversing these migrations once an
+  addendum has been signed.
 
   </details>
 
@@ -276,6 +300,18 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### Medium impact
 
+- **Changed:** Check report copies after a patient merge (2026-12-12, Patients)
+
+  A merge withdraws copy selections on open cases that move and keeps active recipients for signed reports and later addenda.
+
+  <details><summary>Technical notes</summary>
+
+  Run `python manage.py migrate` before serving requests. The empty migration
+  `core.0012_merge_audit_clock_and_addendum` joins the audit clock and addendum
+  migration histories without changing tables or records.
+
+  </details>
+
 - **Fixed:** Keep changes with the right patient after a case moves (2026-12-12, Access review)
 
   Access review now orders new changes and case moves by the same clock, even when application
@@ -328,6 +364,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   Pathologists now open their own dashboard page. It shows their cases ready for review and their cases still in histology, the cases ready for review that need a pathologist (none is assigned, or the one assigned can no longer take cases), and the grossing figures. Pathologists' assistants and supervisors see the unassigned cases ready for review too. Each count opens the worklist or the unassigned list with the same cases, and both lists can be filtered to priorities ahead of the default. Waiting time is counted from receipt.
 
 ### Low impact
+
+- **Fixed:** Keep editing returns to the same field (2026-12-12)
+
+  If you press Escape in a form dialog and choose Keep editing, focus returns to the field you were editing.
 
 - **Changed:** See who can open a signed pathology report (2026-12-12)
 
