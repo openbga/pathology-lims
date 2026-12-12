@@ -15,7 +15,12 @@ def can_scan(user, station):
         return can_gross(user)
     if station == Station.STAINING:
         return can_check(user)
-    return station in (Station.EMBEDDING, Station.MICROTOMY, Station.ASSEMBLY) and can_cut(user)
+    return station in (
+        Station.PROCESSING,
+        Station.EMBEDDING,
+        Station.MICROTOMY,
+        Station.ASSEMBLY,
+    ) and can_cut(user)
 
 
 def require_scanner(user, station):

@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "labels",
     "stations",
     "custody",
+    "processing",
     "signout",
     "emergency",
     "reports",

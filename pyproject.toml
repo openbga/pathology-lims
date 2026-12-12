@@ -50,6 +50,7 @@ testpaths = [
     "labels/tests",
     "stations/tests",
     "custody/tests",
+    "processing/tests",
     "signout/tests",
     "emergency/tests",
     "reports/tests",

@@ -40,6 +40,7 @@ class ScanResult:
     inventory_id: int | None
     verified_at: Place | None
     operator: str
+    scan_id: int
 
 
 def _hold(actor):
@@ -65,6 +66,7 @@ def _result(scan, item, user, verified_at=None):
         scan.inventory_id,
         place(verified_at),
         name_of(user),
+        scan.pk,
     )
 
 
@@ -242,3 +244,45 @@ def start_inventory(*, actor, case_id, token):
         after={"case": case_id, "station": target.station, "slides": inventory.slide_ids},
     )
     return inventory.pk
+
+
+def record_run_scan(*, actor, target, submission, item, stale, location_id=None):
+    """Record one run-bound check, returning (result with Scan key, created).
+
+    The run service owns the signed selection and the locks on actor, submission,
+    optional locations, material and run. It rechecks the selection after those locks
+    and links the scan to its own expected row in this transaction. A retry sees its
+    own match before the membership and custody changes that the match made.
+    """
+    if not connection.in_atomic_block:
+        raise RuntimeError("Record a run scan inside the transaction of its run.")
+    require_scanner(actor, target.station)
+    if (
+        (target.station, target.kind)
+        not in (
+            (Station.PROCESSING, Kind.BLOCK),
+            (Station.STAINING, Kind.SLIDE),
+        )
+        or submission.confirmed is not None
+        or submission.inventory is not None
+    ):
+        raise ValidationError(submissions.INVALID)
+    retry = _retry(actor, submission, item, location_id)
+    if retry:
+        if retry.material != submission.material:
+            raise ValidationError(submissions.INVALID)
+        return retry, False
+    placement = None
+    if location_id is not None:
+        placement = custody_station.placement(location_id, submission)
+    if stale or (location_id is not None and not placement):
+        outcome = Outcome.STALE
+    elif item is None:
+        outcome = Outcome.UNKNOWN
+    elif (item.case_id, item.kind, item.pk) != (target.case_id, target.kind, target.item_id):
+        outcome = Outcome.MISMATCH
+    elif placement and submission.heads != evidence.station_heads([item]):
+        outcome = Outcome.STALE
+    else:
+        outcome = Outcome.MATCHED
+    return _record(actor, target, submission, item, outcome, location_id, placement), True

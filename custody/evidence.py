@@ -54,6 +54,30 @@ def station_heads(expected):
     return _digest(list(latest.values_list("item_id", "pk", "destination__location__revision")))
 
 
+def individual_heads(items):
+    """One station_heads digest per expected item, even across several cases.
+
+    A run can select any single row for the next scan. Material keys are unique
+    within a kind and the caller supplies only its authorized, single-kind rows.
+    """
+    if not items:
+        return {}
+    latest = (
+        CustodyEvent.objects.filter(
+            kind=items[0].kind,
+            case_id__in={item.case_id for item in items},
+            item_id__in=[item.pk for item in items],
+        )
+        .exclude(action=Action.OBSERVED)
+        .order_by("item_id", "-id")
+        .distinct("item_id")
+        .values_list("item_id", "pk", "destination__location__revision")
+    )
+    found = {row[0]: _digest([row]) for row in latest}
+    unknown = _digest([])
+    return {item.pk: found.get(item.pk, unknown) for item in items}
+
+
 @dataclass(frozen=True)
 class Claim:
     submission: uuid.UUID
