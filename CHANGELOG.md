@@ -18,6 +18,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Record cassette processing runs (2026-12-12, Processing runs)
+
+  Review an expected cassette list, count matching scans, see missing and repeated cassettes, and record embedding separately.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the `stations.0003_processing` and `processing.0001_initial` migrations to add the Processing station and its append-only run and embedding records. Existing scans remain available.
+
+  </details>
+
 - **Added:** Scan labels at the bench (2026-12-12, Scan)
 
   Open a record by label, verify identifiers at five stations and see which slides are missing during case assembly.
