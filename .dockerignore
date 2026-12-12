@@ -10,6 +10,7 @@
 !CHANGELOG.md
 !README.md
 !accounts/**/*.py
+!access_review/**/*.py
 !attachments/**/*.py
 !catalog/**/*.py
 !cases/**/*.py
