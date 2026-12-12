@@ -55,6 +55,10 @@
       "title": "Header and navigation",
       "items": [
         {
+          "label": "Print labels",
+          "description": "Staff who can gross or cut can open the case's container labels, choose any label type and print a PDF on the configured stock. Available for open cases."
+        },
+        {
           "label": "Status and priority",
           "description": "The case's current status label and its priority."
         },

@@ -21,6 +21,7 @@ FORM_SURFACES = {
     "announcement-create": "lg",
     "announcement-edit": "lg",
     "lab-profile-edit": "lg",
+    "labels:layout-edit": "lg",
     "lab-logo-edit": "lg",
     "lab-certificate-create": "lg",
     "lab-certificate-edit": "lg",

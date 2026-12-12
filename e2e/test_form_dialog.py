@@ -343,6 +343,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "announcement-create": reverse("announcement-create"),
         "announcement-edit": reverse("announcement-edit", args=[announcement.pk]),
         "lab-profile-edit": reverse("lab-profile-edit"),
+        "labels:layout-edit": reverse("labels:layout-edit", args=["container"]),
         "lab-logo-edit": reverse("lab-logo-edit"),
         "lab-certificate-create": reverse("lab-certificate-create"),
         "lab-certificate-edit": reverse("lab-certificate-edit", args=[certificate.pk]),

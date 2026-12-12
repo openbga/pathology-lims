@@ -197,7 +197,6 @@ def _record(current, layout, case_id, items, reason):
 
 @sensitive_variables()
 @transaction.atomic
-@sensitive_variables()
 def issue_labels(*, request, case_id, kind, expected_revision, tokens, reason=""):
     """Return one printable PDF. The request identifies the actor, session and access record."""
     current = _hold(request.user)

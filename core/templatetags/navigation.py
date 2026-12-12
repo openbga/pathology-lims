@@ -108,6 +108,7 @@ STAFF_NAV = (
         "scissors",
         (
             "histology:case",
+            "labels:print",
             "histology:gross",
             "histology:blocks",
             "histology:correct",
@@ -228,6 +229,13 @@ STAFF_NAV = (
         "upc",
         ("clinicians:scheme-create", "clinicians:scheme-edit"),
     ),
+    NavItem(
+        "label-layouts",
+        "Label layouts",
+        "labels:layout-list",
+        "upc",
+        ("labels:layout-detail", "labels:layout-edit"),
+    ),
     NavItem("record-retention", "Record retention", "record-retention", "archive"),
     NavItem("scheduled-jobs", "Scheduled jobs", "jobs:overview", "arrow-counterclockwise"),
     NavItem(
@@ -264,6 +272,7 @@ STAFF_SECTIONS = (
             "emergency-access",
             "reference-data",
             "identifier-schemes",
+            "label-layouts",
             "record-retention",
             "scheduled-jobs",
             "announcements",
@@ -293,6 +302,7 @@ STAFF_MENU_ROLES = {
     "reference-data": ROLES,  # every staff role reads the lists; catalog.permissions keeps them
     # Every staff role reads the list; the supervisor keeps it, and client services use it most.
     "identifier-schemes": ("supervisor", "client_services"),
+    "label-layouts": ("supervisor",),  # labels.permissions.MANAGE_ROLES
     "record-retention": ("admin",),
     "scheduled-jobs": ("admin",),
     "announcements": ("admin",),
@@ -388,7 +398,7 @@ SECTION_TABS = {
 # declared under its usual item above; its view may name one of the alternatives listed here as
 # "nav_item" in the template context (a contact page that belongs to another item, say).
 # Any other value is ignored.
-SHARED_ROUTES = {}
+SHARED_ROUTES = {"labels:print": frozenset({"microtomy"})}
 
 ITEMS = {item.key: item for item in STAFF_NAV + PORTAL_NAV}
 
