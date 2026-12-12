@@ -95,8 +95,8 @@ WITH entries AS (
 )
 """
 
-# Walk only a target's immutable relationships to its case. In particular, a gross photograph
-# belongs to the grossing, a requisition directly to the case, and a version to its report.
+# Walk only a target's immutable relationships to its case. Follow each attachment through
+# its actual owner, a contact through its one subject and a label issue through its item.
 # A case number stays fixed. The case's patient can change. An identifier can transfer many
 # times. Its changes name the actual patient or merge. For an older read without that key,
 # only a read written before the first transfer can reliably name the original patient.
@@ -122,7 +122,8 @@ LINKS = f"""
                          WHEN s.at < first_move.recorded_at THEN first_move.merged_id
                     END) AS direct_patient,
            coalesce(CASE WHEN s.object_type = 'cases.case' THEN s.target END,
-                    u.case_id, part.case_id, back.case_id, a.case_id, d.case_id, r.case_id,
+                    u.case_id, part.case_id, deficiency.case_id, oral.case_id,
+                    back.case_id, a.case_id, d.case_id, r.case_id,
                     CASE WHEN f.owner_type = 'cases.case' THEN f.owner END) AS case_id
     FROM selected s
     LEFT JOIN {_table(PatientIdentifier)} i
@@ -145,14 +146,32 @@ LINKS = f"""
      AND (s.source <> 'read' OR u.user_id = s.person_id)
     LEFT JOIN files f
       ON s.object_type = 'attachments.attachment' AND f.id = s.target
+    LEFT JOIN requisitions_contact contact
+      ON s.object_type = 'requisitions.contact' AND contact.id = s.target
+    LEFT JOIN requisitions_decision decision
+      ON s.object_type = 'requisitions.decision' AND decision.id = s.target
+    LEFT JOIN requisitions_deficiency deficiency
+      ON deficiency.id = coalesce(CASE WHEN s.object_type = 'requisitions.deficiency'
+                                       THEN s.target END,
+                                  contact.deficiency_id, decision.deficiency_id)
+    LEFT JOIN requisitions_oralrequest oral
+      ON oral.id = CASE WHEN s.object_type = 'requisitions.oralrequest' THEN s.target
+                        WHEN f.owner_type = 'requisitions.oralrequest' THEN f.owner
+                        ELSE contact.oral_request_id END
+    LEFT JOIN requisitions_rejectedpart rejected
+      ON s.object_type = 'requisitions.rejectedpart' AND rejected.id = s.target
+    LEFT JOIN labels_labelissue issue
+      ON s.object_type = 'labels.labelissue' AND issue.id = s.target
     LEFT JOIN histology_grossing g
       ON g.id = CASE WHEN s.object_type = 'histology.grossing' THEN s.target
                      WHEN f.owner_type = 'histology.grossing' THEN f.owner END
-    LEFT JOIN histology_block b ON s.object_type = 'histology.block' AND b.id = s.target
-    LEFT JOIN histology_slide sl ON s.object_type = 'histology.slide' AND sl.id = s.target
+    LEFT JOIN histology_block b
+      ON b.id = CASE WHEN s.object_type = 'histology.block' THEN s.target ELSE issue.block_id END
+    LEFT JOIN histology_slide sl
+      ON sl.id = CASE WHEN s.object_type = 'histology.slide' THEN s.target ELSE issue.slide_id END
     LEFT JOIN cases_part part
       ON part.id = coalesce(CASE WHEN s.object_type = 'cases.part' THEN s.target END,
-                            g.part_id, b.part_id, sl.part_id)
+                            g.part_id, b.part_id, sl.part_id, rejected.part_id, issue.part_id)
     LEFT JOIN histology_sendback back ON s.object_type = 'histology.sendback' AND back.id = s.target
     LEFT JOIN signout_assignment a ON s.object_type = 'signout.assignment' AND a.id = s.target
     LEFT JOIN signout_diagnosis d ON s.object_type = 'signout.diagnosis' AND d.id = s.target

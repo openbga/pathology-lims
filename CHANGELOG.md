@@ -276,6 +276,18 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### Medium impact
 
+- **Changed:** Keep rejected parts off new labels (2026-12-12)
+
+  You can print during a hold. Rejecting a part stops new labels for its containers, cassettes
+  and slides. Access review traces requisition changes and label issues to the case.
+
+  <details><summary>Technical notes</summary>
+
+  Run `manage.py migrate` before serving requests. The `cases.0005_merge_received_index_and_correction_merge`
+  migration joins the case receipt index and patient merge migrations without changing stored data.
+
+  </details>
+
 - **Added:** See work on portal Home (2026-12-12, Client portal)
 
   Open unread signed reports and cases still in progress directly from the counts on portal Home.

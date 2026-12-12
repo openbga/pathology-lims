@@ -174,7 +174,8 @@ def _history(case_id, kind):
 
 def _sources(case, kind):
     """Eligible items in part order. The slide's catalog revision is immutable."""
-    parts = Part.objects.filter(case_id=case["pk"])
+    # A hold can require new labels. A rejection ends work on the part and all its items.
+    parts = Part.objects.filter(case_id=case["pk"], rejection__isnull=True)
     if kind == LabelKind.CONTAINER:
         for part in (
             parts.select_related("case")

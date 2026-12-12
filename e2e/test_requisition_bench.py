@@ -5,6 +5,7 @@ from django.urls import reverse
 from helpers import field, sign_in
 from playwright.sync_api import expect
 from test_diagnosis import GROSS, give, switch_to, two_part_case
+from test_documentation import help_article, open_help
 from test_phone_layout import check
 
 from accounts.models import User
@@ -12,6 +13,7 @@ from catalog.models import Stain
 from catalog.services import create_reason
 from histology.checking import send_back
 from histology.microtomy import prepare_from_part
+from labels.models import LabelIssue
 from requisitions.tests.helpers import decided, raised
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -56,6 +58,17 @@ def test_requisition_hold_and_rejection_on_the_bench_and_at_review(page, demo, v
     if view.phone:
         check(page, "Grossing with a held part", problems)
 
+    page.get_by_role("link", name="Print labels").click()
+    open_help(page)
+    guide = help_article(page)
+    expect(guide).to_contain_text("You can print during a requisition hold.")
+    guide.get_by_text("Labels and PDF", exact=True).click()
+    expect(guide.get_by_text("Once staff reject a part", exact=False)).to_be_visible()
+    page.get_by_role("button", name="Close documentation", exact=True).click()
+    held = page.get_by_role("checkbox", name=f"Select {first.label}", exact=True)
+    remaining = page.get_by_role("checkbox", name=f"Select {second.label}", exact=True)
+    held.check()
+    remaining.check()
     decided(
         accessioner,
         issue,
@@ -64,6 +77,15 @@ def test_requisition_hold_and_rejection_on_the_bench_and_at_review(page, demo, v
         condition="Specimen label detached.",
         disposition="Specimen rejected.",
     )
+    # The rejection arrived while both labels were selected. Never issue a partial PDF.
+    page.get_by_role("button", name="Open label PDF", exact=True).click()
+    expect(page.get_by_role("main")).to_contain_text("The labels changed.")
+    expect(held).to_have_count(0)
+    expect(remaining).not_to_be_checked()
+    assert not LabelIssue.objects.filter(part__case=case).exists()
+    page.get_by_role("link", name="Slide labels", exact=True).click()
+    expect(page.get_by_role("main")).to_contain_text("No eligible labels")
+    expect(page.get_by_role("button", name="Open label PDF", exact=True)).to_have_count(0)
     send_back(
         actor=pathologist,
         case_id=case.pk,

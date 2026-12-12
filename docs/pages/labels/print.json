@@ -12,7 +12,7 @@
   "good_to_know": [
     "One PDF has up to 200 pages. A part with more than 200 containers exceeds the limit on its own.",
     "Counts track PDFs issued for each selected item. Copies and cancellations in the print dialog leave the counts as they are.",
-    "If a selected item or the layout changed, check the refreshed counts and select all the items for the new PDF.",
+    "You can print during a requisition hold. Rejecting a part removes its containers, cassettes and slides from the choices.",
     "Named PDFs require Can view patient information. Opening one leaves a patient access record.",
     "Labels for demonstration cases carry a DEMO mark."
   ],
@@ -30,11 +30,13 @@
       {"label": "PDFs issued and Reprints", "description": "The number of PDFs issued for that item and how many of the issues came after its first one. These counts continue across layout changes."},
       {"label": "Reprint reason", "description": "Required if any selected item appears in an earlier PDF, up to 1,000 characters. Only reprinted items receive the reason in history. Leave out patient information."},
       {"label": "Open label PDF / Open PDF with patient name", "description": "Issues one PDF and records each selected item's issue. For named labels, opening a PDF requires the patient information capability and confirmation when the laboratory asks for it. Confirmation returns here for a fresh selection."},
-      {"label": "Layout required / Permission required / No eligible labels / Case closed", "description": "A supervisor must set the layout before issuance. A named PDF is limited to holders of Can view patient information. Withdrawn blocks and rejected slides are unavailable. A closed case takes no new issue."}
+      {"label": "Layout required / Permission required / Case closed", "description": "A supervisor must set the layout before issuance. A named PDF is limited to holders of Can view patient information. A closed case takes no new issue."},
+      {"label": "No eligible labels", "description": "You can print replacement labels during a requisition hold. Once staff reject a part, you can no longer print labels for the part or any of its blocks or slides. Withdrawn blocks and rejected slides are also unavailable."},
+      {"label": "The labels changed", "description": "If a selected item becomes unavailable or its details, count or layout change, the entire selection clears. Check the refreshed counts and select all the items for the new PDF."}
     ]},
     {"title": "Print history", "items": [
-      {"label": "First issue / Reprint", "description": "Up to 20 issue entries for the selected type and case, oldest shown first. Each shows the full identifier, time, actor, page count, issue number, layout revision and whether a name was included. Reprints give the recorded reason."}
+      {"label": "First issue / Reprint", "description": "The latest 20 issues for the selected type and case appear oldest first, including labels for material later rejected or withdrawn. Each shows the full identifier, time, actor, page count, issue number, layout revision and whether a name was included. Reprints give the recorded reason."}
     ]}
   ],
-  "sources": ["labels/views.py", "labels/forms.py", "labels/services.py", "labels/selectors.py", "labels/render.py", "labels/templates/labels/print.html", "labels/templates/labels/_items.html", "labels/templates/labels/_print_form.html", "labels/templates/labels/_issue_history_extra.html"]
+  "sources": ["labels/urls.py", "labels/views.py", "labels/forms.py", "labels/permissions.py", "labels/models.py", "labels/services.py", "labels/selectors.py", "labels/render.py", "labels/templates/labels/print.html", "labels/templates/labels/_items.html", "labels/templates/labels/_print_form.html", "labels/templates/labels/_issue_history_extra.html", "labels/tests/test_pages.py", "labels/tests/test_requisitions.py", "requisitions/models.py"]
 }

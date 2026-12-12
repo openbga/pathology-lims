@@ -563,7 +563,7 @@ def withdraw(request, pk, block_pk):
     else:
         form = WithdrawForm(initial={"expected_revision": block.revision})
     title = f"Withdraw block {block.code}"
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(
         request,
         "histology/withdraw_form.html",
