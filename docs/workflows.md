@@ -729,9 +729,37 @@ accounts can download a signed version within their [current grant](#what-a-port
 and can trigger a [report-ready notice](#report-ready-notices). The signed report is available in
 the portal before any email is sent.
 
-[Addenda](roadmap.md#addenda) and [amendments](roadmap.md#amended-reports), which issue later
-versions of a signed case, are planned. Leave patient names and identifiers out of diagnoses,
-descriptions and comments. The report prints those fields as written.
+Leave patient names and identifiers out of diagnoses, descriptions and comments. The report
+prints those fields as written.
+
+## Sign an addendum
+
+An active staff account with the Pathologist role and **Can sign out cases** can sign an addendum
+to a report version on a signed-out case they can access. A qualified colleague can sign under
+their own name. The case stays signed out, its earlier findings stay current and earlier PDFs
+stay exactly as issued. [Amendments](roadmap.md#amended-reports) to correct earlier findings or
+replace a version are planned.
+
+1. In **Report versions**, open the exact version to supplement and select **Add addendum**.
+   The original or an earlier addendum can be supplemented more than once.
+2. Enter **Addendum text** and any **Further-work results**. Leave patient names and identifiers
+   out of both fields. Select **Review addendum** and check the target, proposed version number,
+   signer, wording and copy recipients. Use **Edit text** to make changes and review again.
+3. Enter **Your password** and an **Authenticator or recovery code** if the account has an
+   authenticator. Select **Sign addendum**. The newly signed version opens immediately. Under
+   **Addendum to** it shows the new information and signature separately from the original
+   findings and their signature.
+
+If another version is signed or a copy recipient is withdrawn before you sign, review the current
+proposal again. The form keeps your text while you still have access. Enter the password and any
+code again. If the selected version cannot be verified, tell your administrator. The application
+keeps a new version only when the entire signature and release succeed.
+
+The case's **Pathologist** page keeps the original sign-out and shows the latest version
+separately. Versions link to the one they supplement and to any addenda that supplement them.
+When an addendum supplements an earlier addendum, follow its link to read the earlier addition.
+Staff still need **Can view patient information** and any required first-reveal confirmation
+to open the signed content or download its PDF. The addendum review itself omits patient identity.
 
 ## Correct, move or cancel a case
 
@@ -796,9 +824,11 @@ Use **Withdraw copy recipient** with a reason to end any selection before sign-o
 sign-out, only a Portal copy can be withdrawn. Withdrawal ends that route immediately and
 stops pending notices that rely on it. The ordering route and other eligible Portal copies can
 still give access. After signing, the saved organization and site govern the copy, subject to
-current portal grants. A directory change cannot redirect it. If the system clock moves back,
-a withdrawal can show the same time as the selection or signature and still takes effect
-immediately. Cancelling an open case or moving it to another patient ends existing selections.
+current portal grants. An addendum uses the original signed destinations except withdrawn
+recipients. Withdrawal ends that Portal path for all versions, including notices on retry.
+A directory change cannot redirect a signed destination. If the system clock moves back,
+a withdrawal can show the same time as the selection or latest signature and still takes
+effect immediately. Cancelling an open case or moving it to another patient ends existing selections.
 Moving the case back requires fresh selections.
 
 ### Record a print or fax delivery
@@ -806,12 +836,13 @@ Moving the case back requires fresh selections.
 From the signed version, open **Report delivery**. Under **Destinations**, match the version,
 clinician, organization, site and method. Deliver the copy outside the application. Staff who
 need the PDF must have **Can view patient information** and confirm their identity when the
-laboratory requires it. Sign-out, portal release and downloads leave print and fax delivery
-pending.
+laboratory requires it. Sign-out, addendum signing, portal release and downloads leave print
+and fax delivery pending. A recorded delivery for an earlier version does not deliver its
+addendum.
 
 Select **Record delivery** on the destination's row. **Sent by** defaults to you. Select another
-active staff member if they sent it. Enter the actual **Sent at** in laboratory time, from sign-out
-through the current time. Include seconds for delivery in the signing minute. If a local time
+active staff member if they sent it. Enter the actual **Sent at** in laboratory time, from that
+version's signing time through the current time. Include seconds for delivery in the signing minute. If a local time
 occurs twice when clocks change, select the occurrence using its UTC offset. Enter and confirm
 the actual fax number, postal address or hand delivery location in **Destination used**. Keep
 patient names and identifiers out of the entry. The application records both the sender and
@@ -853,9 +884,11 @@ The portal keeps staff notes and site instructions private.
    phone, use **Filter and sort**. The result shows the case number, patient name, collection
    date and status. **Your reference** is shown and searchable by full reference only when your
    current grant also gives you access through the order.
-2. Select the case number to open **Signed reports**. The case page shows each signed version
-   and its signer and signing time as issued, with **Current** on the latest. Before sign-out
-   it shows **No signed report yet**.
+2. Select the case number to open **Signed reports**. The case page shows each version you
+   can access, with its signer and signing time as issued. **Latest** marks the newest visible
+   version. Earlier versions are **Current for its findings**. **Addendum to** and
+   **Supplemented by** link available versions. Before sign-out the page shows
+   **No signed report yet**.
 3. Select **Download PDF** on the case page or next to a signed report in the list. If the
    laboratory cannot verify the PDF, contact it for a copy. A case or PDF outside your scope
    appears missing, even from an older link.
@@ -875,7 +908,12 @@ measured from receipt.
 preceding 29 dates in the laboratory's time zone, through the time under **Calculated**. It counts
 a version until this account opens the case page showing it or downloads that version's PDF.
 Browsing **Cases**, opening an email or another account opening the report leaves the count
-as it was. The oldest version is measured from signing. Select **Queue definitions** for details.
+as it was. The oldest version is measured from signing.
+
+**Addenda and amended reports** opens **Addendum or amended**. It counts recent addenda you
+can access in the same window, including ones you already opened. Each version counts once
+and the oldest is measured from signing. An unopened addendum also appears in **New reports**.
+Select **Queue definitions** for details.
 
 ### Check a requisition hold in the portal
 
@@ -891,8 +929,9 @@ private.
 
 ### Report-ready notices
 
-Sign-out can send an email with the laboratory name, case number and a link to the portal.
-Recipients can qualify through the order or a current Portal copy. They include active portal
+Signing a report or addendum can send an email with the laboratory name, case number and a
+link to the portal. The subject includes **Addendum ready** for an addendum. Recipients can qualify
+through the order or a current Portal copy for that version. They include active portal
 accounts with notices on and a grant that covers the destination. Active **Results and reports**
 contacts with a valid email address also qualify if they serve the destination's active site
 or the whole organization. A directory contact needs their own portal account and grant to
@@ -910,7 +949,7 @@ participating organizations, even if the account has no current grant. At each a
 application checks the queued recipient's current address, eligibility in the original
 organization and the mailbox opt-out. Notices queued before copy recipients were introduced
 continue to use the ordering organization alone. Turning on notices or adding a recipient
-later applies to future sign-outs. Email stays off in the demonstration. See
+later applies to future releases. Email stays off in the demonstration. See
 [email setup and retries](operations.md#email).
 
 ## Announcements
@@ -970,7 +1009,10 @@ Open Access review as the supervisor. The demo starts without signed reports. Si
 **Pathologist** page. Select **Sign out** and enter the shared password.
 Then sign in as `demo_client` and open
 **New reports** or find the case in **Cases** to download the PDF. The demo records report
-notices as unsent.
+notices as unsent. To try an addendum, return to the signed version as `demo_pathologist`.
+Select **Add addendum**, enter synthetic text, review it and sign with the shared password.
+As `demo_client`, open **Addenda and amended reports** on **Home** and follow the version links
+on the case page.
 
 The same synthetic case has a Print copy for Example-Moreno at the Northside office and a Fax copy
 for Example-Hale at the whole organization. After sign-out, sign in as `demo_client_services`
@@ -1002,7 +1044,6 @@ submitter’s reference DEMO-REQ-001. Open the result, then select **Grossing** 
 ## Planned work
 
 Planned journeys include setting up the laboratory's stains, embedding,
-staining slides, screening, and versioned reports with addenda and amendments
-that the client reads in the portal. The [product scope](product.md)
+staining slides, screening, and amendments to signed reports. The [product scope](product.md)
 describes them and the [roadmap](roadmap.md) lists them in order; this guide will describe each
 one when it is built.

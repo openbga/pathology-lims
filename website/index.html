@@ -167,7 +167,8 @@
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Sign-out and reports</h3>
-            <p>The assigned pathologist needs sign-out permission, a diagnosis for each remaining part and resolution of all requisition holds. Signing closes the case and issues a PDF that stays as signed. The system checks the file against its checksum and records each download.</p>
+            <p>The assigned pathologist needs sign-out permission, a diagnosis for each remaining part and resolution of all requisition holds. Signing closes the case and issues its PDF. A pathologist with sign-out permission can sign an addendum to an accessible version. Earlier findings and PDFs stay as signed.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#sign-an-addendum">Sign an addendum</a></p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
@@ -219,7 +220,7 @@
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Reports in the client portal</h3>
-            <p>Referring practices can find their cases, check holds and reason labels, and download signed reports within their current access. With email configured, eligible recipients receive a case number and a portal link.</p>
+            <p>Referring practices can find their cases, check holds and reason labels, and download signed reports within their current access. The system checks each PDF against its checksum and records each download. With email configured, eligible recipients receive a case number and a portal link.</p>
             <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#what-a-portal-account-sees">What a portal account sees</a></p>
           </li>
           <li>
@@ -236,9 +237,9 @@
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
-            <h3>Addenda and amendments</h3>
-            <p>An addendum would add a later finding. An amendment would correct an issued report and explain why. In both cases the original would remain readable.</p>
-            <p class="more"><a href="roadmap/#addenda">Addenda</a> · <a href="roadmap/#amended-reports">Amendments</a></p>
+            <h3>Amended reports</h3>
+            <p>An amendment would correct an issued report and explain why. Earlier versions would remain readable.</p>
+            <p class="more"><a href="roadmap/#amended-reports">Amendments</a></p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
@@ -315,13 +316,13 @@
           <div class="feature-text">
             <p class="eyebrow">Client portal</p>
             <h3>What clients see</h3>
-            <p>Clients can open new reports, cases in progress or cases on hold from Home. They can also check their sites and contacts, find the laboratory's details and change their report notice preference.</p>
+            <p>Clients can open new reports, recent addenda, cases in progress or cases on hold from Home. They can also check their sites and contacts, find the laboratory's details and change their report notice preference.</p>
           </div>
           <figure class="shot">
             <div class="window"><picture>
               <source media="(prefers-color-scheme: dark)" srcset="assets/shots/portal-dark-1440.webp">
               <img src="assets/shots/portal-1440.webp" width="1440" height="900" loading="lazy" decoding="async"
-                   alt="Portal Home shows no new reports, five cases in progress and one case held for a requisition problem. The page asks the practice to contact the laboratory."></picture></div>
+                   alt="Portal Home shows queues for new reports, cases in progress, addenda and amended reports, and cases held for a requisition problem."></picture></div>
             <figcaption>Portal Home with whole-practice access and one case on hold.</figcaption>
           </figure>
         </div>
@@ -336,7 +337,7 @@
             <div class="window"><picture>
               <source media="(prefers-color-scheme: dark)" srcset="assets/shots/phone-portal-dark-780.webp">
               <img src="assets/shots/phone-portal-780.webp" width="780" height="1688" loading="lazy" decoding="async"
-                   alt="On a phone, the Work panel lists new reports and cases in progress. The At risk panel below shows one requisition hold. Home and Cases are in the bottom bar."></picture></div>
+                   alt="On a phone, the Work panel lists new reports, cases in progress, and addenda and amended reports. Home and Cases are in the bottom bar."></picture></div>
             <figcaption>The portal home at 390 pixels wide.</figcaption>
           </figure>
         </div>

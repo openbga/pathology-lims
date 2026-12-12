@@ -305,7 +305,7 @@ origin. Correct the setting in the web service and scheduler before the next ret
 Security notices give the laboratory name, username, sign-in factor change and time. They
 carry no code or secret. A [report-ready notice](workflows.md#report-ready-notices) gives the
 laboratory name, case number and portal link. Reports and patient details stay in the application. Eligible recipients are
-recorded with sign-out. On each attempt, the mailer checks the queued recipient's current address,
+recorded when the original or an addendum is signed. On each attempt, the mailer checks the queued recipient's current address,
 eligibility in their original organization and the mailbox opt-out. A recipient who no longer
 qualifies is marked as not sent. Signing and portal release are complete before delivery.
 Administrators can see notices waiting to retry or failed under **Scheduled jobs**. Report-ready
@@ -354,6 +354,18 @@ this upgrade use only the ordering organization. The release queues no retroacti
 and adds no copy destinations to earlier versions. The reports migrations must remain applied
 once a copy has been selected. The jobs migration must remain applied once any notice records
 its original organization.
+
+### Upgrade for signed addenda
+
+Pause report signing and stop the previous application processes and notice workers, including
+scheduled jobs that can send notices. Run `python manage.py migrate` to apply
+`core.0011_addendum_signed` and `reports.0008_report_addenda`. Start the updated application and
+workers before resuming signing. Keep all processes on the new release before the first addendum
+so readers and notice workers recognize the new version and signature meanings.
+
+Existing signed content, PDFs and deliveries stay as issued. The upgrade queues no notices
+retroactively. Once an addendum is signed, the migrations that add the version and signature
+meanings must remain applied.
 
 ## Scheduled jobs
 

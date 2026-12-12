@@ -47,7 +47,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
 | `labels` | Label layouts by type with saved revisions, and an issuance history by item. Renders stock-sized PDFs for open cases with QR or Code 128. |
 | `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions and the report preview |
-| `reports` | Sign-out of a case, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
+| `reports` | Sign-out and signed addenda, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, duplicate review and patient merges, and the starter patient identifier schemes |
 | `access_review` | Staff review of access records, emergency uses and changes, patient and person activity, review visits and signed findings |
 
@@ -742,6 +742,8 @@ that has no cookie yet, answers of two different sign-ins arriving in either ord
 sign-in's value; and if the cookie is deleted while two pages of an ended session send their
 typing, only one copy comes back.
 
+## Report signing
+
 `reports.services.sign_out` signs a case out and issues its original report version. The password
 and the authenticator code are checked first, in a transaction of their own that commits whatever
 the answer (`accounts.confirmation.verify`), so a failed attempt stays in the sign-in history and
@@ -777,6 +779,21 @@ information read them, after the first-reveal confirmation and each against its 
 access record; any other reader gets the version's facts, with no content and no checksum value.
 The case pages show the versions through `cases.actions.register_case_panel`.
 
+### Signed addenda
+
+An addendum points to the exact earlier version on the same case. The new document derives its
+context and original findings from the verified target. It gives the added text and optional
+results their own signature and keeps the original findings and attribution. The database
+checks the version relationship, the preserved findings and the corresponding sign-off.
+Earlier signed content and PDFs are immutable.
+
+The signer needs the Pathologist role, the explicit sign-out capability and access to the case.
+As in original sign-out, the password and configured factor are checked before the release
+transaction. Under the case and report locks, the service rechecks scope and compares the
+review with the proposed wording, signer, target, latest version and destinations. A stale or
+invalid review issues nothing. The number, content, PDF, sign-off, destinations, audit event
+and notice records commit together.
+
 ## Sign-offs
 
 A sign-off (`core.models.SignOff`, written only by `core.signoffs.sign`) is one person's signature
@@ -785,13 +802,13 @@ foreign key, so one table serves every feature that asks for a signature. The fe
 may sign, checks the password entered again, holds the acting account and locks its record, then
 calls `sign()` in the transaction of the change the signature makes and its audit event; `sign()`
 refuses to run outside one. `content` is exactly what was signed: the facts the feature passes, the
-record named, the meaning (`approved`, `reviewed`, `acknowledged` or `signed_out`), and the signer's id, name,
+record named, the meaning (`approved`, `reviewed`, `acknowledged`, `signed_out` or `addendum_signed`), and the signer's id, name,
 username and roles as they stood (`roles_label`), with the time by the application's clock, as JSON
 with sorted keys and no spaces. `checksum` is its SHA-256. The signer is kept by id without a
 foreign key constraint, as for access records. Pages show who signed, with which roles and when,
 from the sign-off's own columns, and `intact()` compares those columns with the content and the
 content with the checksum. The trigger `sign_off_immutable` refuses `UPDATE` and `DELETE`, and
-`reset_demo`'s `TRUNCATE` is not seen by row triggers. `reports.services.sign_out` signs with the meaning `signed_out`. The
+`reset_demo`'s `TRUNCATE` is not seen by row triggers. `reports.services.sign_out` uses `signed_out` and `reports.services.sign_addendum` uses `addendum_signed`. The
 laboratory director is a third `LabContact` kind; `core.lab_profile.contacts()`, which Security
 settings and the profile's contacts panel list, leaves it out, and `director()` reads it, so that
 signed records can show the name beside a signature. Naming a director gives no one any right.
@@ -803,9 +820,10 @@ through the portal leaves the frozen content, signature and PDF as issued.
 
 Copy selections use active clinician affiliations before sign-out. Sign-out verifies the reviewed
 selections and saves immutable destinations in the same transaction as the signed version and
-its PDF. After signing, a reasoned withdrawal can close a Portal route without altering the
-signed records. Manual print and fax deliveries, corrections and voids form attributed history
-for each signed destination. The work list and dashboard count use the same pending-version
+its PDF. Addenda inherit unwithdrawn destinations from the original version, even if a
+directory affiliation changes. A reasoned withdrawal closes a Portal route across all
+versions and pending notices without altering signed records. Manual print and fax deliveries,
+corrections and voids form attributed history for each signed destination. The work list and dashboard count use the same pending-version
 selector. See [report delivery workflow](workflows.md#copy-to-clinicians-and-report-delivery-records).
 
 ## Scheduled jobs and the outbox
@@ -852,8 +870,9 @@ account's row shared and sends only while it exists, is active and has an email 
 from a fixed allow-list with the security contact read then. [Security
 notices](../accounts/security_notices.py) and [two-factor views](../accounts/mfa_views.py)
 
-The `reports.ready` topic records the eligible recipient and signed version with sign-out and
-resolves the recipient's current mailbox and eligibility again at delivery. The outbox stores the
+The `reports.ready` topic records the eligible recipient and version when an original or an
+addendum is signed. At delivery it resolves the recipient's current mailbox and eligibility
+again and selects the notice wording from the signed version's kind. The outbox stores the
 recipient, original organization and version IDs, case number and fixed event code. Earlier
 notices without an organization use the order's scope. After a send succeeds it keeps a
 keyed marker for the mailbox and version to recognize earlier delivery if addresses converge.
