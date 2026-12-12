@@ -1,4 +1,4 @@
-// A saved embedding changes the scan evidence on the page behind the form.
+// Embedding or a loss of eligibility can leave stale scan evidence behind the form.
 (function () {
   "use strict";
 
@@ -18,11 +18,9 @@
     const current = new URL(window.location.href);
     const target = new URL(returnLink.href);
     if (current.pathname === target.pathname && current.search === target.search) {
-      // An anchor change alone does not fetch a fresh copy of the underlying page.
-      window.history.replaceState(window.history.state, "", target);
-      window.location.reload();
-    } else {
-      window.location.assign(target);
+      // Make this a new GET even if only the fragment would change or the page was a POST.
+      target.searchParams.append("embedding-return", "1");
     }
-  }, true); // Read the success link before the dialog clears its content.
+    window.location.replace(target.href);
+  }, true); // Read the return link before the dialog clears its content.
 })();

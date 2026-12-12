@@ -282,8 +282,10 @@ def test_embedding_confirmation_after_cancellation_returns_to_the_case(
     assert slides_link.encode() not in preserved.content
 
 
-def test_change_selection_explains_newly_withdrawn_cassette(
-    client, histotechnologist, supervisor, case, material, other_block
+@pytest.mark.parametrize("action", ["edit", "confirm"])
+@pytest.mark.parametrize("status", ["Withdrawn", "Cancelled"])
+def test_reopening_a_roster_explains_why_a_cassette_became_unavailable(
+    client, histotechnologist, supervisor, case, material, other_block, action, status
 ):
     client.force_login(histotechnologist)
     address = url("start")
@@ -293,21 +295,29 @@ def test_change_selection_explains_newly_withdrawn_cassette(
         "block_ids": [other_block.pk, material.uncut.pk],
     }
     review = client.post(address, fields)
-    withdrawn = next(
+    affected = next(
         row.item for row in review.context["review"].rows if row.item.pk == material.uncut.pk
     )
-    withdraw_block(
-        actor=supervisor,
-        case_id=case.pk,
-        block_id=material.uncut.pk,
-        expected_revision=material.uncut.revision,
-        reason="Synthetic correction",
-    )
-    edited = client.post(address, {**confirmed(review), "action": "edit"})
+    if status == "Withdrawn":
+        withdraw_block(
+            actor=supervisor,
+            case_id=case.pk,
+            block_id=material.uncut.pk,
+            expected_revision=material.uncut.revision,
+            reason="Synthetic correction",
+        )
+    else:
+        cancel_case(actor=supervisor, case_id=case.pk, reason="Synthetic duplicate.")
+    payload = confirmed(review)
+    if action == "edit":
+        payload = {**payload, "action": "edit"}
+    edited = client.post(address, payload)
     assert edited.status_code == 200
     assert edited.context["form"]["block_ids"].value() == [other_block.pk]
-    assert withdrawn.identifier.encode() in edited.content
-    assert b"Withdrawn" in edited.content
+    assert affected.identifier.encode() in edited.content
+    assert status.encode() in edited.content
+    assert edited.context["review"] is None
+    assert "token" not in edited.context["form"].fields
     assert not edited.context["inaccessible"]
     assert set(
         AccessRecord.objects.filter(
@@ -315,10 +325,16 @@ def test_change_selection_explains_newly_withdrawn_cassette(
         ).values_list("object_id", flat=True)
     ) == {str(case.pk), str(other_block.part.case_id)}
     assert not Run.objects.exists()
+    revised = client.post(address, {**fields, "block_ids": [other_block.pk]})
+    assert [row.item.pk for row in revised.context["review"].rows] == [other_block.pk]
+    assert not Run.objects.exists()
+    assert client.post(address, confirmed(revised)).status_code == 302
+    assert list(Expected.objects.values_list("block_id", flat=True)) == [other_block.pk]
 
 
-def test_change_selection_hides_cassette_identifier_after_loss_of_access(
-    client, histotechnologist, material, other_block, monkeypatch
+@pytest.mark.parametrize("action", ["edit", "confirm"])
+def test_reopening_a_roster_hides_cassette_identifier_after_loss_of_access(
+    client, histotechnologist, material, other_block, monkeypatch, action
 ):
     from cases import selectors as case_selectors
 
@@ -340,8 +356,12 @@ def test_change_selection_hides_cassette_identifier_after_loss_of_access(
 
     monkeypatch.setattr(case_selectors, "case_records", narrowed)
     monkeypatch.setattr(selectors, "case_records", narrowed)
-    edited = client.post(address, {**confirmed(review), "action": "edit"})
+    payload = confirmed(review)
+    if action == "edit":
+        payload = {**payload, "action": "edit"}
+    edited = client.post(address, payload)
     assert edited.status_code == 200
+    assert edited.context["review"] is None
     assert edited.context["form"]["block_ids"].value() == [material.uncut.pk]
     assert b"Some previously selected cassettes could not be opened." in edited.content
     assert hidden.identifier.encode() not in edited.content
