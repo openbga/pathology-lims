@@ -131,6 +131,15 @@ def access_reviewer(staff):
 
 
 @pytest.fixture
+def signing_pathologist(staff):
+    user = staff("nav-signer", "pathologist")
+    user.user_permissions.add(
+        Permission.objects.get(content_type__app_label="accounts", codename="sign_out_cases")
+    )
+    return user
+
+
+@pytest.fixture
 def client_user(db):
     return User.objects.create_user(
         "nav-client",
@@ -255,7 +264,7 @@ COMMON_MENU = {
 }
 # The roles that keep clinicians also see the identifier schemes they choose from.
 CLINICIAN_KEEPER_MENU = COMMON_MENU | {"identifier-schemes", "deficiency-reasons", "deficiencies"}
-CLIENT_SERVICES_MENU = CLINICIAN_KEEPER_MENU | {"report-delivery"}
+CLIENT_SERVICES_MENU = CLINICIAN_KEEPER_MENU | {"report-delivery", "amended-reports"}
 ROLE_MENUS = {
     "supervisor": CLIENT_SERVICES_MENU
     | {
@@ -404,7 +413,7 @@ def test_staff_menu_respects_account_boundaries(staff, kind):
 
 
 def test_pages_without_arguments_mark_their_declared_item(
-    client, admin_user, client_user, patient_supervisor, access_reviewer
+    client, admin_user, client_user, patient_supervisor, access_reviewer, signing_pathologist
 ):
     rendered = 0
     for name, key in ROUTE_ITEMS.items():
@@ -415,6 +424,8 @@ def test_pages_without_arguments_mark_their_declared_item(
         account = client_user if portal else admin_user
         if name in {"patients:merge", "patients:duplicates"}:
             account = patient_supervisor
+        elif name == "reports:amendment_worklist":
+            account = signing_pathologist
         elif key == "access-review":
             account = access_reviewer
         client.force_login(account)
@@ -478,12 +489,13 @@ def test_error_pages_keep_the_shell_for_signed_in_users(client, admin_user, clie
 
 
 def test_section_tabs_stay_under_one_item_and_mark_the_open_list(
-    client, admin_user, access_reviewer
+    client, admin_user, access_reviewer, signing_pathologist
 ):
     for tab_set in SECTION_TABS.values():
         owners = {ROUTE_ITEMS[tab.url_name] for tab in tab_set.tabs}
         assert len(owners) == 1 and owners <= STAFF_KEYS, tab_set.label
-        client.force_login(access_reviewer if owners == {"access-review"} else admin_user)
+        readers = {"access-review": access_reviewer, "worklist": signing_pathologist}
+        client.force_login(readers.get(next(iter(owners)), admin_user))
         for tab in tab_set.tabs:
             nav = region(client.get(reverse(tab.url_name)).content, '<nav class="vr-section-tabs"')
             current = re.findall(r'aria-current="page">(.*?)</a>', nav)

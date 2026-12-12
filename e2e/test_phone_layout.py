@@ -18,6 +18,7 @@ STAFF = [
     "/cases/",
     "/cases/new/",
     "/reports/undelivered/",
+    "/reports/amended/",
     "/clients/",
     "/clients/?active=yes&contacts=none",
     "/clients/{organization}/",
@@ -147,6 +148,8 @@ LISTS = [
     "/quality-indicators/{month}/open/all/?days=20&at={at}",
     "/cases/delayed/in_histology/?days=20&received_before={before}",
     "/reports/undelivered/",
+    "/reports/amended/",
+    "/reports/amendments/",
     "/clients/",
     "/lab/announcements/",
     *(
@@ -203,17 +206,10 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
     """Owner requirement: on a phone the rows come first. The toolbar and the sort row collapse
     behind one "Filter and sort" button that opens a bottom sheet holding the whole toolbar and
     the sort links."""
-    from accounts.models import User
-    from cases.seed import demo_cases
-    from reports.seed import EXAMPLE
-    from reports.tests.conftest import sign
+    from test_amendment_contacts import amended_demo
 
     post_announcement()
-    sign(
-        User.objects.get(username="demo_pathologist"),
-        demo_cases([EXAMPLE])[EXAMPLE],
-        password=demo.password,
-    )
+    case, _ = amended_demo(demo.password)
     page.set_viewport_size(phone)
     signed_in = None
     problems = []
@@ -233,6 +229,8 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
         )
         private = url == "/portal/cases/"
         account = "demo_client" if private else "demo_admin"
+        if url == "/reports/amendments/":
+            account = "demo_pathologist"
         if account != signed_in:
             page.context.clear_cookies()
             sign_in(page, account, demo.password)
@@ -240,6 +238,8 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
         page.goto(url)
         row = page.locator("table.vr-table tbody tr").first
         expect(row).to_be_visible()
+        if url == "/reports/undelivered/":
+            expect(row).to_contain_text(f"{case.number}-R1")
         # The first row starts in the first screen, above the thumb bar, with its title showing.
         top = row.bounding_box()["y"]
         if top > phone["height"] - THUMBBAR - 80:

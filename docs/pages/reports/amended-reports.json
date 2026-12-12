@@ -1,0 +1,52 @@
+{
+  "id": "reports-amended-reports",
+  "routes": ["reports:amended_reports"],
+  "title": "Amended reports",
+  "purpose": "Find each signed amendment and check whether anyone recorded telling the ordering client about the error.",
+  "summary": "Open a signed amendment to review or record who was told about the error. The dashboard opens this list filtered to versions with no current contact. The menu opens all signed amendments.",
+  "tasks": [
+    {"title": "Find a client still to contact", "steps": [
+      "Set [[Client notice]] to [[Client not told]] and select [[Apply]].",
+      "Check [[Signed]] and [[Priority]]. Select the number under [[Version]] to open [[Amendment contacts]].",
+      "Verify the ordering organization and site before contacting the client under your laboratory's policy."
+    ]},
+    {"title": "Check an earlier contact", "steps": [
+      "On a phone, open [[Filter and sort]].",
+      "Set [[Client notice]] to [[Any status]]. Enter the case or version number in [[Search]] and select [[Apply]].",
+      "Check [[Replaces]] and [[Replaced by]] to identify the issue. Open the version number for its own contact history."
+    ]}
+  ],
+  "good_to_know": [
+    "Accessioning and client services staff, laboratory supervisors and administrators can open this list.",
+    "Each signed amendment has its own row. Replacing it leaves the earlier contact history and any outstanding work in place.",
+    "An email notice, portal visit, PDF download or recorded report delivery does not establish who was told about the error.",
+    "Voiding the last current contact returns that version to [[Client not told]]."
+  ],
+  "sections": [
+    {"title": "Read the list", "items": [
+      {"label": "Version", "description": "Select the signed amendment number to open Amendment contacts. Demonstration cases are marked beside the number."},
+      {"label": "Client notice", "description": "Client told means staff recorded at least one contact that remains current. Client not told means no such record exists. Check what actually happened before arranging another contact."},
+      {"label": "Signed", "description": "The signing time in laboratory time. The dashboard uses it to show the oldest amendment without a recorded contact."},
+      {"label": "Priority", "description": "The case priority, sorted in the order set by the laboratory."},
+      {"label": "Replaces", "description": "The signed version corrected by this amendment. The link opens that report version."},
+      {"label": "Replaced by", "description": "When another amendment replaced this one, the link opens the newer amendment's contacts."},
+      {"label": "No amended reports", "description": "No signed amendments are available. Unsigned drafts never appear here."}
+    ]},
+    {"title": "Find and arrange versions", "items": [
+      {"label": "Search", "description": "Enter up to 200 characters from the report version number, which starts with the case number."},
+      {"label": "Client notice filter", "description": "Any status shows all amendments. Choose Client told or Client not told to limit the rows to that status."},
+      {"label": "Priority order", "description": "Any priority order includes all priorities. Ahead of the default priority shows only cases that come before the laboratory's default."},
+      {"label": "Filter and sort", "description": "On a phone, open this panel to search, filter and sort. Larger screens show these controls above the list."},
+      {"label": "Apply", "description": "Combine all filters. Remove individual filters or select Clear all. With no matches, use Clear filters. Correct or clear an invalid filter to see results."},
+      {"label": "Sort by", "description": "The initial order is Signed, oldest first. Select a sortable heading to sort, then again to reverse the order."},
+      {"label": "Rows per page", "description": "Choose 25, 50 or 100 and select Show. Use the page links to move through results. The list remembers your sort and page size."},
+      {"label": "Columns", "description": "Choose which columns to display and in what order. Version stays visible. Reset columns restores the original arrangement."}
+    ]}
+  ],
+  "sources": [
+    "reports/urls.py", "reports/amendment_queues.py", "reports/contact_selectors.py", "reports/dashboard.py",
+    "reports/templates/reports/amended_reports.html", "reports/contact_views.py", "cases/permissions.py",
+    "core/lists.py", "core/grids.py", "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html", "templates/includes/pagination.html"
+  ]
+}

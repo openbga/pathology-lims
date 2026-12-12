@@ -38,6 +38,10 @@ def test_every_registered_form_resolves_and_matches_browser_pattern(view_name, s
     if view_name in {"reports:delivery_record", "reports:delivery_void"}:
         # The signed-version URL uses named regular expression groups instead of converters.
         kwargs = {"number": "S26-000123-R1", "destination_id": 17}
+    if view_name == "reports:contact_record":
+        kwargs = {"number": "S26-000123-R2"}
+    if view_name in {"reports:contact_correct", "reports:contact_void"}:
+        kwargs = {"number": "S26-000123-R2", "entry_id": 17}
     path = reverse(view_name, kwargs=kwargs)
     match = resolve(path)
     assert match.view_name == view_name

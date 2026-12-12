@@ -106,8 +106,8 @@ class Figure:
     oldest_word: str = ""  # what that time is, after "Oldest": "received", "cut"
     ahead: str = ""  # ORM path from rows to the priority, for the count ahead of the default
     demonstration: str = ""  # ORM path from rows to a demonstration mark
-    shown: Any = always  # shown(reading) -> whether the laboratory set what the figure needs
-    absent: str = ""  # why it is not shown when shown() is false, for Queue definitions
+    shown: Any = always  # shown(reading) -> whether the reader and laboratory qualify
+    absent: str = ""  # explain missing settings only. Hide unauthorized figures entirely.
     # setting(reading) -> the laboratory's threshold the figure uses, as shown on the page that
     # sets it ("24 hours", marked as a demonstration value in the demonstration), or None
     setting: Any = None
@@ -325,13 +325,15 @@ def page(role, reading):
             continue
         rows, failed = [], False
         for figure in sorted(chosen, key=lambda f: AREA_ORDER[f.area]):
-            if not figure.shown(reading):
-                absent.append({"key": figure.key, "label": figure.label, "absent": figure.absent})
-                continue
             try:
                 # A savepoint each: a failed query leaves the page's reading usable for the rest.
                 with transaction.atomic():
-                    rows.append(_shown_figure(figure, reading))
+                    if figure.shown(reading):
+                        rows.append(_shown_figure(figure, reading))
+                    elif figure.absent:
+                        absent.append(
+                            {"key": figure.key, "label": figure.label, "absent": figure.absent}
+                        )
             except DatabaseError as error:
                 # The figure and the kind of failure, never the query, its values or a record.
                 logger.error(

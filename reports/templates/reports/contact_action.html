@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% panel title="Check the amendment" class="vr-narrow" %}
+  {% include "reports/_contact_facts.html" with version=version has_recipients=has_recipients void=void only %}
+  {% if prior %}
+    {% panel_section rule=True %}
+      <h3>Current entry</h3>
+      {% include "reports/_contact_event.html" with entry=prior only %}
+    {% endpanel_section %}
+  {% endif %}
+  {% if void %}
+    {% notice tone="warning" label="Void this entry" %}The entry stays in History. If it is the last current contact, this version returns to the Client not told list.{% endnotice %}
+  {% elif has_recipients %}
+    <p>Record an actual contact about the error. You can record a contact made before the amendment was signed. This action sends nothing.</p>
+  {% endif %}
+  {% if stale %}{% notice tone="warning" label="Review the history" blocking=True %}Nothing was saved. Cancel and reopen the action from the current amendment contacts.{% endnotice %}{% endif %}
+  {% if has_recipients or void or stale %}
+    {% form_page form=form times=form.occurred_at cancel_url=cancel_url submit_label=page_title destructive=void no_submit=stale %}{% endform_page %}
+  {% else %}
+    {% form_actions no_submit=True cancel_url=cancel_url %}{% endform_actions %}
+  {% endif %}
+{% endpanel %}
+{% endblock %}

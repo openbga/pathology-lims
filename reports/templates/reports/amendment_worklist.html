@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load navigation ui %}
+{% block page_intro %}<p class="vr-page-intro">Choose a report version to resume the amendment you opened.</p>{% endblock %}
+{% block content %}
+{% section_tabs "worklist" %}
+{% panel title="Amendments" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter your amendments" grid="reports.amendments" %}
+  {% list_results items=page_obj noun="amendments" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No amendments awaiting your signature" empty_body="An amendment appears here when you open it and leaves when someone signs a replacement for that version." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="reports.amendments" data-vr-grid-version="1" aria-label="Amendments">
+      <thead><tr>
+        {% sort_header label="Version to replace" asc="number" desc="-number" col="number" locked=True %}
+        <th scope="col" data-vr-col="status">Status</th>
+        {% sort_header label="Opened" asc="opened" desc="-opened" col="opened" %}
+        {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
+      </tr></thead>
+      <tbody>{% for row in page_obj %}<tr>
+        <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'reports:amend' row.number %}">{{ row.number }}</a>{% if row.demonstration %} (demonstration){% endif %}</th>
+        <td>{% status label="Not signed" tone="info" plain=True %}</td>
+        <td class="vr-nowrap"><time datetime="{{ row.opened_at|date:'c' }}">{{ row.opened_at|date:"Y-m-d H:i" }}</time></td>
+        <td>{{ row.priority_name }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

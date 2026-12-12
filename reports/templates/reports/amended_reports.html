@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_intro %}<p class="vr-page-intro">Choose an amended version to see who at the ordering client was told about the error.</p>{% endblock %}
+{% block content %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter amended reports" grid="reports.amended" %}
+  {% list_results items=page_obj noun="amended reports" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No amended reports" empty_body="Each signed amendment appears here, including any later replaced by another amendment." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="reports.amended" data-vr-grid-version="1" aria-label="Amended reports">
+      <thead><tr>
+        {% sort_header label="Version" asc="number" desc="-number" col="number" locked=True %}
+        <th scope="col" data-vr-col="contact">Client notice</th>
+        {% sort_header label="Signed" asc="signed" desc="-signed" col="signed" %}
+        {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
+        <th scope="col" data-vr-col="replaces">Replaces</th>
+        <th scope="col" data-vr-col="replacement">Replaced by</th>
+      </tr></thead>
+      <tbody>{% for row in page_obj %}<tr>
+        <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'reports:amendment_contacts' row.number %}">{{ row.number }}</a>{% if row.demonstration %} (demonstration){% endif %}</th>
+        <td>{% if row.client_told %}{% status label="Client told" tone="success" plain=True %}{% else %}{% status label="Client not told" tone="warning" plain=True %}{% endif %}</td>
+        <td class="vr-nowrap"><time datetime="{{ row.signed_at|date:'c' }}">{{ row.signed_at|date:"Y-m-d H:i" }}</time></td>
+        <td>{{ row.priority_name }}</td>
+        <td class="vr-id"><a href="{% url 'reports:version' row.replaces_number %}">{{ row.replaces_number }}</a></td>
+        <td class="vr-id">{% if row.replacement_number %}<a href="{% url 'reports:amendment_contacts' row.replacement_number %}">{{ row.replacement_number }}</a>{% else %}—{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

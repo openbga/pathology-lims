@@ -39,6 +39,7 @@ from core.models import AccessKind
 from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
+from reports.amendments import can_amend
 from reports.selectors import case_versions, signing_blockers
 from reports.services import can_add_addendum
 from requisitions.selectors import part_statuses
@@ -176,6 +177,7 @@ def worklist(request):
             more=("case_type", "priority", "ahead"),
             extra={
                 **context,
+                "can_amend": can_amend(reader),
                 "whose": pathologist_label(whose) if whose else "",
                 "whose_inactive": whose is not None and not whose.is_active,
                 "own": own,

@@ -1,15 +1,11 @@
 """Inputs to the report copy and delivery actions. None of these forms keeps typing."""
 
-from datetime import UTC
-
 from django import forms
-from django.utils import timezone
 
-from cases.days import laboratory_zone
-from cases.forms import LabTimeField
 from core.forms import StaffChoiceField, StyledForm
 from core.lookups import RemoteSelect, role_holders, staff_label
 
+from . import observation_time
 from .delivery_selectors import active_affiliations
 from .lookups import affiliation_label
 from .models import DELIVERY_REASON_LIMIT, ENDPOINT_LIMIT, DeliveryMethod
@@ -99,11 +95,8 @@ class DeliveryForm(ReasonForm):
         help_text="Choose the staff member who sent this copy. The record also names you as "
         "the person recording it.",
     )
-    sent_at = LabTimeField(
+    sent_at = observation_time.time_field(
         label="Sent at",
-        widget=forms.DateTimeInput(
-            attrs={"type": "datetime-local", "step": "1"}, format="%Y-%m-%dT%H:%M:%S"
-        ),
         help_text="Enter when the copy was sent, from sign-out through now. Include seconds "
         "for a delivery in the signing minute.",
     )
@@ -144,40 +137,8 @@ class DeliveryForm(ReasonForm):
         else:
             hint = "Enter the postal address or hand delivery location used."
         self.fields["endpoint"].help_text = f"{hint} Leave out patient names and identifiers."
-        self._clock_choice()
-
-    def _clock_choice(self):
-        """A repeated laboratory time needs an explicit choice between the two instants."""
-        raw = self["sent_at"].value()
-        if isinstance(raw, str):
-            try:
-                local = self.fields["sent_at"].to_python(raw)
-            except forms.ValidationError:
-                local = None  # the time field reports this, including a skipped clock hour
-        else:
-            local = timezone.localtime(self.initial["sent_at"], laboratory_zone()) if raw else None
-        if local is None or local.replace(fold=0).utcoffset() == local.replace(fold=1).utcoffset():
-            del self.fields["occurrence"]
-            return
-        self.fields["occurrence"].choices = [
-            ("", "Choose an occurrence"),
-            ("first", f"First (UTC{local.replace(fold=0):%z})"),
-            ("second", f"Second (UTC{local.replace(fold=1):%z})"),
-        ]
-        if not self.is_bound:
-            self.initial["occurrence"] = "second" if local.fold else "first"
+        observation_time.clock_choice(self, "sent_at")
 
     def clean(self):
-        data = super().clean()
-        sent = data.get("sent_at")
-        if sent:
-            if data.get("occurrence") == "second":
-                sent = sent.replace(fold=1)
-            # The widget shows seconds. Preserve a saved instant's fractional seconds when
-            # correcting only the sender or endpoint, comparing on the absolute time line.
-            if self.latest and self.latest.sent_at:
-                old = self.latest.sent_at
-                if sent.astimezone(UTC) == old.astimezone(UTC).replace(microsecond=0):
-                    sent = old
-            data["sent_at"] = sent
-        return data
+        previous = self.latest.sent_at if self.latest else None
+        return observation_time.exact_time(super().clean(), "sent_at", previous)

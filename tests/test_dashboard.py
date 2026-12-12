@@ -219,8 +219,9 @@ def test_all_clear_and_the_figure_still_shows_at_zero(client, staff, db):
     done = Client.objects.create(name="Example Complete Clinic")
     ClientContact.objects.create(client=done, name="Pat Example", email="pat@example.invalid")
     response = page(client, staff("dash-empty", "client_services"))
-    (work,) = response.context["sections"]
+    work, at_risk = response.context["sections"]
     assert work["clear"] is True
+    assert at_risk["key"] == "at_risk" and at_risk["clear"] is True
     assert b"No work is waiting right now." in response.content
     assert figure(response)["count"] == 0
     assert b'aria-label="Work: Clients"' in response.content
@@ -302,6 +303,51 @@ def test_a_failing_section_shows_its_error_alone_and_logs_no_record_content(
     assert "figure=broken" in message and "section=at_risk" in message
     assert "Example" not in message and "1 / (0" not in message
     assert record.exc_info is None
+
+
+def test_a_visibility_query_failure_stays_with_its_section(
+    client, staff, organizations, monkeypatch, caplog
+):
+    from django.db import connection
+
+    def broken_visibility(reading):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1 / (0 * length(%s))", ["Example Bare Clinic"])
+
+    broken = dataclasses.replace(
+        dashboards._FIGURES[KEY], key="broken", section=dashboards.AT_RISK, shown=broken_visibility
+    )
+    monkeypatch.setitem(dashboards._FIGURES, "broken", broken)
+    caplog.set_level(logging.ERROR, logger="core.dashboards")
+    response = page(client, staff("visibility", "client_services"))
+    work, at_risk = response.context["sections"]
+    assert work["clear"] is False and not work["failed"]
+    assert figure(response)["count"] == 3
+    assert at_risk["failed"] and not at_risk["figures"]
+    (record,) = [r for r in caplog.records if "dashboard.figure_failed" in r.getMessage()]
+    assert "figure=broken" in record.getMessage() and "Example" not in record.getMessage()
+    assert record.exc_info is None
+
+
+def test_only_absences_with_an_explanation_reach_queue_definitions(client, staff, monkeypatch):
+    hidden = dataclasses.replace(
+        dashboards._FIGURES[KEY], key="hidden", label="Private work", shown=lambda reading: False
+    )
+    missing = dataclasses.replace(
+        hidden, key="missing", label="Work pending setup", absent="Set the threshold."
+    )
+    monkeypatch.setitem(dashboards._FIGURES, "hidden", hidden)
+    monkeypatch.setitem(dashboards._FIGURES, "missing", missing)
+    response = page(client, staff("no-visibility", "client_services"))
+    assert {"hidden", "missing"}.isdisjoint(keys(response))
+    assert all(item["key"] != "hidden" for item in response.context["absent"])
+    assert {
+        "key": missing.key,
+        "label": missing.label,
+        "absent": missing.absent,
+    } in response.context["absent"]
+    assert b"Private work" not in response.content
+    assert b"Work pending setup" in response.content and b"Set the threshold." in response.content
 
 
 # --- Ages in the laboratory's time zone ---

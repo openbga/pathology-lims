@@ -134,6 +134,18 @@ STAFF_NAV = (
         ("reports:delivery", "reports:delivery_record", "reports:delivery_void"),
     ),
     NavItem(
+        "amended-reports",
+        "Amended reports",
+        "reports:amended_reports",
+        "file-earmark-text",
+        (
+            "reports:amendment_contacts",
+            "reports:contact_record",
+            "reports:contact_correct",
+            "reports:contact_void",
+        ),
+    ),
+    NavItem(
         "grossing",
         "Grossing",
         "histology:queue",
@@ -194,6 +206,7 @@ STAFF_NAV = (
             "reports:version",
             "reports:add_addendum",
             "reports:amend",
+            "reports:amendment_worklist",
         ),
     ),
     NavItem("unassigned", "Unassigned cases", "signout:unassigned", "inbox", ("signout:take-now",)),
@@ -341,6 +354,7 @@ STAFF_SECTIONS = (
             "cases",
             "deficiencies",
             "report-delivery",
+            "amended-reports",
             "grossing",
             "microtomy",
             "staining",
@@ -377,6 +391,7 @@ STAFF_MENU_ROLES = {
     "cases": ROLES,
     "deficiencies": ("supervisor", "client_services"),
     "report-delivery": ("supervisor", "client_services"),
+    "amended-reports": ("supervisor", "client_services"),
     # histology.permissions.GROSS_ROLES gross; every staff role reads a case's grossing page.
     "grossing": ("supervisor", "pathologist", "pathologists_assistant"),
     # histology.permissions.CUT_ROLES cut; every staff role reads a case's slides page.
@@ -469,6 +484,13 @@ ACCOUNT_ROUTES = frozenset(
 # Section tabs: one sidebar item whose content is two to six sibling lists (standard section 3,
 # rule 2). Every list in a set marks the same sidebar item.
 SECTION_TABS = {
+    "worklist": TabSet(
+        "Worklist",
+        (
+            Tab("Assigned cases", "signout:worklist"),
+            Tab("Amendments", "reports:amendment_worklist"),
+        ),
+    ),
     "access-review": TabSet(
         "Access review",
         (

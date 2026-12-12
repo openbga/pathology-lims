@@ -1,6 +1,14 @@
 from django.urls import path, re_path
 
-from . import addendum_views, amendment_views, delivery_queue, delivery_views, views
+from . import (
+    addendum_views,
+    amendment_queues,
+    amendment_views,
+    contact_views,
+    delivery_queue,
+    delivery_views,
+    views,
+)
 
 app_name = "reports"
 
@@ -8,7 +16,28 @@ app_name = "reports"
 VERSION = r"(?P<number>[A-Z]{1,3}[0-9]{2}-[0-9]{6,}-R[1-9][0-9]*)"
 DESTINATION = rf"{VERSION}/delivery/(?P<destination_id>[0-9]+)"
 
+CONTACT = rf"{VERSION}/contacts"
+ENTRY = rf"{CONTACT}/(?P<entry_id>[0-9]+)"
+
 urlpatterns = [
+    path("amended/", amendment_queues.amended_reports, name="amended_reports"),
+    path("amendments/", amendment_queues.amendment_worklist, name="amendment_worklist"),
+    re_path(rf"^{CONTACT}/$", contact_views.amendment_contacts, name="amendment_contacts"),
+    re_path(
+        rf"^{CONTACT}/record/$",
+        contact_views.contact_action,
+        {"action": "record"},
+        name="contact_record",
+    ),
+    re_path(
+        rf"^{ENTRY}/correct/$",
+        contact_views.contact_action,
+        {"action": "correct"},
+        name="contact_correct",
+    ),
+    re_path(
+        rf"^{ENTRY}/void/$", contact_views.contact_action, {"action": "void"}, name="contact_void"
+    ),
     path("undelivered/", delivery_queue.undelivered, name="undelivered"),
     path("cases/<int:pk>/sign/", views.sign, name="sign"),
     path("cases/<int:pk>/copies/", delivery_views.copies, name="copies"),

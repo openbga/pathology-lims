@@ -28,6 +28,13 @@
       ]
     },
     {
+      "title": "Resume an amendment",
+      "steps": [
+        "Pathologists with Can sign out cases select [[Amendments]] to see their own unsigned amendments.",
+        "Select the version number to continue correcting that report. Use [[Assigned cases]] to return to open cases."
+      ]
+    },
+    {
       "title": "Find cases that need a pathologist",
       "steps": [
         "Select [[Unassigned cases]] at the top of the page."
@@ -81,6 +88,10 @@
     {
       "title": "Whose list is shown",
       "items": [
+        {
+          "label": "Assigned cases and Amendments",
+          "description": "These tabs appear for pathologists with Can sign out cases. Assigned cases shows the ordinary worklist. Amendments opens your own unsigned amendments on signed reports, regardless of the original assignment."
+        },
         {
           "label": "Your cases",
           "description": "A pathologist sees the cases assigned to them. A supervisor or assistant who also holds the Pathologist role sees their own list until they choose another pathologist."
@@ -180,6 +191,8 @@
     "signout/templates/signout/_worklist_table.html",
     "signout/templates/signout/_row_cells.html",
     "signout/templates/signout/_head_cells.html",
+    "reports/amendment_queues.py",
+    "reports/amendments.py",
     "core/templatetags/navigation.py"
   ]
 }

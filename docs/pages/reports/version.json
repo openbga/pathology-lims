@@ -35,9 +35,10 @@
       ]
     },
     {
-      "title": "Check who should receive a copy",
+      "title": "Check delivery and client contact",
       "steps": [
-        "Select [[Report delivery]] to see the destinations for this version. Accessioning staff, supervisors and administrators can record each print or fax delivery there."
+        "Select [[Report delivery]] to see the destinations for this version. Accessioning staff, supervisors and administrators can record each print or fax delivery there.",
+        "For a signed amendment, these staff select [[Amendment contacts]] to see and record who at the ordering client was told about the error."
       ]
     }
   ],
@@ -72,6 +73,7 @@
         {"label": "PDF SHA-256", "description": "The checksum of the PDF. Shown to the same readers."},
         {"label": "PDF size", "description": "The size of the PDF. Shown to the same readers."},
         {"label": "Checksums", "description": "Shown to other staff in place of the values: Checksum recorded."},
+        {"label": "Client notice", "description": "On a signed amendment, Amendment contacts opens the history of telling the ordering client about this error. It stays available after replacement. Sending or downloading a copy does not record a contact."},
         {"label": "Report delivery", "description": "Accessioning and client services staff, Laboratory supervisors and Administrators open the signed destinations and delivery history here. They can record, correct and void manual deliveries. The destinations stay separate from this report and its PDF. Downloading the PDF does not count as manual delivery."},
         {"label": "Download PDF", "description": "Shown to staff with Can view patient information. Checks the stored PDF against its checksum, then sends it as a private attachment; the download is an access record."}
       ]
@@ -114,6 +116,7 @@
     "reports/templates/reports/_replaced.html",
     "reports/render.py",
     "reports/tests/test_amendment_staff.py",
+    "reports/contact_views.py",
     "reports/delivery_views.py",
     "reports/delivery_selectors.py",
     "cases/permissions.py",

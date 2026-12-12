@@ -1,0 +1,18 @@
+{% load ui %}
+{% comment %}Identify the signed amendment and its ordering organization without opening the document.{% endcomment %}
+<dl class="vr-facts">
+  {% fact label="Amended report" %}{% if links %}<a href="{% url 'reports:version' version.number %}">{{ version.number }}</a>{% else %}{{ version.number }}{% endif %}{% if version.demonstration %} (demonstration){% endif %}{% endfact %}
+  {% fact label="Replaces" value=version.replaces_number %}
+  {% if version.replacement_number %}{% fact label="Replaced by" %}{% if links %}<a href="{% url 'reports:amendment_contacts' version.replacement_number %}">{{ version.replacement_number }}</a>{% else %}{{ version.replacement_number }}{% endif %}{% endfact %}{% endif %}
+  {% fact label="Signed" %}<time datetime="{{ version.signed_at|date:'c' }}">{{ version.signed_at|date:"Y-m-d H:i:s T" }}</time>{% endfact %}
+  {% fact label="Original sign-out" %}<time datetime="{{ version.first_signed_at|date:'c' }}">{{ version.first_signed_at|date:"Y-m-d H:i:s T" }}</time>{% endfact %}
+  {% if links %}{% fact label="Case" %}<a href="{% url 'cases:detail' version.case_id %}">{{ version.case_number }}</a>{% endfact %}{% endif %}
+  {% fact label="Ordering organization" %}{% if links %}<a href="{% url 'clients:client-detail' version.client_id %}">{{ version.client_name }}</a>{% else %}{{ version.client_name }}{% endif %}{% endfact %}
+  {% fact label="Site" value=version.site_name|default:"Whole organization" %}
+</dl>
+{% if version.replacement_number %}{% notice tone="warning" label="Replaced version" %}This contact record is for {{ version.number }}. The replacement has its own contact history.{% endnotice %}{% endif %}
+{% if not has_recipients and not void %}
+  {% notice tone="warning" label="No active contacts for this order" blocking=True %}
+    <p id="contacts-unavailable">Add or update a contact who serves this site or the whole organization on <a href="{% url 'clients:client-detail' version.client_id %}">{{ version.client_name }}</a>. Then return to record the contact.</p>
+  {% endnotice %}
+{% endif %}

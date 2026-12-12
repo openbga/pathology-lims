@@ -1,0 +1,44 @@
+{
+  "id": "reports-contact-void",
+  "routes": ["reports:contact_void"],
+  "title": "Void client contact",
+  "purpose": "Withdraw an incorrect contact entry on a signed amendment and record why.",
+  "summary": "Void an entry that should no longer count as a contact. The history retains it. If this was the last current contact, the amendment returns to Client not told.",
+  "tasks": [
+    {"title": "Withdraw a mistaken entry", "steps": [
+      "Match [[Amended report]], [[Ordering organization]] and [[Site]] to the entry you intend to void.",
+      "Check the people, method and time under [[Current entry]].",
+      "Enter the [[Reason]] and select [[Void client contact]].",
+      "Check [[History]] and any remaining [[Current contacts]]."
+    ]},
+    {"title": "Fix just one detail instead", "steps": [
+      "Select [[Cancel]] to return to the current contacts.",
+      "Select the name under [[Client contact]] to open [[Correct client contact]]."
+    ]}
+  ],
+  "good_to_know": [
+    "Accessioning and client services staff, laboratory supervisors and administrators can void an entry.",
+    "You can void an erroneous entry even after the person leaves the organization or the staff account is deactivated.",
+    "Voiding a contact leaves the signed report, other entries and report deliveries unchanged.",
+    "If a contact was voided by mistake, record the actual contact again. The void remains in the history."
+  ],
+  "sections": [
+    {"title": "Check the amendment", "items": [
+      {"label": "Amended report and Replaces", "description": "The signed version and the issue it corrected. Demonstration cases are marked. Replaced version warns that another amendment has its own separate contacts."},
+      {"label": "Signed and Original sign-out", "description": "When this amendment and the first report were signed, in laboratory time."},
+      {"label": "Ordering organization and Site", "description": "The ordering client for this version. Whole organization means there was no particular site."},
+      {"label": "Current entry", "description": "Check the person told, staff member, method and time. The entry also shows its number, who recorded it and when. The void applies only to this entry."}
+    ]},
+    {"title": "Withdraw the entry", "items": [
+      {"label": "Reason", "description": "Required, up to 2,000 characters. Explain why this entry should no longer count. Leave out patient names and identifiers, clinician names and contact details. The reason stays in the private history."},
+      {"label": "Void client contact", "description": "Adds a withdrawal under your name. Nothing is sent. If the page is out of date, cancel and review the current history. An entry already corrected or voided cannot be voided again."},
+      {"label": "Cancel", "description": "Returns to Amendment contacts without saving. The dialog asks before discarding changes. The application does not keep typing after your session ends."}
+    ]}
+  ],
+  "sources": [
+    "reports/urls.py", "reports/contact_views.py", "reports/delivery_forms.py", "reports/contact_selectors.py",
+    "reports/contacts.py", "reports/models.py", "reports/templates/reports/contact_action.html",
+    "reports/templates/reports/_contact_facts.html", "reports/templates/reports/_contact_event.html",
+    "reports/dashboard.py", "cases/permissions.py", "core/form_surfaces.py"
+  ]
+}

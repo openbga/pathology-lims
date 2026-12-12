@@ -304,14 +304,18 @@ def test_edit_dialog_from_the_record_page_reopens_on_error_and_saves_with_a_reas
 
 
 def _delivery_paths(admin, open_case):
-    """The add and withdrawal dialogs need an open case. The other two need a signed copy."""
+    """Open-case copies, a signed delivery and a contact on a signed amendment."""
     from test_sign_out import PASSWORD, drafted_case, signer
 
     from clients.models import ClinicianAffiliation
+    from reports.contacts import record_contact
     from reports.delivery import record_delivery
-    from reports.models import ReportDestination
+    from reports.models import AmendmentCategory, ReportDestination
+    from reports.tests.amendments import amendment
     from reports.tests.conftest import sign
+    from reports.tests.test_amendment_contacts import recording as contact_details
     from reports.tests.test_delivery import add, recording
+    from requisitions.selectors import available_contacts
 
     link = ClinicianAffiliation.objects.get(clinician__family_name="Example-Moreno")
     recipient = add(admin, open_case, link, "fax")
@@ -321,7 +325,21 @@ def _delivery_paths(admin, open_case):
     version = sign(author, drafted, password=PASSWORD)
     destination = ReportDestination.objects.get(version_id=version.pk)
     record_delivery(**recording(admin, version, destination))
+    amended = amendment(
+        author,
+        drafted,
+        version,
+        category=AmendmentCategory.objects.get(code="DEMO-CARE-DETAIL"),
+        password=PASSWORD,
+    )
+    person = available_contacts(admin, drafted.pk).first()
+    contact = record_contact(**contact_details(admin, amended, person))
     return {
+        "reports:contact_record": reverse("reports:contact_record", args=[amended.number]),
+        "reports:contact_correct": reverse(
+            "reports:contact_correct", args=[amended.number, contact.pk]
+        ),
+        "reports:contact_void": reverse("reports:contact_void", args=[amended.number, contact.pk]),
         "reports:copy_add": reverse("reports:copy_add", args=[open_case.pk]),
         "reports:copy_withdraw": reverse(
             "reports:copy_withdraw", args=[open_case.pk, recipient.pk]
