@@ -174,7 +174,7 @@ PATIENT_LOOKUPS = {
     "signout/selectors.py": {"patient__number", "patient__is_demonstration"},
     # In clients/tests/test_portal_patient_interface.py,
     # test_portal_projects_only_current_patient_name_and_demonstration_mark covers the projection.
-    # test_both_portal_queues_search_and_sort_only_displayed_patient_names covers the lookups and
+    # test_portal_queues_search_and_sort_only_displayed_patient_names covers the lookups and
     # their report__case__ equivalents.
     "clients/portal_cases.py": {
         "patient__family_name",
@@ -183,7 +183,7 @@ PATIENT_LOOKUPS = {
         "patient__family_name__icontains",
         "patient__given_names__icontains",
     },
-    # test_both_portal_queues_search_and_sort_only_displayed_patient_names exercises the two sort
+    # test_portal_queues_search_and_sort_only_displayed_patient_names exercises the two sort
     # keys and their report__case__ equivalents, and refuses other patient sorts.
     "clients/portal_case_views.py": {"patient__family_name", "patient__given_names"},
     # reports/tests/test_delivery.py::test_patient_correction_invalidates_private_copy_evidence
@@ -236,7 +236,7 @@ def test_new_patient_consumers_and_modules_require_review():
         # codes and discard refused values.
         ("clients/portal_case_views.py", "patients.forms"): {"MessagesOnly"},
         # test_portal_projects_only_current_patient_name_and_demonstration_mark and
-        # test_both_portal_queues_search_and_sort_only_displayed_patient_names check that each
+        # test_portal_queues_search_and_sort_only_displayed_patient_names check that each
         # delivered name leaves a client-capacity access record targeting the corresponding patient.
         ("clients/portal_case_views.py", "patients.models"): {"Patient"},
         # test_accession_offers_only_patient_identifier_schemes: reference choices, no patients.

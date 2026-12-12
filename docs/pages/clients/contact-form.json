@@ -72,7 +72,7 @@
         },
         {
           "label": "Results and reports",
-          "description": "Choose this responsibility to send case-number notices when the laboratory signs a report for this organization's order or portal copy. Role alone has no effect. The contact must be active, have an email address and serve the active ordering site, the active portal copy destination or the whole organization. Only organization-wide contacts qualify for an order or copy without a site. Print and fax copies do not trigger notices."
+          "description": "Choose this responsibility to send case-number notices when the laboratory signs a report or addendum for this organization's order or portal copy. Role alone has no effect. The contact must be active, have an email address and serve the active ordering site, the active portal copy destination or the whole organization. Only organization-wide contacts qualify for an order or copy without a site. Print and fax copies do not trigger notices."
         },
         {
           "label": "Sites served",

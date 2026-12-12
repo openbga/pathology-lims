@@ -35,7 +35,7 @@ from core import demo
 from core.concurrency import at_read_committed
 from core.models import Lab
 from reports.delivery_selectors import portal_pairs
-from reports.models import ReportVersion
+from reports.models import ReportVersion, VersionKind
 
 from . import outbox
 from .locks import share_lock
@@ -266,10 +266,13 @@ def prepare(notice):
     version = (
         ReportVersion.objects.select_for_update(no_key=True, nowait=True, of=("self",))
         .filter(pk=notice.object_id)
-        .values_list("pk", "report__case_id")
+        .values_list("report__case_id", "kind")
         .first()
     )
-    if version is None or not share_lock(Case, [version[1]], nowait=True):
+    if version is None:
+        return None
+    case_id, kind = version
+    if not share_lock(Case, [case_id], nowait=True):
         return None
     case = _case(notice.object_id)
     if case is None or case.number != notice.reference:
@@ -288,13 +291,14 @@ def prepare(notice):
     marker = _delivery_marker(notice.object_id, person.mailbox)
     if marker is None:
         return None
+    if kind == VersionKind.ADDENDUM:
+        subject, ready = "Addendum ready", "An addendum is ready"
+    else:
+        subject, ready = "Report ready", "A report is ready"
     return outbox.Prepared(
         to=person.email.strip(whitespace),
         mailbox_marker=marker,
-        subject=f"{outbox.lab_name()} — Report ready",
-        body=(
-            f"A report is ready for case {case.number}.\n\n"
-            f"Sign in to the portal at {_portal_url()}\n"
-        ),
+        subject=f"{outbox.lab_name()} — {subject}",
+        body=(f"{ready} for case {case.number}.\n\nSign in to the portal at {_portal_url()}\n"),
         event=REPORT_READY_EVENT,
     )

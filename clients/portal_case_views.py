@@ -28,13 +28,14 @@ from .portal import client_read
 from .portal_cases import (
     ON_HOLD,
     QUEUES,
+    REPORT_QUEUES,
     UNOPENED,
     VERSION_CASE_PATH,
     case_row,
     case_rows,
+    report_case_facts,
+    report_rows,
     signed_versions,
-    unopened_case_facts,
-    unopened_rows,
 )
 
 logger = logging.getLogger(__name__)
@@ -99,23 +100,28 @@ def cases(request):
     chips = []
     query = ""
     reports = False
+    table_label = "Cases"
     queue_field = form["queue"]
     no_results_title = "No cases in progress"
     no_results_body = "Cases appear here from receipt through the work before sign-out."
     if form.is_valid():
         queue = form.cleaned_data["queue"]
+        queue_label = dict(QUEUES)[queue]
         if form.cleaned_data["remove_filter"]:
             queue_field = CaseFilter()["queue"]
-        reports = queue == UNOPENED
+        report_selector = REPORT_QUEUES.get(queue)
+        reports = report_selector is not None
         columns = REPORT_COLUMNS if reports else COLUMNS
         grid = GridRequest.parse(form.cleaned_data, columns, "-collected")
         shown_private_grid(request, grid)
-        if reports:
+        if report_selector:
+            table_label = "Reports not opened by me" if queue == UNOPENED else queue_label
             no_results_title = "No reports match these filters"
             no_results_body = "Open another queue or check your search."
-            found = grid.page(unopened_rows(request.user, timezone.now(), grid.query), columns)
+            rows = report_selector(request.user, timezone.now())
+            found = grid.page(report_rows(rows, grid.query), columns)
             page = presented_page(
-                found, lambda rows: [_present(request, unopened_case_facts(row)) for row in rows]
+                found, lambda rows: [_present(request, report_case_facts(row)) for row in rows]
             )
         else:
             if queue == ON_HOLD:
@@ -130,7 +136,7 @@ def cases(request):
                 {
                     "name": "queue",
                     "label": "Queue",
-                    "value": dict(QUEUES)[queue],
+                    "value": queue_label,
                     "remove_form": "case-search" if grid.query else "",
                     "remove_url": request.path,
                 }
@@ -157,6 +163,7 @@ def cases(request):
             "page_title": "Cases",
             "page_obj": page,
             "reports": reports,
+            "table_label": table_label,
             "inline_filters": [queue_field],
             "noun": "reports" if reports else "cases",
             "no_results_title": no_results_title,
@@ -195,6 +202,8 @@ def case(request, pk):
             "crumbs": [("Cases", reverse("portal:cases")), (facts.number, None)],
             "case": facts,
             "versions": versions,
+            "has_addenda_links": any(version["addenda"] for version in versions),
+            "addenda_groups": [version for version in versions if len(version["addenda"]) > 1],
         },
     )
 

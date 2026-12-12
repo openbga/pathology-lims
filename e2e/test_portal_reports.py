@@ -129,7 +129,7 @@ def test_demo_sign_out_and_portal_report(page: Page, demo, view: View):
     expect(page.get_by_role("main")).not_to_contain_text(DRAFTS[reference]["text"])
     versions = page.get_by_role("table", name="Signed reports", exact=True)
     expect(versions).to_contain_text(version_number)
-    expect(versions).to_contain_text("Current")
+    expect(versions).to_contain_text("Latest")
     expect(versions).to_contain_text(version.signoff.signer_name)
     check_layout(page, view, "Signed report")
     check_help(page, "portal-case")

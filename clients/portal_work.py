@@ -9,7 +9,16 @@ from django.db.models import F
 from catalog.selectors import default_priority
 from core import dashboards
 
-from .portal_cases import IN_PROGRESS, ON_HOLD, UNOPENED, held_cases, in_progress, unopened_reports
+from .portal_cases import (
+    ADDENDUM_OR_AMENDED,
+    IN_PROGRESS,
+    ON_HOLD,
+    UNOPENED,
+    additional_reports,
+    held_cases,
+    in_progress,
+    unopened_reports,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +63,19 @@ REPORTS = replace(
     ahead="report__case__priority",
     demonstration="report__case__is_demonstration",
 )
+ADDITIONS = replace(
+    REPORTS,
+    key="addenda-and-amended-reports",
+    label="Addenda and amended reports",
+    icon="journal-text",
+    definition=(
+        "One row per addendum signed today or in the previous 29 days in the laboratory's time "
+        "zone, through the calculation time, including addenda you already opened. "
+        "The oldest report is measured from signing."
+    ),
+    rows=lambda reading: additional_reports(reading.reader, reading.now),
+    params={"queue": ADDENDUM_OR_AMENDED},
+)
 HELD = replace(
     CASES,
     key="cases-held",
@@ -70,7 +92,7 @@ HELD = replace(
     oldest_word="raised",
     tone="warning",
 )
-FIGURES = (REPORTS, CASES, HELD)
+FIGURES = (REPORTS, ADDITIONS, CASES, HELD)
 
 
 def work_for(user, now):

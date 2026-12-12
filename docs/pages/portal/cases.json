@@ -3,7 +3,7 @@
   "routes": ["portal:cases"],
   "title": "Cases",
   "purpose": "Find orders and portal copies available to your account and download signed reports.",
-  "summary": "Find cases your organization ordered or received as portal copies. Check cases on hold and download signed reports, including those you have yet to open.",
+  "summary": "Find cases your organization ordered or received as portal copies. Check cases on hold and download signed reports and addenda.",
   "tasks": [
     {
       "title": "Find a case",
@@ -32,10 +32,11 @@
       ]
     },
     {
-      "title": "Get the current report",
+      "title": "Find recent addenda",
       "steps": [
-        "Check the case number, patient name and collection date.",
-        "For a case marked [[Signed out]], select [[Download PDF]] in its row."
+        "On a phone, open [[Filter and sort]].",
+        "In [[Queue]], choose [[Addendum or amended]] and select [[Apply]].",
+        "Select the case number to see what the addendum supplements, or select [[Download PDF]] by the version you need."
       ]
     },
     {
@@ -58,7 +59,7 @@
       "title": "Which cases appear",
       "items": [
         {"label": "Access", "description": "You need an active portal account with current access to the order or a portal copy for your organization. With site access, you can open a case if the ordering site or a portal copy destination is one of your active listed sites. An order or copy without a site requires whole-organization access. Related organizations have separate access."},
-        {"label": "Portal copy", "description": "This label beside the case number means your access comes only from a copy the laboratory selected for your organization. Print and fax copies give no portal access. A case appears once even if your account can open it several ways."},
+        {"label": "Portal copy", "description": "This label beside the case number means your access comes only from a copy the laboratory selected for your organization. Print and fax copies give no portal access. In case queues a case appears once, even if your account can open it several ways. In report queues each available version appears once."},
         {"label": "No cases to show", "description": "No cases are available to your account. Cancelled cases are excluded. With no access set or after its last day, you see no cases. The laboratory can check or change your access."},
         {"label": "Opening a case", "description": "Each request checks your access again. A case or report you no longer have access to appears missing. The list is read-only."}
       ]
@@ -67,7 +68,7 @@
       "title": "Search and actions",
       "items": [
         {"label": "Search", "description": "Enter up to 200 characters. The full case number or full visible reference must match. For a name, each word can match part of the family name or given names, in any order. Capitals make no difference. Commas separate name words. Other names and identifiers are excluded."},
-        {"label": "Queue", "description": "All cases shows one row per available case. In progress shows received cases before sign-out, including cases with the status Received or On hold. On hold shows one row per available case with an open requisition hold on the case or one of its parts. Not opened by me shows one row per signed version you have yet to open, from today and the previous 29 days in the laboratory's time zone, through now. Choose a queue and select Apply. Search works within the selected queue."},
+        {"label": "Queue", "description": "All cases shows one row per available case. In progress shows received cases before sign-out, including cases with the status Received or On hold. On hold shows one row per available case with an open requisition hold on the case or one of its parts. Not opened by me shows one row per signed version you have yet to open, from today and the previous 29 days in the laboratory's time zone, through now. Addendum or amended shows one row per available addendum for the same period, including addenda you already opened. Choose a queue and select Apply. Search works within the selected queue."},
         {"label": "Apply", "description": "Refreshes the selected queue and searches it, starting on the first page. A blank search shows the selected queue. The search stays out of the address and saved preferences. A search matching a case you can open stays in the box for paging, sorting or clearing Queue, even when it has no results in that queue. If your browser cannot restore the results after you leave, select Cases to return to the unfiltered list."},
         {"label": "Clear all", "description": "Returns to All cases and removes the search. Use the Search chip to clear only the search. Use the Queue chip to return to All cases and keep any search shown in the box. On a phone, open Filter and sort to reach the chips and Clear all."},
         {"label": "No cases match this search", "description": "Enter another search or select Clear filters. The box clears when no case you can open matches the search or a filter is invalid."},
@@ -83,8 +84,8 @@
         {"label": "Patient name", "description": "The family and given names on the current patient record, or Name not recorded. The laboratory records access to each patient whose name the page shows."},
         {"label": "Your reference", "description": "The ordering organization's reference appears only if your account can open the order. A dash means you have access only through a portal copy or the order has no reference. Hidden references cannot match a search or affect sorting."},
         {"label": "Collected", "description": "The collection date on the request."},
-        {"label": "Current report", "description": "Not signed yet means there is no issued version. Download PDF saves the newest signed version available to you, named by its version number. Each download is recorded. If the laboratory cannot verify the file, contact the laboratory."},
-        {"label": "Signed report", "description": "In Not opened by me, the row shows the exact signed version and its signing time in the laboratory's time zone. Download PDF saves that version and records it as opened by your account."}
+        {"label": "Latest report", "description": "Not signed yet means there is no issued version. Download PDF saves the newest signed version available to you, named by its version number. Each download is recorded. Open the case for earlier versions whose findings still apply. If the laboratory cannot verify the file, contact the laboratory."},
+        {"label": "Signed report", "description": "In Not opened by me and Addendum or amended, the row shows the exact signed version and its signing time in the laboratory's time zone. Download PDF saves that version and records it as opened by your account."}
       ]
     },
     {
@@ -104,6 +105,6 @@
     "templates/includes/pagination.html", "core/forms.py", "core/grids.py", "core/access.py",
     "static/js/grid.js", "static/js/app.js", "reports/selectors.py", "requisitions/status.py", "clients/tests/test_portal_cases.py",
     "clients/tests/test_portal_home.py", "reports/delivery_selectors.py", "reports/copies.py",
-    "clients/tests/test_copy_portal.py"
+    "clients/tests/test_copy_portal.py", "clients/tests/test_portal_addenda.py"
   ]
 }

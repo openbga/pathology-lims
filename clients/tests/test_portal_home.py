@@ -16,6 +16,7 @@ from catalog.services import create_reason, update_reason
 from clients import portal_work
 from clients.models import ClientContact, ClientSite, PortalAccess
 from clients.portal_cases import (
+    ADDENDUM_OR_AMENDED,
     IN_PROGRESS,
     ON_HOLD,
     UNOPENED,
@@ -267,7 +268,7 @@ def test_site_and_ended_grants_apply_to_home_and_direct_lists(
         response = home(portal)
         assert response.context["work"] is None
         assert b"Your organization" in response.content and b"Your laboratory" in response.content
-        for queue in (IN_PROGRESS, ON_HOLD, UNOPENED):
+        for queue in (IN_PROGRESS, ON_HOLD, UNOPENED, ADDENDUM_OR_AMENDED):
             response = portal.get(reverse("portal:cases", query={"queue": queue}))
             assert response.context["page_obj"].paginator.count == 0
 
@@ -357,7 +358,7 @@ def test_unopened_reports_sort_and_page_the_filtered_versions(
     ) == [str(opened.pk)]
 
 
-@pytest.mark.parametrize("broken_name", ["REPORTS", "HELD"])
+@pytest.mark.parametrize("broken_name", ["REPORTS", "ADDITIONS", "HELD"])
 def test_work_database_failure_rolls_back_only_the_failed_figure(
     portal, another_case, accessioner, hold_reason, monkeypatch, caplog, broken_name
 ):
@@ -385,9 +386,12 @@ def test_work_database_failure_rolls_back_only_the_failed_figure(
     assert b"The oldest case is measured from receipt" in response.content
     assert b"The oldest hold is measured from when" in response.content
     assert b"Your organization" in response.content and b"Your laboratory" in response.content
-    assert set(figures(response)) == {"cases-in-progress", "new-reports", "cases-held"} - {
-        failed.key
-    }
+    assert set(figures(response)) == {
+        "cases-in-progress",
+        "new-reports",
+        "cases-held",
+        "addenda-and-amended-reports",
+    } - {failed.key}
     assert figures(response)["cases-in-progress"]["count"] == 1
     assert f"portal.figure_failed figure={failed.key} error=DataError" in caplog.text
     assert "synthetic sensitive value" not in caplog.text
@@ -400,7 +404,7 @@ def assert_home_aggregate_queries(queries):
         for query in queries
         if query["sql"].startswith("SELECT COUNT(") and "MIN(" in query["sql"]
     ]
-    assert len(aggregates) == 3
+    assert len(aggregates) == 4
     # Django wraps the aggregate for the annotated oldest hold in a subquery, with no outer aliases.
     (held,) = [sql for sql in aggregates if '"requisitions_deficiency"' in sql]
     assert 'MIN("oldest_hold")' in held
