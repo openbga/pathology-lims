@@ -20,6 +20,9 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   Correcting the printed collection date or time keeps the age recorded on the signed
   report. It does not recalculate age from the current patient record.
+  When a correction includes a collection time, the draft keeps the deployment time zone
+  and the instant it used on save. Changing `TIME_ZONE` later leaves that choice in place.
+  The receipt keeps the date and offset on the original report.
 
   </details>
 
@@ -144,6 +147,18 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   The oral authorization limit starts unset. Administrators can set it in calendar days from
   receipt. Written authorization can be added to an existing request after sign-out. Its downloads
   require explicit patient information access. Reverse migrations protect recorded history.
+
+  </details>
+
+- **Added:** Track significant findings and calls (2026-12-12, Cases)
+
+  Pathologists can flag separate findings. Staff can record who spoke, what was communicated and whether the recipient read it back.
+
+  <details><summary>Technical notes</summary>
+
+  Run `python manage.py migrate` before using the call log. Reports migration 0012 adds
+  the case history and preserves every correction, void and retraction. It leaves
+  issued reports unchanged and refuses reversal once a call log entry or its audit event exists.
 
   </details>
 
