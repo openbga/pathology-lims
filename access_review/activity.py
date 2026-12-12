@@ -4,7 +4,8 @@ The sources have independent keys (including UUIDs) and generic targets. UNION A
 every event. Resolve its patient once for both the patient filter and the displayed evidence.
 From audit details read only explicit keys for a case correction, a copy recipient,
 a call log entry, a stain result's counted case, an identifier's recorded patient,
-or a transfer. Never fetch the JSON, reason, explanation, filename, diagnosis, report content
+or a transfer. The database checks the exact marker audit binding without returning its
+payload. Never fetch the JSON, reason, explanation, filename, diagnosis, report content
 or a checksum.
 """
 
@@ -128,6 +129,9 @@ WITH entries AS (
 # times. Its changes name the actual patient or merge. For an older read without that key,
 # only a read written before the first transfer can reliably name the original patient.
 # Match the first transfer in lock order, once, so repeated transfers never multiply a row.
+# Markers use the immutable revision's case and patient at recording. Match the same
+# audit evidence as signout_marker_audited. Prefer the transaction match if duplicates
+# exist. After a logical restore, which can replace xmin, a sole exact match still binds.
 LINKS = f"""
 , files AS (
     SELECT id, owner_type, {_id("owner_id")} AS owner
@@ -152,7 +156,7 @@ LINKS = f"""
            coalesce(s.recorded_patient,
                     CASE WHEN s.object_type = 'patients.patient' THEN s.target END,
                     u.patient_at_start_id, p.patient_id, rel.case_patient_id,
-                    work_step.patient_id, work_order.patient_id,
+                    work_step.patient_id, work_order.patient_id, marker.patient_id,
                     CASE WHEN s.operation = 'patient_identifier.moved_by_merge'
                            THEN transfer.kept_id
                          WHEN s.operation = 'patient_identifier.retired_by_merge'
@@ -165,7 +169,7 @@ LINKS = f"""
                     scan.case_id, inventory.case_id, custody.case_id,
                     cassette.case_id, embedding.case_id, stain_slide.case_id,
                     CASE WHEN stain_result.id IS NOT NULL THEN s.result_case END,
-                    work_order.case_id,
+                    work_order.case_id, marker.case_id,
                     back.case_id, a.case_id, d.case_id, rel.case_id, r.case_id,
                     CASE WHEN f.owner_type = 'cases.case' THEN f.owner END) AS case_id
     FROM selected s
@@ -244,6 +248,30 @@ LINKS = f"""
           CASE WHEN s.source = 'change' AND s.object_type = 'further_work.order'
                 AND s.operation = 'further_work.ordered' THEN s.target END)
      AND (work_step.id IS NOT NULL OR work_order.ordered_by_id = s.person_id)
+    LEFT JOIN signout_markerresultrevision marker
+      ON s.source = 'change' AND s.object_type = 'signout.markerresultrevision'
+     AND marker.id = s.target AND marker.recorded_by_id = s.person_id
+     AND s.operation = CASE WHEN marker.withdrawn THEN 'marker.withdrawn'
+                            WHEN marker.number = 1 THEN 'marker.recorded'
+                            ELSE 'marker.changed' END
+     AND s.entry_id = (
+         SELECT CASE WHEN count(*) FILTER (WHERE a.xmin = marker.xmin) = 1
+                     THEN min(a.id::text) FILTER (WHERE a.xmin = marker.xmin)
+                     WHEN count(*) = 1 THEN min(a.id::text) END
+         FROM core_auditevent a
+         WHERE a.object_type = s.object_type AND a.object_id = s.object_id
+           AND a.actor_id = s.person_id AND a.action = s.operation AND a.reason = marker.reason
+           AND a.before = '{{}}'::jsonb AND a.after = jsonb_build_object(
+             'case', marker.case_id, 'part', marker.part_id, 'slide', marker.slide_id,
+             'completion', marker.completion_id, 'assignment', marker.assignment_id,
+             'target', marker.target_id, 'stain_revision', marker.stain_revision_id,
+             'case_sequence', marker.case_sequence, 'number', marker.number,
+             'previous', marker.previous_id, 'withdrawn', marker.withdrawn,
+             'choice_revision', marker.choice_revision_id, 'narrative', marker.narrative,
+             'intensity', marker.intensity, 'intensity_unit', marker.intensity_unit,
+             'proportion', marker.proportion, 'proportion_unit', marker.proportion_unit
+           )
+     )
     LEFT JOIN labels_labelissue issue
       ON s.object_type = 'labels.labelissue' AND issue.id = s.target
     LEFT JOIN histology_grossing g
