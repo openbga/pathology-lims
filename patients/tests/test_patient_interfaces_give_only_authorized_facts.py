@@ -239,8 +239,35 @@ def test_new_patient_consumers_and_modules_require_review():
         if not {"tests", "migrations"}.intersection(p.relative_to(root).parts)
     } - reviewed
     assert not additions, f"Classify new production modules: {sorted(additions)}"
-    # Each entry is a binding at one consumer with a receiving-side adapter.
+    # Each entry is a binding at one consumer, exercised by its receiving app's tests.
     approved = {
+        # access_review/tests/test_patient_consumers.py and test_pages.py
+        # test_grant_is_explicit_and_for_staff_only covers all activity reads.
+        # test_number_lookup_and_filter_select_one_patient checks both the picker and the form.
+        ("access_review/apps.py", "patients.models"): {"Patient"},
+        ("access_review/forms.py", "patients.models"): {"Patient"},
+        # test_report_keeps_legacy_reads_on_the_original_number checks historical keys and
+        # transfer times without reading the identifying details they refer to.
+        ("access_review/activity.py", "patients.models"): {
+            "PatientCorrection",
+            "PatientIdentifier",
+            "PatientMerge",
+        },
+        # Only numbers and demonstration marks, with separate links to related reports.
+        # access_review/tests/test_merges.py
+        # test_specific_patient_reports_link_the_whole_chain_without_combining_histories and
+        # test_a_duplicate_retired_in_place_never_moves_with_the_kept_copy.
+        ("access_review/selectors.py", "patients.models"): {"Patient"},
+        ("access_review/selectors.py", "patients.merging"): {
+            "IDENTIFIER_RETIRED",
+            "linked_patient_ids",
+        },
+        # test_signing_holds_only_the_patients_on_the_transfer: lock the displayed subjects by key.
+        ("access_review/services.py", "patients.models"): {"Patient"},
+        # test_report_keeps_legacy_reads_on_the_original_number checks the report.
+        # test_reveal_reads_only_the_requested_name and
+        # test_name_requires_both_grants_confirmation_and_a_successful_read check the reveal.
+        ("access_review/views.py", "patients.models"): {"Patient"},
         # test_portal_case_filter_delivers_only_validation_messages in
         # clients/tests/test_portal_patient_interface.py checks that errors retain their rules and
         # codes and discard refused values.

@@ -13,6 +13,7 @@ from django.apps import apps
 from django.db import connection
 
 from histology.rejections import day_start
+from patients.models import PatientCorrection, PatientIdentifier, PatientMerge
 
 from .permissions import require_reviewer
 
@@ -28,6 +29,10 @@ def record_label(label):
         return str(apps.get_model(label)._meta.verbose_name).capitalize()
     except LookupError, ValueError:
         return label
+
+
+def _table(model):
+    return connection.ops.quote_name(model._meta.db_table)
 
 
 def _id(expression):
@@ -120,19 +125,19 @@ LINKS = f"""
                     u.case_id, part.case_id, back.case_id, a.case_id, d.case_id, r.case_id,
                     CASE WHEN f.owner_type = 'cases.case' THEN f.owner END) AS case_id
     FROM selected s
-    LEFT JOIN patients_patientidentifier i
+    LEFT JOIN {_table(PatientIdentifier)} i
       ON s.object_type = 'patients.patientidentifier' AND i.id = s.target
-    LEFT JOIN patients_patientmerge transfer ON transfer.id = s.transfer
+    LEFT JOIN {_table(PatientMerge)} transfer ON transfer.id = s.transfer
     LEFT JOIN LATERAL (
         SELECT event.id AS event_id, m.merged_id, m.recorded_at
         FROM core_auditevent event
-        LEFT JOIN patients_patientmerge m ON m.id = {_id("event.after ->> 'merge'")}
+        LEFT JOIN {_table(PatientMerge)} m ON m.id = {_id("event.after ->> 'merge'")}
         WHERE i.id IS NOT NULL AND s.recorded_patient IS NULL AND s.transfer IS NULL
           AND event.object_type = 'patients.patientidentifier' AND event.object_id = s.object_id
           AND event.action = 'patient_identifier.moved_by_merge'
         ORDER BY m.id NULLS FIRST LIMIT 1
     ) first_move ON TRUE
-    LEFT JOIN patients_patientcorrection p
+    LEFT JOIN {_table(PatientCorrection)} p
       ON s.object_type = 'patients.patientcorrection' AND p.id = s.target
     LEFT JOIN emergency_emergencyuse u
       ON u.id = CASE WHEN s.object_type = 'emergency.emergencyuse' THEN s.target
