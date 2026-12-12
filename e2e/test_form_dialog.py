@@ -134,6 +134,14 @@ def test_dirty_dialog_keeps_edits_until_discard_is_explicit(page: Page, sign_in_
     expect(field(dialog, "Organization name")).to_have_value(name)
     expect(dialog).to_be_visible()
 
+    editing = field(dialog, "Organization name")
+    editing.press("Escape")
+    expect(keep).to_be_focused()
+    keep.press("Enter")
+    expect(confirm).to_be_hidden()
+    expect(editing).to_be_focused()
+    expect(editing).to_have_value(name)
+
     page.keyboard.press("Escape")
     discard = confirm.get_by_role("button", name="Discard changes", exact=True)
     expect(discard).to_be_visible()
