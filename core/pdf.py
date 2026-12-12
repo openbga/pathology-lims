@@ -320,24 +320,27 @@ def _points(text):
 
 # What a document may print (check_printable): these characters and no others. The scripts the
 # Sign out help names, Latin with its extensions, Greek and Cyrillic, with the digits,
-# punctuation, symbols and combining marks that go with them: from those scripts' blocks and those
+# punctuation, symbols and spacing accents that go with them: from those scripts' blocks and those
 # of general punctuation, super- and subscripts, currency, letterlike symbols, number forms,
-# arrows and mathematical operators, the letters, marks, numbers, punctuation, symbols and the
-# space each held by the face that draws it (`printable`), Coptic left out. Every one is proven:
-# reports.proof prints each in every weight a report prints a value in and reads the PDF back
-# with Poppler, on Linux (the unit tests, the built image) and on macOS, and it must come back as
-# itself. A space prints as a blank, and that is its proof: the letters on either side come back as
-# themselves, in order, on one line, with a space or nothing between them. So every space (Unicode
-# category Zs) a served face holds is on the list, the no-break, en, em, thin, figure and narrow
-# no-break spaces among them, but the Ogham space mark (U+1680), which DejaVu Sans draws as a
-# stroke; no face holds the ideographic space (U+3000). Taken off because they did not come back
-# as themselves: the spacing accents U+0060, U+00A8, U+00AF, U+00B4, U+00B8, U+02C6-02C7, U+02C9,
-# U+02DA, U+02DC-02DD, and the Greek U+1FEF, U+1FFD on macOS (the text read back parts them from
-# what follows: a space or a new line); the digraph letters DŽ, Lj, Nj (U+01C4-01CC: drawn as two
-# letters, read back as a space and the second); the combining Greek dialytika tonos and the
-# grapheme joiner (U+0344, U+034F: read back as another mark or nothing). Format characters (the
-# zero-width space, the soft hyphen, joiners, bidirectional controls) are not drawn, so cannot come
-# back: they are not on it either.
+# arrows and mathematical operators, the letters, numbers, punctuation, symbols and spaces each
+# held by the face that draws it (`printable`), Coptic left out. A letter is one character: no
+# combining mark is on the list. The renderer writes the text of a letter drawn as the letter and a
+# separate mark onto the mark's glyph, once for the whole file, so a second such letter with the
+# same mark reads back as the first. A value prints composed (NFC: reports.render), so a letter
+# typed with a separate accent prints when the two form a single character, and a mark left over
+# refuses it. Every character on the list is proven: reports.proof prints each in every weight a
+# report prints a value in and reads the PDF back with Poppler, on Linux (the unit tests, the built
+# image) and on macOS, and it must come back as itself. A space prints as a blank, and that is its
+# proof: the letters on either side come back as themselves, in order, on one line, with a space
+# or nothing between them. So every space (Unicode category Zs) a served face holds is on the
+# list, the no-break, en, em, thin, figure and narrow no-break spaces among them, but the Ogham
+# space mark (U+1680), which DejaVu Sans draws as a stroke; no face holds the ideographic space
+# (U+3000). Taken off because they did not come back as themselves: the spacing accents U+0060,
+# U+00A8, U+00AF, U+00B4, U+00B8, U+02C6-02C7, U+02C9, U+02DA, U+02DC-02DD, and the Greek U+1FEF,
+# U+1FFD on macOS (the text read back parts them from what follows: a space or a new line); the
+# digraph letters DŽ, Lj, Nj (U+01C4-01CC: drawn as two letters, read back as a space and the
+# second). Format characters (the zero-width space, the soft hyphen, joiners, bidirectional
+# controls) are not drawn, so cannot come back: they are not on it either.
 ACCEPTED = _points(
     "U+0020-005F, U+0061-007E, U+00A0-00A7, U+00A9-00AC, U+00AE, U+00B0-00B3, U+00B5-00B7, "
     "U+00B9-017F, U+0181, U+0186-018A, U+018E-0194, U+0196-0199, U+019D, U+01A0-01A1, U+01A4-01A5, "
@@ -345,9 +348,8 @@ ACCEPTED = _points(
     "U+0237, U+0242-0245, U+024B-024C, U+0250-0254, U+0256-0257, U+0259, U+025B, U+025F-0261, "
     "U+0263, U+0265-0266, U+0268-0269, U+026E-026F, U+0272, U+0279, U+027D-027E, U+0283, "
     "U+0288-028E, U+0292, U+0294-0295, U+029E, U+02A1-02A4, U+02A6-02A7, U+02A9-02AC, U+02B0, "
-    "U+02B2, U+02B7-02BA, U+02BC, U+02CD, U+02D6, U+02D8-02D9, U+02DB, U+02E1-02E3, U+0300-0328, "
-    "U+032A-0343, U+0345-034E, U+0351-0353, U+0357-0358, U+035A, U+035C-0362, U+0370-0377, "
-    "U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03E1, U+03F0-0525, U+1DC4-1DC9, "
+    "U+02B2, U+02B7-02BA, U+02BC, U+02CD, U+02D6, U+02D8-02D9, U+02DB, U+02E1-02E3, U+0370-0377, "
+    "U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03E1, U+03F0-0482, U+048A-0525, "
     "U+1E04-1E05, U+1E0C-1E0F, U+1E12-1E13, U+1E20-1E21, U+1E24-1E25, U+1E2E-1E2F, U+1E36-1E37, "
     "U+1E3C-1E3F, U+1E44-1E47, U+1E4A-1E4D, U+1E50-1E53, U+1E62-1E63, U+1E6C-1E71, U+1E80-1E85, "
     "U+1E92-1E93, U+1E9E, U+1EA0-1EF9, U+1F00-1F15, U+1F18-1F1D, U+1F20-1F45, U+1F48-1F4D, "
@@ -357,7 +359,7 @@ ACCEPTED = _points(
     "U+2070-2071, U+2074-208E, U+2090-209C, U+20A1-20BF, U+2100-2109, U+210B-2149, U+214B, U+214E, "
     "U+2150-2185, U+2189, U+2190-22FF, U+2C64, U+2C6D, U+2C72-2C73, U+A644-A647, U+A64C-A64D, "
     "U+A650-A651, U+A654-A657, U+A662-A66E, U+A68A-A68D, U+A694-A695, U+A698-A699, U+A78B-A78D, "
-    "U+A7AA, U+FB00-FB06, U+FE20-FE23"
+    "U+A7AA, U+FB00-FB06"
 )
 # Laid out, never drawn: a value's line breaks and tabs.
 LAID_OUT = frozenset("\t\n\r")
@@ -412,14 +414,12 @@ def check_printable(fields, allowed=None):
     """Refuse values the document does not print: `fields` is (label, text) for every value the
     document prints, as it prints it (reports.render passes the composed form, NFC), the label
     naming the field (never its value). Raises UnprintableText naming the fields that hold a
-    character it does not print (`printable`: on ACCEPTED, held by the face that draws it) or a
-    combining mark that does not stand on a letter (`_unplaced_marks`), in their order; logs only
-    how many characters."""
+    character it does not print (`printable`: on ACCEPTED, held by the face that draws it; no
+    combining mark is), in their order; logs only how many characters."""
     covered = printable(allowed)
     refused, characters = [], set()
     for label, text in fields:
         missing = {char for char in text or "" if char not in LAID_OUT and ord(char) not in covered}
-        missing |= _unplaced_marks(text or "", covered)
         if missing:
             characters |= missing
             if label not in refused:
@@ -427,22 +427,6 @@ def check_printable(fields, allowed=None):
     if refused:
         logger.warning("pdf.renderer_messages glyph=%d", len(characters))
         raise UnprintableText(refused)
-
-
-def _unplaced_marks(text, covered):
-    """The combining marks of `text` that do not stand directly on an accepted letter: one typed
-    on its own or after anything but a letter, and every mark after the first on one letter. In
-    the composed form (NFC) a letter keeps a second mark only where no character of its own holds
-    the letter with both: the proof prints one mark on a letter, and no more (reports.proof)."""
-    unplaced = set()
-    before = None
-    for char in text:
-        if unicodedata.category(char).startswith("M") and not (
-            before and unicodedata.category(before).startswith("L") and ord(before) in covered
-        ):
-            unplaced.add(char)
-        before = char
-    return unplaced
 
 
 def _fetcher(allowed, served):

@@ -476,13 +476,13 @@ was undone: the page is drawn again from the case as it is now, marked **Changed
 before signing. The laboratory's profile and its address must be recorded first: the report names
 where the work was done. A character the PDF cannot print refuses the signing with a message that
 names the field holding it: the report prints Latin with its accented letters and extensions, Greek
-and Cyrillic, with their digits, punctuation, symbols and accents, each proven to print as itself,
-each value in its composed Unicode form (a letter typed with a separate accent prints as the
-accented letter); no-break, thin and other special spaces print as spaces. Other scripts (Chinese,
-Japanese, Korean, Arabic and Hebrew among them), emoji, invisible marks (a zero-width space, a soft
-hyphen), an accent with no letter before it, a letter with two or more accents that has no single
-character of its own and the spacing accents ` ´ ¨ ¯ ¸ ˆ ˇ ˉ ˚ ˜ ˝ typed on their own are not
-supported yet; the spacing breve ˘, dot above ˙ and ogonek ˛, and Greek accents such as ΄, print.
+and Cyrillic, with their digits, punctuation, symbols and accents, each proven to print as itself;
+no-break, thin and other special spaces print as spaces. A letter typed with a separate accent
+prints when the two form a single character, such as é or ệ; when they do not, the signing is
+refused. Typed on their own, the accents ` ´ ¨ ¯ ¸ ˆ ˇ ˉ ˚ ˜ ˝ and any combining accent are refused;
+the others, such as ˘ ˙ ˛ and the Greek ΄, print. Other scripts (Chinese, Japanese, Korean, Arabic
+and Hebrew among them), emoji and invisible marks (a zero-width space, a soft hyphen) are not
+supported yet.
 
 Signing issues the report at once; nothing holds it back. In one step the application freezes the
 report's content, renders its PDF, keeps both with SHA-256 checksums, records the sign-off with the

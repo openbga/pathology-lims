@@ -37,7 +37,8 @@ def child_observations(code, **env):
 def test_mixed_scripts_and_combining_marks_survive_in_the_finished_file(renderer):
     pdftotext = poppler_program("pdftotext")
     pdffonts = poppler_program("pdffonts")
-    text = "Ħə́lena · Ἀνελίνα · А́вена"
+    # The Cyrillic letter typed as А and a separate breve: printed composed, as Ӑ.
+    text = "Ħəlena · Ἀνελίνα · А\u0306вена"
     document = content(family_name=text, text="Invented measure 7 ± 2 µm.")
     issued = render_pdf(document)
     extracted = subprocess.check_output([pdftotext, "-layout", "-", "-"], input=issued).decode()

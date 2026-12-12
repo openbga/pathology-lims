@@ -10,7 +10,7 @@ from xml.etree import ElementTree
 
 import pytest
 
-from reports.render import render_pdf
+from reports.render import Unprintable, render_pdf
 from reports.tests.conftest import poppler_program
 from reports.tests.test_render import content
 
@@ -43,7 +43,7 @@ def nfc(text):
     return unicodedata.normalize("NFC", text)
 
 
-def check_passages(text, word, spaced=False):
+def check_passages(text, word):
     # The laboratory name occurs in the address and in the running header. The part's
     # source heads each of the diagnosis, microscopic and gross sections.
     expected = Counter(
@@ -62,11 +62,6 @@ def check_passages(text, word, spaced=False):
     )
     actual = re.findall(r"(" + "|".join(expected) + r")\[([^\]]*)\]", text)
     assert Counter(key for key, _ in actual) == expected
-    if spaced:
-        # Poppler's -raw reading puts a space inside a letter that carries a positioned mark and has
-        # no single character (Ю́, ə̄): the file holds the letter and its mark, so the letters and
-        # marks are compared without whitespace, as the equivalents test compares them.
-        actual = [(key, "".join(value.split())) for key, value in actual]
     changed = [(key, value) for key, value in actual if nfc(value) != nfc(word)]
     assert not changed, changed
 
@@ -83,8 +78,6 @@ def check_passages(text, word, spaced=False):
         "α\u0313\u0301\u0345νθος",
         "Йо",
         "И\u0306о",
-        "Ю\u0301лия",
-        "ə\u0304lena",
     ],
     ids=[
         "latin-ligatures",
@@ -96,18 +89,20 @@ def check_passages(text, word, spaced=False):
         "greek-decomposed",
         "cyrillic-composed",
         "cyrillic-decomposed",
-        "cyrillic-stress",
-        "schwa-macron",
     ],
 )
 def test_an_accepted_word_survives_the_actual_report_contexts(renderer, word):
     data = render_pdf(report_with(word))
-    check_passages(extract(data, "-raw"), word, spaced=word in SPACED)
+    check_passages(extract(data, "-raw"), word)
 
 
-# Letters with a positioned mark and no single character of their own (scope: not a defect of the
-# file; see check_passages).
-SPACED = {"\u042e\u0301\u043b\u0438\u044f", "\u0259\u0304lena"}
+@pytest.mark.parametrize("word", ["\u042e\u0301\u043b\u0438\u044f", "\u0259\u0304lena"])
+def test_a_letter_and_an_accent_with_no_single_character_are_refused(word):
+    # A letter is one character (core.pdf.ACCEPTED): each field that holds the word is named.
+    with pytest.raises(Unprintable) as refused:
+        render_pdf(report_with(word))
+    assert "the patient's name" in refused.value.fields
+    assert "the signer's name" in refused.value.fields
 
 
 def test_composed_and_decomposed_spellings_in_one_finished_pdf(renderer):

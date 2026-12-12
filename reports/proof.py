@@ -2,15 +2,20 @@
 
 `document()` is one HTML document holding each accepted character on a line of its own, in each
 weight a report prints a value in (WEIGHTS: reports/report.html prints values at 400, the signer at
-600, the laboratory and the parts' headings at 700); a combining mark stands on a base letter of
-its script, and a space between two letters. `render()` prints it through core.pdf, as a report is
-printed. `misprinted(text)` reads the text Poppler's `pdftotext -raw` takes back out of that PDF and
-returns every line that did not come back as itself, compared in Unicode's composed form (NFC), so
-a mark drawn on its base letter counts as that letter and mark. A space prints as a blank, and that
-is its proof: the two letters come back as themselves, in order, on the line, with a space or
-nothing between them. A second proof (`decomposed_lines`) types every accepted letter that has a
-canonical decomposition as its parts; printed as a report prints a value, composed, each must come
-back as the composed letter.
+600, the laboratory and the parts' headings at 700); a space stands between two letters. `render()`
+prints it through core.pdf, as a report is printed. `misprinted(text)` reads the text Poppler's
+`pdftotext -raw` takes back out of that PDF and returns every line that did not come back as
+itself. A space prints as a blank, and that is its proof: the two letters come back as themselves,
+in order, on the line, with a space or nothing between them.
+
+The proof is complete by construction. No accepted character is a combining mark, so each is
+drawn by one glyph of its own and carries its own text in the file; the proof's file holds every
+accepted character at once, in each weight, and each reads back as itself there, so no two of them
+share a glyph or its text (but the spaces, which may be drawn from one blank and read back as
+one). A value made of accepted characters therefore reads back as itself, whatever it puts side by
+side. A letter typed with a separate accent is printed composed
+(reports.render.composed): a second proof (`decomposed_lines`) types every accepted letter that
+has a canonical decomposition as its parts, and each must come back as the composed letter.
 
 It runs on Linux twice: in the unit tests (reports/tests/test_printable_characters.py) and in the
 built image (`manage.py print_proof`, run by the container-smoke job of
@@ -30,17 +35,9 @@ _LINE = re.compile(r"([0-9A-F]{4,6})/([0-9]{3}) ?\[(.*)\]")
 
 
 def sample(point):
-    """The text that proves `point`: the character itself, a combining mark on a base letter of its
-    script, or a space between two letters."""
+    """The text that proves `point`: the character itself, or a space between two letters."""
     character = chr(point)
-    category = unicodedata.category(character)
-    if category == "Zs":
-        return f"a{character}b"
-    if not category.startswith("M"):
-        return character
-    name = unicodedata.name(character, "")
-    base = "а" if "CYRILLIC" in name else "α" if "GREEK" in name else "a"
-    return base + character
+    return f"a{character}b" if unicodedata.category(character) == "Zs" else character
 
 
 def _as_itself(point, expected):

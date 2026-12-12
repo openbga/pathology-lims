@@ -75,10 +75,10 @@ def test_the_proof_holds_every_accepted_character_in_each_weight_a_report_prints
     }
 
 
-def test_a_combining_mark_is_proven_on_a_base_letter_of_its_script():
-    assert proof.sample(0x0301) == "a\u0301"
-    assert proof.sample(0x0342) == "\u03b1\u0342"
-    assert proof.sample(0x0483) == "\u0430\u0483"
+def test_a_letter_is_one_character_no_combining_mark_is_accepted():
+    # So every accepted character is drawn by one glyph with its own text (reports.proof).
+    marks = {p for p in pdf.ACCEPTED if unicodedata.category(chr(p)) in ("Mn", "Mc", "Me")}
+    assert not marks, [f"U+{point:04X}" for point in sorted(marks)]
     assert proof.sample(0x0126) == "\u0126"
 
 
@@ -200,9 +200,9 @@ def test_the_list_decides_not_the_faces():
 def test_the_scripts_the_help_names_are_accepted():
     for text in (
         "\u017dlu\u0165ou\u010dk\u00fd, fa\u00e7ade, \u00d8re, \u0152uvre, \u0141\u00f3d\u017a",
-        "\u0126\u0259\u0301lena, \u0112riks B\u0113rzi\u0146\u0161, Nguy\u1ec5n",
+        "\u0126\u0259lena, \u0112riks B\u0113rzi\u0146\u0161, Nguy\u1ec5n",
         "\u1f08\u03bd\u03b5\u03bb\u03af\u03bd\u03b1, \u0391\u03b8\u03ae\u03bd\u03b1",
-        "\u0410\u0301\u0432\u0435\u043d\u0430, \u0490\u0430\u043d\u043d\u0430, \u040e",
+        "\u0410\u0432\u0435\u043d\u0430, \u0490\u0430\u043d\u043d\u0430, \u040e",
         "7 \u00b1 2 \u00b5m \u00b7 3 \u00b0C \u2013 5 \u2264 6 \u00d7 10\u2079",
         "\u201cquoted\u201d \u2018single\u2019 \u2116 1 \u00bd \u20ac \u2026",
         "line one\nline two\ttabbed\r\n",
@@ -218,23 +218,28 @@ def test_the_scripts_the_help_names_are_accepted():
         "\u0301",  # a combining accent on its own
         "Example \u0301name",  # after a space
         "7\u0301",  # after a digit
-        "q\u0301\u0323",  # two on a letter that has no single character with both
-        "\u042e\u0301\u0301",  # a second on a letter that already carries one
+        "\u042e\u0301\u043b\u0438\u044f",  # a letter and an accent with no single character
+        "\u0259\u0304lena",
+        "An\u1ecd\u0328la",  # two accents, composing to a letter and one accent left over
+        "q\u0301\u0323",
     ],
 )
-def test_a_combining_mark_must_stand_alone_on_a_letter(text):
+def test_an_accent_left_over_once_composed_is_refused(text):
     with pytest.raises(pdf.UnprintableText) as refused:
         pdf.check_printable([("the patient's name", composed(text))])
     assert refused.value.fields == ("the patient's name",)
 
 
 @pytest.mark.parametrize(
-    "text",
+    ("text", "printed"),
     [
-        "\u042e\u0301\u043b\u0438\u044f",  # one mark on a letter with no character of its own
-        "e\u0323\u0302",  # two marks that compose into one letter (U+1EC7)
-        "An\u1ecd\u0328la",  # two marks, typed in another order, left one on a letter
+        ("e\u0301", "\u00e9"),
+        ("e\u0323\u0302", "\u1ec7"),  # in either order
+        ("e\u0302\u0323", "\u1ec7"),
+        ("\u03b1\u0313\u0301\u0345", "\u1f84"),
+        ("\u0418\u0306", "\u0419"),
     ],
 )
-def test_marks_left_one_on_a_letter_once_composed_print(text):
+def test_a_letter_typed_with_its_accents_apart_prints_when_they_form_one_character(text, printed):
+    assert composed(text) == printed
     pdf.check_printable([("the patient's name", composed(text))])

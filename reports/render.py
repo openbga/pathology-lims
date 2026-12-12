@@ -9,8 +9,9 @@ every value wraps rather than run beyond the paper. `render_pdf(content)` prints
 core.pdf, which loads only the vendored fonts, fetches nothing from outside and fails
 (RenderError) rather than print something else. It prints every value in Unicode's composed form
 (NFC, `composed`): two spellings of one text (a letter's marks typed in another order, a letter
-typed as its parts) print as the same characters, so the PDF's text reads them alike; the frozen
-content keeps what was typed. Before it renders, every value the report prints (`printed_fields`:
+typed as its parts) print as the same characters, so the PDF's text reads them alike, and a letter
+typed with a separate accent prints when the two form a single character; the frozen content keeps
+what was typed. Before it renders, every value the report prints (`printed_fields`:
 "the patient's name", say), in that form, is checked against what core.pdf prints; a character it
 does not print fails it as `Unprintable`, which names the fields, never a value.
 """
