@@ -8,6 +8,18 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Choose copy recipients and record report delivery (2026-12-12, Cases)
+
+  Choose copy recipients, confirm immediate portal access and track each signed version’s print and fax deliveries.
+
+  <details><summary>Technical notes</summary>
+
+  Stop older application and notice workers before applying jobs.0003 so only workers that check the original organization process queued notices. Run `python manage.py migrate`, then start the updated application and workers.
+
+  Reports migrations 0006 and 0007 add copy selections, withdrawals, signed destinations and manual delivery history. Jobs migration 0003 ties queued report notices to their original organization. Existing signed versions keep their original PDFs and ordering access. Older notices remain limited to the ordering organization. Keep the reports migrations once a copy has been selected and the jobs migration once any notice records its organization.
+
+  </details>
+
 - **Added:** Find cases and download signed reports (2026-12-12, Cases)
 
   Client portal accounts can search their organization's cases within their site access and download signed reports as soon as the pathologist signs.
@@ -243,6 +255,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   Pathologists now open their own dashboard page. It shows their cases ready for review and their cases still in histology, the cases ready for review that need a pathologist (none is assigned, or the one assigned can no longer take cases), and the grossing figures. Pathologists' assistants and supervisors see the unassigned cases ready for review too. Each count opens the worklist or the unassigned list with the same cases, and both lists can be filtered to priorities ahead of the default. Waiting time is counted from receipt.
 
 ### Low impact
+
+- **Fixed:** Keep editing returns to the same field (2026-12-12)
+
+  If you press Escape in a form dialog and choose Keep editing, focus returns to the field you were editing.
 
 - **Changed:** See who can open a signed pathology report (2026-12-12)
 
