@@ -276,17 +276,21 @@ def record_call(
             raise ValidationError({"read_back": "Choose whether the recipient read it back."})
         facts = {
             "speaker_id": speaker.pk,
+            "speaker_name": name_of(speaker),
+            "speaker_has_name": bool(speaker.get_full_name()),
             "method": method,
             "occurred_at": _actual_time(occurred_at, review, finding_id, now),
             "message": checked_text(message, "message", MESSAGE_LIMIT),
             "read_back": read_back,
+            **_recipient(current, review.case, affiliation_id, contact_id),
         }
         prior = review.prior
-        if (
-            prior
-            and all(prior[key] == value for key, value in facts.items())
-            and prior["contact_id"] == contact_id
-            and prior["affiliation_id"] == affiliation_id
+        # A name can change without changing the person. Directory revisions
+        # and site coverage alone are evidence of eligibility, not corrections.
+        if prior and all(
+            prior[key] == value
+            for key, value in facts.items()
+            if key not in ("recipient_revision", "affiliation_revision", "recipient_site_id")
         ):
             raise ValidationError("Change a communication detail before recording a correction.")
         return _append(
@@ -296,9 +300,7 @@ def record_call(
             CallKind.CORRECTED if prior else CallKind.RECORDED,
             reason=reason,
             finding_id=finding_id,
-            speaker_name=name_of(speaker),
             **facts,
-            **_recipient(current, review.case, affiliation_id, contact_id),
         )
 
 

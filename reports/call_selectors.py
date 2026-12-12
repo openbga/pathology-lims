@@ -134,6 +134,7 @@ def _entries(case):
             "finding_id",
             "speaker_id",
             "speaker_name",
+            "speaker_has_name",
             "affiliation_id",
             "clinician_id",
             "contact_id",

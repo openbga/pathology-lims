@@ -32,9 +32,8 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM reports_callentry n WHERE n.supersedes_id = e.id)
     ORDER BY e.occurred_at, e.first_sequence
     LOOP
-        -- A staff account may have no full name and use an email address
-        -- as its username. An endpoint is never a printable display name.
-        IF position('@' IN item.speaker_name) > 0 THEN
+        -- Keep login fallbacks and email addresses out of the issued copy.
+        IF NOT item.speaker_has_name OR position('@' IN item.speaker_name) > 0 THEN
             item.speaker_name := 'Laboratory staff member';
         END IF;
         IF position('@' IN item.recipient_name) > 0 THEN
@@ -45,13 +44,20 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql STABLE;
 
-CREATE FUNCTION reports_call_staff(person bigint, shown text, roles text[]) RETURNS boolean AS $$
-    SELECT EXISTS (
-        SELECT 1 FROM accounts_user u
+CREATE FUNCTION reports_call_staff(
+    person bigint, shown text, roles text[], has_name boolean DEFAULT NULL
+) RETURNS boolean AS $$
+    WITH staff AS (
+        SELECT nullif(btrim(u.first_name || ' ' || u.last_name), '') AS full_name, u.username
+        FROM accounts_user u
         JOIN accounts_user_groups m ON m.user_id = u.id
         JOIN auth_group g ON g.id = m.group_id
         WHERE u.id = person AND u.client_id IS NULL AND u.is_active AND g.name = ANY(roles)
-          AND shown = coalesce(nullif(btrim(u.first_name || ' ' || u.last_name), ''), u.username)
+    )
+    SELECT EXISTS (
+        SELECT 1 FROM staff
+        WHERE shown = coalesce(full_name, username)
+          AND (has_name IS NULL OR has_name = (full_name IS NOT NULL))
     );
 $$ LANGUAGE sql STABLE;
 
@@ -96,7 +102,8 @@ BEGIN
                  ELSE ARRAY['pathologist','supervisor','admin','client_services'] END)
        OR (conversation AND NOT reports_call_staff(NEW.speaker_id, NEW.speaker_name,
             ARRAY['admin','supervisor','pathologist','pathologists_assistant',
-                  'histotechnologist','cytotechnologist','client_services','billing'])) THEN
+                  'histotechnologist','cytotechnologist','client_services','billing'],
+            NEW.speaker_has_name)) THEN
         RAISE EXCEPTION 'Check the assignment, latest issue and staff on the call log.'
             USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
     END IF;
@@ -128,10 +135,13 @@ BEGIN
                prior.first_received_at)
            OR (NEW.kind = 'corrected' AND (
                 NEW.boundary_id IS DISTINCT FROM prior.boundary_id
-                OR (NEW.speaker_id, NEW.contact_id, NEW.affiliation_id, NEW.method,
-                    NEW.occurred_at, NEW.message, NEW.read_back) IS NOT DISTINCT FROM
-                   (prior.speaker_id, prior.contact_id, prior.affiliation_id, prior.method,
-                    prior.occurred_at, prior.message, prior.read_back))) THEN
+                OR (NEW.speaker_id, NEW.speaker_name, NEW.speaker_has_name,
+                    NEW.contact_id, NEW.affiliation_id, NEW.clinician_id, NEW.recipient_name,
+                    NEW.method, NEW.occurred_at, NEW.message, NEW.read_back)
+                    IS NOT DISTINCT FROM
+                   (prior.speaker_id, prior.speaker_name, prior.speaker_has_name,
+                    prior.contact_id, prior.affiliation_id, prior.clinician_id, prior.recipient_name,
+                    prior.method, prior.occurred_at, prior.message, prior.read_back))) THEN
             RAISE EXCEPTION 'Use the current entry and preserve its episode and recording.'
                 USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
         END IF;
@@ -201,7 +211,7 @@ END;
 $$;
 DROP TRIGGER reports_call_valid ON reports_callentry;
 DROP FUNCTION reports_call_valid();
-DROP FUNCTION reports_call_staff(bigint, text, text[]);
+DROP FUNCTION reports_call_staff(bigint, text, text[], boolean);
 DROP FUNCTION reports_printable_calls(bigint);
 DROP FUNCTION reports_call_boundary(bigint);
 DROP TRIGGER reports_call_immutable ON reports_callentry;
@@ -250,6 +260,7 @@ class Migration(migrations.Migration):
                 ("reason", models.TextField(blank=True, max_length=2000)),
                 ("description", models.TextField(blank=True, max_length=500)),
                 ("speaker_name", models.CharField(blank=True, max_length=320)),
+                ("speaker_has_name", models.BooleanField(default=False)),
                 ("affiliation_revision", models.PositiveIntegerField(null=True)),
                 ("recipient_name", models.CharField(blank=True, max_length=320)),
                 ("recipient_revision", models.PositiveIntegerField(null=True)),
@@ -478,6 +489,7 @@ class Migration(migrations.Migration):
                                 ("recipient_revision__isnull", True),
                                 ("recipient_site__isnull", True),
                                 ("speaker__isnull", True),
+                                ("speaker_has_name", False),
                                 ("speaker_name", ""),
                             ),
                             _connector="OR",

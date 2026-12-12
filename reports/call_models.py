@@ -77,6 +77,8 @@ class CallEntry(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name="+"
     )
     speaker_name = models.CharField(max_length=320, blank=True)
+    # History retains a login fallback. Only a name supplied at recording may print.
+    speaker_has_name = models.BooleanField(default=False)
     affiliation = models.ForeignKey(
         "clients.ClinicianAffiliation", on_delete=models.PROTECT, null=True, related_name="+"
     )
@@ -155,6 +157,7 @@ class CallEntry(models.Model):
                     kind__in=[CallKind.RAISED, CallKind.RETRACTED, CallKind.VOIDED],
                     speaker__isnull=True,
                     speaker_name="",
+                    speaker_has_name=False,
                     recipient_name="",
                     recipient_revision__isnull=True,
                     recipient_site__isnull=True,
