@@ -103,6 +103,18 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Review call logs before signing reports (2026-12-12, Worklist)
+
+  When printing is enabled, review the conversations and their placement before issuing an original report, addendum or amendment.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the migrations before deploying the report signing changes. The laboratory's Call log on reports setting starts at Do not print. Keep it there until every instance that signs reports runs the updated code. Each new issue saves its own section. Earlier signed content and PDFs remain as issued. Current grants govern access to each version.
+
+  Migration `reports.0013_report_call_log` can be reversed only before any report version has printed a call log and before any amendment draft has saved a Printed call log correction. Disabling printing affects future issues. After either kind of record exists, keep the migration applied and roll forward. Preserve the signed issues and amendment history.
+
+  </details>
+
 - **Added:** Review monthly quality indicators (2026-12-12, Quality indicators)
 
   Compare case delays, requisition deficiencies and slide rejections across 13 calendar months
@@ -369,6 +381,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 - **Changed:** Find amended reports in the portal (2026-12-12, Cases)
 
   Clients can find amended reports, follow replacement links and download earlier signed versions. Eligible notice emails say when a report was amended.
+
+- **Added:** Find cases with outstanding significant findings (2026-12-12)
+
+  Pathologists can see their assigned cases with outstanding significant findings. Laboratory supervisors can see all cases awaiting a recorded communication. Both dashboard figures open the corresponding list, where each case number opens its call log.
 
 - **Fixed:** Keep changes with the right patient after a case moves (2026-12-12, Access review)
 
