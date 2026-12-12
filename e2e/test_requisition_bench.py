@@ -11,7 +11,7 @@ from test_phone_layout import check
 from accounts.models import User
 from cases.seed import demo_cases
 from catalog.models import Stain
-from catalog.services import create_reason
+from catalog.services import create_reason, create_stain
 from custody.models import Location
 from custody.tests.helpers import move, scope
 from histology.checking import send_back
@@ -20,6 +20,8 @@ from labels.models import LabelIssue
 from processing.selectors import available, workspace
 from processing.tests.helpers import start
 from requisitions.tests.helpers import decided, raised
+from stain_runs import selectors as stain_runs
+from stain_runs.tests.helpers import start as start_stain_run
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -136,6 +138,80 @@ def test_processing_keeps_earlier_counts_and_ends_after_part_rejection(page, sig
     history = workspace(actor, run_id=pk)
     assert history.ended_at and history.counted == history.missing == 1
     assert [attempt.outcome for attempt in history.attempts] == ["stale", "matched"]
+    assert not page.console_errors, page.console_errors
+
+
+def test_rejection_of_a_counted_slide_requires_abandonment_and_keeps_history(
+    page, sign_in_as, view
+):
+    sign_in_as("supervisor")
+    actor = User.objects.get(username="demo_supervisor")
+    case = two_part_case("E2E-STAIN-REJECTION")
+    stain = create_stain(
+        actor=actor,
+        code="E2E-SR",
+        name="Synthetic control example",
+        kind="special",
+        needs_control=True,
+    )
+    slides = []
+    for part in case.parts.order_by("sequence"):
+        slides.extend(
+            prepare_from_part(
+                actor=actor,
+                case_id=case.pk,
+                part_id=part.pk,
+                first=1,
+                count=1,
+                kind="touch",
+                stain=stain.pk,
+            )
+        )
+    first, second = slides
+    reason = create_reason(actor=actor, code="E2E-SRR", name="Synthetic stain run example")
+    issue = raised(actor, case, reason, first.part)
+    pk = start_stain_run(actor, first, second)
+    page.goto(reverse("stain_runs:workspace", args=[pk]))
+    expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
+    open_help(page)
+    expect(help_article(page)).to_contain_text("A requisition hold allows scanning.")
+    page.get_by_role("button", name="Close documentation", exact=True).click()
+    identifier = field(page, "Identifier")
+    identifier.fill(f"{case.number}-A-1")
+    identifier.press("Enter")
+    expect(page.locator("#scan-result")).to_contain_text("Counted")
+    expect(page.locator("#scan-form")).to_contain_text(f"{case.number}-B-1")
+    ending = page.get_by_role("link", name="End stain run", exact=True)
+    expect(ending).to_be_visible()
+    decided(actor, issue, "reject", reviewed_material=True)
+    identifier.fill(f"{case.number}-B-1")
+    identifier.press("Enter")
+    expect(page.locator("#scan-result")).to_contain_text("Work changed")
+    expect(page.locator("#scan-form")).to_have_count(0)
+    expect(ending).to_have_count(0)
+    roster = page.get_by_role("table", name="Expected slides")
+    affected = roster.get_by_role("row").filter(has_text=f"{case.number}-A-1")
+    expect(affected).to_contain_text("Counted")
+    expect(affected).to_contain_text("Part rejected")
+    expect(roster.get_by_role("row").filter(has_text=f"{case.number}-B-1")).to_contain_text(
+        "Unscanned"
+    )
+    if view.phone:
+        problems = []
+        check(page, "Stain run after part rejection", problems)
+        assert not problems, problems
+    page.get_by_role("link", name="Abandon stain run", exact=True).click()
+    dialog = page.get_by_role("dialog", name="Abandon stain run")
+    expect(dialog).to_contain_text("Part rejected")
+    field(dialog, "Reason").fill("The counted part was rejected.")
+    dialog.get_by_role("button", name="Abandon stain run", exact=True).click()
+    expect(page.locator(".vr-page-meta").get_by_text("Abandoned", exact=True)).to_be_visible()
+    expect(affected).to_contain_text("Counted")
+    expect(affected).to_contain_text("Part rejected")
+    history = stain_runs.workspace(actor, run_id=pk)
+    assert history.ended_at and history.counted == history.missing == 1
+    assert [attempt.outcome for attempt in history.attempts] == ["stale", "matched"]
+    assert stain_runs.available(actor).get(part__case=case).pk == second.pk
     assert not page.console_errors, page.console_errors
 
 

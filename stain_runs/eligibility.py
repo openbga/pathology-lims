@@ -4,13 +4,14 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
 
-from django.db.models import OuterRef, Q, Subquery, Value
+from django.db.models import Exists, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
 
 from cases.selectors import case_records
 from catalog.models import StainKind
 from core.signoffs import name_of
 from histology.models import Slide
+from requisitions.status import rejected_parts
 
 from .models import Member, Outcome, Reaction
 
@@ -45,6 +46,11 @@ class Control:
     history: tuple[Visit, ...]
     can_start: bool
     readable_run_ids: frozenset[int] = frozenset()
+
+
+def part_rejected():
+    """On a scoped slide, whether direct or cut from a block."""
+    return Exists(rejected_parts(OuterRef("part__case_id")).filter(part_id=OuterRef("part_id")))
 
 
 def supported():
@@ -83,10 +89,13 @@ def checking_reasons(user, slide_ids):
     )
     rows = (
         Slide.objects.filter(pk__in=slide_ids, part__case_id__in=case_records(user))
-        .annotate(latest=Subquery(current.values("decision")[:1]))
-        .values_list("pk", "stain_revision__data__stain__needs_control", "latest")
+        .annotate(latest=Subquery(current.values("decision")[:1]), inactive=part_rejected())
+        .values_list("pk", "stain_revision__data__stain__needs_control", "latest", "inactive")
     )
-    return {pk: _reason(required, outcome) for pk, required, outcome in rows}
+    return {
+        pk: "Part rejected." if inactive else _reason(required, outcome)
+        for pk, required, outcome, inactive in rows
+    }
 
 
 def control(stain, history, *, active):

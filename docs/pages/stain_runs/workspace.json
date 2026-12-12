@@ -14,7 +14,8 @@
     "Only the first matching scan counts a slide on this run. A fresh repeat scan is recorded as Already counted.",
     "A mismatch or unreadable label leaves the count unchanged. Review the current roster if the work changed.",
     "A counted slide that becomes ineligible blocks further scanning and ending. Abandonment retains all history.",
-    "Only counted slides receive the result. Expected slides without a match remain visible as Unscanned."
+    "Only counted slides receive the result. Expected slides without a match remain visible as Unscanned.",
+    "A requisition hold allows scanning. Part rejected means no new counts or checks for slides from that part. Earlier counts and results stay visible."
   ],
   "sections": [
     {"title": "Run details", "paragraphs": ["The header shows the status, counted and expected totals, unscanned count, stainer and frozen stain code, name, revision and kind. Run details shows who started and ended the run and the server times, the applicable control and fluorescent declaration, the recorded reference and individual statuses, or the reason for abandonment. Demonstration material is marked."]},
@@ -25,11 +26,11 @@
       {"label": "Use camera", "description": "Optional. The browser asks for camera access when you use this control. Images stay on the device. The decoded identifier submits automatically."},
       {"label": "Scan slide", "description": "Checks the label against the selected slide. Outcomes distinguish Counted, Already counted, Mismatch, Not found and Work changed."}
     ]},
-    {"title": "Expected slides and scan history", "paragraphs": ["Each full slide identifier opens its case’s Staining and checking page or the case record if cancelled. Counted includes the first match time and operator and any repeat count. Unscanned means no match was recorded on this run. Unavailable rows show why a further scan is blocked. Counted runs shows earlier evidence and identifies the effective result. Scan history lists the recorded attempts with their expected identifier, outcome, operator and time."]},
+    {"title": "Expected slides and scan history", "paragraphs": ["Each full slide identifier opens its case’s Staining and checking page or the case record if cancelled. Counted includes the first match time and operator and any repeat count. Unscanned means no match was recorded on this run. Unavailable rows show why a further scan is blocked. Counted runs shows earlier evidence and identifies the effective result. A run number is a link when you can open its full roster. Scan history lists the recorded attempts with their expected identifier, outcome, operator and time."]},
     {"title": "Close the run", "items": [
       {"label": "End stain run", "description": "Opens the end review when at least one slide is counted and every counted slide remains eligible."},
       {"label": "Abandon stain run", "description": "Opens the reasoned abandonment for a run with no counted slides or a counted slide that became unavailable."}
     ]}
   ],
-  "sources": ["stain_runs/views.py", "stain_runs/forms.py", "stain_runs/templates/stain_runs/workspace.html", "stain_runs/templates/stain_runs/_roster.html", "stain_runs/templates/stain_runs/_scan_result.html", "stain_runs/services.py", "stations/forms.py"]
+  "sources": ["stain_runs/views.py", "stain_runs/forms.py", "stain_runs/templates/stain_runs/workspace.html", "stain_runs/templates/stain_runs/_roster.html", "stain_runs/templates/stain_runs/_scan_result.html", "stain_runs/services.py", "stations/forms.py", "requisitions/status.py", "stain_runs/tests/test_requisitions.py", "stain_runs/tests/test_history_links.py"]
 }

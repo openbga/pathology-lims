@@ -11,7 +11,8 @@
   "good_to_know": [
     "A run with a count that can still end uses End stain run.",
     "Abandonment retains the roster and scan history and closes the run to further scans.",
-    "For an eligible slide, an earlier counted result governs again after abandonment."
+    "For an eligible slide, an earlier counted result governs again after abandonment.",
+    "If a counted slide’s part was rejected, abandon the run to close it. The rejected part’s slides remain unavailable."
   ],
   "sections": [
     {"title": "Run review", "paragraphs": ["Run details shows the stainer, the frozen stain revision and the counts. Expected slides shows every full identifier and which slides were counted. Abandonment is available when no slide was counted or a counted slide is now ineligible."]},
@@ -21,5 +22,5 @@
       {"label": "Cancel and Return to run", "description": "Leave the form and keep the run as it stands. Return to run appears when abandonment is unavailable."}
     ]}
   ],
-  "sources": ["stain_runs/views.py", "stain_runs/forms.py", "stain_runs/templates/stain_runs/terminal.html", "stain_runs/templates/stain_runs/_closing_roster.html", "stain_runs/services.py"]
+  "sources": ["stain_runs/views.py", "stain_runs/forms.py", "stain_runs/templates/stain_runs/terminal.html", "stain_runs/templates/stain_runs/_closing_roster.html", "stain_runs/services.py", "requisitions/status.py", "stain_runs/tests/test_requisitions.py"]
 }

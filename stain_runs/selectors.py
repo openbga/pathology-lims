@@ -27,7 +27,15 @@ from stations.identifiers import Item, item_for
 from stations.models import Outcome as ScanOutcome
 
 from . import evidence
-from .eligibility import FAILED, Control, control, histories, latest_member, supported
+from .eligibility import (
+    FAILED,
+    Control,
+    control,
+    histories,
+    latest_member,
+    part_rejected,
+    supported,
+)
 from .models import Attempt, Expected, Member, Outcome, Reaction, Run
 from .permissions import require_stainer
 
@@ -120,6 +128,7 @@ def _active(user):
     require_stainer(user)
     return Slide.objects.filter(
         supported(),
+        ~part_rejected(),
         part__case_id__in=open_cases(user),
         checked_at=None,
         rejected_at=None,
@@ -283,6 +292,7 @@ def controls_for_slides(user, slides):
         .annotate(
             active=Exists(
                 Slide.objects.filter(
+                    ~part_rejected(),
                     pk=OuterRef("pk"),
                     part__case_id__in=open_cases(user),
                     checked_at=None,
@@ -304,6 +314,7 @@ def _rows(user, slides, *, run_id=None):
     scope = case_records(user)
     selected = list(
         slides.filter(part__case_id__in=scope)
+        .annotate(part_rejected=part_rejected())
         .select_related("part", "block", "stain_revision")
         .only(
             "number",
@@ -355,6 +366,8 @@ def _rows(user, slides, *, run_id=None):
             status = "Rejected"
         elif slide.checked_at:
             status = "Checked"
+        if slide.part_rejected:
+            status = f"{status} · Part rejected" if status else "Part rejected"
         revision = slide.stain_revision
         stain = frozen(revision)
         current = control(stain, history[slide.pk], active=not status)

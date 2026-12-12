@@ -13,7 +13,8 @@
     "Slides appear once, with the oldest outstanding result first until you change the sort.",
     "A planned slide stays here until it is counted on a new run.",
     "A new count removes the slide from this list. Checking still waits for a completed acceptable control.",
-    "Abandonment restores the earlier result if the slide remains eligible."
+    "Abandonment restores the earlier result if the slide remains eligible.",
+    "A requisition hold keeps eligible slides in this list. Rejecting a part removes its slides from the list and dashboard. Their earlier results remain in the history."
   ],
   "sections": [
     {"title": "Queue and filters", "items": [
@@ -32,5 +33,5 @@
       {"label": "Start new run", "description": "Opens New stain run with this slide proposed if still available. The new run requires a stainer name, an explicit review and confirmation."}
     ]}
   ],
-  "sources": ["stain_runs/urls.py", "stain_runs/views.py", "stain_runs/selectors.py", "stain_runs/templates/stain_runs/repeat.html", "stain_runs/eligibility.py", "stain_runs/forms.py"]
+  "sources": ["stain_runs/urls.py", "stain_runs/views.py", "stain_runs/selectors.py", "stain_runs/templates/stain_runs/repeat.html", "stain_runs/eligibility.py", "stain_runs/forms.py", "requisitions/status.py", "stain_runs/tests/test_requisitions.py"]
 }

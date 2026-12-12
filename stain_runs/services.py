@@ -7,7 +7,7 @@ every counted slide together. Abandonment closes only the run, preserving every 
 
 from collections import defaultdict
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, connection, transaction
@@ -24,6 +24,7 @@ from custody.material import valid_id
 from custody.selectors import Place
 from histology.checking import _record_stained_locked
 from histology.models import Block, Slide, slide_code
+from requisitions.status import require_material
 from stations.identifiers import Item, resolve
 from stations.models import Kind, Outcome, Station
 from stations.services import record_run_scan
@@ -120,6 +121,15 @@ def _lock_slides(user, keys, *, require_open=None):
     return {slide.pk: slide for slide in locked}
 
 
+def _require_material(slides):
+    """Only new work needs active parts. Requisition holds allow work on existing slides."""
+    parts = defaultdict(set)
+    for slide in slides:
+        parts[slide.part.case_id].add(slide.part_id)
+    for case_id, part_ids in parts.items():
+        require_material(case_id, part_ids)
+
+
 def _lock_run(user, run_id, *, require_open=()):
     """A scan as well as a closing decision depends on all displayed memberships.
 
@@ -154,7 +164,8 @@ def start(*, actor, stainer, slide_ids, token, fluorescent=None):
         ):
             raise ValidationError(evidence.INVALID)
         return saved.pk
-    _lock_slides(current, keys)
+    locked = _lock_slides(current, keys)
+    _require_material(locked.values())
     reviewed = selectors.review(current, stainer=stainer, slide_ids=keys)
     if submission.material != evidence.start(stainer, reviewed.rows):
         raise ValidationError(evidence.CHANGED)
@@ -222,17 +233,24 @@ def scan(*, actor, run_id, expected_id, token, identifier, location_id=None):
         run.stain_revision_id,
     ):
         raise ValidationError(evidence.CHANGED)
+    eligible = not row.status and not selectors.blocked(rows)
+    if eligible:
+        require_material(expected.case_id, [expected.part_id])
     target = Selection(Station.STAINING, expected.case_id, Kind.SLIDE, expected.slide_id)
     checked, created = record_run_scan(
         actor=current,
         target=target,
         submission=claim,
         item=resolve(current, identifier),
-        stale=bool(row.status)
-        or selectors.blocked(rows)
-        or submission.material != evidence.ledger(run, rows, attempts),
+        stale=not eligible or submission.material != evidence.ledger(run, rows, attempts),
         location_id=location_id,
     )
+    if not created:
+        if not retries.filter(scan_id=checked.scan_id).exists():
+            raise ValidationError(evidence.INVALID)
+        if not eligible:
+            # Keep the original count, but a retry cannot verify a now-blocked roster.
+            checked = replace(checked, outcome=Outcome.STALE, verified_at=None)
     already = checked.outcome == Outcome.MATCHED and row.scan_id not in (None, checked.scan_id)
     if created:
         with _ordered_time():
@@ -252,8 +270,6 @@ def scan(*, actor, run_id, expected_id, token, identifier, location_id=None):
                 expected=expected, attempt=attempt, slide_id=expected.slide_id
             )
             record_event(actor=current, action=COUNTED, obj=member, after=audit)
-    elif not retries.filter(scan_id=checked.scan_id).exists():
-        raise ValidationError(evidence.INVALID)
     return Observation(
         checked.outcome,
         checked.item,
@@ -293,6 +309,7 @@ def _closing(actor, token, run_id, operation, fields):
         raise ValidationError(evidence.CHANGED)
     matches = [row for row in rows if row.scan_id]
     if ending:
+        _require_material(locked[row.item.pk] for row in matches)
         fresh = []
         for row in matches:
             slide = locked[row.item.pk]

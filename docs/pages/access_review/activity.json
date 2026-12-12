@@ -83,6 +83,7 @@
         {"label": "Custody events", "description": "A custody event follows the case identified by the scanned label or the item handled. On a mismatch, the scan and the custody event can belong to different cases. An unrecognized label leaves the custody event without a case."},
         {"label": "Custody and patient moves", "description": "Opening custody history or a handling form records a case read for the patient at that visit. A custody event and any general lookup that produced it use the patient at the time of the event. An exact tie with a move leaves the patient unknown. The When column shows the time the change was recorded."},
         {"label": "Processing runs", "description": "Reviewing a roster records each case once for the patient at that visit. A scan attempt follows the expected cassette's case, even on a mismatch. Counts and embedding follow the block's case. These changes use the patient at the time of each entry. Starting or ending a run has no patient link."},
+        {"label": "Stain runs", "description": "A roster review records each displayed case once for the patient at that visit. Scans and counts follow the expected slide’s case. Ending or abandoning a run records one change per counted case, even for several slides. Starting a run or abandoning it without a count has no patient link."},
         {"label": "Patient", "description": "The number when known. From case history and From identifier history mark links inferred from the sequence of moves. Unknown means the entry has no reliable link and stays outside patient reports. A dash means no patient link is available."},
         {"label": "Already held on", "description": "The record kept already had this identifier. The duplicate was retired on the merged record and stayed there. This change appears under both numbers."},
         {"label": "References", "description": "Expand for the entry's key within its kind of activity, the account number and the request ID. Entries from one request share that ID. It can be missing for older records and work outside a browser request."}
@@ -132,6 +133,9 @@
     "custody/views.py",
     "processing/services.py",
     "processing/views.py",
+    "stain_runs/services.py",
+    "stain_runs/views.py",
+    "access_review/tests/test_stain_run_activity.py",
     "access_review/tests/test_processing_activity.py",
     "access_review/tests/test_custody_activity.py",
     "access_review/tests/test_station_activity.py",
