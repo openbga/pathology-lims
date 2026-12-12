@@ -386,6 +386,16 @@ laboratory's categories under **Setup** > **Amendment categories** before the fi
 Keep these migrations applied once the laboratory has amendment categories, drafts, releases or
 contact history. If you need to restore, use the [recovery procedure](#recover-production).
 
+### Upgrade for previous-case links
+
+Take a database backup and run `python manage.py migrate --noinput` before starting the
+updated application. The `signout.0006_previous_case_relation` migration adds an empty
+table and database guards for append-only link and withdrawal history. Existing cases,
+patient links and signed reports keep their recorded values. Reversing the migration
+requires the absence of link records and their audit and access entries. Once the feature
+has recorded history, keep the migration applied and use the [recovery
+procedure](#recover-production) if a restore is needed.
+
 ## Scheduled jobs
 
 Run `python manage.py run_scheduled_jobs` every five minutes from the host's scheduler, with the

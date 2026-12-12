@@ -46,7 +46,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `requisitions` | Laboratory deficiency reasons, case and part holds, attributed contacts and decisions, specimen disposition, oral requests and written authorization, and staff follow-up queues |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
 | `labels` | Label layouts by type with saved revisions, and an issuance history by item. Renders stock-sized PDFs for open cases with QR or Code 128. |
-| `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions and the report preview |
+| `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions, previous case review and link history, and the report preview |
 | `reports` | Sign-out, signed addenda and amendments, amendment drafts and client contact history, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, duplicate review and patient merges, and the starter patient identifier schemes |
 | `access_review` | Staff review of access records, emergency uses and changes, patient and person activity, review visits and signed findings |
@@ -814,6 +814,24 @@ competing drafts. A new shared source requires the opener to review it and save 
 version, PDF, destinations, signature, audit event and notice records commit together. Client
 contacts are separate append-only events on an issued amendment. Effective contacts drive the
 work queue independently of manual delivery and the automated outbox.
+
+### Previous cases in the diagnosis editor
+
+The editor starts from the open case assigned to the pathologist. It intersects the local
+merge history with readable earlier cases, ordered by receipt and accession. The case link
+rechecks the reviewed patient and case state before opening the ordinary case review. That
+destination applies its own case and draft permissions. The editor projects only part groups,
+diagnosis wording and surviving additions from checksummed signed versions, behind the
+patient-information capability and reveal confirmation. A changed patient context refuses a
+draft save and requires a fresh review.
+
+A link or withdrawal records the pair's patient assignment, actor, time and private reason in
+append-only history. It commits with an audit event carrying the two case keys. A manual
+move of either case ends the association for that assignment. A local patient merge preserves
+the link when the pair remains eligible. Closing the case ends writes. The assigned pathologist
+with the grant and any required confirmation can still read eligible entries on the case review.
+Case and version reads carry the patient key on the earlier case at the read. A link-history
+read carries the current case's patient key as recorded when the entry was made.
 
 ## Sign-offs
 

@@ -47,7 +47,7 @@
     "Only the case's pathologist drafts. If the case is assigned to someone else or to nobody, you are sent back to the case page with a note.",
     "A part is covered by one diagnosis at a time. A part another draft covers is not offered until that draft is changed or removed.",
     "Each save adds a revision to Draft history on the case page, with all three texts. A removed draft stays in the history.",
-    "A refused save keeps what you typed, whatever changed meanwhile. Nothing is saved until you save again.",
+    "When another save changes your draft, the editor keeps your text. If a move or merge changes the patient context, review the case again and reenter the diagnosis.",
     "Do not repeat the patient's name or identifiers in the diagnosis, microscopic description or comment. They are kept as written."
   ],
   "sections": [
@@ -91,8 +91,8 @@
         {"label": "Pathologists who will not sign", "description": "A pathologist prepares drafts on a case assigned to them. The case can then be reassigned for sign-out once it is Ready for review, all requisition holds are resolved and remaining parts have diagnoses."},
         {"label": "Open cases only", "description": "Drafting stops once the case is past review or cancelled: the case is no longer drafted here. A cancelled case's pages here answer as missing; its own case page keeps it."},
         {"label": "Revisions", "description": "Each save is numbered and kept. A draft is changed against the revision the page showed; a later save refuses yours instead of overwriting it. A removed draft cannot be changed. The database refuses any other write that would leave a draft and its revisions or parts disagreeing."},
-        {"label": "Changed meanwhile", "description": "A refused save is drawn again from the case as it is now, with what you typed, and says only what is true now. Another save shows Saved meanwhile. A part you chose that another diagnosis took meanwhile is unchecked and named; a part freed meanwhile stays chosen. A draft removed meanwhile stays removed: the form then adds a new diagnosis of the parts that are free, or, if none is, shows your text to copy. A case reassigned, past review or cancelled, or a Pathologist role removed, leaves nothing to save: if you still read drafts, the page shows your text to copy; otherwise the page is refused. If the case changed and changed back while you saved, the page says so and you save again. A form whose revision the page never wrote says it is out of date. If a selected part was rejected meanwhile, the form removes it from your choices, names it and keeps your wording."},
-        {"label": "Reopen the diagnosis editor", "description": "If the case's patient assignment changes while the editor is open, the attempted save is refused. Open the editor again and review the current case before entering a diagnosis."},
+        {"label": "Changed meanwhile", "description": "For a patient context that is still current, a refused save uses the latest case details and keeps what you typed if you still have access to the draft. Another save shows Saved meanwhile. A part you chose that another diagnosis took meanwhile is unchecked and named; a part freed meanwhile stays chosen. A draft removed meanwhile stays removed: the form then adds a new diagnosis of the parts that are free, or, if none is, shows your text to copy. A case reassigned, past review or cancelled, or a Pathologist role removed, leaves nothing to save: if you still read drafts, the page shows your text to copy; otherwise the page is refused. If the case changed and changed back while you saved, the page says so and you save again. A form whose revision the page never wrote says it is out of date. If a selected part was rejected meanwhile, the form removes it from your choices, names it and keeps your wording."},
+        {"label": "Reopen the diagnosis editor", "description": "A move or merge that changes the patient context, or an out-of-date patient check, leaves the save unapplied. The screen clears your input, the earlier draft and the previous cases from that reading. Choose Reopen the diagnosis editor to review the case before starting again. If drafting is unavailable, choose Open the case."},
         {"label": "Patient information", "description": "The page never shows the patient's name or identifiers. The three texts are kept as written, so do not repeat them there."}
       ]
     }
@@ -107,7 +107,9 @@
     "signout/selectors.py",
     "core/form_surfaces.py",
     "signout/templates/signout/diagnosis_form.html",
+    "signout/templates/signout/diagnosis_context_changed.html",
     "signout/templates/signout/_part_work.html",
-    "signout/templates/signout/_previous_cases.html"
+    "signout/templates/signout/_previous_cases.html",
+    "signout/tests/test_previous_cases.py"
   ]
 }

@@ -112,6 +112,20 @@ keep duplicates of both reports; United States). See [Sources](#sources). A list
 affected by a problem and a setting for the label “Corrected report” are separate from this
 roadmap item.
 
+### Previous cases of the patient
+
+The assigned pathologist can [review earlier cases while drafting](workflows.md#review-and-link-previous-cases).
+The list covers earlier cases at this laboratory, including cases on locally merged patient
+records. Each case number opens the regular case review. With **Can view patient information**
+and any required confirmation, the editor shows the current signed diagnosis and any surviving
+supplemental findings. Case and signed version reads leave access records.
+
+The assigned pathologist with that permission can link an eligible earlier surgical pathology
+or cytology case to the open case and withdraw a link with a reason. Link history remains
+available within the same patient and staff scope after sign-out. [Correlation and the
+five-year look-back](#correlation-with-histology-and-the-five-year-look-back) are planned
+separately.
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -227,17 +241,6 @@ supervisors](#quality-indicators-for-supervisors).
   given is narrative (rule 4).
 - **Leaves out:** which findings are significant, which is the laboratory's policy; paging or text
   alerts; deadlines for calls.
-
-### Previous cases of the patient
-
-Show the patient's earlier cases at this laboratory and their signed diagnoses on the diagnosis
-page. Open an earlier case in one step. Link previous or related cytology or histology cases with
-a reason.
-
-- **Depends on:** Diagnosis by part (built).
-- **Patient information:** the list follows rule 1; opening an earlier case is an access record.
-- **Leaves out:** cases from other laboratories; correlation records (Correlation with histology
-  and the five-year look-back).
 
 ### Text snippets for gross and diagnosis
 
@@ -416,7 +419,8 @@ dashboard](#cytotechnologists-dashboard).
 
 - **Basis:** 42 CFR §493.1274(c)(2) and (3) (comparison with histology; review of the previous 5
   years of negative specimens; notify and amend; United States).
-- **Depends on:** Rescreening of negative gynecologic cases; Previous cases of the patient.
+- **Depends on:** Rescreening of negative gynecologic cases and
+  [Previous cases of the patient](#previous-cases-of-the-patient) (built).
 - **Patient information:** the lists show case numbers; identity by reveal (rule 1).
 - **Leaves out:** cases from other laboratories.
 

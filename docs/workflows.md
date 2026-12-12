@@ -667,14 +667,55 @@ assigned to them, and the case is then reassigned to the pathologist who signs. 
 pathologists' assistants and supervisors read drafts; other staff see that a diagnosis is being
 drafted, and their pages read nothing of its wording.
 
-A refused save keeps what you typed. If the draft was saved from another page after you opened
-it, nothing is saved: the page shows the draft as saved now, under **Saved meanwhile**, and saving
-again saves over it. If it was removed meanwhile, it stays removed, and what you typed can be saved
-as a new diagnosis of the parts that are free. If the case was reassigned, passed review or was
-cancelled meanwhile, nothing can be saved, and the page shows what you typed so you can copy it.
+If the draft was saved from another page after you opened it, the editor keeps what you typed
+and shows the saved draft under **Saved meanwhile**. Saving again replaces that draft. If it
+was removed meanwhile, you can save what you typed as a new diagnosis of the parts that are free.
+If the case was reassigned, signed out or cancelled, you can copy your input while the patient
+context is current and you still have access to drafts. If a move or merge changes that context,
+the editor clears the input from the earlier reading and asks you to reopen the case or editor.
 
 Write no patient name or identifier in a diagnosis, description or comment: they are kept as
 written in the history.
+
+## Review and link previous cases
+
+While drafting a diagnosis, the assigned pathologist can open **Previous cases**. It lists
+earlier cases you can read for this patient at the same laboratory, newest receipt first.
+For cases received at the same time, the one accessioned first counts as earlier. It includes
+cases on former patient records linked by a local [merge](#duplicate-patients-and-merging).
+A cancelled case stays outside this list. Select a case number to open the ordinary case
+review in a new tab under its usual case and draft permissions. Your current editor stays open.
+If the link is out of date, reopen the editor to check the pair again.
+
+With **Can view patient information**, read **Signed diagnosis** by part group and any
+**Supplemental findings** with their signed version numbers. If asked, choose **Confirm to
+read signed diagnoses** and reopen the editor when ready. The diagnosis uses the original
+signed report until an amendment is issued, then the latest signed amendment. Surviving
+addenda and their preserved findings appear separately. An earlier unsigned case shows
+**No signed report**. The editor limits earlier-case content to the case number, report status
+and the signed findings it can verify. Earlier draft wording, gross descriptions and identifying
+details stay outside the editor. The system records each case shown and each version whose
+signed content it returns against the patient recorded on that earlier case at the read.
+
+To mark a case as relevant, select **Link previous case**. Both cases must be readable and
+belong to the same patient. Eligible case types are surgical pathology, gynecologic cytology
+and non-gynecologic cytology. The current case must still be open and assigned to you, and
+you need **Can view patient information**. Check the case numbers, enter a **Reason** without
+patient names or identifiers and select **Save link**.
+The reason stays in private history. If the cases or the link changed meanwhile, review the
+current pair before entering the reason again.
+
+To correct a link while the current case is open, select **Review or withdraw link**, enter a
+reason and select **Withdraw link**. To link a different case, start from its row in the editor.
+An existing link can still be withdrawn if either case type changes. Moving either case to a
+different patient ends the link for that patient assignment. The link and withdrawal each
+keep their staff account, time and reason. Signed reports and PDFs keep their issued wording.
+
+The assigned pathologist with the same capability can open **Previous-case link history** on
+the current case's **Pathologist** page, including after sign-out. It shows recorded pairs
+still in scope for the same patient assignment, with both linked and withdrawn entries.
+Confirmation applies when the laboratory requires it. Each entry shown is recorded as a
+history read. Sign-out closes the case to further link changes.
 
 ## Sign out a case and issue the report
 
@@ -1119,6 +1160,17 @@ Sign in as `demo_supervisor` and open **Quality indicators**. After the patholog
 select the count under **All first sign-outs** for the signing month. On a fresh dashboard,
 **Delayed cases** in the **In histology** row opens a case past the demo's 20-day limit.
 This limit is an example.
+
+To try [previous-case review](#review-and-link-previous-cases), start with a fresh demo. Sign in as
+`demo_pathologist` and find `DEMO-REQ-016` in **Cases**. On its **Pathologist** page,
+select **Take this case**, add a diagnosis for part A using invented wording, then
+select **Sign out** and confirm with the shared password. Find `DEMO-REQ-001` next.
+Take that case and select **Add a diagnosis**.
+Under **Previous cases**, find the signed diagnosis from the earlier case. Select its case
+number to check the report version in a new tab. In the editor, choose **Link previous case**
+beside the earlier case, enter a synthetic reason and save. Reopen the diagnosis editor to
+see **Review or withdraw link**. Record a withdrawal and check **Previous-case link
+history** on the current case's **Pathologist** page.
 
 To try requisition follow-up, sign in as `demo_client_services` and open **Deficiencies**.
 `DEMO-REQ-004` has a part hold, a prior decision and a contact attempt. `DEMO-REQ-005` has a

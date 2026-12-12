@@ -83,6 +83,16 @@ moving a case to another patient is recorded in the case's and both patients' hi
 numbers, never a name, and the move's page shows each patient's identity only through that
 patient's own reveals.
 
+[Previous cases](workflows.md#review-and-link-previous-cases) limits the diagnosis
+editor's view of earlier cases to case numbers, report status and authorized signed findings.
+The assigned pathologist needs **Can view patient information** and any required confirmation
+to read that signed wording or private link history. Ordinary case review keeps its existing
+permissions. The system records each displayed case and signed version against the earlier
+case's patient at the read, including former records linked by a merge. Each link-history
+entry shown is recorded against the patient on the current case at the time of that entry.
+Link reasons stay in private history. Access review shows the activity and the recorded
+patient attribution without the reason.
+
 [Printed specimen labels](workflows.md#print-specimen-labels) use the item's full laboratory
 identifier. The barcode contains just that identifier. The layout starts with the patient's name
 omitted. If a supervisor or administrator enables names, printing requires **Can view patient
