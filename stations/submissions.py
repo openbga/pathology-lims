@@ -57,17 +57,30 @@ class Submission:
     confirmed: int | None
     inventory: int | None
     scanned: int | None
+    locations: str
+    heads: str
 
 
 def _scope(user, target, start):
     return [user.pk, target.station, target.case_id, target.kind, target.item_id, start]
 
 
-def issue(user, target, material="", confirmed=None, inventory=None, *, scanned=None):
+def issue(
+    user,
+    target,
+    material="",
+    confirmed=None,
+    inventory=None,
+    *,
+    scanned=None,
+    locations="",
+    heads="",
+):
     # Starting a count replaces the current list. Bind the count the operator saw as well.
     scope = _scope(user, target, start=scanned is not None)
     return signing.dumps(
-        [scope, uuid.uuid4().hex, material, confirmed, inventory, scanned], salt=SALT
+        [scope, uuid.uuid4().hex, material, confirmed, inventory, scanned, locations, heads],
+        salt=SALT,
     )
 
 
@@ -76,9 +89,16 @@ def read(user, target, token, *, start=False):
     if not isinstance(token, str) or len(token) > 512 or not token.isascii():
         raise ValidationError(INVALID)
     try:
-        scope, key, material, confirmed, inventory, scanned = signing.loads(token, salt=SALT)
-    except signing.BadSignature, ValueError, TypeError:
+        fields = signing.loads(token, salt=SALT)
+        # A signed page issued before custody cannot propose a placement.
+        if len(fields) == 6:
+            fields.extend(["", ""])
+        scope, key, material, confirmed, inventory, scanned, locations, heads = fields
+        submission = Submission(
+            uuid.UUID(key), material, confirmed, inventory, scanned, locations, heads
+        )
+    except signing.BadSignature, ValueError, TypeError, AttributeError:
         raise ValidationError(INVALID) from None
     if scope != _scope(user, target, start):
         raise ValidationError(INVALID)
-    return Submission(uuid.UUID(key), material, confirmed, inventory, scanned)
+    return submission

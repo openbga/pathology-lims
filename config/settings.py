@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "histology",
     "labels",
     "stations",
+    "custody",
     "signout",
     "emergency",
     "access_review",

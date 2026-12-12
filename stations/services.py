@@ -1,8 +1,8 @@
 """Record a lookup, a station check or a fresh assembly inventory.
 
-The acting account is held before any case or material locks. Station submissions on one
-case serialize at lock_case_parts. General lookups, including misses, serialize only retries
-of the same signed submission. No check changes histology or moves an item.
+Hold the acting account, any locations selected and the case in that order. General
+lookups, including misses, serialize only retries of the same signed submission. Checks
+never change histology. Only a fresh match can confirm an explicitly selected location.
 """
 
 from dataclasses import dataclass, replace
@@ -16,6 +16,10 @@ from cases.models import Case
 from cases.services import lock_case_parts
 from core.audit import record_event
 from core.concurrency import at_read_committed
+from core.signoffs import name_of
+from custody import events, evidence
+from custody import station as custody_station
+from custody.selectors import Place, place
 
 from . import selectors, submissions
 from .identifiers import Item, resolve
@@ -34,6 +38,8 @@ class ScanResult:
     confirmed: int | None
     material: str
     inventory_id: int | None
+    verified_at: Place | None
+    operator: str
 
 
 def _hold(actor):
@@ -45,29 +51,50 @@ def _hold(actor):
     return current
 
 
-def _result(scan, item):
+def _result(scan, item, user, verified_at=None):
     confirmed = None
     if scan.station in selectors.PAIRED and scan.outcome != Outcome.STALE:
         confirmed = scan.confirmed_id
         if confirmed is None and scan.outcome == Outcome.MATCHED:
             confirmed = scan.pk
-    return ScanResult(Outcome(scan.outcome), item, confirmed, scan.material, scan.inventory_id)
+    return ScanResult(
+        Outcome(scan.outcome),
+        item,
+        confirmed,
+        scan.material,
+        scan.inventory_id,
+        place(verified_at),
+        name_of(user),
+    )
 
 
-def _retry(user, submission, item):
-    saved = Scan.objects.filter(submission_id=submission.pk, actor=user).first()
+def _retry(user, submission, item, location_id=None):
+    saved = (
+        Scan.objects.filter(submission_id=submission.pk, actor=user)
+        .select_related("custody__destination")
+        .first()
+    )
     if saved is None:
         return None
     # Re-resolve within today's scope. A different known label needs its own submission.
     resolved = (item.kind, item.pk) if item else ("", None)
     if (saved.scanned_kind, saved.scanned_id) != resolved:
         raise ValidationError(submissions.INVALID)
-    return _result(saved, item)
+    entry = getattr(saved, "custody", None)
+    if location_id != (entry and entry.proposed_location_id):
+        raise ValidationError(submissions.INVALID)
+    if location_id and saved.outcome == Outcome.MATCHED:
+        if not custody_station.still_current(entry):
+            return replace(_result(saved, item, user), outcome=Outcome.STALE, confirmed=None)
+        return _result(saved, item, user, entry.destination)
+    return _result(saved, item, user)
 
 
-def _record(user, target, submission, item, outcome):
+def _record(user, target, submission, item, outcome, location_id=None, placement=None):
     scanned_case = item.case_id if item else None
+    seen = events.position(scanned_case, item.kind if item else "", item.pk if item else None)
     scan = Scan.objects.create(
+        scanned_at=seen.occurred_at,
         actor=user,
         submission_id=submission.pk,
         case_id=target.case_id or scanned_case,
@@ -81,6 +108,9 @@ def _record(user, target, submission, item, outcome):
         scanned_kind=item.kind if item else "",
         scanned_id=item.pk if item else None,
         outcome=outcome,
+    )
+    events.scanned(
+        actor=user, scan=scan, seen=seen, proposed_location_id=location_id, placement=placement
     )
     record_event(
         actor=user,
@@ -99,7 +129,7 @@ def _record(user, target, submission, item, outcome):
             "outcome": scan.outcome,
         },
     )
-    return _result(scan, item)
+    return _result(scan, item, user, placement if outcome == Outcome.MATCHED else None)
 
 
 @sensitive_variables()
@@ -120,7 +150,7 @@ def lookup(*, actor, token, identifier):
     )
 
 
-def _outcome(user, target, submission, item):
+def _outcome(user, target, submission, item, *, placing=False):
     try:
         work = selectors.expectation(user, target, submission.confirmed, lock=True)
     except Case.DoesNotExist:
@@ -140,28 +170,41 @@ def _outcome(user, target, submission, item):
         return Outcome.MISMATCH
     if selectors.inventory_matches(work).filter(scanned_id=item.pk).exists():
         return Outcome.ALREADY
+    if placing and submission.heads != evidence.station_heads(work.expected):
+        return Outcome.STALE
     return Outcome.MATCHED
 
 
 @sensitive_variables()
 @transaction.atomic
-def verify(*, actor, token, identifier, case_id, station, kind, item_id):
+def verify(*, actor, token, identifier, case_id, station, kind, item_id, location_id=None):
     """Check a physical identifier against the same selected work shown to the operator."""
     current = _hold(actor)
     target = submissions.selection(current, station, case_id, kind, item_id)
     submission = submissions.read(current, target, token)
+    if location_id is not None:
+        custody_station.hold_locations(
+            case_id, resolve(current, identifier), location_id, submission
+        )
     lock_case_parts(actor=current, case_id=case_id)
     item = resolve(current, identifier)
-    outcome = _outcome(current, target, submission, item)
-    retry = _retry(current, submission, item)
+    retry = _retry(current, submission, item, location_id)
+    outcome = _outcome(
+        current, target, submission, item, placing=location_id is not None and retry is None
+    )
     if retry:
         # Keep the original history but never present an obsolete match as current.
         return (
-            replace(retry, outcome=Outcome.STALE, confirmed=None)
+            replace(retry, outcome=Outcome.STALE, confirmed=None, verified_at=None)
             if outcome == Outcome.STALE
             else retry
         )
-    return _record(current, target, submission, item, outcome)
+    placement = None
+    if location_id is not None:
+        placement = custody_station.placement(location_id, submission)
+        if outcome == Outcome.MATCHED and not placement:
+            outcome = Outcome.STALE
+    return _record(current, target, submission, item, outcome, location_id, placement)
 
 
 @transaction.atomic
