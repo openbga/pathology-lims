@@ -186,6 +186,27 @@ After any of those records exist, keep the affected migrations applied and roll 
 Preserve issued reports and their history. See [the call log workflow](workflows.md#record-significant-findings-and-communications)
 for the roles and review steps.
 
+## Upgrade for further work
+
+1. [Back up PostgreSQL](#take-a-backup). Pause requests and jobs, let active writes finish
+   and stop all older writers, including application instances, importers and the demo reset.
+2. Run `python manage.py migrate --noinput` with PostgreSQL's **READ COMMITTED** isolation.
+   The migrations add order history and the link from a signed addendum to its completion.
+   Existing slides and signed reports need no backfill.
+3. Resume on the updated release. Rehearse the
+   [synthetic further-work journey](workflows.md#try-further-work-in-the-demonstration) in an
+   isolated demonstration database. Review the laboratory's active stain catalog, its control
+   settings and who holds **Can sign out cases**.
+
+| Migration | What it adds | When reversal is refused |
+| --- | --- | --- |
+| `further_work.0001_initial` | Orders and their events | If orders, events or their audit or access records exist |
+| `further_work.0002_history` | History and first sign-out guards | If any orders or events exist |
+| `reports.0014_further_completion` | The protected link from an addendum to a completed order | If an issued addendum has a linked completion |
+
+Keep the affected migrations applied after use and roll forward. For recovery from a failed
+release, follow [Recover production](#recover-production).
+
 ## Set up label printing
 
 Deploy with the updated dependency lockfile and run migrations before serving requests. Labels

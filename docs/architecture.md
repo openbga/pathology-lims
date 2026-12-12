@@ -45,6 +45,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
 | `requisitions` | Laboratory deficiency reasons, case and part holds, attributed contacts and decisions, specimen disposition, oral requests and written authorization, and staff follow-up queues |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
+| `further_work` | Orders tied to source material and frozen stain revisions, attributed output history before and after sign-out, the Further work case stage, and the scoped queues for waiting orders and completed orders awaiting an addendum |
 | `stain_runs` | Reviewed stain runs against frozen stain revisions, expected slides and scan attempts, counted slides, control results and the repeat queue shared with the histotechnologist dashboard |
 | `labels` | Label layouts by type with saved revisions, and an issuance history by item. Renders stock-sized PDFs for open cases with QR or Code 128. |
 | `stations` | Lookup by full identifier, identity checks against selected bench work, and a case assembly inventory with attributed scan history. |
@@ -460,6 +461,20 @@ deferred rules before a change returns, so a refusal is an ordinary message, not
 Draft wording is read only by `DRAFT_READERS` (`signout.selectors.case_drafts`, `draft_history`);
 other readers get `draft_coverage`, which reads no wording.
 
+### Further work
+
+Orders and their events are append-only. The service rechecks the reviewed source, catalog
+revision and current authority under lock. Before sign-out, ordinary histology transactions
+keep the order's output, check and replacement history in step with the linked slide. The
+stage derives from outstanding unsigned orders and PostgreSQL guards first sign-out against
+them. Each order and event advances the history used to check signing and review forms.
+
+Signed-case work records its own outputs and stain evidence without reopening ordinary
+histology writes. The separate order history keeps its original report target. The pathologist
+and bench figures use the same scoped selectors as their linked lists. Order reads leave
+case access records. Order and event attribution preserves the patient link as recorded,
+including for activity review after moves and merges.
+
 ### Case communication history
 
 The [case call log](workflows.md#record-significant-findings-and-communications) keeps attributable
@@ -855,6 +870,12 @@ transaction. Under the case and report locks, the service rechecks scope and com
 review with the proposed wording, signer, target, latest version and destinations. A stale or
 invalid review issues nothing. The number, content, PDF, sign-off, destinations, audit event
 and notice records commit together.
+
+When a signed-case order supplies results, the new addendum links its exact current,
+unreported completion. The review binds the order, output, report target and signer-entered
+results. If the target was replaced, the signer reviews the unreplaced successor. Signing and
+completion withdrawal serialize on the case lock. Issuing the version makes the order final
+and keeps the original target and earlier issues in history.
 
 ### Signed amendments
 

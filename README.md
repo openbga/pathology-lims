@@ -40,6 +40,7 @@ the [roadmap](docs/roadmap.md) and the
 | Processing runs | Histology staff review an expected cassette list, count matching scans, and see missing cassettes and repeats. Staff record embedding separately by block. [Record processing runs and embedding](docs/workflows.md#record-processing-runs-and-embedding) |
 | Stain runs | Bench staff review the slides for one stain revision, count matching labels, and record the control result. A required control must be acceptable before a slide can be checked. [Record stain runs and controls](docs/workflows.md#record-stain-runs-and-controls) |
 | Material custody | Staff see the recorded location, last handler and history for each part, block and slide. Authorized staff record placements, handovers and corrections. Supervisors maintain the laboratory's locations. [Track material custody](docs/workflows.md#track-material-custody) |
+| [Further work ordered from the microscope](docs/workflows.md#order-and-complete-further-work) | Pathologists order one new output from a block or slide. Histology completes open orders before first sign-out. After sign-out, bench staff record separate outputs and authorized pathologists report the results in an addendum. The dashboard figures link to waiting cases, open orders by request and cases at Further work. |
 | Sign-out and reports | The case's pathologist drafts the diagnosis by part and, holding **Can sign out cases**, signs the case out with their password and an authenticator or recovery code if configured. A pathologist with the same permission can [sign an addendum](docs/workflows.md#sign-an-addendum) to a version they can access. The same permission lets a pathologist [amend a signed report](docs/workflows.md#amend-a-signed-report) with a reason. Each signed version and its PDF stay as issued. Staff with **Can view patient information** can read and download them, and each download is recorded. |
 | [Significant findings and the call log](docs/workflows.md#record-significant-findings-and-communications) | Pathologists flag findings. Staff with case access and an eligible role record completed phone or in-person communications, including who spoke, who received the message and whether it was read back. Pathologists and supervisors can open outstanding cases from their dashboards. Printing starts off and can be enabled for future report issues. |
 | Report delivery | Choose copy recipients by clinician, organization, exact site and method. Portal copies share the case immediately with eligible accounts. Track print and fax deliveries against each signed version and [record who was told about an amendment](docs/workflows.md#record-who-was-told-about-an-amendment). [Report delivery workflow](docs/workflows.md#copy-to-clinicians-and-report-delivery-records) |
@@ -66,7 +67,9 @@ copy recipients for a [delivery walkthrough](docs/workflows.md#the-public-demons
 Sign in as `demo_supervisor` to find a delayed
 case by stage and check monthly figures in **Quality indicators**. As the pathologist or
 supervisor, open [an outstanding finding](docs/workflows.md#try-the-call-log-in-the-demonstration)
-from the dashboard. The demo resets daily.
+from the dashboard. Try completing an order on `DEMO-REQ-017` and reporting results
+after sign-out on `DEMO-REQ-003`. [Further-work demonstration](docs/workflows.md#try-further-work-in-the-demonstration)
+The demo resets daily.
 [Open the demo](https://openbga-pathology-lims.onrender.com/)
 
 ## Try it with Docker

@@ -82,9 +82,9 @@ patient details: counts and times only.
 
 | Role | Work | At risk |
 | --- | --- | --- |
-| Pathologist | My cases ready for review; My cases in histology; Unassigned cases ready for review; Cases to gross; My amendments not signed, with Can sign out cases | My significant findings without a call. Specimens in fixative too long, as for the Pathologists' assistant |
+| Pathologist | My cases ready for review; My cases in histology; My cases waiting for further work; Unassigned cases ready for review; Cases to gross; My amendments not signed, with Can sign out cases | My significant findings without a call. Specimens in fixative too long, as for the Pathologists' assistant |
 | Pathologists' assistant | Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
-| Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check | Cases with slides to cut again; Cases sent back to histology; Slides to stain again after a control |
+| Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check; Further work to cut and stain | Cases with slides to cut again; Cases sent back to histology; Slides to stain again after a control |
 | Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review | Cases sent back to histology, requisition holds and Significant findings without a call |
 | Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Amended reports without a client notice; Oral requests past the laboratory's limit, once an administrator sets it |
 | Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
@@ -93,7 +93,12 @@ Under **Work in progress by stage**, select a stage to open all cases at that st
 the laboratory sets a case delay limit, select a count in **Delayed cases** to see the cases
 received before the date shown on the list. Held and unassigned cases count. The dashboard
 shows the oldest delayed receipt and how many delayed cases are ahead of the default priority.
-This is live work. If a link expires when the date or limit changes, reopen the dashboard.
+The **Further work** row counts open cases once, even if a case has several orders. For both
+the stage and its delayed subset, the clock starts at case receipt. Orders placed after sign-out
+stay off this figure. If a link expires when the date or limit changes, reopen the dashboard.
+
+The pathologist's **My cases waiting for further work** and the histotechnologist's **Further
+work to cut and stain** link to [the corresponding further-work lists](#find-further-work).
 
 **Slides to stain again after a control** opens **Stain runs > Control not acceptable**. The
 figure counts each eligible slide once, using its latest counted run apart from abandoned runs.
@@ -829,7 +834,8 @@ the current result before confirming the rejection again.
 
 The case becomes **Ready for review** when every part is grossed, every block has a slide, every
 slide but an unstained one is checked or rejected, and every slide rejected to be cut again has
-been cut again. Nobody sets the status: it leaves the histology queues by itself. A pathologist, a
+been cut again, with no outstanding [further-work orders](#order-and-complete-further-work).
+Nobody sets the status: it leaves the histology queues by itself. A pathologist, a
 pathologists' assistant or a supervisor can **Send back to histology** a case that is ready, with a
 reason; it stays in histology, whatever its slides, until a histotechnologist or a supervisor
 selects **Mark ready again**, which is refused while its slides are incomplete.
@@ -956,6 +962,108 @@ cancelled meanwhile, nothing can be saved, and the page shows what you typed so 
 
 Write no patient name or identifier in a diagnosis, description or comment: they are kept as
 written in the history.
+
+## Order and complete further work
+
+Use **Order further work** on the case's **Pathologist** page or from **Diagnosis** on a
+surgical case at **Ready for review** or **Further work**. The current assigned pathologist
+can order before sign-out. After sign-out, a pathologist with **Can sign out cases** can order
+on a case they can access, including one a colleague signed. Open an unreplaced report version
+and select **Order further work**, or open the order form from **Pathologist** and choose an
+unreplaced **Report version**. Review the version even when the form fills it from the link.
+
+Choose the active block or slide in **Source**, using its full identifier. Each request is
+for one new output. A source slide cut from a block stays named on the order and the new
+output comes from that block. A direct slide, such as a smear, can be the source for a
+catalog stain, which before sign-out makes a new direct slide of the same kind on that part.
+
+| Kind of work | Source and stain choice |
+| --- | --- |
+| **Level**, **Deeper section**, **Recut** | A block or a slide from a block. Choose an active routine **Stain revision**. |
+| **Unstained slide** | A block or a slide from a block. Choose **No stain**. |
+| **Special stain**, **Immunohistochemistry**, **In situ hybridization** | An active block or slide. Choose an active revision of the corresponding kind from the laboratory's catalog. |
+
+Give a **Reason** and select **Order further work**. Leave patient names, identifiers and
+clinical details out of the reason. **Further work** on the Pathologist page shows the
+orders and their status. Each order keeps the selected source, orderer, time and applicable
+catalog revision. That revision stays with its outputs and repeats even if the catalog entry
+changes or is retired. **Next output** identifies the proposed new item separately from its
+source. If the case or choices have changed, reload the form and review them again.
+
+### Before sign-out
+
+A histotechnologist, laboratory supervisor or administrator can open the order and select
+**Record output**. This records a new slide in the case's ordinary slide history, using the
+next available number. An unstained output completes the order at recording. For a stained
+output, follow **Staining and checking** on the order. Use the usual
+[staining and checking steps](#record-stained-slides-and-mark-the-case-ready), including the
+[stain run and control requirements](#record-stain-runs-and-controls) for the pinned revision.
+Checking the eligible output completes the order.
+
+Rejecting a completed output before sign-out reopens its order. If it needs a replacement,
+use **Cut again** for that slide. The order follows the replacement and keeps its stain
+revision. When the source was rejected or an output was rejected without a replacement
+request, the assigned pathologist cancels the order with a reason and can place a linked
+replacement by selecting **Replaces order**. A reasoned cancellation preserves the order
+and any existing output. That slide still counts under the ordinary readiness rules.
+
+An outstanding order puts the case at **Further work** and blocks first sign-out.
+Reassignment moves responsibility to the current pathologist and preserves the original
+orderer. Completion or cancellation of the last open order lets the case return to its
+ordinary stage. Unchecked slides and an unresolved return to histology can still hold readiness.
+A requisition hold continues to block affected grossing and new blocks, and blocks sign-out.
+A rejected part takes no further work. Part rejection and case cancellation drop affected
+orders from active lists and preserve the recorded history.
+
+### After sign-out
+
+The case stays **Signed out**. **Record output** gives the work a number within its order,
+such as `S26-000123-FWORK-1-1`. These separate records let staff add results while preserving
+the signed case's assignment, diagnosis, slides and issued PDFs. Ordinary stations and stain
+runs stay closed to signed-case work. Record each step on the order.
+
+1. Record the new output. An unstained output goes straight to **Awaiting addendum**.
+2. For stained work, use **Record staining**. For an available run, open **Start stain run**,
+   identify the stainer and answer the fluorescence question when offered. Use **Check
+   output identifier** with the full output identifier. Only the first exact match counts.
+   **End stain run** records the applicable control reference and reaction fields.
+3. The latest counted, ended run supplies the control evidence. A missing or unacceptable
+   required control blocks completion until a fresh run records an acceptable result. An
+   open run also blocks completion. **Abandon stain run** requires a reason and leaves any
+   earlier ended evidence in effect. Once eligible, select **Complete order** to send the
+   order to **Awaiting addendum**.
+4. A pathologist with **Can sign out cases** can **Cancel order** with a reason before
+   completion. End or abandon an open run first. A qualified pathologist can **Withdraw
+   completion** with a reason before the results are issued. This returns the order to
+   **Waiting for output** and requires a fresh output. The earlier steps stay in **History**.
+
+From **Awaiting addendum**, select **Add addendum** on the order. Report one completed order
+per linked addendum. If the requested version has been replaced, explicitly review its
+unreplaced successor. The order still shows the original version under **Requested for**.
+Enter **Addendum text** and the required **Further-work results**, leaving out patient names
+and identifiers. The review adds the order and output identifiers to the results. Check the
+target and wording, then [review and sign the addendum](#sign-an-addendum). The order is
+**Reported** and links to the signed version under **Issued in**. The signed version links
+back to the order. An [amendment](#amend-a-signed-report) of a linked addendum preserves its
+issued addition and attribution. Further information can go in a separate addendum to an
+eligible version. If a completion or version changes during review, open the current record
+and check the proposal again before signing.
+
+### Find further work
+
+| View | Rows and links |
+| --- | --- |
+| Pathologist dashboard, **My cases waiting for further work** | Opens **Worklist > Further work**. Before sign-out, each case assigned to you with an open order appears once. After sign-out, each case with an open order you placed appears while you hold **Can sign out cases**. The earliest qualifying order sets the age. The case number opens **Pathologist** and the order number opens the order. |
+| Histotechnologist dashboard, **Further work to cut and stain** | Opens **Staining and checking > Further work to cut and stain** with the corresponding **Request group**. One row per open order before or after sign-out. The oldest order in each group sets its age. **Levels and recuts** includes deeper sections and unstained slides. The other groups are **Special stains**, **Immunohistochemistry** and **In situ hybridization**. |
+| **Worklist > Awaiting addendum** | A shared list for pathologists with **Can sign out cases**. The order number opens the completed order for signing. Issued and withdrawn completions leave this list. |
+
+The two dashboard figures count only cases the reader can open. Select the count ahead of
+default to open the same list with **Priority order** set to **Ahead of the default priority**.
+The lists sort by current case priority, then oldest order by default. Search by case number,
+filter by exact **Priority** or use **Ordered before** to show orders placed strictly before
+a date in the laboratory's time zone. The lists show case and order numbers, request, sign-out
+mode, order time and priority, with a demonstration mark where applicable. Patient information,
+reasons and report text stay off the lists. Opening an order records the case history read.
 
 ## Record significant findings and communications
 
@@ -1112,7 +1220,8 @@ prints those fields as written.
 
 An active staff account with the Pathologist role and **Can sign out cases** can sign an addendum
 to an unreplaced report version on a signed-out case they can access. A qualified colleague can
-sign under their own name. An addendum adds information to the signed case. To correct a
+sign under their own name. An addendum adds information to the signed case. For results from a completed
+further-work order, start with [Add addendum on the order](#after-sign-out). To correct a
 printed detail, [amend the report](#amend-a-signed-report).
 
 1. In **Report versions**, open the exact version to supplement and select **Add addendum**.
@@ -1557,6 +1666,36 @@ for **Demo processor A**. Back on the open run, check the missing cassette or op
   **Open amendment**, check **Correct printed call log** and select **Save changes**.
   Review and sign the amendment. Download both PDFs to compare the earlier wording
   and the correction.
+
+### Try further work in the demonstration
+
+Use a fresh demonstration database. The seed adds the orders when it creates the example
+case. Existing visits and changes to the example remain until the demo resets.
+
+1. As `demo_pathologist`, open **My cases waiting for further work** or **Worklist > Further
+   work**. Select the case number for the example with submitter's reference `DEMO-REQ-017`
+   to open **Pathologist**. **Further work** shows order 1 completed and order 2
+   waiting for output. As `demo_supervisor`, **Work in progress by stage** shows one case
+   at **Further work**.
+2. As `demo_histotechnologist`, find **Further work to cut and stain** on the dashboard
+   and select the **Levels and recuts** count. Open order 2. Select **Record output** and
+   confirm the identifier ending in `A2-2`. Follow **Staining and checking**, select the
+   new slide under **To stain** and choose **Record stained**. Then select the slide
+   under **To check** and choose **Record checked**. The order shows **Completed**.
+3. Return as `demo_pathologist`. `DEMO-REQ-017` is now **Ready for review**. As
+   `demo_supervisor`, the **Further work** row has no waiting case.
+4. To try work after sign-out, find `DEMO-REQ-003` in **Cases** as `demo_pathologist`.
+   Open **Pathologist** and sign out with the demonstration password. Open the newly signed
+   version and select **Order further work**. Review
+   **Report version**, choose an active block and **Unstained slide**, enter a synthetic
+   reason and place the order.
+5. As `demo_histotechnologist`, open the order under **Levels and recuts** and **Record
+   output**. The order gets a separate identifier and moves to **Awaiting addendum**.
+   As `demo_pathologist`, open it from **Worklist > Awaiting addendum**, select **Add
+   addendum**, and enter synthetic wording in **Addendum text** and **Further-work results**.
+   Review the target and the order and output numbers, then sign. Check **Issued in**
+   on the order and **Results from order** on the new version. You can still open the
+   original version and its issued PDF.
 
 ## Planned work
 

@@ -20,10 +20,11 @@ record a slide for each of its active blocks. They must check or reject each sli
 staining and complete any requested recuts. Slides set aside unstained do not hold up the case.
 
 The case then moves to **Ready for review**. If someone sends it back to histology with a reason,
-bench staff must mark it ready again once the work is complete. Sign-out requires a diagnosis for
-each remaining part and resolution of all requisition holds. Signed-out and cancelled cases leave
-open casework queues. Administrative requisition follow-up and authorization for an existing oral
-request can continue after sign-out.
+bench staff must mark it ready again once the work is complete. An open order placed before
+sign-out puts the case in **Further work**. First sign-out requires all orders to be resolved,
+a diagnosis for each remaining part and resolution of all requisition holds. Signed-out and
+cancelled cases leave open casework queues. Administrative requisition follow-up and
+authorization for an existing oral request can continue after sign-out.
 
 | Area | What staff and clients can do today |
 | --- | --- |
@@ -139,6 +140,28 @@ is the default. The signer reviews the section before issuing a report, addendum
 - **Leaves out:** which findings are significant, which is the laboratory's policy, along with
   paging alerts, text alerts and deadlines for calls.
 
+### Further work ordered from the microscope
+
+The assigned pathologist can [order a new output](workflows.md#order-and-complete-further-work)
+from an active block or slide on a surgical case at **Ready for review** or **Further work**.
+Requests cover levels, deeper sections, recuts, unstained slides, special stains,
+immunohistochemistry and in situ hybridization. Each order keeps the source, applicable catalog
+revision and reason. Before sign-out, histology records a new slide and uses the usual staining
+and checking steps. Open orders prevent first sign-out. Completing or cancelling the last one
+lets the case return to its ordinary stage.
+
+On an accessible signed case, a pathologist with **Can sign out cases** chooses an unreplaced
+report version. Histology records a separate output on the order. A qualified pathologist can
+report a completed order in an addendum. The original casework and earlier reports stay as
+recorded. The [dashboard figures](#dashboards) open the pathologist's waiting cases, the bench
+orders by request group and the supervisor's cases at **Further work**, including the delayed
+subset when a limit is set.
+
+- **Depends on:** [Addenda](#addenda) and [stain runs with control slides](workflows.md#record-stain-runs-and-controls) (built).
+- **Patient information:** further-work lists show case and order identifiers, request, priority,
+  mode and order time. Patient details and narrative stay off those lists.
+- **Leaves out:** marker-level results, panel orders and send-outs.
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -169,8 +192,7 @@ a reason.
 The project plans to add these workflows before completing the first version with
 [charge capture and export](#charge-lines-and-their-export).
 
-- Pathologists could [request deeper sections or special stains](#further-work-ordered-from-the-microscope)
-  and use [structured report templates](#structured-report-templates) the laboratory creates.
+- Pathologists could use [structured report templates](#structured-report-templates) the laboratory creates.
 - Cytology plans cover [screening](#gynecologic-screening-and-release) and
   [workload records](#screening-workload-limits-and-records). The archive would track
   [storage locations](#storage-locations-and-filing) and [loans](#loans-and-retrievals).
@@ -198,21 +220,6 @@ including gross descriptions by procedure.
 - **Leaves out:** fields inside snippets that fill from the case; structured templates (Structured
   report templates).
 
-### Further work ordered from the microscope
-
-Let pathologists order and give a reason for levels, recuts, deeper sections, unstained slides and
-special stains from the catalog for a block or slide. Send orders to histology to cut and stain.
-Block sign-out while orders are open and return the case to the ready list once they're complete.
-Report work requested after sign-out in an addendum. Require a reason for cancellation.
-
-Add Further work as a case status and show it in the supervisor's Work in progress by stage. Add
-the figures defined by the [Pathologist's dashboard](#dashboards) and the
-Histotechnologist's [dashboard](#dashboards) page.
-
-- **Depends on:** [Addenda](#addenda); [Stain runs with control slides](workflows.md#record-stain-runs-and-controls) (built).
-- **Patient information:** queue rows show identifiers only (rule 1).
-- **Leaves out:** immunohistochemistry results by marker (next item); send-outs.
-
 ### Immunohistochemistry and in situ hybridization
 
 Record marker results on the diagnosis page and print them in the report or an addendum. Use the
@@ -220,7 +227,7 @@ laboratory's result list and free text, plus intensity and proportion where it u
 clone, supplier as text and protocol note in the stain catalog. Let staff order panels of markers
 together.
 
-- **Depends on:** Further work ordered from the microscope.
+- **Depends on:** [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) (built).
 - **Patient information:** as for diagnoses (rule 4).
 - **Leaves out:** image analysis and automated scoring,
   [reagent lots](#reagent-and-antibody-lots-on-stain-runs) and predictive marker reporting
@@ -939,11 +946,13 @@ and names the work that adds it. As workflows go live, add their figures to the 
 The dashboards include these figures for [requisition follow-up](workflows.md#record-requisition-deficiencies-and-oral-requests),
 [case delays](workflows.md#review-monthly-quality-indicators), [report delivery](workflows.md#find-report-versions-awaiting-delivery),
 [stain controls](workflows.md#record-stain-runs-and-controls),
-[amended reports](#amended-reports) and [significant findings](#significant-findings-and-the-call-log).
+[amended reports](#amended-reports), [significant findings](#significant-findings-and-the-call-log)
+and [further work](#further-work-ordered-from-the-microscope).
 
 | Figure | Page and section | What it counts | Opens |
 | --- | --- | --- | --- |
 | Delayed cases | Laboratory supervisor, Work in progress by stage | Open cases past the laboratory's limit in calendar days since receipt. Hidden until the laboratory sets its limit. | Delayed cases in that stage, received before the date shown |
+| Further work | Laboratory supervisor, Work in progress by stage | One open case with at least one outstanding order placed before sign-out. Age starts at case receipt. The delayed subset uses the laboratory's case delay limit. | Cases at Further work, with the corresponding receipt cutoff for Delayed cases |
 | Requisition holds | Laboratory supervisor, At risk | Each case with a hold on the case or a part counts once. Age starts at the earliest hold still open. | Requisition holds |
 | Open deficiencies | Accessioning and client services, Work | Each unresolved issue, including administrative follow-up after sign-out. The holding count covers issues that hold the case or a part. Age starts when the issue was raised. | Deficiencies |
 | Oral requests past the laboratory's limit | Accessioning and client services, At risk | Requests awaiting written authorization beyond the laboratory's limit, including signed cases. Age starts at receipt in laboratory calendar days. The figure is hidden until the laboratory sets its limit. | Oral requests, Past the limit |
@@ -955,15 +964,15 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 | Amended reports without a client notice | Accessioning and client services, At risk | Each amended version with no current record of who at the ordering client was told, including replaced versions. Age starts at signing. | Amended reports, Client not told |
 | My significant findings without a call | Pathologist, At risk | Each assigned case with at least one active finding without a current linked communication. Age starts at the earliest such flag. | Outstanding findings, Mine |
 | Significant findings without a call | Laboratory supervisor, At risk | Each laboratory case with at least one active finding without a current linked communication. Age starts at the earliest such flag. | Outstanding findings, All |
+| My cases waiting for further work | Pathologist, Work | Each case assigned to the reader with an open order before sign-out, or each signed case with an open order placed by the reader while they hold Can sign out cases. Age starts at the earliest qualifying order. | Worklist, Further work |
+| Further work to cut and stain | Histotechnologist, Work | Each outstanding order before or after sign-out, grouped into Levels and recuts, Special stains, Immunohistochemistry and In situ hybridization. Age starts at the earliest order in the group. | Further work to cut and stain, filtered by request group |
 
 Later items add these figures to the dashboard pages that are built:
 
 | Figure | Page and section | What it counts | Opens | Added by |
 | --- | --- | --- | --- | --- |
-| My cases waiting for further work | Pathologist: Work | My cases with an open further-work order; the oldest by ordered time | Worklist, further work | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
 | Overdue and due today | Pathologist: Columns of my work figures | My cases past their due date, and due today | Worklist, with that due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
 | Cytology supervision | Pathologist: Work, for holders of Can supervise cytology | As on the [Cytotechnologist's dashboard](#cytotechnologists-dashboard) | As there | [Gynecologic screening and release](#gynecologic-screening-and-release) and the items after it |
-| Further work to cut and stain | Histotechnologist: Work | Open further-work orders by kind (levels and recuts, special stains, immunohistochemistry and in situ hybridization); the oldest by its ordered time | The further-work queue, by kind | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
 | Retrieval requests and overdue loans | Histotechnologist: Work | Open retrieval requests, the oldest by the date asked for; loans past their due date, the oldest by due date | Loans and retrievals, with that filter | [Loans and retrievals](#loans-and-retrievals) |
 | Overdue and due today | Laboratory supervisor: Work in progress by stage, columns | Cases past their due date, and due today, by stage | Cases, with that status and due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
 | Turnaround within target | Laboratory supervisor: Performance | The last complete month and the one before, as on [Quality indicators for supervisors](#quality-indicators-for-supervisors) | Quality indicators | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |

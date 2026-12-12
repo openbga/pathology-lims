@@ -70,11 +70,11 @@ role. Superuser status alone grants no role.
 | Role | Group name | Work |
 | --- | --- | --- |
 | Administrator | `admin` | Laboratory settings, accounts and roles, security settings, scheduled jobs, announcements and routine work across roles. Signing reports requires direct Pathologist membership and the sign-out capability |
-| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Maintains deficiency reasons and amendment categories, accessions cases and records requisition follow-up. Reviews outstanding significant findings, monthly quality indicators and delayed cases by stage. Grosses parts and submits blocks. Records processing runs and embedding. Cuts, stains and checks slides, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Sets label layouts. Retention rules and turnaround targets are planned |
+| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Maintains deficiency reasons and amendment categories, accessions cases and records requisition follow-up. Reviews outstanding significant findings, monthly quality indicators and delayed cases by stage, including Further work. Grosses parts and submits blocks. Records processing runs and embedding. Cuts, stains and checks slides, completes further-work orders, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Sets label layouts. Retention rules and turnaround targets are planned |
 | Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts, corrects their accessioning details and parts and cancels a case, each with a reason. Records deficiencies and decisions, client contacts and oral authorization follow-up. Selects copy recipients, records print and fax delivery and records who was told about an amended report. Records case communications |
-| Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Takes a case from the unassigned list, or takes over a colleague's case with a reason, and works from a worklist. Drafts the diagnosis of a case assigned to them, part by part, with a microscopic description and comment, and previews the report. Flags significant findings, records case communications and reviews outstanding findings on assigned cases. Signs out the case assigned to them, with the capability Can sign out cases and the password entered again, which issues its report, and reads and downloads report versions with Can view patient information. With Can sign out cases, signs addenda and amendments on cases they can access, including reports signed by a colleague. Planned: reviews slides, orders further work, records structured findings |
+| Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Takes a case from the unassigned list, or takes over a colleague's case with a reason, and works from a worklist. Drafts the diagnosis of a case assigned to them, part by part, with a microscopic description and comment, and previews the report. Flags significant findings, records case communications and reviews outstanding findings on assigned cases. Signs out the case assigned to them, with the capability Can sign out cases and the password entered again, which issues its report, and reads and downloads report versions with Can view patient information. Orders further work on cases assigned to them before sign-out. With Can sign out cases, orders work after sign-out and signs addenda and amendments on cases they can access, including reports signed by a colleague. Planned: reviews slides and records structured findings |
 | Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Assigns and reassigns cases to pathologists |
-| Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Cuts slides from blocks and makes touch and smear preparations from parts. Records slides stained and checked against their block, rejects a slide and cuts it again, and marks a case sent back ready again. Verifies labels at embedding, microtomy and staining, counts cassettes on processing runs and slides at case assembly, and records embedding. Counts slides on stain runs and records their control results. Planned: filing and loans |
+| Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Cuts slides from blocks and makes touch and smear preparations from parts. Records slides stained and checked against their block, rejects a slide and cuts it again, and marks a case sent back ready again. Verifies labels at embedding, microtomy and staining, counts cassettes on processing runs and slides at case assembly, and records embedding. Counts slides on stain runs, records their control results and completes further-work orders. Planned: filing and loans |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: cytology preparations, screening, workload records, release of the categories the laboratory allows |
 | Billing | `billing` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: records bill-to and coverage details, reviews and exports charge lines |
 | Client portal account | none | Finds cases its organization ordered or received as explicit Portal copies within its current grant, checks holds, downloads signed report versions and manages its own report notices |
@@ -183,7 +183,7 @@ Case >-- Patient, Case type, Client organization (and site), Ordering clinician
 Case --< Copy-to clinician, --< Deficiency, --< Case link
 Case --< Part --< Block --< Slide --< Stain (from the catalog)
 Part --< Slide (preparations made from the part, such as smears and touch preparations)
-Case --< Work order (levels, recuts, special stains, IHC) on a block or slide
+Case --< Further-work order on a block or slide --< Order event
 Case --< Diagnosis (per part, or covering several parts), --< Structured findings
 Case --< Report --< Report version (original, addendum, amendment) >-- Sign-off
 Part, Block, Slide --< Custody event >-- Location
@@ -212,7 +212,7 @@ Case --< Charge line
 | Stain and procedure (built) | Code, name, kind (routine, special stain, immunohistochemistry, in situ hybridization, other procedure), whether a control slide is needed with each run, note, default for new blocks | Each change of what it is kept as a numbered revision with a checksum that never changes; slides and orders keep the revision they were made against; one active stain is the default; retired, not deleted |
 | Stain run (built) | Stainer, frozen stain revision, expected slides, scan attempts, counted slides, control reference and applicable reactions, operators and times | One final result or reasoned abandonment. A new run keeps the earlier evidence in history |
 | Assignment (built) | Case, pathologist, assigned by and when, the assignment it replaces, reason for a reassignment | The case's pathologist is its latest assignment; each reassignment keeps the earlier ones and gives a reason; never changed or deleted |
-| Work order | Case, block or slide, what is asked (level, recut, deeper sections, unstained slides, a stain), ordered by and when, reason, status | Cancelled with a reason; never deleted |
+| Further-work order (built) | Case, part, source block or slide, kind, stain revision when applicable, orderer, time, reason, original assignment or signed target, and recorded output history | One new output per order. Before first sign-out, checks use the case's slide history. After sign-out, results for a completed output can be linked to an addendum. Cancellation and withdrawal of an unreported completion add attributed events with reasons |
 | Diagnosis (drafts built) | Case, parts it covers, diagnosis text, microscopic description, comment, coded values the laboratory adds (planned) | A part is covered by one draft at a time; drafts change freely until sign-out and each save is kept as a revision; signed text changes only through an amendment |
 | Significant finding and communication (built) | Case, flag description, linking finding if any, speaker, recipient, method, actual time, message, read-back, recorder and recording time | Corrections, voids and retractions add attributed entries with reasons. Each communication keeps the patient and ordering site context in effect when recorded |
 | Report version (built) | Number, kind, exact supplemented or replaced version, frozen content, PDF, checksums of the content and PDF, signer and time | Each version stays as signed. Staff need Can view patient information to read or download the contents. Clients can download versions within their current grant |
@@ -224,10 +224,10 @@ Case --< Charge line
 
 ## Life cycle of a case
 
-Accessioned, At grossing, In histology, Ready for review, Signed out and Cancelled are available.
+Accessioned, At grossing, In histology, Ready for review, Further work, Signed out and Cancelled are available.
 The [roadmap](roadmap.md#next) describes when each later status becomes available. Signed out and
 Cancelled are closed to changes to the original casework. Signed cases can still have
-administrative follow-up and written authorization for an existing oral request.
+administrative follow-up, written authorization for an existing oral request and further work through separate orders.
 
 | Status | Meaning |
 | --- | --- |
@@ -235,8 +235,8 @@ administrative follow-up and written authorization for an existing oral request.
 | At grossing | Grossing has begun and some parts have no gross description yet |
 | In histology | Every part is grossed; slides are being cut, stained or checked, or the case was sent back to histology |
 | Ready for review | Every block has a slide, every slide but an unstained one is checked or rejected, every slide rejected to be cut again was cut again, and the case is not sent back |
-| Further work | Work ordered from the microscope is not finished |
-| Signed out | The case's original report version is signed. The case leaves the worklists and the bench. Its diagnosis, assignment, histology, original case files and report are frozen |
+| Further work | An order placed before first sign-out is still open. The case returns to its ordinary stage when the last open order is resolved |
+| Signed out | The case's original report version is signed. The case leaves ordinary worklists and bench queues. Its diagnosis, assignment, histology, original case files and report are frozen |
 | Cancelled | Cancelled with a reason before sign-out. The case is closed, as a signed-out one is, and its work pages answer as missing |
 
 The status is worked out from the parts, blocks, slides and work orders; nobody sets it by hand.
@@ -295,10 +295,16 @@ required result keeps a slide from checking until a completed repeat has an acce
 
 ### Further work
 
-A pathologist orders further work from the microscope: levels, recuts, deeper sections, unstained
-slides, special stains and immunohistochemistry on a block. The work goes to the histology queue,
-and the case returns to the pathologist when it is done. Work ordered after sign-out is reported in
-an addendum.
+The assigned pathologist can request a level, deeper section, recut, unstained slide or an
+applicable catalog stain on a surgical case ready for review or already at Further work.
+Each order names an active block or slide and keeps the applicable catalog revision. Before
+sign-out, the bench records a new case slide. Recording an unstained output or checking the
+eligible stained output completes the order. Open orders block first sign-out.
+
+After sign-out, a pathologist with **Can sign out cases** can order on an accessible case
+and must choose an unreplaced report version. Bench staff record a separate output and evidence
+on the order, preserving the signed casework. A qualified pathologist can report its completed
+results in an addendum. See [the further-work workflow and queues](workflows.md#order-and-complete-further-work).
 
 ### Diagnosis and sign-out
 

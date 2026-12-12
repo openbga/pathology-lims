@@ -220,6 +220,10 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
         '<li id="significant-findings-and-the-call-log">\n'
         "<h3>Significant findings and the call log</h3>" in built
     )
+    assert (
+        '<li id="further-work-ordered-from-the-microscope">\n'
+        "<h3>Further work ordered from the microscope</h3>" in built
+    )
     # Two columns; the line of the first column ends at the middle step.
     rows = (len(upcoming.items) + 1) // 2
     assert f'style="--rows: {rows}"' in journey and journey.count('class="column-end"') == 1
@@ -234,6 +238,7 @@ def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_road
     assert status["Sign-out and reports"] == "built"
     assert status["Amended reports"] == "built"
     assert status["Significant findings and the call log"] == "built"
+    assert status["Further work ordered from the microscope"] == "built"
     assert status["Duplicate patients and merging"] == "built"
     assert status["Access review"] == "built"
     assert status["Reports in the client portal"] == "built"
