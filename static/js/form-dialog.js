@@ -226,7 +226,7 @@
       discardModal().hide();
     }
 
-    function confirmLeave(action) {
+    function confirmLeave(action, returnFocus) {
       if (isBusy() || confirming) {
         return;
       }
@@ -235,7 +235,7 @@
         return;
       }
       pending = action;
-      confirmationFocus = document.activeElement;
+      confirmationFocus = returnFocus || document.activeElement;
       confirming = true;
       pauseFocusTrap(true);
       discard.addEventListener("shown.bs.modal", function () {
@@ -544,7 +544,9 @@
         if (confirming) {
           keepEditing();
         } else {
-          confirmLeave(close);
+          // Bootstrap can focus the modal itself before this Escape handler runs.
+          // Keep editing should return to the control where the key was pressed.
+          confirmLeave(close, event.target);
         }
       }
     });
