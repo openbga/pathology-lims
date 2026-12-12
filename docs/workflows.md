@@ -2,7 +2,8 @@
 
 This guide describes what the application does today: signing in, the dashboard, setting up a
 laboratory, client organizations and their ordering clinicians, the client portal, announcements,
-account administration and the public demonstration. Staff accession cases with their specimen parts, work them through histology, draft the diagnosis and sign the case out. The
+account administration and the public demonstration. Staff accession cases with their specimen
+parts, work them through histology, record their custody, draft the diagnosis and sign the case out. The
 [planned work](#planned-work) section covers the subsequent steps. The Help drawer on each staff and
 portal page lists its fields, actions, permissions and messages. A demonstration installation uses
 synthetic accounts and records.
@@ -123,6 +124,8 @@ shown. Client portal accounts are sent to the portal home instead.
 7. In **Reference data** review the starter lists `setup_lab` loaded (case types, procedures,
    fixatives, priorities and patient sex values) and make them the laboratory's own
    ([Reference data](#reference-data)).
+8. A supervisor or administrator adds the laboratory's own places under **Setup > Locations**
+   ([Track material custody](#track-material-custody)).
 
 ## Reference data
 
@@ -407,6 +410,18 @@ in the cleared field. If **Work changed** appears, review the current selection 
 again.
 Withdrawn blocks and rejected slides cannot pass a station check.
 
+To record where you checked an item, choose an active internal place in **Verify at location**
+before scanning. A confirmed match shows **Verified at** with the place and your name. The
+choice clears after each submission. With the field blank, a match records you as the last staff
+handler and keeps the item's location, even if it is Unknown or retired. Check each item
+separately. A placement for a part or block applies to that item alone.
+
+If **Work changed** or **Inventory changed** appears, the saved attempt is an observation. This
+can happen if the work or the location you chose changed while the form was open. Review the
+refreshed work or inventory and choose the location again before scanning.
+A location the page never offered is refused before the scan is recorded. If there are no active
+internal locations, leave the field blank to verify.
+
 The system records the station, your account, the time, the result and any record it found.
 It retains the earlier history and counts a retried submission once. Verification leaves the
 histology work and case status unchanged. Signed-out and cancelled cases take no further
@@ -427,8 +442,64 @@ and scan all listed slides again. Review the current count before retrying if an
 changed it.
 
 A full count leaves the case status as it was. Check **Outstanding work** for blocks without
-slides or pending recuts. [Locations and custody](roadmap.md#locations-and-custody-of-parts-blocks-and-slides)
-are planned separately.
+slides or pending recuts.
+
+## Track material custody
+
+Open a case and find **Material custody**. Staff who can read the case see each part, block and
+slide with its last recorded location, staff handler, handling time and entry type. Select an
+identifier to open **Custody history**. **Recorded events** shows the oldest entries first,
+including the recorder, scan result or handling action, and locations as named at the time.
+**Unknown** means no location is recorded for the item now. The client portal excludes custody.
+
+| What happened | What the history shows |
+| --- | --- |
+| General **Scan**, a mismatch, a stale scan or **Already scanned** at assembly, with the material identified | An observation on the item actually scanned. The last handling remains as recorded. |
+| A recorded attempt finds no item | The scan result has no material location and appears in no item's history. |
+| Successful station match | The last staff handler becomes the person who checked it. The current location updates when the operator confirmed a place. |
+| A scan from before custody was introduced | **Location not recorded at this scan**. Existing case and material records start with Unknown until someone records a location. |
+
+A rejected slide or withdrawn block can still be looked up, and its observations and handling
+remain readable. Handling and corrections are available only for active material on open cases.
+Signed-out and cancelled cases keep their history read-only. The signed report stays as issued.
+
+### Set up and retire locations
+
+Laboratory supervisors and administrators open **Locations** under **Setup** and select
+**New location**. Enter a name, a permanent code and a kind. The laboratory chooses its own
+benches, processors, offices, storage and outside places. Edit a place to rename it, retire it by
+clearing **Active**, or reactivate it. Each edit requires a reason. If the form is stale, use
+**Reload location**, review the current details and make the change again.
+
+A retired place keeps its code and history. It remains the current location of material last
+recorded there until handling or a correction changes that fact. Staff can move material from a
+retired location and can keep it when correcting only the handler. New moves require an active
+destination. A location used in custody keeps its inside or outside classification.
+
+### Record or correct handling
+
+Laboratory supervisors, administrators, pathologists, pathologists' assistants and
+histotechnologists can record and correct handling of parts, blocks and slides they can read.
+Accessioning and client services staff can do so for parts.
+
+1. In **Custody history**, select **Record handling**, check **Current custody**, and choose an
+   active **Destination**. A first placement can start at **Unknown**. If no locations are active,
+   a supervisor can add or reactivate one.
+2. For a placement or move you handle yourself, leave **Receiving staff member** blank. For an
+   internal handover, choose another active staff member. That person becomes the last staff
+   handler. A handover at the same place also requires another receiver. For an outside transfer,
+   leave the staff picker blank. The entry identifies you as the sender when you send the item out,
+   or the receiver when you bring it back.
+3. Select **Record handling** to return to **Custody history** with the new entry and current
+   details. For an error in the most recent handling, select **Correct handling**. Change the
+   location or handler, give a reason without patient details and select **Record correction**.
+   The original stays readable. The correction keeps the original handling time and records its
+   own author and time.
+
+If **Custody changed** appears, review the current facts and make your choice again before
+saving. Custody records where staff last recorded the item. [Filing by shelf and box](roadmap.md#storage-locations-and-filing),
+[retention](roadmap.md#retention-rules-and-retain-until-dates) and [loans](roadmap.md#loans-and-retrievals)
+are separate planned workflows. Legal chain of custody with seals is outside this workflow.
 
 ## Record stained slides and mark the case ready
 
@@ -441,13 +512,18 @@ step and who took each step when.
 
 A histotechnologist or a supervisor ticks the slides that came off the stainer and selects
 **Record stained**, then ticks the slides checked against their block and selects **Record
-checked**. A slide can also be checked by its identifier: type or scan its label
-(`S26-000123-A1-2`, or `A1-2` within the case) into **Slide identifier** and press Enter; the page
-comes back ready for the next slide. This field takes keyboard or scanner input. The camera on the
-[station verification page](#scan-labels-at-the-bench) checks identity only. Each staining step is
-recorded once, with who and when, and never undone. Several slides are recorded together or not
-at all: a slide that was recorded meanwhile, was rejected or belongs to another case refuses the
-whole set with a message, and the ticks are kept. An unstained slide is kept in histology: it is
+checked**. That batch action records the histology checks and leaves custody as recorded.
+
+For a single-slide check, type or scan its label (`S26-000123-A1-2`, or `A1-2` within the case)
+into **Slide identifier** and select **Check slide** or press Enter. The page returns ready for
+the next slide. A successful check records you as the last staff handler and keeps the item's
+location. This field takes keyboard or scanner input. The camera on the
+[station verification page](#scan-labels-at-the-bench) verifies identity, with an optional
+custody location.
+
+Each staining step is recorded once with who and when. A batch saves all the slides together.
+If a slide was recorded meanwhile, was rejected or belongs to another case, the batch is refused,
+the page explains the problem and the ticks are kept. An unstained slide is kept in histology: it is
 neither stained nor checked and does not hold the case.
 
 **Reject** records what is wrong with a slide (a folded or torn section, the wrong label, a broken
@@ -713,6 +789,17 @@ synthetic data only. Sign in as the demonstration supervisor and search **Cases*
 submitter’s reference DEMO-REQ-001. Open the result, then select **Grossing** or **Slides** and
 **Print labels** to try the demonstration layouts. To try scanning the same case, enter the
 full printed identifier in **Scan**, or open **Scan at grossing** from the part on **Grossing**.
+
+In the same case, open the first part under **Material custody**. The demonstration starts it
+at **DEMO-GROSS · Demo grossing bench**. In **Grossing**, open **Scan at embedding** for block A1.
+Choose **Demo grossing bench** in **Verify at location** and enter the block's full identifier.
+Return to **Material custody** and open the block's **Custody history**. The embedding check
+records the bench and your handling. Select **Record handling** to hand the block to the demo
+histotechnologist at **Demo slide cabinet**. Then use **Correct handling** to set the location
+to **Unknown** with a reason such as “Destination entered in error.” The correction and the
+original handover are both readable and the handover time is preserved. To try retirement,
+record another move to the cabinet and then retire it in **Setup > Locations**. The block
+still shows the cabinet, now marked **Retired**, and can be moved from it.
 
 ## Planned work
 

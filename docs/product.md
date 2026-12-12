@@ -12,7 +12,7 @@ handled it. Clinical pathology sections follow later.
 
 Today the application is the frame the laboratory work is built into: accounts with roles and
 capabilities, client organizations with their sites, contacts and portal accounts, patients with
-their identifiers, cases with their specimen parts, patient-information safeguards, audit and access
+their identifiers, cases with their specimen parts and material custody, patient-information safeguards, audit and access
 records, page help, announcements, What's new, scheduled jobs, attachments and a synthetic
 demonstration. Sections and paragraphs marked **Planned** describe work in the
 [roadmap](roadmap.md), with the item that builds it. Everything else on this page exists. See the
@@ -188,7 +188,8 @@ Case --< Charge line
 | Work order | Case, block or slide, what is asked (level, recut, deeper sections, unstained slides, a stain), ordered by and when, reason, status | Cancelled with a reason; never deleted |
 | Diagnosis (drafts built) | Case, parts it covers, diagnosis text, microscopic description, comment, coded values the laboratory adds (planned) | A part is covered by one draft at a time; drafts change freely until sign-out and each save is kept as a revision; signed text changes only through an amendment |
 | Report version (original built) | Number, kind (original, addendum, amendment), what it replaces or supplements, reason, frozen content, PDF, checksums of the content and of the PDF, signed by and when | Never changed once signed. The content and the PDF hold the patient's identity: only staff with Can view patient information read and download them, each download recorded; other staff see the number, signer and time. Addenda and amendments are planned |
-| Custody event | Item, event (received, scanned at a station, moved, loaned, returned, disposed of), from and to location, person, time | Append-only |
+| Location (built) | Permanent code, name, kind and active or retired status | Supervisors maintain the catalog. Each edit requires a reason and preserves earlier versions. |
+| Custody event (built) | Item, action or scan outcome, from and to location as recorded, recorder and times, and any recorded handler or handover parties | Append-only. Corrections to the last handling entry require a reason and preserve the original event and handling time. |
 | Retained item | Item, retention rule, retain-until date, location, state (kept, on loan, due for review, disposed of) | Disposal needs an authorization and is recorded; nothing is deleted automatically |
 
 ## Life cycle of a case
@@ -328,8 +329,13 @@ Each reprint requires a reason.
 **Built.** Staff [scan labels at the bench](workflows.md#scan-labels-at-the-bench) to open a
 permitted record or verify an identifier against selected work. At assembly, the inventory
 shows which review slides staff scanned and which are missing. Scans record who, when and
-what matched. Embedding scans verify the cassette's identity. Processing and embedding records
-and [custody](roadmap.md#locations-and-custody-of-parts-blocks-and-slides) are planned.
+what matched. Embedding scans verify the cassette's identity. [Processing runs and embedding records](roadmap.md#processing-runs) are planned.
+
+**Built.** Staff [track material custody](workflows.md#track-material-custody) for each part, block
+and slide. A station match records the handler and can confirm an active internal location. General
+lookups and unsuccessful checks are observations. Authorized staff can record a placement, move
+or handover and correct the last handling entry on an open case. [Archive filing](roadmap.md#storage-locations-and-filing)
+and [loans](roadmap.md#loans-and-retrievals) are planned.
 
 ## Patient information
 
@@ -449,7 +455,7 @@ requirement below is built by exactly one roadmap item.
 | 18 | Access review with signed reviews | [Access review](roadmap.md#access-review) |
 | 19 | Labels for containers, cassettes and slides | [Built — print specimen labels](workflows.md#print-specimen-labels) |
 | 20 | Scanning at each station with mismatches refused | [Built — scan labels at the bench](workflows.md#scan-labels-at-the-bench) |
-| 21 | Locations and custody of parts, blocks and slides | [Locations and custody of parts, blocks and slides](roadmap.md#locations-and-custody-of-parts-blocks-and-slides) |
+| 21 | Locations and custody of parts, blocks and slides | [Built — track material custody](workflows.md#track-material-custody) |
 | 22 | Processing runs | [Processing runs](roadmap.md#processing-runs) |
 | 23 | Stain runs with control slides | [Stain runs with control slides](roadmap.md#stain-runs-with-control-slides) |
 | 24 | Copy-to clinicians, report destinations and delivery records | [Copy-to clinicians and report delivery records](roadmap.md#copy-to-clinicians-and-report-delivery-records) |

@@ -128,6 +128,20 @@ Test both label formats used by the laboratory on its actual phones and printed 
 Check small labels, glare and rotation, and try manual entry after denying camera access.
 [Scan labels at the bench](workflows.md#scan-labels-at-the-bench)
 
+## Set up material custody
+
+Run migrations before serving the updated application. `stations.0002_scanned_item_history`
+adds the scan history index and `custody.0001_initial` adds the location catalog, its revisions
+and append-only custody events. Earlier scans remain readable with **Location not recorded at
+this scan**. The custody migration refuses reversal once any locations, custody history
+or related audit records exist.
+
+A supervisor or administrator adds the laboratory's own locations in **Setup > Locations**.
+Station verification works with the location left blank. Recording a placement, move or
+handover needs an active destination. Have staff reopen any station page left open from an
+earlier release before confirming a location.
+[Track material custody](workflows.md#track-material-custody)
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
@@ -328,7 +342,9 @@ permissions, organization and site access. It publishes credentials only when it
 that the demonstration was initialized from an empty database. Run again, the seed continues
 only the example cases it recognizes by their own identity, whatever visitors corrected since; on
 a demonstration whose cases an earlier release seeded, it adds no case and no work until the next
-reset.
+reset. The demo adds three sample locations and places the first part of its newly seeded
+DEMO-REQ-001 at the demo grossing bench. Rerunning the seed preserves visitor changes to
+existing locations and custody.
 
 For a scheduled reset, set `ALLOW_DEMO_RESET=true` **only on the demonstration reset job**.
 The reset (`reset_demo --noinput --announce-accounts`) erases application records, including

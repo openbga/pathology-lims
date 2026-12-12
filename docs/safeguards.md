@@ -85,6 +85,12 @@ selects **Use camera**. The reader uses no audio and processes camera frames on 
 device. The form sends only the decoded identifier as scan input. Scan pages use private,
 no-store responses.
 
+[Custody history](workflows.md#track-material-custody) follows staff case read scope and opening
+an item's history leaves a case access record. The history shows material identifiers and staff
+and location facts. A mismatch in that history shows the station and outcome without exposing
+the other case. Custody audit events record the relevant keys and any correction reason. Staff
+keep patient details out of reasons.
+
 What the frame does not do for patient information: it does not encrypt stored values (see
 Encryption below), does not interpret anything a person records, and does not tell a laboratory
 which of its staff should hold the capability.
