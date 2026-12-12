@@ -86,6 +86,17 @@ def authorizing(actor, request):
     }
 
 
+def withdrawing(actor, request, file, *, reason="Wrong file"):
+    return {
+        "actor": actor,
+        "attachment_id": file.pk,
+        "shown": selectors.evidence(
+            actor, request.case_id, "withdraw", request.pk, file_pk=file.pk
+        ),
+        "reason": reason,
+    }
+
+
 def gross(actor, part, blocks=()):
     return gross_part(
         actor=actor,

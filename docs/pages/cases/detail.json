@@ -192,7 +192,7 @@
         },
         {
           "label": "Withdraw",
-          "description": "A supervisor or administrator with Can view patient information can withdraw an authorization with a reason. Withdrawal of the last active file restores Pending. Withdrawn files remain listed and only supervisors with that capability can still download them."
+          "description": "A supervisor or administrator with Can view patient information can withdraw an authorization with a reason. Check the patient number, selected file and remaining authorizations before confirming. Withdrawal of the last active file restores Pending. Withdrawn files remain listed and only supervisors with that capability can still download them."
         }
       ]
     }

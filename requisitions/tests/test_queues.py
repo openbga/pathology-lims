@@ -21,7 +21,7 @@ from histology.tests.helpers import accession_case
 from reports.tests.conftest import sign
 from requisitions import services
 
-from .helpers import authorizing, contact, decided, oral, raised
+from .helpers import authorizing, contact, decided, oral, raised, withdrawing
 
 pytestmark = pytest.mark.django_db
 OPEN = "open_deficiencies"
@@ -131,7 +131,14 @@ def test_no_limit_keeps_all_pending_available_and_old_links_fail_closed(client, 
     assert all_pending.context["page_obj"].paginator.count == 1
     assert b'name="limit"' not in all_pending.content
     assert b"#oral-request" in all_pending.content
-    assert b"Past limit" not in all_pending.content
+    # Help describes both statuses even when the laboratory has no target.
+    before, _, help_and_rest = all_pending.content.partition(
+        b"<template data-vr-documentation-source>"
+    )
+    _, _, after = help_and_rest.partition(b"</template>")
+    assert b"Past limit" not in before + after
+    row = before.split(b"<tbody>", 1)[1].split(b"</tr>", 1)[0]
+    assert case.number.encode() in row and b"Pending</span>" in row
     lab.oral_authorization_limit_days = 5
     lab.save()
     item = dashboard(client, accessioner)[LATE]
@@ -202,9 +209,9 @@ def test_signed_follow_up_last_withdrawal_and_cancelled_history(
     args["files"] *= 2
     first, last = services.attach_authorization(**args)
     assert page(client, url).paginator.count == 0
-    withdraw_attachment(actor=supervisor, attachment_id=first.pk, reason="Wrong page.")
+    withdraw_attachment(**withdrawing(supervisor, request, first, reason="Wrong page."))
     assert page(client, url).paginator.count == 0
-    withdraw_attachment(actor=supervisor, attachment_id=last.pk, reason="Wrong page.")
+    withdraw_attachment(**withdrawing(supervisor, request, last, reason="Wrong page."))
     assert [r["case_pk"] for r in page(client, url)] == [drafted.pk]
     later = drafted.received_at + timedelta(days=5)
     clock = SimpleNamespace(

@@ -711,7 +711,7 @@ def case_detail(request, pk):
             "history": _history(pk, parts),
             **roles,
         }
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(request, "cases/case_detail.html", context)
 
 

@@ -206,21 +206,25 @@ def _errors(form, error):
         form.add_error(field if field in form.fields else None, errors)
 
 
-def _posted_form(request, reader, pk, action, target_id, form_class, options, refused):
+def _posted_form(
+    request, reader, pk, action, target_id, form_class, options, refused, *, file_pk=None
+):
     data = request.POST
     form = form_class(data, request.FILES, **options)
     confirming = action == "contact" and data.get("result") == Result.CONFIRMED
-    if confirming and not refused and not form.is_valid():
-        # A site change can invalidate the participant before the service sees the form.
+    if (confirming or action == "withdraw") and not refused and not form.is_valid():
+        # Redraw current facts even when a field error prevented the service call.
         try:
-            selectors.check_evidence(reader, data.get("shown"), pk, action, target_id)
+            selectors.check_evidence(
+                reader, data.get("shown"), pk, action, target_id, file_pk=file_pk
+            )
         except ValidationError as error:
             refused = error
     if getattr(refused, "code", None) == "changed":
         data = data.copy()
-        data["shown"] = selectors.evidence(reader, pk, action, target_id)
+        data["shown"] = selectors.evidence(reader, pk, action, target_id, file_pk=file_pk)
         # A stale form cannot carry explicit reviews forward to changed facts.
-        for name in ("reviewed_material", "cancel", "confirmation_id"):
+        for name in ("reviewed_material", "cancel", "confirmation_id", "confirmed"):
             data.pop(name, None)
         if confirming:
             data.pop("result")
@@ -288,11 +292,8 @@ def action_page(request, pk, action, target_id=None):
     return redirect(_case_url(pk, ACTIONS[action].section))
 
 
-@transaction.non_atomic_requests
-@handles_patient_information
-@login_required
-@require_http_methods(["GET", "POST"])
-def withdraw_authorization(request, pk, target_id, file_pk):
+def _withdrawal_page(request, pk, target_id, file_pk, *, refused=None):
+    """Read the patient, file numbers and effect of withdrawal in the same snapshot."""
     with one_reading():
         reader = reading_account(request)
         facts = _case(reader, pk)
@@ -301,40 +302,75 @@ def withdraw_authorization(request, pk, target_id, file_pk):
         oral = selectors.case_oral_request(reader, pk)
         if not oral or oral["pk"] != target_id:
             raise Http404("No such authorization.")
-        number = next(
-            (number for number, row in enumerate(oral["files"], 1) if row["pk"] == file_pk), None
-        )
-        if number is None:
-            raise Http404("No such authorization.")
-        file = oral["files"][number - 1]
+        file = _record_in(oral["files"], file_pk)
+        active = []
+        for number, row in enumerate(oral["files"], 1):
+            row["label"] = f"Authorization {number}"
+            if not row["withdrawn_at"]:
+                active.append(row)
         blocked = None
+        form = None
         if file["withdrawn_at"]:
             blocked = "This authorization was already withdrawn."
         elif facts.status == CANCELLED:
             blocked = "This case was cancelled. The authorization stays in its history."
-    form = forms.WithdrawalForm(request.POST if request.method == "POST" else None)
-    back = _case_url(pk, ORAL_REQUEST)
-    if not blocked and form.is_bound and form.is_valid():
-        try:
-            withdraw_attachment(actor=reader, attachment_id=file_pk, **form.cleaned_data)
-        except Attachment.DoesNotExist as error:
-            raise Http404("No such authorization.") from error
-        except ValidationError as error:
-            _errors(form, error)
+        elif request.method == "POST":
+            form = _posted_form(
+                request,
+                reader,
+                pk,
+                "withdraw",
+                target_id,
+                forms.WithdrawalForm,
+                {},
+                refused,
+                file_pk=file_pk,
+            )
+            if refused is None and form.is_valid():
+                return reader, form
         else:
-            messages.success(request, "Authorization withdrawn.")
-            return redirect(back)
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk, patient_id=facts.patient_pk))
-    title = "Withdraw authorization"
-    return render(
-        request,
-        "requisitions/withdraw.html",
-        {
-            "page_title": title,
-            "label": f"Authorization {number}",
-            "form": form,
-            "blocked": blocked,
-            "cancel_url": back,
-            "crumbs": [("Cases", reverse("cases:list")), (facts.number, back), (title, None)],
-        },
-    )
+            shown = selectors.evidence(reader, pk, "withdraw", target_id, file_pk=file_pk)
+            form = forms.WithdrawalForm(initial={"shown": shown})
+
+        back = _case_url(pk, ORAL_REQUEST)
+        title = "Withdraw authorization"
+        response = render(
+            request,
+            "requisitions/withdraw.html",
+            {
+                "page_title": title,
+                "case": facts,
+                "file": file,
+                "remaining": [row["label"] for row in active if row["pk"] != file_pk],
+                "form": form,
+                "blocked": blocked,
+                "cancel_url": back,
+                "crumbs": [("Cases", reverse("cases:list")), (facts.number, back), (title, None)],
+            },
+        )
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
+    return response
+
+
+@transaction.non_atomic_requests
+@handles_patient_information
+@login_required
+@require_http_methods(["GET", "POST"])
+def withdraw_authorization(request, pk, target_id, file_pk):
+    drawn = _withdrawal_page(request, pk, target_id, file_pk)
+    if not isinstance(drawn, tuple):
+        return drawn
+    reader, form = drawn
+    try:
+        withdraw_attachment(
+            actor=reader,
+            attachment_id=file_pk,
+            reason=form.cleaned_data["reason"],
+            shown=form.cleaned_data["shown"],
+        )
+    except Attachment.DoesNotExist as error:
+        raise Http404("No such authorization.") from error
+    except ValidationError as error:
+        return _withdrawal_page(request, pk, target_id, file_pk, refused=error)
+    messages.success(request, "Authorization withdrawn.")
+    return redirect(_case_url(pk, ORAL_REQUEST))

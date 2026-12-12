@@ -134,7 +134,7 @@ def _owner_readable(user, attachment, *, download=False, locked=False):
 
 
 @transaction.atomic
-def withdraw_attachment(*, actor, attachment_id, reason):
+def withdraw_attachment(*, actor, attachment_id, reason, shown=None):
     """A supervisor withdraws a file with a reason. Clients no longer reach it; staff see it
     labelled; only supervisors can still download it. A record whose files no longer change (its
     kind's `changeable`: a closed case) refuses it with a ValidationError."""
@@ -154,16 +154,20 @@ def withdraw_attachment(*, actor, attachment_id, reason):
     if owned is None:
         raise Attachment.DoesNotExist
     try:
-        changeable = kind_of(owned["owner_type"]).changeable
+        kind = kind_of(owned["owner_type"])
     except LookupError as error:
         raise Attachment.DoesNotExist from error
-    if changeable is not None:
-        changeable(owned["owner_id"])
+    if kind.changeable is not None:
+        kind.changeable(owned["owner_id"])
     attachment = Attachment.objects.select_for_update().get(pk=attachment_id)
     if not _owner_readable(actor, attachment):
         raise Attachment.DoesNotExist
     if attachment.withdrawn_at is not None:
         raise ValidationError("This file was already withdrawn.")
+    if kind.check_withdrawal is not None:
+        kind.check_withdrawal(actor, attachment, shown)
+    elif shown is not None:
+        raise ValidationError("This confirmation belongs to another kind of record.")
     attachment.withdrawn_at = timezone.now()
     attachment.withdrawn_by = actor
     attachment.withdrawal_reason = reason

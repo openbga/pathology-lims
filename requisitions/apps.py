@@ -23,6 +23,7 @@ class RequisitionsConfig(AppConfig):
             patient_information=True,
             attachable=lambda user, request: can_accession(user),
             changeable=_changeable,
+            check_withdrawal=_check_withdrawal,
             page_url=_page,
             display_name=lambda ref: case_label(ref.number, ref.is_demonstration),
         )
@@ -79,3 +80,13 @@ def _changeable(owner_id):
     ):
         raise ValidationError("A cancelled or missing request cannot change its files.")
     request.select_for_update().values_list("pk", flat=True).get()
+
+
+def _check_withdrawal(actor, attachment, shown):
+    """The case and request serialize changes to the patient and the set of files."""
+    from .models import OralRequest
+    from .selectors import check_evidence
+
+    request_id = int(attachment.owner_id)
+    case_id = OralRequest.objects.values_list("case_id", flat=True).get(pk=request_id)
+    check_evidence(actor, shown, case_id, "withdraw", request_id, file_pk=attachment.pk)

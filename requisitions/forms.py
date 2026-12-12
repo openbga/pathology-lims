@@ -298,5 +298,9 @@ class AuthorizationForm(StyledForm, ActionForm):
     )
 
 
-class WithdrawalForm(StyledForm, forms.Form):
+class WithdrawalForm(StyledForm, ActionForm):
     reason = narrative("Reason for withdrawal")
+    confirmed = forms.BooleanField(
+        label="I checked the patient and the authorization to withdraw",
+        error_messages={"required": "Check the patient and file before confirming withdrawal."},
+    )

@@ -9,18 +9,20 @@ import json
 from dataclasses import dataclass
 
 from django.core import signing
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Count, Exists, F, Max, OuterRef, Q, Subquery, Sum, TextField
 from django.db.models.functions import Cast
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.views.decorators.debug import sensitive_variables
 
 from attachments.models import Attachment
+from attachments.services import may_withdraw
 from cases.models import Case, Part
 from cases.permissions import require_accessioner
 from cases.selectors import case_records, open_cases, readable_cases
 from clients.models import ClientContact
 from core.concurrency import one_reading
+from core.patient_information import may_view
 from core.signoffs import name_of
 
 from .models import Contact, Deficiency, DeficiencyReason, OralRequest, Outcome
@@ -287,12 +289,32 @@ def case_oral_request(user, case_id):
     }
 
 
-def _state(user, case_id, action, target_id, *, lock=False):
+def _digest(state):
+    return salted_hmac(SALT, json.dumps(state), algorithm="sha256").hexdigest()
+
+
+def _state(user, case_id, action, target_id, *, file_pk=None, lock=False):
     """Only a keyed digest goes to the browser. No directory values or patient details."""
     from histology.checking import handoffs, histology_work
     from signout.models import DiagnosisRevision
 
     case = readable_cases(user).filter(pk=case_id)
+    if action == "withdraw":
+        if not may_withdraw(user) or not may_view(user):
+            raise PermissionDenied("You cannot withdraw this authorization.")
+        row = case.filter(oral_request__pk=target_id).values("revision", "patient_id").first()
+        if row is None or target_id is None:
+            raise OralRequest.DoesNotExist
+        active = list(
+            Attachment.objects.filter(
+                owner_type=AUTHORIZATIONS, owner_id=str(target_id), withdrawn_at__isnull=True
+            )
+            .order_by("pk")
+            .values_list("pk", flat=True)
+        )
+        if file_pk not in active:
+            raise OralRequest.DoesNotExist
+        return _digest([user.pk, case_id, action, target_id, file_pk, row, active])
     row = case.values("revision", "oral_request__pk").first()
     if row is None:
         raise Case.DoesNotExist
@@ -323,21 +345,23 @@ def _state(user, case_id, action, target_id, *, lock=False):
     if action in ("contact", "solicit"):
         choices = available_contacts(user, case_id)
         state.append(list(choices.order_by("pk").values_list("pk", "revision")))
-    return salted_hmac(SALT, json.dumps(state), algorithm="sha256").hexdigest()
+    return _digest(state)
 
 
-def evidence(user, case_id, action, target_id=None):
+def evidence(user, case_id, action, target_id=None, *, file_pk=None):
     """Issue inside the reading that draws the form. Verify under the writer's locks."""
     require_accessioner(user)
     with one_reading():
-        return signing.TimestampSigner(salt=SALT).sign(_state(user, case_id, action, target_id))
+        state = _state(user, case_id, action, target_id, file_pk=file_pk)
+        return signing.TimestampSigner(salt=SALT).sign(state)
 
 
-def check_evidence(user, shown, case_id, action, target_id=None):
+def check_evidence(user, shown, case_id, action, target_id=None, *, file_pk=None):
     if isinstance(shown, str) and 0 < len(shown) < 256:
         try:
             claim = signing.TimestampSigner(salt=SALT).unsign(shown, max_age=MAX_AGE)
-            if constant_time_compare(claim, _state(user, case_id, action, target_id, lock=True)):
+            current = _state(user, case_id, action, target_id, file_pk=file_pk, lock=True)
+            if constant_time_compare(claim, current):
                 return
         except (
             signing.BadSignature,

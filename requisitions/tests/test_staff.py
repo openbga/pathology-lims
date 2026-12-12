@@ -255,7 +255,11 @@ def test_authorization_attachment_names_never_echo_and_last_withdrawal_reopens_p
     assert client.get(withdraw).status_code == 200
     refusal = client.post(withdraw, {})
     assert refusal.context["form"].errors["reason"]
-    accepted = client.post(withdraw, {"reason": "Wrong authorization"}, follow=True)
+    accepted = client.post(
+        withdraw,
+        {"shown": shown(client, withdraw), "reason": "Wrong authorization", "confirmed": "on"},
+        follow=True,
+    )
     assert b"Authorization withdrawn." in accepted.content and b"Pending" in accepted.content
     assert b"Synthetic Patient" not in accepted.content
     assert client.post(withdraw, {"reason": "Repeated"}).status_code == 200

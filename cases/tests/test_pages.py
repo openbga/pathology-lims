@@ -8,10 +8,12 @@ from django.utils import timezone
 
 from attachments.inspection import inspect_bytes
 from attachments.models import Attachment
+from cases import views
 from cases.models import Case, Part
 from cases.services import accession_case
+from cases.tests.issued import move_case
 from core.models import AccessKind, AccessRecord, RevealConfirmationRule
-from patients.services import add_identifier
+from patients.services import add_identifier, create_patient
 
 
 @pytest.fixture
@@ -176,6 +178,36 @@ def test_private_labels_files_and_direct_access(
     assert "/confirm-reveal/" in client.get(file).url
     assert "/confirm-reveal/" in client.post(reveal).url
     assert AccessRecord.objects.filter(kind=AccessKind.FILE).count() == 1
+
+
+def test_case_detail_records_the_patient_read_even_after_a_move(
+    client, accessioner, accession_args, supervisor, female, monkeypatch
+):
+    case = Case.objects.get(pk=accession_case(actor=accessioner, **accession_args()).pk)
+    other = create_patient(actor=supervisor, sex=female, family_name="Synthetic-Other")
+    original = views.access.note
+
+    def move_then_note(request, kind, *, target, **kwargs):
+        if kind == AccessKind.RECORD and target == case:
+            move_case(actor=supervisor, case_id=case.pk, to_patient=other.pk, reason="New match.")
+        return original(request, kind, target=target, **kwargs)
+
+    client.force_login(accessioner)
+    url = reverse("cases:detail", args=[case.pk])
+    with monkeypatch.context() as patch:
+        patch.setattr(views.access, "note", move_then_note)
+        response = client.get(url)
+    assert response.status_code == 200
+    assert response.context["case"].patient_pk == case.patient_id
+    records = AccessRecord.objects.filter(
+        kind=AccessKind.RECORD, object_type="cases.case", object_id=str(case.pk)
+    )
+    assert records.get().patient_at_read_id == case.patient_id
+    assert client.get(url).context["case"].patient_pk == other.pk
+    assert list(records.order_by("pk").values_list("patient_at_read_id", flat=True)) == [
+        case.patient_id,
+        other.pk,
+    ]
 
 
 def test_case_file_added_later(client, accessioner, accession_args):

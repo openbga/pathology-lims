@@ -10,6 +10,7 @@ from django.db import transaction
 
 from accounts.acting import close_access
 from attachments.models import Attachment
+from attachments.services import withdraw_attachment
 from cases import corrections
 from cases.status import CANCELLED, status_of
 from cases.tests.issued import cancel_case, move_evidence
@@ -29,7 +30,7 @@ from requisitions.models import Decision, Deficiency, RejectedPart
 from signout.diagnosis import save_diagnosis
 from signout.models import Diagnosis
 
-from .helpers import authorizing, deciding, gross, oral, raised, raising
+from .helpers import authorizing, deciding, gross, oral, raised, raising, withdrawing
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -194,3 +195,43 @@ def test_role_change_and_new_hold(revoke_first, case, accessioner, reason):
     else:
         in_order(hold, revoke, refusal=None)
     assert Deficiency.objects.exists() is not revoke_first
+
+
+def test_two_supervisors_cannot_withdraw_from_the_same_reading(
+    case, accessioner, supervisor, make_user
+):
+    other = make_user("other-supervisor", "supervisor", grant=True)
+    request = oral(accessioner, case)
+    upload = authorizing(accessioner, request)
+    upload["files"] *= 2
+    first, second = services.attach_authorization(**upload)
+    one = partial(withdraw_attachment, **withdrawing(supervisor, request, first))
+    two = partial(withdraw_attachment, **withdrawing(other, request, second))
+
+    assert in_order(one, two).code == "changed"
+    first.refresh_from_db()
+    second.refresh_from_db()
+    assert first.withdrawn_by == supervisor and second.withdrawn_at is None
+    withdraw_attachment(**withdrawing(other, request, second))
+    second.refresh_from_db()
+    assert second.withdrawn_by == other
+
+
+def test_withdrawal_rechecks_the_patient_after_a_move_commits(
+    case, accessioner, supervisor, female
+):
+    request = oral(accessioner, case)
+    (file,) = services.attach_authorization(**authorizing(accessioner, request))
+    withdrawal = partial(withdraw_attachment, **withdrawing(supervisor, request, file))
+    other = create_patient(actor=supervisor, sex=female, family_name="Synthetic-Other")
+    move = partial(
+        corrections.move_case,
+        actor=supervisor,
+        case_id=case.pk,
+        reason="New record",
+        shown=move_evidence(supervisor, case.pk, to=other.pk),
+    )
+    assert in_order(move, withdrawal).code == "changed"
+    file.refresh_from_db()
+    case.refresh_from_db()
+    assert not file.is_withdrawn and case.patient_id == other.pk
