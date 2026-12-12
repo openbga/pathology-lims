@@ -21,6 +21,26 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Review access to records and sign your findings (2026-12-12, Access review)
+
+  Staff with Can review access records can trace reads, emergency uses and changes by person,
+  record, kind of read and date. Open a patient or person report and sign the entries on one
+  page with your findings. After a merge, follow linked patient numbers to review each record's
+  own history. Revealing a patient's name also requires Can view patient information.
+  Administrators continue to review emergency uses separately.
+
+  <details><summary>Technical notes</summary>
+
+  The new access_review app is registered in INSTALLED_APPS. Run migrate before serving the new
+  pages. The accounts migration creates the permission without granting it to a role. The
+  synthetic demonstration grants it to its supervisor. The core and emergency migrations preserve
+  the patient link at the time of new reads and emergency starts. Older reads with an ambiguous
+  link after a case or identifier move stay outside patient reports. The access_review migration
+  adds append-only visit and finding records. Reversal is refused once it would discard those
+  records or new patient links.
+
+  </details>
+
 - **Added:** A dashboard for each role, starting with the histology bench (2026-12-10, Dashboard)
 
   The dashboard now opens on the page of your role. Staff with several roles switch between their own pages from the role menu in the page header, and the dashboard remembers the choice. Each page has a Work section and an At risk section. Pathologists' assistants and pathologists see Cases to gross and Specimens in fixative too long. Histotechnologists see Blocks to cut, Cases with slides to stain, Cases with slides to check, Cases with slides to cut again and Cases sent back to histology. Each figure shows how many are ahead of the default priority and how long the oldest has waited, and opens its list with the same count. A section that cannot be calculated shows an error and the others still show. The page shows when it was calculated and never shows patient details. The Grossing, Microtomy and Staining and checking queues can be filtered to priorities ahead of the default. Staining and checking and Microtomy can be filtered by what the work is waiting for. Grossing can be filtered to parts in fixative longer than the limit.

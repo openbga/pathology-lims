@@ -177,8 +177,8 @@ def test_announced_authority_is_derived_from_the_seed():
     }
     assert seed_demo.seeded_authority("demo_supervisor")["roles"] == {"supervisor"}
     # The seed grants Can view patient information to every staff account but billing's, Can use
-    # emergency access to billing's, Can sign out cases to the pathologist's, and nothing to a
-    # portal account.
+    # emergency access to billing's, Can sign out cases to the pathologist's, Can review access
+    # records to the supervisor's and nothing to a portal account.
     holders = {f"demo_{role}" for role in seed_demo.PATIENT_INFORMATION_ROLES}
     assert "demo_billing" not in holders and "demo_supervisor" in holders
     for name, _ in seed_demo.ANNOUNCED_ACCOUNTS:
@@ -187,6 +187,8 @@ def test_announced_authority_is_derived_from_the_seed():
             expected = {"use_emergency_access"}
         if name == "demo_pathologist":
             expected.add("sign_out_cases")
+        if name == "demo_supervisor":
+            expected.add("review_access_records")
         assert seed_demo.seeded_authority(name)["capabilities"] == expected
 
 

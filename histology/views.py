@@ -217,7 +217,7 @@ def case_grossing(request, pk):
             "history": _history(parts, grossings, blocks),
             **roles,
         }
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(request, "histology/case_grossing.html", context)
 
 
@@ -254,7 +254,7 @@ def _render_form(request, template, facts, part, title, context):
         # Each row named by the number its block will take (A1, A2 ...).
         for index, row in enumerate(context["formset"].forms):
             row.code = f"{part.designator}{context['first'] + index}"
-    access.note(request, AccessKind.RECORD, target=Case(pk=facts.pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=facts.pk), patient_id=facts.patient_pk)
     return render(
         request,
         template,

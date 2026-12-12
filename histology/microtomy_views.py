@@ -163,7 +163,7 @@ def case_slides_page(request, pk):
             and not is_closed(facts.status),
             **roles,
         }
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(request, "histology/case_slides.html", context)
 
 
@@ -358,7 +358,7 @@ def cut_block(request, pk, block_pk):
             elif replacement_kind(slide.kind, True) != SlideKind.UNSTAINED and not stain_offered:
                 why = "the stain catalog offers no stain"
             awaiting.append({"pk": slide.pk, "code": slide.code, "why": why})
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(
         request,
         "histology/cut_form.html",
@@ -485,7 +485,7 @@ def prepare_part(request, pk, part_pk):
                 label=f"part {where}",
             )
     title = f"Make preparations from part {where}"
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(
         request,
         "histology/cut_form.html",
@@ -844,7 +844,7 @@ def cut_case(request, pk):
         except KeyError, TypeError, ValueError:
             row.code = ""
     title = f"Cut the first slides of {facts.number}"
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(
         request,
         "histology/cut_case_form.html",

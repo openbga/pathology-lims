@@ -76,6 +76,9 @@ class EmergencyUse(models.Model):
     user_username = models.CharField(max_length=150)
     user_roles = models.CharField(max_length=300)
     case = models.ForeignKey("cases.Case", on_delete=models.PROTECT, related_name="emergency_uses")
+    # The case can move. Keep its patient as the start saw it under the case lock. Older uses
+    # have no recorded link.
+    patient_at_start_id = models.BigIntegerField(null=True, blank=True, db_index=True)
     # The reason chosen from the laboratory's list, as the list read when the use started.
     reason = models.CharField(max_length=REASON_MAX)
     # Narrative, in the person's own words: audited as written; its help says to leave out

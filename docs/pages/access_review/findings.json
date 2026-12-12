@@ -1,0 +1,64 @@
+{
+  "id": "access-review-findings",
+  "routes": ["access_review:findings"],
+  "title": "Signed findings",
+  "purpose": "Find a completed access review by reviewer or date.",
+  "summary": "Staff with Can review access records can find signed reviews here. Open a review number to check the findings and the exact entries the reviewer signed.",
+  "tasks": [
+    {
+      "title": "Find a review by one person",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Choose a reviewer by username in [[Person]] and select [[Apply]].",
+        "Select the number under [[Review]]."
+      ]
+    },
+    {
+      "title": "Find reviews from a particular day",
+      "steps": [
+        "Enter the same date in [[Signed from]] and [[Through]].",
+        "Select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Dates here are when reviewers signed. The entries they reviewed can be much older.",
+    "The count is the number of entries each person signed on one page.",
+    "For a new review, return to [[Activity]]. A signed review cannot be edited."
+  ],
+  "sections": [
+    {
+      "title": "Access and filters",
+      "items": [
+        {"label": "Signed findings", "description": "Requires a staff role and Can review access records. Each visit is recorded. Reopen the list if Back returns you to a page with hidden reviews. Choose Activity to review reads, emergency uses and changes."},
+        {"label": "Person", "description": "The account that signed the review. Search by username. Inactive accounts can be selected."},
+        {"label": "Signed from and Through", "description": "Optional first and last dates of signing, inclusive in the laboratory's time zone. The last date cannot be earlier than the first."},
+        {"label": "Apply and Clear all", "description": "Apply combines your filters. On a phone open Filter and sort first. Clear an individual filter or select Clear all to start over. Invalid filters show no reviews until corrected. If there are no matches, clear a filter. An empty list means no one has signed findings yet."}
+      ]
+    },
+    {
+      "title": "Reviews",
+      "items": [
+        {"label": "Review", "description": "The permanent review number opens the signed findings. Select the column heading to sort by number."},
+        {"label": "Signed", "description": "The date and time of the signature, newest first by default. Select the heading to reverse the order."},
+        {"label": "Reviewer", "description": "The username recorded when the person signed."},
+        {"label": "Entries", "description": "The number of entries covered by this signature. The reviewer's text is available only after you open the review."},
+        {"label": "Columns and Rows per page", "description": "Choose the columns to show and 25, 50 or 100 reviews per page. Use the page controls to see more reviews."}
+      ]
+    }
+  ],
+  "sources": [
+    "access_review/urls.py",
+    "static/js/app.js",
+    "e2e/test_access_review.py",
+    "access_review/permissions.py",
+    "access_review/views.py",
+    "access_review/forms.py",
+    "access_review/models.py",
+    "access_review/templates/access_review/findings.html",
+    "core/grids.py",
+    "core/lists.py",
+    "templates/includes/grid_toolbar.html",
+    "access_review/tests/test_signing.py"
+  ]
+}

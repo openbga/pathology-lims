@@ -1,0 +1,3 @@
+{% comment %}Link only live patient numbers, never a signed entry, to the current report.{% endcomment %}
+{% if link %}<a class="vr-id" href="{% url 'access_review:patient' patient.pk %}">{{ patient.number }}</a>{% if patient.is_demonstration %} <span class="vr-sub">Demonstration</span>{% endif %}
+{% else %}{% include "patients/_number.html" with patient=patient only %}{% endif %}

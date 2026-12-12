@@ -55,7 +55,7 @@ SETTINGS_MODULE = "config.settings"
 # says so and names the file. Whoever changes either file in this repository checks each fact
 # against it and updates the value (tests/test_security_settings.py prints it).
 RELEASE_FILES = ("config/settings.py", "config/logging.py")
-RELEASE_SETTINGS_SHA256 = "e5f26582b76c38842c5833dbae16a95d20860dcba050ced1c216d006bce77fe9"
+RELEASE_SETTINGS_SHA256 = "e14d28c7e520db6c8579b75ff0d6279d6cf70b2e21ca4bbc6aa57fafd9857ffa"
 RELEASE_LOGGING_SHA256 = "ca4aaff0aa4cc877d50260cad2bbd5918b5cfbf88d26cbaa5b50e4e888e99fe0"
 MODULE = "settings module"
 FILES = (MODULE, *RELEASE_FILES)
@@ -1101,7 +1101,9 @@ def _records(facts):
             "release",
             "Each file download, and each read of a record the application marks as sensitive, "
             "is recorded with the account, the time and the request ID, never with what was "
-            "shown. A page is not sent if its record cannot be written.",
+            "shown. A page is not sent if its record cannot be written. Staff with Can review "
+            "access records can examine activity and sign their findings. Revealing a name on "
+            "a patient report also needs Can view patient information.",
         ),
         Fact(
             "kept-out",

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load ui navigation %}
+{% block breadcrumbs %}{% if report %}{% breadcrumbs section="Access review" tab="Activity" tab_url=workspace_url %}{% endif %}{% endblock %}
+{% block page_meta %}
+{% if report == "patient" %}{% page_meta %}
+<li>{% include "patients/_number.html" with patient=target only %}</li>
+{% if can_reveal %}<li>{% url 'access_review:reveal' target.pk as reveal_url %}{% include "patients/_reveal_button.html" with url=reveal_url cell="patient-name" what="the patient's name" back=address csrf_token=csrf_token only %}</li>{% endif %}
+{% endpage_meta %}
+{% elif report == "person" %}{% page_meta %}<li>{% if target.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive or unavailable" tone="neutral" plain=True %}{% endif %}</li><li>Account {{ target.pk }}</li>{% endpage_meta %}{% endif %}
+{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">{% if report == "patient" %}Activity tied to this patient number, including case and identifier moves in either direction.{% elif report == "person" %}Reads, emergency uses and changes made by this account.{% else %}Review reads, emergency uses and changes, or open a report by selecting a person or patient number.{% endif %}</p>{% endblock %}
+{% block page_actions %}{% if form %}<div data-vr-forget-content><a class="btn btn-primary" href="#sign">Review and sign</a></div>{% endif %}{% endblock %}
+{% block content %}
+{% if not report %}{% section_tabs "access-review" %}{% endif %}
+<div data-vr-forget-content data-vr-forget-text="Hidden after leaving the page. Reopen the report to review the entries.">
+{% if related %}
+{% panel title="Linked patient reports" class="mb-3" %}
+  <p>{% if target.merged_into_id %}This number was merged into another record.{% else %}This is the record kept after a merge.{% endif %} Each report covers one number. Earlier reads and signed reports stay with their original number.</p>
+  <ul class="vr-link-list">
+    {% for row in related %}<li><a href="{% url 'access_review:patient' row.patient.pk %}">{% include "patients/_number.html" with patient=row.patient only %}</a> · {% if row.kept %}Record kept{% else %}Merged record{% endif %}</li>{% endfor %}
+  </ul>
+{% endpanel %}
+{% endif %}
+{% if form.errors %}{% notice tone="danger" label="Not signed" blocking=True %}Check the entries again and <a href="#sign">correct the form</a> before signing.{% endnotice %}{% endif %}
+{% if unsaved %}{% notice tone="warning" label="Not signed" blocking=True %}There is no selection to sign. Your text is shown here once.<p class="vr-wrap">{{ unsaved|linebreaksbr }}</p>{% endnotice %}{% endif %}
+{% panel title="Activity" hidden_title=True table=True class="mb-3" %}
+  {% grid_toolbar label="Filter activity" no_search=True grid="access_review.activity" %}
+  {% list_results items=page_obj noun="entries" filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_title="No matching activity" no_results_body="Try a different person, record or date range." empty_title="No activity recorded" empty_body="Reads, emergency uses and changes will appear here as they are recorded." %}
+    {% include "access_review/_entries.html" with rows=page_obj sortable=True sort=sort request=request only %}
+  {% endlist_results %}
+{% endpanel %}
+{% if form %}
+{% panel title="Sign findings" id="sign" %}
+  <dl class="vr-facts">
+    {% fact label="Selection" value=facts.summary wide=True %}
+    {% fact label="Shown" %}{% include "access_review/_time.html" with at=facts.shown only %}{% endfact %}
+    {% fact label="Meaning" value="Reviewed" %}
+  </dl>
+  <p>You sign your text and the {{ page_obj|length }} entr{{ page_obj|length|pluralize:"y,ies" }} on this page, including their references and any hidden columns. Later entries are outside this review. Signed findings cannot be changed.</p>
+  <p class="vr-muted">Signing leaves the administrator’s review of emergency uses separate.</p>
+  {% form_page form=form action=address cancel_url=address submit_label="Sign findings" %}{% endform_page %}
+{% endpanel %}
+{% endif %}
+</div>
+{% endblock %}

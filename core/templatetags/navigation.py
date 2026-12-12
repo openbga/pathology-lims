@@ -21,7 +21,7 @@ from django import template
 from django.core.exceptions import ImproperlyConfigured
 from django.urls import NoReverseMatch, reverse
 
-from accounts.roles import ROLES, roles_and_capabilities
+from accounts.roles import REVIEW_ACCESS_CAPABILITY, ROLES, roles_and_capabilities
 
 register = template.Library()
 
@@ -212,6 +212,18 @@ STAFF_NAV = (
         "emergency-access", "Emergency access", "emergency:list", "shield-lock", ("emergency:use",)
     ),
     NavItem(
+        "access-review",
+        "Access review",
+        "access_review:workspace",
+        "list-check",
+        (
+            "access_review:person",
+            "access_review:patient",
+            "access_review:findings",
+            "access_review:finding",
+        ),
+    ),
+    NavItem(
         "reference-data",
         "Reference data",
         "catalog:case-type-list",
@@ -265,6 +277,7 @@ STAFF_SECTIONS = (
             "lab-profile",
             "security-settings",
             "emergency-access",
+            "access-review",
             "reference-data",
             "identifier-schemes",
             "record-retention",
@@ -293,6 +306,7 @@ STAFF_MENU_ROLES = {
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
     "emergency-access": ("admin",),  # emergency.services.REVIEW_ROLES review the uses
+    "access-review": ROLES,
     "reference-data": ROLES,  # every staff role reads the lists; catalog.permissions keeps them
     # Every staff role reads the list; the supervisor keeps it, and client services use it most.
     "identifier-schemes": ("supervisor", "client_services"),
@@ -303,8 +317,8 @@ STAFF_MENU_ROLES = {
 }
 
 # Items that also need an explicit capability (accounts.roles.CAPABILITIES): shown only to an
-# account that holds it, directly or through a group. None in the frame.
-CAPABILITY_ITEMS = {}
+# account that holds it, directly or through a group.
+CAPABILITY_ITEMS = {"access-review": REVIEW_ACCESS_CAPABILITY}
 
 
 def visible_staff_items(user, roles=None, request=None, capabilities=None):
@@ -367,6 +381,13 @@ ACCOUNT_ROUTES = frozenset(
 # Section tabs: one sidebar item whose content is two to six sibling lists (standard section 3,
 # rule 2). Every list in a set marks the same sidebar item.
 SECTION_TABS = {
+    "access-review": TabSet(
+        "Access review",
+        (
+            Tab("Activity", "access_review:workspace"),
+            Tab("Signed findings", "access_review:findings"),
+        ),
+    ),
     "reference-data": TabSet(
         "Reference data lists",
         (

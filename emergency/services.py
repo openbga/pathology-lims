@@ -235,13 +235,14 @@ def start(*, actor, case_id, reason, explanation, settings_revision):
     )
     if existing is not None:
         raise AlreadyInForce(existing)
-    case = Case.objects.only("number", "is_demonstration").get(pk=case_id)
+    case = Case.objects.only("number", "is_demonstration", "patient_id").get(pk=case_id)
     use = EmergencyUse.objects.create(
         user=current,
         user_name=name_of(current),
         user_username=current.get_username(),
         user_roles=roles_label(current),
         case_id=case_id,
+        patient_at_start_id=case.patient_id,
         reason=reason,
         explanation=explanation,
         minutes=row.minutes,
@@ -660,6 +661,7 @@ def seed_demonstration_use(
         user_username=person.get_username(),
         user_roles=roles_label(person),
         case=case,
+        patient_at_start_id=case.patient_id,
         reason=reason,
         explanation=explanation,
         minutes=minutes,

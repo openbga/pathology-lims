@@ -20,6 +20,7 @@ from accounts.passwords import (
 from accounts.roles import (
     EMERGENCY_CAPABILITY,
     PATIENT_CAPABILITY,
+    REVIEW_ACCESS_CAPABILITY,
     ROLE_LABELS,
     ROLES,
     SIGN_OUT_CAPABILITY,
@@ -81,7 +82,7 @@ ANNOUNCED_ACCOUNTS = (
     (
         "demo_supervisor",
         "laboratory supervisor: client organizations, portal access, reference data, "
-        "clinicians, identifier schemes, patients, sees patient information",
+        "clinicians, identifier schemes, patients, sees patient information, reviews access",
     ),
     (
         "demo_client_services",
@@ -127,6 +128,8 @@ EMERGENCY_ROLES = ("billing",)
 # ... and "Can sign out cases" to the pathologist's account, so a visitor can sign out a case. The
 # seed signs nothing: a signature needs the signer's password at a request.
 SIGN_OUT_ROLES = ("pathologist",)
+# Only the demonstration supervisor reviews access. The seed signs no findings.
+REVIEW_ACCESS_ROLES = ("supervisor",)
 
 # Every account the seed's steps act as (see each app's seed).
 SEED_ACTORS = ("demo_admin", *(username for username, _summary in ANNOUNCED_ACCOUNTS))
@@ -300,6 +303,8 @@ class Command(BaseCommand):
                     user.user_permissions.add(patient_capability(EMERGENCY_CAPABILITY))
                 if role in SIGN_OUT_ROLES:
                     user.user_permissions.add(sign_out_capability())
+                if role in REVIEW_ACCESS_ROLES:
+                    user.user_permissions.add(patient_capability(REVIEW_ACCESS_CAPABILITY))
                 # Recorded as the account administration records a new account, less its email
                 # address (seed_snapshot), so the history says who gave the role and when: the
                 # demonstration's administrator, created first.
@@ -499,6 +504,8 @@ def seeded_authority(username):
         capabilities.add(EMERGENCY_CAPABILITY)
     if roles & set(SIGN_OUT_ROLES):
         capabilities.add(SIGN_OUT_CAPABILITY)
+    if roles & set(REVIEW_ACCESS_ROLES):
+        capabilities.add(REVIEW_ACCESS_CAPABILITY)
     return {
         "roles": roles,
         "capabilities": capabilities,

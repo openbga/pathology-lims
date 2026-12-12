@@ -377,6 +377,9 @@ class AccessRecord(models.Model):
     # The emergency access use (emergency.models.EmergencyUse) that let the account read this,
     # by id, when one did: the read is marked as emergency access. Staff only (the constraint).
     emergency_use_id = models.BigIntegerField(null=True, blank=True)
+    # Where a record may move, remember its patient in the reading that showed it. No foreign
+    # key, like the target above. Older reads may have no recorded link.
+    patient_at_read_id = models.BigIntegerField(null=True, blank=True)
 
     class Meta:
         # Written only by core.access: no model permission to grant, and no admin.
@@ -387,6 +390,11 @@ class AccessRecord(models.Model):
             ),
             models.Index(fields=["account", "-occurred_at"], name="access_record_account"),
             models.Index(fields=["-occurred_at"], name="access_record_recent"),
+            models.Index(
+                fields=["patient_at_read_id", "-occurred_at"],
+                condition=models.Q(patient_at_read_id__isnull=False),
+                name="access_record_patient",
+            ),
             models.Index(
                 fields=["emergency_use_id", "occurred_at"],
                 condition=models.Q(emergency_use_id__isnull=False),

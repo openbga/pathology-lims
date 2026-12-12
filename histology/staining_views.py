@@ -214,7 +214,7 @@ def _render_page(request, pk, **forms):
     with one_reading():
         reader, facts, blocks, slides, send_backs = _reading(request, pk)
         context = _context(request, reader, facts, blocks, slides, send_backs, **forms)
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(request, "histology/case_staining.html", context)
 
 
@@ -391,7 +391,7 @@ def reject(request, pk, slide_pk):
     else:
         form = RejectForm(initial={"expected_revision": slide.revision})
     title = f"Reject slide {slide.code}"
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(
         request,
         "histology/reject_form.html",
@@ -527,7 +527,7 @@ def cut_again_slide(request, pk, slide_pk):
         form = _retired_form(NO_STAIN_OFFERED)
     retired = not slide.awaiting_cut_again or full(first) or no_stain
     title = f"Cut slide {slide.code} again"
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(
         request,
         "histology/cut_again_form.html",
@@ -663,7 +663,7 @@ def send_back_case(request, pk):
         retired = False
         form = SendBackForm(initial={"seen_handoffs": handoffs_of(send_backs), "seen_work": work})
     title = f"Send {facts.number} back to histology"
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(
         request,
         "histology/send_back_form.html",
