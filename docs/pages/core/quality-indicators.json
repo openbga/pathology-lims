@@ -4,7 +4,7 @@
     "quality-indicators"
   ],
   "title": "Quality indicators",
-  "purpose": "Review monthly case delays, requisition deficiencies, slide rejections and amended reports and open the records behind a count.",
+  "purpose": "Review monthly case delays, requisition deficiencies, slide rejections, amended reports and calls about significant findings.",
   "summary": "Laboratory supervisors and administrators can compare this month to date with the previous 12 calendar months. Select any count to see the records it includes.",
   "tasks": [
     {
@@ -36,6 +36,14 @@
         "Find the month and [[Reason]] in [[Amended reports]].",
         "Select the count under [[For this reason]] to see those versions or [[Amended reports signed]] to see all amendments that month.",
         "Select the count under [[First reports signed]] to review the cases used for [[Per 1,000 cases signed]]."
+      ]
+    },
+    {
+      "title": "Check calls about significant findings",
+      "steps": [
+        "In [[Significant findings communicated]], find the month the pathologist flagged the finding.",
+        "Select [[No call recorded]] to see flags still awaiting a call at the cutoff. A call may have been recorded since then.",
+        "Select [[Call recorded]] to check which flags contributed to [[Median hours to first recording]]."
       ]
     }
   ],
@@ -175,6 +183,30 @@
       "paragraphs": [
         "In a fresh demo the counts are empty. As the pathologist, sign the case marked Ready for review in Worklist and amend it. Return as supervisor to follow the version counts."
       ]
+    },
+    {
+      "title": "Significant findings communicated",
+      "paragraphs": [
+        "Use the calendar month when the pathologist raised the flag in the laboratory's time zone. The cutoff is the start of the next month or the calculation time for this month. Only entries recorded before that instant count. The case delay limit has no effect here."
+      ],
+      "items": [
+        {
+          "label": "Flags raised",
+          "description": "Each flag raised in the month counts once unless staff retracted it before the cutoff. A case can have several flags. Held and signed cases count too. A later retraction leaves the earlier count unchanged."
+        },
+        {
+          "label": "Call recorded",
+          "description": "Flags with at least one linked phone or in-person communication on record at the cutoff. Ordinary communications do not count. A correction keeps the original recording time. A void removes that call from calculations with a later cutoff."
+        },
+        {
+          "label": "No call recorded",
+          "description": "Flags without a linked call at the cutoff, including those whose linked calls were all voided by then. Recording a call later cannot change an earlier month, even if the conversation took place that month."
+        },
+        {
+          "label": "Median hours to first recording",
+          "description": "For each flag under Call recorded, measure elapsed hours from flagging until staff first recorded a linked call that still counted at the cutoff. Use the time of entry even if the conversation happened earlier. Sort those times from shortest to longest and take the middle one, or average the two middle times for an even count. Round once to one decimal place, with a tie rounded up. With no qualifying calls the median is Unavailable."
+        }
+      ]
     }
   ],
   "sources": [
@@ -187,6 +219,8 @@
     "accounts/roles.py",
     "histology/rejections.py",
     "reports/models.py",
+    "reports/call_models.py",
+    "reports/calls.py",
     "requisitions/models.py",
     "core/demo.py",
     "templates/core/quality_indicators.html",
@@ -195,6 +229,7 @@
     "signout/seed.py",
     "signout/templates/signout/_worklist_table.html",
     "signout/templates/signout/_row_cells.html",
-    "tests/test_quality_indicators.py"
+    "tests/test_quality_indicators.py",
+    "tests/test_quality_findings.py"
   ]
 }

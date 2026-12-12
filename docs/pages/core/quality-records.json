@@ -4,7 +4,7 @@
     "quality-records"
   ],
   "title": "Quality indicator records",
-  "purpose": "Review the cases, deficiencies, slides or report versions behind a monthly count.",
+  "purpose": "Review the cases, deficiencies, slides, report versions or significant findings behind a monthly count.",
   "summary": "Review a single count from Quality indicators. The heading names your selection. The month, time limit when applicable and cutoff for a month in progress appear below it.",
   "tasks": [
     {
@@ -16,10 +16,18 @@
       ]
     },
     {
-      "title": "Compare the two counts",
+      "title": "Compare counts",
       "steps": [
         "Select [[Quality indicators]] to return to the table.",
         "Find the month again and choose another count. The newest month now runs up to the new calculation time."
+      ]
+    },
+    {
+      "title": "Identify a flag on a case",
+      "steps": [
+        "Check the number under [[Call log]] to tell apart flags on the same case.",
+        "Check [[First call recorded]]. A dash means no linked call remained on record at the cutoff.",
+        "Select the number in [[Case]] to open the case and check its [[Call log]] for later entries."
       ]
     }
   ],
@@ -135,6 +143,26 @@
       ]
     },
     {
+      "title": "Significant findings flagged, Significant findings communicated and Significant findings without a call",
+      "paragraphs": [
+        "Each row is one flag raised during the selected laboratory calendar month and still in effect just before the cutoff. The three counts show all such flags, those with a linked communication and those without one. Calls recorded later leave the earlier counts unchanged."
+      ],
+      "items": [
+        {
+          "label": "Call log",
+          "description": "The number after Finding identifies the flag's entry in this case's log. Other entries take numbers too, so gaps are normal. The number does not tell you how many findings the case has."
+        },
+        {
+          "label": "Flagged",
+          "description": "When the pathologist raised the flag. The newest flags appear first by default. Held and signed cases can appear here. Moving a case to another patient keeps its earlier flags with the case."
+        },
+        {
+          "label": "First call recorded",
+          "description": "The earliest original recording time among calls linked to this flag and still valid at the cutoff. Corrections keep that time. A dash means there was no such call. Ordinary communications and calls voided before the cutoff do not count. Times display to the minute. The median uses the full elapsed time from Flagged to this recording, even if the conversation happened earlier."
+        }
+      ]
+    },
+    {
       "title": "Finding and arranging records",
       "items": [
         {
@@ -174,6 +202,8 @@
     "accounts/roles.py",
     "histology/rejections.py",
     "reports/models.py",
+    "reports/call_models.py",
+    "reports/calls.py",
     "reports/urls.py",
     "requisitions/models.py",
     "core/demo.py",
@@ -186,6 +216,7 @@
     "core/preferences.py",
     "templates/includes/grid_toolbar.html",
     "templates/includes/list_results.html",
-    "templates/includes/pagination.html"
+    "templates/includes/pagination.html",
+    "tests/test_quality_findings.py"
   ]
 }

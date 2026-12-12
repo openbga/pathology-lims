@@ -9,6 +9,7 @@ from helpers import field, sign_in
 from playwright.sync_api import Page, expect
 from test_diagnosis import check, open_review, switch_to
 from test_panel_spacing import CHECK
+from test_phone_layout import open_filter_sheet
 from test_sign_out import header, sign_button
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -60,6 +61,9 @@ def test_supervisor_follows_live_stage_and_monthly_counts(page: Page, demo: Lab,
         ("Requisition deficiencies", "deficiencies/receipts"),
         ("Slides rejected", "slides/rejected"),
         ("Slides rejected", "slides/all"),
+        ("Significant findings communicated", "findings/all"),
+        ("Significant findings communicated", "findings/communicated"),
+        ("Significant findings communicated", "findings/outstanding"),
     ):
         table = page.get_by_role("table", name=section, exact=True)
         link = table.locator(f'a[href*="/{path}/"]').first
@@ -102,10 +106,127 @@ def test_admin_finds_quality_and_changes_the_delay_limit(page: Page, demo: Lab, 
     expect(dialog).to_be_hidden()
     expect(page.locator("main")).to_contain_text("Case delay limit cleared")
     open_quality(page, view)
-    expect(page.get_by_role("table")).to_have_count(3)
+    expect(page.get_by_role("table")).to_have_count(4)
     expect(page.get_by_role("table", name="Open cases")).to_have_count(0)
     expect(page.get_by_role("table", name="Amended reports")).to_be_visible()
+    expect(page.get_by_role("table", name="Significant findings communicated")).to_be_visible()
     fits(page, view)
+
+
+def test_supervisor_checks_the_flags_behind_recorded_calls(page: Page, demo: Lab, view: View):
+    from accounts.models import User
+    from cases.seed import demo_cases
+    from reports import call_selectors, calls
+    from reports.tests.test_call_history import raising, recording
+
+    reference = "DEMO-REQ-003"
+    case = demo_cases([reference])[reference]
+    pathologist = User.objects.get(username="demo_pathologist")
+    supervisor = User.objects.get(username="demo_supervisor")
+    participant = call_selectors.available_contacts(supervisor, case.pk).first()
+    sign_in(page, "demo_supervisor", demo.password)
+    open_quality(page, view)
+    title = "Significant findings communicated"
+    table = page.get_by_role("table", name=title, exact=True)
+    current = table.locator("tbody tr").first
+    before = [int(link.inner_text()) for link in current.get_by_role("link").all()]
+    oldest = table.locator("tbody tr").last
+    expect(oldest.get_by_text("Unavailable", exact=True)).to_be_visible()
+    oldest.get_by_role("link", name=re.compile("^0 flags raised in ")).press("Enter")
+    expect(page.get_by_text("No records in this count")).to_be_visible()
+    fits(page, view)
+
+    answer = calls.raise_finding(**raising(pathologist, case))
+    pending = calls.raise_finding(**raising(pathologist, case, "Separate synthetic finding."))
+    call = calls.record_call(**recording(supervisor, case, participant, flag=answer))
+    back = page.locator("main").get_by_role("link", name="Quality indicators", exact=True)
+    back.press("Enter")
+    expect(current.get_by_role("link")).to_have_text(
+        [str(before[0] + 2), str(before[1] + 1), str(before[2] + 1)]
+    )
+    expect(current.get_by_text("Unavailable", exact=True)).to_have_count(0)
+    fits(page, view)
+    help_button = page.get_by_role("button", name="Help", exact=True)
+    help_panel = page.get_by_role("dialog", name="Page documentation")
+    help_button.press("Enter")
+    expect(
+        help_panel.get_by_role("heading", name="Check calls about significant findings")
+    ).to_be_visible()
+    help_panel.locator("summary").filter(has_text=title).press("Enter")
+    expect(
+        help_panel.locator("dt").filter(has_text="Median hours to first recording")
+    ).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(help_button).to_be_focused()
+
+    for cohort, heading, flags in (
+        ("all", "Significant findings flagged", [pending, answer]),
+        ("communicated", title, [answer]),
+        ("outstanding", "Significant findings without a call", [pending]),
+    ):
+        link = current.locator(f'a[href*="/findings/{cohort}/"]')
+        count = int(link.inner_text())
+        if view.phone:
+            box = link.bounding_box()
+            assert min(box["width"], box["height"]) >= 44
+        link.focus()
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("heading", level=1, name=heading, exact=True)).to_be_visible()
+        expect(page.locator("main .vr-page-intro time")).to_have_text(
+            re.compile(r"\d\d:\d\d:\d\d\.\d{6} ")
+        )
+        expect(page.locator("main .vr-row-link")).to_have_count(count)
+        rows = page.locator("main tbody tr").filter(has_text=case.number)
+        expect(rows).to_have_count(len(flags))
+        for index, finding in enumerate(flags):
+            row = rows.nth(index)
+            expect(row).to_contain_text(f"Finding {finding.sequence}")
+            expect(row).to_contain_text("Demonstration")
+            expect(row.locator("time")).to_have_count(2 if finding == answer else 1)
+            expect(row.locator(".vr-row-link")).to_have_attribute(
+                "href", reverse("cases:detail", args=[case.pk])
+            )
+        for private in (answer.description, pending.description, call.message, participant.name):
+            expect(page.locator("main")).not_to_contain_text(private)
+        if cohort == "all":
+            help_button.press("Enter")
+            expect(
+                help_panel.get_by_role("heading", name="Identify a flag on a case")
+            ).to_be_visible()
+            help_panel.locator("summary").filter(has_text="Significant findings flagged").press(
+                "Enter"
+            )
+            expect(help_panel.get_by_text("Flagged", exact=True)).to_be_visible()
+            page.keyboard.press("Escape")
+            expect(help_button).to_be_focused()
+            captured = page.url
+            if view.phone:
+                open_filter_sheet(page)
+            search = page.locator("main").get_by_role("searchbox", name="Search", exact=True)
+            search.fill("NO-SUCH-CASE")
+            search.press("Enter")
+            expect(page.get_by_text("No flags match these filters")).to_be_visible()
+            page.get_by_role("link", name="Clear filters").press("Enter")
+            expect(page).to_have_url(captured)
+            page.goto(captured + "&q=" + "W" * 201)
+            expect(page.get_by_text("These filters cannot be applied")).to_be_visible()
+            expect(page.locator("main .vr-row-link")).to_have_count(0)
+            if view.phone:
+                sheet = page.get_by_role("dialog", name="Filter and sort", exact=True)
+                expect(search).to_be_focused()
+                page.keyboard.press("Escape")
+                expect(sheet).to_be_hidden()
+                expect(page.get_by_role("button", name="Filter and sort")).to_be_focused()
+            fits(page, view)
+            page.get_by_role("link", name="Clear filters").press("Enter")
+            expect(page).to_have_url(captured)
+            expect(rows).to_have_count(2)
+        fits(page, view)
+        if cohort != "outstanding":
+            back.press("Enter")
+    rows.locator(".vr-row-link").press("Enter")
+    expect(page).to_have_url(re.compile(rf"/cases/{case.pk}/$"))
+    assert not page.console_errors
 
 
 def test_long_reason_wraps_on_the_phone_and_keeps_its_original_wording(page: Page, demo: Lab):

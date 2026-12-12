@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 
+from django.db import connection
 from django.db.models import (
     BigIntegerField,
     Case,
@@ -15,8 +16,10 @@ from django.db.models import (
     Count,
     F,
     FilteredRelation,
+    OuterRef,
     Q,
     QuerySet,
+    Subquery,
     Value,
     When,
 )
@@ -27,6 +30,7 @@ from cases.days import day_start, delay_cutoff, laboratory_date, laboratory_zone
 from cases.selectors import readable_cases
 from histology.models import Slide
 from histology.rejections import stained_kinds
+from reports.call_models import COMMUNICATIONS, CallEntry, CallKind
 from reports.models import ReportVersion, VersionKind
 from requisitions.models import Deficiency
 
@@ -246,6 +250,82 @@ def amendment_counts(scope):
     return _reason_counts(scope, originals, amendments, "originals")
 
 
+def _unreplaced_before(end):
+    """A correction, void or retraction recorded at or after end does not apply."""
+    return Q(replacement__isnull=True) | Q(replacement__recorded_at__gte=end)
+
+
+def _findings(scope, month=None):
+    """One row per flag, using only the history recorded in time for its own month."""
+    if month:
+        end = Value(month.end)
+    else:
+        # Newest first. Use the same laboratory boundaries as the links, including
+        # a skipped or repeated midnight and the captured month-to-date instant.
+        end = Case(
+            *(When(recorded_at__gte=m.start, then=Value(m.end)) for m in scope.months[:-1]),
+            default=Value(scope.months[-1].end),
+        )
+    calls = CallEntry.objects.filter(
+        _unreplaced_before(OuterRef("cutoff")),
+        recorded_at__lt=OuterRef("cutoff"),
+        finding_id=OuterRef("pk"),
+        kind__in=COMMUNICATIONS,
+    ).order_by("first_recorded_at", "first_sequence")
+    return (
+        CallEntry.objects.filter(
+            (month or scope).during("recorded_at"),
+            _unreplaced_before(end),
+            kind=CallKind.RAISED,
+            case__in=scope.cases,
+        )
+        .alias(cutoff=end)
+        .annotate(first_call=Subquery(calls.values("first_recorded_at")[:1]))
+    )
+
+
+def finding_counts(scope):
+    """Rank the elapsed intervals and average the middle one or two as exact seconds."""
+    rows = {
+        month.first: {"all": 0, "communicated": 0, "outstanding": 0, "median_hours": None}
+        for month in scope.months
+    }
+    flags = (
+        _findings(scope)
+        .order_by()
+        .values(month=_month("recorded_at"), elapsed=F("first_call") - F("recorded_at"))
+    )
+    # Materialize only the two projected columns so ranking and counting share a
+    # single lookup per flag. Compile even an empty case scope and keep all values
+    # bound. EXTRACT returns numeric, preserving even a half-microsecond mean.
+    sql, params = flags.query.get_compiler(connection=connection, elide_empty=False).as_sql()
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f"""
+            WITH flags AS MATERIALIZED ({sql}), ranked AS (
+                SELECT month, elapsed,
+                       ROW_NUMBER() OVER (PARTITION BY month ORDER BY elapsed NULLS LAST) AS pos,
+                       COUNT(elapsed) OVER (PARTITION BY month) AS called
+                FROM flags
+            )
+            SELECT month::date, COUNT(*), called,
+                   AVG(EXTRACT(EPOCH FROM elapsed)) FILTER (
+                       WHERE pos BETWEEN (called + 1) / 2 AND called / 2 + 1
+                   )
+            FROM ranked GROUP BY month, called
+            """,
+            params,
+        )
+        for first, total, called, seconds in cursor:
+            rows[first].update(
+                all=total,
+                communicated=called,
+                outstanding=total - called,
+                median_hours=_rate(seconds, 3600, 1) if called else None,
+            )
+    return list(rows.values())
+
+
 def _report_records(scope, month, cohort, reason):
     facts = {"version_number": F("number"), **_case_fields("report__case__")}
     if cohort == "originals":
@@ -271,6 +351,14 @@ def _case_fields(path=""):
 
 def records(scope, month, metric, cohort, reason=None):
     """The list's narrow projection, without the case, report or rejection narrative."""
+    if metric == "findings":
+        groups = {
+            "all": Q(),
+            "communicated": Q(first_call__isnull=False),
+            "outstanding": Q(first_call__isnull=True),
+        }
+        rows = _findings(scope, month).filter(groups[cohort])
+        return rows.values("sequence", "recorded_at", "first_call", **_case_fields("case__"))
     if metric == "amendments":
         return _report_records(scope, month, cohort, reason)
     if metric == "signed":

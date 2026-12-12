@@ -29,6 +29,11 @@
             <th scope="col">Reason</th>
             <th scope="col" class="text-end">For this reason</th>
             <th scope="col" class="text-end">Per 1,000 cases signed</th>
+          {% elif table.key == "findings" %}
+            <th scope="col" class="text-end">Flags raised</th>
+            <th scope="col" class="text-end">Call recorded</th>
+            <th scope="col" class="text-end">No call recorded</th>
+            <th scope="col" class="text-end">Median hours to first recording</th>
           {% elif table.key == "slides" %}
             <th scope="col" class="text-end">Rejected</th>
             <th scope="col" class="text-end">Checked or rejected</th>
@@ -47,6 +52,14 @@
             {% empty %}
               {% include "core/_quality_reason.html" with row=row reason=None first=True only %}
             {% endfor %}
+          {% elif table.key == "findings" %}
+          <tr>
+            <th scope="row">{{ row.month.first|date:"M Y" }}{% if row.month.partial %}<span class="vr-sub">To date</span>{% endif %}</th>
+            <td class="text-end"><a href="{{ row.all.url }}" aria-label="{{ row.all.label }}">{{ row.all.count|floatformat:"0g" }}</a></td>
+            <td class="text-end"><a href="{{ row.communicated.url }}" aria-label="{{ row.communicated.label }}">{{ row.communicated.count|floatformat:"0g" }}</a></td>
+            <td class="text-end"><a href="{{ row.outstanding.url }}" aria-label="{{ row.outstanding.label }}">{{ row.outstanding.count|floatformat:"0g" }}</a></td>
+            <td class="text-end">{% if row.median_hours is not None %}{{ row.median_hours }}{% else %}<span class="vr-muted">Unavailable</span>{% endif %}</td>
+          </tr>
           {% else %}
           <tr>
             <th scope="row">{{ row.month.first|date:"M Y" }}{% if row.month.partial %}<span class="vr-sub">To date</span>{% endif %}</th>
@@ -74,6 +87,8 @@
       Each reason counts issues raised that month per 100 cases received that month. Several issues can involve one case or a case received earlier. Counts begin when your laboratory starts recording deficiencies.
     {% elif table.key == "amendments" %}
       Each reason counts amended versions signed that month per 1,000 cases whose first report was signed that month. A case first signed earlier can contribute, and several amended versions on one case each count.
+    {% elif table.key == "findings" %}
+      Each flag raised in the month counts once unless retracted before the cutoff. Hours run from flagging to the first linked call recorded before month end or calculation time. Voided calls are excluded. Later entries leave that count unchanged.
     {% else %}
       A slide checked and rejected in one month counts once in that month's total. Checks and rejections in different months count in their own months. Unstained slides are excluded.
     {% endif %}

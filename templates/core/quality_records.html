@@ -8,7 +8,7 @@
     {% if stage %}
       <a href="{{ return_url }}">Work in progress by stage</a> · {{ stage }} · Received before <time datetime="{{ before|date:'Y-m-d' }}">{{ before|date:"Y-m-d" }}</time> · Limit {{ limit }}
     {% else %}
-      <a href="{{ return_url }}">Quality indicators</a> · {{ month.first|date:"F Y" }}{% if month.partial %} before <time datetime="{{ month.end|date:'c' }}">{{ end_text }}</time>{% endif %}{% if days %} · Limit {{ days }} calendar day{{ days|pluralize }}{% if sealed %} (demonstration value){% endif %}{% endif %}
+      <a href="{{ return_url }}">Quality indicators</a> · {{ month.first|date:"F Y" }}{% if month.partial %} before <time class="vr-nowrap" datetime="{{ month.end|date:'c' }}">{{ end_text }}</time>{% endif %}{% if days %} · Limit {{ days }} calendar day{{ days|pluralize }}{% if sealed %} (demonstration value){% endif %}{% endif %}
     {% endif %}
   </p>
 {% endblock %}
@@ -35,6 +35,10 @@
           <th scope="col" data-vr-col="part" data-vr-col-label="Part">Part</th>
           {% sort_header label="Raised" asc="raised" desc="-raised" col="raised" %}
           {% sort_header label="Reason when raised" asc="reason" desc="-reason" col="reason" %}
+        {% elif kind == "findings" %}
+          <th scope="col" data-vr-col="sequence" data-vr-col-label="Call log">Call log</th>
+          {% sort_header label="Flagged" asc="flagged" desc="-flagged" col="flagged" %}
+          {% sort_header label="First call recorded" asc="call" desc="-call" col="call" %}
         {% else %}
           {% sort_header label="Received" asc="received" desc="-received" col="received" %}
           {% if kind == "signed" %}{% sort_header label="First signed" asc="signed" desc="-signed" col="signed" %}{% endif %}
@@ -65,6 +69,10 @@
             <td class="vr-id">{{ row.part__designator|default:"—" }}</td>
             <td class="vr-nowrap"><time datetime="{{ row.raised_at|date:'c' }}">{{ row.raised_at|date:"Y-m-d H:i T" }}</time></td>
             <td class="vr-wrap">{{ row.reason__code }} · {{ row.reason_name }}</td>
+          {% elif kind == "findings" %}
+            <td class="vr-id">Finding {{ row.sequence }}</td>
+            <td><time datetime="{{ row.recorded_at|date:'c' }}">{{ row.flagged_text }}</time></td>
+            <td>{% if row.first_call %}<time datetime="{{ row.first_call|date:'c' }}">{{ row.first_call_text }}</time>{% else %}—{% endif %}</td>
           {% else %}
             <td class="vr-nowrap"><time datetime="{{ row.received_at|date:'c' }}">{{ row.received_at|date:"Y-m-d H:i T" }}</time></td>
             {% if kind == "signed" %}<td class="vr-nowrap"><time datetime="{{ row.signed_at|date:'c' }}">{{ row.signed_at|date:"Y-m-d H:i T" }}</time></td>{% endif %}
@@ -75,7 +83,7 @@
     </table></div>
   {% endlist_results %}
   {% fill footer %}
-    <p class="vr-muted small mb-0">Times use {{ zone }}. Each visit checks current access and records.{% if kind == "open" %} Ages use {{ month.day|date:"Y-m-d" }}. A case may have since signed out.{% elif kind == "slides" %} Only events in this period are shown.{% endif %}</p>
+    <p class="vr-muted small mb-0">Times use {{ zone }}. Each visit checks current access and records.{% if kind == "open" %} Ages use {{ month.day|date:"Y-m-d" }}. A case may have since signed out.{% elif kind == "slides" %} Only events in this period are shown.{% elif kind == "findings" %} Each row is one flag. A dash means no linked call remained on record at the cutoff.{% endif %}</p>
   {% endfill %}
 {% endpanel %}
 {% endblock %}

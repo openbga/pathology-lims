@@ -38,6 +38,7 @@ TITLES = {
     "deficiencies": "Requisition deficiencies",
     "slides": "Slides rejected",
     "amendments": "Amended reports",
+    "findings": "Significant findings communicated",
 }
 LIST_TITLES = {
     ("signed", "all"): "First reports signed",
@@ -52,6 +53,9 @@ LIST_TITLES = {
     ("amendments", "all"): "Amended reports",
     ("amendments", "reason"): "Amended reports by reason",
     ("amendments", "originals"): "First reports for amendment rates",
+    ("findings", "all"): "Significant findings flagged",
+    ("findings", "communicated"): "Significant findings communicated",
+    ("findings", "outstanding"): "Significant findings without a call",
 }
 REASON_GROUPS = {
     "deficiencies": (DeficiencyReason, "receipts", quality.per_hundred),
@@ -88,9 +92,15 @@ def _label_count(link, nouns, when, month):
 def _row(scope, month, metric, totals):
     row = {"month": month}
     for cohort, number in totals.items():
-        if cohort != "reasons":
+        if cohort not in {"reasons", "median_hours"}:
             row[cohort] = _count(metric, cohort, month, scope.days, number)
-    if metric in REASON_GROUPS:
+    if metric == "findings":
+        row["median_hours"] = totals["median_hours"]
+        nouns = ("flag", "flags")
+        _label_count(row["all"], nouns, "raised", month)
+        _label_count(row["communicated"], nouns, "with a call recorded", month)
+        _label_count(row["outstanding"], nouns, "without a call recorded", month)
+    elif metric in REASON_GROUPS:
         _, denominator, rate = REASON_GROUPS[metric]
         row["comparison"] = row[denominator]
         if metric == "amendments":
@@ -135,6 +145,7 @@ def indicators(request):
             ("deficiencies", quality.deficiency_counts),
             ("slides", quality.slide_counts),
             ("amendments", quality.amendment_counts),
+            ("findings", quality.finding_counts),
         ):
             if metric in DELAY and scope.days is None:
                 continue
@@ -253,7 +264,11 @@ def records(request, month, metric, cohort):
             period.day,
             month=period,
             reason_label=label,
-            end_text=laboratory_time(period.end),
+            end_text=(
+                period.end.astimezone(laboratory_zone()).strftime("%Y-%m-%d %H:%M:%S.%f %Z")
+                if metric == "findings"
+                else laboratory_time(period.end)
+            ),
             days=scope.days if metric in DELAY else None,
             sealed=scope.sealed,
             return_url=reverse("quality-indicators", fragment=metric),
@@ -315,6 +330,9 @@ def _list(request, rows, title, kind, selection, day, **context):
     elif kind == "deficiencies":
         columns.update(raised="raised_at", reason="reason_name")
         default_sort, noun = "-raised", "deficiencies"
+    elif kind == "findings":
+        columns.update(flagged="recorded_at", call="first_call")
+        default_sort, noun = "-flagged", "flags"
     elif report_rows:
         columns.update(version="version_number", signed="signed_at")
         if kind == "amendments":
@@ -361,6 +379,10 @@ def _present(rows, kind, day):
         if kind in {"open", "signed", "stage"}:
             snapshot = laboratory_date(row["signed_at"]) if kind == "signed" else day
             row["age"] = (snapshot - laboratory_date(row["received_at"])).days
+        elif kind == "findings":
+            # Django's date filter omits the zone in a repeated local hour.
+            row["flagged_text"] = laboratory_time(row["recorded_at"])
+            row["first_call_text"] = laboratory_time(row["first_call"])
         elif kind == "slides":
             row["slide"] = slide_code(
                 row.pop("part__designator"), row.pop("block__number"), row.pop("number")

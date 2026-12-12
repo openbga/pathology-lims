@@ -405,7 +405,7 @@ def test_stage_current_priority_held_demonstration_and_setting_changes(
     assert stage(review)["delayed"] == 0
     assert review.get(old).status_code == 409 and review.get(info["delayed_url"]).status_code == 409
     lab_profile.save_case_delay(actor=admin, days=None, reason="No limit.")
-    assert set(tables(review)) == {"amendments", "deficiencies", "slides"}
+    assert set(tables(review)) == {"amendments", "deficiencies", "findings", "slides"}
     assert "delayed" not in stage(review)
     shown = review.get(DASHBOARD).content.split(b'data-figure="work_by_stage"')[1]
     assert b"Delayed cases" not in shown.split(b"</table>")[0]
@@ -430,6 +430,9 @@ def test_every_link_rechecks_account_and_projections_even_for_partial_requests(
         series["deficiencies"][0]["reasons"][0]["issues"]["url"],
         stage(review)["delayed_url"],
     ]
+    finding_links = [
+        series["findings"][0][cohort]["url"] for cohort in ("all", "communicated", "outstanding")
+    ]
     reads = AccessRecord.objects.count()
     for user in (
         supervisor,
@@ -437,17 +440,20 @@ def test_every_link_rechecks_account_and_projections_even_for_partial_requests(
         make_user("plain-supervisor", "supervisor"),
     ):
         review.force_login(user)
-        for url in links:
+        for url in [*links, *finding_links]:
             response = review.get(url, headers={"HX-Request": "true"})
             assert response.status_code == 200 and "no-store" in response["Cache-Control"]
             for text in (patient.number, patient.family_name, case.clinical_history, issue.note):
                 assert text not in response.content.decode()
-            if url != PAGE:
+            if url in finding_links:
+                assert response.context["page_obj"].paginator.count == 0
+            elif url != PAGE:
                 rows = response.context["page_obj"]
                 assert rows.paginator.count == 1 and rows[0]["case_number"] == case.number
                 assert not rows.paginator.object_list
                 assert not {"patient", "patient_id", "note", "clinical_history"} & rows[0].keys()
     assert AccessRecord.objects.count() == reads
+    links.extend(finding_links)
     supervisor.groups.clear()
     denied = [
         supervisor,
@@ -523,6 +529,11 @@ def test_savepoint_isolates_indicator_failure(review, caplog):
     with patch.object(quality, "amendment_counts", side_effect=broken):
         response = review.get(PAGE)
     assert [t["key"] for t in response.context["tables"] if t.get("failed")] == ["amendments"]
+    with patch.object(quality, "finding_counts", side_effect=broken):
+        response = review.get(PAGE)
+    assert [t["key"] for t in response.context["tables"] if t.get("failed")] == ["findings"]
+    assert b"This indicator could not be calculated" in response.content
+    assert b"Amended reports signed" in response.content
 
 
 def test_one_statement_each_and_constant_page_and_list_queries(
@@ -589,6 +600,7 @@ def test_one_statement_each_and_constant_page_and_list_queries(
         quality.deficiency_counts,
         quality.slide_counts,
         quality.amendment_counts,
+        quality.finding_counts,
     ):
         with CaptureQueriesContext(connection) as queries:
             assert len(aggregate(scope)) == 13
