@@ -96,6 +96,8 @@ CREATE FUNCTION further_work_order_valid() RETURNS trigger AS $$
 DECLARE
     issued boolean := NEW.target_id IS NOT NULL;
     prior further_work_order;
+    target_signed_at timestamptz;
+    replaced_cancelled_at timestamptz;
     material bigint := NEW.block_id;
     catalog_kind text := CASE WHEN NEW.kind IN ('level', 'deeper', 'recut')
                               THEN 'routine' ELSE NEW.kind END;
@@ -122,17 +124,18 @@ BEGIN
     PERFORM further_work_case(NEW.case_id, NEW.part_id, NEW.patient_id, issued);
     SELECT * INTO prior FROM further_work_order WHERE case_id = NEW.case_id
         ORDER BY sequence DESC LIMIT 1;
-    IF NEW.sequence <> coalesce(prior.sequence, 0) + 1 OR NEW.ordered_at <> statement_timestamp()
-       OR NEW.ordered_at < prior.ordered_at THEN
-        RAISE EXCEPTION 'Orders follow case sequence and database time.'
-            USING ERRCODE = 'check_violation', CONSTRAINT = 'further_work_time';
+    IF NEW.sequence <> coalesce(prior.sequence, 0) + 1 THEN
+        RAISE EXCEPTION 'Orders follow case sequence.' USING ERRCODE = 'check_violation';
+    END IF;
+    IF issued THEN
+        SELECT v.signed_at INTO target_signed_at
+        FROM reports_reportversion v JOIN reports_report r ON r.id = v.report_id
+        WHERE v.id = NEW.target_id AND r.case_id = NEW.case_id
+          AND NOT EXISTS (SELECT FROM reports_reportversion n WHERE n.replaces_id = v.id);
     END IF;
     IF NOT further_work_staff(NEW.ordered_by_id, false, issued) OR
-        (CASE WHEN issued THEN NOT EXISTS (
-            SELECT FROM reports_reportversion v JOIN reports_report r ON r.id = v.report_id
-            WHERE v.id = NEW.target_id AND r.case_id = NEW.case_id AND v.signed_at <= NEW.ordered_at
-              AND NOT EXISTS (SELECT FROM reports_reportversion n WHERE n.replaces_id = v.id)
-        ) ELSE NOT further_work_ready(NEW.case_id) OR NOT EXISTS (
+        (CASE WHEN issued THEN target_signed_at IS NULL
+         ELSE NOT further_work_ready(NEW.case_id) OR NOT EXISTS (
             SELECT FROM signout_assignment a WHERE a.id = NEW.assignment_id
               AND a.case_id = NEW.case_id AND a.pathologist_id = NEW.ordered_by_id
               AND NOT EXISTS (SELECT FROM signout_assignment n WHERE n.replaces_id = a.id)
@@ -154,13 +157,20 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'Use an active block on the selected part.' USING ERRCODE = 'check_violation';
     END IF;
-    IF NEW.replaces_id IS NOT NULL AND NOT EXISTS (
-        SELECT FROM further_work_order o JOIN further_work_event e ON e.order_id = o.id
+    IF NEW.replaces_id IS NOT NULL THEN
+        SELECT e.recorded_at INTO replaced_cancelled_at
+        FROM further_work_order o JOIN further_work_event e ON e.order_id = o.id
         WHERE o.id = NEW.replaces_id AND o.case_id = NEW.case_id AND e.kind = 'cancelled'
-          AND (o.target_id IS NOT NULL) = issued AND e.recorded_at <= NEW.ordered_at
-    ) THEN
-        RAISE EXCEPTION 'Only a cancelled request on the same case can be replaced.'
-            USING ERRCODE = 'check_violation';
+          AND (o.target_id IS NOT NULL) = issued;
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'Only a cancelled request on the same case can be replaced.'
+                USING ERRCODE = 'check_violation';
+        END IF;
+    END IF;
+    IF NEW.ordered_at <> statement_timestamp()
+       OR NEW.ordered_at < greatest(prior.ordered_at, target_signed_at, replaced_cancelled_at) THEN
+        RAISE EXCEPTION 'Order time must follow the recorded work.'
+            USING ERRCODE = 'check_violation', CONSTRAINT = 'further_work_time';
     END IF;
     RETURN NEW;
 END;
@@ -356,11 +366,8 @@ BEGIN
     PERFORM FROM further_work_order WHERE id = request.id FOR UPDATE;
     SELECT * INTO prior FROM further_work_event WHERE order_id = request.id
         ORDER BY sequence DESC LIMIT 1;
-    IF NEW.sequence <> coalesce(prior.sequence, 0) + 1
-       OR NEW.recorded_at < coalesce(prior.recorded_at, request.ordered_at)
-       OR NEW.recorded_at <> statement_timestamp() THEN
-        RAISE EXCEPTION 'Events follow order sequence and database time.'
-            USING ERRCODE = 'check_violation', CONSTRAINT = 'further_work_time';
+    IF NEW.sequence <> coalesce(prior.sequence, 0) + 1 THEN
+        RAISE EXCEPTION 'Events follow order sequence.' USING ERRCODE = 'check_violation';
     END IF;
     IF prior.kind = 'cancelled' OR NOT further_work_staff(NEW.actor_id, bench, issued)
        OR (NOT bench AND NOT issued AND NEW.actor_id IS DISTINCT FROM (
@@ -369,6 +376,11 @@ BEGIN
        )) THEN
         RAISE EXCEPTION 'The order and actor must still be eligible.'
             USING ERRCODE = 'check_violation';
+    END IF;
+    IF NEW.recorded_at <> statement_timestamp()
+       OR NEW.recorded_at < coalesce(prior.recorded_at, request.ordered_at) THEN
+        RAISE EXCEPTION 'Event time must follow the recorded work.'
+            USING ERRCODE = 'check_violation', CONSTRAINT = 'further_work_time';
     END IF;
     IF (NEW.kind IN ('cancelled','invalidated','rejected','abandoned')) <> (NEW.reason ~ '\S')
        OR (NEW.reason <> '' AND NEW.reason !~ '\S')

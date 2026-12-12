@@ -8,7 +8,7 @@ case. The signed-case path only appends its own events, never an original slide.
 from contextlib import contextmanager
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import IntegrityError, connection, transaction
+from django.db import connection, transaction
 from django.db.models import Max
 from django.views.decorators.debug import sensitive_variables
 
@@ -54,28 +54,20 @@ def _reason(value):
 @contextmanager
 def _change(actor, action, case_id, order_id, token):
     """Serialize double submissions before taking any case or material locks."""
-    try:
-        with transaction.atomic():
-            if not at_read_committed():
-                raise ValidationError("Further work requires READ COMMITTED isolation.")
-            current = hold_actor(actor) if valid_id(getattr(actor, "pk", None)) else None
-            ordering = action in ("place", "cancel", "invalidate")
-            if current is None or not (can_take(current) if ordering else can_check(current)):
-                raise PermissionDenied
-            claim = evidence.read(current, action, case_id, order_id, token)
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    "SELECT pg_advisory_xact_lock(%s, %s)",
-                    [SUBMISSION_LOCK, claim.pk.int % (2**31)],
-                )
-            yield current, claim
-    except IntegrityError as exc:
-        diag = getattr(exc.__cause__, "diag", None)
-        if getattr(diag, "constraint_name", None) != "further_work_time":
-            raise
-        raise ValidationError(
-            "The server clock is behind the recorded work. Try again later.", code="time_order"
-        ) from None
+    with transaction.atomic():
+        if not at_read_committed():
+            raise ValidationError("Further work requires READ COMMITTED isolation.")
+        current = hold_actor(actor) if valid_id(getattr(actor, "pk", None)) else None
+        ordering = action in ("place", "cancel", "invalidate")
+        if current is None or not (can_take(current) if ordering else can_check(current)):
+            raise PermissionDenied
+        claim = evidence.read(current, action, case_id, order_id, token)
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT pg_advisory_xact_lock(%s, %s)",
+                [SUBMISSION_LOCK, claim.pk.int % (2**31)],
+            )
+        yield current, claim
 
 
 def _hold_revision(revision_id):
@@ -213,17 +205,15 @@ def place(
             _changed()
         _kind(kind, selected, revision)
         latest = Order.objects.filter(case_id=case_id).aggregate(number=Max("sequence"))["number"]
-        order = Order.objects.create(
+        return history.record_order(
+            current,
             **values,
-            ordered_by=current,
             sequence=(latest or 0) + 1,
             submission_id=claim.pk,
             assignment_id=None if signed else case.assignment_id,
             patient_id=case.patient_id,
             checksum=revision.data_sha256 if revision else "",
         )
-        history.record_order(current, order)
-        return order
 
 
 def _locked(current, case_id, order_id, action):
