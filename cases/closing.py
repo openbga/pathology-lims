@@ -4,9 +4,9 @@ at a closed stage (cases.status: Signed out, and Cancelled once registered) take
 `refuses_closed(view)` wraps a view whose first argument after the request is the case's id. It
 reads the case's status in one reading first; a closed case's page, asked for or posted, is not
 drawn: the person is sent to the case's page with a message that says the case is closed, and for
-a post that the page was out of date and nothing was saved. A post that draws its page again gets
-another closure check. By default this is a refusal. A view that redraws after saving sets
-`response.vr_case_post_saved` so a later closure reports only the case status. Overview pages
+a post that the page was out of date and nothing was saved. Posts that redraw the page get a
+second check. A view that saves and redraws or redirects back to work sets
+`response.vr_case_post_saved` to check again and report only the case status. Overview pages
 show a closed case's work without offering any (`is_closed` on their reading).
 """
 
@@ -35,7 +35,10 @@ def closed_facts(request, pk, *, records=False):
     return facts if facts is not None and is_closed(facts.status) else None
 
 
-def _refused(request, facts, *, saved=False):
+def redirect_if_closed(request, pk, *, records=False, saved=False):
+    facts = closed_facts(request, pk, records=records)
+    if facts is None:
+        return None
     text = CLOSED_POST if request.method == "POST" and not saved else CLOSED_PAGE
     label = case_label(facts.number, facts.is_demonstration)
     messages.error(request, f"{text.format(status=facts.status_label)} Case {label}.")
@@ -50,15 +53,17 @@ def refuses_closed(view=None, *, check_cancelled_on_redraw=False):
 
     @wraps(view)
     def wrapper(request, pk, *args, **kwargs):
-        facts = closed_facts(request, pk)
-        if facts is not None:
-            return _refused(request, facts)
+        refusal = redirect_if_closed(request, pk)
+        if refusal is not None:
+            return refusal
         response = view(request, pk, *args, **kwargs)
-        if request.method == "POST" and response.status_code == 200:
-            facts = closed_facts(request, pk, records=check_cancelled_on_redraw)
-            if facts is not None:
-                saved = getattr(response, "vr_case_post_saved", False)
-                return _refused(request, facts, saved=saved)
+        saved = getattr(response, "vr_case_post_saved", False)
+        if request.method == "POST" and (response.status_code == 200 or saved):
+            refusal = redirect_if_closed(
+                request, pk, records=check_cancelled_on_redraw, saved=saved
+            )
+            if refusal is not None:
+                return refusal
         return response
 
     return wrapper
