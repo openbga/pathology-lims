@@ -45,7 +45,11 @@ hold protected health information under the [safeguards](safeguards.md).
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
 | `requisitions` | Laboratory deficiency reasons, case and part holds, attributed contacts and decisions, specimen disposition, oral requests and written authorization, and staff follow-up queues |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
+| `stain_runs` | Reviewed stain runs against frozen stain revisions, expected slides and scan attempts, counted slides, control results and the repeat queue shared with the histotechnologist dashboard |
 | `labels` | Label layouts by type with saved revisions, and an issuance history by item. Renders stock-sized PDFs for open cases with QR or Code 128. |
+| `stations` | Lookup by full identifier, identity checks against selected bench work, and a case assembly inventory with attributed scan history. |
+| `processing` | Cassette processing runs with a fixed expected roster, scan attempts, first matches and attributed closure, and explicit embedding records by block. |
+| `custody` | Laboratory locations and their revisions, and the current location, last handler and append-only event history for each part, block and slide. |
 | `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions and the report preview |
 | `reports` | Sign-out, signed addenda and amendments, amendment drafts and client contact history, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, duplicate review and patient merges, and the starter patient identifier schemes |
@@ -394,6 +398,45 @@ its parts. For a named label it also checks the current capability and confirmat
 the patient before the case and compares the patient revision under lock. Issuance rechecks the
 selected items and their issue counts. The append-only issuance rows and audit events commit
 only after a successful render. Named labels leave a patient access record with the answer.
+
+Station lookup uses case read scope, including historical records. Verification holds the
+acting account, any location rows needed for placement, then the case, parts and material.
+It rechecks scope, expected identifiers and any proposed placement under lock. Each inventory
+belongs to one case and one expected set of slides. Changes to the case or its material can
+invalidate the count. Earlier passes cannot satisfy a new inventory.
+
+Scans and inventory starts are append-only and commit with their metadata-only audit events.
+Each new scan also commits its custody event and audit entry in that transaction. PostgreSQL
+keeps location revisions and custody events append-only. The latest handling entry determines
+the item's current location and handling details. Observations preserve the location seen at
+the time and leave that handling entry in place. Handovers and corrections recheck the event
+and locations shown on the form before appending a new entry. A correction links to the entry
+it supersedes and preserves the time of handling.
+
+Processing runs use the station recorder. A scan commits its attempt, any first match, custody
+event and audit events together. PostgreSQL protects the roster, scans, counts, closure and
+embedding records from mutation and checks that the first match corresponds to its expected
+cassette. A scan locks the case and material before the run and rechecks the submitted selection.
+Ending locks the run and rechecks the roster and counts under that lock. The run retains earlier
+counts even if a case closes or a block is withdrawn. A later run can count the same cassette
+against its own roster.
+
+An embedding confirmation checks the case and block under lock and adds one record per block.
+First matches and embedding are part of the case work checked when confirming sign-out
+or a return to histology. They add history and leave cutting and sign-out eligibility to the
+existing case and slide rules. Signed report content remains frozen.
+
+Stain runs use the station recorder and immutable expected rosters. A scan commits the
+attempt and any first match with its audit and custody history. A change locks the acting
+account, any needed location, the cases in order, their material and then the run. Ending
+rechecks the entire displayed roster and records the control and any new staining entries in
+one transaction. The workflow uses PostgreSQL READ COMMITTED so it can recheck the committed
+state after locking.
+
+The latest counted run other than an abandoned run supplies the control facts. Checking
+rechecks that evidence under the case and slide locks, and PostgreSQL enforces the gate on
+new checks. The recorded control stays readable in scoped case views. See
+[the upgrade procedure](operations.md#set-up-stain-runs) for the order of the migrations.
 
 `signout.services` assigns, reassigns and takes a case: it holds the acting account and the named
 pathologist (`accounts.acting.hold_actors`), so a role removal or a deactivation waits for it, then

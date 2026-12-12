@@ -1,0 +1,44 @@
+{% load ui %}
+{% comment %}Control facts for a single readable slide. A run opens only when its complete roster is readable.{% endcomment %}
+<div class="vr-break-anywhere">
+  {% if slide.control %}
+    {% with control=slide.control %}
+      {% if control.latest %}
+        {% include "histology/_control_visit.html" with visit=control.latest code=slide.code control_run_ids=control_run_ids only %}
+      {% elif control.required %}
+        <span>No recorded control result</span>
+      {% else %}
+        <span class="vr-muted">Not required</span>
+      {% endif %}
+      {% if control.blocked %}
+        <div class="mt-1">Checking blocked. {{ control.reason }}</div>
+        {% if control.latest and not control.latest.outcome %}
+          <div class="vr-muted">Histology must finish the run before checking.</div>
+        {% elif control.latest %}
+          <div class="vr-muted">Histology must complete another run with an acceptable control.</div>
+        {% endif %}
+      {% endif %}
+      {% if can_start_run and control.can_start %}
+        {% if not control.latest or control.blocked %}
+          <div><a class="btn btn-sm btn-outline-secondary mt-1" href="{% url 'stain_runs:start' %}?slide={{ slide.pk }}">Start new run<span class="visually-hidden"> for slide {{ slide.code }}</span></a></div>
+        {% endif %}
+      {% endif %}
+      {% if show_history and control.history %}
+        {% if control.history|length > 1 or not control.latest %}
+          <details class="vr-disclosure mt-1">
+            <summary>Other runs<span class="visually-hidden"> for slide {{ slide.code }}</span></summary>
+            <ul class="list-unstyled d-grid gap-2 mb-0">
+              {% for visit in control.history %}
+                {% if visit.run_id != control.latest.run_id %}
+                  <li>{% include "histology/_control_visit.html" with visit=visit code=slide.code control_run_ids=control_run_ids only %}</li>
+                {% endif %}
+              {% endfor %}
+            </ul>
+          </details>
+        {% endif %}
+      {% endif %}
+    {% endwith %}
+  {% else %}
+    <span class="vr-muted">—</span>
+  {% endif %}
+</div>

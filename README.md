@@ -14,7 +14,8 @@ The project has its frame and the first records of a pathology laboratory: clien
 the clinicians who order work for them, and patients with their identifiers, whose identifying
 details only staff with an explicit permission reveal, one at a time and each recorded. Staff can
 accession a case with its requisition and specimen parts, record and resolve requisition holds,
-gross parts into blocks, cut slides, print labels, stain and check the slides, and assign the case to a pathologist.
+gross parts into blocks, record cassette processing and embedding, cut slides, print labels,
+record stain runs and their controls, check the slides, and assign the case to a pathologist.
 The pathologist drafts the diagnosis and signs out the case to issue its report as a PDF.
 A pathologist with sign-out permission can sign an addendum to a specific report version.
 Authorized clients can download the original and any addenda as soon as they are issued,
@@ -35,6 +36,10 @@ the [roadmap](docs/roadmap.md) and the
 | Patients | Record patients with a number of their own (`PT-000123`), names, date of birth or an age, sex from the laboratory's list, address and phone, and identifiers stored exactly as written under the laboratory's own schemes with who issued them. Every staff role sees a patient's number, sex and age range; staff granted **Can view patient information** reveal each identifying detail on its own, each reveal recorded, and search by name. Anyone finds a patient by number or by an identifier's whole value. A number another patient already holds under the same scheme is saved only once the person confirms it is a different patient. |
 | Duplicate patients | Staff with **Can view patient information** can review possible matches, with an access record for each patient shown. Supervisors with the same grant can [merge duplicate records](docs/workflows.md#duplicate-patients-and-merging) with a reason. Both histories stay readable. Open cases move to the patient kept, and closed cases and issued reports stay with their original patient. |
 | Specimen labels | Staff print container, cassette and slide labels from Grossing or Microtomy for one open case at a time. Supervisors set the stock size and barcode for each type. The system records issued PDFs and requires a reason for reprints. [Print specimen labels](docs/workflows.md#print-specimen-labels) |
+| Station scans | Staff open cases, parts, blocks and slides by their full identifiers. Bench staff verify labels at stations and see which slides are missing from a case inventory. Use a keyboard, scanner or phone camera. [Scan labels at the bench](docs/workflows.md#scan-labels-at-the-bench) |
+| Processing runs | Histology staff review an expected cassette list, count matching scans, and see missing cassettes and repeats. Staff record embedding separately by block. [Record processing runs and embedding](docs/workflows.md#record-processing-runs-and-embedding) |
+| Stain runs | Bench staff review the slides for one stain revision, count matching labels, and record the control result. A required control must be acceptable before a slide can be checked. [Record stain runs and controls](docs/workflows.md#record-stain-runs-and-controls) |
+| Material custody | Staff see the recorded location, last handler and history for each part, block and slide. Authorized staff record placements, handovers and corrections. Supervisors maintain the laboratory's locations. [Track material custody](docs/workflows.md#track-material-custody) |
 | Sign-out and reports | The case's pathologist drafts the diagnosis by part and, holding **Can sign out cases**, signs the case out with their password and an authenticator or recovery code if configured. A pathologist with the same permission can [sign an addendum](docs/workflows.md#sign-an-addendum) to a version they can access. The same permission lets a pathologist [amend a signed report](docs/workflows.md#amend-a-signed-report) with a reason. Each signed version and its PDF stay as issued. Staff with **Can view patient information** can read and download them, and each download is recorded. |
 | [Significant findings and the call log](docs/workflows.md#record-significant-findings-and-communications) | Pathologists flag findings. Staff with case access and an eligible role record completed phone or in-person communications, including who spoke, who received the message and whether it was read back. Pathologists and supervisors can open outstanding cases from their dashboards. Printing starts off and can be enabled for future report issues. |
 | Report delivery | Choose copy recipients by clinician, organization, exact site and method. Portal copies share the case immediately with eligible accounts. Track print and fax deliveries against each signed version and [record who was told about an amendment](docs/workflows.md#record-who-was-told-about-an-amendment). [Report delivery workflow](docs/workflows.md#copy-to-clinicians-and-report-delivery-records) |
@@ -89,7 +94,8 @@ following accounts. Running it again preserves their passwords and records.
 | `demo_supervisor` | Quality indicators, delayed cases by stage, client organizations, sites, contacts, portal access, clinicians, identifier schemes, deficiency reasons and Access review |
 | `demo_client_services` | Client organizations, sites, contacts, portal access, clinicians and requisition follow-up |
 | `demo_pathologist` | Read client organizations, clinicians and the laboratory profile. Draft diagnoses and sign out assigned cases with Can sign out cases. In a fresh demo, open the one case marked Ready for review on Worklist. |
-| `demo_pathologists_assistant`, `demo_histotechnologist`, `demo_cytotechnologist`, `demo_billing` | Read client organizations, clinicians and the laboratory profile |
+| `demo_histotechnologist` | Open **Processing runs** and search for Demo processor B to see an open run with a missing cassette, a repeat and an embedding entry. |
+| `demo_pathologists_assistant`, `demo_cytotechnologist`, `demo_billing` | Read client organizations, clinicians and the laboratory profile |
 | `demo_client` | Portal of Example Dermatology Associates, whole organization |
 | `demo_client_site` | Portal of Example Community Hospital, its surgery center only, until a last day about three months ahead |
 
@@ -156,6 +162,8 @@ limit** on **Laboratory profile**. A supervisor or administrator enters the labo
 **Setup** before pathologists open amendments. The administrator can
 [choose where the call log prints](docs/workflows.md#choose-whether-the-call-log-prints) on new
 reports, addenda and amendments. It starts at **Do not print**.
+Add the laboratory's
+bench and storage places under **Locations** before recording material moves.
 
 **Can view patient information** is granted to a person or a role group in the admin console, and no
 role has it; so is **Can use emergency access**, which can be used only once Security settings has
@@ -176,6 +184,9 @@ Review the estimate in your own Render account before creating them. It generate
 key, connects the database, collects static assets during the build and runs migrations before
 deploying. Automatic deploys are off. In the web service shell, run the `setup_lab` command
 above to create the first administrator.
+
+When upgrading an installation to the stain-run release, schedule the migration with
+[Set up stain runs](docs/operations.md#set-up-stain-runs).
 
 Render's assigned HTTPS hostname is configured automatically. For a custom domain, set
 `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`. Configure SMTP for password resets, sign-in email

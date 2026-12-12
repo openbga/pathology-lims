@@ -202,6 +202,70 @@ dialog. QR can fit where Code 128 needs wider stock. For devices that require th
 commands, the roadmap is [exploring direct printing](roadmap.md#exploring).
 [Print specimen labels](workflows.md#print-specimen-labels)
 
+## Set up station scanning
+
+Apply `stations.0001_initial` before serving requests and collect static assets to include the
+local QR and Code 128 reader. The migration creates append-only scan and inventory history.
+Reversal is refused once it has scan, inventory or related audit records.
+
+Use HTTPS for phone cameras. Preserve the application's page-specific Permissions-Policy
+through the proxy. On supported browsers, the authorized lookup and station pages offer
+**Use camera** when there is a scan form. Camera access requires browser permission. Keyboard
+entry and scanners that type into the field work without camera access.
+
+Test both label formats used by the laboratory on its actual phones and printed stock.
+Check small labels, glare and rotation, and try manual entry after denying camera access.
+[Scan labels at the bench](workflows.md#scan-labels-at-the-bench)
+
+## Set up material custody
+
+Run migrations before serving the updated application. `stations.0002_scanned_item_history`
+adds the scan history index and `custody.0001_initial` adds the location catalog, its revisions
+and append-only custody events. Earlier scans remain readable with **Location not recorded at
+this scan**. The custody migration refuses reversal once any locations, custody history
+or related audit records exist.
+
+A supervisor or administrator adds the laboratory's own locations in **Setup > Locations**.
+Station verification works with the location left blank. Recording a placement, move or
+handover needs an active destination. Have staff reopen any station page left open from an
+earlier release before confirming a location.
+[Track material custody](workflows.md#track-material-custody)
+
+## Set up processing runs
+
+Apply the `stations.0003_processing` and `processing.0001_initial` migrations before serving
+requests. They add the Processing station and its append-only run and embedding records.
+Earlier scans remain readable. The processing migration refuses reversal after processing
+or embedding history exists.
+
+Histotechnologists, laboratory supervisors and administrators can open **Processing runs**.
+They enter the laboratory's processor and program names at run start. The workflow records
+the roster, scans and embedding confirmations. Processor setup and operation stay with the
+laboratory. An active internal location is needed only if staff choose to verify where they
+handled a cassette. Camera scanning uses the same HTTPS and browser requirements as
+[station scanning](#set-up-station-scanning).
+[Record processing runs and embedding](workflows.md#record-processing-runs-and-embedding)
+
+## Set up stain runs
+
+`stain_runs.0001_initial` is additive. It creates the append-only run, roster, scan and
+control records. Before applying `stain_runs.0002_checking_gate`, stop or drain all application
+processes and other writers that can still record slide checks with older code. If the
+deployment runs all pending migrations together, drain these writers before that step.
+Apply both migrations before serving the updated application. Keep PostgreSQL transaction
+isolation at `READ COMMITTED` for stain-run operations.
+
+The upgrade retains recorded checks, their history and signed reports. It does no historical
+backfill. An unchecked slide with an older staining entry still needs an acceptable result
+from a newly recorded run if its stain revision requires a control. The migrations refuse
+reversal once stain-run history exists.
+
+In **Setup > Reference data > Stains**, the laboratory sets the control requirement.
+Each slide uses the stain revision recorded when it was made.
+The laboratory chooses its stainer names, control references and assessment procedures.
+Camera scanning uses the same requirements as [station scanning](#set-up-station-scanning).
+[Record stain runs and controls](workflows.md#record-stain-runs-and-controls)
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
@@ -300,7 +364,8 @@ session shows the proxy's address.
 ## Browser security headers
 
 The default Content Security Policy restricts resources to the application's origin.
-The Permissions Policy disables camera, microphone, geolocation, payment and USB access.
+The Permissions Policy allows same-origin camera access only on authorized pages with a scan
+form. It disables microphone, geolocation, payment and USB access on all pages.
 `CONTENT_SECURITY_POLICY` replaces the entire policy. Review any replacement before deployment.
 
 ## Request size
@@ -483,7 +548,11 @@ permissions, organization and site access. It publishes credentials only when it
 that the demonstration was initialized from an empty database. Run again, the seed continues
 only the example cases it recognizes by their own identity, whatever visitors corrected since; on
 a demonstration whose cases an earlier release seeded, it adds no case and no work until the next
-reset.
+reset. The demo adds three sample locations and places the first part of its newly seeded
+DEMO-REQ-001 at the demo grossing bench. Rerunning the seed preserves visitor changes to
+existing locations and custody. On a fresh seed, **Processing runs** shows the ended run for
+Demo processor A and the open run for Demo processor B. Rerunning the seed preserves the
+processing and embedding records.
 
 For a scheduled reset, set `ALLOW_DEMO_RESET=true` **only on the demonstration reset job**.
 The reset (`reset_demo --noinput --announce-accounts`) erases application records, including

@@ -1,6 +1,7 @@
 # OpenBGA Pathology LIMS roadmap
 
-A histotechnologist can trace a slide to its tissue block and see who checked it.
+A histotechnologist can trace a slide to its tissue block and see who checked it and which
+stain run and control result were recorded.
 Once the case is ready for review and every part has a diagnosis, the assigned pathologist
 with sign-out permission can [issue a signed report](workflows.md#sign-out-a-case-and-issue-the-report).
 A pathologist with that permission can also [sign an addendum](workflows.md#sign-an-addendum)
@@ -32,6 +33,10 @@ request can continue after sign-out.
 | [Slide cutting and stains](workflows.md#cut-slides-and-order-stains-on-them) | The microtomy queue lists blocks waiting for slides by priority and receipt time. Staff can record slides for one block or the first slides for a whole case. Slides `A1-1` and `A1-2` come from block A1. A touch preparation or smear made directly from part A starts at `A-1`. Each record keeps the slide type, who cut it and when, and the stain revision in use. The laboratory's default stain is preselected. A block with slides cannot be withdrawn. |
 | [Labels for containers, cassettes and slides](workflows.md#print-specimen-labels) | Supervisors set the stock and barcode for each type. Bench staff open a PDF for one open case at a time from Grossing or Microtomy. The barcode contains only the full item identifier. Slides include the stain code or Unstained. Names start off, and printing with a name requires permission and records access. Each reprint needs a reason. The laboratory sets its identification procedure (42 CFR §493.1232, United States). |
 | [Slide checks and recuts](workflows.md#record-stained-slides-and-mark-the-case-ready) | Staff record staining and checks against the block, in groups or one slide at a time. They can type or scan a slide identifier. The queue follows priority and receipt time. Each step records who did it and when. If a section folds, staff can reject the slide with a reason and request a recut. The replacement gets its own number and stays linked to the rejected slide. |
+| [Scanning at the stations](workflows.md#scan-labels-at-the-bench) | Staff open records by full label identifier. Bench staff verify material at grossing, embedding, microtomy, staining and case assembly. The page shows mismatches and records who scanned and when. At assembly, it counts each expected slide once and shows what is missing. Positive identification basis (42 CFR §493.1232 and §493.1283(a)(1), United States). |
+| [Processing runs](workflows.md#record-processing-runs-and-embedding) | Histotechnologists, laboratory supervisors and administrators review and start a run with a fixed list of cassettes and the laboratory's processor and program names. Matching scans count each cassette once. The roster shows missing cassettes, repeats and other runs that counted the same cassette. Staff review the roster before ending the run and record embedding separately by block. |
+| [Stain runs with control slides](workflows.md#record-stain-runs-and-controls) | Histotechnologists, laboratory supervisors and administrators review a roster for one stain revision, count matching slides, record the control result and open the repeat queue. Missing or unacceptable required controls block checking. Case readers can see the result and history on each slide. Stainer interfaces and control material inventory stay with the laboratory. [Reagent and antibody lot tracking](#reagent-and-antibody-lots-on-stain-runs) is planned. Control documentation basis (42 CFR §493.1273(a) and (f), United States). |
+| [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) | Staff see each item's last recorded location and handler on the case. A station match records handling and can confirm a location. Staff who can gross or cut can record moves, handovers and reasoned corrections. Accessioning staff can do the same for parts. Supervisors set up locations and can retire them while keeping their codes and history. |
 | [Diagnosis by specimen part](workflows.md#draft-the-diagnosis-by-part) | The assigned pathologist can draft a separate diagnosis for each part or cover parts A and B together. Each part belongs to one draft at a time. The pathologist can add a microscopic description and comment alongside the clinical history, gross descriptions, blocks and slides. The preview shows which parts still need a diagnosis. Each save or removal stays in the draft history. Pathologists, pathologists' assistants and supervisors can read drafts. The laboratory chooses the wording (42 CFR §493.1273(e), United States). |
 | [Sign-out and PDF reports](workflows.md#sign-out-a-case-and-issue-the-report) | Only the assigned pathologist with **Can sign out cases** can sign. If another pathologist will sign, staff first reassign the case. The signer enters their password again and a code if they use an authenticator. Sign-out closes the case and creates the first report version, for example `S26-000123-R1`. The content and PDF stay as signed, each with a SHA-256 checksum. Staff with **Can view patient information** can read and download the report. The system records each read and download. Other staff see the version number, signer and time. |
 | [Pathologist assignment and worklists](workflows.md#assign-a-case-to-a-pathologist) | Supervisors and pathologists' assistants assign cases. Pathologists can take an unassigned case or take over a colleague's with a reason. The history keeps each assignment, who made it, when and why it changed. Worklists show cases ready for review first, then those still in histology, ordered by priority and receipt. Each row shows the case type, client, parts, days since receipt, patient number, sex and age range. Staff with permission can reveal a name one row at a time. The Unassigned cases list also flags a case when its pathologist loses the role or has an inactive account. |
@@ -148,29 +153,22 @@ Reviewed 2026-12-08.
 
 ## Next
 
-### Scanning at the stations
+### Previous cases of the patient
 
-Check scanned items at grossing, embedding, microtomy, staining and case assembly. Accept input
-from a scanner that types into the field or a phone camera. Match each item to what the station
-expects, such as a part and its cassette or a block and its slides. Show both identifiers if the
-scan fails. At assembly, list expected and scanned slides. Record the station, person and time of
-each scan. A separate Scan page opens a part, block, slide or case by its identifier.
+Show the patient's earlier cases at this laboratory and their signed diagnoses on the diagnosis
+page. Open an earlier case in one step. Link previous or related cytology or histology cases with
+a reason.
 
-- **Basis:** 42 CFR §493.1232 and §493.1283(a)(1) (positive identification; United States).
-- **Depends on:** [Print specimen labels](workflows.md#print-specimen-labels) and
-  Record stained slides and mark the case ready (built).
-- **Port from:** OpenBGA QM LIMS `labels/views.py` (the scan page).
-- **Patient information:** scanning shows identifiers only; the opened item follows rule 1.
-- **Leaves out:** where items are between stations (next item); RFID; offline scanning.
+- **Depends on:** Diagnosis by part (built).
+- **Patient information:** the list follows rule 1; opening an earlier case is an access record.
+- **Leaves out:** cases from other laboratories; correlation records (Correlation with histology
+  and the five-year look-back).
 
 ## Later
 
 The project plans to add these workflows before completing the first version with
 [charge capture and export](#charge-lines-and-their-export).
 
-- At the histology bench, [barcode checks](#scanning-at-the-stations) would match a cassette to its
-  specimen part. [Custody records](#locations-and-custody-of-parts-blocks-and-slides) would show
-  where a block or slide went and who handled it.
 - Pathologists could [request deeper sections or special stains](#further-work-ordered-from-the-microscope)
   and use [structured report templates](#structured-report-templates) the laboratory creates.
 - Cytology plans cover [screening](#gynecologic-screening-and-release) and
@@ -188,61 +186,6 @@ records](#remote-review-records), [regional formats](#languages-and-regional-for
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Locations and custody of parts, blocks and slides
-
-Show where each part, block and slide is and who last handled it. Give supervisors a list of
-locations covering bench work, processors, offices, storage and places outside the laboratory. Add
-an append-only custody event for each scan and handover, with the source, destination, person and
-time. The case page shows where all its items are.
-
-- **Depends on:** Scanning at the stations.
-- **Port from:** OpenBGA Environmental LIMS `receipt/models.py` (`CustodyEvent` with from and to
-  locations, relinquished and received by, occurred and recorded times).
-- **Patient information:** none beyond the case number.
-- **Leaves out:** archive storage and loans (Storage locations and filing; Loans and retrievals);
-  legal chain of custody with seals.
-
-### Processing runs
-
-Let histotechnologists start a run with the laboratory's processor and program names and scan in
-its cassettes. Record start, end and operator, and flag missing cassettes and cassettes run twice.
-Record who embedded each block and when.
-
-- **Depends on:** Scanning at the stations.
-- **Port from:** OpenBGA Environmental LIMS `analytical/run_lists.py` (a run gathering items).
-- **Patient information:** none.
-- **Leaves out:** reagent lots and changes; processor interfaces.
-
-### Stain runs with control slides
-
-Record special stain, immunohistochemistry and in situ hybridization runs. Keep the stain
-revision, scanned slides, named stainer and operator. For stains that require a control, record
-the control slide and whether its reaction was acceptable, including positive and negative
-reactions for immunohistochemical and fluorescent stains.
-
-When a required control is missing or unacceptable, prevent checking patient slides until they are
-stained in another run. Show the control and result on each patient slide. Add Slides to stain
-again after a control to the Histotechnologist's [dashboard](#dashboards) page.
-
-- **Basis:** 42 CFR §493.1273(a) and (f) (controls each time of use and with each special stain
-  slide or group, reactions documented; United States).
-- **Depends on:** Scanning at the stations; Stain and procedure catalog.
-- **Port from:** OpenBGA Environmental LIMS `analytical/qc.py` (the evaluation pattern only).
-- **Patient information:** none.
-- **Leaves out:** [reagent and antibody lots](#reagent-and-antibody-lots-on-stain-runs),
-  stainer interfaces and control material inventory.
-
-### Previous cases of the patient
-
-Show the patient's earlier cases at this laboratory and their signed diagnoses on the diagnosis
-page. Open an earlier case in one step. Link previous or related cytology or histology cases with
-a reason.
-
-- **Depends on:** Diagnosis by part (built).
-- **Patient information:** the list follows rule 1; opening an earlier case is an access record.
-- **Leaves out:** cases from other laboratories; correlation records (Correlation with histology
-  and the five-year look-back).
 
 ### Text snippets for gross and diagnosis
 
@@ -266,7 +209,7 @@ Add Further work as a case status and show it in the supervisor's Work in progre
 the figures defined by the [Pathologist's dashboard](#dashboards) and the
 Histotechnologist's [dashboard](#dashboards) page.
 
-- **Depends on:** [Addenda](#addenda); Stain runs with control slides.
+- **Depends on:** [Addenda](#addenda); [Stain runs with control slides](workflows.md#record-stain-runs-and-controls) (built).
 - **Patient information:** queue rows show identifiers only (rule 1).
 - **Leaves out:** immunohistochemistry results by marker (next item); send-outs.
 
@@ -294,8 +237,7 @@ performed it.
 - **Basis:** 42 CFR §493.1242(c) and §493.1291(i) (refer only to certified laboratories; do not
   revise the testing laboratory's results; keep an exact duplicate; tell the orderer where testing
   was done; United States).
-- **Depends on:** Immunohistochemistry and in situ hybridization; Locations and custody of parts,
-  blocks and slides.
+- **Depends on:** Immunohistochemistry and in situ hybridization; [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) (built).
 - **Port from:** OpenBGA Environmental LIMS `receipt/subcontracts.py` and
   `receipt/subcontract_models.py`.
 - **Patient information:** the attached report holds patient details and is read only by those who
@@ -446,8 +388,7 @@ received. Assign and label local identifiers. Handle recuts and stains as for ot
 and deliver the report to the referring laboratory, and record the return date, carrier and
 custody.
 
-- **Depends on:** Labels for containers, cassettes and slides; Locations and custody of parts,
-  blocks and slides.
+- **Depends on:** Labels for containers, cassettes and slides; [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) (built).
 - **Patient information:** as for surgical cases; the referring laboratory's case number is an
   identifier of the case, not a patient identifier.
 - **Leaves out:** [send-outs](#send-out-tests-to-another-laboratory) and
@@ -536,7 +477,7 @@ under a case hold regardless of date.
 - **Basis:** 42 CFR §493.1105(a)(6) and (7) (United States); 10 NYCRR §58-1.11 (New York State);
   RCPath and IBMS G031 v6, a recommendation (United Kingdom): examples of periods a laboratory
   enters.
-- **Depends on:** Locations and custody of parts, blocks and slides.
+- **Depends on:** [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) (built).
 - **Port from:** OpenBGA Environmental LIMS `receipt/storage_models.py` (retention date and disposal
   hold).
 - **Patient information:** none.
@@ -683,7 +624,7 @@ From a slide, show the lots used on each run, including a repeat after a failed 
 
 - **Basis:** 42 CFR §§493.1252(c)–(d) and 493.1256(e) and (g) (United States) cover labelling,
   expiry and documented checks. Linking each run to its lots is a project design choice.
-- **Depends on:** [Stain runs with control slides](#stain-runs-with-control-slides).
+- **Depends on:** [Stain runs with control slides](workflows.md#record-stain-runs-and-controls) (built).
 - **Patient information:** show only slide and case numbers for cases the reader may open.
 - **Leaves out:** stock control, equipment registers, quality investigations
   ([open decision](#open-decisions) 13) and automatic changes to signed reports.
@@ -997,6 +938,7 @@ and names the work that adds it. As workflows go live, add their figures to the 
 
 The dashboards include these figures for [requisition follow-up](workflows.md#record-requisition-deficiencies-and-oral-requests),
 [case delays](workflows.md#review-monthly-quality-indicators), [report delivery](workflows.md#find-report-versions-awaiting-delivery),
+[stain controls](workflows.md#record-stain-runs-and-controls),
 [amended reports](#amended-reports) and [significant findings](#significant-findings-and-the-call-log).
 
 | Figure | Page and section | What it counts | Opens |
@@ -1008,6 +950,7 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 | Addenda and amended reports | Portal Home, Work | Each addendum or amendment the account can access, signed today or in the preceding 29 dates in the laboratory's time zone through calculation time, including opened versions. Age starts at signing. | Cases, Addendum or amended |
 | Cases held for a requisition problem | Portal Home, At risk | Each case within the account's grant with a hold on the case or a part counts once. Age starts at the earliest hold still open. | Cases, On hold |
 | Report versions not delivered | Accessioning and client services, Work | Each signed version with a print or fax destination still waiting counts once. Age starts at signing. | Versions not yet delivered by hand |
+| Slides to stain again after a control | Histotechnologist: At risk | Eligible slides whose latest counted run, excluding abandoned runs, ended with a missing or unacceptable result. Each slide counts once. The wait starts at that run's end. | Stain runs, Control not acceptable. The priority count opens the same list filtered ahead of the laboratory default. |
 | My amendments not signed | Pathologist, Work | Each draft the pathologist opened on a version that still has no replacement, while they have signing authority and case access. Drafts with saved identification corrections also require Can view patient information. Age starts at opening. | Worklist, Amendments |
 | Amended reports without a client notice | Accessioning and client services, At risk | Each amended version with no current record of who at the ordering client was told, including replaced versions. Age starts at signing. | Amended reports, Client not told |
 | My significant findings without a call | Pathologist, At risk | Each assigned case with at least one active finding without a current linked communication. Age starts at the earliest such flag. | Outstanding findings, Mine |
@@ -1021,7 +964,6 @@ Later items add these figures to the dashboard pages that are built:
 | Overdue and due today | Pathologist: Columns of my work figures | My cases past their due date, and due today | Worklist, with that due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
 | Cytology supervision | Pathologist: Work, for holders of Can supervise cytology | As on the [Cytotechnologist's dashboard](#cytotechnologists-dashboard) | As there | [Gynecologic screening and release](#gynecologic-screening-and-release) and the items after it |
 | Further work to cut and stain | Histotechnologist: Work | Open further-work orders by kind (levels and recuts, special stains, immunohistochemistry and in situ hybridization); the oldest by its ordered time | The further-work queue, by kind | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
-| Slides to stain again after a control | Histotechnologist: At risk | Patient slides on a stain run whose control was not acceptable or missing and that are not yet on a new run; the oldest by the run's end | Stain runs, Control not acceptable | [Stain runs with control slides](#stain-runs-with-control-slides) |
 | Retrieval requests and overdue loans | Histotechnologist: Work | Open retrieval requests, the oldest by the date asked for; loans past their due date, the oldest by due date | Loans and retrievals, with that filter | [Loans and retrievals](#loans-and-retrievals) |
 | Overdue and due today | Laboratory supervisor: Work in progress by stage, columns | Cases past their due date, and due today, by stage | Cases, with that status and due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
 | Turnaround within target | Laboratory supervisor: Performance | The last complete month and the one before, as on [Quality indicators for supervisors](#quality-indicators-for-supervisors) | Quality indicators | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |

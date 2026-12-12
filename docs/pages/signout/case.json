@@ -282,6 +282,14 @@
         {
           "label": "Slides",
           "description": "Each slide code with its stain or kind and its step, or None."
+        },
+        {
+          "label": "Checking blocked",
+          "description": "An open run or a missing or unacceptable required control prevents checking a slide. The slide shows the latest run that counted it and was not abandoned. No recorded control result means the slide needs a control and has no such run."
+        },
+        {
+          "label": "Other runs",
+          "description": "Expand this to see earlier runs and reasons for abandonment. Each entry shows the run number, stainer, who started or ended it and when, the control status and any control slide reference and reaction results. These details are read-only."
         }
       ]
     },
@@ -333,6 +341,10 @@
     "signout/models.py",
     "signout/templates/signout/case.html",
     "signout/templates/signout/_part_work.html",
+    "histology/selectors.py",
+    "histology/templates/histology/_slide_control.html",
+    "histology/templates/histology/_control_visit.html",
+    "stain_runs/eligibility.py",
     "signout/templates/signout/_draft_revision.html",
     "signout/diagnosis.py",
     "signout/diagnosis_views.py",

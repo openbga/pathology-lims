@@ -90,6 +90,7 @@ STAFF_NAV = (
         ),
     ),
     # Records
+    NavItem("scan", "Scan", "stations:scan", "upc", ("stations:check",)),
     NavItem(
         "cases",
         "Cases",
@@ -124,6 +125,9 @@ STAFF_NAV = (
             "reports:call_record",
             "reports:call_correct",
             "reports:call_void",
+            "custody:history",
+            "custody:handover",
+            "custody:correct",
         ),
     ),
     NavItem(
@@ -168,6 +172,13 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "processing",
+        "Processing runs",
+        "processing:runs",
+        "list-check",
+        ("processing:start", "processing:workspace", "processing:end", "processing:embed"),
+    ),
+    NavItem(
         "microtomy",
         "Microtomy",
         "histology:microtomy",
@@ -194,6 +205,19 @@ STAFF_NAV = (
             "histology:reject",
             "histology:send-back",
             "histology:ready-again",
+        ),
+    ),
+    NavItem(
+        "stain-runs",
+        "Stain runs",
+        "stain_runs:runs",
+        "eyedropper",
+        (
+            "stain_runs:repeat",
+            "stain_runs:start",
+            "stain_runs:workspace",
+            "stain_runs:end",
+            "stain_runs:abandon",
         ),
     ),
     NavItem(
@@ -330,6 +354,13 @@ STAFF_NAV = (
         "upc",
         ("labels:layout-detail", "labels:layout-edit"),
     ),
+    NavItem(
+        "locations",
+        "Locations",
+        "custody:location-list",
+        "layers",
+        ("custody:location-create", "custody:location-edit"),
+    ),
     NavItem("record-retention", "Record retention", "record-retention", "archive"),
     NavItem("scheduled-jobs", "Scheduled jobs", "jobs:overview", "arrow-counterclockwise"),
     NavItem(
@@ -359,13 +390,16 @@ STAFF_SECTIONS = (
         "records",
         "Records",
         (
+            "scan",
             "cases",
             "deficiencies",
             "report-delivery",
             "amended-reports",
             "grossing",
+            "processing",
             "microtomy",
             "staining",
+            "stain-runs",
             "worklist",
             "unassigned",
             "patients",
@@ -384,6 +418,7 @@ STAFF_SECTIONS = (
             "amendment-categories",
             "identifier-schemes",
             "label-layouts",
+            "locations",
             "record-retention",
             "scheduled-jobs",
             "announcements",
@@ -396,17 +431,21 @@ STAFF_MENU_ROLES = {
     "quality": ("supervisor",),
     "clients": ROLES,  # every staff role reads client organizations; CLIENT_ROLES change them
     "clinicians": ROLES,  # every staff role reads clinicians; CLINICIAN_ROLES change them
+    "scan": ROLES,
     "cases": ROLES,
     "deficiencies": ("supervisor", "client_services"),
     "report-delivery": ("supervisor", "client_services"),
     "amended-reports": ("supervisor", "client_services"),
     # histology.permissions.GROSS_ROLES gross; every staff role reads a case's grossing page.
     "grossing": ("supervisor", "pathologist", "pathologists_assistant"),
+    # Processing uses the same bench roles as cutting.
+    "processing": ("supervisor", "histotechnologist"),
     # histology.permissions.CUT_ROLES cut; every staff role reads a case's slides page.
     "microtomy": ("supervisor", "histotechnologist"),
     # histology.permissions.CUT_ROLES stain and check; every staff role reads a case's page, and
     # SEND_BACK_ROLES send a ready case back from it.
     "staining": ("supervisor", "histotechnologist"),
+    "stain-runs": ("supervisor", "histotechnologist"),
     # signout.permissions.LIST_ROLES: those who assign cases and those who take them.
     "worklist": ("supervisor", "pathologists_assistant", "pathologist"),
     "unassigned": ("supervisor", "pathologists_assistant", "pathologist"),
@@ -421,6 +460,7 @@ STAFF_MENU_ROLES = {
     "deficiency-reasons": ("supervisor", "client_services"),
     "amendment-categories": ("supervisor",),
     "label-layouts": ("supervisor",),  # labels.permissions.MANAGE_ROLES
+    "locations": ("supervisor", "admin"),  # custody.permissions
     "record-retention": ("admin",),
     "scheduled-jobs": ("admin",),
     "announcements": ("admin",),
@@ -523,6 +563,13 @@ SECTION_TABS = {
             Tab("Priorities", "catalog:priority-list"),
             Tab("Sex values", "catalog:sex-value-list"),
             Tab("Stains", "catalog:stain-list"),
+        ),
+    ),
+    "stain-runs": TabSet(
+        "Stain run lists",
+        (
+            Tab("All runs", "stain_runs:runs"),
+            Tab("Control not acceptable", "stain_runs:repeat"),
         ),
     ),
     "staining": TabSet(

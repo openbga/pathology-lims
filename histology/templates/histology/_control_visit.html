@@ -1,0 +1,25 @@
+{% load ui %}
+{% if visit.outcome == "acceptable" %}
+  {% status label="Acceptable" tone="success" plain=True %}
+{% elif visit.outcome == "unacceptable" %}
+  {% status label="Unacceptable" tone="danger" plain=True %}
+{% elif visit.outcome == "missing" %}
+  {% status label="Missing" tone="warning" plain=True %}
+{% elif visit.outcome %}
+  {% status label=visit.outcome.label tone="neutral" plain=True %}
+{% else %}
+  {% status label="Run open" tone="info" plain=True %}
+{% endif %}
+{% if visit.control_reference %}<div>Control slide reference · {{ visit.control_reference }}</div>{% endif %}
+{% if visit.reaction %}<div>Reaction · {{ visit.reaction.label }}</div>{% endif %}
+{% if visit.positive %}<div>Positive reaction · {{ visit.positive.label }}</div>{% endif %}
+{% if visit.negative %}<div>Negative reaction · {{ visit.negative.label }}</div>{% endif %}
+{% if visit.reason %}<div>Reason · {{ visit.reason }}</div>{% endif %}
+<div class="vr-muted">
+  {{ visit.stainer }} · {% if visit.ended_at %}Ended <time datetime="{{ visit.ended_at|date:'c' }}">{{ visit.ended_at|date:"Y-m-d H:i" }}</time> by {{ visit.ended_by }}{% else %}Started <time datetime="{{ visit.started_at|date:'c' }}">{{ visit.started_at|date:"Y-m-d H:i" }}</time> by {{ visit.operator }}{% endif %}
+</div>
+{% if visit.run_id in control_run_ids %}
+  <a class="btn btn-sm btn-outline-secondary mt-1" href="{% url 'stain_runs:workspace' visit.run_id %}">Run {{ visit.run_id }}<span class="visually-hidden"> for slide {{ code }}</span></a>
+{% else %}
+  <div class="vr-muted">Run {{ visit.run_id }}</div>
+{% endif %}

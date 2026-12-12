@@ -1,0 +1,36 @@
+{
+  "id": "stain-runs-workspace",
+  "routes": ["stain_runs:workspace"],
+  "title": "Stain run",
+  "purpose": "Count the expected slides on a stain run and open its reviewed closing action.",
+  "summary": "See which slides were expected and counted on this run. Scan the selected slide or open the end review when the run has a match.",
+  "tasks": [
+    {"title": "Count an expected slide", "steps": ["Check the expected full identifier. Use [[Select for scan]] on another row if needed.", "Scan or type the full [[Identifier]] and press Enter, or select [[Scan slide]]."]},
+    {"title": "Scan with a camera", "steps": ["Select [[Use camera]] and allow the browser to use it.", "Check the expected identifier before the camera reads the label. The scan submits as soon as the label is decoded."]},
+    {"title": "Review the end of a run", "steps": ["Select [[End stain run]].", "Check the counted and unscanned identifiers and enter the control result when asked."]},
+    {"title": "Close an empty or unfinishable run", "steps": ["Select [[Abandon stain run]] and review the roster.", "Enter the reason and confirm the abandonment."]}
+  ],
+  "good_to_know": [
+    "Only the first matching scan counts a slide on this run. A fresh repeat scan is recorded as Already counted.",
+    "A mismatch or unreadable label leaves the count unchanged. Review the current roster if the work changed.",
+    "A counted slide that becomes ineligible blocks further scanning and ending. Abandonment retains all history.",
+    "Only counted slides receive the result. Expected slides without a match remain visible as Unscanned.",
+    "A requisition hold allows scanning. Part rejected means no new counts or checks for slides from that part. Earlier counts and results stay visible."
+  ],
+  "sections": [
+    {"title": "Run details", "paragraphs": ["The header shows the status, counted and expected totals, unscanned count, stainer and frozen stain code, name, revision and kind. Run details shows who started and ended the run and the server times, the applicable control and fluorescent declaration, the recorded reference and individual statuses, or the reason for abandonment. Demonstration material is marked."]},
+    {"title": "Scan the selected slide", "items": [
+      {"label": "Select for scan", "description": "Chooses the expected slide for the next scan. The first eligible unscanned slide is selected when opening the run. You can select an already counted row to record a repeat scan."},
+      {"label": "Identifier", "description": "Scan or type the full uppercase identifier exactly as it appears on the label. The field clears after each attempt."},
+      {"label": "Verify at location", "description": "Optional. Choose an offered internal location for this scan. Leave it blank to retain the current location. Each attempt starts with no location selected."},
+      {"label": "Use camera", "description": "Optional. The browser asks for camera access when you use this control. Images stay on the device. The decoded identifier submits automatically."},
+      {"label": "Scan slide", "description": "Checks the label against the selected slide. Outcomes distinguish Counted, Already counted, Mismatch, Not found and Work changed."}
+    ]},
+    {"title": "Expected slides and scan history", "paragraphs": ["Each full slide identifier opens its case’s Staining and checking page or the case record if cancelled. Counted includes the first match time and operator and any repeat count. Unscanned means no match was recorded on this run. Unavailable rows show why a further scan is blocked. Counted runs shows earlier evidence and identifies the effective result. A run number is a link when you can open its full roster. Scan history lists the recorded attempts with their expected identifier, outcome, operator and time."]},
+    {"title": "Close the run", "items": [
+      {"label": "End stain run", "description": "Opens the end review when at least one slide is counted and every counted slide remains eligible."},
+      {"label": "Abandon stain run", "description": "Opens the reasoned abandonment for a run with no counted slides or a counted slide that became unavailable."}
+    ]}
+  ],
+  "sources": ["stain_runs/views.py", "stain_runs/forms.py", "stain_runs/templates/stain_runs/workspace.html", "stain_runs/templates/stain_runs/_roster.html", "stain_runs/templates/stain_runs/_scan_result.html", "stain_runs/services.py", "stations/forms.py", "requisitions/status.py", "stain_runs/tests/test_requisitions.py", "stain_runs/tests/test_history_links.py"]
+}

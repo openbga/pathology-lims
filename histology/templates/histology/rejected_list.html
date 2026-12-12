@@ -10,11 +10,12 @@ per_page, active_filters and the toolbar context; user_roles (menu_reading). No 
 {% panel title="Rejected slides" table=True hidden_title=True %}
   {% grid_toolbar label="Filter the rejected slides" grid="histology.rejected" invalid=filter_form.errors chips=active_filters sort=sort %}
   {% list_results items=page_obj noun="slides" filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_title="No rejected slides match these filters" empty_title="No rejected slides" empty_body="A slide appears here once it is rejected on its case's Staining and checking page, with who rejected it, when and why." %}
-    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="histology.rejected" data-vr-grid-version="1" aria-label="Rejected slides">
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="histology.rejected" data-vr-grid-version="2" aria-label="Rejected slides">
       <thead><tr>
         {% sort_header label="Case" asc="number" desc="-number" col="number" locked=True %}
         <th scope="col" data-vr-col="slide" data-vr-col-label="Slide">Slide</th>
         <th scope="col" data-vr-col="stain" data-vr-col-label="Stain">Stain</th>
+        <th scope="col" data-vr-col="control" data-vr-col-label="Control">Control</th>
         <th scope="col" data-vr-col="rejected_by" data-vr-col-label="Rejected by">Rejected by</th>
         {% sort_header label="Rejected" asc="rejected" desc="-rejected" col="rejected" %}
         <th scope="col" data-vr-col="reason" data-vr-col-label="Reason">Reason</th>
@@ -24,6 +25,7 @@ per_page, active_filters and the toolbar context; user_roles (menu_reading). No 
         <th scope="row" class="vr-id vr-nowrap"><a class="vr-row-link" href="{% url 'histology:staining-case' row.case_pk %}">{{ row.case_number }}</a>{% if row.case_is_demonstration %} (demonstration){% endif %}</th>
         <td class="vr-id vr-nowrap">{{ row.code }}</td>
         <td>{{ row.stain }}<span class="vr-sub">{{ row.kind_label }}</span></td>
+        <td>{% include "histology/_slide_control.html" with slide=row control_run_ids=row.control_run_ids show_history=True only %}</td>
         <td>{{ row.rejected_by }}</td>
         <td class="vr-nowrap"><time datetime="{{ row.rejected_at|date:'c' }}">{{ row.rejected_text }}</time></td>
         <td class="vr-wrap">{{ row.reason }}</td>

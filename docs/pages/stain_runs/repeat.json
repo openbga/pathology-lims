@@ -1,0 +1,37 @@
+{
+  "id": "stain-runs-repeat",
+  "routes": ["stain_runs:repeat"],
+  "title": "Control not acceptable",
+  "purpose": "Find slides to stain again after a required control was missing or unacceptable.",
+  "summary": "Find slides whose latest counted run ended with a missing or unacceptable control. Start a new run with the exact slide already selected for review.",
+  "tasks": [
+    {"title": "Start another run for a slide", "steps": ["Select [[Start new run]] on the row for that slide.", "Check the proposed slide under [[Expected slides]] before you select [[Review run]]."]},
+    {"title": "Find slides with a higher priority", "steps": ["Set [[Priority order]] to Ahead of the default priority and select [[Apply]]."]},
+    {"title": "See the prior result", "steps": ["Select the run number to open its roster and control result.", "Select the slide identifier to open its case’s Staining and checking page."]}
+  ],
+  "good_to_know": [
+    "Slides appear once, with the oldest outstanding result first until you change the sort.",
+    "A planned slide stays here until it is counted on a new run.",
+    "A new count removes the slide from this list. Checking still waits for a completed acceptable control.",
+    "Abandonment restores the earlier result if the slide remains eligible.",
+    "A requisition hold keeps eligible slides in this list. Rejecting a part removes its slides from the list and dashboard. Their earlier results remain in the history."
+  ],
+  "sections": [
+    {"title": "Queue and filters", "items": [
+      {"label": "All runs", "description": "Returns to open and ended runs, including abandoned runs."},
+      {"label": "Search", "description": "Search by full or partial slide identifier, stain code or stainer. Apply filters the whole list. Clear all removes the search."},
+      {"label": "Priority order", "description": "Choose Ahead of the default priority to show slides on cases ranked before the laboratory default. The dashboard’s priority count opens this filter. Clear all returns to every priority."},
+      {"label": "Filter and sort", "description": "On a phone, opens the search and sort controls."},
+      {"label": "No slides to stain again", "description": "The queue is empty. Slides that have no recorded run evidence may still need a control before checking."}
+    ]},
+    {"title": "Columns and actions", "items": [
+      {"label": "Slide", "description": "The full slide identifier links to its case’s Staining and checking page. Synthetic rows carry a demonstration mark."},
+      {"label": "Run", "description": "The run that supplies the current result, with the stainer name. The number opens the run when its entire roster is readable."},
+      {"label": "Stain", "description": "The code and revision frozen for the slide."},
+      {"label": "Control result", "description": "The overall recorded result, the control slide reference if one was entered, and each applicable reaction status."},
+      {"label": "Ended", "description": "When the result was recorded. A subsequent failure has its own end time."},
+      {"label": "Start new run", "description": "Opens New stain run with this slide proposed if still available. The new run requires a stainer name, an explicit review and confirmation."}
+    ]}
+  ],
+  "sources": ["stain_runs/urls.py", "stain_runs/views.py", "stain_runs/selectors.py", "stain_runs/templates/stain_runs/repeat.html", "stain_runs/eligibility.py", "stain_runs/forms.py", "requisitions/status.py", "stain_runs/tests/test_requisitions.py"]
+}

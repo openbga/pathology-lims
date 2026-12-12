@@ -73,6 +73,18 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   Reopen the version to read a signed report after leaving its page. This checks your access again.
 
+- **Changed:** Keep stain history after part rejection (2026-12-12, Stain runs)
+
+  Part rejection stops new slide counts and checks. Access review shows one result entry for each counted case.
+
+  <details><summary>Technical notes</summary>
+
+  Pause incoming requests and jobs, let active writes finish and stop the old web and worker processes. Run `manage.py migrate` with the updated release. It applies `stain_runs.0003_rejected_parts` after `stain_runs.0002_checking_gate` and `requisitions.0003_report_guard`, then `stain_runs.0004_material_guards` once the station, custody and processing migrations through `processing.0001_initial` are in place. Start only the updated processes after all migrations finish, then resume requests and jobs.
+
+  Existing records stay intact. The database requires READ COMMITTED for new bench work. Reversal of `0004` is blocked once a part rejection, inventory, scan, custody event, run or embedding exists.
+
+  </details>
+
 - **Added:** Print container, cassette and slide labels (2026-12-12, Label layouts)
 
   Set the label stock for each type, open PDFs from Grossing or Microtomy and record the reason for each reprint.
@@ -80,6 +92,33 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   <details><summary>Technical notes</summary>
 
   Sync the updated dependency lockfile and run migrations before serving requests. QR and Code 128 labels use the existing WeasyPrint system libraries. The labels migration cannot be unapplied after layouts or print history exist. Production layouts start unset. The demonstration seeds marked trial stock with names omitted.
+
+  </details>
+
+- **Added:** Record cassette processing runs (2026-12-12, Processing runs)
+
+  Review an expected cassette list, count matching scans, see missing and repeated cassettes, and record embedding separately.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the `stations.0003_processing` and `processing.0001_initial` migrations to add the Processing station and its append-only run and embedding records. Existing scans remain available.
+
+  </details>
+
+- **Added:** Record stain runs and controls (2026-12-12, Stain runs)
+
+  Count slides on a stain run, record its control result, and find slides that need another run before checking.
+
+  <details><summary>Technical notes</summary>
+
+  `stain_runs.0001_initial` adds the run, scan and control records. Drain all processes still
+  writing slide checks with older code before applying `stain_runs.0002_checking_gate`. Apply
+  both migrations before serving the updated application. Run the workflow with PostgreSQL
+  `READ COMMITTED` isolation.
+
+  Existing checks and signed reports are retained. The upgrade does no historical backfill.
+  Unchecked slides whose recorded stain revision requires a control need a newly recorded,
+  completed run with an acceptable result before they can be checked.
 
   </details>
 
@@ -127,6 +166,18 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   Laboratory profile. The current limit applies to every month and to the supervisor dashboard.
   Only the demonstration laboratory starts with an example of 20 days. Reversing core.0009
   is blocked while a value or its history exists.
+
+  </details>
+
+- **Added:** Scan labels at the bench (2026-12-12, Scan)
+
+  Open a record by label, verify identifiers at five stations and see which slides are missing during case assembly.
+
+  <details><summary>Technical notes</summary>
+
+  Apply `stations.0001_initial` and collect static assets for the local QR and Code 128 reader.
+  The migration refuses reversal once it has scan, inventory or related audit records.
+  Camera scanning requires HTTPS and browser permission. Keyboard and scanner entry remain available.
 
   </details>
 
@@ -181,6 +232,18 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   <details><summary>Technical notes</summary>
 
   Run `python manage.py migrate` before starting the updated application. Reports migration 0011 adds the contact history and protects it against changes and deletion. Once an entry or its audit history exists, the migration cannot be reversed. Earlier signed amendments start with no recorded contact. An email notice, download or delivery never supplies a contact record.
+
+  </details>
+
+- **Added:** Track where material was handled (2026-12-12, Locations)
+
+  See current locations and last handlers for parts, blocks and slides. Record locations during station checks, handovers and corrections.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the new custody migrations before serving the updated application. They add the location catalog,
+  its revisions and append-only custody events in PostgreSQL. Earlier scans remain in history with no
+  recorded location. Supervisors can add the laboratory's locations in Setup.
 
   </details>
 
@@ -401,6 +464,14 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Changed:** Keep custody history after part rejection (2026-12-12)
+
+  Rejecting a part stops handling for it and its blocks and slides. Access review links custody events to the case identified.
+
+- **Changed:** Keep processing history after part rejection (2026-12-12, Processing runs)
+
+  Rejecting a part preserves cassette counts and embedding history. Access review links processing attempts to the expected cassette's case.
+
 - **Changed:** Keep rejected parts off new labels (2026-12-12)
 
   You can print during a hold. Rejecting a part stops new labels for its containers, cassettes
@@ -434,6 +505,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   The migration adds an index on report signing time. Existing reports and access records stay as recorded.
 
   </details>
+
+- **Changed:** Track station checks across case changes (2026-12-12, Scan)
+
+  Station checks and assembly counts exclude rejected parts. Access review links scans and inventory starts to their case when known.
 
 - **Changed:** The application can render PDF documents (2026-12-10)
 

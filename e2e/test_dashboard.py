@@ -27,7 +27,11 @@ PAGES = {
     },
     "histotechnologist": {
         "Work": ["Blocks to cut", "Cases with slides to stain", "Cases with slides to check"],
-        "At risk": ["Cases with slides to cut again", "Cases sent back to histology"],
+        "At risk": [
+            "Cases with slides to cut again",
+            "Slides to stain again after a control",
+            "Cases sent back to histology",
+        ],
     },
     "supervisor": {
         "Work": ["Unassigned cases ready for review"],
@@ -191,7 +195,7 @@ def test_histotechnologist_figures_from_the_seed(page: Page, demo):
 def test_histotechnologist_page_in_every_view(page: Page, demo, view: View):
     sign_in(page, "demo_histotechnologist", demo.password)
     rows = page.locator(".vr-queue-link")
-    expect(rows).to_have_count(5)
+    expect(rows).to_have_count(6)
     for row in rows.all():
         assert row.bounding_box()["height"] >= 44
         expect(row.locator(".vr-queue-copy small")).to_have_text(STATUS)

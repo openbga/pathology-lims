@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load ui navigation %}
+{% block content %}
+  {% section_tabs "stain-runs" %}
+  {% panel title="Control not acceptable" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter slides to stain again" grid="stain_runs.repeat" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="slides" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No slides to stain again" empty_body="Slides with an unacceptable or missing result appear here until they are counted on another run." %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="stain_runs.repeat" data-vr-grid-version="1" aria-label="Control not acceptable">
+          <thead><tr>
+            {% sort_header label="Slide" asc="slide" desc="-slide" col="slide" locked=True %}
+            <th scope="col" data-vr-col="run" data-vr-col-label="Run">Run</th>
+            {% sort_header label="Stain" asc="stain" desc="-stain" col="stain" %}
+            <th scope="col" data-vr-col="result" data-vr-col-label="Control result" data-vr-col-locked>Control result</th>
+            {% sort_header label="Ended" asc="ended" desc="-ended" col="ended" %}
+            <th scope="col" data-vr-col="repeat" data-vr-col-label="Stain again" data-vr-col-locked>Stain again</th>
+          </tr></thead>
+          <tbody>{% for row in page_obj %}
+            <tr>
+              <th scope="row">
+                <a class="vr-row-link vr-id vr-id-wrap" href="{% url 'histology:staining-case' row.case_id %}#slide-{{ row.pk }}">{{ row.identifier }}</a>
+                {% if row.is_demonstration %}<div class="vr-muted">Demonstration record</div>{% endif %}
+              </th>
+              <td class="vr-break-anywhere"><div>{% if row.run_readable %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'stain_runs:workspace' row.run_id %}">Run {{ row.run_id }}</a>{% else %}Run {{ row.run_id }}{% endif %}<div>{{ row.stainer }}</div></div></td>
+              <td class="vr-break-anywhere">{{ row.stain_code }} · Revision {{ row.revision }}</td>
+              <td class="vr-break-anywhere">
+                <div>
+                  {% status label=row.status.label tone=row.status.tone plain=True %}
+                  {% if row.control_reference %}<div>{{ row.control_reference }}</div>{% endif %}
+                  {% if row.reactions.reaction %}<div>Reaction · {{ row.reactions.reaction }}</div>{% endif %}
+                  {% if row.reactions.positive %}<div>Positive reaction · {{ row.reactions.positive }}</div>{% endif %}
+                  {% if row.reactions.negative %}<div>Negative reaction · {{ row.reactions.negative }}</div>{% endif %}
+                </div>
+              </td>
+              <td><time datetime="{{ row.ended_at|date:'c' }}">{{ row.ended_at|date:"Y-m-d H:i T" }}</time></td>
+              <td><a class="btn btn-sm btn-outline-secondary" href="{{ row.proposal_url }}">Start new run<span class="visually-hidden"> for {{ row.identifier }}</span></a></td>
+            </tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

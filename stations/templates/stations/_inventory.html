@@ -1,0 +1,25 @@
+{% load ui %}
+{% panel title="Expected slides" id="expected-items" count=assembly.rows|length table=True %}
+  {% if assembly.rows %}
+    {% if assembly.inventory_id and not assembly.changed %}
+      {% panel_section %}<p>Inventory started by {{ assembly.started_by }} · <time datetime="{{ assembly.started_at|date:'c' }}">{{ assembly.started_at|date:"Y-m-d H:i T" }}</time></p>{% endpanel_section %}
+    {% endif %}
+    <div class="vr-table-wrap"><table class="table vr-table" aria-label="Expected slides">
+      <thead><tr><th scope="col">Slide</th><th scope="col">Status</th><th scope="col">Scanned by</th><th scope="col">Time</th></tr></thead>
+      <tbody>{% for row in assembly.rows %}<tr>
+        <th scope="row"><a class="vr-row-link vr-id vr-id-wrap" href="{% url 'histology:slides' page.case_id %}#slide-{{ row.item.pk }}">{{ row.item.identifier }}</a></th>
+        <td>{% if row.scanned_at %}{% status label="Scanned" tone="success" plain=True %}{% else %}{% status label="Missing" tone="warning" plain=True %}{% endif %}</td>
+        <td>{{ row.scanned_by|default:"—" }}</td>
+        <td>{% if row.scanned_at %}<time datetime="{{ row.scanned_at|date:'c' }}">{{ row.scanned_at|date:"Y-m-d H:i T" }}</time>{% else %}—{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% else %}
+    {% panel_section %}<p>No slides for review. The count excludes slides from rejected parts, rejected slides and slides set aside unstained.</p>{% endpanel_section %}
+  {% endif %}
+  {% fill footer %}{% if form and inventory_form %}
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <span class="me-auto">A new inventory starts from zero for everyone on this case.</span>
+      {% post_button action=request.path label="Start new inventory" fields=inventory_form name="action" value="start" %}
+    </div>
+  {% endif %}{% endfill %}
+{% endpanel %}

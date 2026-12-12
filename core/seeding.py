@@ -19,6 +19,8 @@ SEED_APPS = (
     "patients",
     "cases",
     "histology",
+    "custody",
+    "processing",
     "labels",
     "signout",
     "emergency",

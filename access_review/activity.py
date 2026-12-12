@@ -3,8 +3,9 @@
 The sources have independent keys (including UUIDs) and generic targets. UNION ALL retains
 every event. Resolve its patient once for both the patient filter and the displayed evidence.
 From audit details read only explicit keys for a case correction, a copy recipient,
-a call log entry, an identifier's recorded patient or a transfer. Never fetch the JSON, reason,
-explanation, filename, diagnosis, report content or a checksum.
+a call log entry, a stain result's counted case, an identifier's recorded patient,
+or a transfer. Never fetch the JSON, reason, explanation, filename, diagnosis, report content
+or a checksum.
 """
 
 from datetime import date, timedelta
@@ -53,6 +54,7 @@ WITH entries AS (
            account_id AS person_id, kind AS operation, capacity, object_type, object_id,
            request_ref, emergency_use_id AS marked_use, patient_at_read_id AS recorded_patient,
            NULL::bigint AS correction, NULL::bigint AS transfer, NULL::bigint AS recipient,
+           NULL::bigint AS result_case,
            NULL::bigint AS call_entry, NULL::text AS call_kind
     FROM core_accessrecord
     WHERE (%(read_ids)s::bigint[] IS NULL OR id = ANY(%(read_ids)s::bigint[]))
@@ -75,6 +77,10 @@ WITH entries AS (
            CASE WHEN object_type = 'cases.case'
                      AND action IN ('case.copy_added', 'case.copy_withdrawn')
                 THEN {_id("after ->> 'recipient'")} END,
+           CASE WHEN object_type = 'stain_runs.result'
+                     AND action IN ('stain_runs.ended', 'stain_runs.abandoned')
+                     AND jsonb_typeof(after -> 'case') = 'number'
+                THEN {_id("after ->> 'case'")} END,
            CASE WHEN object_type = 'cases.case' THEN {_id("after ->> 'entry'")} END,
            CASE action WHEN 'case.finding_raised' THEN 'raised'
                        WHEN 'case.finding_retracted' THEN 'retracted'
@@ -87,7 +93,7 @@ WITH entries AS (
     UNION ALL
     SELECT 'emergency', id::text, id, started_at, user_id, 'emergency.started', 'laboratory',
            'emergency.emergencyuse', id::text, request_ref, NULL, patient_at_start_id,
-           NULL, NULL, NULL, NULL, NULL
+           NULL, NULL, NULL, NULL, NULL, NULL
     FROM emergency_emergencyuse
     WHERE (%(use_ids)s::bigint[] IS NULL OR id = ANY(%(use_ids)s::bigint[]))
       AND (%(last_use)s::bigint IS NULL OR id <= %(last_use)s)
@@ -108,6 +114,15 @@ WITH entries AS (
 
 # Walk only a target's immutable relationships to its case. Follow each attachment through
 # its actual owner, a contact through its one subject and a label issue through its item.
+# A scan belongs to the selected case (the resolved case for a general lookup). A mismatch
+# shown from another case leaves a separate read of that case under the same request ID.
+# Custody follows the resolved case only. A lookup or mismatch can observe an item before
+# a patient move but have its audit inserted afterward. Use the observation's database
+# time for this link, leaving the audit time for display, paging and older lookups.
+# A run scan follows the expected cassette or slide, even on a mismatch. Starting or
+# ending a processing run covers its entire roster and has no single case.
+# A stain run writes a result event per counted case. Validate the event's case key
+# against the actual members without multiplying rows for several slides of one case.
 # A case number stays fixed. The case's patient can change. An identifier can transfer many
 # times. Its changes name the actual patient or merge. For an older read without that key,
 # only a read written before the first transfer can reliably name the original patient.
@@ -117,7 +132,13 @@ LINKS = f"""
     SELECT id, owner_type, {_id("owner_id")} AS owner
     FROM attachments_attachment
 ), linked AS (
-    SELECT s.*, u.id AS use_id, coalesce(u.started_at, s.at) AS link_at,
+    SELECT s.*, u.id AS use_id,
+           coalesce(u.started_at,
+                    CASE WHEN s.operation = 'custody.recorded' THEN custody.occurred_at
+                         WHEN s.operation = 'stations.scanned' AND scan.station = 'lookup'
+                         THEN (SELECT occurred_at FROM custody_custodyevent WHERE scan_id = scan.id)
+                    END,
+                    s.at) AS link_at,
            r.id IS NOT NULL AS signed_case,
            s.source = 'change' AND s.operation IN ('case.copy_added', 'case.copy_withdrawn')
              AS copy_change,
@@ -136,6 +157,9 @@ LINKS = f"""
                     END) AS direct_patient,
            coalesce(CASE WHEN s.object_type = 'cases.case' THEN s.target END,
                     u.case_id, part.case_id, deficiency.case_id, oral.case_id,
+                    scan.case_id, inventory.case_id, custody.case_id,
+                    cassette.case_id, embedding.case_id, stain_slide.case_id,
+                    CASE WHEN stain_result.id IS NOT NULL THEN s.result_case END,
                     back.case_id, a.case_id, d.case_id, r.case_id,
                     CASE WHEN f.owner_type = 'cases.case' THEN f.owner END) AS case_id
     FROM selected s
@@ -173,6 +197,36 @@ LINKS = f"""
                         ELSE contact.oral_request_id END
     LEFT JOIN requisitions_rejectedpart rejected
       ON s.object_type = 'requisitions.rejectedpart' AND rejected.id = s.target
+    LEFT JOIN stations_scan scan
+      ON s.object_type = 'stations.scan' AND scan.id = s.target
+    LEFT JOIN stations_inventory inventory
+      ON s.object_type = 'stations.inventory' AND inventory.id = s.target
+    LEFT JOIN custody_custodyevent custody
+      ON s.object_type = 'custody.custodyevent' AND custody.id = s.target
+    LEFT JOIN processing_attempt attempt
+      ON s.object_type = 'processing.attempt' AND attempt.id = s.target
+    LEFT JOIN processing_member member
+      ON s.object_type = 'processing.member' AND member.id = s.target
+    LEFT JOIN processing_expected cassette
+      ON cassette.id = coalesce(attempt.expected_id, member.expected_id,
+                                CASE WHEN s.object_type = 'processing.expected' THEN s.target END)
+    LEFT JOIN processing_embedding embedding
+      ON s.object_type = 'processing.embedding' AND embedding.id = s.target
+    LEFT JOIN stain_runs_attempt stain_attempt
+      ON s.object_type = 'stain_runs.attempt' AND stain_attempt.id = s.target
+    LEFT JOIN stain_runs_member stain_member
+      ON s.object_type = 'stain_runs.member' AND stain_member.id = s.target
+    LEFT JOIN stain_runs_expected stain_slide
+      ON stain_slide.id = coalesce(stain_attempt.expected_id, stain_member.expected_id,
+                                   CASE WHEN s.object_type = 'stain_runs.expected'
+                                        THEN s.target END)
+    LEFT JOIN stain_runs_result stain_result
+      ON stain_result.id = s.target AND s.result_case IS NOT NULL
+     AND (s.operation = 'stain_runs.abandoned') = (stain_result.outcome = 'abandoned')
+     AND EXISTS (
+         SELECT 1 FROM stain_runs_expected e JOIN stain_runs_member m ON m.expected_id = e.id
+         WHERE e.run_id = stain_result.run_id AND e.case_id = s.result_case
+     )
     LEFT JOIN labels_labelissue issue
       ON s.object_type = 'labels.labelissue' AND issue.id = s.target
     LEFT JOIN histology_grossing g

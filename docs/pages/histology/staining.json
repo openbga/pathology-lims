@@ -32,7 +32,7 @@
   "good_to_know": [
     "A case leaves this list when every slide it waits for is checked or cut again and it is not sent back. It is then Ready for review.",
     "A case sent back stays listed, even with no slide left to stain or check, until histology marks it ready again.",
-    "An unstained slide is not stained or checked, so it never puts a case in this list.",
+    "A stained slide stays in To check while its control blocks checking. Open the case to see the control status and next step.",
     "The list shows no patient information, only the case number, priority, receipt and the counts of slides.",
     "Histotechnologists, supervisors and administrators also see a [[Rejected slides]] tab: every slide rejected, with who rejected it, when and why."
   ],
@@ -54,7 +54,7 @@
         },
         {
           "label": "Waiting for",
-          "description": "Staining keeps cases with a slide cut but neither stained nor rejected. Checking keeps cases with a stained slide neither checked nor rejected. Cutting again keeps cases with a slide rejected to be cut again and not cut again yet. Sent back keeps cases sent back to histology and not marked ready again. Any step keeps every case in the queue. Unstained slides are never counted."
+          "description": "Staining keeps cases with a slide cut but neither stained nor rejected. Checking keeps cases with a stained slide neither checked nor rejected, including slides blocked by a control. Cutting again keeps cases with a slide rejected to be cut again and not cut again yet. Sent back keeps cases sent back to histology and not marked ready again. Any step keeps every case in the queue. Unstained slides are never counted."
         }
       ]
     },
@@ -96,7 +96,7 @@
         },
         {
           "label": "To check",
-          "description": "How many slides are recorded stained but neither checked nor rejected. Slides from rejected parts are excluded."
+          "description": "How many slides are recorded stained but neither checked nor rejected. A stained slide blocked by a control still counts here. Slides from rejected parts are excluded."
         },
         {
           "label": "To cut again",

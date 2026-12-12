@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block breadcrumbs %}{% breadcrumbs section=return_label section_url=return_url record=row.item.identifier current="Record embedding" %}{% endblock %}
+{% block content %}
+  <p>Cassette <span class="vr-id vr-id-wrap">{{ row.item.identifier }}</span>{% if row.item.is_demonstration %} · Demonstration record{% endif %}</p>
+  {% if problem and not row.status %}{% notice tone="warning" blocking=True %}{{ problem }}{% endnotice %}{% endif %}
+  {% if row.embedded_at %}
+    {% notice tone="success" label="Embedding recorded" %}
+      {{ row.embedded_by }} · <time datetime="{{ row.embedded_at|date:'c' }}">{{ row.embedded_at|date:"Y-m-d H:i T" }}</time>
+    {% endnotice %}
+  {% elif form %}
+    {% form_page form=form cancel_url=return_url submit_label="Record embedding" no_required_note=True %}
+      {{ form.token }}
+      <p>Confirm that you embedded this block. The record stores your name and the time.</p>
+    {% endform_page %}
+  {% elif row.status %}
+    {% notice tone="warning" label="Embedding unavailable" blocking=True %}{% if problem %}{{ problem }}{% else %}{{ row.status }}.{% endif %}{% endnotice %}
+  {% endif %}
+  {% if not form %}<p><a class="btn btn-outline-secondary" href="{{ return_url }}"{% if form_dialog %} data-vr-form-close data-vr-embedding-return{% endif %}>Go to {{ return_label }}</a></p>{% endif %}
+{% endblock %}
+{% block extra_js %}{% if form_dialog %}<script src="{% static 'js/processing_embed.js' %}" defer></script>{% endif %}{% endblock %}

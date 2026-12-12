@@ -57,6 +57,16 @@ FORM_SURFACES = {
     "reports:call_void": "lg",
     "catalog:amendment-category-create": "lg",
     "catalog:amendment-category-edit": "lg",
+    "processing:start": "lg",
+    "processing:end": "xl",
+    "processing:embed": "lg",
+    "stain_runs:start": "lg",
+    "stain_runs:end": "xl",
+    "stain_runs:abandon": "xl",
+    "custody:handover": "lg",
+    "custody:correct": "lg",
+    "custody:location-create": "lg",
+    "custody:location-edit": "lg",
 }
 
 

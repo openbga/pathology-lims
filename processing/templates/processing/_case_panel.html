@@ -1,0 +1,33 @@
+{% load ui %}
+{% panel title="Processing and embedding" heading_id="processing-blocks-heading" table=True %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="processing-blocks-heading">
+      <thead><tr><th scope="col">Cassette</th><th scope="col">Counted in processing runs</th><th scope="col">Embedding</th></tr></thead>
+      <tbody>
+        {% for row in panel.rows %}
+          <tr id="processing-block-{{ row.item.pk }}" tabindex="-1">
+            <th scope="row">
+              {% if panel.slides_links %}
+                {% url 'histology:slides' row.item.case_id as slides_url %}
+                <a class="vr-row-link vr-id vr-id-wrap" href="{{ slides_url }}#block-{{ row.item.pk }}">{{ row.item.identifier }}</a>
+              {% else %}
+                <span class="vr-id vr-id-wrap">{{ row.item.identifier }}</span>
+              {% endif %}
+              {% if row.status %}<div>{{ row.status }}</div>{% endif %}
+            </th>
+            <td>{% include "processing/_visits.html" with visits=row.other_runs run_links=panel.run_links only %}</td>
+            <td>
+              {% if row.embedded_at %}
+                <div>Recorded by {{ row.embedded_by }} · <time datetime="{{ row.embedded_at|date:'c' }}">{{ row.embedded_at|date:"Y-m-d H:i T" }}</time></div>
+              {% elif row.embed_token %}
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'processing:embed' row.item.case_id row.item.pk %}">Record embedding<span class="visually-hidden"> for {{ row.item.identifier }}</span></a>
+              {% else %}
+                <span class="vr-muted">Unrecorded</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endpanel %}

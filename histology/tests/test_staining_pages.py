@@ -478,9 +478,11 @@ def test_scan_refuses_what_it_cannot_check_with_a_message(
 # --- Reject -------------------------------------------------------------------------------------
 
 
-def reject_post(slide, **changes):
+def reject_post(opened, **changes):
+    form = opened.context["form"]
     return {
-        "expected_revision": slide.revision,
+        "expected_revision": form["expected_revision"].value(),
+        "seen_controls": form["seen_controls"].value(),
         "reason": "Folded section.",
         "to_cut_again": "yes",
     } | changes
@@ -492,7 +494,7 @@ def test_the_reject_form_opens_and_rejects_for_the_cutting_roles(client, users, 
     address = url("reject", case.pk, slides[0].pk)
     opened = client.get(address)
     assert opened.status_code == 200 and "Reject slide A1-1" in opened.content.decode()
-    answer = client.post(address, reject_post(slides[0]))
+    answer = client.post(address, reject_post(opened))
     assert answer.status_code == 302 and answer["Location"] == url("staining-case", case.pk)
     rejected = Slide.objects.get(pk=slides[0].pk)
     assert rejected.rejected_by_id == users[role].pk and rejected.to_cut_again is True
@@ -501,18 +503,19 @@ def test_the_reject_form_opens_and_rejects_for_the_cutting_roles(client, users, 
 
 @pytest.mark.parametrize("role", NOT_CUTTERS)
 def test_the_reject_form_is_refused_to_other_roles(client, users, case, slides, role):
-    client.force_login(users[role])
     address = url("reject", case.pk, slides[0].pk)
+    client.force_login(users["histotechnologist"])
+    opened = client.get(address)
+    client.force_login(users[role])
     assert client.get(address).status_code == 403
-    assert client.post(address, reject_post(slides[0])).status_code == 403
+    assert client.post(address, reject_post(opened)).status_code == 403
     assert not Slide.objects.filter(rejected_at__isnull=False).exists()
 
 
 def test_reject_not_to_cut_again(client, histo, case, slides):
     client.force_login(histo)
-    answer = client.post(
-        url("reject", case.pk, slides[0].pk), reject_post(slides[0], to_cut_again="no")
-    )
+    address = url("reject", case.pk, slides[0].pk)
+    answer = client.post(address, reject_post(client.get(address), to_cut_again="no"))
     assert answer.status_code == 302
     assert Slide.objects.get(pk=slides[0].pk).to_cut_again is False
     assert "rejected, not cut again" in client.get(answer["Location"]).content.decode()
@@ -524,7 +527,8 @@ def test_reject_not_to_cut_again(client, histo, case, slides):
 )
 def test_an_invalid_reject_post_is_shown_again(client, histo, case, slides, changes):
     client.force_login(histo)
-    answer = client.post(url("reject", case.pk, slides[0].pk), reject_post(slides[0], **changes))
+    address = url("reject", case.pk, slides[0].pk)
+    answer = client.post(address, reject_post(client.get(address), **changes))
     assert answer.status_code == 200
     assert not Slide.objects.filter(rejected_at__isnull=False).exists()
 
@@ -532,13 +536,11 @@ def test_an_invalid_reject_post_is_shown_again(client, histo, case, slides, chan
 def test_a_stale_reject_post_is_refused_and_redrawn_with_the_new_revision(
     client, histo, users, case, slides
 ):
-    shown = slides[0].revision
-    stain(users["supervisor"], case, slides[0])
     client.force_login(histo)
-    answer = client.post(
-        url("reject", case.pk, slides[0].pk),
-        reject_post(slides[0], expected_revision=shown, reason="Kept reason."),
-    )
+    address = url("reject", case.pk, slides[0].pk)
+    opened = client.get(address)
+    stain(users["supervisor"], case, slides[0])
+    answer = client.post(address, reject_post(opened, reason="Kept reason."))
     body = answer.content.decode()
     assert answer.status_code == 200 and "changed by someone else" in body
     assert "Kept reason." in body
@@ -547,10 +549,12 @@ def test_a_stale_reject_post_is_refused_and_redrawn_with_the_new_revision(
 
 
 def test_the_reject_form_of_a_rejected_slide_redirects(client, histo, case, slides):
-    reject(histo, case, slides[0])
     client.force_login(histo)
-    assert client.get(url("reject", case.pk, slides[0].pk)).status_code == 302
-    answer = client.post(url("reject", case.pk, slides[0].pk), reject_post(slides[0]))
+    address = url("reject", case.pk, slides[0].pk)
+    opened = client.get(address)
+    reject(histo, case, slides[0])
+    assert client.get(address).status_code == 302
+    answer = client.post(address, reject_post(opened))
     assert answer.status_code == 200 and "rejected already" in answer.content.decode()
     assert AuditEvent.objects.filter(action="slide.rejected").count() == 1
 
@@ -770,14 +774,15 @@ def test_an_incomplete_ready_again_post_is_told_to_reopen_the_page(client, histo
 
 def test_a_slide_of_another_case_is_not_found(client, histo, case, slides, other, he):
     _other_case, foreign = other
-    reject(histo, _other_case, foreign)
     client.force_login(histo)
+    opened = client.get(url("reject", _other_case.pk, foreign.pk))
+    reject(histo, _other_case, foreign)
     before = (Slide.objects.count(), AuditEvent.objects.count())
     for name in ("reject", "cut-again"):
         address = url(name, case.pk, foreign.pk)
         assert client.get(address).status_code == 404
-        assert client.post(address, reject_post(foreign)).status_code == 404
-    assert client.post(url("reject", case.pk, 10**9), reject_post(foreign)).status_code == 404
+        assert client.post(address, reject_post(opened)).status_code == 404
+    assert client.post(url("reject", case.pk, 10**9), reject_post(opened)).status_code == 404
     assert (Slide.objects.count(), AuditEvent.objects.count()) == before
 
 

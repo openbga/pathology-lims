@@ -1,0 +1,78 @@
+{
+  "id": "custody-correction",
+  "routes": [
+    "custody:correct"
+  ],
+  "title": "Correct handling",
+  "purpose": "Append a correction to the most recent handling for one item.",
+  "summary": "Correct the location or staff handler of the last handling entry. The correction records who made it and keeps the original handling time.",
+  "tasks": [
+    {
+      "title": "Correct the location",
+      "steps": [
+        "Review [[Current custody]].",
+        "Set [[Corrected location]] and enter the [[Reason for correction]].",
+        "Select [[Record correction]]."
+      ]
+    },
+    {
+      "title": "Correct the staff handler",
+      "steps": [
+        "Leave [[Corrected location]] at [[Keep current location]] or [[Unknown]], as shown.",
+        "Select the right person in [[Corrected staff handler]].",
+        "Enter the [[Reason for correction]].",
+        "Select [[Record correction]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You can keep the current location even if it has retired. Choose [[Unknown]] if the location was unknown.",
+    "Leaving the staff picker blank keeps the recorded staff handler.",
+    "The correction has its own recorder, time and reason. The earlier event stays in history.",
+    "A changed item or location requires a fresh review before you can save the correction.",
+    "A requisition hold allows corrections. Rejecting a part stops corrections for that part and every block and slide from it."
+  ],
+  "sections": [
+    {
+      "title": "Form",
+      "items": [
+        {
+          "label": "Corrected location",
+          "description": "Keep current location preserves the recorded place, even if retired. To change it, choose an active location or Unknown. You cannot move the item to another retired location."
+        },
+        {
+          "label": "Corrected staff handler",
+          "description": "An active member of the laboratory staff. Leave blank to keep the recorded handler."
+        },
+        {
+          "label": "Reason for correction",
+          "description": "Required, up to 1,000 characters. The reason appears in custody history. Leave out patient details."
+        },
+        {
+          "label": "Record correction",
+          "description": "Change the location, the staff handler or both. Only the last handling entry can be corrected, while the case and material still allow handling. Saving adds a correction and returns to Custody history."
+        },
+        {
+          "label": "Back to custody history",
+          "description": "Returns to the item if there is no handling to correct or the case is closed. A withdrawn block, a rejected slide and material from a rejected part keep their history without further corrections. A requisition hold alone allows corrections."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Custody history without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "custody/urls.py",
+    "custody/views.py",
+    "custody/forms.py",
+    "custody/services.py",
+    "custody/material.py",
+    "requisitions/status.py",
+    "custody/tests/test_requisitions.py",
+    "custody/evidence.py",
+    "custody/templates/custody/handling_form.html",
+    "custody/templates/custody/_current.html"
+  ]
+}

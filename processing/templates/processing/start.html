@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% url 'processing:runs' as runs_url %}{% breadcrumbs section="Processing runs" section_url=runs_url current="New processing run" %}{% endblock %}
+{% block content %}
+  {% if problem %}{% notice tone="warning" blocking=True %}{{ problem }}{% endnotice %}{% endif %}
+  {% if unavailable or inaccessible %}
+    {% notice tone="warning" label="Some cassettes are unavailable" blocking=True %}
+      {% if unavailable %}
+        <ul class="list-unstyled mb-0">
+          {% for row in unavailable %}<li><span class="vr-id vr-id-wrap">{{ row.item.identifier }}</span> · {{ row.status|default:"No longer eligible for processing" }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+      {% if inaccessible %}<p>Some previously selected cassettes could not be opened.</p>{% endif %}
+      <p>Eligible choices are still selected. Review the updated list before starting the run.</p>
+    {% endnotice %}
+  {% endif %}
+  {% url 'processing:runs' as cancel_url %}
+  {% if review %}
+    {% form_page form=form cancel_url=cancel_url submit_label="Start run" no_required_note=True %}
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+      <fieldset class="vr-form-section">
+        <legend>Review expected cassettes</legend>
+        <dl class="vr-facts">
+          {% fact label="Processor" %}{{ review.processor }}{% endfact %}
+          {% fact label="Program" %}{{ review.program }}{% endfact %}
+        </dl>
+        <p>{{ review.rows|length }} cassette{{ review.rows|length|pluralize }} will be expected. Check the list before you start.</p>
+        <ul class="list-unstyled">
+          {% for row in review.rows %}
+            <li><span class="vr-id vr-id-wrap">{{ row.item.identifier }}</span>{% if row.item.is_demonstration %} <span class="vr-muted">Demonstration record</span>{% endif %}{% if row.other_runs %}{% include "processing/_visits.html" with visits=row.other_runs only %}{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </fieldset>
+      {% fill actions %}<button type="submit" class="btn btn-outline-secondary" name="action" value="edit">Change selection</button>{% endfill %}
+    {% endform_page %}
+  {% else %}
+    {% form_page form=form cancel_url=cancel_url submit_label="Review run" %}
+      <fieldset class="vr-form-section">
+        {% field field=form.processor %}
+        {% field field=form.program %}
+        {% field field=form.block_ids %}
+      </fieldset>
+    {% endform_page %}
+  {% endif %}
+{% endblock %}

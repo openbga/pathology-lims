@@ -4,8 +4,8 @@ Pinned release files, copied unmodified from the npm registry tarballs. No build
 runtime CDN. To upgrade, download the new tarball, check its `dist.integrity` against the
 registry, replace the directory, update this table, `package-lock.json` and
 [Third-party notices](../../THIRD_PARTY_NOTICES.md), and update the paths in the templates that
-load the files (`templates/layouts/document.html`, `templates/500.html`). Collect static assets
-afterwards.
+load the files (`templates/layouts/document.html`, `templates/500.html` or
+`templates/includes/scan_camera.html`). Collect static assets afterwards.
 
 `package-lock.json` records the same packages, versions and integrity in npm's lockfile format,
 so that the dependency audit and the software bill of materials include them (see
@@ -22,6 +22,15 @@ so that the dependency audit and the software bill of materials include them (se
 | datatables.net-colreorder | 3.1.2 | `dataTables.colReorder.min.js` | MIT | `+PckBw8ayHeOXk1qEWMZLzEAHXu4nSVGb5ef7PTFqwYQrPLsZ0xa6A9boUu1se+4xQj/4vPtZ+0Hj3HiIunA3A==` |
 | datatables.net-colreorder-bs5 | 3.1.2 | `colReorder.bootstrap5.min.css` | MIT | `4uBj32P0wHDsCW8+9Goy8fD7HPDUQNANeJqU+2nTkVESDrgU7I4R7PBHi+W9TG84cBixpUptPg8wtzL4t3I0EQ==` |
 | @fontsource-variable/overpass | 5.3.0 (Overpass v19, variable weight 100–900) | `files/overpass-latin-wght-normal.woff2`, `files/overpass-latin-ext-wght-normal.woff2`, `LICENSE` kept as `OFL.txt`; loaded by `@font-face` in `static/css/app.css` | OFL-1.1 | `HviVvVvKCwhXjxM61GjnCW2cKoeEWFkoBANaArzIHliC+7mV4lmKKIBAa0O7E5ISHnkV3sihgOHXxzpnsbP3Xg==` |
+| @zxing/library | 0.23.0 | `umd/index.min.js` kept as `index.min.js`, `LICENSE` | Apache-2.0 | `6fkkoFwP8CHxl6ugnPsj74PLJgX2iRv5zczGAyt5OBzQgxFhuhF0NCEc4t4OvSr8xAv2MRLlI0Iu9ZGDZQ2urA==` |
+| ts-custom-error | 3.3.1 | Bundled in the ZXing script, `LICENSE` | MIT | `5OX1tzOjxWEgsr/YEUWSuPrQ00deKLh6D7OTWcvNHm12/7QPyRh8SYpyWvA4IZv8H/+GQWQEh/kwo95Q9OVW1A==` |
+
+**Use camera** loads the ZXing browser bundle on demand to read QR and Code 128 symbols.
+The SHA-256 of `zxing-0.23.0/index.min.js` is
+`3ede94153fb0c5b67a12d7adff6decd827c2b22714fdc6faecf27a8f20937ea6`.
+For an upgrade, compare the bundled `ts-custom-error` source in the release's `umd/index.js.map`
+with `dist/custom-error.mjs` in its own tarball. Update the script integrity in the camera
+include and the file checksums in `tests/test_security_checks.py`.
 
 DejaVu Sans 2.37 (`dejavu-2.37/`) is not an npm package. `DejaVuSans.ttf` and `DejaVuSans-Bold.ttf`
 and the release's `LICENSE` are copied unmodified from `ttf/` and the root of the DejaVu fonts

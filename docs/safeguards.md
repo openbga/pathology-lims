@@ -93,6 +93,35 @@ PDF records an access against the patient and is served with private, no-store h
 history and audit events record that the layout included a name while omitting the name itself.
 The laboratory controls handling of downloaded PDFs and physical labels.
 
+[Station scanning](workflows.md#scan-labels-at-the-bench) uses laboratory identifiers. The
+application records the person, time, station, result and any resolved record in append-only
+history. It discards the entered value. Opening a station workspace or displaying an authorized
+mismatch from another case leaves an access record. A record opened with **Scan** keeps its usual
+patient reveal rules.
+The application asks for camera access only on pages with the scan form, after the operator
+selects **Use camera**. The reader uses no audio and processes camera frames on the
+device. The form sends only the decoded identifier as scan input. Scan pages use private,
+no-store responses.
+
+[Processing runs and embedding](workflows.md#record-processing-runs-and-embedding) use laboratory
+cassette identifiers. The run pages require a histotechnologist, laboratory supervisor or
+administrator role and apply staff case read scope to the roster. A run workspace records one
+access per displayed case, including another case displayed in a recognized mismatch. Case
+readers see processing and embedding facts for their own scoped case records. Staff keep
+patient details out of processor and program names.
+
+[Stain runs and controls](workflows.md#record-stain-runs-and-controls) use slide identifiers.
+Histotechnologists, laboratory supervisors and administrators can open a full run when they
+can read every case on its roster. Staff reading a case see the control facts for its own
+slides. Run pages record access by displayed case, including an authorized mismatch. Staff
+keep patient details out of stainer names, control references and abandonment reasons.
+
+[Custody history](workflows.md#track-material-custody) follows staff case read scope and opening
+an item's history leaves a case access record. The history shows material identifiers and staff
+and location facts. A mismatch in that history shows the station and outcome without exposing
+the other case. Custody audit events record the relevant keys and any correction reason. Staff
+keep patient details out of reasons.
+
 What the frame does not do for patient information: it does not encrypt stored values (see
 Encryption below), does not interpret anything a person records, and does not tell a laboratory
 which of its staff should hold the capability.
@@ -141,7 +170,7 @@ which of its staff should hold the capability.
 | Safeguard | What the application does today | Stays with the laboratory and its host |
 | --- | --- | --- |
 | Transmission (Addressable, §164.312(e)) | With debug mode off, plain HTTP is redirected to HTTPS, browsers are told to keep using HTTPS (for one hour unless the deployment sets `SECURE_HSTS_SECONDS`), and cookies are sent over HTTPS only. | TLS at the host and proxy, and the mail route's encryption. |
-| Browser protections | A Content Security Policy that restricts resources to the application's origin, a Permissions Policy that disables camera, microphone, geolocation, payment and USB, a refusal to be framed, and a limit on the size of a request body (12 MiB by default). | A body-size limit at the reverse proxy for requests without a declared length. |
+| Browser protections | A Content Security Policy that restricts resources to the application's origin, a Permissions Policy that allows same-origin camera access only on authorized pages with a scan form and disables microphone, geolocation, payment and USB, a refusal to be framed, and a limit on the size of a request body (12 MiB by default). | A body-size limit at the reverse proxy for requests without a declared length. |
 | Evaluation of the software's checks | The Security settings page and this reference show what the application does, for the laboratory's evaluation. The [security policy](../SECURITY.md#what-is-checked) lists the checks the source and the container image go through, and each published release carries a software bill of materials of its image once that SBOM has passed its completeness check. | The laboratory's own periodic evaluation of the deployment, its host and its procedures. |
 
 ## Outside the application

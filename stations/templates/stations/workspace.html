@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}
+  {% if page %}{% url 'stations:scan' as scan_url %}{% url 'cases:detail' page.case_id as case_url %}
+    {% breadcrumbs section="Scan" section_url=scan_url record=page.number record_url=case_url current=page.station.label %}
+  {% endif %}
+{% endblock %}
+{% block page_meta %}
+  {% if page %}{% page_meta %}
+    {% if assembly %}
+      <li>{{ assembly.scanned }} of {{ assembly.rows|length }} slides scanned</li>
+      <li>{{ assembly.missing }} missing</li>
+    {% else %}
+      <li>{{ page.source.kind.label }} <span class="vr-id vr-id-wrap">{{ page.source.identifier }}</span></li>
+      {% if page.origin %}<li>From {{ page.origin.kind.label|lower }} <span class="vr-id vr-id-wrap">{{ page.origin.identifier }}</span></li>{% endif %}
+      {% if page.confirmed %}<li>{% status label="Source verified" tone="success" plain=True %}</li>{% endif %}
+    {% endif %}
+    {% if page.is_demonstration %}<li>Demonstration record</li>{% endif %}
+  {% endpage_meta %}{% endif %}
+{% endblock %}
+{% block page_intro %}
+  {% if not page %}<p class="vr-page-intro">Open a case, part, block or slide by its full identifier.</p>
+  {% elif not assembly %}<p class="vr-page-intro">This checks identity and records the location if you select one. It leaves the work on the case unchanged.</p>{% endif %}
+{% endblock %}
+{% block page_actions %}
+  {% if page %}<a class="btn btn-outline-secondary" href="{{ bench_url }}">{{ bench_label }}</a>{% endif %}
+  {% if page.confirmed %}<a class="btn btn-outline-secondary" href="{{ request.path }}">Check source again</a>{% endif %}
+  {% if form %}
+    <button class="btn btn-primary" type="submit" form="scan-form">{% if page %}Verify identifier{% else %}Open record{% endif %}</button>
+  {% elif inventory_form %}
+    {% if assembly.changed %}{% post_button action=request.path label="Refresh inventory" variant="primary" fields=inventory_form name="action" value="start" %}
+    {% else %}{% post_button action=request.path label="Start inventory" variant="primary" fields=inventory_form name="action" value="start" %}{% endif %}
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% if assembly %}
+    {% if assembly.changed %}
+      {% notice tone="warning" label="Inventory changed" blocking=True %}The previous count no longer applies. Review the current list{% if assembly.rows %} and refresh the inventory to count from zero{% endif %}.{% endnotice %}
+    {% elif not assembly.inventory_id and assembly.rows %}
+      <p>Review the expected slides, then start an inventory to count them one at a time.</p>
+    {% endif %}
+    {% if assembly.uncut or assembly.recuts %}
+      {% notice tone="info" label="Outstanding work" %}{{ assembly.uncut }} block{{ assembly.uncut|pluralize }} without slides · {{ assembly.recuts }} recut{{ assembly.recuts|pluralize }} pending. See the <a href="{% url 'histology:slides' page.case_id %}">Slides page</a>.{% endnotice %}
+    {% endif %}
+  {% endif %}
+  {% if problem %}
+    {% notice id="scan-result" tone="danger" blocking=True %}{{ problem }}{% endnotice %}
+  {% elif result.outcome == "mismatch" %}
+    {% notice id="scan-result" tone="danger" label="Mismatch" blocking=True %}
+      <div class="row g-2">
+        <div class="col-6"><strong>Expected</strong>
+          <div>{% include "stations/_expected.html" with items=page.expected only %}</div>
+        </div>
+        <div class="col-6"><strong>Scanned</strong>
+          <div class="vr-id vr-id-wrap">{{ result.item.identifier }}</div>
+          {% if result.item.is_demonstration %}Demonstration record{% endif %}
+        </div>
+      </div>
+      Check the label and scan again.
+    {% endnotice %}
+  {% elif result.outcome == "matched" %}
+    {% notice id="scan-result" tone="success" label="Match" %}
+      <span class="vr-id vr-id-wrap">{{ result.item.identifier }}</span>
+      {% if result.verified_at %}<div class="vr-break-anywhere">Verified at {{ result.verified_at }} by {{ result.operator }}.</div>{% endif %}
+    {% endnotice %}
+  {% elif result.outcome == "already" %}
+    {% notice id="scan-result" tone="info" label="Already scanned" %}<span class="vr-id vr-id-wrap">{{ result.item.identifier }}</span> counts once in this inventory.{% endnotice %}
+  {% endif %}
+  {% if form %}
+    {% form_page form=form id="scan-form" action=request.path no_submit=True no_required_note=True %}
+      {{ form.token }}
+      <fieldset class="vr-form-section">
+        {% if not page %}<legend>Find a record</legend>
+        {% elif assembly %}<legend>Scan a listed slide</legend>
+        {% elif page.confirmed and page.station == "grossing" %}<legend>Scan a cassette from this part</legend>
+        {% elif page.confirmed %}<legend>Scan a slide from this {{ page.source.kind.label|lower }}</legend>
+        {% elif page.station == "grossing" %}<legend>Scan the container</legend>
+        {% elif page.source.kind == "block" %}<legend>Scan the cassette</legend>
+        {% else %}<legend>Scan the {{ page.source.kind.label|lower }}</legend>{% endif %}
+        {% if page and not assembly and result.outcome != "mismatch" %}
+          <p><strong>Expected</strong> {% include "stations/_expected.html" with items=page.expected only %}</p>
+        {% endif %}
+        {% field field=form.identifier %}
+        {% if page %}{% field field=form.location_id %}{% endif %}
+        {% include "includes/scan_camera.html" only %}
+      </fieldset>
+    {% endform_page %}
+  {% elif not assembly %}
+    {% notice tone="info" %}{% if page.station == "grossing" %}No cassettes recorded for this part.{% else %}No slides recorded for this {{ page.source.kind.label|lower }}.{% endif %} Return to the {{ bench_label }} to see the work on this case.{% endnotice %}
+  {% endif %}
+  {% if assembly %}
+    {% include "stations/_inventory.html" %}
+  {% elif page.expected|length > 1 %}
+    {% panel id="expected-items" count=page.expected|length %}
+      {% fill title %}{% if page.station == "grossing" %}Expected cassettes{% else %}Expected slides{% endif %}{% endfill %}
+      <ul class="list-unstyled d-flex flex-wrap gap-3">
+        {% for item in page.expected %}<li class="vr-id vr-id-wrap">{{ item.identifier }}</li>{% endfor %}
+      </ul>
+    {% endpanel %}
+  {% endif %}
+{% endblock %}

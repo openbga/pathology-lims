@@ -152,6 +152,10 @@ LISTS = [
     "/reports/amended/",
     "/reports/amendments/",
     "/clients/",
+    "/custody/locations/",
+    "/processing/",
+    "/stain-runs/",
+    "/stain-runs/repeat/",
     "/lab/announcements/",
     *(
         f"/reference-data/{prefix}/"

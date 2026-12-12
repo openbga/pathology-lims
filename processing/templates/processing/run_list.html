@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_actions %}<a class="btn btn-primary" href="{% url 'processing:start' %}">New processing run</a>{% endblock %}
+{% block content %}
+  {% panel title="Processing runs" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter processing runs" grid="processing.runs" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="runs" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No processing runs yet" empty_body="Start a run to set its expected cassettes." %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="processing.runs" data-vr-grid-version="1" aria-label="Processing runs">
+          <thead><tr>
+            {% sort_header label="Run" asc="run" desc="-run" col="run" locked=True %}
+            {% sort_header label="Processor" asc="processor" desc="-processor" col="processor" %}
+            {% sort_header label="Program" asc="program" desc="-program" col="program" %}
+            <th scope="col" data-vr-col="state" data-vr-col-label="Status" data-vr-col-locked>Status</th>
+            {% sort_header label="Started" asc="started" desc="-started" col="started" %}
+            <th scope="col" data-vr-col="operator" data-vr-col-label="Started by" data-vr-col-priority="low">Started by</th>
+            {% sort_header label="Expected" asc="expected" desc="-expected" col="expected" %}
+            {% sort_header label="Counted" asc="counted" desc="-counted" col="counted" %}
+            {% sort_header label="Missing" asc="missing" desc="-missing" col="missing" %}
+          </tr></thead>
+          <tbody>{% for row in page_obj %}
+            <tr>
+              <th scope="row"><a class="vr-row-link" href="{% url 'processing:workspace' row.pk %}">Run {{ row.pk }}</a>{% if row.is_demonstration %}<div class="vr-muted">Demonstration record</div>{% endif %}</th>
+              <td class="vr-break-anywhere">{{ row.processor }}</td>
+              <td class="vr-break-anywhere">{{ row.program }}</td>
+              <td>{% if row.ended_at %}{% status label="Ended" tone="neutral" plain=True %}{% else %}{% status label="Open" tone="info" plain=True %}{% endif %}</td>
+              <td><time datetime="{{ row.started_at|date:'c' }}">{{ row.started_at|date:"Y-m-d H:i T" }}</time></td>
+              <td class="vr-break-anywhere">{{ row.operator }}</td>
+              <td>{{ row.expected }}</td>
+              <td>{{ row.counted }}</td>
+              <td>{{ row.missing }}</td>
+            </tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

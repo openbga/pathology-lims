@@ -390,12 +390,40 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from django.contrib.auth.models import Group
 
     from cases.models import Case
+    from custody.models import Location
+    from custody.tests.helpers import move
+    from histology.microtomy import Cut, cut_slides
+    from histology.models import Slide
+    from processing.models import Run
     from signout.models import Diagnosis
     from signout.services import assign_case
+    from stain_runs.selectors import to_repeat
+    from stain_runs.tests import helpers as stain_run
 
     admin = User.objects.get(username="demo_admin")
     admin.groups.add(Group.objects.get(name="pathologist"))
     open_case = Case.objects.get(submitter_reference="DEMO-REQ-012", is_demonstration=True)
+    open_part = open_case.parts.get(sequence=1)
+    bench = Location.objects.get(code="DEMO-GROSS")
+    # Correcting handling requires a prior placement on this open item.
+    move(admin, open_case, open_part, bench)
+    custody_item = [open_case.pk, "part", open_part.pk]
+    # The demo leaves this processing run open and the cassette from this case unembedded.
+    processing_run = Run.objects.get(processor="Demo processor B")
+    cassette = open_part.blocks.get(number=1)
+    # Ending a stain run requires a counted slide. Leave a separate run uncounted to abandon.
+    repeat = Slide.objects.get(pk=to_repeat(admin).get()["pk"])
+    next_number = repeat.block.slides.latest("number").number + 1
+    (uncounted,) = cut_slides(
+        actor=admin,
+        case_id=repeat.part.case_id,
+        kind="deeper",
+        cuts=[Cut(repeat.block_id, next_number, 1)],
+        stain=repeat.stain_revision.stain_id,
+    )
+    run_to_end = stain_run.start(admin, repeat)
+    stain_run.scan(admin, run_to_end, repeat)
+    run_to_abandon = stain_run.start(admin, uncounted)
     # The demonstration's drafted case, handed to the administrator: the draft editors open for the
     # case's pathologist only.
     drafted = Diagnosis.objects.get(case__submitter_reference="DEMO-REQ-003")
@@ -451,10 +479,18 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         # another patient is a page of its own, with reveals in it (core.form_surfaces;
         # e2e/test_move_comparison.py).
         "cases:correct": reverse("cases:correct", args=[open_case.pk]),
-        "cases:correct-part": reverse(
-            "cases:correct-part", args=[open_case.pk, open_case.parts.order_by("pk").first().pk]
-        ),
+        "cases:correct-part": reverse("cases:correct-part", args=[open_case.pk, open_part.pk]),
         "cases:cancel": reverse("cases:cancel", args=[open_case.pk]),
+        "custody:handover": reverse("custody:handover", args=custody_item),
+        "custody:correct": reverse("custody:correct", args=custody_item),
+        "custody:location-create": reverse("custody:location-create"),
+        "custody:location-edit": reverse("custody:location-edit", args=[bench.pk]),
+        "processing:start": reverse("processing:start"),
+        "processing:end": reverse("processing:end", args=[processing_run.pk]),
+        "processing:embed": reverse("processing:embed", args=[open_case.pk, cassette.pk]),
+        "stain_runs:start": reverse("stain_runs:start"),
+        "stain_runs:end": reverse("stain_runs:end", args=[run_to_end]),
+        "stain_runs:abandon": reverse("stain_runs:abandon", args=[run_to_abandon]),
     }
     # Starting emergency access is for an account that may use it: the demonstration's billing
     # account, on a demonstration case (after the administrator's loop below).
@@ -472,9 +508,19 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         page.goto(path)
         expect(dialog, name).to_be_visible()
         expect(dialog.get_by_role("heading", level=1), name).to_have_count(1)
-        dialog.get_by_role("link", name="Cancel", exact=True).click()
+        expect(dialog.locator("#vr-form-content"), name).to_have_attribute("aria-busy", "false")
+        expect(dialog.locator(":focus"), name).to_be_visible()
+        control = dialog.locator(
+            "form.vr-form :is(input, select, textarea, button):enabled:visible"
+        )
+        expect(control.first, name).to_be_visible()
+        cancel = dialog.get_by_role("link", name="Cancel", exact=True)
+        destination = cancel.evaluate("link => link.href")
+        cancel.click()
         expect(dialog, name).to_be_hidden()
         expect(page, name).not_to_have_url(re.compile(re.escape(path) + r"$"))
+        expect(page, name).to_have_url(destination)
+        expect(page.locator("main#main"), name).to_be_visible()
     page.context.clear_cookies()
     sign_in(page, "demo_billing", demo.password)
     page.goto(start)

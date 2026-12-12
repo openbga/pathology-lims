@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}
+  {% url 'stain_runs:runs' as runs_url %}
+  {% breadcrumbs section="Stain runs" tab="All runs" tab_url=runs_url current=page_title %}
+{% endblock %}
+{% block content %}
+  {% if problem %}{% notice tone="warning" blocking=True %}{{ problem }}{% endnotice %}{% endif %}
+  {% if unavailable or inaccessible %}
+    {% notice tone="warning" label="Some slides are unavailable" blocking=True %}
+      {% if unavailable %}
+        <ul class="list-unstyled">
+          {% for row in unavailable %}<li><span class="vr-id vr-id-wrap">{{ row.item.identifier }}</span> · {{ row.status|default:"No longer eligible for a stain run" }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+      {% if inaccessible %}<p>Some previously selected slides could not be opened.</p>{% endif %}
+      <p>Eligible choices are still selected. Review the updated list before starting the run.</p>
+    {% endnotice %}
+  {% endif %}
+  {% url 'stain_runs:runs' as cancel_url %}
+  {% if review %}
+    {% form_page form=form cancel_url=cancel_url submit_label="Start run" no_required_note=True %}
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+      <fieldset class="vr-form-section">
+        <legend>Review expected slides</legend>
+        <dl class="vr-facts">
+          {% fact label="Stainer" %}<span class="vr-break-anywhere">{{ review.stainer }}</span>{% endfact %}
+          {% fact label="Stain" %}{% include "stain_runs/_stain.html" with stain=review.stain only %}{% endfact %}
+          {% fact label="Control" %}{% if review.stain.needs_control %}Required{% else %}Not required{% endif %}{% endfact %}
+        </dl>
+        <ul class="list-unstyled">
+          {% for row in review.rows %}
+            <li>
+              <span class="vr-id vr-id-wrap">{{ row.item.identifier }}</span>{% if row.item.is_demonstration %} · Demonstration record{% endif %}
+              {% if row.control.latest %}
+                <div>{% include "stain_runs/_visits.html" with control=row.control only %}</div>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+        {% if review.asks_fluorescent %}{% field field=form.fluorescent %}{% endif %}
+      </fieldset>
+      {% fill actions %}<button type="submit" class="btn btn-outline-secondary" name="action" value="edit">Change selection</button>{% endfill %}
+    {% endform_page %}
+  {% else %}
+    {% form_page form=form cancel_url=cancel_url submit_label="Review run" %}
+      <fieldset class="vr-form-section">
+        {% field field=form.stainer %}
+        {% field field=form.slide_ids %}
+      </fieldset>
+    {% endform_page %}
+  {% endif %}
+{% endblock %}

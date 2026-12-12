@@ -1,0 +1,9 @@
+{% load ui %}
+{% panel title="Current custody" %}
+  <dl class="vr-facts">
+    {% fact label="Location" %}{% include "custody/_place.html" with place=row.location only %}{% endfact %}
+    {% fact label="Last staff handler" value=row.handler|default:None empty="No handling recorded" %}
+    {% fact label="Last handled" %}{% if row.handled_at %}<time datetime="{{ row.handled_at|date:'c' }}">{{ row.handled_at|date:"Y-m-d H:i T" }}</time>{% else %}—{% endif %}{% endfact %}
+    {% fact label="Last handling entry" value=row.action|default:None %}
+  </dl>
+{% endpanel %}

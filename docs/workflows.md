@@ -3,7 +3,7 @@
 This guide describes what the application does today: signing in, the dashboard, setting up a
 laboratory, client organizations and their ordering clinicians, the client portal, announcements,
 account administration and the public demonstration. Staff accession cases with their specimen
-parts, follow up on requisition problems, work cases through histology, draft the diagnosis and
+parts, follow up on requisition problems, work cases through histology, record their custody, draft the diagnosis and
 sign the case out. Staff also flag significant findings and record completed communications.
 The [planned work](#planned-work) section covers subsequent steps. The Help drawer on each
 staff and portal page lists its fields, actions, permissions and messages. A demonstration
@@ -25,7 +25,7 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, accessions cases with their parts, and records deficiencies, decisions, client contacts and oral requests. Selects copy recipients, records print and fax delivery and records who was told about a report error |
 | Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and sends a case ready for review back to histology. With Can sign out cases, signs out assigned cases and signs addenda and amendments on accessible signed cases. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records them stained and checked, rejects a slide and cuts it again; reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records staining, stain runs and controls, checks or rejects slides and cuts replacements; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Billing | `billing` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 
@@ -84,7 +84,7 @@ patient details: counts and times only.
 | --- | --- | --- |
 | Pathologist | My cases ready for review; My cases in histology; Unassigned cases ready for review; Cases to gross; My amendments not signed, with Can sign out cases | My significant findings without a call. Specimens in fixative too long, as for the Pathologists' assistant |
 | Pathologists' assistant | Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
-| Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check | Cases with slides to cut again; Cases sent back to histology |
+| Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check | Cases with slides to cut again; Cases sent back to histology; Slides to stain again after a control |
 | Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review | Cases sent back to histology, requisition holds and Significant findings without a call |
 | Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Amended reports without a client notice; Oral requests past the laboratory's limit, once an administrator sets it |
 | Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
@@ -94,6 +94,13 @@ the laboratory sets a case delay limit, select a count in **Delayed cases** to s
 received before the date shown on the list. Held and unassigned cases count. The dashboard
 shows the oldest delayed receipt and how many delayed cases are ahead of the default priority.
 This is live work. If a link expires when the date or limit changes, reopen the dashboard.
+
+**Slides to stain again after a control** opens **Stain runs > Control not acceptable**. The
+figure counts each eligible slide once, using its latest counted run apart from abandoned runs.
+The total opens the matching slides, and the priority count opens the same list limited to cases
+ahead of the laboratory's default. The oldest wait starts at the end of the run with the current
+missing or unacceptable result. Slides blocked by an open run or by the absence of a required
+result still count toward **Cases with slides to check** if already stained.
 
 The supervisor's page also has **Performance**: the share of slides rejected in the last 28
 laboratory days among the slides checked or rejected in those days, beside the 28 days before,
@@ -198,6 +205,8 @@ matches, select a fresh count. Reviewing the figures leaves signed reports uncha
    fixatives, priorities and patient sex values) and make them the laboratory's own
    ([Reference data](#reference-data)). A supervisor or administrator can review the starter
    **Deficiency reasons** under **Setup** and change them to match the laboratory's terminology.
+8. A supervisor or administrator adds the laboratory's own places under **Setup > Locations**
+   ([Track material custody](#track-material-custody)).
 
 ## Reference data
 
@@ -539,6 +548,245 @@ The system keeps every issue record, including those for material later rejected
 On an open case, **Print history** shows only the latest 20 issues for the selected label type.
 Each entry shows who issued the label, when and with which layout revision.
 
+## Scan labels at the bench
+
+Any staff role can select **Scan** to open a case, part, block or slide the account can read.
+Enter the full identifier in **Identifier** and select **Open record** or press Enter. A part
+opens at its heading, a block on **Grossing**, and a slide on **Slides**. General lookup works
+for historical material too. A block or slide from a cancelled case opens the case page.
+Identifying details still require the usual permissions and reveal steps.
+
+Use the full laboratory identifier exactly as printed, including capitals, hyphens and leading
+zeros. For example, `S26-000123-A1` is a block, `S26-000123-A1-1` is a slide from that block,
+and `S26-000123-A-1` is a slide made directly from part A. Scan the label printed by the
+laboratory. Keep the sender's label and patient identifiers out of the field. The separate
+**Slide identifier** field on **Staining and checking** also accepts case-local slide codes
+such as `A1-1`. Use that field to record an eligible slide as checked.
+
+On **Scan** and station pages that show **Identifier**, select **Use camera** over HTTPS and
+allow the browser to use it. Center one complete QR code or Code 128 barcode. The page submits
+the first readable identifier automatically. **Stop camera**, Escape or returning to
+**Identifier** stops the preview. It also stops when you submit, leave the page or switch apps.
+Camera images stay on the device. If the camera is blocked, unavailable or cannot read the
+barcode, type the printed identifier or use a scanner that types into the field.
+
+### Verify selected material
+
+Open the station from the case's work page. In **Identifier**, enter or scan one full code,
+then select **Verify identifier** or press Enter. At grossing and microtomy, a source match
+lets you check its already recorded items. **Check source again** returns to the first step.
+
+| Station and action | Who can use it | What to scan |
+| --- | --- | --- |
+| Grossing, **Scan at grossing** on a part | Pathologists, pathologists' assistants, laboratory supervisors and administrators | The container's part identifier, then any recorded active cassette from that part. Containers for the same part share its code. |
+| Embedding, **Scan at embedding** on a block in Grossing | Histotechnologists, laboratory supervisors and administrators | The selected cassette. The page shows its originating part. |
+| Microtomy, **Scan at microtomy** on a block or **Scan preparations** on a part in Slides | Histotechnologists, laboratory supervisors and administrators | The selected cassette, then its recorded slides. For a direct preparation, scan the part, then a slide made directly from it. |
+| Staining, **Verify identifier** on a slide in Staining and checking | Histotechnologists, laboratory supervisors and administrators | The selected slide. |
+| **Case assembly** from Staining and checking | Histotechnologists, laboratory supervisors and administrators | Each slide listed in the active inventory. |
+
+**Match** shows the verified identifier. A known **Mismatch** shows the **Expected** and
+**Scanned** identifiers. Only an expected label can pass. If a code is malformed, unknown or
+outside your access, the page says **No record found**. Check the expected label and try again
+in the cleared field. If **Work changed** appears, review the current selection before scanning
+again.
+Withdrawn blocks and rejected slides cannot pass a station check.
+
+To record where you checked an item, choose an active internal place in **Verify at location**
+before scanning. A confirmed match shows **Verified at** with the place and your name. The
+choice clears after each submission. With the field blank, a match records you as the last staff
+handler and keeps the item's location, even if it is Unknown or retired. Check each item
+separately. A placement for a part or block applies to that item alone.
+
+If **Work changed** or **Inventory changed** appears, the saved attempt is an observation. This
+can happen if the work or the location you chose changed while the form was open. Review the
+refreshed work or inventory and choose the location again before scanning.
+A location the page never offered is refused before the scan is recorded. If there are no active
+internal locations, leave the field blank to verify.
+
+The system records the station, your account, the time, the result and any record it found.
+It retains the earlier history and counts a retried submission once. Verification leaves the
+histology work and case status unchanged. Signed-out and cancelled cases take no further
+station checks, and a signed report stays as issued.
+
+### Count slides for review
+
+Open **Case assembly** on an open case. Check **Expected slides**, then select **Start inventory**
+if the case has no current count. The list includes active slides intended for review,
+including direct preparations. Slides set aside unstained and rejected slides stay out of
+the count. If there are no slides for review, there is no count to start.
+
+Scan each listed slide. The first match records who scanned it and when. **Already scanned**
+preserves that attribution and the slide still counts once. The count is shared by staff
+working on that case. **Start new inventory** starts everyone from zero and keeps the earlier
+history. If **Inventory changed** appears, review the current list, select **Refresh inventory**
+and scan all listed slides again. Review the current count before retrying if another person
+changed it.
+
+A full count leaves the case status as it was. Check **Outstanding work** for blocks without
+slides or pending recuts.
+
+## Record processing runs and embedding
+
+Histotechnologists, laboratory supervisors and administrators use **Processing runs** for cassettes
+on cases they can read. Other authorized staff can see each cassette's history under
+**Processing and embedding** on its case. The client portal excludes this history.
+
+### Review and start a run
+
+1. Select **New processing run**. Enter the laboratory's **Processor** and **Program** names.
+   Keep patient details out of both fields. Choose at least one active cassette on an open
+   case under **Expected cassettes**. You can select individual cassettes from several cases.
+2. Select **Review run**. Check the names and each full cassette identifier. **Change selection**
+   returns to the form so you can revise your choices.
+3. Select **Start run** to save the reviewed roster with your name and the start time. The
+   roster stays fixed, even when staff add blocks to a case. If the work changes while you review,
+   check the refreshed list. Resolve any unavailable cassettes and review again before starting.
+
+### Scan cassettes and end the run
+
+Check **Expected** above the scan field. The form starts on the first eligible missing cassette.
+Use **Select for scan** on another eligible row to check that cassette instead. Enter or scan the
+full identifier and select **Scan cassette** or press Enter. **Use camera** works as on other
+[station pages](#scan-labels-at-the-bench). **Verify at location** starts blank for each scan.
+If offered, choose an active internal location before scanning to record where you verified the
+cassette. The processor name is a run label. The location comes from the scan's separate choice.
+
+| Result | What you see and what to do |
+| --- | --- |
+| **Counted** | The first match records who scanned the cassette and when. The scan form advances to the next eligible missing cassette. |
+| **Already counted** | A fresh matching repeat appears in **Scan history**. The count still uses the first matching operator and time. |
+| **Mismatch** or **No record found** | A recognized mismatch shows the expected and scanned identifiers. Unknown or unavailable identifiers give a fixed message. Check the label and try again in the cleared field. |
+| **Work changed** | Review the refreshed row and count, then scan again if the cassette is still eligible. |
+
+Review **Expected cassettes** before selecting **End processing run**. **Missing** means the
+cassette has no counted match on this run. **Other processing runs** links to runs that counted
+the same cassette, with their dates and open or ended status. A repeat scan in this run appears
+with its own count under the cassette's first match.
+
+Confirm **End processing run** on the review page. If someone adds a scan or the cassette's other
+counted runs change before you confirm, review the refreshed results and confirm again. A run can end with cassettes still missing,
+including when none were counted. Closing a case or withdrawing a block makes that cassette
+unavailable for new scans or embedding. Its existing history stays readable and staff can still
+end the run. The ended run preserves the roster, scans, missing cassettes and who ended it and when.
+Saved rosters, scans, counts, run closures and embedding entries cannot be edited or deleted from
+these pages. An incorrect custody location or handler has a separate
+[correction action](#record-or-correct-handling).
+
+### Record embedding for a block
+
+Select **Record embedding** on an eligible row of an open run or on an active cassette under
+**Processing and embedding** on its open case. From **Slides**, use the block's
+**Processing and embedding** link to reach the case panel. Check the full identifier and confirm
+**Record embedding**. The saved entry names the staff member and time. A repeated confirmation
+shows the original attribution. If the work changes before confirmation, review the refreshed
+cassette status before retrying.
+
+A cassette can have an embedding entry with or without a processing run. **Scan at embedding**
+verifies identity. **Record embedding** is the separate action that saves the embedding entry.
+Cutting and sign-out can proceed without these optional records. A signed report stays as issued.
+
+## Track material custody
+
+Open a case and find **Material custody**. Staff who can read the case see each part, block and
+slide with its last recorded location, staff handler, handling time and entry type. Select an
+identifier to open **Custody history**. **Recorded events** shows the oldest entries first,
+including the recorder, scan result or handling action, and locations as named at the time.
+**Unknown** means no location is recorded for the item now. The client portal excludes custody.
+
+| What happened | What the history shows |
+| --- | --- |
+| General **Scan**, a mismatch, a stale scan or **Already scanned** at assembly, with the material identified | An observation on the item actually scanned. The last handling remains as recorded. |
+| A recorded attempt finds no item | The scan result has no material location and appears in no item's history. |
+| Successful station match | The last staff handler becomes the person who checked it. The current location updates when the operator confirmed a place. |
+| A scan from before custody was introduced | **Location not recorded at this scan**. Existing case and material records start with Unknown until someone records a location. |
+
+A rejected slide or withdrawn block can still be looked up, and its observations and handling
+remain readable. Handling and corrections are available only for active material on open cases.
+Signed-out and cancelled cases keep their history read-only. The signed report stays as issued.
+
+### Set up and retire locations
+
+Laboratory supervisors and administrators open **Locations** under **Setup** and select
+**New location**. Enter a name, a permanent code and a kind. The laboratory chooses its own
+benches, processors, offices, storage and outside places. Edit a place to rename it, retire it by
+clearing **Active**, or reactivate it. Each edit requires a reason. If the form is stale, use
+**Reload location**, review the current details and make the change again.
+
+A retired place keeps its code and history. It remains the current location of material last
+recorded there until handling or a correction changes that fact. Staff can move material from a
+retired location and can keep it when correcting only the handler. New moves require an active
+destination. A location used in custody keeps its inside or outside classification.
+
+### Record or correct handling
+
+Laboratory supervisors, administrators, pathologists, pathologists' assistants and
+histotechnologists can record and correct handling of parts, blocks and slides they can read.
+Accessioning and client services staff can do so for parts.
+
+1. In **Custody history**, select **Record handling**, check **Current custody**, and choose an
+   active **Destination**. A first placement can start at **Unknown**. If no locations are active,
+   a supervisor can add or reactivate one.
+2. For a placement or move you handle yourself, leave **Receiving staff member** blank. For an
+   internal handover, choose another active staff member. That person becomes the last staff
+   handler. A handover at the same place also requires another receiver. For an outside transfer,
+   leave the staff picker blank. The entry identifies you as the sender when you send the item out,
+   or the receiver when you bring it back.
+3. Select **Record handling** to return to **Custody history** with the new entry and current
+   details. For an error in the most recent handling, select **Correct handling**. Change the
+   location or handler, give a reason without patient details and select **Record correction**.
+   The original stays readable. The correction keeps the original handling time and records its
+   own author and time.
+
+If **Custody changed** appears, review the current facts and make your choice again before
+saving. Custody records where staff last recorded the item. [Filing by shelf and box](roadmap.md#storage-locations-and-filing),
+[retention](roadmap.md#retention-rules-and-retain-until-dates) and [loans](roadmap.md#loans-and-retrievals)
+are separate planned workflows. Legal chain of custody with seals is outside this workflow.
+
+## Record stain runs and controls
+
+Histotechnologists, laboratory supervisors and administrators use **Stain runs** for special
+stains, immunohistochemistry, in situ hybridization and other slides whose stain revision requires
+a control. Start with eligible slides from open cases in your work scope. Each run uses one
+frozen stain revision, even if the current catalog entry has changed. The laboratory sets the
+catalog's control requirement and decides how to run and assess its controls.
+
+1. Select **New stain run**. Enter the laboratory's **Stainer** name, choose the **Expected
+   slides**, then select **Review run**. Verify each full slide identifier and the stain
+   revision. Where asked, say whether the run is fluorescent, then select **Start run**.
+2. Select the expected slide and scan or type its full label in **Identifier**. The first
+   match counts the slide. A repeat is recorded as **Already counted**. Mismatches and
+   unreadable labels leave the count unchanged. To verify a handling location, choose
+   **Verify at location** before the scan. The location choice clears between attempts.
+3. Select **End stain run** when at least one slide is counted and all counted slides are
+   still eligible. Review the counted and unscanned slides. Enter the control slide reference
+   and the result for each applicable reaction. For immunohistochemistry and fluorescent runs
+   that require a control, record both positive and negative reactions. The choices are
+   **Acceptable**, **Unacceptable** and **Missing**. Leave the reference blank only if every
+   applicable reaction is **Missing**. When the revision requires no control, the form shows
+   **Not required**.
+   Keep patient details out of the stainer name, control reference and any reason.
+4. Select **Review end of run** and confirm the exact roster and result with **End stain run**.
+   The application records staining for any newly stained counted slides. Only counted slides
+   receive the result. Unscanned slides stay on the roster as **Unscanned**.
+
+If the roster changes or a slide becomes unavailable, review the current facts before
+confirming again. A run with no count or a counted slide that became ineligible can be closed
+with **Abandon stain run** and a reason. The roster and scan history are retained, and the
+earlier result applies again to slides that remain eligible.
+
+A counted slide waits for its open run to end. An unacceptable or missing required control
+keeps the slide out of checking until it is counted in a completed run with an acceptable
+result. Open **Control not acceptable** and select **Start new run** to propose the exact
+slide for review. Planning the run leaves the slide in the repeat queue. Its first matching
+scan on the new run removes it from the repeat queue while checking still waits for the result.
+Both runs stay in history. In the synthetic demo, **Control not acceptable** lists slide
+`A1-2` from requisition `DEMO-REQ-015` with an unacceptable control.
+
+Staff can open **Staining and checking** or **Slides** on a case they can read to see the control
+result and earlier recorded runs on each slide. The run number links to the full roster when
+your role can open stain runs and you can read every case on that roster. The **Pathologist**
+review and diagnosis pages show the slide's control result for reference.
+
 ## Record stained slides and mark the case ready
 
 **Staining and checking** lists the cases with slides to stain, to check or to cut again, and
@@ -548,22 +796,36 @@ default, and what the case waits for (staining, checking, cutting again, or sent
 checking** page: the slides to stain, the slides to check, and every slide of the case with its
 step and who took each step when.
 
-A histotechnologist or a supervisor ticks the slides that came off the stainer and selects
-**Record stained**, then ticks the slides checked against their block and selects **Record
-checked**. A slide can also be checked by its identifier: type or scan its label
-(`S26-000123-A1-2`, or `A1-2` within the case) into **Slide identifier** and press Enter; the page
-comes back ready for the next slide. Each step is recorded once, with who and when, and never
-undone. Several slides are recorded together or not at all: a slide that was recorded meanwhile,
-was rejected or belongs to another case refuses the whole set with a message, and the ticks are
-kept. An unstained slide is kept in histology: it is neither stained nor checked and does not hold
-the case.
+A histotechnologist, laboratory supervisor or administrator can tick slides that came off the
+stainer and select **Record stained**. Ending a [stain run](#record-stain-runs-and-controls)
+also records staining for counted slides. Tick eligible slides checked against their block and
+select **Record checked**. That batch action records the histology checks and leaves custody
+as recorded.
+
+Blocked stained slides stay visible under slides to check with the reason. An older unchecked
+slide whose frozen stain revision requires a control may have a recorded staining step from
+before stain runs were available. To check it, count it on a new run and record an acceptable
+control. Existing slide checks and signed reports are kept as recorded.
+
+For a single-slide check, type or scan its label (`S26-000123-A1-2`, or `A1-2` within the case)
+into **Slide identifier** and select **Check slide** or press Enter. The page returns ready for
+the next slide. A successful check records you as the last staff handler and keeps the item's
+location. This field takes keyboard or scanner input. The camera on the
+[station verification page](#scan-labels-at-the-bench) verifies identity, with an optional
+custody location.
+
+Each staining step is recorded once with who and when. A batch saves all the slides together.
+If a slide was recorded meanwhile, was rejected or belongs to another case, the batch is refused,
+the page explains the problem and the ticks are kept. An unstained slide is kept in histology: it is
+neither stained nor checked and does not hold the case.
 
 **Reject** records what is wrong with a slide (a folded or torn section, the wrong label, a broken
 slide) and whether it is to be cut again. A slide to cut again holds the case, and its block
 returns to **Microtomy** marked **Slide to cut again**. **Cut again** records one new slide from the
 same block (or part) in its place, numbered next (`A1-3` in place of `A1-1`), as a recut with the
 rejected slide's stain offered. Choose not to cut it again when the block is exhausted, and say so
-in the reason.
+in the reason. If the control result changes while you have the rejection form open, review
+the current result before confirming the rejection again.
 
 The case becomes **Ready for review** when every part is grossed, every block has a slide, every
 slide but an unstained one is checked or rejected, and every slide rejected to be cut again has
@@ -1249,7 +1511,25 @@ password. A daily job erases the database and seeds it again, so
 nothing entered there lasts ([Public demonstration](operations.md#public-demonstration)). Use
 synthetic data only. Sign in as the demonstration supervisor and search **Cases** for the complete
 submitter’s reference DEMO-REQ-001. Open the result, then select **Grossing** or **Slides** and
-**Print labels** to try the demonstration layouts.
+**Print labels** to try the demonstration layouts. To try scanning the same case, enter the
+full printed identifier in **Scan**, or open **Scan at grossing** from the part on **Grossing**.
+
+In the same case, open the first part under **Material custody**. The demonstration starts it
+at **DEMO-GROSS · Demo grossing bench**. In **Grossing**, open **Scan at embedding** for block A1.
+Choose **Demo grossing bench** in **Verify at location** and enter the block's full identifier.
+Return to **Material custody** and open the block's **Custody history**. The embedding check
+records the bench and your handling. Select **Record handling** to hand the block to the demo
+histotechnologist at **Demo slide cabinet**. Then use **Correct handling** to set the location
+to **Unknown** with a reason such as “Destination entered in error.” The correction and the
+original handover are both readable and the handover time is preserved. To try retirement,
+record another move to the cabinet and then retire it in **Setup > Locations**. The block
+still shows the cabinet, now marked **Retired**, and can be moved from it.
+
+Sign in as `demo_histotechnologist` and open **Processing runs**. Search for **Demo processor B**.
+Its open run expects cassettes from DEMO-REQ-001 and DEMO-REQ-012. The counted cassette has a repeat
+scan and a saved embedding entry. Follow **Other processing runs** to see the earlier ended run
+for **Demo processor A**. Back on the open run, check the missing cassette or open
+**End processing run** to preview the roster. Select **Cancel** to leave the run open.
 
 ### Try the call log in the demonstration
 
@@ -1280,7 +1560,6 @@ submitter’s reference DEMO-REQ-001. Open the result, then select **Grossing** 
 
 ## Planned work
 
-Planned journeys include setting up the laboratory's stains, embedding,
-staining slides and screening. The [product scope](product.md)
+Planned journeys include screening. The [product scope](product.md)
 describes them and the [roadmap](roadmap.md) lists them in order; this guide will describe each
 one when it is built.

@@ -1,0 +1,33 @@
+{
+  "id": "stain-runs-start",
+  "routes": ["stain_runs:start"],
+  "title": "New stain run",
+  "purpose": "Select and review the exact slides and stain revision for a new run.",
+  "summary": "Select expected slides with one stain revision. Check their full identifiers and the stainer name before starting the run.",
+  "tasks": [
+    {"title": "Review a new run", "steps": ["Enter the [[Stainer]] name.", "Search for and select the [[Expected slides]].", "Select [[Review run]] and check the stainer, stain revision and full slide identifiers."]},
+    {"title": "Confirm the reviewed run", "steps": ["If shown, answer [[Is this run fluorescent?]].", "Select [[Start run]]."]},
+    {"title": "Change the roster you reviewed", "steps": ["Select [[Change selection]].", "Review the eligible choices and any unavailable slides, then select [[Review run]] again."]}
+  ],
+  "good_to_know": [
+    "Slides can come from several open cases. Every selected slide must have the same frozen stain revision.",
+    "A repeat link proposes one slide. Check the proposed identifier before starting.",
+    "An expected slide stays on the roster if it is never scanned. Planning alone does not count it.",
+    "The form keeps eligible choices if work changes. Review the updated selection before starting.",
+    "A requisition hold allows selection. Rejecting a part removes all its slides from the picker, including direct preparations."
+  ],
+  "sections": [
+    {"title": "Select slides", "items": [
+      {"label": "Stainer", "description": "Required. Enter the laboratory’s stainer name, up to 120 characters."},
+      {"label": "Expected slides", "description": "Required. Search by full laboratory identifier and select each slide once. The picker offers eligible unchecked slides on open cases, including eligible repeat work."},
+      {"label": "Review run", "description": "Checks the selection and shows the stainer, frozen stain code, name, revision and kind, control requirement and each full slide identifier. Earlier counted runs are linked when you can open the full roster."}
+    ]},
+    {"title": "Confirm or change the reviewed run", "items": [
+      {"label": "Is this run fluorescent?", "description": "A required Yes or No choice shown only for a control-required stain outside IHC. It starts blank and determines which reaction fields appear at the end."},
+      {"label": "Change selection", "description": "Returns to the picker with eligible slides selected. Any readable slides that became unavailable are listed by identifier with an explanation. Unreadable slides are described without an identifier."},
+      {"label": "Start run", "description": "Rechecks the reviewed selection, then records the stainer, frozen revision, exact roster, operator and server start time. A changed selection must be reviewed again."},
+      {"label": "Cancel", "description": "Closes the form or returns to All runs without creating a run."}
+    ]}
+  ],
+  "sources": ["stain_runs/views.py", "stain_runs/forms.py", "stain_runs/templates/stain_runs/start.html", "stain_runs/templates/stain_runs/_visits.html", "stain_runs/selectors.py", "stain_runs/services.py", "requisitions/status.py", "stain_runs/tests/test_requisitions.py", "stain_runs/tests/test_history_links.py"]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "processing-start",
+  "routes": ["processing:start"],
+  "title": "New processing run",
+  "purpose": "Choose and confirm the exact cassettes you expect to scan into a processing run.",
+  "summary": "Enter the laboratory's processor and program names. Select the individual cassettes you expect to process and check the full list before you start.",
+  "tasks": [
+    {"title": "Plan and start a run", "steps": ["Enter [[Processor]] and [[Program]].", "Search by cassette identifier in [[Expected cassettes]] and select the cassettes you plan to process.", "Select [[Review run]] and compare the names and full cassette identifiers with your plan.", "Select [[Start run]]."]},
+    {"title": "Correct the planned roster", "steps": ["On the review, select [[Change selection]].", "Review any unavailable cassettes, update the names or choices, then select [[Review run]] again."]}
+  ],
+  "good_to_know": [
+    "You can select active cassettes from several open cases. A requisition hold allows selection. Rejection removes the affected part's cassettes from the choices.",
+    "The list contains only the individual cassettes you select. Adding more blocks to a case leaves the reviewed list as it was.",
+    "If the work changes before you confirm, review the current list. Resolve any unavailable cassette before starting."
+  ],
+  "sections": [
+    {
+      "title": "Fields and choices",
+      "items": [
+        {"label": "Processor and Program", "description": "Required laboratory-entered names, up to 120 characters each. Use the names your laboratory uses and omit patient details. A custody location is chosen separately at scan time."},
+        {"label": "Expected cassettes", "description": "Choose one or more distinct active cassettes on open cases. Search by full identifier. Results load as you search, and selected choices stay selected when you search again. No cassette is selected initially."},
+        {"label": "Review run", "description": "Shows the exact selected cassette identifiers, sorted by case number, part sequence, and block number, with demonstration markings and actual counts from other runs where applicable."}
+      ]
+    },
+    {
+      "title": "Confirm the plan",
+      "items": [
+        {"label": "Change selection", "description": "Returns to the names and keeps eligible choices. Under Some cassettes are unavailable, check the identifiers and reasons, such as Part rejected. A general notice covers cassettes you can no longer open."},
+        {"label": "Start run", "description": "Checks that the reviewed cassettes and their processing history still match, and records the roster, names, staff member and start time. If a cassette becomes unavailable, the form keeps the eligible choices and explains the change. Select Review run and confirm the revised list before starting."},
+        {"label": "Cancel", "description": "Leaves the form without starting a run."},
+        {"label": "Who may start runs", "description": "Histotechnologists, laboratory supervisors and administrators."}
+      ]
+    }
+  ],
+  "sources": ["processing/urls.py", "processing/views.py", "processing/forms.py", "processing/evidence.py", "processing/services.py", "processing/selectors.py", "processing/templates/processing/start.html", "requisitions/status.py", "processing/tests/test_requisitions.py"]
+}

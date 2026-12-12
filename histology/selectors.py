@@ -29,6 +29,8 @@ from attachments.models import Attachment
 from cases.models import Part
 from cases.selectors import open_cases, readable_cases
 from requisitions.status import holds
+from stain_runs.eligibility import Control
+from stain_runs.permissions import can_stain
 
 from .models import Block, Grossing, Submission, block_code, block_label
 from .status import not_grossed_parts
@@ -383,6 +385,12 @@ class SlideRow:
     replaced_by: str = ""  # the code of the slide cut again in place of this one
     revision: int = 1
     part_rejected: bool = False
+    control: Control | None = None
+
+    @property
+    def can_check(self):
+        """Actionable now. The outstanding count still includes blocked slides."""
+        return self.to_check and not (self.control and self.control.blocked)
 
     @property
     def unstained(self):
@@ -448,6 +456,23 @@ class SlideRow:
         return "success" if self.checked_at is not None else "info"
 
 
+def control_links(user, controls):
+    """Case readers see their own slide history. Offer a run link only if its roster is readable."""
+    from stain_runs.selectors import readable_run_ids
+
+    can_start = can_stain(user)
+    return {
+        "can_start_run": can_start,
+        "control_run_ids": (
+            readable_run_ids(
+                user, {visit.run_id for control in controls if control for visit in control.history}
+            )
+            if can_start
+            else set()
+        ),
+    }
+
+
 def _stain_text(data):
     """The stain a revision froze, as "Name (CODE)"; "" for an unstained slide."""
     if not data:
@@ -471,6 +496,8 @@ def _people(prefix):
 def case_slides(user, case_id):
     """The slides of the case, with their steps: by part letter, the part's own preparations
     first, then by block number and slide number."""
+    from stain_runs.selectors import case_controls
+
     from .models import Slide, SlideKind, slide_code, slide_label
 
     found = list(
@@ -510,6 +537,7 @@ def case_slides(user, case_id):
             part_rejected=Q(part__rejection__isnull=False),
         )
     )
+    controls = case_controls(user, case_id) if found else {}
     codes = {
         row["pk"]: slide_code(row["part__designator"], row["block__number"], row["number"])
         for row in found
@@ -520,6 +548,7 @@ def case_slides(user, case_id):
         rows.append(
             SlideRow(
                 pk=row["pk"],
+                control=controls.get(row["pk"]),
                 part_pk=row["part_id"],
                 block_pk=row["block_id"],
                 part_rejected=row["part_rejected"],

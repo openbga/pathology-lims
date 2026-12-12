@@ -34,6 +34,8 @@ files in the image. Do not strip those files or the notices in bundled browser a
 | Tom Select 2.7.0 (including Sifter, Unicode Variants and microplugin) | Apache-2.0; https://github.com/orchidjs/tom-select/blob/v2.7.0/LICENSE; retain bundled license and headers under static/vendor/tom-select/ |
 | Vanilla Calendar Pro 3.4.0 | MIT; https://github.com/uvarov-frontend/vanilla-calendar-pro/blob/v3.4.0/LICENSE; retain bundled LICENSE and the header under static/vendor/vanilla-calendar-pro-3.4.0/ |
 | DataTables 3.1.5 / ColReorder 3.1.2 (with Bootstrap 5 integrations) | MIT; https://datatables.net/license/mit; retain bundled License.txt under static/vendor/datatables/ |
+| [ZXing JS @zxing/library 0.23.0](https://github.com/zxing-js/library/tree/v0.23.0) | Apache-2.0. Retain the [license and notices](static/vendor/zxing-0.23.0/LICENSE), including the jai-imageio notice. |
+| ts-custom-error 3.3.1 (bundled in ZXing JS) | MIT. Retain the [license and copyright](static/vendor/ts-custom-error-3.3.1/LICENSE). |
 | Playwright / pytest-playwright (optional test tools) | Apache-2.0; https://github.com/microsoft/playwright-python/blob/main/LICENSE |
 
 Pyphen's code is GPL-2.0-or-later, LGPL-2.1-or-later or MPL-1.1, at the recipient's choice; the

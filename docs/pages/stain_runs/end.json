@@ -1,0 +1,35 @@
+{
+  "id": "stain-runs-end",
+  "routes": ["stain_runs:end"],
+  "title": "End stain run",
+  "purpose": "Review the roster and exact control result before closing the run.",
+  "summary": "Review every expected slide and record the control result when the stain revision requires it. Ending the run closes it to further scans.",
+  "tasks": [
+    {"title": "Review the roster and result", "steps": ["Check the [[Expected slides]] and distinguish Counted from Unscanned.", "Enter the applicable control reference and reaction statuses.", "Select [[Review end of run]] to see exactly what will be recorded."]},
+    {"title": "End the reviewed run", "steps": ["Check the roster and [[Review control result]] section.", "Select [[End stain run]] to record the result."]},
+    {"title": "Correct the entry before ending", "steps": ["Select [[Change control result]].", "Update the entry and select [[Review end of run]] again."]}
+  ],
+  "good_to_know": [
+    "The control fields follow the frozen stain revision and the run’s fluorescent declaration.",
+    "All applicable reaction statuses start blank and need an explicit choice.",
+    "Only counted slides receive the result. An unscanned slide stays on the historical roster.",
+    "If the roster changes during review, the form shows the new state and asks for a fresh review.",
+    "If a counted slide’s part is rejected, abandon the run. If only unscanned slides are affected, review the updated roster and end the run for the eligible counted slides."
+  ],
+  "sections": [
+    {"title": "Run review", "paragraphs": ["The details show the stainer, frozen stain revision and scan counts. Expected slides lists each full identifier, its scan status, related runs and any availability change. Ending requires at least one counted slide and all counted slides must still be eligible. A run closes in one action."]},
+    {"title": "Control result", "items": [
+      {"label": "Control slide reference", "description": "When a control is required, enter the laboratory’s reference, up to 120 characters. Leave it blank only if every applicable reaction is Missing. Exclude patient details."},
+      {"label": "Reaction", "description": "Select Acceptable, Unacceptable or Missing when a single reaction applies."},
+      {"label": "Positive reaction and Negative reaction", "description": "For required IHC and fluorescent runs, record one status for each field. Both start blank. Each choice is kept, including different positive and negative statuses."},
+      {"label": "Control not required", "description": "The frozen revision needs no control. The review shows Not required and asks for no reference or reaction."}
+    ]},
+    {"title": "Actions", "items": [
+      {"label": "Review end of run", "description": "Checks your entry and shows the exact reference and applicable statuses with the roster. This step changes no records."},
+      {"label": "Change control result", "description": "Returns to the entry with the reviewed values while the roster is current."},
+      {"label": "End stain run", "description": "Records the reviewed result, operator and ending time. Unacceptable or missing controls leave the counted slides blocked for checking until they have a completed acceptable run."},
+      {"label": "Cancel and Return to run", "description": "Leave the end review without recording a result. Return to run is offered when ending is unavailable."}
+    ]}
+  ],
+  "sources": ["stain_runs/views.py", "stain_runs/forms.py", "stain_runs/templates/stain_runs/terminal.html", "stain_runs/templates/stain_runs/_closing_roster.html", "stain_runs/evidence.py", "stain_runs/services.py", "requisitions/status.py", "stain_runs/tests/test_requisitions.py"]
+}
