@@ -34,7 +34,7 @@
     {
       "title": "Follow the case through the laboratory",
       "steps": [
-        "Select Grossing at the top of the page. Once a part is grossed, Slides and Staining and checking appear beside it. To send a case that is ready for review back to histology, open Staining and checking.",
+        "Select Grossing. Once a part is grossed, Slides and Staining and checking appear beside it. To send a case that is ready for review back to histology, open Staining and checking.",
         "Under [[Material custody]], select an item identifier to open its custody history.",
         "Choose Pathologist to read the assignment or open the case for review.",
         "Once signed, select a version number in [[Report versions]]. Staff with Can view patient information can read the report and download its PDF."
