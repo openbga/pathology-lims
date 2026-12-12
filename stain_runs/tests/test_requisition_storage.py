@@ -33,6 +33,11 @@ def test_database_refuses_new_roster_entries_attempts_and_completion_on_a_reject
     scan(supervisor, pk, slide)
     waiting = scan_args(supervisor, pk, direct)
     issue = raised(accessioner, case, reason, slide.part)
+    # Even an earlier match cannot be attached to this run after rejection.
+    with pytest.raises(IntegrityError, match="selected stain run row"), transaction.atomic():
+        matched = _raw_attempt(supervisor, waiting)
+        decided(accessioner, issue, "reject", reviewed_material=True)
+        Attempt.objects.create(**matched)
     decided(accessioner, issue, "reject", reviewed_material=True)
     with connection.cursor() as cursor:
         cursor.execute(
@@ -49,7 +54,7 @@ def test_database_refuses_new_roster_entries_attempts_and_completion_on_a_reject
         row.pk = None
         row.run = Run.objects.create(**fields, submission_id=uuid4(), expected_count=1)
         row.save(force_insert=True)
-    with pytest.raises(IntegrityError, match="selected stain run row"), transaction.atomic():
+    with pytest.raises(IntegrityError, match="rejected part"), transaction.atomic():
         Attempt.objects.create(**_raw_attempt(supervisor, waiting))
     assert Scan.objects.count() == CustodyEvent.objects.count() == 2
     # The counted slide already bears an earlier stained attribution.
