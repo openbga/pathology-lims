@@ -52,7 +52,8 @@
         {"label": "Signer", "description": "You, by name. Nobody signs for another account."},
         {"label": "Your password", "description": "Required each time. It is checked before anything is signed and is not kept, put in a message or drawn back on the page."},
         {"label": "Authenticator or recovery code", "description": "Shown only where your account has an authenticator app, and then required. A code that is accepted is used up."},
-        {"label": "Sign out", "description": "Signs the case out and issues the report as shown, in one step: the frozen content and its PDF with their checksums, the sign-off with the meaning Signed out, an audit event and the case's new stage Signed out. If any part fails nothing is kept."},
+        {"label": "Sign out", "description": "Signs the case out and issues the report as shown in one step. The system saves the frozen content and PDF with checksums, sign-off, audit event, Signed out stage and any report notices together. If a step fails, it saves none of them."},
+        {"label": "Report notices", "description": "After signing, the laboratory can email portal users at the ordering organization who can open the case and have notices on. Active Results and reports contacts with email addresses also qualify for the sites they serve. The notice gives the laboratory name, case number and portal link. The report stays in the portal. Delivery problems do not delay release. The demonstration records notices as unsent."},
         {"label": "Cancel", "description": "Returns to the case without signing. It is there also when the case cannot be signed yet."}
       ]
     },
@@ -80,6 +81,8 @@
     "reports/views.py",
     "reports/forms.py",
     "reports/services.py",
+    "jobs/report_notices.py",
+    "jobs/outbox.py",
     "reports/rules.py",
     "reports/selectors.py",
     "reports/stage.py",

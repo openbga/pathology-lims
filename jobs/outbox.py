@@ -32,7 +32,8 @@ that is locked. In order:
    MAX_ATTEMPTS attempts, Failed.
 
 A notice row and the log carry ids, codes, the record's number and the class of an error, never
-an address, a name, record content or a mail server's message.
+an address, a name, record content or a mail server's message. The row alone can also keep a
+keyed mailbox marker after successful delivery.
 
 Delivery is at least once: if the process stops after the mail server accepted a notice and
 before its row is marked sent, the next attempt sends it again.
@@ -41,7 +42,7 @@ before its row is marked sent, the next attempt sends it again.
 import logging
 import os
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 
 from django.conf import settings
@@ -74,6 +75,10 @@ class NotAccepted(Exception):
     """The mail backend returned without sending the message."""
 
 
+class Busy(Exception):
+    """A handler could not take an access gate or its recipient changed while locking."""
+
+
 @dataclass(frozen=True)
 class Prepared:
     """A notice worded for sending: one address, one subject, one plain-text body."""
@@ -82,6 +87,7 @@ class Prepared:
     subject: str
     body: str
     event: str
+    mailbox_marker: str = field(default="", repr=False)
 
 
 def base_url():
@@ -111,7 +117,9 @@ def mail_enabled():
     return settings.EMAIL_BACKEND != DUMMY_BACKEND
 
 
-def record(*, recipient, topic, object_id, reference, events, data=None):
+def record(
+    *, recipient=None, contact=None, topic, object_id, reference, events, data=None, mail_off=False
+):
     """Record a notice in the current transaction (the change that raises it): waiting, or Not
     sent when email is off. A notice names a record by its number (`reference`); its `data` may
     not name a field that holds patient information (core.patient_information)."""
@@ -127,9 +135,10 @@ def record(*, recipient, topic, object_id, reference, events, data=None):
     if not events:
         raise ValueError("A notice needs at least one event.")
     now = timezone.now()
-    off = not mail_enabled()
+    off = mail_off or not mail_enabled()
     return Notice.objects.create(
         recipient=recipient,
+        contact=contact,
         topic=topic,
         object_id=object_id,
         reference=reference,
@@ -325,6 +334,8 @@ def attempt(pk, now=None):
                 return _not_sent(notice, NotSentReason.MAIL_OFF, now)
             # Takes the shared locks and decides from that reading; they hold until commit.
             prepared = notice_handler(notice.topic)(notice)
+            if prepared == NotSentReason.MAIL_OFF:
+                return _not_sent(notice, NotSentReason.MAIL_OFF, now)
             if prepared is None:
                 return _not_sent(notice, NotSentReason.NO_LONGER_APPLIES, now)
             try:
@@ -337,7 +348,8 @@ def attempt(pk, now=None):
             notice.attempts += 1
             notice.last_attempt_at = notice.sent_at = _clock(now)
             notice.last_error = ""
-            notice.save(update_fields=_ATTEMPT_FIELDS + ["sent_at"])
+            notice.mailbox_marker = prepared.mailbox_marker
+            notice.save(update_fields=_ATTEMPT_FIELDS + ["sent_at", "mailbox_marker"])
             return "sent"
     except Exception as exc:  # the handler or the database failed: the attempt rolled back
         if seen is None:
@@ -357,7 +369,7 @@ def attempt(pk, now=None):
             notice = found.first()
             if notice is None:
                 return "skipped"
-            if is_lock_unavailable(exc):
+            if isinstance(exc, Busy) or is_lock_unavailable(exc):
                 notice.next_attempt_at = _clock(now) + BUSY_DELAY
                 notice.save(update_fields=["next_attempt_at"])
                 return "busy"

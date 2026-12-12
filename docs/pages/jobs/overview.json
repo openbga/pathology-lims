@@ -76,6 +76,14 @@
           "description": "Shown when email is off on this deployment: notices are recorded but not sent."
         },
         {
+          "label": "Report ready",
+          "description": "A report notice follows sign-out. Record shows Not available to you and For shows a dash for every report notice. Each attempt checks the current recipient and address. An opt-out or lost access can stop delivery. If addresses change, a retry skips an address that already received this report notice. Demo notices count as not sent."
+        },
+        {
+          "label": "InvalidPortalOrigin",
+          "description": "The portal link could not be built. Ask the deployment administrator to set the laboratory’s public HTTPS address without a sign-in, path or query. Private and link-local IP addresses are unsuitable. The next scheduled attempt checks the address again. Failed notices have no further automatic attempts."
+        },
+        {
           "label": "Waiting to send",
           "description": "Notices not yet sent, with how many of them are to retry after an earlier attempt."
         },
@@ -98,6 +106,8 @@
     "jobs/urls.py",
     "jobs/views.py",
     "jobs/registry.py",
+    "jobs/report_notices.py",
+    "jobs/outbox.py",
     "jobs/selectors.py",
     "jobs/models.py",
     "jobs/templates/jobs/overview.html"

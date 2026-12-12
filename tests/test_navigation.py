@@ -74,6 +74,7 @@ NON_PAGE_ROUTES = {
     "attachments:download",
     "reports:download",
     "portal:download",
+    "portal:report-notices",  # POST-only change on portal Home
     # Patients: a reveal is a POST answered with one detail (an HTMX fragment, or a small page
     # without JavaScript) on the patient's page
     "patients:reveal",

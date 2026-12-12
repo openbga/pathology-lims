@@ -25,6 +25,20 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   Client portal accounts can search their organization's cases within their site access and download signed reports as soon as the pathologist signs.
 
+- **Added:** Get an email when a report is ready (2026-12-12, Client portal)
+
+  Eligible portal users and Results and reports contacts receive a case number and portal link. Portal users can turn notices off on Home.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before starting the updated web and scheduled jobs processes. Existing accounts start with report notices on. Earlier reports generate no notices. Reversal stops if report notices, saved preferences or their history exist.
+
+  Set PUBLIC_URL to the laboratory’s public HTTPS origin. A missing or invalid public origin leaves the notice for retry with InvalidPortalOrigin. Email stays off for demonstration cases and the sealed demo.
+
+  Successful delivery saves a keyed marker for the mailbox and report version. When rotating the Django secret key, keep the previous key in SECRET_KEY_FALLBACKS until pending report notices finish so retries can recognize earlier deliveries.
+
+  </details>
+
 - **Added:** Review access to records and sign your findings (2026-12-12, Access review)
 
   Staff with Can review access records can trace reads, emergency uses and changes by person,

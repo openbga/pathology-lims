@@ -165,7 +165,7 @@
         },
         {
           "label": "Responsibilities",
-          "description": "What the contact deals with, for example Billing or Results and reports, or a dash. Responsibilities route work. They do not record who may receive results."
+          "description": "What the contact deals with, such as Billing or Results and reports, or a dash. Results and reports routes case-number email notices to active contacts with an email address for the sites they serve. Responsibilities grant no portal access or authority to receive results."
         },
         {
           "label": "Sites served",
@@ -277,6 +277,7 @@
     }
   ],
   "sources": [
+    "jobs/report_notices.py",
     "clients/urls.py",
     "clients/views.py",
     "clients/models.py",

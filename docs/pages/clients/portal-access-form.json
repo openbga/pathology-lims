@@ -69,6 +69,10 @@
       "title": "Notices and saving",
       "items": [
         {
+          "label": "Report notices",
+          "description": "An active account with access to a case can receive an email when its report is signed. The account holder can turn this off on portal Home. A linked contact with the Results and reports responsibility and a different email address can receive a separate notice for the sites they serve."
+        },
+        {
           "label": "Access not set",
           "description": "The account sees no sites, cases or reports. This notice appears before the first grant, after a move to another organization or when access has been reset."
         },
@@ -104,6 +108,8 @@
     "clients/permissions.py",
     "clients/portal.py",
     "clients/portal_cases.py",
+    "jobs/report_notices.py",
+    "clients/report_preferences.py",
     "accounts/grant_ends.py",
     "clients/templates/clients/portal_access_form.html"
   ]

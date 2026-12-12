@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from jobs import selectors, views
 from jobs.models import JobOutcome, JobState, Notice, NoticeStatus
-from jobs.registry import JOBS
+from jobs.registry import JOBS, REPORT_READY, REPORT_READY_EVENT
 
 from .conftest import CLOSED, DUMMY, LOCMEM, OPENED, TOPIC
 
@@ -165,7 +165,7 @@ def notice(clinic, recipient, **extra):
 def test_event_labels_cover_every_notice_event():
     from accounts.security_notices import PRECEDENCE
 
-    assert set(views.EVENT_LABELS) == set(PRECEDENCE)
+    assert set(views.EVENT_LABELS) == {*PRECEDENCE, REPORT_READY_EVENT}
 
 
 def test_nothing_needs_attention_is_an_empty_state(signed_in):
@@ -271,3 +271,30 @@ def test_a_recipient_whose_name_is_an_address_is_not_shown_as_one(make_user):
     assert views.recipient_label(person) == f"Account {person.pk}"
     named = make_user("plain_name", first_name="Robin", last_name="Lead")
     assert views.recipient_label(named) == "Robin Lead"
+
+
+def test_failed_report_notices_hide_case_and_both_kinds_of_recipient(
+    signed_in, clinic_portal, clinic
+):
+    from clients.models import ClientContact
+
+    contact = ClientContact.objects.create(
+        client=clinic, name="Results coordinator", email="contact@example.invalid"
+    )
+    for target in ({"contact": contact}, {"recipient": clinic_portal}):
+        Notice.objects.create(
+            **target,
+            topic=REPORT_READY,
+            object_id=33,
+            reference="S26-000321",
+            events=[REPORT_READY_EVENT],
+            status=NoticeStatus.WAITING,
+            attempts=1,
+            next_attempt_at=timezone.now(),
+            last_error="InvalidPortalOrigin",
+        )
+    label = page_text(signed_in.get(reverse(OVERVIEW)))
+    assert label.count("Report ready") == 2 and label.count("InvalidPortalOrigin") == 2
+    assert label.count("Not available to you") == 2
+    for private in (clinic_portal.username, contact.name, "example.invalid", "S26-000321"):
+        assert private not in label

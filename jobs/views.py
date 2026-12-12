@@ -12,6 +12,7 @@ from accounts.roles import require_role
 from . import selectors
 from .models import JobOutcome, NoticeStatus
 from .outbox import mail_enabled
+from .registry import REPORT_READY_EVENT
 
 TITLE = "Scheduled jobs"
 
@@ -22,6 +23,7 @@ EVENT_LABELS = {
     "authenticator_removed": "Authenticator removed",
     "authenticator_added": "Authenticator added",
     "recovery_codes_replaced": "New recovery codes",
+    REPORT_READY_EVENT: "Report ready",
 }
 
 # A job's last-run counts in words: key -> (one, many). Keys not listed are left out.

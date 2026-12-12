@@ -24,12 +24,35 @@ def count(link):
     return int(link.locator(".vr-queue-count").inner_text().split()[0])
 
 
+def check_report_notices(page, view):
+    from clients.models import ReportNoticePreference
+
+    panel = page.get_by_role("region", name="Report notices", exact=True)
+    expect(panel).to_contain_text("The laboratory has email turned off")
+    for action, state in (("Turn off notices", "off"), ("Turn on notices", "on")):
+        button = panel.get_by_role("button", name=action, exact=True)
+        assert_focus_ring(button)
+        if view.phone:
+            assert button.bounding_box()["height"] >= 44
+        with page.expect_request("**/portal/report-notices/") as change:
+            button.press("Enter")
+        assert change.value.method == "POST"
+        expect(panel).to_contain_text(f"Report notices are {state} for your account.")
+        expect(page.get_by_role("main")).to_contain_text(f"Report notices are now {state}")
+        assert ReportNoticePreference.objects.get(user__username="demo_client").enabled == (
+            state == "on"
+        )
+        check_layout(page, view, "Report notices")
+
+
 @pytest.mark.confirmation
-def test_demo_work_queues_and_unopened_report(page: Page, demo, view: View):
+def test_demo_work_queues_and_unopened_report(page: Page, demo, view: View, mailoutbox):
     from django.urls import reverse
 
     from cases.seed import demo_cases
     from core.models import AccessRecord
+    from jobs.models import Notice, NoticeStatus, NotSentReason
+    from jobs.registry import REPORT_READY
     from reports.models import ReportVersion
 
     reference = "DEMO-REQ-003"
@@ -38,6 +61,7 @@ def test_demo_work_queues_and_unopened_report(page: Page, demo, view: View):
     assert case.client.account_number == "EXDERM"
 
     sign_in(page, "demo_client", demo.password)
+    check_report_notices(page, view)
     reports = queue(page, "new-reports")
     progress = queue(page, "cases-in-progress")
     assert count(reports) == 0
@@ -66,6 +90,7 @@ def test_demo_work_queues_and_unopened_report(page: Page, demo, view: View):
     expect(documentation).to_contain_text("New reports")
     expect(documentation).to_contain_text("Cases in progress")
     expect(documentation).to_contain_text("Queue definitions")
+    expect(documentation).to_contain_text("Turn off notices")
     documentation.get_by_role("button", name="Close documentation").click()
     expect(documentation).to_be_hidden()
     progress.press("Enter")
@@ -83,6 +108,22 @@ def test_demo_work_queues_and_unopened_report(page: Page, demo, view: View):
     version_number = f"{case.number}-R1"
     expect(page.get_by_role("heading", level=1, name=version_number)).to_be_visible()
     version = ReportVersion.objects.get(number=version_number)
+    queued = Notice.objects.filter(topic=REPORT_READY, object_id=version.pk)
+    assert queued.count() == 2
+    assert (
+        queued.filter(
+            status=NoticeStatus.NOT_SENT,
+            not_sent_reason=NotSentReason.MAIL_OFF,
+            attempts=0,
+            reference=case.number,
+        ).count()
+        == 2
+    )
+    assert queued.filter(recipient__username="demo_client").exists()
+    assert queued.filter(
+        contact__client=case.client, contact__responsibilities__contains=["results"]
+    ).exists()
+    assert not mailoutbox
 
     switch_to(page, "demo_client", demo.password)
     assert count(reports) == 1
