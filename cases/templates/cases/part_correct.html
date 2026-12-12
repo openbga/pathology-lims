@@ -6,7 +6,7 @@ cases.forms.PartCorrectionForm). Context: page_title, case_label, part_label, ho
 conflicts and unapplied (cases/_changed_meanwhile.html, inside the part cleared on leaving: for a
 holder they may name a container label), crumbs, cancel_url. The container label field is there only for a keeper who may see patient information
 (holder): the form then shows the label, so opening it is recorded as a reveal, and leaving the
-page clears it (data-vr-forget-content, static/js/app.js). Nothing typed is kept at a sign-out.
+page clears it (data-vr-forget-content, static/js/forget-on-leave.js). Nothing typed is kept at a sign-out.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}<li>{{ part_label }}</li>{% endpage_meta %}{% endblock %}

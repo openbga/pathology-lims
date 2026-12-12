@@ -41,6 +41,14 @@ def test_trace_review_and_sign(page: Page, demo, view: View):
         pick(page.locator("#id_source"), label=label)
         page.get_by_role("button", name="Apply", exact=True).click()
 
+    def assert_signed_content_cleared():
+        assert not page.evaluate(
+            "text => document.documentElement.innerHTML.includes(text)", TEXT
+        ), "Signed findings remained in the document"
+        expect(main).not_to_contain_text(TEXT)
+        expect(main.locator("tbody")).to_have_count(0)
+        expect(main).to_contain_text("Hidden after leaving the page.")
+
     sign_in(page, "demo_supervisor", demo.password)
     page.goto("/access-review/")
     main = page.get_by_role("main")
@@ -101,17 +109,40 @@ def test_trace_review_and_sign(page: Page, demo, view: View):
     expect(main).to_contain_text(TEXT)
     expect(main).not_to_contain_text(patient.family_name)
     expect(main.locator("tbody tr")).to_have_count(saved.rows)
+    page.wait_for_load_state("domcontentloaded")
     layout("signed review")
+    page.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}))")
+    assert_signed_content_cleared()
     main.get_by_role("link", name="Signed findings", exact=True).first.click()
     expect(main.get_by_role("heading", level=1)).to_contain_text("Signed findings")
     expect(main).not_to_contain_text(TEXT)
     layout("signed findings")
-    main.get_by_role("link", name=saved.number).click()
-    expect(main).to_contain_text(TEXT)
-    page.evaluate(HIDE)
-    expect(main).not_to_contain_text(TEXT)
-    expect(main.locator("tbody")).to_have_count(0)
-    expect(main).to_contain_text("Hidden after leaving the page.")
+    # The server-rendered review can be read while the deferred app script is still loading.
+    signed_link = main.get_by_role("link", name=saved.number)
+    signed_path = signed_link.get_attribute("href")
+    assert signed_path
+    pending_app = []
+
+    def hold_app(route):
+        pending_app.append(route)
+
+    app_script = "**/static/js/app.js"
+    page.route(app_script, hold_app, times=1)
+    with page.expect_request(app_script):
+        signed_link.click(no_wait_after=True)
+    page.wait_for_url(signed_path, wait_until="commit")
+    # The form route data is after the main content in the document shell.
+    expect(page.locator("#vr-form-routes")).to_be_attached()
+    [app_route] = pending_app
+    try:
+        expect(main).to_contain_text(TEXT)
+        expect(main.locator("tbody tr")).to_have_count(saved.rows)
+        page.evaluate(HIDE)
+        assert_signed_content_cleared()
+    finally:
+        app_route.continue_()
+    page.wait_for_load_state("domcontentloaded")
+    assert_signed_content_cleared()
 
     # A duplicate match was read before the records were merged. Follow the two
     # linked numbers without moving that read to the current patient.
