@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
 from accounts.roles import require_staff
-from cases.closing import refuses_closed
+from cases.closing import redirect_if_closed, refuses_closed
 from cases.models import Case
 from cases.selectors import case_records
 from core import access
@@ -128,7 +128,9 @@ def _check(request, pk, shown, **scope):
                 services.start_inventory(
                     actor=request.user, case_id=pk, token=EvidenceForm(request.POST).evidence()
                 )
-                return redirect("stations:check", **scope)
+                response = redirect("stations:check", **scope)
+                response.vr_case_post_saved = True
+                return response
             result = services.verify(
                 actor=request.user, **scope, **ScanForm(request.POST).submission()
             )
@@ -147,6 +149,11 @@ def _check(request, pk, shown, **scope):
             if result:
                 # The submitted source was withdrawn or rejected. Do not present an old match.
                 return _unavailable(request, pk)
+            if problem:
+                # A case closed after validation can disappear before the form is redrawn.
+                refusal = redirect_if_closed(request, pk, records=True)
+                if refusal is not None:
+                    return refusal
             raise
         roles = menu_reading(request, user)
     shown.append(page.source)

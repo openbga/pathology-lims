@@ -77,6 +77,8 @@ def test_open_a_record_and_verify_all_five_stations(page, sign_in_as, view):
     cassette = f"{case.number}-A1"
     slide = f"{cassette}-1"
     if view.phone:
+        # The menu button can be visible before Bootstrap's deferred script handles clicks.
+        page.wait_for_load_state("domcontentloaded")
         page.get_by_role("navigation", name="Quick actions").get_by_role(
             "button", name="Menu"
         ).click()
