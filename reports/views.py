@@ -97,7 +97,7 @@ from .selectors import (
     version_facts,
     version_pdf,
 )
-from .services import CHANGED, sign_out
+from .services import CHANGED, can_add_addendum, sign_out
 
 logger = logging.getLogger(__name__)
 
@@ -364,6 +364,7 @@ def version(request, number):
         roles = menu_reading(request, reader)
         holder = may_read_content(reader)
         can_manage_copies = can_accession(reader)
+        may_add = can_add_addendum(reader)
         section = _section(reader)
     content = None
     confirm_url = None
@@ -405,6 +406,7 @@ def version(request, number):
             "version": facts,
             "reader": holder,
             "can_manage_copies": can_manage_copies,
+            "may_add": may_add,
             "doc": presentation(content) if content is not None else None,
             "confirm_url": confirm_url,
             "damaged": damaged,

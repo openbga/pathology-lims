@@ -51,11 +51,12 @@ about them.
 
 import hashlib
 import json
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 
+from django.contrib.postgres.expressions import ArraySubquery
 from django.core.exceptions import PermissionDenied
-from django.db.models import Max
+from django.db.models import Exists, Max, OuterRef
 from django.db.models.expressions import RawSQL
 from django.views.decorators.debug import sensitive_variables
 
@@ -65,7 +66,7 @@ from cases.models import Case, Part, case_label
 from cases.selectors import readable_cases
 from cases.status import with_status
 from core.concurrency import one_reading
-from core.models import Lab
+from core.models import Lab, SignOffMeaning
 from core.patient_information import may_view
 from core.signoffs import name_of
 from histology.checking import handoffs, histology_work
@@ -110,10 +111,20 @@ class VersionFacts:
     # The signing time as the frozen content recorded it, in the laboratory's offset when it was
     # signed (reports.content.local_instant): what the version's pages show, never re-localized.
     recorded_signed_at: str
+    supplements_number: str | None = None
+    # These describe the surrounding versions and can change without changing this version.
+    addenda_numbers: tuple[str, ...] = field(default=(), compare=False)
+    is_latest: bool = field(default=True, compare=False)
 
     @property
     def kind_label(self):
         return VersionKind(self.kind).label
+
+    @property
+    def meaning(self):
+        if self.kind == VersionKind.ADDENDUM:
+            return SignOffMeaning.ADDENDUM_SIGNED.label
+        return SignOffMeaning.SIGNED_OUT.label
 
     @property
     def signed_display(self):
@@ -156,6 +167,9 @@ _COLUMNS = (
     "file__pdf_sha256",
     "file__size",
     "recorded_signed_at",
+    "supplements__number",
+    "addenda_numbers",
+    "is_latest",
 )
 # The content's own signing time, read in SQL: the one value of the content every reader of the
 # facts sees, since it holds nothing of the patient.
@@ -165,12 +179,20 @@ RECORDED_SIGNED_AT = RawSQL(
 
 
 def _rows(queryset):
-    return queryset.annotate(recorded_signed_at=RECORDED_SIGNED_AT).values_list(*_COLUMNS)
+    siblings = ReportVersion.objects.filter(report_id=OuterRef("report_id"))
+    return queryset.annotate(
+        recorded_signed_at=RECORDED_SIGNED_AT,
+        addenda_numbers=ArraySubquery(
+            siblings.filter(supplements_id=OuterRef("pk")).order_by("sequence").values("number")
+        ),
+        is_latest=~Exists(siblings.filter(sequence__gt=OuterRef("sequence"))),
+    ).values_list(*_COLUMNS)
 
 
 def _facts(row, shown):
     """VersionFacts of a row, with the checksums when `shown` (the reader may read the content)."""
-    facts = VersionFacts(*row)
+    *version, target, addenda, latest = row
+    facts = VersionFacts(*version, target, tuple(addenda), latest)
     return facts if shown else facts.restricted()
 
 

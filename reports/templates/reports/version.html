@@ -3,6 +3,7 @@
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}<li>{% status label="Signed out" tone="success" plain=True %}</li><li>{{ version.kind_label }}</li><li>Case {{ version.case_number }}</li>{% if version.case_is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
 {% block page_actions %}{% if can_manage_copies %}<a class="btn btn-outline-secondary" href="{% url 'reports:delivery' version.number %}">Report delivery</a>{% endif %}
+  {% if may_add %}<a class="btn btn-outline-secondary" href="{% url 'reports:add_addendum' version.number %}">Add addendum</a>{% endif %}
   {% if reader %}<a class="btn btn-primary" href="{% url 'reports:download' version.number %}">{% icon name="download" %} Download PDF</a>{% endif %}{% endblock %}
 {% block content %}
 {% record_layout %}
@@ -10,14 +11,22 @@
     <dl class="vr-facts">
       {% fact label="Version" value=version.number class="vr-nowrap" %}{% fact label="Kind" value=version.kind_label %}
       {% fact label="Case" %}<a href="{% url 'signout:case' version.case_pk %}">{{ version.case_label }}</a>{% endfact %}
-      {% fact label="Meaning" value="Signed out" %}{% fact label="Signed by" value=version.signer %}
+      {% fact label="Meaning" value=version.meaning %}{% fact label="Signed by" value=version.signer %}
       {% fact label="Signed" class="vr-nowrap" %}<time datetime="{{ version.recorded_signed_at }}">{{ version.signed_display }}</time>{% endfact %}
+      {% if version.is_latest %}{% fact label="Version order" value="Latest" %}{% endif %}
+      {% if version.supplements_number %}{% fact label="Supplements" %}<a href="{% url 'reports:version' version.supplements_number %}">{{ version.supplements_number }}</a>{% endfact %}{% endif %}
+      {% if version.addenda_numbers %}{% fact label="Supplemented by" wide=True %}
+        <ul class="mb-0">
+          {% for number in version.addenda_numbers %}<li><a href="{% url 'reports:version' number %}">{{ number }}</a></li>{% endfor %}
+        </ul>
+      {% endfact %}{% endif %}
       {% if version.checksums_shown %}
       {% fact label="Content SHA-256" value=version.content_sha256 class="vr-id vr-id-wrap" wide=True %}
       {% fact label="PDF SHA-256" value=version.pdf_sha256 class="vr-id vr-id-wrap" wide=True %}
       {% fact label="PDF size" value=version.size|filesizeformat %}
       {% else %}{% fact label="Checksums" value="Checksum recorded" %}{% endif %}
     </dl>
+    {% if version.addenda_numbers %}<p>This version remains current for its findings. Read it with the addenda that supplement it.</p>{% endif %}
   {% endpanel %}{% endfill %}
   {% if damaged %}{% notice tone="danger" label="Not shown" blocking=True %}This version's content does not match the checksum it was signed with, so it is not shown. Tell your administrator.{% endnotice %}
   {% elif confirm_url %}{% notice tone="info" label="Confirm it is you" %}The laboratory asks you to confirm it is you before patient information is shown. <a href="{{ confirm_url }}">Confirm it is you</a> to read the report as signed.{% endnotice %}

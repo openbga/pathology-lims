@@ -40,6 +40,7 @@ from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
 from reports.selectors import case_versions, signing_blockers
+from reports.services import can_add_addendum
 from requisitions.selectors import part_statuses
 
 from .forms import (
@@ -382,6 +383,8 @@ def _signing(reader, pk, open_case, can_take):
     return {
         "versions": versions,
         "signed_version": versions[0] if versions else None,
+        "latest_version": versions[-1] if len(versions) > 1 else None,
+        "may_add": bool(versions) and can_add_addendum(reader),
         "can_sign": open_case and can_take and not versions and not blockers,
         "sign_blockers": blockers,
     }
