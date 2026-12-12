@@ -13,8 +13,13 @@
   <p class="vr-page-intro vr-break-anywhere">Processor {{ page.processor }} · Program {{ page.program }}</p>
 {% endblock %}
 {% block page_actions %}
-  {% if page.end_token %}<a class="btn btn-outline-secondary" href="{% url 'processing:end' page.pk %}">End processing run</a>{% endif %}
-  {% if form %}<button class="btn btn-primary" type="submit" form="scan-form">Scan cassette</button>{% endif %}
+  {% url 'processing:end' page.pk as end_url %}
+  {% if form %}
+    <a class="btn btn-outline-secondary" href="{{ end_url }}">End processing run</a>
+    <button class="btn btn-primary" type="submit" form="scan-form">Scan cassette</button>
+  {% elif page.end_token %}
+    <a class="btn btn-primary" href="{{ end_url }}">End processing run</a>
+  {% endif %}
 {% endblock %}
 {% block content %}
   {% include "processing/_result.html" with problem=problem result=result result_row=result_row unknown=unknown only %}

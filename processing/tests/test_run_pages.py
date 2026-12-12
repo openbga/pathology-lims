@@ -280,3 +280,72 @@ def test_embedding_confirmation_after_cancellation_returns_to_the_case(
     assert preserved.status_code == 200 and b"Processing and embedding" in preserved.content
     slides_link = reverse("histology:slides", args=[case.pk], fragment=f"block-{material.block.pk}")
     assert slides_link.encode() not in preserved.content
+
+
+def test_change_selection_explains_newly_withdrawn_cassette(
+    client, histotechnologist, supervisor, case, material, other_block
+):
+    client.force_login(histotechnologist)
+    address = url("start")
+    fields = {
+        "processor": "Example processor",
+        "program": "Example program",
+        "block_ids": [other_block.pk, material.uncut.pk],
+    }
+    review = client.post(address, fields)
+    withdrawn = next(
+        row.item for row in review.context["review"].rows if row.item.pk == material.uncut.pk
+    )
+    withdraw_block(
+        actor=supervisor,
+        case_id=case.pk,
+        block_id=material.uncut.pk,
+        expected_revision=material.uncut.revision,
+        reason="Synthetic correction",
+    )
+    edited = client.post(address, {**confirmed(review), "action": "edit"})
+    assert edited.status_code == 200
+    assert edited.context["form"]["block_ids"].value() == [other_block.pk]
+    assert withdrawn.identifier.encode() in edited.content
+    assert b"Withdrawn" in edited.content
+    assert not edited.context["inaccessible"]
+    assert set(
+        AccessRecord.objects.filter(
+            kind=AccessKind.RECORD, request_ref=edited.wsgi_request.request_id
+        ).values_list("object_id", flat=True)
+    ) == {str(case.pk), str(other_block.part.case_id)}
+    assert not Run.objects.exists()
+
+
+def test_change_selection_hides_cassette_identifier_after_loss_of_access(
+    client, histotechnologist, material, other_block, monkeypatch
+):
+    from cases import selectors as case_selectors
+
+    client.force_login(histotechnologist)
+    address = url("start")
+    fields = {
+        "processor": "Example processor",
+        "program": "Example program",
+        "block_ids": [other_block.pk, material.uncut.pk],
+    }
+    review = client.post(address, fields)
+    hidden = next(
+        row.item for row in review.context["review"].rows if row.item.pk == other_block.pk
+    )
+    unscoped = case_selectors.case_records
+
+    def narrowed(user):
+        return unscoped(user).exclude(pk=hidden.case_id)
+
+    monkeypatch.setattr(case_selectors, "case_records", narrowed)
+    monkeypatch.setattr(selectors, "case_records", narrowed)
+    edited = client.post(address, {**confirmed(review), "action": "edit"})
+    assert edited.status_code == 200
+    assert edited.context["form"]["block_ids"].value() == [material.uncut.pk]
+    assert b"Some previously selected cassettes could not be opened." in edited.content
+    assert hidden.identifier.encode() not in edited.content
+    assert not AccessRecord.objects.filter(
+        object_id=str(hidden.case_id), request_ref=edited.wsgi_request.request_id
+    ).exists()
+    assert not Run.objects.exists()

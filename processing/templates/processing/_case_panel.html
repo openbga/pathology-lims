@@ -18,7 +18,7 @@
             <td>{% include "processing/_visits.html" with visits=row.other_runs run_links=panel.run_links only %}</td>
             <td>
               {% if row.embedded_at %}
-                Recorded by {{ row.embedded_by }} · <time datetime="{{ row.embedded_at|date:'c' }}">{{ row.embedded_at|date:"Y-m-d H:i T" }}</time>
+                <div>Recorded by {{ row.embedded_by }} · <time datetime="{{ row.embedded_at|date:'c' }}">{{ row.embedded_at|date:"Y-m-d H:i T" }}</time></div>
               {% elif row.embed_token %}
                 <a class="btn btn-sm btn-outline-secondary" href="{% url 'processing:embed' row.item.case_id row.item.pk %}">Record embedding<span class="visually-hidden"> for {{ row.item.identifier }}</span></a>
               {% else %}

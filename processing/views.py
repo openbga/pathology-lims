@@ -23,7 +23,7 @@ from stations.forms import EvidenceForm
 from stations.models import Outcome
 from stations.views import CAMERA_POLICY, UNKNOWN
 
-from . import selectors, services
+from . import evidence, selectors, services
 from .forms import RunFilter, RunScanForm, StartConfirmationForm, StartReviewForm
 from .models import Run
 from .permissions import require_processor
@@ -109,9 +109,11 @@ def start(request):
         user = reading_account(request)
         # Turning back from confirmation preserves the choices. Review is always a separate POST.
         initial = None
+        unavailable = ()
+        inaccessible = False
         if edit:
             try:
-                initial = StartConfirmationForm(data).submission()
+                initial, unavailable, inaccessible = _edit_selection(request, user, data)
             except ValidationError as exc:
                 problem = exc
         entry = StartReviewForm(user, None if edit else data, initial=initial)
@@ -134,10 +136,27 @@ def start(request):
                 "page_title": "New processing run",
                 "form": form,
                 "review": review,
+                "unavailable": unavailable,
+                "inaccessible": inaccessible,
                 "problem": " ".join(problem.messages) if problem else "",
                 **menu_reading(request, user),
             },
         )
+
+
+def _edit_selection(request, user, data):
+    previous = StartConfirmationForm(data).submission()
+    evidence.read(user, previous["token"], "start")
+    keys = previous["block_ids"]
+    rows = selectors.reviewed_rows(user, keys)
+    eligible = set(selectors.eligible_blocks(user).filter(pk__in=keys).values_list("pk", flat=True))
+    _note(request, [row.item for row in rows])
+    unavailable = tuple(row for row in rows if row.item.pk not in eligible)
+    return (
+        {**previous, "block_ids": [row.item.pk for row in rows if row.item.pk in eligible]},
+        unavailable,
+        len(rows) != len(set(keys)),
+    )
 
 
 def _selected_row(page, chosen):
@@ -259,6 +278,33 @@ def _read_block(user, case_id, block_id):
         raise Http404 from None
 
 
+def _embedding_return(request, user, item):
+    run_id = whole_number(request.GET.get("run"))
+    if valid_id(run_id):
+        try:
+            page = selectors.workspace(user, run_id=run_id)
+        except Run.DoesNotExist:
+            pass
+        else:
+            roster_row = next((row for row in page.rows if row.item.pk == item.pk), None)
+            if roster_row:
+                chosen = _selected_row(page, whole_number(request.GET.get("cassette")))
+                focus = chosen.expected_id if chosen and chosen.token else page.next_id
+                return "Processing run", reverse(
+                    "processing:workspace",
+                    args=[run_id],
+                    # Scan POSTs have no query. An explicit blank selection also gives their
+                    # result page a GET destination after embedding with no scan form left.
+                    query={"cassette": focus or ""},
+                    fragment=None if focus else f"expected-cassette-{roster_row.expected_id}",
+                )
+    if item.cancelled or request.headers.get("X-VR-Form") == "1":
+        return "Case", reverse(
+            "cases:detail", args=[item.case_id], fragment=f"processing-block-{item.pk}"
+        )
+    return "Slides", reverse("histology:slides", args=[item.case_id], fragment=f"block-{item.pk}")
+
+
 @transaction.non_atomic_requests
 @handles_patient_information
 @login_required
@@ -286,14 +332,7 @@ def embed(request, case_id, block_id):
         row = _read_block(user, case_id, block_id)
         _note(request, [row.item])
         form = EvidenceForm(initial={"token": row.embed_token}) if row.embed_token else None
-        if row.item.cancelled:
-            return_label = "Case"
-            return_url = reverse(
-                "cases:detail", args=[case_id], fragment=f"processing-block-{block_id}"
-            )
-        else:
-            return_label = "Slides"
-            return_url = reverse("histology:slides", args=[case_id], fragment=f"block-{block_id}")
+        return_label, return_url = _embedding_return(request, user, row.item)
         return render(
             request,
             "processing/embed.html",

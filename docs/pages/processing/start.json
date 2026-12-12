@@ -6,7 +6,7 @@
   "summary": "Enter the laboratory's processor and program names. Select the individual cassettes you expect to process and check the full list before you start.",
   "tasks": [
     {"title": "Plan and start a run", "steps": ["Enter [[Processor]] and [[Program]].", "Search by cassette identifier in [[Expected cassettes]] and select the cassettes you plan to process.", "Select [[Review run]] and compare the names and full cassette identifiers with your plan.", "Select [[Start run]]."]},
-    {"title": "Correct the planned roster", "steps": ["On the review, select [[Change selection]].", "Update the names or cassette choices, then select [[Review run]] again."]}
+    {"title": "Correct the planned roster", "steps": ["On the review, select [[Change selection]].", "Review any unavailable cassettes, update the names or choices, then select [[Review run]] again."]}
   ],
   "good_to_know": [
     "You can select cassettes from several cases. Each cassette must be active on an open case.",
@@ -25,7 +25,7 @@
     {
       "title": "Confirm the plan",
       "items": [
-        {"label": "Change selection", "description": "Returns to the names and choices without starting the run."},
+        {"label": "Change selection", "description": "Returns to the names and keeps choices still eligible. Some cassettes are unavailable lists the identifiers and reasons you can still see. A general notice covers cassettes the page can no longer open."},
         {"label": "Start run", "description": "Checks that the reviewed cassettes and their processing history still match, and records the roster, names, staff member and start time. If the review changed, check the refreshed choices and confirm again."},
         {"label": "Cancel", "description": "Leaves the form without starting a run."},
         {"label": "Who may start runs", "description": "Histotechnologists, laboratory supervisors and administrators."}
