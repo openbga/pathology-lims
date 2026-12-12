@@ -403,12 +403,17 @@ GROSS_PHOTOGRAPHS = "histology.grossing"
 def histology_work(case_id, *, lock=False):
     """A number that grows with every change of the case's histology: each part grossed or its
     grossing corrected, each gross photograph added or withdrawn, each block added or withdrawn,
-    each slide cut and each of its steps (rows are never deleted and their revisions only grow). A
+    each cassette counted in a run, each embedding, each slide cut and each of its steps. A
     send-back form carries the number it was drawn with (`seen_work`): any of these changes since
     then changes it. Every such change but a photograph's withdrawal takes the case row first;
     with `lock` (under the case lock) the photographs are held FOR SHARE before they are counted,
     so the number is what is committed."""
-    total = 0
+    from processing.models import Embedding, Member
+
+    # Only actual work changes this evidence. A planned row, a repeat scan and
+    # sealing a run with missing cassettes make no new fact about a block.
+    total = Member.objects.filter(expected__case_id=case_id).count()
+    total += Embedding.objects.filter(case_id=case_id).count()
     for model in (Grossing, Block, Slide):
         found = model.objects.filter(part__case_id=case_id).aggregate(
             rows=Count("pk"), revisions=Sum("revision")

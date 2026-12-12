@@ -28,6 +28,7 @@
 !signout/**/*.py
 !stations/**/*.py
 !custody/**/*.py
+!processing/**/*.py
 !changelog.d/*.md
 !docs/pages/**/*.json
 !static/**

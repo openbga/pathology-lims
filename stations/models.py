@@ -15,6 +15,7 @@ from django.utils import timezone
 class Station(models.TextChoices):
     LOOKUP = "lookup", "Scan"
     GROSSING = "grossing", "Grossing"
+    PROCESSING = "processing", "Processing"
     EMBEDDING = "embedding", "Embedding"
     MICROTOMY = "microtomy", "Microtomy"
     STAINING = "staining", "Staining"
@@ -112,7 +113,7 @@ class Scan(models.Model):
                     & (
                         Q(station=Station.GROSSING, source_kind=Kind.PART, inventory=None)
                         | Q(
-                            station=Station.EMBEDDING,
+                            station__in=(Station.PROCESSING, Station.EMBEDDING),
                             source_kind=Kind.BLOCK,
                             confirmed=None,
                             inventory=None,
