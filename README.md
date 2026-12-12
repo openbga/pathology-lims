@@ -35,6 +35,7 @@ the [roadmap](docs/roadmap.md) and the
 | Duplicate patients | Staff with **Can view patient information** can review possible matches, with an access record for each patient shown. Supervisors with the same grant can [merge duplicate records](docs/workflows.md#duplicate-patients-and-merging) with a reason. Both histories stay readable. Open cases move to the patient kept, and closed cases and issued reports stay with their original patient. |
 | Specimen labels | Staff print container, cassette and slide labels from Grossing or Microtomy for one open case at a time. Supervisors set the stock size and barcode for each type. The system records issued PDFs and requires a reason for reprints. [Print specimen labels](docs/workflows.md#print-specimen-labels) |
 | Station scans | Staff open cases, parts, blocks and slides by their full identifiers. Bench staff verify labels at five stations and see which slides are missing from a case inventory. Use a keyboard, scanner or phone camera. [Scan labels at the bench](docs/workflows.md#scan-labels-at-the-bench) |
+| Material custody | Staff see the recorded location, last handler and history for each part, block and slide. Authorized staff record placements, handovers and corrections. Supervisors maintain the laboratory's locations. [Track material custody](docs/workflows.md#track-material-custody) |
 | Sign-out and reports | The case's pathologist drafts the diagnosis by part and, holding **Can sign out cases**, signs the case out with their password entered again. Signing issues the report as a frozen version with its PDF and checksums, which never changes. Staff who may view patient information read and download it, and each download is recorded. |
 | Client portal | Give referring practices whole-organization or selected-site access, with an optional last day. Clients can find cases, download signed PDFs and open new reports, cases in progress or cases on hold from Home. With email configured, eligible recipients receive a case number and portal link. Portal users can turn report notices off on Home. |
 | [Quality indicators](docs/workflows.md#review-monthly-quality-indicators) | Supervisors and administrators can compare monthly case delays, requisition deficiencies and slide rejections. Select any count to see the records behind it. The laboratory chooses whether to set a case delay limit. |
@@ -145,7 +146,8 @@ The eight roles are listed in **Workflows**, with what each does.
 prefixes, procedures, fixatives, priorities, patient sex values and deficiency reasons). Under
 **Setup**, review **Reference data** and **Deficiency reasons**, enter your laboratory profile
 and set the security settings. An administrator can set the laboratory's **Oral authorization
-limit** on **Laboratory profile**.
+limit** on **Laboratory profile**. Add the laboratory's
+bench and storage places under **Locations** before recording material moves.
 
 **Can view patient information** is granted to a person or a role group in the admin console, and no
 role has it; so is **Can use emergency access**, which can be used only once Security settings has

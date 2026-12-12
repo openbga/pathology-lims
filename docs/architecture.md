@@ -47,6 +47,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
 | `labels` | Label layouts by type with saved revisions, and an issuance history by item. Renders stock-sized PDFs for open cases with QR or Code 128. |
 | `stations` | Lookup by full identifier, identity checks against selected bench work, and a case assembly inventory with attributed scan history. |
+| `custody` | Laboratory locations and their revisions, and the current location, last handler and append-only event history for each part, block and slide. |
 | `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions and the report preview |
 | `reports` | Sign-out of a case, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, duplicate review and patient merges, and the starter patient identifier schemes |
@@ -395,11 +396,18 @@ selected items and their issue counts. The append-only issuance rows and audit e
 only after a successful render. Named labels leave a patient access record with the answer.
 
 Station lookup uses case read scope, including historical records. Verification holds the
-acting account, then the case, parts and material. It rechecks scope and the expected
-identifiers under the lock. Each inventory belongs to one case and one expected set of slides.
-Changes to the case or its material can invalidate the count. Earlier passes cannot satisfy
-a new inventory. Scans and inventory starts commit with their metadata-only audit events and
-are append-only.
+acting account, any location rows needed for placement, then the case, parts and material.
+It rechecks scope, expected identifiers and any proposed placement under lock. Each inventory
+belongs to one case and one expected set of slides. Changes to the case or its material can
+invalidate the count. Earlier passes cannot satisfy a new inventory.
+
+Scans and inventory starts are append-only and commit with their metadata-only audit events.
+Each new scan also commits its custody event and audit entry in that transaction. PostgreSQL
+keeps location revisions and custody events append-only. The latest handling entry determines
+the item's current location and handling details. Observations preserve the location seen at
+the time and leave that handling entry in place. Handovers and corrections recheck the event
+and locations shown on the form before appending a new entry. A correction links to the entry
+it supersedes and preserves the time of handling.
 
 `signout.services` assigns, reassigns and takes a case: it holds the acting account and the named
 pathologist (`accounts.acting.hold_actors`), so a role removal or a deactivation waits for it, then

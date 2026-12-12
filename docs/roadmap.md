@@ -31,6 +31,7 @@ request can continue after sign-out.
 | [Labels for containers, cassettes and slides](workflows.md#print-specimen-labels) | Supervisors set the stock and barcode for each type. Bench staff open a PDF for one open case at a time from Grossing or Microtomy. The barcode contains only the full item identifier. Slides include the stain code or Unstained. Names start off, and printing with a name requires permission and records access. Each reprint needs a reason. The laboratory sets its identification procedure (42 CFR §493.1232, United States). |
 | [Slide checks and recuts](workflows.md#record-stained-slides-and-mark-the-case-ready) | Staff record staining and checks against the block, in groups or one slide at a time. They can type or scan a slide identifier. The queue follows priority and receipt time. Each step records who did it and when. If a section folds, staff can reject the slide with a reason and request a recut. The replacement gets its own number and stays linked to the rejected slide. |
 | [Scanning at the stations](workflows.md#scan-labels-at-the-bench) | Staff open records by full label identifier. Bench staff verify material at grossing, embedding, microtomy, staining and case assembly. The page shows mismatches and records who scanned and when. At assembly, it counts each expected slide once and shows what is missing. Positive identification basis (42 CFR §493.1232 and §493.1283(a)(1), United States). |
+| [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) | Staff see each item's last recorded location and handler on the case. A station match records handling and can confirm a location. Staff who can gross or cut can record moves, handovers and reasoned corrections. Accessioning staff can do the same for parts. Supervisors set up locations and can retire them while keeping their codes and history. |
 | [Diagnosis by specimen part](workflows.md#draft-the-diagnosis-by-part) | The assigned pathologist can draft a separate diagnosis for each part or cover parts A and B together. Each part belongs to one draft at a time. The pathologist can add a microscopic description and comment alongside the clinical history, gross descriptions, blocks and slides. The preview shows which parts still need a diagnosis. Each save or removal stays in the draft history. Pathologists, pathologists' assistants and supervisors can read drafts. The laboratory chooses the wording (42 CFR §493.1273(e), United States). |
 | [Sign-out and PDF reports](workflows.md#sign-out-a-case-and-issue-the-report) | Only the assigned pathologist with **Can sign out cases** can sign. If another pathologist will sign, staff first reassign the case. The signer enters their password again and a code if they use an authenticator. Sign-out closes the case and creates the first report version, for example `S26-000123-R1`. The content and PDF stay as signed, each with a SHA-256 checksum. Staff with **Can view patient information** can read and download the report. The system records each read and download. Other staff see the version number, signer and time. |
 | [Pathologist assignment and worklists](workflows.md#assign-a-case-to-a-pathologist) | Supervisors and pathologists' assistants assign cases. Pathologists can take an unassigned case or take over a colleague's with a reason. The history keeps each assignment, who made it, when and why it changed. Worklists show cases ready for review first, then those still in histology, ordered by priority and receipt. Each row shows the case type, client, parts, days since receipt, patient number, sex and age range. Staff with permission can reveal a name one row at a time. The Unassigned cases list also flags a case when its pathologist loses the role or has an inactive account. |
@@ -80,28 +81,22 @@ Reviewed 2026-12-08.
 
 ## Next
 
-### Locations and custody of parts, blocks and slides
+### Processing runs
 
-Show where each part, block and slide is and who last handled it. Give supervisors a list of
-locations covering bench work, processors, offices, storage and places outside the laboratory. Add
-an append-only custody event for each scan and handover, with the source, destination, person and
-time. The case page shows where all its items are.
+Let histotechnologists start a run with the laboratory's processor and program names and scan in
+its cassettes. Record start, end and operator, and flag missing cassettes and cassettes run twice.
+Record who embedded each block and when.
 
 - **Depends on:** [Scanning at the stations](workflows.md#scan-labels-at-the-bench) (built).
-- **Port from:** OpenBGA Environmental LIMS `receipt/models.py` (`CustodyEvent` with from and to
-  locations, relinquished and received by, occurred and recorded times).
-- **Patient information:** none beyond the case number.
-- **Leaves out:** archive storage and loans (Storage locations and filing; Loans and retrievals);
-  legal chain of custody with seals.
+- **Port from:** OpenBGA Environmental LIMS `analytical/run_lists.py` (a run gathering items).
+- **Patient information:** none.
+- **Leaves out:** reagent lots and changes; processor interfaces.
 
 ## Later
 
 The project plans to add these workflows before completing the first version with
 [charge capture and export](#charge-lines-and-their-export).
 
-- After [bench label verification](workflows.md#scan-labels-at-the-bench), planned
-  [custody records](#locations-and-custody-of-parts-blocks-and-slides) would show where a
-  block or slide went and who handled it.
 - After sign-out, an [addendum](#addenda) would record new findings. An
   [amendment](#amended-reports) would correct an earlier report and keep the original readable.
 - Pathologists could [request deeper sections or special stains](#further-work-ordered-from-the-microscope)
@@ -121,17 +116,6 @@ records](#remote-review-records), [regional formats](#languages-and-regional-for
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Processing runs
-
-Let histotechnologists start a run with the laboratory's processor and program names and scan in
-its cassettes. Record start, end and operator, and flag missing cassettes and cassettes run twice.
-Record who embedded each block and when.
-
-- **Depends on:** [Scanning at the stations](workflows.md#scan-labels-at-the-bench) (built).
-- **Port from:** OpenBGA Environmental LIMS `analytical/run_lists.py` (a run gathering items).
-- **Patient information:** none.
-- **Leaves out:** reagent lots and changes; processor interfaces.
 
 ### Stain runs with control slides
 
@@ -281,8 +265,7 @@ performed it.
 - **Basis:** 42 CFR §493.1242(c) and §493.1291(i) (refer only to certified laboratories; do not
   revise the testing laboratory's results; keep an exact duplicate; tell the orderer where testing
   was done; United States).
-- **Depends on:** Immunohistochemistry and in situ hybridization; Locations and custody of parts,
-  blocks and slides.
+- **Depends on:** Immunohistochemistry and in situ hybridization; [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) (built).
 - **Port from:** OpenBGA Environmental LIMS `receipt/subcontracts.py` and
   `receipt/subcontract_models.py`.
 - **Patient information:** the attached report holds patient details and is read only by those who
@@ -433,8 +416,7 @@ received. Assign and label local identifiers. Handle recuts and stains as for ot
 and deliver the report to the referring laboratory, and record the return date, carrier and
 custody.
 
-- **Depends on:** Labels for containers, cassettes and slides; Locations and custody of parts,
-  blocks and slides.
+- **Depends on:** Labels for containers, cassettes and slides; [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) (built).
 - **Patient information:** as for surgical cases; the referring laboratory's case number is an
   identifier of the case, not a patient identifier.
 - **Leaves out:** [send-outs](#send-out-tests-to-another-laboratory) and
@@ -523,7 +505,7 @@ under a case hold regardless of date.
 - **Basis:** 42 CFR §493.1105(a)(6) and (7) (United States); 10 NYCRR §58-1.11 (New York State);
   RCPath and IBMS G031 v6, a recommendation (United Kingdom): examples of periods a laboratory
   enters.
-- **Depends on:** Locations and custody of parts, blocks and slides.
+- **Depends on:** [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) (built).
 - **Port from:** OpenBGA Environmental LIMS `receipt/storage_models.py` (retention date and disposal
   hold).
 - **Patient information:** none.
