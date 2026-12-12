@@ -192,6 +192,7 @@ STAFF_NAV = (
             "signout:preview",
             "reports:sign",
             "reports:version",
+            "reports:add_addendum",
         ),
     ),
     NavItem("unassigned", "Unassigned cases", "signout:unassigned", "inbox", ("signout:take-now",)),

@@ -22,7 +22,7 @@
   "good_to_know": [
     "Portal gives eligible accounts case access as soon as you confirm. Print and Fax give no portal access.",
     "An unavailable selection blocks sign-out. Ending and restoring an organization link still requires a fresh selection.",
-    "Signing fixes the destinations. You can still withdraw a Portal copy. Other routes to the case remain available.",
+    "An active Portal copy covers the report and later addenda. After signing, withdrawing a Portal copy closes that route for every version.",
     "Cancelling a case or moving it to a different patient withdraws existing selections. Moving it back does not restore them."
   ],
   "sections": [
@@ -32,7 +32,7 @@
       {"label": "Current selections", "description": "One row per selection still in force, in addition order. Clinician, Organization and Site show the names as selected. Use the directory record numbers to tell matching names apart. Whole organization means no site was specified. Method is Portal, Print or Fax. With no selections only the order remains."},
       {"label": "Status", "description": "Selected means the link remains available before signing. Unavailable means the link ended, was restored or a directory record became inactive. Check the Cannot sign yet notice. At sign-out identifies instructions fixed with the signature. Open Report delivery to see names as signed."},
       {"label": "Add copy recipient", "description": "Opens the selection and review steps for an open case. If the case changed after this page opened, check it again before choosing a recipient. Disabled after signing."},
-      {"label": "Withdraw copy recipient", "description": "Under Action, opens a reason form. After signing only a Portal copy can be withdrawn. Print and Fax read Fixed at sign-out."},
+      {"label": "Withdraw copy recipient", "description": "Under Action, opens a reason form. After signing only a Portal copy can be withdrawn. That withdrawal ends this route for the case and every version. The order or another active selection can still provide access. Print and Fax read Fixed at sign-out."},
       {"label": "History", "description": "Each addition and withdrawal shows the original destination, person and time, oldest first. Withdrawals include the recorded reason."}
     ]},
     {"title": "Access", "paragraphs": [

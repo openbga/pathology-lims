@@ -33,7 +33,7 @@
     "The case stays signed out. The original diagnosis and all earlier signatures stay in their signed versions.",
     "The original report and any issued addendum can be supplemented more than once.",
     "A refusal keeps your text for retry when the case is still available and you still have access. Type your password and any code again.",
-    "The addendum uses the original copy recipients except those withdrawn before signing."
+    "The addendum uses the original copy recipients except those withdrawn before signing. On a phone, Review addendum and Sign addendum sit in the bottom bar."
   ],
   "sections": [
     {

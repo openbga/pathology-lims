@@ -58,7 +58,7 @@
         {"label": "Version order", "description": "Latest marks the version with the highest number."},
         {"label": "Supplements", "description": "On an addendum, the link to the exact signed version it supplements."},
         {"label": "Supplemented by", "description": "Links to each addendum that directly supplements this version. This version remains current for its findings."},
-        {"label": "Add addendum", "description": "Pathologists with Can sign out cases open the entry and review page for this signed version. The case can have been signed out by a colleague."},
+        {"label": "Add addendum", "description": "Pathologists with Can sign out cases open the entry and review page for this signed version. The case can have been signed out by a colleague. When your account has no PDF download action, Add addendum is the main action."},
         {"label": "Content SHA-256", "description": "The checksum of the report's frozen content. Shown only to staff with Can view patient information: a plain checksum of a document with a patient's name would let someone who knows the patient confirm a guess."},
         {"label": "PDF SHA-256", "description": "The checksum of the PDF. Shown to the same readers."},
         {"label": "PDF size", "description": "The size of the PDF. Shown to the same readers."},

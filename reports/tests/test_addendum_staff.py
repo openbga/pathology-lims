@@ -1,5 +1,6 @@
 """The staff entry, review and signature for a supplement to an exact issued version."""
 
+import json
 import re
 
 import pytest
@@ -11,7 +12,7 @@ from accounts.tests.test_confirm_identity import code_for, with_authenticator, w
 from clients.services import update_client, update_site
 from core.models import AccessCapacity, AccessKind, AccessRecord, RevealConfirmationRule
 from core.patient_information import PatientInformationReporterFilter
-from reports.models import ReportVersion
+from reports.models import ADDENDUM_RESULTS_MAX, ADDENDUM_TEXT_MAX, ReportVersion
 from reports.selectors import case_versions, facts_by_pk, version_facts
 from reports.services import ADDENDUM_CHANGED
 from reports.tests.addenda import addendum
@@ -314,3 +315,40 @@ def test_preview_names_the_frozen_ordering_destination_after_directory_edits(
     body = response.content.decode()
     assert clinic.name in body and clinic_site.name in body
     assert "Renamed Example Clinic" not in body and "Renamed Example Site" not in body
+
+
+@pytest.mark.parametrize("overflow", ["text", "results"])
+def test_addendum_post_limits_count_normalized_multiline_characters(
+    client, signer, original, overflow
+):
+    lines = "Further sections reviewed."
+    tail = "Additional levels examined."
+    normalized = {
+        field: f"{lines}\n{tail}\n" + "a" * (limit - len(lines) - len(tail) - 2)
+        for field, limit in (("text", ADDENDUM_TEXT_MAX), ("results", ADDENDUM_RESULTS_MAX))
+    }
+    posted = {
+        field: f"{lines}\r\n{tail}\r{value.splitlines()[-1]}" for field, value in normalized.items()
+    }
+    over_limit = {**posted, overflow: posted[overflow] + "x"}
+
+    client.force_login(signer)
+    bad_preview = preview(client, original.number, **over_limit)
+    assert bad_preview.context["form"].has_error(overflow, "max_length")
+    assert bad_preview.context["preview"] is None
+
+    review = preview(client, original.number, **posted)
+    shown = review.context["preview"]
+    assert {"text": shown.text, "results": shown.results} == normalized
+    seen = claim(review)
+
+    bad_confirm = confirm(client, original.number, seen, **over_limit)
+    assert bad_confirm.context["form"].has_error(overflow)
+    assert bad_confirm.context["preview"] is None
+    assert ReportVersion.objects.count() == 1
+
+    issued = confirm(client, original.number, seen, **posted)
+    second = ReportVersion.objects.with_content().get(sequence=2)
+    assert issued.status_code == 302 and issued["Location"] == report(second.number)
+    saved = json.loads(second.content)["addition"]
+    assert {"text": saved["text"], "results": saved["results"]} == normalized
