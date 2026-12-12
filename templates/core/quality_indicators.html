@@ -23,6 +23,12 @@
             <th scope="col">Reason</th>
             <th scope="col" class="text-end">For this reason</th>
             <th scope="col" class="text-end">Per 100 cases</th>
+          {% elif table.key == "amendments" %}
+            <th scope="col" class="text-end">First reports signed</th>
+            <th scope="col" class="text-end">Amended reports signed</th>
+            <th scope="col">Reason</th>
+            <th scope="col" class="text-end">For this reason</th>
+            <th scope="col" class="text-end">Per 1,000 cases signed</th>
           {% elif table.key == "slides" %}
             <th scope="col" class="text-end">Rejected</th>
             <th scope="col" class="text-end">Checked or rejected</th>
@@ -35,7 +41,7 @@
         </tr></thead>
         <tbody>
         {% for row in table.rows %}
-          {% if table.key == "deficiencies" %}
+          {% if table.key == "deficiencies" or table.key == "amendments" %}
             {% for reason in row.reasons %}
               {% include "core/_quality_reason.html" with row=row reason=reason first=forloop.first only %}
             {% empty %}
@@ -66,6 +72,8 @@
       Cases open just before month end or the calculation time, including those on hold. The current delay limit, corrected receipts and cancellations can change earlier counts.
     {% elif table.key == "deficiencies" %}
       Each reason counts issues raised that month per 100 cases received that month. Several issues can involve one case or a case received earlier. Counts begin when your laboratory starts recording deficiencies.
+    {% elif table.key == "amendments" %}
+      Each reason counts amended versions signed that month per 1,000 cases whose first report was signed that month. A case first signed earlier can contribute, and several amended versions on one case each count.
     {% else %}
       A slide checked and rejected in one month counts once in that month's total. Checks and rejections in different months count in their own months. Unstained slides are excluded.
     {% endif %}

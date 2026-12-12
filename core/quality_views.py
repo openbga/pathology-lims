@@ -17,6 +17,7 @@ from accounts.roles import require_role
 from cases import dashboard, status
 from cases.days import delay_cutoff, laboratory_date, laboratory_zone
 from histology.models import slide_code
+from reports.models import AmendmentCategory
 from requisitions.models import DeficiencyReason
 from requisitions.queues import HOLD_FILTERS
 
@@ -36,6 +37,7 @@ TITLES = {
     "open": "Open cases",
     "deficiencies": "Requisition deficiencies",
     "slides": "Slides rejected",
+    "amendments": "Amended reports",
 }
 LIST_TITLES = {
     ("signed", "all"): "First reports signed",
@@ -47,6 +49,13 @@ LIST_TITLES = {
     ("deficiencies", "reason"): "Deficiencies by reason",
     ("slides", "all"): "Slides checked or rejected",
     ("slides", "rejected"): "Slides rejected",
+    ("amendments", "all"): "Amended reports",
+    ("amendments", "reason"): "Amended reports by reason",
+    ("amendments", "originals"): "First reports for amendment rates",
+}
+REASON_GROUPS = {
+    "deficiencies": (DeficiencyReason, "receipts", quality.per_hundred),
+    "amendments": (AmendmentCategory, "originals", quality.per_thousand),
 }
 GRID_FIELDS = {"q", "sort", "per_page", "page"}
 QUALITY = "Quality indicators"
@@ -70,23 +79,42 @@ def _count(metric, cohort, month, days, number, reason=None):
     }
 
 
+def _label_count(link, nouns, when, month):
+    count = link["count"]
+    singular, plural = nouns
+    link["label"] = f"{count} {singular if count == 1 else plural} {when} in {month.key}"
+
+
 def _row(scope, month, metric, totals):
     row = {"month": month}
     for cohort, number in totals.items():
         if cohort != "reasons":
             row[cohort] = _count(metric, cohort, month, scope.days, number)
-    if metric == "deficiencies":
-        row["reasons"] = [
-            {
-                "code": entry["code"],
-                "name": entry["name"],
-                "issues": _count(
-                    metric, "reason", month, scope.days, entry["total"], entry["reason_pk"]
-                ),
-                "rate": quality.per_hundred(entry["total"], totals["receipts"]),
-            }
-            for entry in totals["reasons"]
-        ]
+    if metric in REASON_GROUPS:
+        _, denominator, rate = REASON_GROUPS[metric]
+        row["comparison"] = row[denominator]
+        if metric == "amendments":
+            _label_count(row["comparison"], ("first report", "first reports"), "signed", month)
+            nouns, action = ("amended report", "amended reports"), "signed"
+            row["no_reasons"] = "No amendments"
+        else:
+            _label_count(row["comparison"], ("case", "cases"), "received", month)
+            nouns, action = ("deficiency", "deficiencies"), "raised"
+            row["no_reasons"] = "No deficiencies"
+        _label_count(row["all"], nouns, action, month)
+        row["reasons"] = []
+        for entry in totals["reasons"]:
+            code, total = entry["code"], entry["total"]
+            issues = _count(metric, "reason", month, scope.days, total, entry["reason_pk"])
+            _label_count(issues, nouns, f"for {code}", month)
+            row["reasons"].append(
+                {
+                    "code": code,
+                    "name": entry["name"],
+                    "issues": issues,
+                    "rate": rate(total, totals[denominator]),
+                }
+            )
     elif metric != "open":
         numerator = "delayed" if metric == "signed" else "rejected"
         row["rate"] = quality.per_hundred(totals[numerator], totals["all"])
@@ -106,6 +134,7 @@ def indicators(request):
             ("open", quality.open_counts),
             ("deficiencies", quality.deficiency_counts),
             ("slides", quality.slide_counts),
+            ("amendments", quality.amendment_counts),
         ):
             if metric in DELAY and scope.days is None:
                 continue
@@ -209,11 +238,12 @@ def records(request, month, metric, cohort):
             reason = whole_number(request.GET.get("reason"))
             if not reason or reason > 2**63 - 1:
                 return _unavailable(request)
-            label = DeficiencyReason.objects.filter(pk=reason).values("code", "name").first()
+            reason_model, _, _ = REASON_GROUPS[metric]
+            label = reason_model.objects.filter(pk=reason).values("code", "name").first()
             if label is None:
                 return _unavailable(request)
         rows = quality.records(scope, period, metric, cohort, reason)
-        kind = "receipts" if cohort == "receipts" else metric
+        kind = cohort if cohort in {"receipts", "originals"} else metric
         return _list(
             request,
             rows,
@@ -277,12 +307,21 @@ def _list(request, rows, title, kind, selection, day, **context):
     columns = {"number": "case_number"}
     filters = {"form_class": SearchFilter, "search_fields": ("case_number",)}
     noun = "cases"
+    report_rows = kind in {"amendments", "originals"}
+    placeholder, filter_label = "Case number", "Filter by case number"
     if kind == "slides":
         columns.update(checked="checked", rejected="rejected", event="event")
         default_sort, noun = "-event", "slides"
     elif kind == "deficiencies":
         columns.update(raised="raised_at", reason="reason_name")
         default_sort, noun = "-raised", "deficiencies"
+    elif report_rows:
+        columns.update(version="version_number", signed="signed_at")
+        if kind == "amendments":
+            columns["reason"] = "reason_name"
+        filters["search_fields"] = ("case_number", "version_number")
+        placeholder, filter_label = "Case or report number", "Filter by case or report number"
+        default_sort, noun = "-signed", "reports"
     else:
         columns["received"] = "received_at"
         default_sort = "-received" if kind == "receipts" else "received"
@@ -299,10 +338,12 @@ def _list(request, rows, title, kind, selection, day, **context):
             default_sort=default_sort,
             template="core/quality_records.html",
             title=title,
-            placeholder="Case number",
+            placeholder=placeholder,
             present=lambda page: _present(page, kind, day),
             extra={
                 "kind": kind,
+                "report_rows": report_rows,
+                "filter_label": filter_label,
                 "grid": f"quality.{kind}",
                 "noun": noun,
                 "hidden": hidden.hidden_fields(),

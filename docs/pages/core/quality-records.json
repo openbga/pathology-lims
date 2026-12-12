@@ -4,15 +4,15 @@
     "quality-records"
   ],
   "title": "Quality indicator records",
-  "purpose": "Review the cases, deficiencies or slides behind a monthly count.",
+  "purpose": "Review the cases, deficiencies, slides or report versions behind a monthly count.",
   "summary": "Review a single count from Quality indicators. The heading names your selection. The month, time limit when applicable and cutoff for a month in progress appear below it.",
   "tasks": [
     {
       "title": "Find a record",
       "steps": [
         "On a phone, open [[Filter and sort]].",
-        "Enter all or part of a case number in [[Search]] and select [[Apply]].",
-        "Select a number in [[Case]] to open the case. An issue row takes you to [[Requisition deficiencies]]."
+        "Enter all or part of a case number in [[Search]] and select [[Apply]]. You can also use a report number on report lists.",
+        "Select a number in [[Case]] to open the case or one in [[Report]] to open that version, depending on the list."
       ]
     },
     {
@@ -27,8 +27,8 @@
     "Access and records are checked on every visit. A correction or cancellation can change an earlier total.",
     "An older open case may have since signed out. The age shown here refers to the date of the count.",
     "A dash beside a slide means the event did not occur in the selected period. A recut has its own identifier.",
-    "Each deficiency has its own row. The wording under [[Reason when raised]] can differ from the reason's current name.",
-    "Only laboratory supervisors and administrators can open these lists. Opening a case applies the usual case access rules."
+    "Each deficiency or amendment has its own row. The wording under [[Reason when raised]] or [[Reason when signed]] can differ from the current name.",
+    "Only laboratory supervisors and administrators can open these lists. Opening a case or report applies the record's usual access rules."
   ],
   "sections": [
     {
@@ -40,7 +40,7 @@
         },
         {
           "label": "Case",
-          "description": "Select the number to open the case. Deficiency rows open the case's Requisition deficiencies section. Cancelled cases are excluded from every month. Demonstration cases count only in the demonstration laboratory and are marked Demonstration."
+          "description": "Select the number to open the case. Deficiency rows open the case's Requisition deficiencies section. On report lists, Case is shown beside the Report link. Cancelled cases are excluded from every month. Demonstration cases count only in the demonstration laboratory and are marked Demonstration."
         },
         {
           "label": "No records in this count",
@@ -118,11 +118,28 @@
       ]
     },
     {
+      "title": "Amended reports, Amended reports by reason and First reports for amendment rates",
+      "items": [
+        {
+          "label": "Report",
+          "description": "Select the number to open the exact signed version under the usual report access rules. The amendment lists include earlier amended versions even if they have since been replaced. First reports for amendment rates shows the first version for each case whose first report was signed in this month."
+        },
+        {
+          "label": "Signed",
+          "description": "The signing time of the version in this list. By default the most recently signed versions appear first."
+        },
+        {
+          "label": "Reason when signed",
+          "description": "The amendment category code and wording saved with that version. Amended reports by reason shows just the category named below the heading. Its heading uses the current category name, even if it is retired."
+        }
+      ]
+    },
+    {
       "title": "Finding and arranging records",
       "items": [
         {
           "label": "Search",
-          "description": "Enter up to 200 characters of a case number. Leave blank for all case numbers."
+          "description": "Enter up to 200 characters of a case number or, on report lists, a report number. Leave blank to show all records in the count."
         },
         {
           "label": "Filter and sort",
@@ -142,7 +159,7 @@
         },
         {
           "label": "Columns",
-          "description": "Choose the columns to show and their order. Case stays visible. Reset columns restores the original arrangement."
+          "description": "Choose the columns to show and their order. The linked column, Case or Report, stays visible. Reset columns restores the original arrangement."
         }
       ]
     }
@@ -157,6 +174,7 @@
     "accounts/roles.py",
     "histology/rejections.py",
     "reports/models.py",
+    "reports/urls.py",
     "requisitions/models.py",
     "core/demo.py",
     "templates/core/quality_records.html",

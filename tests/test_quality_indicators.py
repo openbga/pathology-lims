@@ -8,6 +8,7 @@ from unittest.mock import patch
 from urllib.parse import parse_qsl, quote, urlsplit
 
 import pytest
+from django.core.cache import cache
 from django.db import DatabaseError, connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -19,13 +20,21 @@ from cases.days import day_start, laboratory_date, laboratory_zone
 from cases.models import Case
 from cases.tests.issued import cancel_case, correct_case
 from catalog.models import Priority
-from catalog.services import create_reason, update_reason
+from catalog.services import (
+    create_amendment_category,
+    create_reason,
+    update_amendment_category,
+    update_reason,
+)
 from core import lab_profile, quality
 from core.models import AccessRecord
 from histology.microtomy import cut_again
 from histology.models import Block
 from histology.tests.helpers import accession_case
 from histology.tests.test_rejected_slides import check, cut, reject, seal
+from reports.tests.addenda import addendum
+from reports.tests.addenda import synthetic_pdf as synthetic_pdf
+from reports.tests.amendments import amendment
 from reports.tests.conftest import sign
 from requisitions.models import Deficiency
 from requisitions.tests.conftest import *  # noqa: F403 - synthetic case workflow fixtures
@@ -132,6 +141,7 @@ def test_calendar_bounds_use_the_lab_zone_and_first_valid_instant(settings):
     settings.TIME_ZONE = "Pacific/Kiritimati"
     assert quality.months(moment(1, 15, year=1995))[1].day == date(1994, 12, 30)
     assert quality.per_hundred(1, 16) == Decimal("6.3")
+    assert quality.per_thousand(1, 32) == Decimal("31.3")
 
 
 def test_prior_arrears_back_entry_cutoffs_correction_and_cancellation(
@@ -395,7 +405,7 @@ def test_stage_current_priority_held_demonstration_and_setting_changes(
     assert stage(review)["delayed"] == 0
     assert review.get(old).status_code == 409 and review.get(info["delayed_url"]).status_code == 409
     lab_profile.save_case_delay(actor=admin, days=None, reason="No limit.")
-    assert set(tables(review)) == {"deficiencies", "slides"}
+    assert set(tables(review)) == {"amendments", "deficiencies", "slides"}
     assert "delayed" not in stage(review)
     shown = review.get(DASHBOARD).content.split(b'data-figure="work_by_stage"')[1]
     assert b"Delayed cases" not in shown.split(b"</table>")[0]
@@ -510,6 +520,9 @@ def test_savepoint_isolates_indicator_failure(review, caplog):
         response = review.get(PAGE)
     assert len(response.context["tables"][-1]["rows"]) == 13
     assert "figure=open error=DatabaseError" in caplog.text and "Private detail" not in caplog.text
+    with patch.object(quality, "amendment_counts", side_effect=broken):
+        response = review.get(PAGE)
+    assert [t["key"] for t in response.context["tables"] if t.get("failed")] == ["amendments"]
 
 
 def test_one_statement_each_and_constant_page_and_list_queries(
@@ -575,7 +588,273 @@ def test_one_statement_each_and_constant_page_and_list_queries(
         quality.open_counts,
         quality.deficiency_counts,
         quality.slide_counts,
+        quality.amendment_counts,
     ):
         with CaptureQueriesContext(connection) as queries:
             assert len(aggregate(scope)) == 13
         assert len(queries) == 1 and "COUNT(" in queries[0]["sql"]
+
+
+@pytest.fixture
+def issue_report(receive, assistant, supervisor, signer, synthetic_pdf):
+    def issue(receipt, at, **options):
+        case = receive(receipt, **options)
+        part = case.parts.get()
+        gross(assistant, part)
+        assign_case(actor=supervisor, case_id=case.pk, pathologist=signer.pk, seen=None)
+        with patch("signout.diagnosis._database_clock", return_value=at - TICK):
+            save_diagnosis(
+                actor=signer, case_id=case.pk, parts=[part.pk], text="Synthetic finding."
+            )
+        with patch("reports.services._database_clock", return_value=at):
+            return case, sign(signer, case)
+
+    return issue
+
+
+def revise(signer, case, target, category, at, site):
+    with patch("reports.services._database_clock", return_value=at):
+        return amendment(signer, case, target, category=category, values=(("site:A", site),))
+
+
+def test_amendments_use_local_signing_month_and_keep_all_versions_and_frozen_words(
+    review, lab, clock, issue_report, signer, supervisor
+):
+    lab.case_delay_days = None
+    lab.save(update_fields=["case_delay_days"])
+    category = create_amendment_category(
+        actor=supervisor, code="SITE", name="Specimen description corrected"
+    )
+    current_cutoff = moment(4, 11, 12)
+    case, original = issue_report(moment(2, 20), moment(3, 1) - TICK)
+    march = revise(signer, case, original, category, moment(3, 1), "Synthetic site one")
+    with patch("reports.services._database_clock", return_value=moment(3, 10, 3)):
+        addendum(signer, case, march)
+    category = update_amendment_category(
+        actor=supervisor,
+        category_id=category.pk,
+        expected_revision=category.revision,
+        name="Specimen site corrected",
+        reason="Clarify the demo wording.",
+    )
+    april = revise(signer, case, march, category, moment(4, 1), "Synthetic site two")
+    boundary = revise(signer, case, april, category, current_cutoff, "Synthetic site three")
+    _, comparator = issue_report(moment(3, 2), moment(4, 1, 1))
+    update_amendment_category(
+        actor=supervisor,
+        category_id=category.pk,
+        expected_revision=category.revision,
+        is_active=False,
+        reason="Retire the example choice.",
+    )
+
+    with timezone.override("Asia/Tokyo"):
+        current, previous, february = tables(review)["amendments"][:3]
+    assert current["reasons"][0]["rate"] == Decimal("1000.0")
+    assert previous["reasons"][0]["rate"] is None
+    assert previous["reasons"][0]["name"] == "Specimen site corrected"
+    march_reason = previous["reasons"][0]["issues"]
+    march_list = records(review, march_reason, 1)
+    assert march_list[0]["version_number"] == march.number
+    assert march_list[0]["reason_name"] == "Specimen description corrected"
+    records(review, previous["originals"], 0)
+    records(review, previous["all"], 1)
+    assert records(review, february["originals"], 1)[0]["version_number"] == original.number
+    records(review, february["all"], 0)
+    assert records(review, current["all"], 1)[0]["version_number"] == april.number
+    assert records(review, current["originals"], 1)[0]["version_number"] == comparator.number
+    assert records(review, current["reasons"][0]["issues"], 1)[0]["reason_code"] == category.code
+    assert all("days=" not in current[key]["url"] for key in ("originals", "all"))
+
+    clock(current_cutoff + TICK)
+    increased = tables(review)["amendments"][0]
+    assert increased["reasons"][0]["rate"] == Decimal("2000.0")
+    assert [
+        row["version_number"] for row in records(review, increased["reasons"][0]["issues"], 2)
+    ] == [boundary.number, april.number]
+    records(review, increased["all"], 2)
+    records(review, current["all"], 1)
+    for version, link in ((april, increased["all"]), (comparator, increased["originals"])):
+        response = review.get(link["url"])
+        assert (
+            reverse("reports:version", kwargs={"number": version.number})
+            in response.content.decode()
+        )
+    clock(moment(5, 1))
+    records(review, current["all"], 1)  # the captured April cutoff survives the month change
+
+
+def test_amendment_links_recheck_scope_and_expose_only_version_facts(
+    review, lab, issue_report, signer, demonstration_patient, supervisor, make_user, clinic
+):
+    rush = Priority.objects.create(code="URGENT", name="Urgent", position=1)
+    category = create_amendment_category(actor=supervisor, code="DETAIL", name="Detail corrected")
+    regular, regular_first = issue_report(
+        moment(4, 1), moment(4, 2), clinical_history="Private synthetic history."
+    )
+    demo, demo_first = issue_report(
+        moment(4, 1),
+        moment(4, 2, 1),
+        patient=demonstration_patient,
+        demonstration=True,
+        priority=rush,
+    )
+    regular_version = revise(signer, regular, regular_first, category, moment(4, 3), "Example one")
+    category = update_amendment_category(
+        actor=supervisor,
+        category_id=category.pk,
+        expected_revision=category.revision,
+        reason="Refine the example wording.",
+        name="Accession detail corrected",
+    )
+    demo_version = revise(signer, demo, demo_first, category, moment(4, 3, 1), "Example two")
+    current = tables(review)["amendments"][0]
+    links = [current["all"], current["originals"], current["reasons"][0]["issues"]]
+    reads = AccessRecord.objects.count()
+    for link in links:
+        records(review, link, 1)
+    seal(lab, supervisor)
+    for link in links:
+        assert review.get(link["url"]).context["page_obj"].paginator.count == 2
+    updated = tables(review)["amendments"][0]
+    assert updated["reasons"][0]["rate"] == Decimal("1000.0")
+    assert {row["version_number"] for row in records(review, updated["all"], 2)} == {
+        demo_version.number,
+        regular_version.number,
+    }
+    assert sum(row["demonstration"] for row in records(review, updated["originals"], 2)) == 1
+    listed = updated["reasons"][0]["issues"]
+    with CaptureQueriesContext(connection) as queries:
+        response = review.get(listed["url"], headers={"HX-Request": "true"})
+    assert response.status_code == 200 and "no-store" in response["Cache-Control"]
+    assert len(response.context["page_obj"]) == 2
+    assert not response.context["page_obj"].paginator.object_list
+    assert all(
+        row.keys()
+        == {
+            "signed_at",
+            "reason_code",
+            "reason_name",
+            "case_pk",
+            "case_number",
+            "demonstration",
+            "version_number",
+        }
+        for row in response.context["page_obj"]
+    )
+    assert (
+        b"Private synthetic history" not in response.content
+        and b"Synthetic finding" not in response.content
+    )
+    sql = " ".join(query["sql"] for query in queries)
+    for field in (
+        '"content"',
+        '"amendment_values"',
+        '"patient_id"',
+        '"clinical_history"',
+        '"reason"',
+    ):
+        assert field not in sql
+    assert AccessRecord.objects.count() == reads
+
+    url = updated["all"]["url"]
+    matches = review.get(url + f"&q={regular_version.number}").context["page_obj"]
+    assert [r["version_number"] for r in matches] == [regular_version.number]
+    missing = review.get(url + "&q=EXAMPLE-NOT-RECORDED")
+    assert missing.context["page_obj"].paginator.count == 0
+    assert missing.context["active_filters"][0]["label"] == "Search"
+    assert b"No reports match these filters" in missing.content
+    for link, orders in (
+        (
+            listed,
+            {
+                "version": (regular_version.number, demo_version.number),
+                "number": (regular_version.number, demo_version.number),
+                "signed": (regular_version.number, demo_version.number),
+                "reason": (demo_version.number, regular_version.number),
+            },
+        ),
+        (
+            updated["originals"],
+            {
+                sort: (regular_first.number, demo_first.number)
+                for sort in ("version", "number", "signed")
+            },
+        ),
+    ):
+        for sort, expected in orders.items():
+            for prefix, ordered in (("", expected), ("-", expected[::-1])):
+                rows = review.get(link["url"] + f"&sort={prefix}{sort}").context["page_obj"]
+                assert tuple(row["version_number"] for row in rows) == ordered
+    invalid = (
+        url + "&ahead=yes",
+        url + "&days=10",
+        url + "&reason=1",
+        listed["url"] + "&reason=1",
+        listed["url"].replace(f"reason={category.pk}", "reason=999999"),
+        listed["url"].split("&reason=")[0],
+    )
+    for target in invalid:
+        refused = review.get(target)
+        assert refused.status_code == 400 and b"List unavailable" in refused.content
+    admin = make_user("amendment-quality-admin", "admin")
+    review.force_login(admin)
+    records(review, listed, 2)
+    supervisor.groups.clear()
+    for reader in (supervisor, make_user("amendment-quality-portal", client=clinic), signer):
+        review.force_login(reader)
+        for target in (PAGE, *(link["url"] for link in links)):
+            assert review.get(target, headers={"HX-Request": "true"}).status_code == 403
+
+
+def test_amendment_queries_stay_constant_with_grouped_reasons_and_pagination(
+    review, issue_report, signer, supervisor
+):
+    first = create_amendment_category(actor=supervisor, code="DETAIL", name="Detail corrected")
+    other = create_amendment_category(actor=supervisor, code="SITE", name="Site corrected")
+
+    def add(category):
+        cache.clear()  # Each two-signature fixture gets a new confirmation window.
+        case, original = issue_report(moment(4, 1), moment(4, 2))
+        revise(signer, case, original, category, moment(4, 3), "Example location")
+
+    def costs(count):
+        with CaptureQueriesContext(connection) as page_queries:
+            current = tables(review)["amendments"][0]
+        costs = [len(page_queries)]
+        amendment_sql = [
+            query["sql"]
+            for query in page_queries
+            if 'FROM "reports_amendmentcategory"' in query["sql"]
+            or 'JOIN "reports_amendmentcategory"' in query["sql"]
+        ]
+        assert len(amendment_sql) == 1 and "UNION ALL" in amendment_sql[0]
+        for column in ('"content"', '"amendment_values"', '"patient_id"'):
+            assert column not in amendment_sql[0]
+        assert len(current["reasons"]) == (1 if count == 1 else 2)
+        for link, expected in [
+            (current["all"], count),
+            (current["originals"], count),
+            (current["reasons"][0]["issues"], min(count, 39)),
+        ]:
+            with CaptureQueriesContext(connection) as list_queries:
+                first_page = records(review, link, expected)
+            costs.append(len(list_queries))
+            assert len(first_page) == min(25, expected)
+            if expected > 25:
+                response = review.get(link["url"] + "&page=2")
+                second_page = response.context["page_obj"]
+                assert second_page.paginator.count == expected
+                assert len({r["version_number"] for r in [*first_page, *second_page]}) == expected
+                assert dict(parse_qsl(urlsplit(link["url"]).query)).keys() <= {
+                    f.name for f in response.context["hidden"]
+                }
+        return costs
+
+    add(first)
+    review.get(PAGE)  # Finish the signed-in session's initial page bookkeeping before measuring.
+    one = costs(1)
+    add(other)
+    for _ in range(38):
+        add(first)
+    assert costs(40) == one

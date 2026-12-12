@@ -27,7 +27,7 @@ from cases.days import day_start, delay_cutoff, laboratory_date, laboratory_zone
 from cases.selectors import readable_cases
 from histology.models import Slide
 from histology.rejections import stained_kinds
-from reports.models import ReportVersion
+from reports.models import ReportVersion, VersionKind
 from requisitions.models import Deficiency
 
 from . import demo
@@ -89,11 +89,19 @@ def reading(reader, now):
     return Reading(cases, months(now), getattr(lab, "case_delay_days", None), sealed)
 
 
-def per_hundred(count, total):
+def _rate(count, total, scale):
     """One decimal place, rounding a tie up. None when no rate can be calculated."""
     if not total:
         return None
-    return (Decimal(100 * count) / total).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    return (Decimal(scale * count) / total).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+
+
+def per_hundred(count, total):
+    return _rate(count, total, 100)
+
+
+def per_thousand(count, total):
+    return _rate(count, total, 1000)
 
 
 def _counts(rows, conditions):
@@ -190,40 +198,67 @@ def _month(field):
     return TruncMonth(TruncDate(field, tzinfo=laboratory_zone()))
 
 
-def deficiency_counts(scope):
-    """Independent receipt and issue cohorts. Joining by case would multiply receipts
-    and omit issues raised on older cases. Null reason marks the receipt count."""
-    receipts = (
-        _receipts(scope.cases, scope)
-        .order_by()
+def _by_month(rows, field, reason=None):
+    """Match the columns of the two grouped cohorts. A null reason marks the denominator."""
+    return (
+        rows.order_by()
         .values(
-            month=_month("received_at"),
-            reason_pk=Value(None, output_field=BigIntegerField()),
-            code=Value(None, output_field=CharField()),
-            name=Value(None, output_field=CharField()),
+            month=_month(field),
+            reason_pk=F(f"{reason}_id") if reason else Value(None, output_field=BigIntegerField()),
+            code=F(f"{reason}__code") if reason else Value(None, output_field=CharField()),
+            name=F(f"{reason}__name") if reason else Value(None, output_field=CharField()),
         )
         .annotate(total=Count("pk"))
     )
-    issues = (
-        _issues(scope.cases, scope)
-        .order_by()
-        .values(
-            month=_month("raised_at"),
-            reason_pk=F("reason_id"),
-            code=F("reason__code"),
-            name=F("reason__name"),
-        )
-        .annotate(total=Count("pk"))
-    )
-    rows = {month.first: {"receipts": 0, "all": 0, "reasons": []} for month in scope.months}
-    for entry in receipts.union(issues, all=True).order_by("month", "code"):
+
+
+def _reason_counts(scope, denominator, numerator, denominator_key):
+    rows = {month.first: {denominator_key: 0, "all": 0, "reasons": []} for month in scope.months}
+    for entry in denominator.union(numerator, all=True).order_by("month", "code"):
         row = rows[entry["month"]]
         if entry["reason_pk"] is None:
-            row["receipts"] = entry["total"]
+            row[denominator_key] = entry["total"]
         else:
             row["all"] += entry["total"]
             row["reasons"].append(entry)
     return list(rows.values())
+
+
+def deficiency_counts(scope):
+    """Count receipts and issues independently, including issues on older cases."""
+    receipts = _by_month(_receipts(scope.cases, scope), "received_at")
+    issues = _by_month(_issues(scope.cases, scope), "raised_at", "reason")
+    return _reason_counts(scope, receipts, issues, "receipts")
+
+
+def _amendments(scope, period):
+    return ReportVersion.objects.filter(
+        period.during("signed_at"),
+        report__case__in=scope.cases,
+        kind=VersionKind.AMENDMENT,
+    )
+
+
+def amendment_counts(scope):
+    """First issues and all amended versions are separate signing cohorts."""
+    originals = _by_month(_originals(scope).filter(scope.during("signed_at")), "signed_at")
+    amendments = _by_month(_amendments(scope, scope), "signed_at", "amendment_revision__category")
+    return _reason_counts(scope, originals, amendments, "originals")
+
+
+def _report_records(scope, month, cohort, reason):
+    facts = {"version_number": F("number"), **_case_fields("report__case__")}
+    if cohort == "originals":
+        return _originals(scope).filter(month.during("signed_at")).values("signed_at", **facts)
+    rows = _amendments(scope, month)
+    if cohort == "reason":
+        rows = rows.filter(amendment_revision__category_id=reason)
+    return rows.values(
+        "signed_at",
+        reason_code=F("amendment_revision__category_code"),
+        reason_name=F("amendment_revision__category_name"),
+        **facts,
+    )
 
 
 def _case_fields(path=""):
@@ -236,6 +271,8 @@ def _case_fields(path=""):
 
 def records(scope, month, metric, cohort, reason=None):
     """The list's narrow projection, without the case, report or rejection narrative."""
+    if metric == "amendments":
+        return _report_records(scope, month, cohort, reason)
     if metric == "signed":
         return (
             _originals(scope)

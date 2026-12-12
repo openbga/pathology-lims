@@ -14,12 +14,20 @@
 {% endblock %}
 {% block content %}
 {% panel title=page_title table=True hidden_title=True %}
-  {% grid_toolbar label="Filter by case number" grid=grid invalid=filter_form.errors chips=active_filters sort=sort hidden=hidden clear_url=clear_url %}
+  {% grid_toolbar label=filter_label grid=grid invalid=filter_form.errors chips=active_filters sort=sort hidden=hidden clear_url=clear_url %}
   {% list_results items=page_obj noun=noun filtered=active_filters invalid=filter_form.errors clear_url=clear_url empty_title="No records in this count" empty_body="No records currently meet these conditions." %}
     <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="{{ grid }}" data-vr-grid-version="1" aria-label="{{ page_title }}">
       <thead><tr>
-        {% sort_header label="Case" asc="number" desc="-number" col="number" locked=True %}
-        {% if kind == "slides" %}
+        {% if report_rows %}
+          {% sort_header label="Report" asc="version" desc="-version" col="version" locked=True %}
+          {% sort_header label="Case" asc="number" desc="-number" col="number" %}
+        {% else %}
+          {% sort_header label="Case" asc="number" desc="-number" col="number" locked=True %}
+        {% endif %}
+        {% if report_rows %}
+          {% sort_header label="Signed" asc="signed" desc="-signed" col="signed" %}
+          {% if kind == "amendments" %}{% sort_header label="Reason when signed" asc="reason" desc="-reason" col="reason" %}{% endif %}
+        {% elif kind == "slides" %}
           <th scope="col" data-vr-col="slide" data-vr-col-label="Slide">Slide</th>
           {% sort_header label="Checked" asc="checked" desc="-checked" col="checked" %}
           {% sort_header label="Rejected" asc="rejected" desc="-rejected" col="rejected" %}
@@ -35,8 +43,21 @@
       </tr></thead>
       <tbody>{% for row in page_obj %}
         <tr>
-          <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'cases:detail' row.case_pk %}{% if kind == 'deficiencies' %}#requisition-deficiencies{% endif %}">{{ row.case_number }}</a>{% if row.demonstration %}<span class="vr-sub">Demonstration</span>{% endif %}</th>
-          {% if kind == "slides" %}
+          <th scope="row" class="vr-id">
+            {% if report_rows %}
+              <a class="vr-row-link" href="{% url 'reports:version' number=row.version_number %}">{{ row.version_number }}</a>
+            {% else %}
+              <a class="vr-row-link" href="{% url 'cases:detail' row.case_pk %}{% if kind == 'deficiencies' %}#requisition-deficiencies{% endif %}">{{ row.case_number }}</a>
+            {% endif %}
+            {% if row.demonstration %}<span class="vr-sub">Demonstration</span>{% endif %}
+          </th>
+          {% if report_rows %}
+            <td class="vr-id">{{ row.case_number }}</td>
+            <td class="vr-nowrap"><time datetime="{{ row.signed_at|date:'c' }}">{{ row.signed_at|date:"Y-m-d H:i T" }}</time></td>
+            {% if kind == "amendments" %}
+              <td class="vr-wrap vr-break-anywhere"><span><span class="vr-id vr-id-wrap">{{ row.reason_code }}</span> · {{ row.reason_name }}</span></td>
+            {% endif %}
+          {% elif kind == "slides" %}
             <td class="vr-id vr-nowrap">{{ row.slide }}</td>
             <td class="vr-nowrap">{% if row.checked %}<time datetime="{{ row.checked|date:'c' }}">{{ row.checked|date:"Y-m-d H:i T" }}</time>{% else %}—{% endif %}</td>
             <td class="vr-nowrap">{% if row.rejected %}<time datetime="{{ row.rejected|date:'c' }}">{{ row.rejected|date:"Y-m-d H:i T" }}</time>{% else %}—{% endif %}</td>
