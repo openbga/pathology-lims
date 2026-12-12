@@ -1,0 +1,93 @@
+{
+  "id": "stations-scan",
+  "routes": [
+    "stations:scan"
+  ],
+  "title": "Scan",
+  "purpose": "Open a case, part, block or slide by its full identifier.",
+  "summary": "Use a scanner, keyboard or phone camera to open a record. All staff roles can use Scan. Choose a station on a work page when you need to verify a label.",
+  "tasks": [
+    {
+      "title": "Find an item",
+      "steps": [
+        "Scan or type the full case, part, block or slide code in [[Identifier]].",
+        "Select [[Open record]]. Check the case number and the item on the page that opens."
+      ]
+    },
+    {
+      "title": "Use a phone camera",
+      "steps": [
+        "Select [[Use camera]] and allow access.",
+        "Center one complete QR code or Code 128 barcode. The page submits it as soon as it reads the code.",
+        "Select [[Stop camera]] to switch back to typing or a scanner."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Use the laboratory's printed code. The original container label, patient number and patient identifiers do not work here.",
+    "The hyphen matters. A1 is a block, A-1 is a slide made directly from part A, and A1-1 is a slide from block A1. Include the case number each time.",
+    "Looking up an item leaves the work and any slide inventory unchanged."
+  ],
+  "sections": [
+    {
+      "title": "Records",
+      "items": [
+        {
+          "label": "Open record",
+          "description": "Every active staff role can use Scan. A client portal account cannot. Enter a case number such as S26-000123 for the case or S26-000123-A for its part. The part opens at its heading."
+        },
+        {
+          "label": "Blocks and slides",
+          "description": "A block such as S26-000123-A1 opens at its row on Grossing. A slide such as S26-000123-A1-1 or S26-000123-A-1 opens on Slides. Withdrawn blocks, rejected slides and slides set aside unstained stay on record."
+        },
+        {
+          "label": "Closed cases",
+          "description": "Signed-out records still open. For a cancelled case, a block or slide leads to the case page. Closed cases take no new station checks."
+        },
+        {
+          "label": "Access and history",
+          "description": "The record you open has its usual access and reveal rules. Each lookup records who scanned, when, the outcome and any record found. The field clears after a miss. The entered text is never saved. If the form is out of date, try again in the fresh field."
+        }
+      ]
+    },
+    {
+      "title": "Entering a label",
+      "items": [
+        {
+          "label": "Identifier",
+          "description": "Scan or type one full identifier exactly as printed, including capitals, hyphens and leading zeros. Press Enter to submit. Spaces, partial codes and lowercase letters are refused. Keep patient details out of this field."
+        },
+        {
+          "label": "Use camera",
+          "description": "On HTTPS, allow camera access and center one complete QR code or Code 128 barcode. The first readable code submits automatically. The camera uses no audio. Images stay on the device and are never saved or uploaded."
+        },
+        {
+          "label": "Stop camera",
+          "description": "Stop the preview with this button, Escape or by returning to Identifier. Leaving the page, switching apps or submitting stops it too. If the camera is unavailable, access is denied or the barcode is unreadable, type the label or use a scanner."
+        },
+        {
+          "label": "No record found",
+          "description": "The label did not identify a record you can open. An empty or unreadable scan gives the same message. Check the label and try again in the cleared field."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "stations/urls.py",
+    "stations/views.py",
+    "stations/forms.py",
+    "stations/identifiers.py",
+    "stations/permissions.py",
+    "stations/selectors.py",
+    "stations/services.py",
+    "stations/submissions.py",
+    "stations/templates/stations/workspace.html",
+    "templates/includes/scan_camera.html",
+    "static/js/scan_camera.js",
+    "stations/tests/test_pages.py",
+    "cases/templates/cases/case_detail.html",
+    "histology/templates/histology/case_grossing.html",
+    "histology/templates/histology/case_slides.html",
+    "cases/selectors.py"
+  ]
+}

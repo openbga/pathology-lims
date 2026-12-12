@@ -1,0 +1,132 @@
+{
+  "id": "stations-grossing",
+  "routes": [
+    "stations:check"
+  ],
+  "match": {
+    "station": "grossing"
+  },
+  "title": "Grossing",
+  "purpose": "Verify a container and the cassettes for its part.",
+  "summary": "Scan the container’s part identifier, then check each cassette from that part. Use this page to verify labels before continuing grossing.",
+  "tasks": [
+    {
+      "title": "Check a container and its cassettes",
+      "steps": [
+        "Compare the selected part with the container.",
+        "Scan the part label in [[Identifier]] and select [[Verify identifier]].",
+        "After [[Source verified]], scan each cassette for that part in turn."
+      ]
+    },
+    {
+      "title": "Check the container again",
+      "steps": [
+        "Select [[Check source again]].",
+        "Scan the part identifier on the container."
+      ]
+    },
+    {
+      "title": "Use a phone camera",
+      "steps": [
+        "Select [[Use camera]] and allow access.",
+        "Center one complete QR code or Code 128 barcode. The page submits it as soon as it reads the code.",
+        "Select [[Stop camera]] to switch back to typing or a scanner."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every container of one part carries the same part identifier.",
+    "A cassette can match only after you verify its part. A mismatch leaves that part selected.",
+    "These scans leave the gross description and list of blocks unchanged."
+  ],
+  "sections": [
+    {
+      "title": "Case and actions",
+      "items": [
+        {
+          "label": "Case number",
+          "description": "Pathologists, pathologists' assistants, laboratory supervisors and administrators can use this station on an open case. The number links to the case. Demonstration record identifies synthetic work. Cancelled and signed-out cases take no new checks."
+        },
+        {
+          "label": "Grossing page",
+          "description": "Returns to this case’s work page. Scan in the breadcrumb opens the general record lookup."
+        },
+        {
+          "label": "Part and Expected",
+          "description": "At first, scan the part identifier printed on a container, such as S26-000123-A. All containers for this part share it. The received container text cannot be used."
+        },
+        {
+          "label": "Source verified",
+          "description": "After a match, Expected lists the active cassettes of that part, such as S26-000123-A1. Check more than one without starting over. Withdrawn blocks cannot match. If no cassettes are recorded, the scan field closes."
+        },
+        {
+          "label": "Check source again",
+          "description": "Returns to the container step. Reopening this page also starts with the part. Scanning creates no blocks and leaves grossing unchanged."
+        }
+      ]
+    },
+    {
+      "title": "Entering a label",
+      "items": [
+        {
+          "label": "Identifier",
+          "description": "Scan or type one full identifier exactly as printed, including capitals, hyphens and leading zeros. Press Enter to submit. Spaces, partial codes and lowercase letters are refused. Keep patient details out of this field."
+        },
+        {
+          "label": "Use camera",
+          "description": "On HTTPS, allow camera access and center one complete QR code or Code 128 barcode. The first readable code submits automatically. The camera uses no audio. Images stay on the device and are never saved or uploaded."
+        },
+        {
+          "label": "Stop camera",
+          "description": "Stop the preview with this button, Escape or by returning to Identifier. Leaving the page, switching apps or submitting stops it too. If the camera is unavailable, access is denied or the barcode is unreadable, type the label or use a scanner."
+        },
+        {
+          "label": "No record found",
+          "description": "The label did not identify a record you can open. An empty or unreadable scan gives the same message. Check the label and try again in the cleared field."
+        }
+      ]
+    },
+    {
+      "title": "Results and history",
+      "items": [
+        {
+          "label": "Verify identifier",
+          "description": "Checks one label against the current expectation. Enter does the same. A match shows the verified identifier. The field clears and takes focus for the next scan while another check is available."
+        },
+        {
+          "label": "Mismatch",
+          "description": "Compare Expected with Scanned. A known identifier from the wrong source or case does not count. Check the item and scan again for the same selection."
+        },
+        {
+          "label": "Work changed",
+          "description": "A changed selection or an out-of-date form cannot verify the item. Check the current list before scanning again. If the selected item is no longer available, return to the case to choose current work."
+        },
+        {
+          "label": "Recorded scans",
+          "description": "The station records each attempt, including misses, with your account, time, selected work, any item found and result. Sending the same submission again adds no second event. The text you enter is never saved."
+        },
+        {
+          "label": "Access",
+          "description": "Each visit records access to this case. Showing a known label from another case records access to that case too."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "stations/urls.py",
+    "stations/views.py",
+    "stations/forms.py",
+    "stations/identifiers.py",
+    "stations/permissions.py",
+    "stations/selectors.py",
+    "stations/services.py",
+    "stations/submissions.py",
+    "stations/templates/stations/workspace.html",
+    "templates/includes/scan_camera.html",
+    "static/js/scan_camera.js",
+    "stations/tests/test_pages.py",
+    "histology/templates/histology/case_grossing.html",
+    "histology/permissions.py",
+    "cases/closing.py"
+  ]
+}

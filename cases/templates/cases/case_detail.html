@@ -46,7 +46,7 @@
   {% panel title="Specimen parts" %}
     {% for part in parts %}
     {% panel_section rule=forloop.counter0 %}
-      <h3>{{ part.label }}</h3>
+      <h3 id="part-{{ part.pk }}" tabindex="-1">{{ part.label }}</h3>
       {% if can_correct %}<p><a class="btn btn-sm btn-outline-secondary" href="{% url 'cases:correct-part' case.pk part.pk %}">Correct part {{ part.designator }}</a></p>{% endif %}
       <dl class="vr-facts">
         {% fact label="Site" value=part.site_text %}{% fact label="Laterality" value=part.laterality %}{% fact label="Procedure" value=part.procedure %}{% fact label="Fixative" value=part.fixative %}

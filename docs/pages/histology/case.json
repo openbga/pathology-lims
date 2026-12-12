@@ -139,6 +139,14 @@
       "title": "Actions",
       "items": [
         {
+          "label": "Scan at grossing",
+          "description": "Staff who can gross an open case can verify a part’s container and then its active cassettes. This records label checks without changing grossing or adding blocks."
+        },
+        {
+          "label": "Scan at embedding",
+          "description": "On a block that has not been withdrawn, histotechnologists, supervisors and administrators can check the cassette identifier against this block. This leaves the block unchanged. Scan opens a block at its row here."
+        },
+        {
           "label": "Gross part",
           "description": "Shown on a part not yet grossed, to pathologists, pathologists' assistants and supervisors. Opens the grossing form."
         },
@@ -156,7 +164,7 @@
         },
         {
           "label": "Not rendered vs refused",
-          "description": "Other staff roles never see these buttons, and the server refuses their requests too."
+          "description": "You see only the actions your role allows on this case. The server checks your access again when you act."
         }
       ]
     },
@@ -172,6 +180,9 @@
   ],
   "sources": [
     "histology/urls.py",
+    "stations/views.py",
+    "stations/permissions.py",
+    "stations/selectors.py",
     "histology/views.py",
     "histology/permissions.py",
     "histology/services.py",

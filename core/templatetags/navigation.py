@@ -83,6 +83,7 @@ STAFF_NAV = (
         ),
     ),
     # Records
+    NavItem("scan", "Scan", "stations:scan", "upc", ("stations:check",)),
     NavItem(
         "cases",
         "Cases",
@@ -261,7 +262,16 @@ STAFF_SECTIONS = (
     (
         "records",
         "Records",
-        ("cases", "grossing", "microtomy", "staining", "worklist", "unassigned", "patients"),
+        (
+            "scan",
+            "cases",
+            "grossing",
+            "microtomy",
+            "staining",
+            "worklist",
+            "unassigned",
+            "patients",
+        ),
     ),
     (
         "setup",
@@ -284,6 +294,7 @@ STAFF_MENU_ROLES = {
     "dashboard": ROLES,
     "clients": ROLES,  # every staff role reads client organizations; CLIENT_ROLES change them
     "clinicians": ROLES,  # every staff role reads clinicians; CLINICIAN_ROLES change them
+    "scan": ROLES,
     "cases": ROLES,
     # histology.permissions.GROSS_ROLES gross; every staff role reads a case's grossing page.
     "grossing": ("supervisor", "pathologist", "pathologists_assistant"),

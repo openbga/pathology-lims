@@ -216,6 +216,7 @@ COMMON_MENU = {
     "clients",
     "clinicians",
     "patients",
+    "scan",
     "cases",
     "lab-profile",
     "reference-data",
