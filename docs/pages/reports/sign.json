@@ -8,7 +8,7 @@
     {
       "title": "Sign out a case",
       "steps": [
-        "Read the report on this page, top to bottom.",
+        "Read the report and check the [[Call log]] and its placement when shown.",
         "Check [[Copy recipients]]. Verify the clinician, organization, site and method for every additional copy.",
         "Enter [[Your password]], and [[Authenticator or recovery code]] if the page asks for it.",
         "Select [[Sign out]]. The report's page opens with its version number."
@@ -50,6 +50,8 @@
       "items": [
         {"label": "Report", "description": "The report in the order of its PDF: laboratory, case, report version, patient number, identifier scheme, sex, age range, client, ordering clinician, collection and receipt times. The patient's name, identifier value and age are withheld; holders of Can view patient information reveal the name and the clinical age one at a time with Reveal, and each reveal is recorded."},
         {"label": "Diagnosis", "description": "Each diagnosis with its parts and any comment, then the Microscopic description, Gross description and Clinical history panels, from the diagnosis drafts and the case as they stand now. The report shows the recorded condition and disposition of parts that failed the laboratory's criteria."},
+        {"label": "Call log on this report", "description": "The laboratory profile sets the print placement to After diagnoses or Before signature. The Call log section below shows the conversations that will appear in the signed PDF. Authorized report recipients see the printed names and what was communicated. The report omits the section when printing is off or there are no eligible conversations."},
+        {"label": "Call log", "description": "The proposed section shows each conversation in order of occurrence, with the actual communication time and offset, method, professional names, what was communicated and whether it was read back. The Call log button opens the case's communication history for staff with access. After making a change there, return here to review before signing."},
         {"label": "Copy recipients", "description": "Each additional clinician, organization, site and method appears separately from the report. Use the directory record numbers to tell matching names apart. Whole organization means no site was selected. Check each Selected destination before signing. Unavailable blocks signing until accessioning staff withdraw the selection. An active Portal copy also gives eligible accounts access to later addenda and amendments, including corrected patient identification. With no additional recipients only the ordering organization is designated."},
         {"label": "Manage copy recipients", "description": "Shown to readers who also have permission to manage copies. Opens Copy recipients for this case. After a change, return here to review the current destinations before signing."},
         {"label": "Report version", "description": "The number the signature will issue, such as S26-000123-R1: the case number, R and the version's sequence. It is the case's original report."},
@@ -66,8 +68,8 @@
       "title": "Notices",
       "items": [
         {"label": "Cannot sign yet", "description": "Lists why a sign-out would be refused now: the case is not Ready for review (every slide checked, not sent back to histology), a remaining part has no diagnosis, the case is assigned to someone else or to nobody, you lack the Pathologist role or Can sign out cases, your account has no password to sign with, the laboratory's profile or its address is not recorded, a requisition hold is open or a copy recipient is unavailable. The password fields are hidden. A hold gives a link to the case's requisition deficiencies."},
-        {"label": "Not signed", "description": "Shown after a refusal. The page is drawn again from the case as it is now: it names a password or code not accepted (here, when the case cannot be signed now and the password fields are not shown), a character the PDF cannot print (by the field that holds it, never the character), a refusal by the database, or a change since you opened the page, and the reasons above say why you cannot sign now. No password is kept."},
-        {"label": "Changed", "description": "Lists what changed after the page was drawn: the case was reassigned, a diagnosis was saved or removed, a requisition deficiency was raised or resolved, the case was sent back or marked ready again, its grossing, blocks or slides changed, its record was corrected, a record the report names changed (the patient, any of its identifiers, active or not, the client, its site, the ordering clinician or the laboratory's profile), a copy selection or its directory record changed, your name as the report prints it was changed, or the report's details changed. A change undone since still counts. Nothing was signed. Read the report again before you sign."}
+        {"label": "Not signed", "description": "Shown after a refusal. The page is drawn again from the case as it is now: it names a password or code not accepted (here, when the case cannot be signed now and the password fields are not shown), a character the PDF cannot print (by the field that holds it, never the character), a clock earlier than the latest call log entry, a refusal by the database, or a change since you opened the page, and the reasons above say why you cannot sign now. No password is kept."},
+        {"label": "Changed", "description": "Lists what changed after the page was drawn: the case was reassigned, a diagnosis was saved or removed, a requisition deficiency was raised or resolved, the case was sent back or marked ready again, its grossing, blocks or slides changed, its record was corrected, a record the report names changed (the patient, any of its identifiers, active or not, the client, its site, the ordering clinician or the laboratory's profile), a copy selection or its directory record changed, the call log changed, your name as the report prints it was changed, or the report's details changed. A change undone since still counts. Nothing was signed. Read the report again before you sign."}
       ]
     },
     {
@@ -93,6 +95,8 @@
     "reports/selectors.py",
     "reports/stage.py",
     "reports/templates/reports/sign.html",
+    "reports/templates/reports/_call_log.html",
+    "reports/tests/test_staff_signing_call_log.py",
     "reports/templates/reports/_sign_copies.html",
     "reports/templates/reports/_party_cells.html",
     "reports/templates/reports/_directory_name.html",

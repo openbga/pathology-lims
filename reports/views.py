@@ -64,6 +64,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
 from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_variables
 from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.acting import holding
@@ -85,6 +86,7 @@ from signout.permissions import LIST_ROLES, can_read_drafts
 
 from . import seen as claims
 from .amendments import can_amend
+from .call_selectors import can_log
 from .forms import FACTOR_FIELDS, SignForm
 from .models import ReportVersion
 from .render import presentation
@@ -157,6 +159,12 @@ def _case_url(pk):
     return reverse("signout:case", kwargs={"pk": pk})
 
 
+def _call_log_url(reader, case_id):
+    if can_log(reader):
+        return reverse("reports:call_log", args=[case_id])
+    return None
+
+
 def _case_reading(request, pk):
     """The reader and the case's facts, read now; a case the reader may not open answers 404,
     a role that does not read diagnosis drafts 403."""
@@ -186,6 +194,7 @@ def _to_issued(request, number):
     return redirect("reports:version", number=number)
 
 
+@sensitive_variables()
 def _sign_context(request, pk):
     """Everything the sign page shows, from one reading (call inside it)."""
     reader, facts = _case_reading(request, pk)
@@ -201,6 +210,7 @@ def _sign_context(request, pk):
         "ready": facts.status == READY_FOR_REVIEW,
         "preview": preview,
         "can_manage_copies": can_accession(reader),
+        "call_log_url": _call_log_url(reader, pk),
         "holding": HELD in preview.blockers,
         "doc": presentation(preview.content) if preview.content is not None else None,
         "viewer": reading_may_see(roles["user_roles"], roles["user_capabilities"]),
@@ -221,7 +231,7 @@ CHANGES = {
     "sources": (
         "A record the report names changed, even if it was changed back, or the copy "
         "recipients or their directory records changed. Check the patient, identifier, client, "
-        "site, ordering clinician, laboratory profile and copy recipients."
+        "site, ordering clinician, laboratory profile, copy recipients and call log."
     ),
     "signer": "Your name as the report prints it was changed, even if it was changed back.",
     "content": "The report's details changed.",
@@ -232,7 +242,7 @@ CHANGED_BACK = (
     "report again, then sign."
 )
 # Refusals no reading can see again: said as the attempt was told them.
-ATTEMPT_CODES = {"limit", "factors", "not_rendered", "unprintable", "refused"}
+ATTEMPT_CODES = {"limit", "factors", "not_rendered", "unprintable", "refused", "clock"}
 
 
 def _changes(posted, preview):

@@ -93,6 +93,7 @@
         {"label": "Changed fields", "description": "Every printed field changed from the source, including cleared fields. Read the corrected details in the report and the previous ones on the source report."},
         {"label": "Unchanged addendum", "description": "The addendum retained when an amendment replaces an addendum or a previous correction of it. Its text, results, supplemented version and original signature stay together."},
         {"label": "Diagnosis", "description": "Each diagnosis with the parts it covers, then Microscopic description, Gross description and Clinical history, as signed."},
+        {"label": "Call log", "description": "When included in this issue, the signed conversations appear After diagnoses or Before signature, with the actual communication time and offset, method, professional names, what was communicated and whether it was read back. The PDF contains the same section. Later changes to the case log or print setting leave this version and its PDF as signed. Use Amend report if a printed conversation needs correction."},
         {"label": "As signed", "description": "Says the report is as signed, not the case as it stands now. Opening the page is an access record of the version, and showing the content another, of revealed patient information."},
         {"label": "Confirm it is you", "description": "Where the laboratory asks for confirmation before the first reveal of patient information in a session, the report is not shown until you confirm."},
         {"label": "Content not shown", "description": "Shown to staff without Can view patient information, who see the facts above and no content."},
@@ -125,6 +126,7 @@
     "reports/delivery_selectors.py",
     "cases/permissions.py",
     "reports/templates/reports/_document.html",
+    "reports/templates/reports/_call_log.html",
     "clients/portal_case_views.py",
     "clients/portal_cases.py"
   ]

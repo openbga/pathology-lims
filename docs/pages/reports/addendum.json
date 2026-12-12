@@ -10,7 +10,7 @@
       "steps": [
         "Check [[Supplements]] for the exact version and [[Source report]] for the shared findings. Choose [[Cancel]] to select a different version.",
         "Enter [[Addendum text]] and any [[Further-work results]]. Leave out patient names and identifiers.",
-        "Select [[Review addendum]]. Check the new number, signer, wording and copy recipients."
+        "Select [[Review addendum]]. Check the new number, signer, wording, [[Call log]] when shown and copy recipients."
       ]
     },
     {
@@ -24,7 +24,7 @@
       "title": "Change the wording or review again",
       "steps": [
         "Select [[Edit text]] to return to your entries.",
-        "If a version or a destination changed before signing, check your entries and select [[Review addendum]] again."
+        "If a version, destination, call log or print placement changed before signing, check your entries and select [[Review addendum]] again."
       ]
     }
   ],
@@ -53,6 +53,8 @@
         {"label": "Addendum text", "description": "What you are adding. Required, up to 10,000 characters. Leave out patient names, identifiers and other identifying details."},
         {"label": "Further-work results", "description": "Results to issue with the added information, when available. Optional, up to 10,000 characters. Leave out patient names, identifiers and other identifying details."},
         {"label": "Review addendum", "description": "Shows the exact text, further-work results, new number, signer and recipients before signing. A blank optional field reads None entered."},
+        {"label": "Call log on this addendum", "description": "Shows the current print placement, After diagnoses or Before signature. The addendum uses the laboratory's current setting and eligible case conversations. If printing is off or there are no eligible conversations, the addendum has no Call log section."},
+        {"label": "Call log", "description": "Shows the conversations that will print in this addendum, in order of occurrence. Authorized report recipients see the actual communication time and offset, method, professional names, what was communicated and whether it was read back. The Call log button opens the case's communication history. Return to Add addendum and review again after a change."},
         {"label": "New report version", "description": "The next version number when you review, such as S26-000123-R2. A change before signing that affects the number, content or recipients requires another review."},
         {"label": "Meaning", "description": "Addendum signed, the meaning of the new signature."},
         {"label": "Signer", "description": "You, as your name will appear on the addendum."},
@@ -75,7 +77,7 @@
         {"label": "Your password", "description": "Your account password. Signing requires it again. The form clears it when you retry."},
         {"label": "Authenticator or recovery code", "description": "Shown when your account has an authenticator app. Enter a code from the app or a recovery code."},
         {"label": "Sign addendum", "description": "Issues the reviewed version under your name immediately. It stays with the report versions for the closed case."},
-        {"label": "Refused signature", "description": "Follow the error on the page. If the report, text, signer or recipients changed, review the addendum again. If the selected report cannot be verified, tell your administrator."},
+        {"label": "Refused signature", "description": "Follow the error on the page. If the report, text, signer, recipients, call log or print placement changed, review the addendum again. A log or placement change still counts if someone undid it. If a character cannot print, the error names the field. If the selected report cannot be verified, tell your administrator."},
         {"label": "Who can sign", "description": "An active account with the Pathologist role and Can sign out cases. You sign as yourself, including when the case was signed out by a colleague."}
       ]
     }
@@ -92,6 +94,8 @@
     "reports/content.py",
     "reports/tests/test_delivery_merges.py",
     "reports/templates/reports/addendum.html",
+    "reports/templates/reports/_call_log.html",
+    "reports/tests/test_staff_signing_call_log.py",
     "reports/templates/reports/_sign_copies.html"
   ]
 }

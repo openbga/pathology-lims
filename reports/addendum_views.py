@@ -26,7 +26,7 @@ from .models import ReportVersion
 from .selectors import version_facts
 from .services import ADDENDUM_CHANGED, can_add_addendum, preview_addendum, sign_addendum
 from .stage import SIGNED_OUT
-from .views import _case_url, _section
+from .views import _call_log_url, _case_url, _section
 
 
 @one_reading()
@@ -64,6 +64,7 @@ def _reading(request, number):
         "target": target,
         "source": source,
         "cancel_url": cancel,
+        "call_log_url": _call_log_url(reader, target.case_pk),
         **menu_reading(request, reader),
     }
     return reader, context, patient_id

@@ -67,6 +67,18 @@
       {% endfor %}</dl>
       {% if date_changed %}{% notice tone="warning" label="Age at collection" %}The collection date changes. The age at collection stays as signed. Check that it still applies before signing.{% endnotice %}{% endif %}
     {% endpanel %}
+    {% if preview.call_log %}{% notice tone="warning" label="Call log on this amendment" %}
+      <p>Print placement is <strong>{{ preview.call_log.placement_label }}</strong>. Authorized report recipients will see the printed names and what was communicated.</p>
+      {% if call_log_url %}<a class="btn btn-outline-secondary" href="{{ call_log_url }}">Call log</a>{% endif %}
+    {% endnotice %}
+    {% include "reports/_call_log.html" with call_log=preview.call_log only %}
+    {% elif preview.correct_call_log or preview.target_has_call_log %}{% notice tone="warning" label="Call log removed" %}
+      <p>This amendment will have no Call log section. Authorized recipients of {{ preview.target_number }} can still see the names and what was communicated in that version.</p>
+      {% if call_log_url %}<a class="btn btn-outline-secondary" href="{{ call_log_url }}">Call log</a>{% endif %}
+    {% endnotice %}{% elif call_log_url %}{% notice tone="info" label="Call log on this amendment" %}
+      <p>This amendment will have no Call log section.</p>
+      <a class="btn btn-outline-secondary" href="{{ call_log_url }}">Call log</a>
+    {% endnotice %}{% endif %}
     {% include "reports/_sign_copies.html" with destinations=preview.destinations amendment=True only %}
     {% panel title="Sign amendment" %}
       <p>Signing issues {{ preview.number }} immediately. It replaces {{ preview.target_number }}. The case stays signed out and the earlier version remains available.</p>
@@ -91,6 +103,12 @@
             <p><button class="btn btn-outline-secondary" type="submit" name="step" value="identity">Edit patient identification</button></p>
             <p class="vr-muted">If your laboratory asks you to confirm first, save any changes before continuing.</p>
           {% endif %}
+        </fieldset>
+        <fieldset class="vr-form-section">
+          <legend>Printed call log</legend>
+          <p>Make any edits to the conversation in the case call log before saving.</p>
+          {% if call_log_url %}<p><a class="btn btn-outline-secondary" href="{{ call_log_url }}">Call log</a></p>{% endif %}
+          {% field field=form.correct_call_log %}
         </fieldset>
         {% for section, rows in form.sections.items %}
           <fieldset class="vr-form-section">

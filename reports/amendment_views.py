@@ -32,16 +32,17 @@ from core.patient_information import handles_patient_information, may_view
 from . import amendments
 from .amendment_fields import BAD_SELECTION
 from .amendment_forms import (
+    CORRECT_PRINTED_CALL_LOG,
     AmendmentForm,
     AmendmentReviewForm,
     identity_entries,
     selected_category,
 )
 from .forms import factor_error
-from .models import AmendmentCategory, AmendmentDraft, ReportVersion
+from .models import PRINTED_CALL_LOG, AmendmentCategory, AmendmentDraft, ReportVersion
 from .selectors import VersionFacts, version_additions, version_facts
 from .stage import SIGNED_OUT
-from .views import _case_url, _section
+from .views import _call_log_url, _case_url, _section
 
 STALE = "The draft or its source changed. Nothing was saved. Check the current draft below."
 CONFIRM_FIELDS = {"csrfmiddlewaretoken", "step", "revision", "seen", PASSWORD_FIELD, CODE_FIELD}
@@ -114,6 +115,7 @@ def _reading(request, number):
         ],
         "cancel_url": cancel,
         "amend_url": reverse("reports:amend", args=[number]),
+        "call_log_url": _call_log_url(reader, target.case_pk),
         "may_identify": may_view(reader),
         **menu_reading(request, reader),
     }
@@ -137,6 +139,9 @@ def _show(request, page, *, form=None, editor=None, preview=None, problem="", un
             for field in editor.fields
             if field.key in preview.values
         ]
+        if preview.correct_call_log:
+            summary = "Replacement shown below" if preview.call_log else "Removed from this issue"
+            changes.append((PRINTED_CALL_LOG, summary))
     return render(
         request,
         "reports/amend.html",
@@ -226,6 +231,7 @@ def _confirm(request, page, editor):
 def _edit(request, page, editor, step, refusal=None):
     post = request.POST
     data = post if step in {"save", "identity", "preview"} else None
+    form = AmendmentForm(data, categories=page.categories, editor=editor)
     if data is not None and (
         post.get("draft") != str(editor.draft_id)
         or post.get("revision") != str(editor.revision)
@@ -240,6 +246,9 @@ def _edit(request, page, editor, step, refusal=None):
         ]
         if post.get("reason"):
             unsaved.insert(0, ("Reason", post["reason"]))
+        checked = form["correct_call_log"].value()
+        if checked or editor.correct_call_log:
+            unsaved.append((CORRECT_PRINTED_CALL_LOG, "Selected" if checked else "Cleared"))
         return _show(
             request,
             page,
@@ -248,7 +257,6 @@ def _edit(request, page, editor, step, refusal=None):
             unsaved=unsaved,
             form=AmendmentForm(categories=page.categories, editor=editor),
         )
-    form = AmendmentForm(data, categories=page.categories, editor=editor)
     if refusal is not None:
         if data is not None:
             form.refused(refusal)
@@ -269,6 +277,7 @@ def _edit(request, page, editor, step, refusal=None):
                 expected_revision=editor.revision,
                 source_id=editor.source_id,
                 values=form.cleaned_data["values"],
+                correct_call_log=form.cleaned_data["correct_call_log"],
                 **form.selection(),
             )
             page.note(request)

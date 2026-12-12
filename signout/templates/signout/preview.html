@@ -5,7 +5,7 @@
 {% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'signout:case' case.pk %}">Back to the case</a>{% endblock %}
 {% block content %}
 {% record_layout %}
-{% notice tone="warning" label="Preview" %}This is how the report would read from the drafts now. It is not a report: nothing here is signed or sent.{% endnotice %}
+{% notice tone="warning" label="Preview" %}This preview shows the draft findings, which are not signed or sent. The pathologist reviews the report and any printed call log at sign-out.{% endnotice %}
 {% if holding %}{% include "histology/_signout_hold.html" with case_pk=case.pk only %}{% endif %}
 {% panel title="Report" %}
   <dl class="vr-facts">

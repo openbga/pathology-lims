@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
+{% block form_surface_attributes %}{{ block.super }}{% if doc.call_log %} data-vr-forget-content data-vr-forget-text="Sign-out review hidden after leaving the page. Open Sign out again to review the report."{% endif %}{% endblock %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}<li>{% if ready %}{% status label=case.status_label tone="success" plain=True %}{% else %}{% status label=case.status_label tone="info" plain=True %}{% endif %}</li><li>Report {{ preview.number }}</li>{% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
 {% block page_intro %}<p class="vr-page-intro">Check the report and the copy recipients, then sign it out with your password at the end of the page.</p>{% endblock %}
@@ -10,6 +11,13 @@
   {% if preview.blockers %}{% notice tone="warning" label="Cannot sign yet" blocking=True %}
     {% for blocker in preview.blockers %}<p{% if forloop.last and not holding %} class="mb-0"{% endif %}>{{ blocker }}</p>{% endfor %}
     {% if holding %}<p class="mb-0">{% include "histology/_requisition_link.html" with case_pk=case.pk only %}</p>{% endif %}
+  {% endnotice %}{% endif %}
+  {% if doc.call_log %}{% notice tone="warning" label="Call log on this report" %}
+    <p>Print placement is <strong>{{ doc.call_log.placement_label }}</strong>. Authorized report recipients will see the printed names and what was communicated.</p>
+    {% if call_log_url %}<a class="btn btn-outline-secondary" href="{{ call_log_url }}">Call log</a>{% endif %}
+  {% endnotice %}{% elif doc and call_log_url %}{% notice tone="info" label="Call log on this report" %}
+    <p>This report will have no Call log section.</p>
+    <a class="btn btn-outline-secondary" href="{{ call_log_url }}">Call log</a>
   {% endnotice %}{% endif %}
   {% if doc %}{% include "reports/_document.html" with doc=doc revealed=False case=case viewer=viewer csrf_token=csrf_token only %}{% endif %}
   {% include "reports/_sign_copies.html" with destinations=preview.destinations can_manage_copies=can_manage_copies case_pk=case.pk only %}

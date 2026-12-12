@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
+{% block form_surface_attributes %}{{ block.super }}{% if preview.call_log %} data-vr-forget-content data-vr-forget-text="Addendum review hidden after leaving the page. Open Add addendum again to prepare the addendum."{% endif %}{% endblock %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% status label="Signed out" tone="success" plain=True %}</li>
@@ -41,6 +42,15 @@
         {% fact label="Further-work results" value=preview.results empty="None entered" wide=True class="vr-verbatim" %}
       </dl>
     {% endpanel %}
+    {% if preview.call_log %}{% notice tone="warning" label="Call log on this addendum" %}
+      <p>Print placement is <strong>{{ preview.call_log.placement_label }}</strong>. Authorized report recipients will see the printed names and what was communicated.</p>
+      {% if call_log_url %}<a class="btn btn-outline-secondary" href="{{ call_log_url }}">Call log</a>{% endif %}
+    {% endnotice %}
+    {% include "reports/_call_log.html" with call_log=preview.call_log only %}
+    {% elif call_log_url %}{% notice tone="info" label="Call log on this addendum" %}
+      <p>This addendum will have no Call log section.</p>
+      <a class="btn btn-outline-secondary" href="{{ call_log_url }}">Call log</a>
+    {% endnotice %}{% endif %}
     {% include "reports/_sign_copies.html" with destinations=preview.destinations addendum=True only %}
     {% panel title="Sign addendum" %}
       <p>Signing issues {{ preview.number }} immediately as an addendum to {{ preview.target_number }}. To change the wording, select Edit text and review it again before signing.</p>

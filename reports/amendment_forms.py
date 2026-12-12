@@ -11,6 +11,8 @@ from .amendments import CATEGORY_CHANGED
 from .forms import ADDENDUM_HELP, SignForm, errors_of
 from .models import AMENDMENT_REASON_MAX
 
+CORRECT_PRINTED_CALL_LOG = "Correct printed call log"
+
 
 def selected_category(pk, revision):
     return f"{pk}:{revision}"
@@ -83,6 +85,13 @@ class AmendmentForm(StyledForm, forms.Form):
         self.sections = {}
         if editor is None:
             return
+        self.fields["correct_call_log"] = forms.BooleanField(
+            label=CORRECT_PRINTED_CALL_LOG,
+            widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+            initial=editor.correct_call_log,
+            required=False,
+            help_text="Select this if the printed conversations need to change.",
+        )
         self.initial["reason"] = editor.reason
         if not editor.category_changed:
             self.initial["category"] = selected_category(
@@ -153,6 +162,7 @@ class AmendmentForm(StyledForm, forms.Form):
             and self.cleaned_data["category"] == self.initial["category"]
             and self.cleaned_data["reason"] == self.editor.reason
             and dict(self.cleaned_data["values"]) == self.editor.values
+            and self.cleaned_data["correct_call_log"] == self.editor.correct_call_log
         )
 
     def refused(self, refusal):
