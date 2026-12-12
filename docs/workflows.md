@@ -186,8 +186,8 @@ every staff role reads them.
 3. A superuser creates the organization's portal accounts with **Add portal account**. Select
    **Set access** on an account to link a contact and to choose whether it sees the whole
    organization or listed sites. For access needed only for a while, set **Last day of this
-   access (optional)**; after that day ends in the laboratory's time zone the account sees only
-   what it sent itself. Changing access that was saved before asks for a reason.
+   access (optional)**. After that day ends in the laboratory's time zone, the account loses
+   access to cases, reports and sites. Changing access that was saved before asks for a reason.
 4. Select **Timeline** on the organization's page to read every recorded change to the
    organization, its sites, contacts and portal access, with who made it and why.
 
@@ -572,16 +572,17 @@ and the signing time.
 A report version never changes. Its page, reached from **Report versions** on the case's
 **Pathologist** page and on the case's own page, shows the number, kind, signer, time and, to
 readers of the content, the checksums and the report exactly as signed, with **Download PDF**.
-Only staff with Can view patient information read the content and download the PDF, because both
-hold the patient's identity; opening the content and each download is an access record. Other
-staff who may open the case see the version's number, signer and time, and that a checksum is
-recorded, but no content and no checksum value. If the stored content or PDF no longer matches its
-checksum, the application shows or sends nothing and says so. A client portal account reads no
-report yet.
+Staff need **Can view patient information** to read the content or download the PDF.
+The application records access when staff open the content or download the PDF. Other staff who
+may open the case see the version number, signer, time and whether a checksum is recorded.
+The application refuses content or a PDF that fails its checksum check. The ordering client can
+download a signed version within its [current portal grant](#what-a-portal-account-sees), and
+signing can trigger a [report-ready notice](#report-ready-notices). Email delivery does not delay
+release.
 
-Addenda and amendments, which issue later versions of a signed case, and reports in the client
-portal come later ([roadmap](roadmap.md#next)). Write no patient name or identifier in a diagnosis,
-description or comment: the report prints them as written.
+[Addenda](roadmap.md#addenda) and [amendments](roadmap.md#amended-reports), which issue later
+versions of a signed case, are planned. Leave patient names and identifiers out of diagnoses,
+descriptions and comments. The report prints those fields as written.
 
 ## Correct, move or cancel a case
 
@@ -623,12 +624,65 @@ identifier in a reason: it is kept as written.
 
 ## What a portal account sees
 
-A portal account signs in at the same page and lands on the portal home. It shows the
-organization's details, the sites and contacts that the account's access allows, and the
-laboratory's name, address and contact details. The account cannot change any of it; it asks the
-laboratory. An account with no access set, or after its last day, sees no sites and only the
-contacts who serve the whole organization. Staff-only notes and site instructions are never
-shown. The portal has a top navigation bar and no sidebar.
+A portal account signs in at the same page and lands on **Home**. It shows the
+organization's details, the sites and contacts the grant allows, and how to reach the
+laboratory. Ask the laboratory to correct anything on file or to change the grant.
+
+Whole-organization access covers the cases the organization ordered, including cases without a
+site. A site grant covers the cases ordered for its listed active sites. Cancelled cases are
+excluded. With no current grant, including after its last day, Home shows organization details
+and active contacts who serve the whole organization. Cases, reports and sites are unavailable.
+The portal keeps staff notes and site instructions private.
+
+### Find cases and download signed reports
+
+1. Open **Cases** and search by the full case number, your full reference or words from the
+   patient's name. On a phone, use **Filter and sort**. The result shows the case's number,
+   patient name, your reference, collection date and status.
+2. Select the case number to open **Signed reports**. The case page shows each signed version
+   and its signer and signing time as issued, with **Current** on the latest. Before sign-out
+   it shows **No signed report yet**.
+3. Select **Download PDF** on the case page or next to a signed report in the list. If the
+   laboratory cannot verify the PDF, contact it for a copy. A case or PDF outside your scope
+   appears missing, even from an older link.
+
+The original signed PDF stays as issued. The portal records the patient names shown, cases and
+versions opened, and PDF downloads as access by the client account. Search terms stay out of
+page addresses and saved preferences.
+
+### Check work on portal Home
+
+With whole-organization access or at least one active site in the grant, **Work** appears above
+the organization directory. Each count opens its matching **Cases** queue. **Cases in progress**
+includes cases still open from receipt, including those marked **Received**. Its oldest case is
+measured from receipt.
+
+**New reports** opens **Not opened by me**. It counts individual versions signed today or in the
+preceding 29 dates in the laboratory's time zone, through the time under **Calculated**. It counts
+a version until this account opens the case page showing it or downloads that version's PDF.
+Browsing **Cases**, opening an email or another account opening the report leaves the count
+as it was. The oldest version is measured from signing. Select **Queue definitions** for details.
+
+### Report-ready notices
+
+Sign-out can send an email with the laboratory name, case number and a link to the portal.
+It goes to active portal accounts at the ordering organization that can open the case and have
+notices on. Active contacts with a valid email address and the **Results and reports**
+responsibility also qualify if they serve the whole organization or the case's active site.
+A directory contact needs their own portal account and grant to open a report.
+
+A portal account starts with notices on. In **Report notices** on **Home**, select
+**Turn off notices** or **Turn on notices** to change the saved choice. You can make this choice
+without a current grant. If the setting changed since you opened Home, review the current
+setting and try again. The application records the change. Portal access and security emails
+follow their own rules.
+
+The mailer combines recipients sharing a mailbox for the same version and prefers an eligible
+portal account. An active portal account's opt-out blocks delivery to its address at the
+ordering organization, including through a contact. The application checks the queued recipient's address, eligibility
+and opt-out again at delivery. Enabling notices or adding a recipient later does not create
+notices for reports already signed. Email stays off in the demonstration. See
+[email setup and retries](operations.md#email).
 
 ## Announcements
 
@@ -663,7 +717,7 @@ zone selected at setup; an administrator can align the profile's copy with
 `setup_lab --sync-timezone`. Email notices identify the change and tell the recipient to sign in;
 they never carry record content. A notice is recorded with the change and sent after it commits;
 a failure leaves the change in place and the scheduled jobs retry it. With email off, notices are
-recorded as not sent.
+recorded as not sent. [Report-ready notices](#report-ready-notices) use the same delivery queue.
 
 ## The public demonstration
 
@@ -680,10 +734,15 @@ Demonstration beside its number) show
 identifiers from two issuers, a corrected identifier, an estimated date of birth, a patient named by
 an identifier alone and an inactive patient. Every staff account except `demo_billing` holds Can
 view patient information, so both views of a patient can be seen. `demo_supervisor` also holds
-**Can review access records**, and `demo_pathologist` holds **Can sign out cases**. Visitors can
-open Access review as the supervisor or sign out DEMO-REQ-003 as the pathologist. Signing
-requires entering the shared password again. The sign-in page lists the shared accounts and
-their password. `demo_admin` keeps a private password. A daily job erases the database and seeds it again, so
+**Can review access records**, and `demo_pathologist` holds **Can sign out cases**.
+Open Access review as the supervisor. The demo starts without signed reports. To try a signed download, sign in
+as `demo_pathologist`, search **Cases** for `DEMO-REQ-003` and open the case's **Pathologist**
+page. Sign out the case with the shared password. Then sign in as `demo_client` and open
+**New reports** or find the case in **Cases** to download the PDF. The demo records report
+notices as unsent.
+
+The sign-in page lists the shared accounts and their password. `demo_admin` keeps a private
+password. A daily job erases the database and seeds it again, so
 nothing entered there lasts ([Public demonstration](operations.md#public-demonstration)). Use
 synthetic data only.
 

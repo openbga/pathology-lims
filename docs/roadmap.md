@@ -4,8 +4,9 @@ A histotechnologist can trace a slide to its tissue block and see who checked it
 Once the case is ready for review and every part has a diagnosis, the assigned pathologist
 with sign-out permission can [issue a signed report](workflows.md#sign-out-a-case-and-issue-the-report).
 
-Referring practices can already [check their sites and contacts](workflows.md#what-a-portal-account-sees).
-[Reading signed reports in the client portal](#reports-in-the-client-portal) is next.
+Referring practices can [find cases, download signed reports and check their
+work](workflows.md#what-a-portal-account-sees) in the client portal. With email configured,
+eligible recipients can receive a [report-ready notice](workflows.md#report-ready-notices).
 
 Laboratory feedback can change the order of the work. There are no promised release dates.
 
@@ -30,7 +31,10 @@ slides, assignments, drafts or attached files.
 | [Sign-out and PDF reports](workflows.md#sign-out-a-case-and-issue-the-report) | Only the assigned pathologist with **Can sign out cases** can sign. If another pathologist will sign, staff first reassign the case. The signer enters their password again and a code if they use an authenticator. Sign-out closes the case and creates the first report version, for example `S26-000123-R1`. The content and PDF stay as signed, each with a SHA-256 checksum. Staff with **Can view patient information** can read and download the report. The system records each read and download. Other staff see the version number, signer and time. |
 | [Pathologist assignment and worklists](workflows.md#assign-a-case-to-a-pathologist) | Supervisors and pathologists' assistants assign cases. Pathologists can take an unassigned case or take over a colleague's with a reason. The history keeps each assignment, who made it, when and why it changed. Worklists show cases ready for review first, then those still in histology, ordered by priority and receipt. Each row shows the case type, client, parts, days since receipt, patient number, sex and age range. Staff with permission can reveal a name one row at a time. The Unassigned cases list also flags a case when its pathologist loses the role or has an inactive account. |
 | [Case corrections and cancellations](workflows.md#correct-move-or-cancel-a-case) | Before sign-out, accessioning staff and supervisors can correct case and part details or cancel a case. Each change needs a reason and preserves the original entry. A cancelled case keeps its number and leaves the work queues. Only a supervisor or administrator can move a case to another patient. Both patient histories record the move by number. Corrections after sign-out require [amendments](#amended-reports), which are planned. |
-| [Client portal](workflows.md#what-a-portal-account-sees) | A referring practice can check the sites and contacts on file and find the laboratory's contact details. Each account belongs to one organization. Staff can limit access to selected sites or set an end date. [Case and report access](#reports-in-the-client-portal) is planned. |
+| [Client portal](workflows.md#what-a-portal-account-sees) | Referring practices can check the sites and contacts on file and find the laboratory's contact details. The laboratory can grant whole-organization or selected-site access and set an optional last day. |
+| [Reports in the client portal](workflows.md#find-cases-and-download-signed-reports) | A portal account can search the cases its organization ordered by full case number, reference or patient name, within its current grant. Each signed version is available as a PDF. The system records access to patient names, cases and versions. Basis: 42 CFR §493.1291(f), release only to authorized persons (United States). |
+| [Client portal home with its cases and reports](workflows.md#check-work-on-portal-home) | New reports counts signed versions the account has yet to open from today and the preceding 29 dates in the laboratory's time zone. Cases in progress counts received cases still open. Both counts lead to the matching Cases queue. |
+| [Report-ready notices](workflows.md#report-ready-notices) | With email configured, eligible portal accounts and Results and reports contacts at the ordering organization can get the laboratory name, case number and a portal link. Portal users can turn notices off. The signed report stays in the portal. |
 | [Dashboards by role](workflows.md#the-dashboard) | Staff can switch between dashboards for their roles. Each count in Work or At risk opens the matching records. It shows how long the oldest has waited and how many have a priority above the laboratory default. Histotechnologists see blocks to cut, slides to stain, check or cut again, and cases sent back to histology. Pathologists and their assistants see cases to gross. An administrator sets a time limit for specimens in fixative. The dashboard flags any that exceed it before grossing. |
 | Staff dashboards | Supervisors see work by stage and cases sent back to histology. They can compare the share of slides rejected in the last 28 laboratory days with the preceding 28 days. Supervisors and histotechnologists can look up rejected slides by date. Accessioning staff see open cases missing a requisition file or ordering clinician, clinicians missing an urgent contact, organizations without active contacts and new clients. The case list can show only open cases and filter for missing files or ordering clinicians. Administrators see emergency access reviews, scheduled jobs and email notices needing attention, accounts missing a required second factor and certificates due for renewal. |
 | Pathologist's dashboard | Pathologists can check which of their cases are ready for review and which are still in histology. They also see how many cases are ready but unassigned. Pathologists' assistants and supervisors see that count too. Staff can filter both worklists and unassigned cases by priorities above the laboratory default. |
@@ -53,9 +57,9 @@ slides, assignments, drafts or attached files.
 
 ## Why this order
 
-The laboratory can already issue a signed surgical pathology report. The next step is to let
-the referring practice retrieve it. The portal needs to check which cases each person can open
-before it can count unread reports or send notices.
+The laboratory can issue a signed surgical pathology report, and the referring practice can
+retrieve it in the portal. Next, staff need a way to record requisition problems, contact the
+sender and hold work until they resolve the problem.
 
 [Dashboards](#dashboards) follow each workflow. For example, the laboratory can count rejected
 slides today. Counting cases held for incomplete requisitions depends on
@@ -68,69 +72,38 @@ Reviewed 2026-12-08.
 
 ## Next
 
-### Reports in the client portal
+### Requisition deficiencies and acceptance
 
-A referring practice could look up a case by its number, the practice's reference or the patient's
-name. Each result would show the case number, patient name, reference, collection
-date and status (received, in progress or signed out).
+Record a requisition deficiency on a case or part using a reason from the supervisor's list and a
+note. Reasons include missing or mismatched labels, a mismatch between container and requisition,
+missing requisition or history, fixative problems and leaks. Record each client contact, including
+both people, when and how.
 
-Only signed reports would be available to read or download, with the current version marked.
-On a phone, results would stack vertically and a tap would open the report. A person with access
-to one clinic would see only its cases. A case from another organization would appear missing.
+A hold blocks grossing and sign-out until staff accept the case or part with a note, relabel it
+with client confirmation or reject it. A rejected part takes no blocks. The report lists the
+condition and disposition of each part that failed the laboratory's criteria. Flag oral requests
+until written authorization is attached and list requests beyond the laboratory's time limit.
 
-- **Basis:** 42 CFR §493.1291(f) (results released only to authorized persons; United States).
+Add the figures defined by the [Accessioning and client services
+dashboard](#dashboards), [Laboratory supervisor's
+dashboard](#dashboards) and [client portal
+home](#planned-figures-for-portal-home).
+
+- **Basis:** 42 CFR §493.1241(b) (oral requests and written authorization within 30 days),
+  §493.1283(a)(3) and §493.1291(c)(7) (condition and disposition of unacceptable specimens)
+  (United States).
 - **Depends on:** Sign out a case and issue the report (built).
-- **Port from:** OpenBGA Environmental LIMS `reporting/portal_views.py` (every query starts from the
-  signed-in client); the built `clients/portal.py`.
-- **Patient information:** rule 2: each case page and download is an access record in the client
-  capacity; the portal never shows drafts, notes or staff names beyond the signer.
-- **Leaves out:** copy-to organizations, results shown as data on the page,
-  [portal orders](#surgical-pathology-orders-in-the-client-portal) and patient accounts
-  ([open decision](#open-decisions) 8).
-
-### Client portal home with its cases and reports
-
-A client with active access could open a list of reports they have not yet read, or check which
-cases are still in progress. Each count would lead to the matching cases. These counts would
-appear above the practice's sites and contacts, following the [dashboard rules](#dashboards).
-
-- **Depends on:** Reports in the client portal.
-- **Port from:** the built `clients/portal.py` (`client_scope`, `current_access`); the built access
-  records (`core.access`), which say which versions an account has opened.
-- **Patient information:** none on the home page: counts and case numbers. Every query starts from
-  the signed-in account's organization and its sites in force (rule 2).
-- **Leaves out:** turnaround figures for the client; counts across organizations; notices beyond
-  Report-ready notices.
-
-| Figure | Section | What it counts | Opens | Added by |
-| --- | --- | --- | --- | --- |
-| New reports | Work | Signed versions of cases the account may see, signed in the last 30 days, that this account has not opened: no access record of this account for the case's page or the version's download made after the version was signed | Cases, Not opened by me | This item |
-| Cases in progress | Work | Cases the account may see that are received and not signed out; the oldest by received time | Cases, In progress | This item |
-| Addenda and amended reports | Work | Addendum and amended versions signed in the last 30 days for cases the account may see | Cases, Addendum or amended | [Addenda](#addenda) and [Amended reports](#amended-reports) |
-| Cases held for a requisition problem | At risk | Cases the account may see with an open deficiency that holds them, each with the reason from the laboratory's list and never its note; the page asks the client to contact the laboratory | Cases, On hold | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
-
-### Report-ready notices
-
-After sign-out, the laboratory could email a notice with its name, the case number and a portal
-link. The report would stay in the portal. The notice would go to portal users at the ordering
-organization who have access to the case and have left notices on. Contacts with an email
-address and the Results and reports responsibility would also receive it. The demo would keep
-email off and mark these notices as unsent.
-
-- **Depends on:** Reports in the client portal.
-- **Port from:** the built outbox (`jobs/outbox.py`, `jobs/registry.py` `NOTICE_TOPICS`).
-- **Patient information:** rule 3: the notice carries no patient name, identifier, diagnosis or
-  clinician name; the outbox refuses data naming a marked field.
-- **Leaves out:** the report attached to the email ([open decision](#open-decisions) 3); text
-  messages; fax.
+- **Port from:** OpenBGA Environmental LIMS `receipt/services.py` (receipt inspection and decisions).
+- **Patient information:** deficiency notes are narrative (rule 4); a client contact record names
+  the contact, kept out of audit payloads (rule 3).
+- **Leaves out:** notices to clients about a deficiency; the client's confirmation through the
+  portal.
 
 ## Later
 
 The project plans to add these workflows before completing the first version with
 [charge capture and export](#charge-lines-and-their-export).
 
-- At receipt, staff could [hold a case for a mismatched label](#requisition-deficiencies-and-acceptance)
-  and record how the laboratory resolved it with the sender.
 - At the histology bench, [barcode checks](#scanning-at-the-stations) would match a cassette to its
   specimen part. [Custody records](#locations-and-custody-of-parts-blocks-and-slides) would show
   where a block or slide went and who handled it.
@@ -153,33 +126,6 @@ records](#remote-review-records), [regional formats](#languages-and-regional-for
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Requisition deficiencies and acceptance
-
-Record a requisition deficiency on a case or part using a reason from the supervisor's list and a
-note. Reasons include missing or mismatched labels, a mismatch between container and requisition,
-missing requisition or history, fixative problems and leaks. Record each client contact, including
-both people, when and how.
-
-A hold blocks grossing and sign-out until staff accept the case or part with a note, relabel it
-with client confirmation or reject it. A rejected part takes no blocks. The report lists the
-condition and disposition of each part that failed the laboratory's criteria. Flag oral requests
-until written authorization is attached and list requests beyond the laboratory's time limit.
-
-Add the figures defined by the [Accessioning and client services
-dashboard](#dashboards), [Laboratory supervisor's
-dashboard](#dashboards) and [client portal
-home](#client-portal-home-with-its-cases-and-reports).
-
-- **Basis:** 42 CFR §493.1241(b) (oral requests and written authorization within 30 days),
-  §493.1283(a)(3) and §493.1291(c)(7) (condition and disposition of unacceptable specimens)
-  (United States).
-- **Depends on:** Sign out a case and issue the report (built).
-- **Port from:** OpenBGA Environmental LIMS `receipt/services.py` (receipt inspection and decisions).
-- **Patient information:** deficiency notes are narrative (rule 4); a client contact record names
-  the contact, kept out of audit payloads (rule 3).
-- **Leaves out:** notices to clients about a deficiency; the client's confirmation through the
-  portal.
 
 ### Quality indicators for supervisors
 
@@ -313,7 +259,7 @@ Let a holder of Can sign out cases add text and any further-work results to a si
 They sign with their password. Issue the next version as an addendum and identify the version it
 supplements, which remains current for its own findings. Show both versions to staff and clients.
 Name the addendum in the notice and count it in Addenda and amended reports on the [client portal
-home](#client-portal-home-with-its-cases-and-reports).
+home](#planned-figures-for-portal-home).
 
 - **Depends on:** Copy-to clinicians and report delivery records.
 - **Port from:** OpenBGA Environmental LIMS `reporting/models.py` (versions with a reason and a
@@ -333,7 +279,7 @@ Supervisors maintain amendment reason categories. The software ships none. The d
 categories such as patient identification, diagnosis and other information that matters for care.
 Add the figures defined by the [Pathologist's dashboard](#dashboards), [Accessioning
 and client services dashboard](#dashboards), [client portal
-home](#client-portal-home-with-its-cases-and-reports) and [Quality indicators for
+home](#planned-figures-for-portal-home) and [Quality indicators for
 supervisors](#quality-indicators-for-supervisors).
 
 - **Basis:** 42 CFR §493.1291(k) (notify promptly, issue corrected reports promptly, keep duplicates
@@ -794,7 +740,7 @@ request at once, create just one case.
 
 - **Basis:** 42 CFR §§493.2, 493.1241(a), (c) and (e), and 493.1242(b) (United States).
   State law determines who may order. A portal is one way to record an electronic request.
-- **Depends on:** [Reports in the client portal](#reports-in-the-client-portal) and
+- **Depends on:** [Reports in the client portal](workflows.md#find-cases-and-download-signed-reports) and
   [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance).
 - **Patient information:** recheck organization, site and ordering rights on submission, viewing
   and reprint. Staff need Can view patient information to read the requisition. Record every
@@ -1025,7 +971,7 @@ moving an idea to [Later](#later). Reviewed 2026-12-12.
 | Blood bank and transfusion | Out of scope for this product |
 | Dictation and speech recognition | Other tools do this |
 | Document control, training, competency, proficiency testing, internal audits and corrective action | OpenBGA Lab Ops keeps quality records for a laboratory |
-| A patient portal | The planned portal reports are for authorized clients. The laboratory handles patients' requests through its own process |
+| A patient portal | Portal reports are for authorized clients. The laboratory handles patients' requests through its own process |
 | AI features | Not asked for by evidence, and they would add a data processor |
 | Several laboratories in one installation | One laboratory per installation |
 | Hosting, backups, network controls and physical safeguards | They belong to whoever deploys. See [operations](operations.md) |
@@ -1058,7 +1004,7 @@ and screenshots use synthetic data only.
    (`core.access.note`). All authorized readers can see the case number, patient number, sex
    and an age range that stays the same across a birthday. Showing a clinical age requires a
    reveal under the same rules. Use `patients.ages` for both.
-2. Limit [portal reports](#reports-in-the-client-portal) and
+2. Limit [portal reports](workflows.md#find-cases-and-download-signed-reports) and
    [requisitions](#surgical-pathology-orders-in-the-client-portal) to the account's own
    organization and permitted sites. Record each case page, requisition view and document
    download as access by the client account.
@@ -1145,6 +1091,13 @@ Later items add these figures to the dashboard pages that are built:
 | Report versions not delivered | Accessioning and client services: Work | Signed versions with a print or fax recipient and no delivery record; the oldest by signed time | Versions not yet delivered by hand | [Copy-to clinicians and report delivery records](#copy-to-clinicians-and-report-delivery-records) |
 | Amended reports without a client notice | Accessioning and client services: At risk | Amended versions with no record of who at the client was told; the oldest by signed time | Amended reports, client not told | [Amended reports](#amended-reports) |
 | Outbound messages that failed | Administrator: At risk | Outbox messages in a failed state; the oldest by first attempt | The outbox page, failed | [Outbound message outbox and resend](#outbound-message-outbox-and-resend) |
+
+### Planned figures for portal Home
+
+| Figure | Section | What it counts | Opens | Added by |
+| --- | --- | --- | --- | --- |
+| Addenda and amended reports | Work | Addendum and amended versions signed in the last 30 days for cases the account may see | Cases, Addendum or amended | [Addenda](#addenda) and [Amended reports](#amended-reports) |
+| Cases held for a requisition problem | At risk | Cases the account may see with an open deficiency that holds them, each with the reason from the laboratory's list and never its note; the page asks the client to contact the laboratory | Cases, On hold | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
 
 ## How work is taken from this list
 

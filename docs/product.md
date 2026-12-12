@@ -75,7 +75,7 @@ role. Superuser status alone grants no role.
 | Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Cuts slides from blocks and makes touch and smear preparations from parts. Records slides stained and checked against their block, rejects a slide and cuts it again, and marks a case sent back ready again. Planned: processing, embedding, runs and controls, case assembly by scanning, filing, loans |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: cytology preparations, screening, workload records, release of the categories the laboratory allows |
 | Billing | `billing` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: records bill-to and coverage details, reviews and exports charge lines |
-| Client portal account | none | Reads its organization's work within its portal access. Planned: reads cases and signed report versions |
+| Client portal account | none | Finds cases ordered by its organization within its current grant, downloads signed report versions and manages its own report notices |
 
 Which person may gross which specimen, screen which slides or sign which case is the laboratory's
 decision. Roles open the work; capabilities name the people for the steps a rule ties to a named,
@@ -133,20 +133,34 @@ destination are four separate things on a case
 
 ## Client portal rules
 
-A portal account belongs to one organization. It is given access to the whole organization or to
-listed sites, with an optional last day after which the access grants nothing. Client accounts have
-no staff roles and never hold a capability.
+A portal account belongs to one organization and has no staff roles or capabilities. An active
+grant covers the whole organization or selected active sites, with an optional last day in the
+laboratory's time zone. Without a current grant the account can see its organization and active
+contacts who serve the whole organization. It has no case or report access.
 
-**Planned.** A portal account sees the cases its organization ordered, narrowed to its sites when
-its access is narrowed; a case with no site needs access to the whole organization. It sees the
-case's patient, the status (received, in progress, signed out), and only signed report versions:
-never a draft diagnosis, a preliminary finding or internal notes. Each case page opened and each
-report downloaded is an access record in the client capacity. Another organization's case answers
-as not found ([Reports in the client portal](roadmap.md#reports-in-the-client-portal)). An
-organization named on a case for a copy-to clinician with portal delivery sees that case too
-([Copy-to clinicians and report delivery records](roadmap.md#copy-to-clinicians-and-report-delivery-records)).
-A report is visible in the portal as soon as it is signed: the product holds no report back by
-default.
+Within the grant, the account can see cases its organization ordered that have not been cancelled.
+A case without a site requires whole-organization access. Cases shows the patient name, the
+client's reference, the collection date and a status of Received, In progress or Signed out. A case
+outside the grant appears missing. Its portal page lists signed versions, each available as a
+PDF as soon as it is issued. Drafts, preliminary findings and internal notes stay private. The
+system keeps access records in the client capacity for the patient names shown, the cases and
+versions opened, and the PDFs downloaded.
+
+Portal Home shows cases still open and new reports the account has yet to open. New reports
+counts each signed version from today and the preceding 29 dates in the laboratory's time zone,
+through the calculation time. Opening a case counts the versions on that page, and downloading
+a PDF counts that version. The Home counts contain no patient information.
+
+With email configured, signing records a report-ready notice for eligible recipients at the
+ordering organization. They include active portal accounts in scope with notices on and active
+Results and reports contacts serving the case's site or the whole organization. The email gives
+the laboratory name, case number and a link to the portal. Contacts need separate portal access
+to download. Portal accounts can turn their notices off on Home. See the
+[portal workflow](workflows.md#what-a-portal-account-sees) for delivery and opt-out rules.
+
+**Planned.** An organization named for a copy-to clinician with portal delivery will also see
+the case under [Copy-to clinicians and report delivery
+records](roadmap.md#copy-to-clinicians-and-report-delivery-records).
 
 ## Entities and relationships
 
@@ -439,8 +453,8 @@ requirement below is built by exactly one roadmap item.
 | 9 | Case assignment and the pathologist's worklist | [Built — assign a case to a pathologist](workflows.md#assign-a-case-to-a-pathologist) |
 | 10 | Diagnosis by part with microscopic description and comment | [Built — draft the diagnosis by part](workflows.md#draft-the-diagnosis-by-part) |
 | 11 | Sign-out by a designated pathologist, a frozen report version with a PDF and checksum | [Built — sign out a case and issue the report](workflows.md#sign-out-a-case-and-issue-the-report) |
-| 12 | Signed reports in the client portal, scoped to the ordering organization | [Reports in the client portal](roadmap.md#reports-in-the-client-portal) |
-| 13 | Report-ready notices naming a case number only | [Report-ready notices](roadmap.md#report-ready-notices) |
+| 12 | Signed reports in the client portal, scoped to the ordering organization | [Built — find cases and download signed reports](workflows.md#find-cases-and-download-signed-reports) |
+| 13 | Report-ready notices naming a case number only | [Built — report-ready notices](workflows.md#report-ready-notices) |
 | 14 | Emergency access with a reason and a review | [Built — emergency access to a case's patient information](workflows.md#emergency-access-to-a-cases-patient-information) |
 | 15 | Deficiencies, holds, client contacts and oral requests awaiting authorization | [Requisition deficiencies and acceptance](roadmap.md#requisition-deficiencies-and-acceptance) |
 | 16 | Corrections, moving a case to another patient and cancellation | [Built — correct, move or cancel a case](workflows.md#correct-move-or-cancel-a-case) |
@@ -485,7 +499,7 @@ requirement below is built by exactly one roadmap item.
 | 55 | Accessioning's view of open cases missing a requisition file or clinician, and contacts to complete | Accessioning and client services dashboard (built) |
 | 56 | The administrator's view of jobs, notices, second factors and certificates | Administrator's dashboard (built) |
 | 57 | The pathologist's view of their cases ready for review and unassigned cases | Pathologist's dashboard (built) |
-| 58 | New reports and cases in progress on the client portal home | [Client portal home with its cases and reports](roadmap.md#client-portal-home-with-its-cases-and-reports) |
+| 58 | New reports and cases in progress on the client portal home | [Built — check work on portal Home](workflows.md#check-work-on-portal-home) |
 | 59 | Monthly quality indicators with their numerators and denominators | [Quality indicators for supervisors](roadmap.md#quality-indicators-for-supervisors) |
 | 60 | The cytotechnologist's view of cases to screen, workload and rescreens | [Cytotechnologist's dashboard](roadmap.md#cytotechnologists-dashboard) |
 

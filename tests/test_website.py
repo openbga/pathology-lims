@@ -227,7 +227,7 @@ def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_road
     assert status["Sign-out and reports"] == "built"
     assert status["Duplicate patients and merging"] == "built"
     assert status["Access review"] == "built"
-    assert status["Reports in the client portal"] == "planned"
+    assert status["Reports in the client portal"] == "built"
     for kind, tile in tiles:
         links = re.findall(r'href="roadmap/#[^"]+"', tile)
         assert (kind == "planned") == bool(links), tile
