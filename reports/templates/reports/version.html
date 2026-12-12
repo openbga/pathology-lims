@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
+{% block form_surface_attributes %}{{ block.super }}{% if doc %} data-vr-forget-content data-vr-forget-text="Report hidden after leaving the page. Open the version again to read it."{% endif %}{% endblock %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}<li>{% if version.replaced_by_number %}{% status label="Replaced" tone="warning" plain=True %}{% else %}{% status label="Signed out" tone="success" plain=True %}{% endif %}</li><li>{{ version.kind_label }}</li><li>Case {{ version.case_number }}</li>{% if version.case_is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
 {% block page_actions %}{% if can_manage_copies %}<a class="btn btn-outline-secondary" href="{% url 'reports:delivery' version.number %}">Report delivery</a>{% endif %}

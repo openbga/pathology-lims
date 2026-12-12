@@ -363,6 +363,7 @@ def test_a_holder_reads_the_version_as_signed(client, holder, signed, drafted):
     assert response.status_code == 200
     text = html(response)
     assert "Zzcasefamily" in text and IDENTIFIER_VALUE in text
+    assert re.search(r"<main[^>]*\bdata-vr-forget-content\b", text)
     assert "Compound melanocytic nevus." in text and "Signed out" in text
     assert reverse("reports:download", args=[signed.number]) in text
     for value in stored_checksums():
@@ -401,6 +402,7 @@ def test_staff_without_the_capability_see_the_facts_and_no_checksum_value(
     assert response.status_code == 200
     text = html(response)
     assert signed.number in text and "signer" in text and "Checksum recorded" in text
+    assert "data-vr-forget-content" not in text
     assert no_patient_value(text) and "Compound melanocytic nevus." not in text
     for value in stored_checksums():
         assert value not in text
