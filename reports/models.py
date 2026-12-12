@@ -40,6 +40,7 @@ from django.db.models.functions import Lower
 
 from catalog.models import CODE_HELP, CODE_MAX, CODE_PATTERN, code_format
 from core.pdf import MAX_PDF_BYTES
+from requisitions.models import Method as ContactMethod
 
 # A version's number: the case number, -R and the version's sequence (S26-000123-R1).
 NUMBER_PATTERN = r"^[A-Z]{1,3}[0-9]{2}-[0-9]{6,}-R[1-9][0-9]*$"
@@ -489,5 +490,80 @@ class ManualDelivery(models.Model):
                     sent_at__lte=models.F("recorded_at"),
                 ),
                 name="delivery_sent_or_void",
+            ),
+        ]
+
+
+class AmendmentContact(models.Model):
+    """A private record of telling one person about an error, or a correction or void.
+
+    Sequence counts entries on one issued amendment. Different people and occasions
+    can have independent histories. Only the unvoided end of each history counts.
+    """
+
+    version = models.ForeignKey(
+        ReportVersion, on_delete=models.PROTECT, related_name="amendment_contacts"
+    )
+    sequence = models.PositiveIntegerField()
+    supersedes = models.OneToOneField(
+        "self", null=True, on_delete=models.PROTECT, related_name="replacement"
+    )
+    voided = models.BooleanField(default=False)
+    reason = models.TextField(max_length=DELIVERY_REASON_LIMIT, blank=True, editable=False)
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name="+"
+    )
+    sender_name = models.CharField(max_length=320, blank=True, editable=False)
+    recipient = models.ForeignKey(
+        "clients.ClientContact", null=True, on_delete=models.PROTECT, related_name="+"
+    )
+    recipient_revision = models.PositiveIntegerField(null=True)
+    recipient_name = models.CharField(max_length=160, blank=True, editable=False)
+    method = models.CharField(max_length=16, choices=ContactMethod, blank=True, editable=False)
+    occurred_at = models.DateTimeField(null=True)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    recorded_by_name = models.CharField(max_length=320, editable=False)
+    recorded_at = models.DateTimeField()
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["version_id", "sequence"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["version", "sequence"], name="amendment_contact_sequence_once"
+            ),
+            models.CheckConstraint(
+                condition=Q(supersedes__isnull=True, reason="", voided=False)
+                | Q(supersedes__isnull=False, reason__regex=r"\S"),
+                name="amendment_contact_reason",
+            ),
+            models.CheckConstraint(
+                condition=Q(recorded_by_name__regex=r"\S"), name="amendment_contact_recorder"
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    voided=True,
+                    sender__isnull=True,
+                    sender_name="",
+                    recipient__isnull=True,
+                    recipient_revision__isnull=True,
+                    recipient_name="",
+                    method="",
+                    occurred_at__isnull=True,
+                )
+                | Q(
+                    voided=False,
+                    sender__isnull=False,
+                    sender_name__regex=r"\S",
+                    recipient__isnull=False,
+                    recipient_revision__isnull=False,
+                    recipient_name__regex=r"\S",
+                    method__in=ContactMethod.values,
+                    occurred_at__isnull=False,
+                    occurred_at__lte=models.F("recorded_at"),
+                ),
+                name="amendment_contact_told_or_void",
             ),
         ]
