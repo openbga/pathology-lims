@@ -12,18 +12,20 @@ Laboratory feedback can change the order of the work. There are no promised rele
 
 ## Built
 
-When is a case ready for the pathologist? Staff must finish grossing every part and record a slide
-for every active block. They must check or reject each slide that requires staining and complete
-any requested recuts. Slides set aside unstained do not hold up the case.
+When is a case ready for the pathologist? Staff must finish grossing every remaining part and
+record a slide for each of its active blocks. They must check or reject each slide that requires
+staining and complete any requested recuts. Slides set aside unstained do not hold up the case.
 
 The case then moves to **Ready for review**. If someone sends it back to histology with a reason,
 bench staff must mark it ready again once the work is complete. Sign-out requires a diagnosis for
-every part. Signed-out and cancelled cases leave the open queues and no longer accept changes to
-slides, assignments, drafts or attached files.
+each remaining part and resolution of all requisition holds. Signed-out and cancelled cases leave
+open casework queues. Administrative requisition follow-up and authorization for an existing oral
+request can continue after sign-out.
 
 | Area | What staff and clients can do today |
 | --- | --- |
 | [Case accessioning](workflows.md#accession-a-case-with-its-specimen-parts) | Staff register the requisition for a new or existing patient and the organization that sent it. The system assigns a case number and a permanent letter to each specimen part. Staff can attach a scan and find the case by number, the sender's reference or receipt details. The case keeps the patient's sex and age at collection. |
+| [Requisition deficiencies and acceptance](workflows.md#record-requisition-deficiencies-and-oral-requests) | Accessioning and client services staff, supervisors and administrators can record case or part problems, contact the sender and document acceptance, confirmed relabelling or rejection. A hold stops affected grossing and block work and prevents sign-out. A signed report includes the condition and disposition of failed or rejected specimens. Staff follow up on written authorization for recorded oral requests, including after sign-out. Clients can see holds and reason labels for cases within their grant. |
 | [Grossing and tissue blocks](workflows.md#gross-description-and-blocks-submitted) | The grossing queue puts higher priorities first, then the oldest receipts. For each part, staff record the gross description, how they submitted it and whether they kept tissue. They can also record inking, decalcification and photographs. The record names who grossed it and when. Blocks A1 and A2 belong to part A. Each block keeps its contents, creator and time. Staff can add blocks without renumbering earlier ones. Withdrawing an unused block requires a reason and leaves its number reserved. |
 | [Slide cutting and stains](workflows.md#cut-slides-and-order-stains-on-them) | The microtomy queue lists blocks waiting for slides by priority and receipt time. Staff can record slides for one block or the first slides for a whole case. Slides `A1-1` and `A1-2` come from block A1. A touch preparation or smear made directly from part A starts at `A-1`. Each record keeps the slide type, who cut it and when, and the stain revision in use. The laboratory's default stain is preselected. A block with slides cannot be withdrawn. |
 | [Slide checks and recuts](workflows.md#record-stained-slides-and-mark-the-case-ready) | Staff record staining and checks against the block, in groups or one slide at a time. They can type or scan a slide identifier. The queue follows priority and receipt time. Each step records who did it and when. If a section folds, staff can reject the slide with a reason and request a recut. The replacement gets its own number and stays linked to the rejected slide. |
@@ -33,7 +35,7 @@ slides, assignments, drafts or attached files.
 | [Case corrections and cancellations](workflows.md#correct-move-or-cancel-a-case) | Before sign-out, accessioning staff and supervisors can correct case and part details or cancel a case. Each change needs a reason and preserves the original entry. A cancelled case keeps its number and leaves the work queues. Only a supervisor or administrator can move a case to another patient. Both patient histories record the move by number. Corrections after sign-out require [amendments](#amended-reports), which are planned. |
 | [Client portal](workflows.md#what-a-portal-account-sees) | Referring practices can check the sites and contacts on file and find the laboratory's contact details. The laboratory can grant whole-organization or selected-site access and set an optional last day. |
 | [Reports in the client portal](workflows.md#find-cases-and-download-signed-reports) | A portal account can search the cases its organization ordered by full case number, reference or patient name, within its current grant. Each signed version is available as a PDF. The system records access to patient names, cases and versions. Basis: 42 CFR §493.1291(f), release only to authorized persons (United States). |
-| [Client portal home with its cases and reports](workflows.md#check-work-on-portal-home) | New reports counts signed versions the account has yet to open from today and the preceding 29 dates in the laboratory's time zone. Cases in progress counts received cases still open. Both counts lead to the matching Cases queue. |
+| [Client portal home with its cases and reports](workflows.md#check-work-on-portal-home) | New reports counts signed versions the account has yet to open from today and the preceding 29 dates in the laboratory's time zone. Cases in progress counts received cases still open, including held cases. Cases held for a requisition problem counts each held case once. Each count leads to the matching Cases queue. |
 | [Report-ready notices](workflows.md#report-ready-notices) | With email configured, eligible portal accounts and Results and reports contacts at the ordering organization can get the laboratory name, case number and a portal link. Portal users can turn notices off. The signed report stays in the portal. |
 | [Dashboards by role](workflows.md#the-dashboard) | Staff can switch between dashboards for their roles. Each count in Work or At risk opens the matching records. It shows how long the oldest has waited and how many have a priority above the laboratory default. Histotechnologists see blocks to cut, slides to stain, check or cut again, and cases sent back to histology. Pathologists and their assistants see cases to gross. An administrator sets a time limit for specimens in fixative. The dashboard flags any that exceed it before grossing. |
 | Staff dashboards | Supervisors see work by stage and cases sent back to histology. They can compare the share of slides rejected in the last 28 laboratory days with the preceding 28 days. Supervisors and histotechnologists can look up rejected slides by date. Accessioning staff see open cases missing a requisition file or ordering clinician, clinicians missing an urgent contact, organizations without active contacts and new clients. The case list can show only open cases and filter for missing files or ordering clinicians. Administrators see emergency access reviews, scheduled jobs and email notices needing attention, accounts missing a required second factor and certificates due for renewal. |
@@ -53,15 +55,21 @@ slides, assignments, drafts or attached files.
 | Platform | The application has help on each page, announcements, What's new and a changelog. Attachments get format checks and a checksum. One command runs scheduled jobs, including email retries. The demo resets its invented records. |
 | Release checks | Pull requests run linting, formatting, unit and browser tests, migration and deployment checks, page-help coverage, static analysis, dependency auditing and a secrets scan. |
 
+The design for requisition follow-up draws on 42 CFR §493.1241(b) (oral requests and written
+authorization within 30 days), §493.1283(a)(3) and §493.1291(c)(7) (condition and disposition
+of unacceptable specimens) (United States). [Sources](#sources) records the dates and text
+consulted. The laboratory sets its own oral authorization limit. Clients contact the laboratory
+about holds. Staff record confirmation outside the portal.
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
-retrieve it in the portal. Next, staff need a way to record requisition problems, contact the
-sender and hold work until they resolve the problem.
+retrieve it in the portal. Staff can also record requisition problems, contact the sender and hold
+affected work. Next, [quality indicators](#quality-indicators-for-supervisors) will give supervisors
+monthly figures backed by those records.
 
-[Dashboards](#dashboards) follow each workflow. For example, the laboratory can count rejected
-slides today. Counting cases held for incomplete requisitions depends on
-[recording the hold](#requisition-deficiencies-and-acceptance).
+[Dashboards](#dashboards) follow each workflow. Staff can count rejected slides and requisition
+holds today. Monthly quality indicators build on those records.
 
 See the [product scope](product.md) for the boundaries of the first version and the
 [workflow guide](workflows.md) for steps staff and clients can try now. The project reviews
@@ -70,32 +78,39 @@ Reviewed 2026-12-08.
 
 ## Next
 
-### Requisition deficiencies and acceptance
+### Quality indicators for supervisors
 
-Record a requisition deficiency on a case or part using a reason from the supervisor's list and a
-note. Reasons include missing or mismatched labels, a mismatch between container and requisition,
-missing requisition or history, fixative problems and leaks. Record each client contact, including
-both people, when and how.
+Give supervisors and administrators a Quality indicators page for management review. Follow the
+[dashboard rules](#dashboards) and show each indicator below for this month so far and the
+previous 12 months, with numerator, denominator and links to the underlying records. The
+laboratory sets objectives and limits and interprets the figures.
 
-A hold blocks grossing and sign-out until staff accept the case or part with a note, relabel it
-with client confirmation or reject it. A rejected part takes no blocks. The report lists the
-condition and disposition of each part that failed the laboratory's criteria. Flag oral requests
-until written authorization is attached and list requests beyond the laboratory's time limit.
+Add Days before a case counts as delayed in calendar days. Leave it unset by default and mark 20
+as a demonstration value in the demo. Add Delayed cases to the [Laboratory supervisor's
+dashboard](#dashboards).
 
-Add the figures defined by the [Accessioning and client services
-dashboard](#dashboards), [Laboratory supervisor's
-dashboard](#dashboards) and [client portal
-home](#planned-figures-for-portal-home).
+- **Basis:** ISO 15189:2022, clauses 5.5 d) (quality indicators across pre-examination,
+  examination and post-examination; its note names unacceptable samples, registration and receipt
+  errors, corrected reports and turnaround) and 8.8.2 (monitoring planned and indicators reviewed)
+  (international); The Royal College of Pathologists, Key performance indicators, proposals for
+  implementation (July 2013), KPI 6.4 and 6.5 (reporting within calendar days of the procedure;
+  cases unreported after 20 calendar days; a recommendation since replaced; United Kingdom). Read
+  the cited text again before building.
+- **Depends on:** [Requisition deficiencies and acceptance](workflows.md#record-requisition-deficiencies-and-oral-requests) and the Laboratory supervisor's dashboard, both built.
+- **Patient information:** none: counts, and case numbers on the lists they open.
+- **Leaves out:** shipped objectives or benchmarks; per-person figures, except turnaround by
+  pathologist in Turnaround targets and overdue cases; cytology program statistics (Annual cytology
+  statistics); export.
 
-- **Basis:** 42 CFR §493.1241(b) (oral requests and written authorization within 30 days),
-  §493.1283(a)(3) and §493.1291(c)(7) (condition and disposition of unacceptable specimens)
-  (United States).
-- **Depends on:** Sign out a case and issue the report (built).
-- **Port from:** OpenBGA Environmental LIMS `receipt/services.py` (receipt inspection and decisions).
-- **Patient information:** deficiency notes are narrative (rule 4); a client contact record names
-  the contact, kept out of audit payloads (rule 3).
-- **Leaves out:** notices to clients about a deficiency; the client's confirmation through the
-  portal.
+| Indicator | What it counts | Clock and period | Added by |
+| --- | --- | --- | --- |
+| Delayed cases | Cases whose first report version was signed more than the laboratory's delayed-case days after receipt, as a share of cases whose first version was signed in the month; and open cases past those days at the month's end | Calendar days in the laboratory's time zone from received to first version signed; month of signing | This item |
+| Requisition deficiencies | Deficiencies raised in the month for every 100 cases received in the month, by reason | Month of raising and of receipt | This item |
+| Slides rejected | As on the Laboratory supervisor's dashboard, by month | Month of checking or rejection | This item |
+| Turnaround within target | Cases whose first version was signed within the target for their case type and priority, as a share of cases signed in the month that have a target; cases without a target counted apart | Working days on the laboratory's calendar, from receipt or collection as the laboratory sets each target; month of signing | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
+| Amended reports | Amended versions signed in the month for every 1,000 cases whose first version was signed in the month, by reason kind | Month of signing | [Amended reports](#amended-reports) |
+| Significant findings communicated | Flags raised in the month with a call recorded, the median hours from flag to call, and flags with no call at the month's end | Hours from flag to the call's recorded time; month of flagging | [Significant findings and the call log](#significant-findings-and-the-call-log) |
+| Intraoperative consultations | Consultations reported within the laboratory's minutes, as a share of consultations in the month; and the correlation outcomes with the final diagnosis (agree, deferred, minor or major discrepancy) | Minutes from received to reported; month of receipt | [Intraoperative consultations](#intraoperative-consultations) |
 
 ## Later
 
@@ -124,40 +139,6 @@ records](#remote-review-records), [regional formats](#languages-and-regional-for
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Quality indicators for supervisors
-
-Give supervisors and administrators a Quality indicators page for management review. Follow the
-[dashboard rules](#dashboards) and show each indicator below for this month so far and the
-previous 12 months, with numerator, denominator and links to the underlying records. The
-laboratory sets objectives and limits and interprets the figures.
-
-Add Days before a case counts as delayed in calendar days. Leave it unset by default and mark 20
-as a demonstration value in the demo. Add Delayed cases to the [Laboratory supervisor's
-dashboard](#dashboards).
-
-- **Basis:** ISO 15189:2022, clauses 5.5 d) (quality indicators across pre-examination,
-  examination and post-examination; its note names unacceptable samples, registration and receipt
-  errors, corrected reports and turnaround) and 8.8.2 (monitoring planned and indicators reviewed)
-  (international); The Royal College of Pathologists, Key performance indicators, proposals for
-  implementation (July 2013), KPI 6.4 and 6.5 (reporting within calendar days of the procedure;
-  cases unreported after 20 calendar days; a recommendation since replaced; United Kingdom). Read
-  the cited text again before building.
-- **Depends on:** Requisition deficiencies and acceptance; Laboratory supervisor's dashboard (built).
-- **Patient information:** none: counts, and case numbers on the lists they open.
-- **Leaves out:** shipped objectives or benchmarks; per-person figures, except turnaround by
-  pathologist in Turnaround targets and overdue cases; cytology program statistics (Annual cytology
-  statistics); export.
-
-| Indicator | What it counts | Clock and period | Added by |
-| --- | --- | --- | --- |
-| Delayed cases | Cases whose first report version was signed more than the laboratory's delayed-case days after receipt, as a share of cases whose first version was signed in the month; and open cases past those days at the month's end | Calendar days in the laboratory's time zone from received to first version signed; month of signing | This item |
-| Requisition deficiencies | Deficiencies raised in the month for every 100 cases received in the month, by reason | Month of raising and of receipt | This item |
-| Slides rejected | As on the Laboratory supervisor's dashboard, by month | Month of checking or rejection | This item |
-| Turnaround within target | Cases whose first version was signed within the target for their case type and priority, as a share of cases signed in the month that have a target; cases without a target counted apart | Working days on the laboratory's calendar, from receipt or collection as the laboratory sets each target; month of signing | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
-| Amended reports | Amended versions signed in the month for every 1,000 cases whose first version was signed in the month, by reason kind | Month of signing | [Amended reports](#amended-reports) |
-| Significant findings communicated | Flags raised in the month with a call recorded, the median hours from flag to call, and flags with no call at the month's end | Hours from flag to the call's recorded time; month of flagging | [Significant findings and the call log](#significant-findings-and-the-call-log) |
-| Intraoperative consultations | Consultations reported within the laboratory's minutes, as a share of consultations in the month; and the correlation outcomes with the final diagnosis (agree, deferred, minor or major discrepancy) | Minutes from received to reported; month of receipt | [Intraoperative consultations](#intraoperative-consultations) |
 
 ### Duplicate patients and merging
 
@@ -766,7 +747,7 @@ request at once, create just one case.
 - **Basis:** 42 CFR §§493.2, 493.1241(a), (c) and (e), and 493.1242(b) (United States).
   State law determines who may order. A portal is one way to record an electronic request.
 - **Depends on:** [Reports in the client portal](workflows.md#find-cases-and-download-signed-reports) and
-  [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance).
+  [Requisition deficiencies and acceptance](workflows.md#record-requisition-deficiencies-and-oral-requests).
 - **Patient information:** recheck organization, site and ordering rights on submission, viewing
   and reprint. Staff need Can view patient information to read the requisition. Record every
   view and download. Keep patient details out of saved typing, audit payloads, logs and email.
@@ -801,7 +782,7 @@ paper log and resolves every unmatched or conflicting entry.
 - **Basis:** the U.S. SAFER Guide on contingency planning recommends reconciling paper records
   after electronic health records become available again. This applies that idea to accessioning.
 - **Depends on:** [Case accessioning](workflows.md#accession-a-case-with-its-specimen-parts)
-  (built) and [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance).
+  (built) and [Requisition deficiencies and acceptance](workflows.md#record-requisition-deficiencies-and-oral-requests).
 - **Patient information:** use temporary numbers without patient details on the list. Identifying
   a patient requires Can view patient information and leaves an access record.
 - **Leaves out:** storing records in the browser, offline sign-out and restoring the service
@@ -1094,6 +1075,15 @@ and names the work that adds it. As workflows go live, add their figures to the 
     through each role's page and one link from each section, and define every figure in
     `docs/pages/core/dashboard.json`.
 
+Staff and clients can open these [requisition figures](workflows.md#record-requisition-deficiencies-and-oral-requests) today.
+
+| Figure | Page and section | What it counts | Opens |
+| --- | --- | --- | --- |
+| Requisition holds | Laboratory supervisor, At risk | Each case with a hold on the case or a part counts once. Age starts at the earliest hold still open. | Requisition holds |
+| Open deficiencies | Accessioning and client services, Work | Each unresolved issue, including administrative follow-up after sign-out. The holding count covers issues that hold the case or a part. Age starts when the issue was raised. | Deficiencies |
+| Oral requests past the laboratory's limit | Accessioning and client services, At risk | Requests awaiting written authorization beyond the laboratory's limit, including signed cases. Age starts at receipt in laboratory calendar days. The figure is hidden until the laboratory sets its limit. | Oral requests, Past the limit |
+| Cases held for a requisition problem | Portal Home, At risk | Each case within the account's grant with a hold on the case or a part counts once. Age starts at the earliest hold still open. | Cases, On hold |
+
 Later items add these figures to the dashboard pages that are built:
 
 | Figure | Page and section | What it counts | Opens | Added by |
@@ -1106,13 +1096,10 @@ Later items add these figures to the dashboard pages that are built:
 | Further work to cut and stain | Histotechnologist: Work | Open further-work orders by kind (levels and recuts, special stains, immunohistochemistry and in situ hybridization); the oldest by its ordered time | The further-work queue, by kind | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
 | Slides to stain again after a control | Histotechnologist: At risk | Patient slides on a stain run whose control was not acceptable or missing and that are not yet on a new run; the oldest by the run's end | Stain runs, Control not acceptable | [Stain runs with control slides](#stain-runs-with-control-slides) |
 | Retrieval requests and overdue loans | Histotechnologist: Work | Open retrieval requests, the oldest by the date asked for; loans past their due date, the oldest by due date | Loans and retrievals, with that filter | [Loans and retrievals](#loans-and-retrievals) |
-| Requisition holds | Laboratory supervisor: At risk | Cases with an open deficiency that holds the case or a part; the oldest by when the deficiency was raised | Deficiencies, open and holding | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
 | Delayed cases | Laboratory supervisor: Work in progress by stage, a column | Open cases received more than the laboratory's delayed-case days ago, by stage | Cases, with that status, received before that day | [Quality indicators for supervisors](#quality-indicators-for-supervisors) |
 | Significant findings without a call | Laboratory supervisor: At risk | Cases flagged with a significant finding and no call recorded; the oldest by flag time | The call log's list of flagged cases | [Significant findings and the call log](#significant-findings-and-the-call-log) |
 | Overdue and due today | Laboratory supervisor: Work in progress by stage, columns | Cases past their due date, and due today, by stage | Cases, with that status and due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
 | Turnaround within target | Laboratory supervisor: Performance | The last complete month and the one before, as on [Quality indicators for supervisors](#quality-indicators-for-supervisors) | Quality indicators | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
-| Open deficiencies | Accessioning and client services: Work | Deficiencies not resolved, how many hold a case or part; the oldest by when raised | Deficiencies, open | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
-| Oral requests past the laboratory's limit | Accessioning and client services: At risk | Cases from an oral request without the written authorization attached, older than the laboratory's limit; the oldest by received time | The item's list of oral requests | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
 | Report versions not delivered | Accessioning and client services: Work | Signed versions with a print or fax recipient and no delivery record; the oldest by signed time | Versions not yet delivered by hand | [Copy-to clinicians and report delivery records](#copy-to-clinicians-and-report-delivery-records) |
 | Amended reports without a client notice | Accessioning and client services: At risk | Amended versions with no record of who at the client was told; the oldest by signed time | Amended reports, client not told | [Amended reports](#amended-reports) |
 | Outbound messages that failed | Administrator: At risk | Outbox messages in a failed state; the oldest by first attempt | The outbox page, failed | [Outbound message outbox and resend](#outbound-message-outbox-and-resend) |
@@ -1122,7 +1109,6 @@ Later items add these figures to the dashboard pages that are built:
 | Figure | Section | What it counts | Opens | Added by |
 | --- | --- | --- | --- | --- |
 | Addenda and amended reports | Work | Addendum and amended versions signed in the last 30 days for cases the account may see | Cases, Addendum or amended | [Addenda](#addenda) and [Amended reports](#amended-reports) |
-| Cases held for a requisition problem | At risk | Cases the account may see with an open deficiency that holds them, each with the reason from the laboratory's list and never its note; the page asks the client to contact the laboratory | Cases, On hold | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
 
 ## How work is taken from this list
 

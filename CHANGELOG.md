@@ -26,6 +26,26 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Track requisition holds and oral requests (2026-12-12, Deficiencies)
+
+  Record case or part holds, client contacts and decisions. Follow up on oral requests and let authorized
+  clients see held cases and reason labels.
+
+  <details><summary>Technical notes</summary>
+
+  Stop older web processes and other writers before upgrading. Older code lacks the requisition
+  checks for bench work and the updated report builder. Run `manage.py migrate` to apply
+  `core.0007_patient_at_read`, `core.0008_lab_oral_authorization_limit`,
+  `requisitions.0001_initial`, `requisitions.0002_history` and `requisitions.0003_report_guard`
+  before restarting processes on the new version. Run `manage.py setup_lab --admin-username owner`
+  with the username of an existing administrator to load the missing starter reasons.
+
+  The oral authorization limit starts unset. Administrators can set it in calendar days from
+  receipt. Written authorization can be added to an existing request after sign-out. Its downloads
+  require explicit patient information access. Reverse migrations protect recorded history.
+
+  </details>
+
 - **Added:** A dashboard for each role, starting with the histology bench (2026-12-10, Dashboard)
 
   The dashboard now opens on the page of your role. Staff with several roles switch between their own pages from the role menu in the page header, and the dashboard remembers the choice. Each page has a Work section and an At risk section. Pathologists' assistants and pathologists see Cases to gross and Specimens in fixative too long. Histotechnologists see Blocks to cut, Cases with slides to stain, Cases with slides to check, Cases with slides to cut again and Cases sent back to histology. Each figure shows how many are ahead of the default priority and how long the oldest has waited, and opens its list with the same count. A section that cannot be calculated shows an error and the others still show. The page shows when it was calculated and never shows patient details. The Grossing, Microtomy and Staining and checking queues can be filtered to priorities ahead of the default. Staining and checking and Microtomy can be filtered by what the work is waiting for. Grossing can be filtered to parts in fixative longer than the limit.

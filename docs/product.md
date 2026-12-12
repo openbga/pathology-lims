@@ -68,14 +68,14 @@ role. Superuser status alone grants no role.
 | Role | Group name | Work |
 | --- | --- | --- |
 | Administrator | `admin` | Laboratory settings, accounts and roles, security settings, scheduled jobs, announcements; also does the work of every other role |
-| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Accessions cases and their parts. Grosses parts and submits blocks. Cuts, stains and checks slides, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Planned: keeps label layouts, retention rules and turnaround targets |
-| Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts, corrects their accessioning details and parts and cancels a case, each with a reason. Planned: raises and resolves deficiencies, records report delivery |
+| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Maintains deficiency reasons, accessions cases and records requisition follow-up. Grosses parts and submits blocks. Cuts, stains and checks slides, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Planned: keeps label layouts, retention rules and turnaround targets |
+| Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts, corrects their accessioning details and parts and cancels a case, each with a reason. Records deficiencies and decisions, client contacts and oral authorization follow-up. Planned: records report delivery |
 | Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Takes a case from the unassigned list, or takes over a colleague's case with a reason, and works from a worklist. Drafts the diagnosis of a case assigned to them, part by part, with a microscopic description and comment, and previews the report. Signs out the case assigned to them, with the capability Can sign out cases and the password entered again, which issues its report, and reads and downloads report versions with Can view patient information. Planned: reviews slides, orders further work, records structured findings, issues addenda and amendments |
 | Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Assigns and reassigns cases to pathologists |
 | Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Cuts slides from blocks and makes touch and smear preparations from parts. Records slides stained and checked against their block, rejects a slide and cuts it again, and marks a case sent back ready again. Planned: processing, embedding, runs and controls, case assembly by scanning, filing, loans |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: cytology preparations, screening, workload records, release of the categories the laboratory allows |
 | Billing | `billing` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: records bill-to and coverage details, reviews and exports charge lines |
-| Client portal account | none | Finds cases ordered by its organization within its current grant, downloads signed report versions and manages its own report notices |
+| Client portal account | none | Finds cases ordered by its organization within its current grant, checks holds, downloads signed report versions and manages its own report notices |
 
 Which person may gross which specimen, screen which slides or sign which case is the laboratory's
 decision. Roles open the work; capabilities name the people for the steps a rule ties to a named,
@@ -140,15 +140,17 @@ contacts who serve the whole organization. It has no case or report access.
 
 Within the grant, the account can see cases its organization ordered that have not been cancelled.
 A case without a site requires whole-organization access. Cases shows the patient name, the
-client's reference, the collection date and a status of Received, In progress or Signed out. A case
-outside the grant appears missing. Its portal page lists signed versions, each available as a
-PDF as soon as it is issued. Drafts, preliminary findings and internal notes stay private. The
-system keeps access records in the client capacity for the patient names shown, the cases and
+client's reference, the collection date and a status of Received, In progress, On hold or Signed
+out. An open hold on the case or any of its parts shows the laboratory's reason label and asks
+the client to contact the laboratory. A case outside the grant appears missing. Its portal page
+lists signed versions, each available as a PDF as soon as it is issued. Drafts, preliminary
+findings, internal notes, contact and decision history, and oral authorization files stay private.
+The system keeps access records in the client capacity for the patient names shown, the cases and
 versions opened, and the PDFs downloaded.
 
-Portal Home shows cases still open and new reports the account has yet to open. New reports
-counts each signed version from today and the preceding 29 dates in the laboratory's time zone,
-through the calculation time. Opening a case counts the versions on that page, and downloading
+Portal Home shows cases still open, cases with a requisition hold and new reports the account
+has yet to open. Held cases count as open. **New reports** counts each signed version from today
+and the preceding 29 dates in the laboratory's time zone, through the calculation time. Opening a case counts the versions on that page, and downloading
 a PDF counts that version. The Home counts contain no patient information.
 
 With email configured, signing records a report-ready notice for eligible recipients at the
@@ -209,8 +211,8 @@ Case --< Charge line
 
 Accessioned, At grossing, In histology, Ready for review, Signed out and Cancelled are available.
 The [roadmap](roadmap.md#next) describes when each later status becomes available. Signed out and
-Cancelled are closed: a closed case takes no more work and no file, and every list and figure of
-open work leaves it out.
+Cancelled are closed to changes to the original casework. Signed cases can still have
+administrative follow-up and written authorization for an existing oral request.
 
 | Status | Meaning |
 | --- | --- |
@@ -219,7 +221,7 @@ open work leaves it out.
 | In histology | Every part is grossed; slides are being cut, stained or checked, or the case was sent back to histology |
 | Ready for review | Every block has a slide, every slide but an unstained one is checked or rejected, every slide rejected to be cut again was cut again, and the case is not sent back |
 | Further work | Work ordered from the microscope is not finished |
-| Signed out | The case's original report version is signed. The case is closed: it leaves the worklists and the bench, and its diagnosis, assignment, histology and files no longer change |
+| Signed out | The case's original report version is signed. The case leaves the worklists and the bench. Its diagnosis, assignment, histology, original case files and report are frozen |
 | Cancelled | Cancelled with a reason before sign-out. The case is closed, as a signed-out one is, and its work pages answer as missing |
 
 The status is worked out from the parts, blocks, slides and work orders; nobody sets it by hand.
@@ -238,14 +240,19 @@ or biopsy.
 
 ### Acceptance and deficiencies
 
-**Planned** ([Requisition deficiencies and acceptance](roadmap.md#requisition-deficiencies-and-acceptance)).
-A deficiency (unlabelled or mislabelled container, a mismatch between container and requisition, a
-missing requisition or clinical history, a fixative problem, a leaked container) is raised on the
-case or a part with a reason from the laboratory's list. It holds the case or the part until it is
-resolved: accepted with a note, relabelled after the client confirmed, or rejected. Each contact
-with the client is recorded. An oral request is flagged until the written authorization arrives.
-The report states the condition and disposition of any part that did not meet the laboratory's
-criteria.
+Accessioning and client services staff, supervisors and administrators can record a case or part
+deficiency and note using a reason from the laboratory's list. Administrative follow-up leaves
+work open. A hold stops grossing and block additions for the affected material and prevents
+sign-out until resolved. Staff record each contact and the decision to accept, relabel with a
+current confirmation from the client, or reject the material. A rejected part stays in the record
+and takes no new work. Rejecting every remaining part also cancels the case. The report states
+the condition and disposition of each failed or rejected part. The internal note stays in staff
+intake history.
+
+Staff can record an oral request and track their attempts to obtain written or electronic
+authorization. They can attach authorization after sign-out for a request already recorded.
+The administrator can set a target in calendar days from case receipt. The target starts unset.
+See the [requisition follow-up workflow](workflows.md#record-requisition-deficiencies-and-oral-requests).
 
 ### Grossing and blocks
 
@@ -280,8 +287,8 @@ an addendum.
 ### Diagnosis and sign-out
 
 The assigned pathologist records a diagnosis for each part, or one diagnosis covering several
-parts, with an optional microscopic description and a comment. Sign-out is refused while a part has
-no diagnosis, work ordered on the case is unfinished or the case is held by a deficiency. Only a
+parts, with an optional microscopic description and a comment. Sign-out is refused while a remaining
+part has no diagnosis, work ordered on the case is unfinished or the case is held by a deficiency. Only a
 holder of Can sign out cases signs, only for a case assigned to them, with their own password
 entered again; nobody signs for another person. The sign-off keeps exactly what was signed with a
 checksum. The report is released to the client at sign-out.
@@ -294,7 +301,7 @@ from that copy with its SHA-256 checksum, and it never changes. The PDF carries 
 name and address where the work was done, the case number and page numbers on every page, the
 patient's name and an identifier, the client and ordering clinician, collected and received dates,
 the clinical history, each part with its source, gross description, microscopic description,
-diagnosis and comment, the condition of any part that did not meet acceptance criteria, who signed
+diagnosis and comment, the condition and disposition of any failed or rejected part, who signed
 and when, and a clear end of report.
 
 ### Addenda and amendments
@@ -451,7 +458,7 @@ requirement below is built by exactly one roadmap item.
 | 12 | Signed reports in the client portal, scoped to the ordering organization | [Built — find cases and download signed reports](workflows.md#find-cases-and-download-signed-reports) |
 | 13 | Report-ready notices naming a case number only | [Built — report-ready notices](workflows.md#report-ready-notices) |
 | 14 | Emergency access with a reason and a review | [Built — emergency access to a case's patient information](workflows.md#emergency-access-to-a-cases-patient-information) |
-| 15 | Deficiencies, holds, client contacts and oral requests awaiting authorization | [Requisition deficiencies and acceptance](roadmap.md#requisition-deficiencies-and-acceptance) |
+| 15 | Deficiencies, holds, client contacts and oral requests awaiting authorization | [Built — requisition deficiencies and acceptance](workflows.md#record-requisition-deficiencies-and-oral-requests) |
 | 16 | Corrections, moving a case to another patient and cancellation | [Built — correct, move or cancel a case](workflows.md#correct-move-or-cancel-a-case) |
 | 17 | Duplicate patients found and merged | [Duplicate patients and merging](roadmap.md#duplicate-patients-and-merging) |
 | 18 | Access review with signed reviews | [Access review](roadmap.md#access-review) |
@@ -490,11 +497,11 @@ requirement below is built by exactly one roadmap item.
 | 51 | Bill-to and coverage details as entered | [Bill-to and coverage details on a case](roadmap.md#bill-to-and-coverage-details-on-a-case) |
 | 52 | Charge lines captured from the work, and their export | [Charge lines and their export](roadmap.md#charge-lines-and-their-export) |
 | 53 | A dashboard per role, first for the histology bench, on rules shared by every dashboard | Dashboards by role, starting with the histology bench (built) |
-| 54 | The supervisor's view of work by stage, cases sent back and slide rework | Laboratory supervisor's dashboard (built) |
-| 55 | Accessioning's view of open cases missing a requisition file or clinician, and contacts to complete | Accessioning and client services dashboard (built) |
+| 54 | The supervisor's view of work by stage, cases sent back, requisition holds and slide rework | Laboratory supervisor's dashboard (built) |
+| 55 | Accessioning's view of open cases missing a requisition file or clinician, contacts to complete, open deficiencies and overdue oral requests | Accessioning and client services dashboard (built) |
 | 56 | The administrator's view of jobs, notices, second factors and certificates | Administrator's dashboard (built) |
 | 57 | The pathologist's view of their cases ready for review and unassigned cases | Pathologist's dashboard (built) |
-| 58 | New reports and cases in progress on the client portal home | [Built — check work on portal Home](workflows.md#check-work-on-portal-home) |
+| 58 | New reports, cases in progress and held cases on the client portal home | [Built — check work on portal Home](workflows.md#check-work-on-portal-home) |
 | 59 | Monthly quality indicators with their numerators and denominators | [Quality indicators for supervisors](roadmap.md#quality-indicators-for-supervisors) |
 | 60 | The cytotechnologist's view of cases to screen, workload and rescreens | [Cytotechnologist's dashboard](roadmap.md#cytotechnologists-dashboard) |
 
