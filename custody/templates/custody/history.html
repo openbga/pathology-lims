@@ -17,7 +17,7 @@
   {% elif row.status %}
     {% notice tone="neutral" label=row.status %}Handling cannot be recorded for this item.{% endnotice %}
   {% elif may_record and not can_move %}
-    {% notice tone="info" label="No active locations" %}A supervisor needs to add or reactivate a location before you can record handling.{% endnotice %}
+    {% notice tone="info" label="No active locations" %}A supervisor needs to add or reactivate a location before you can record handling.{% if can_correct %} You can still correct the last handling entry.{% endif %}{% endnotice %}
   {% endif %}
   {% record_layout %}
     {% fill lead %}{% include "custody/_current.html" with row=row only %}{% endfill %}

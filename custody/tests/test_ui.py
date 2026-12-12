@@ -278,3 +278,44 @@ def test_demo_seed_does_not_restore_visitor_changes(monkeypatch):
         .order_by("pk")
         .values_list("pk", flat=True)
     ) == [initial.pk, moved.pk]
+
+
+def test_correct_handler_with_no_active_locations(client, case, material, supervisor, assistant):
+    shelf = location(supervisor)
+    first = move(supervisor, case, material.block, shelf)
+    retired = edit(supervisor, shelf, is_active=False)
+    other = edit(supervisor, location(supervisor, "OTHER"), is_active=False)
+    client.force_login(supervisor)
+    path = item_url("history", case, material.block)
+    correction = item_url("correct", case, material.block)
+    history = client.get(path)
+    assert b"You can still correct the last handling entry." in history.content
+    assert f'href="{correction}"'.encode() in history.content
+    assert client.get(item_url("handover", case, material.block)).context["form"] is None
+    form = client.get(correction)
+    assert list(form.context["form"].fields["destination_id"].widget.choices) == [
+        ("", "Choose a location"),
+        (retired.pk, "Keep current location"),
+        (0, "Unknown"),
+    ]
+    assert form_value(form, "destination_id") == retired.pk
+    data = dict(
+        token=form_value(form, "token"),
+        destination_id=retired.pk,
+        receiver_id=assistant.pk,
+        reason="Corrected the handler.",
+    )
+    missing = client.post(correction, data | dict(reason=""))
+    assert missing.context["form"].has_error("reason", "required")
+    assert int(form_value(missing, "destination_id")) == retired.pk
+    assert int(form_value(missing, "receiver_id")) == assistant.pk
+    rejected = client.post(correction, data | dict(destination_id=other.pk))
+    assert rejected.context["form"].has_error("destination_id")
+    assert CustodyEvent.objects.get() == first
+    saved = client.post(correction, data)
+    assert saved.status_code == 302 and saved["Location"] == path
+    last = CustodyEvent.objects.get(action=Action.CORRECTED)
+    assert last.destination_id == last.source_id == retired.revisions.get(revision=2).pk
+    assert last.handled_at == first.handled_at and last.handler == assistant
+    assert last.reason == data["reason"]
+    assert AuditEvent.objects.get(action=RECORDED, object_id=last.pk).actor == supervisor

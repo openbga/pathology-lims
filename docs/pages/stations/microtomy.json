@@ -111,7 +111,11 @@
         },
         {
           "label": "Work changed",
-          "description": "A changed selection or an out-of-date form cannot verify the item. Check the current list before scanning again. If the selected item is no longer available, return to the case to choose current work. If the item's custody or a location changed, the selected location cannot be recorded. Review the current work and choose the location again."
+          "description": "Check the current list before scanning again. Return to the case if your selection is unavailable. A change to the selected location or to custody of an expected item can prevent verification there. Choose the location again. Edits to unrelated locations do not affect your choice."
+        },
+        {
+          "label": "This form is out of date",
+          "description": "A location the page did not offer is refused without recording a scan. Review the current choices and scan again."
         },
         {
           "label": "Recorded scans",

@@ -134,12 +134,9 @@ def record_handling(request, case_id, kind, item_id, *, correction=False):
             token = page.correction_token if correction else page.token
             initial = {"token": token}
             if correction:
-                if page.row.location is None:
-                    initial["destination_id"] = 0
-                elif page.row.location.is_active:
-                    initial["destination_id"] = page.row.location.pk
+                initial["destination_id"] = page.row.location.pk if page.row.location else 0
             form = form_type(initial=initial)
-        form.show_locations(page.locations)
+        form.show_locations(page.locations, keep=page.row.location if correction else None)
     access.note(request, AccessKind.RECORD, target=Case(pk=page.case_id))
     return render(
         request,

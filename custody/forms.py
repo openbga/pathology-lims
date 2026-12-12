@@ -72,11 +72,12 @@ class HandoverForm(SingleValueForm):
         "between the laboratory and an outside location.",
     )
 
-    def show_locations(self, locations):
-        self.fields["destination_id"].widget.choices = [
-            *self.destination_choices,
-            *((place.pk, str(place)) for place in locations),
-        ]
+    def show_locations(self, locations, *, keep=None):
+        choices = list(self.destination_choices)
+        if keep is not None:
+            choices.insert(1, (keep.pk, "Keep current location"))
+        choices.extend((place.pk, str(place)) for place in locations if place != keep)
+        self.fields["destination_id"].widget.choices = choices
 
     destination_choices = (("", "Choose an active location"),)
 
@@ -94,7 +95,8 @@ class CorrectionForm(HandoverForm):
         min_value=0,
         max_value=2**63 - 1,
         widget=forms.Select,
-        help_text="Choose Unknown if the location was unknown.",
+        help_text="Keep the location to correct only the handler. "
+        "Choose Unknown if the location was unknown.",
     )
     receiver_id = StaffChoiceField(
         label="Corrected staff handler",

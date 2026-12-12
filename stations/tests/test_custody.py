@@ -11,6 +11,7 @@ from django.test.utils import CaptureQueriesContext
 
 from cases.tests import issued
 from core.models import AuditEvent
+from custody import evidence
 from custody.events import RECORDED
 from custody.models import CustodyEvent
 from custody.selectors import history
@@ -316,3 +317,76 @@ def test_unresolved_stale_scan_keeps_only_the_attempt_and_the_prior_selection(
     assert not event.source_id and not event.destination_id and not event.handler_id
     assert event.scan.source_id == material.uncut.pk and event.scan.case_id == case.pk
     assert event.actor == supervisor and event.scan.outcome == "stale"
+
+
+@pytest.mark.parametrize("label", ["A1", "A2", "unknown"])
+def test_a_new_catalog_choice_was_never_offered_on_the_open_form(case, material, supervisor, label):
+    location(supervisor)
+    selected = target(case, "embedding", material.block)
+    args = scan_args(supervisor, selected, f"{case.number}-{label}")
+    new = location(supervisor, "NEW")
+    with pytest.raises(ValidationError):
+        verify(**args, location_id=new.pk)
+    assert not Scan.objects.exists() and not CustodyEvent.objects.exists()
+
+
+@pytest.mark.parametrize("ineligible", ["retired", "external"])
+def test_hidden_at_draw_then_eligible_again_is_still_invalid(
+    case, material, supervisor, ineligible
+):
+    location(supervisor)
+    other = location(supervisor, "OTHER")
+    if ineligible == "retired":
+        other = edit(supervisor, other, is_active=False)
+    else:
+        other = edit(supervisor, other, kind="external")
+    args = scan_args(supervisor, target(case, "embedding", material.block), f"{case.number}-A1")
+    edit(supervisor, other, kind="bench", is_active=True)
+    with pytest.raises(ValidationError, match="Review the location"):
+        verify(**args, location_id=other.pk)
+    assert not Scan.objects.exists() and not CustodyEvent.objects.exists()
+
+
+def test_unrelated_location_edits_do_not_invalidate_a_choice_or_retry(case, material, supervisor):
+    bench = location(supervisor)
+    other = location(supervisor, "OTHER")
+    args = scan_args(supervisor, target(case, "embedding", material.block), f"{case.number}-A1")
+    renamed = edit(supervisor, other, name="Changed elsewhere")
+    first = verify(**args, location_id=bench.pk)
+    assert first.outcome == "matched" and first.verified_at.code == bench.code
+    edit(supervisor, renamed, is_active=False)
+    assert verify(**args, location_id=bench.pk) == first
+    assert CustodyEvent.objects.get().destination.location == bench
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_prior_digest_pages_preserve_exact_retries_and_blank_scans_only(
+    case, material, supervisor, changed
+):
+    bench = location(supervisor)
+    selected = target(case, "embedding", material.block)
+
+    def old_page(args):
+        fields = signing.loads(args["token"], salt=submissions.SALT)
+        fields[6] = evidence.options((bench,))
+        return args | {"token": signing.dumps(fields, salt=submissions.SALT)}
+
+    args = scan_args(supervisor, selected, f"{case.number}-A1")
+    pending = old_page(scan_args(supervisor, selected, f"{case.number}-A1"))
+    earlier = verify(**args, location_id=bench.pk)
+    later = location(supervisor, "NEW")
+    if changed:
+        edit(supervisor, bench, is_active=False)
+    retry = verify(**old_page(args), location_id=bench.pk)
+    if changed:
+        assert retry.outcome == "stale" and retry.verified_at is None
+    else:
+        assert retry == earlier
+    for post in (old_page(args), pending):
+        with pytest.raises(ValidationError):
+            verify(**post, location_id=later.pk)
+    with pytest.raises(ValidationError, match="Review the location"):
+        verify(**pending, location_id=bench.pk)
+    assert Scan.objects.count() == CustodyEvent.objects.count() == 1
+    assert verify(**pending).outcome == "matched"
+    assert CustodyEvent.objects.latest("pk").destination.location == bench
