@@ -59,6 +59,9 @@ destination and a restore-test schedule. Check that the provider's plan meets th
 objectives. Give each person a separate account so that audit events identify the people
 involved. Review the starter deficiency reasons and decide whether the laboratory will use
 an oral authorization limit. See the [requisition follow-up workflow](workflows.md#record-requisition-deficiencies-and-oral-requests).
+Decide separately whether to set a case delay limit in calendar days from receipt.
+The [monthly figures](workflows.md#review-monthly-quality-indicators) use the laboratory's
+time zone and current limit for every month.
 Write the laboratory's record retention statement (Setup > Record retention). The application
 never deletes records by itself, and the statement schedules nothing.
 
@@ -149,6 +152,15 @@ patient-linked attachment access records can include the patient key as it stood
 Older records receive no inferred patient links. Reverse migrations refuse to drop protected
 history once relevant records exist. Use the [recovery procedure](#recover-production) if a
 release must be rolled back.
+
+## Upgrade for monthly quality indicators
+
+Run `python manage.py migrate --noinput`. This adds the optional case delay limit and an
+index on case receipt time. Allow time for the index build on a large case table.
+The limit starts unset. Under **Laboratory profile**, an administrator can set or clear
+**Days before a case counts as delayed** with a reason. The profile keeps a history of changes.
+Once the limit or its history exists, the database refuses to remove the setting by reversing
+the migration. Clearing the limit keeps the history.
 
 ## Security settings
 
@@ -378,8 +390,9 @@ invented patients marked as demonstration records; every staff account but `demo
 Can view patient information. Never put a real
 patient record or a real pathology report on a demonstration. The demo starts with no signed
 reports. On the first seed it adds example case and part holds, administrative follow-up and
-oral requests. The sealed demonstration also sets a one-day oral authorization limit marked
-as an example. It records any eligible report-ready notices as unsent. To display shared sign-in credentials,
+oral requests. The sealed demonstration marks two example limits, one day for oral
+authorization and 20 days for case delays. One case in histology starts past the case delay
+limit. The demo records any eligible report-ready notices as unsent. To display shared sign-in credentials,
 run `seed_demo --announce-accounts` with a public `DEMO_PASSWORD` and a different,
 private `DEMO_ADMIN_PASSWORD`. The seed checks that announced accounts have the expected
 permissions, organization and site access. It publishes credentials only when it can verify

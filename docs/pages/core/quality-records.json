@@ -100,7 +100,7 @@
         },
         {
           "label": "Reason when raised",
-          "description": "The code and wording at the time. Deficiencies by reason limits the list to the reason in the heading, which uses its current name."
+          "description": "The code and wording at the time. Deficiencies by reason limits the list to the reason shown below the heading, which uses its current name."
         }
       ]
     },
@@ -160,6 +160,7 @@
     "requisitions/models.py",
     "core/demo.py",
     "templates/core/quality_records.html",
+    "templates/includes/page_meta.html",
     "templates/core/quality_unavailable.html",
     "core/forms.py",
     "core/lists.py",

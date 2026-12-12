@@ -20,7 +20,7 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Role | Group name | What it does today |
 | --- | --- | --- |
 | Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and does the work of every other role |
-| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, and assigns cases to pathologists. Maintains deficiency reasons and handles requisition follow-up |
+| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, and assigns cases to pathologists. Maintains deficiency reasons, handles requisition follow-up and reviews monthly quality indicators |
 | Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, accessions cases with their parts, and records deficiencies, decisions, client contacts and oral requests |
 | Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and, with Can sign out cases, signs out the cases assigned to them, and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
@@ -83,9 +83,15 @@ patient details: counts and times only.
 | Pathologist | My cases ready for review; My cases in histology; Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, as for the Pathologists' assistant |
 | Pathologists' assistant | Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
 | Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check | Cases with slides to cut again; Cases sent back to histology |
-| Laboratory supervisor | Work in progress by stage: open cases at each status, each opening the case list with that status; Unassigned cases ready for review | Cases sent back to histology; Requisition holds |
+| Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review | Cases sent back to histology and requisition holds |
 | Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies | Oral requests past the laboratory's limit, once an administrator sets it |
 | Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
+
+Under **Work in progress by stage**, select a stage to open all cases at that stage. Once
+the laboratory sets a case delay limit, select a count in **Delayed cases** to see the cases
+received before the date shown on the list. Held and unassigned cases count. The dashboard
+shows the oldest delayed receipt and how many delayed cases are ahead of the default priority.
+This is live work. If a link expires when the date or limit changes, reopen the dashboard.
 
 The supervisor's page also has **Performance**: the share of slides rejected in the last 28
 laboratory days among the slides checked or rejected in those days, beside the 28 days before,
@@ -104,6 +110,37 @@ limit** counts requests still awaiting authorization after the configured number
 days from receipt. Open **Oral requests** under **Deficiencies** at any time to see all pending
 requests.
 
+## Review monthly quality indicators
+
+Laboratory supervisors and administrators can open **Quality indicators** beside **Dashboard**
+in the menu. Check **Calculated** and the laboratory time zone. Each table starts with the month
+up to that instant. The previous 12 complete calendar months follow, newest first.
+
+Select a count to see the records behind it, or a case number in that list to open the case.
+Use **Quality indicators** above the list to return to the table for a new calculation.
+
+| Table | What to compare |
+| --- | --- |
+| First reports signed | Compare first sign-outs past the limit with all first sign-outs in the month. The signing date determines the month, even if the case arrived earlier. Later versions add no cases. |
+| Open cases | Check how many cases were past the limit among all cases open at month end or at calculation time. A case must have been entered and received before that cutoff and still unsigned just before it. A case on an earlier list may since have signed out. |
+| Requisition deficiencies | For each reason, compare issues raised in the month with cases received that month. One case can have several issues or arrive in an earlier month, so a rate can exceed 100 per 100 cases. The list preserves the reason as recorded, even after a rename. |
+| Slides rejected | Compare slides rejected in the month with all slides checked or rejected that month. A slide checked and rejected in one month counts once in the total. If the rejection comes in a later month, it counts in that month's total too. Unstained slides are excluded. A recut needs its own check or rejection. |
+
+A zero opens an empty list. If there is nothing to divide by, the rate is **Unavailable**.
+Rates round to one decimal place. The figures use recorded events. Deficiencies start when
+the laboratory begins recording them. Canceling a case removes it from every month.
+Demonstration cases count here only in the demonstration laboratory.
+
+**First reports signed** and **Open cases** appear only when an administrator sets
+**Days before a case counts as delayed** in **Laboratory profile**. Count calendar days from
+the receipt date to first signing or the date shown for open cases. Receipt is day zero.
+A case exactly at the limit is still within it. The laboratory sets its own objectives and
+interprets these figures.
+
+Every visit checks access and records again. Correcting a receipt or changing the limit can
+change earlier figures. The current limit applies to every month. If an old link no longer
+matches, select a fresh count. Reviewing the figures leaves signed reports unchanged.
+
 ## Setting up a laboratory
 
 1. On a fresh database run `migrate`, `collectstatic` and `setup_lab` with the laboratory's name
@@ -117,7 +154,11 @@ requests.
    before grossing** if the laboratory has one: until it is set, the dashboards do not count
    specimens in fixative too long. Use **Edit oral authorization limit** if the laboratory
    wants to flag requests still awaiting written authorization. Leave it clear to omit the
-   overdue count.
+   overdue count. For case delays, select **Edit** beside **Days before a case counts as
+   delayed** under **Time limits**. Enter 1 to 32767 whole calendar days or leave it blank to
+   hide the delay figures. Give a reason and select **Save changes**. If someone changed the
+   profile, reload and compare the current value before saving again. The case delay and oral
+   authorization limits are independent.
 3. In **Security settings** read what protects sign-in, sessions and patient information in this
    deployment, set the session limits for staff and client portal accounts, choose which accounts
    must have a second sign-in factor (staff who can view patient information can be chosen as a
@@ -815,11 +856,18 @@ identifiers from two issuers, a corrected identifier, an estimated date of birth
 an identifier alone and an inactive patient. Every staff account except `demo_billing` holds Can
 view patient information, so both views of a patient can be seen. `demo_supervisor` also holds
 **Can review access records**, and `demo_pathologist` holds **Can sign out cases**.
-Open Access review as the supervisor. The demo starts without signed reports. To try a signed download, sign in
-as `demo_pathologist`, search **Cases** for `DEMO-REQ-003` and open the case's **Pathologist**
-page. Sign out the case with the shared password. Then sign in as `demo_client` and open
+Open Access review as the supervisor. The demo starts without signed reports. Sign in as
+`demo_pathologist` and open **Worklist**. In a fresh demo, select the one case marked
+**Ready for review**. You can also search **Cases** for `DEMO-REQ-003` and open its
+**Pathologist** page. Select **Sign out** and enter the shared password.
+Then sign in as `demo_client` and open
 **New reports** or find the case in **Cases** to download the PDF. The demo records report
 notices as unsent.
+
+Sign in as `demo_supervisor` and open **Quality indicators**. After the pathologist signs,
+select the count under **All first sign-outs** for the signing month. On a fresh dashboard,
+**Delayed cases** in the **In histology** row opens a case past the demo's 20-day limit.
+This limit is an example.
 
 To try requisition follow-up, sign in as `demo_client_services` and open **Deficiencies**.
 `DEMO-REQ-004` has a part hold, a prior decision and a contact attempt. `DEMO-REQ-005` has a

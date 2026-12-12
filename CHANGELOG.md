@@ -39,6 +39,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Print container, cassette and slide labels (2026-12-12, Label layouts)
+
+  Set the label stock for each type, open PDFs from Grossing or Microtomy and record the reason for each reprint.
+
+  <details><summary>Technical notes</summary>
+
+  Sync dependencies and run migrations before serving requests. The labels migration cannot be unapplied after layouts or print history exist. The demonstration seeds trial stock for each label type. Production layouts start unset.
+
+  </details>
+
 - **Added:** Review access to records and sign your findings (2026-12-12, Access review)
 
   Staff with Can review access records can trace reads, emergency uses and changes by person,
@@ -56,6 +66,21 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   link after a case or identifier move stay outside patient reports. The access_review migration
   adds append-only visit and finding records. Reversal is refused once it would discard those
   records or new patient links.
+
+  </details>
+
+- **Added:** Review monthly quality indicators (2026-12-12, Quality indicators)
+
+  Compare case delays, requisition deficiencies and slide rejections across 13 calendar months
+  and open the records behind each count.
+
+  <details><summary>Technical notes</summary>
+
+  Run `manage.py migrate` for core.0009_lab_case_delay and cases.0004_case_received_index.
+  The case delay limit starts unset. Administrators can set it in whole calendar days on
+  Laboratory profile. The current limit applies to every month and to the supervisor dashboard.
+  Only the demonstration laboratory starts with an example of 20 days. Reversing core.0009
+  is blocked while a value or its history exists.
 
   </details>
 

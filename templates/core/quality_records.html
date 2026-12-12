@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% load ui %}
+{% block page_meta %}
+  {% if reason_label %}{% page_meta %}<li class="vr-id vr-id-wrap">{{ reason_label.code }} · {{ reason_label.name }}</li>{% endpage_meta %}{% endif %}
+{% endblock %}
 {% block page_intro %}
   <p class="vr-page-intro">
     {% if stage %}

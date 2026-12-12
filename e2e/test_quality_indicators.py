@@ -3,10 +3,10 @@
 import re
 
 import pytest
-from conftest import Lab, View
+from conftest import NARROW, Lab, View
 from helpers import field, sign_in
 from playwright.sync_api import Page, expect
-from test_diagnosis import check, open_review, switch_to
+from test_diagnosis import check, switch_to
 from test_panel_spacing import CHECK
 from test_sign_out import header, sign_button
 
@@ -106,13 +106,52 @@ def test_admin_finds_quality_and_changes_the_delay_limit(page: Page, demo: Lab, 
     fits(page, view)
 
 
+def test_long_reason_wraps_on_the_phone_and_keeps_its_original_wording(page: Page, demo: Lab):
+    from accounts.models import User
+    from catalog.services import update_reason
+    from requisitions.models import DeficiencyReason
+
+    reason = DeficiencyReason.objects.get(code="LABEL_MISMATCH")
+    name = "W" * 120
+    update_reason(
+        actor=User.objects.get(username="demo_supervisor"),
+        reason_id=reason.pk,
+        expected_revision=reason.revision,
+        name=name,
+        is_active=True,
+        reason="Test the longest allowed wording.",
+    )
+    view = View(NARROW, "light")
+    page.set_viewport_size(view.viewport)
+    sign_in(page, "demo_supervisor", demo.password)
+    open_quality(page, view)
+    table = page.get_by_role("table", name="Requisition deficiencies")
+    row = table.locator("tbody tr").filter(has_text=name)
+    expect(row).to_have_count(1)
+    fits(page, view)
+    row.locator('a[href*="deficiencies/reason"]').click()
+    expect(page.get_by_role("heading", level=1, name="Deficiencies by reason")).to_be_visible()
+    expect(page.locator("main .vr-page-meta")).to_contain_text(f"{reason.code} · {name}")
+    expect(page.locator("main tbody")).to_contain_text(reason.name)
+    fits(page, view)
+
+
 def test_visitor_can_follow_a_first_sign_out_after_a_fresh_seed(page: Page, demo: Lab):
     from cases.seed import demo_cases
 
     reference = "DEMO-REQ-003"
     case = demo_cases([reference])[reference]
     sign_in(page, "demo_pathologist", demo.password)
-    open_review(page, case)
+    page.locator("#vr-nav").get_by_role("link", name="Worklist", exact=True).click()
+    ready = (
+        page.get_by_role("table", name="Worklist")
+        .locator("tbody tr")
+        .filter(has_text="Ready for review")
+    )
+    expect(ready).to_have_count(1)
+    case_link = ready.locator(".vr-row-link")
+    expect(case_link).to_have_text(case.number)
+    case_link.click()
     header(page).get_by_role("link", name="Sign out", exact=True).click()
     field(page, "Your password").fill(demo.password)
     sign_button(page).click()
