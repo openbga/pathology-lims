@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from accounts.tests.conftest import PASSWORD
+from cases import corrections
 from cases.models import Case, Part
 from cases.services import accession_case
 from cases.status import with_status
@@ -26,6 +27,8 @@ from histology.microtomy import Cut, cut_slides
 from histology.models import Block, Grossing, Slide
 from patients.models import Patient
 from patients.services import create_patient
+from reports import delivery
+from reports.models import CopyRecipient
 from signout.models import Assignment
 from signout.selectors import unassigned_cases, worklist_cases
 from signout.services import take_case
@@ -209,15 +212,28 @@ def seed_layout():
 
 
 def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkeypatch):
+    current_hooks = corrections.CASE_LEFT_HOOKS
     with schema_at(None):
+        assert CopyRecipient._meta.db_table not in connection.introspection.table_names()
         with monkeypatch.context() as previous:
             previous.setattr(seeding, "SEED_APPS", OLD_SEED_APPS)
+            # Rolling back the schema leaves Django's startup registrations in place. Keep the
+            # emergency hook for the real cancellation, and exclude the later report delivery hook.
+            previous.setattr(
+                corrections,
+                "CASE_LEFT_HOOKS",
+                [hook for hook in current_hooks if hook is not delivery.end_for_case],
+            )
             command("seed_demo")
         assert demo.is_sealed(Lab.objects.get())
         assert Case.objects.count() == 20
+        assert demo_case(8).cancelled_at is not None
         assert with_status(Case.objects.all()).get(pk=demo_case(12).pk).status == "in_histology"
         before = record_snapshot()
         migrate_to(LATEST)
+        assert CopyRecipient._meta.db_table in connection.introspection.table_names()
+        assert corrections.CASE_LEFT_HOOKS is current_hooks
+        assert current_hooks.count(delivery.end_for_case) == 1
         assert record_snapshot() == before
         assert not Assignment.objects.exists()
         # Every case but DEMO-REQ-008, which the seed cancels: in no list of work.
