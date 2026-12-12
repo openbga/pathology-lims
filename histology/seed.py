@@ -9,12 +9,12 @@ DEMO-REQ-007 wait in the grossing queue (DEMO-REQ-008 is cancelled by cases.seed
 checked, so it is ready for review;
 DEMO-REQ-009 through DEMO-REQ-011 are partially grossed (At grossing); and DEMO-REQ-012 through
 DEMO-REQ-020 are in histology with routine, level, deeper, recut, unstained, special, IHC, ISH and
-cytology touch/smear slides waiting to be stained, except DEMO-REQ-019, whose slides are
-stained and whose deeper section is rejected to be cut again, and DEMO-REQ-016, whose slides are
-stained and checked so that it is ready for review (and left unassigned) by the run that made
-its histology; a demonstration seeded before gets it at its next reset. Each step runs in its
-own savepoint through the audited services, skipped when the laboratory's setup refuses it or an
-earlier run took it.
+cytology touch/smear slides. DEMO-REQ-015 has one stained slide awaiting a repeat after an
+unacceptable control. DEMO-REQ-016 has acceptable controls and all slides checked, and is
+ready for review and unassigned. These control records are made with the case's new histology.
+DEMO-REQ-019 has stained slides, with its deeper section rejected to be cut again. Each step
+runs in a savepoint through the audited services and is skipped if the setup refuses it or an
+earlier seed already recorded it.
 
 The examples are found by their own identity (cases.seed.demo_cases), never by a reference a
 visitor may have corrected. Running seed_demo again continues only the examples it finds and adds
@@ -323,10 +323,12 @@ def seed_records(ctx):
     cases = demo_cases(DEMO_GROSSING)
     if not cases:
         return
-    # Whether DEMO-REQ-016 had no histology at all when this run began (no grossing, block, slide
-    # of any kind or send-back): read once, before this seed makes anything. Only such a case may
-    # be finished below.
-    untouched = _without_histology(cases.get(SECOND_READY_CASE))
+    # Take stock before creating anything. These examples need histology made by this seed.
+    untouched = {
+        ref
+        for ref in (SECOND_READY_CASE, CONTROL_REPEAT_CASE)
+        if _without_histology(cases.get(ref))
+    }
     skipped = 0
     grossed_now = set()  # cases whose every planned part this run grossed itself
     for ref, part_examples in DEMO_GROSSING.items():
@@ -359,17 +361,16 @@ def seed_records(ctx):
         ctx.stdout.write(
             f"Skipped {skipped} demonstration grossing records: the setup refused them."
         )
-    cut_now = _seed_slides(ctx, cases) or {}
+    cut_now = _seed_slides(ctx, cases)
     if (to_cut_again := cases.get("DEMO-REQ-019")) is not None:
         _seed_slide_to_cut_again(ctx, to_cut_again)
-    # DEMO-REQ-016 is finished only by the run that made its histology: the case had none when
-    # this run began, and this run made its grossing, blocks and every planned slide; never a case
-    # found already with any histology (whoever made it).
-    second_ready = cases.get(SECOND_READY_CASE)
-    if second_ready is not None and untouched and SECOND_READY_CASE in grossed_now:
-        made_slides = cut_now.get(SECOND_READY_CASE)
-        if made_slides is not None:
-            _seed_second_ready_case(ctx, second_ready, made_slides)
+    fresh_histology = untouched & grossed_now & cut_now.keys()
+    if SECOND_READY_CASE in fresh_histology:
+        _seed_second_ready_case(ctx, cases[SECOND_READY_CASE], cut_now[SECOND_READY_CASE])
+    if CONTROL_REPEAT_CASE in fresh_histology:
+        case = cases[CONTROL_REPEAT_CASE]
+        if any(client.pk == case.client_id for client in ctx.created.get("clients", {}).values()):
+            _seed_repeat_control(ctx, case, cut_now[CONTROL_REPEAT_CASE])
     first = cases.get("DEMO-REQ-001")
     if first is not None:
         _seed_staining(ctx, first)
@@ -655,27 +656,120 @@ def _seed_slide_to_cut_again(ctx, case):
 # it no demonstration case is both ready for review and unassigned (the dashboards' Unassigned
 # cases ready for review).
 SECOND_READY_CASE = "DEMO-REQ-016"
+CONTROL_REPEAT_CASE = "DEMO-REQ-015"
 
 
 def _seed_second_ready_case(ctx, case, made):
-    """DEMO-REQ-016's slides stained and checked, in the run that made its histology (seed_records
-    calls this only then): `made` are the ids of the slides this run cut for its plan, and only
-    they are stained and checked. With every part grossed and every block cut, the case is Ready
-    for review. A case whose histology was made before this run, by an earlier run or by a visitor,
-    is never finished here: a second run changes nothing."""
+    """Finish the slides this seed cut, using an acceptable run for each required revision."""
+    from collections import defaultdict
+
+    from catalog.revisions import frozen
+    from stain_runs.models import Reaction
+
     from .checking import record_checked, record_stained
     from .models import Slide, SlideKind
 
-    slides = list(Slide.objects.filter(part__case=case, pk__in=made).order_by("pk"))
+    slides = list(
+        Slide.objects.filter(part__case=case, pk__in=made)
+        .select_related("stain_revision")
+        .order_by("pk")
+    )
     if len(slides) != len(made) or any(slide.stained_at or slide.rejected_at for slide in slides):
         return
-    to_stain = [slide.pk for slide in slides if slide.kind != SlideKind.UNSTAINED]
+    to_stain = [slide for slide in slides if slide.kind != SlideKind.UNSTAINED]
     cutter, _stain = _cutter_and_stain(ctx, "the demonstration case made ready for review")
     if cutter is None or not to_stain:
         return
+    ordinary = []
+    controls = defaultdict(list)
+    for slide in to_stain:
+        if frozen(slide.stain_revision).needs_control:
+            controls[slide.stain_revision_id].append(slide.pk)
+        else:
+            ordinary.append(slide.pk)
 
     def steps():
-        record_stained(actor=cutter, case_id=case.pk, slides=to_stain)
-        record_checked(actor=cutter, case_id=case.pk, slides=to_stain)
+        if ordinary:
+            record_stained(actor=cutter, case_id=case.pk, slides=ordinary)
+        for keys in controls.values():
+            _seed_control_run(cutter, "Demo stainer A", keys, Reaction.ACCEPTABLE)
+        record_checked(actor=cutter, case_id=case.pk, slides=[slide.pk for slide in to_stain])
 
     _step(ctx, "the demonstration case made ready for review", steps)
+
+
+def _seed_repeat_control(ctx, case, made):
+    """Leave one new KI67 slide awaiting a repeat, with all other slide states intact."""
+    from catalog.models import StainKind
+    from catalog.revisions import frozen
+    from stain_runs.models import Reaction
+
+    from .models import Slide
+
+    slide = (
+        Slide.objects.filter(
+            pk__in=made,
+            part__case=case,
+            part__sequence=1,
+            block__number=1,
+            number=2,
+            stained_at=None,
+            checked_at=None,
+            rejected_at=None,
+        )
+        .select_related("stain_revision")
+        .first()
+    )
+    if slide is None:
+        return
+    stain = frozen(slide.stain_revision)
+    if stain.code != "KI67" or stain.kind != StainKind.IHC or not stain.needs_control:
+        return
+    cutter, _stain = _cutter_and_stain(ctx, "the demonstration control needing a repeat")
+    if cutter is not None:
+        _step(
+            ctx,
+            "the demonstration control needing a repeat",
+            lambda: _seed_control_run(cutter, "Demo stainer B", [slide.pk], Reaction.UNACCEPTABLE),
+        )
+
+
+def _seed_control_run(actor, stainer, slide_ids, reaction):
+    """Record a synthetic control inside the example's savepoint using signed station evidence."""
+    from stain_runs import selectors, services
+    from stain_runs.models import Reaction
+    from stations.models import Outcome
+
+    review = selectors.review(actor, stainer=stainer, slide_ids=slide_ids)
+    run_id = services.start(
+        actor=actor,
+        stainer=stainer,
+        slide_ids=slide_ids,
+        token=review.token,
+        fluorescent=False if review.asks_fluorescent else None,
+    )
+    for key in slide_ids:
+        page = selectors.workspace(actor, run_id=run_id)
+        row = next(row for row in page.rows if row.item.pk == key)
+        observation = services.scan(
+            actor=actor,
+            run_id=run_id,
+            expected_id=row.expected_id,
+            token=row.token,
+            identifier=row.item.identifier,
+        )
+        if observation.outcome != Outcome.MATCHED or observation.already:
+            raise ValidationError("A demonstration slide could not be counted.")
+    page = selectors.workspace(actor, run_id=run_id)
+    statuses = (
+        {"positive": reaction, "negative": Reaction.ACCEPTABLE}
+        if page.paired
+        else {"reaction": reaction}
+    )
+    services.end(
+        actor=actor,
+        run_id=run_id,
+        token=page.end_token,
+        control_reference=f"DEMO-CTRL-{review.stain.code}-01",
+        **statuses,
+    )
