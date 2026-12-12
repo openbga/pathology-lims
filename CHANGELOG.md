@@ -427,6 +427,17 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   If you press Escape in a form dialog and choose Keep editing, focus returns to the field you were editing.
 
+- **Fixed:** Provide fallback time zone data (2026-12-12)
+
+  Deployments with incomplete system time zone data can load missing named zones such as EET.
+
+  <details><summary>Technical notes</summary>
+
+  Python uses the system time zone database first and falls back to the installed `tzdata` package
+  when a zone is missing.
+
+  </details>
+
 - **Changed:** See who can open a signed pathology report (2026-12-12)
 
   The project site explains how staff track slides through sign-out and which reports they can read.
