@@ -21,6 +21,7 @@ class AffiliationField(forms.ModelChoiceField):
 
 
 class ChooseCopyForm(StyledForm, forms.Form):
+    case_seen = forms.CharField(widget=forms.HiddenInput, max_length=64, strip=False)
     affiliation_id = AffiliationField(
         label="Clinician and destination",
         queryset=None,
@@ -54,6 +55,7 @@ class CheckboxInput(forms.CheckboxInput):
 
 
 class ConfirmCopyForm(ReviewedForm):
+    case_seen = forms.CharField(widget=forms.HiddenInput, max_length=64, strip=False)
     # These values are validated by ChooseCopyForm on both steps.
     affiliation_id = forms.IntegerField(widget=forms.HiddenInput)
     method = forms.CharField(widget=forms.HiddenInput)

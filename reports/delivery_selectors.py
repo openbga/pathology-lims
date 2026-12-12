@@ -133,6 +133,13 @@ def _case_state(user, case_id, *, open_only):
     ).get(pk=_id(case_id, Case))
 
 
+@one_reading()
+@sensitive_variables()
+def chooser_seen(user, case_id):
+    """Bind the first choice to this reader and the case and patient as opened."""
+    return _token("choose", user.pk, _case_state(user, case_id, open_only=True))
+
+
 @dataclass(frozen=True)
 class CopyReview:
     party: copies.Party

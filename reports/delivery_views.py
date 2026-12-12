@@ -179,7 +179,7 @@ def _action(request, draw, save, success):
     with _reading(request) as reader:
         context = draw(request, reader)
         form = context["form"]
-        if not form.is_valid() or "seen" not in form.fields:
+        if form is None or not form.is_valid() or "seen" not in form.fields:
             return _show(request, template, context)
     try:
         save(reader, context, form.cleaned_data)
@@ -187,7 +187,7 @@ def _action(request, draw, save, success):
         with _reading(request) as reader:
             context = draw(request, reader)
             form = context["form"]
-            if form.is_valid():
+            if form is not None and form.is_valid():
                 _errors(form, error)
             return _show(request, template, context)
     messages.success(request, success)
@@ -205,7 +205,22 @@ def _add_form(request, reader, *, pk):
     context = _case_action(reader, pk, "Add copy recipient")
     if is_closed(context["case"].status):
         raise Http404
-    form = ChooseCopyForm(request.POST if request.method == "POST" else None, reader=reader)
+    # A changed patient is a different disclosure decision. An ordinary field error keeps
+    # the original evidence, but never reissue it automatically against another case reading.
+    expected = read.chooser_seen(reader, pk)
+    revision = request.GET.get("revision")
+    try:
+        if request.method == "POST":
+            read.check_seen(request.POST.get("case_seen"), expected)
+    except ValidationError:
+        return context | {"form": None, "case_changed": True}
+    if revision is not None and revision != str(context["case"].revision):
+        return context | {"form": None, "case_changed": True}
+    form = ChooseCopyForm(
+        request.POST if request.method == "POST" else None,
+        initial={"case_seen": expected},
+        reader=reader,
+    )
     context.update(form=form, submit_label="Review recipient")
     if form.is_valid():
         link = form.cleaned_data["affiliation_id"]
@@ -223,7 +238,7 @@ def _add_form(request, reader, *, pk):
                     request,
                     ConfirmCopyForm,
                     review,
-                    initial={"affiliation_id": link.pk, "method": method},
+                    initial={"case_seen": expected, "affiliation_id": link.pk, "method": method},
                     portal=method == DeliveryMethod.PORTAL,
                 ),
             )
@@ -236,7 +251,14 @@ def _add_form(request, reader, *, pk):
 @login_required
 def copy_add(request, pk):
     def save(reader, context, data):
-        actions.add_copy(actor=reader, case_id=pk, **data)
+        actions.add_copy(
+            actor=reader,
+            case_id=pk,
+            affiliation_id=data["affiliation_id"],
+            method=data["method"],
+            seen=data["seen"],
+            confirm_portal=data.get("confirm_portal", False),
+        )
 
     return _action(request, partial(_add_form, pk=pk), save, "Copy recipient added.")
 
