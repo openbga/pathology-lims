@@ -40,9 +40,10 @@ when it is shown again. `signed` adds the signature (the signer and the signing 
 the body is the document without it, and `seen_claim`, a keyed digest of the body, is the claim
 the sign page carries and the sign-out compares (`seen`).
 
-An addendum reuses the checked target's frozen context and original attribution. Its signature
-belongs to the new information alone. A later addition still links to the exact version chosen
-without nesting previous additions or looking up current patient or directory details.
+Later versions name the exact target but take shared fields from the original or the latest
+amendment. An addendum attributes those fields to their source and signs only its own addition.
+An amendment keeps any addition on the target with its own attribution. Neither nests a previous
+document or looks up current patient or directory details.
 
 Patient information. The document holds the patient's identity: it is a medical record, kept as
 the version's content (marked as patient information, reports.apps) and shown only to readers
@@ -79,6 +80,7 @@ FORMAT = "pl.report/1"
 SIGNATURE_MEANINGS = {
     VersionKind.ORIGINAL: SignOffMeaning.SIGNED_OUT,
     VersionKind.ADDENDUM: SignOffMeaning.ADDENDUM_SIGNED,
+    VersionKind.AMENDMENT: SignOffMeaning.AMENDMENT_SIGNED,
 }
 
 
@@ -482,6 +484,10 @@ def _parts_and_diagnoses(case_id):
     )
 
 
+def _version(case_number, sequence, kind):
+    return {"number": version_number(case_number, sequence), "sequence": sequence, "kind": kind}
+
+
 @sensitive_variables()
 def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL):
     """The body of version `sequence` (`kind`) of case `case_id`'s report, read now: in a
@@ -527,11 +533,7 @@ def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL):
     parts, diagnoses = _parts_and_diagnoses(case.pk)
     return {
         "format": FORMAT,
-        "version": {
-            "number": version_number(case.number, sequence),
-            "sequence": sequence,
-            "kind": kind,
-        },
+        "version": _version(case.number, sequence, kind),
         "laboratory": {"name": lab.name, "address": _address(lab)},
         "case": {
             "number": case.number,
@@ -552,29 +554,59 @@ def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL):
 
 
 @sensitive_variables()
-def addendum(target, *, sequence, text, results=""):
-    """An unsigned supplement to the checked, decoded target. The caller validates the text."""
-    prior = target["version"]
-    if prior["kind"] == VersionKind.ORIGINAL:
-        original = {"version": prior, "signature": target["signature"]}
+def addendum(target, *, sequence, text, results="", source=None):
+    """Supplement the checked target. Older callers use the context already on that target."""
+    if source is None:
+        source = target
+    if source["version"]["kind"] == VersionKind.ADDENDUM:
+        original = source["addition"]["original"]
     else:
-        original = target["addition"]["original"]
+        original = {"version": source["version"], "signature": source["signature"]}
     changes = ["Addendum text"]
     if results:
         changes.append("Further-work results")
     return {
-        **{key: value for key, value in target.items() if key != "signature"},
-        "version": {
-            "number": version_number(target["case"]["number"], sequence),
-            "sequence": sequence,
-            "kind": VersionKind.ADDENDUM,
+        **{
+            key: value
+            for key, value in source.items()
+            if key not in ("signature", "version", "addition", "amendment")
         },
+        "version": _version(source["case"]["number"], sequence, VersionKind.ADDENDUM),
         "addition": {
-            "target": prior["number"],
+            "target": target["version"]["number"],
             "original": original,
             "text": text,
             "results": results,
             "changes": changes,
+        },
+    }
+
+
+@sensitive_variables()
+def amendment(target, *, source, sequence, corrected, category, reason, changes):
+    """Replace the checked target with the validated shared fields corrected from source."""
+    preserved = None
+    if target["version"]["kind"] == VersionKind.ADDENDUM:
+        addition = target["addition"]
+        preserved = {
+            "version": target["version"],
+            "signature": target["signature"],
+            "target": addition["target"],
+            "text": addition["text"],
+            "results": addition["results"],
+        }
+    elif target["version"]["kind"] == VersionKind.AMENDMENT:
+        preserved = target["amendment"]["preserved"]
+    return {
+        **corrected,
+        "version": _version(corrected["case"]["number"], sequence, VersionKind.AMENDMENT),
+        "amendment": {
+            "target": target["version"]["number"],
+            "source": source["version"]["number"],
+            "category": category,
+            "reason": reason,
+            "changes": changes,
+            "preserved": preserved,
         },
     }
 
