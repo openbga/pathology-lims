@@ -1,0 +1,285 @@
+"""Monthly quality indicators and the records behind them.
+
+One reading supplies the account, seal, limit and clock. Each series uses one
+statement for all 13 periods. The linked lists use the same scopes and predicates.
+"""
+
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
+from decimal import ROUND_HALF_UP, Decimal
+
+from django.db.models import (
+    BigIntegerField,
+    Case,
+    CharField,
+    Count,
+    F,
+    FilteredRelation,
+    Q,
+    QuerySet,
+    Value,
+    When,
+)
+from django.db.models.functions import Coalesce, TruncDate, TruncMonth
+
+from accounts.roles import require_role
+from cases.days import day_start, delay_cutoff, laboratory_date, laboratory_zone
+from cases.selectors import readable_cases
+from histology.models import Slide
+from histology.rejections import stained_kinds
+from reports.models import ReportVersion
+from requisitions.models import Deficiency
+
+from . import demo
+from .models import Lab
+
+
+@dataclass(frozen=True)
+class Month:
+    first: date
+    start: datetime
+    end: datetime  # exclusive, either the calculation instant or the next month's start
+    day: date  # date on which the open cases are aged
+    partial: bool
+
+    @property
+    def key(self):
+        return self.first.strftime("%Y-%m")
+
+    def during(self, field):
+        return between(field, self.start, self.end)
+
+
+def between(field, start, end):
+    return Q(**{f"{field}__gte": start, f"{field}__lt": end})
+
+
+def months(now):
+    """The laboratory's current month to date and 12 completed months, newest first."""
+    day = laboratory_date(now)
+    end = now.astimezone(UTC)
+    periods = []
+    for index in range(13):
+        first = day.replace(day=1)
+        start = day_start(first)
+        periods.append(Month(first, start, end, day, index == 0))
+        day = laboratory_date(start - datetime.resolution)
+        end = start
+    return periods
+
+
+@dataclass(frozen=True)
+class Reading:
+    cases: QuerySet
+    months: list[Month]
+    days: int | None
+    sealed: bool
+
+    def during(self, field):
+        return between(field, self.months[-1].start, self.months[0].end)
+
+
+def reading(reader, now):
+    require_role(reader, "supervisor")
+    cases = readable_cases(reader)
+    lab = Lab.objects.filter(pk=1).first()
+    sealed = lab is not None and demo.is_sealed(lab)
+    if not sealed:
+        cases = cases.filter(is_demonstration=False)
+    return Reading(cases, months(now), getattr(lab, "case_delay_days", None), sealed)
+
+
+def per_hundred(count, total):
+    """One decimal place, rounding a tie up. None when no rate can be calculated."""
+    if not total:
+        return None
+    return (Decimal(100 * count) / total).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+
+
+def _counts(rows, conditions):
+    """One SQL aggregate, two conditional counts per month."""
+    totals = rows.aggregate(
+        **{
+            f"{cohort}_{index}": Count("pk", filter=predicate)
+            for index, pair in enumerate(conditions)
+            for cohort, predicate in pair.items()
+        }
+    )
+    return [
+        {cohort: totals[f"{cohort}_{index}"] for cohort in pair}
+        for index, pair in enumerate(conditions)
+    ]
+
+
+# One original per report. Subtract dates in the laboratory zone, never elapsed hours.
+def _originals(scope):
+    zone = laboratory_zone()
+    return ReportVersion.objects.filter(report__case__in=scope.cases, sequence=1).alias(
+        signed_day=TruncDate("signed_at", tzinfo=zone),
+    )
+
+
+def _signed(month, days):
+    signed = month.during("signed_at")
+    received = TruncDate("report__case__received_at", tzinfo=laboratory_zone())
+    return {"all": signed, "delayed": signed & Q(signed_day__gt=received + days)}
+
+
+def signed_counts(scope):
+    return _counts(
+        _originals(scope).filter(scope.during("signed_at")),
+        [_signed(month, scope.days) for month in scope.months],
+    )
+
+
+def _backlog(scope):
+    # LEFT JOIN on the unique (report, sequence) pair. One original time per case,
+    # including null for unsigned cases. A current stage says nothing about past work.
+    return scope.cases.alias(
+        original=FilteredRelation("report__versions", condition=Q(report__versions__sequence=1))
+    )
+
+
+def _unsigned(cutoff):
+    return Q(original__signed_at__isnull=True) | Q(original__signed_at__gte=cutoff)
+
+
+def _open(month, days):
+    eligible = Q(created_at__lt=month.end, received_at__lt=month.end) & _unsigned(month.end)
+    late = Q(received_at__lt=day_start(delay_cutoff(month.day, days)))
+    return {"all": eligible, "delayed": eligible & late}
+
+
+def open_counts(scope):
+    # Include arrears from before the window, but no case already signed by
+    # the first cutoff or entered on or after the last.
+    end = scope.months[0].end
+    return _counts(
+        _backlog(scope).filter(
+            _unsigned(scope.months[-1].end), created_at__lt=end, received_at__lt=end
+        ),
+        [_open(month, scope.days) for month in scope.months],
+    )
+
+
+def _slides(scope):
+    return Slide.objects.filter(stained_kinds(), part__case__in=scope.cases)
+
+
+def _checked(period):
+    rejected = period.during("rejected_at")
+    return {"all": rejected | period.during("checked_at"), "rejected": rejected}
+
+
+def slide_counts(scope):
+    return _counts(
+        _slides(scope).filter(_checked(scope)["all"]),
+        [_checked(month) for month in scope.months],
+    )
+
+
+def _issues(cases, period):
+    return Deficiency.objects.filter(period.during("raised_at"), case__in=cases)
+
+
+def _receipts(cases, period):
+    return cases.filter(period.during("received_at"))
+
+
+def _month(field):
+    return TruncMonth(TruncDate(field, tzinfo=laboratory_zone()))
+
+
+def deficiency_counts(scope):
+    """Independent receipt and issue cohorts. Joining by case would multiply receipts
+    and omit issues raised on older cases. Null reason marks the receipt count."""
+    receipts = (
+        _receipts(scope.cases, scope)
+        .order_by()
+        .values(
+            month=_month("received_at"),
+            reason_pk=Value(None, output_field=BigIntegerField()),
+            code=Value(None, output_field=CharField()),
+            name=Value(None, output_field=CharField()),
+        )
+        .annotate(total=Count("pk"))
+    )
+    issues = (
+        _issues(scope.cases, scope)
+        .order_by()
+        .values(
+            month=_month("raised_at"),
+            reason_pk=F("reason_id"),
+            code=F("reason__code"),
+            name=F("reason__name"),
+        )
+        .annotate(total=Count("pk"))
+    )
+    rows = {month.first: {"receipts": 0, "all": 0, "reasons": []} for month in scope.months}
+    for entry in receipts.union(issues, all=True).order_by("month", "code"):
+        row = rows[entry["month"]]
+        if entry["reason_pk"] is None:
+            row["receipts"] = entry["total"]
+        else:
+            row["all"] += entry["total"]
+            row["reasons"].append(entry)
+    return list(rows.values())
+
+
+def _case_fields(path=""):
+    return {
+        "case_pk": F(path + "pk"),
+        "case_number": F(path + "number"),
+        "demonstration": F(path + "is_demonstration"),
+    }
+
+
+def records(scope, month, metric, cohort, reason=None):
+    """The list's narrow projection, without the case, report or rejection narrative."""
+    if metric == "signed":
+        return (
+            _originals(scope)
+            .filter(_signed(month, scope.days)[cohort])
+            .values(
+                "signed_at",
+                received_at=F("report__case__received_at"),
+                **_case_fields("report__case__"),
+            )
+        )
+    if metric == "open":
+        return (
+            _backlog(scope)
+            .filter(_open(month, scope.days)[cohort])
+            .values("received_at", **_case_fields())
+        )
+    if metric == "slides":
+        rows = (
+            _slides(scope)
+            .filter(_checked(month)[cohort])
+            .annotate(
+                checked=Case(When(month.during("checked_at"), then=F("checked_at"))),
+                rejected=Case(When(month.during("rejected_at"), then=F("rejected_at"))),
+            )
+        )
+        return rows.alias(event=Coalesce("rejected", "checked")).values(
+            "checked",
+            "rejected",
+            "number",
+            "part__designator",
+            "block__number",
+            **_case_fields("part__case__"),
+        )
+    if metric == "deficiencies":
+        if cohort == "receipts":
+            return _receipts(scope.cases, month).values("received_at", **_case_fields())
+        rows = _issues(scope.cases, month)
+        if cohort == "reason":
+            rows = rows.filter(reason_id=reason)
+        return rows.values(
+            "raised_at",
+            "reason_name",
+            "reason__code",
+            "part__designator",
+            **_case_fields("case__"),
+        )
+    raise ValueError("Unknown quality indicator.")

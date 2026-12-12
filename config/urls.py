@@ -12,6 +12,7 @@ from core import (
     lab_profile_views,
     lookups,
     preferences,
+    quality_views,
     reveal_confirmation_views,
     security_settings_views,
     views,
@@ -38,6 +39,13 @@ admin.site.login = admin_login
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
+    path("quality-indicators/", quality_views.indicators, name="quality-indicators"),
+    path(
+        "quality-indicators/<str:month>/<str:metric>/<str:cohort>/",
+        quality_views.records,
+        name="quality-records",
+    ),
+    path("cases/delayed/<str:stage>/", quality_views.delayed_cases, name="cases-delayed"),
     path("health/", views.health, name="health"),
     path("whats-new/", views.whats_new, name="whats-new"),
     path("account/session/", session_views.session_status, name="account-session"),
@@ -97,6 +105,11 @@ urlpatterns = [
         "lab/profile/oral-authorization-limit/",
         lab_profile_views.lab_oral_limit_edit,
         name="lab-oral-limit-edit",
+    ),
+    path(
+        "lab/profile/case-delay/",
+        lab_profile_views.lab_case_delay_edit,
+        name="lab-case-delay-edit",
     ),
     path(
         "lab/profile/logo/<str:sha256>/",

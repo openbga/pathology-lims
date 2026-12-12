@@ -49,6 +49,13 @@ class TabSet:
 
 STAFF_NAV = (
     NavItem("dashboard", "Dashboard", "dashboard", "house"),
+    NavItem(
+        "quality",
+        "Quality indicators",
+        "quality-indicators",
+        "calendar3",
+        ("quality-records",),
+    ),
     # Clients
     NavItem(
         "clients",
@@ -90,6 +97,7 @@ STAFF_NAV = (
         "journal-text",
         (
             "cases:new",
+            "cases-delayed",
             "cases:detail",
             "cases:files",
             "cases:collection-age",
@@ -210,6 +218,7 @@ STAFF_NAV = (
             "lab-contact-edit",
             "lab-fixative-limit-edit",
             "lab-oral-limit-edit",
+            "lab-case-delay-edit",
         ),
     ),
     NavItem(
@@ -300,7 +309,7 @@ PORTAL_NAV = (
 # effective_roles. A section key is also its accent line (--vr-line-<key> in static/css/app.css).
 # Feature work adds its sections (accessioning, testing, reporting) between home and setup.
 STAFF_SECTIONS = (
-    ("home", "", ("dashboard",)),
+    ("home", "", ("dashboard", "quality")),
     ("clients", "Clients", ("clients", "clinicians")),
     (
         "records",
@@ -337,6 +346,7 @@ STAFF_SECTIONS = (
 )
 STAFF_MENU_ROLES = {
     "dashboard": ROLES,
+    "quality": ("supervisor",),
     "clients": ROLES,  # every staff role reads client organizations; CLIENT_ROLES change them
     "clinicians": ROLES,  # every staff role reads clinicians; CLINICIAN_ROLES change them
     "cases": ROLES,

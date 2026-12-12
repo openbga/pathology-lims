@@ -240,6 +240,7 @@ def _stage_rows(rows, reading):
             **row,
             "oldest_text": laboratory_time(row.get("oldest") if row["count"] else None),
             "waited": waited(row.get("oldest") if row["count"] else None, reading.now),
+            "delayed_waited": waited(row.get("delayed_oldest"), reading.now),
         }
         for row in rows
     ]

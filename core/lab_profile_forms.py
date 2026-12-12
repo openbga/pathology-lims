@@ -7,6 +7,7 @@ from accounts.roles import ROLE_LABELS, ROLES
 
 from .forms import REASON_HELP
 from .lab_profile import (
+    CASE_DELAY_RANGE,
     FIXATIVE_LIMIT_RANGE,
     IDENTITY_FIELDS,
     MAX_LOGO_SIDE,
@@ -14,6 +15,7 @@ from .lab_profile import (
     ORAL_LIMIT_RANGE,
 )
 from .models import (
+    CASE_DELAY_MAX_DAYS,
     FIXATIVE_LIMIT_MAX_HOURS,
     MAX_LOGO_BYTES,
     ORAL_LIMIT_MAX_DAYS,
@@ -172,6 +174,14 @@ class OralAuthorizationLimitForm(TimeLimitForm):
     )
     groups = (
         ("Time limit", ["oral_authorization_limit_days"]),
+        ("Reason for the change", ["reason"]),
+    )
+
+
+class CaseDelayForm(TimeLimitForm):
+    case_delay_days = _limit_field("case_delay_days", CASE_DELAY_MAX_DAYS, "days", CASE_DELAY_RANGE)
+    groups = (
+        ("Time limit", ["case_delay_days"]),
         ("Reason for the change", ["reason"]),
     )
 

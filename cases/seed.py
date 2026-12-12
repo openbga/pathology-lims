@@ -277,7 +277,7 @@ DEMO_CASES = (
         account="EXREF",
         case_type="CONSULT",
         priority="ROUTINE",
-        hours_ago=76,
+        hours_ago=22 * 24,  # The oldest receipt, past the demo case delay limit.
         parts=(
             DemoPart("Skin, mid-back", "EXC", "NBF", "midline"),
             DemoPart("Sentinel lymph node, left", "EXC", "NBF", "left"),

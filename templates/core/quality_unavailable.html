@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+{% notice tone="warning" label="List unavailable" blocking=True %}
+  {% if stale %}This link no longer matches the laboratory's delay limit{% if stage %} or today's receipt cutoff{% endif %}.{% else %}The requested filters are invalid or the period is no longer available.{% endif %}
+  {% if stage %}Choose a current count on the <a href="{% url 'dashboard' %}?role=supervisor#figure-work_by_stage">supervisor dashboard</a>.{% else %}Return to <a href="{% url 'quality-indicators' %}">Quality indicators</a> for the current calculation.{% endif %}
+{% endnotice %}
+{% endblock %}

@@ -2,7 +2,7 @@
 people it names as its security contact and its privacy contact.
 
 The admin role changes the profile. Each change locks the laboratory row and is audited in the
-same transaction with the values before and after. Contacts and time limits need a reason. Both
+same transaction with the values before and after. Contacts and time limits need a reason. All
 time limits start unset. Their changes hold the acting account before the laboratory row.
 
 Certificates are listed as the laboratory recorded them, with their state on today's date.
@@ -27,6 +27,7 @@ from accounts.roles import has_role, require_role
 from .audit import record_event, snapshot
 from .concurrency import at_read_committed, check_original_state
 from .models import (
+    CASE_DELAY_MAX_DAYS,
     FIXATIVE_LIMIT_MAX_HOURS,
     MAX_LOGO_BYTES,
     ORAL_LIMIT_MAX_DAYS,
@@ -57,6 +58,7 @@ MIN_LOGO_SIDE = 32
 MAX_LOGO_SIDE = 2000
 FIXATIVE_LIMIT_ACTION = "lab.fixative_limit_changed"
 ORAL_LIMIT_ACTION = "lab.oral_authorization_limit_changed"
+CASE_DELAY_ACTION = "lab.case_delay_changed"
 PROFILE_ACTIONS = (
     "lab.profile_changed",
     "lab.logo_changed",
@@ -67,7 +69,9 @@ PROFILE_ACTIONS = (
     "lab.contact_changed",
     FIXATIVE_LIMIT_ACTION,
     ORAL_LIMIT_ACTION,
+    CASE_DELAY_ACTION,
 )
+CASE_DELAY_RANGE = f"Choose from 1 to {CASE_DELAY_MAX_DAYS} days, or leave it empty."
 ORAL_LIMIT_RANGE = f"Choose from 1 to {ORAL_LIMIT_MAX_DAYS} days, or leave it empty."
 FIXATIVE_LIMIT_RANGE = f"Choose from 1 to {FIXATIVE_LIMIT_MAX_HOURS} hours, or leave it empty."
 NO_CHANGE = "Change at least one detail before saving."
@@ -148,9 +152,23 @@ def save_oral_authorization_limit(*, actor, days, expected_state=None, reason):
     )
 
 
+def save_case_delay(*, actor, days, expected_state=None, reason):
+    """Set or clear the calendar days the laboratory allows before counting a case as delayed."""
+    return _save_limit(
+        actor=actor,
+        field="case_delay_days",
+        value=days,
+        maximum=CASE_DELAY_MAX_DAYS,
+        error=CASE_DELAY_RANGE,
+        expected_state=expected_state,
+        reason=reason,
+        action=CASE_DELAY_ACTION,
+    )
+
+
 @transaction.atomic
 def _save_limit(*, actor, field, value, maximum, error, expected_state, reason, action):
-    """Both time limits accept whole numbers or None. Check the account and original lab
+    """Time limits accept whole numbers or None. Check the account and original lab
     under lock and record the change and its reason together."""
     require_role(actor, *PROFILE_ROLES)
     if not at_read_committed():

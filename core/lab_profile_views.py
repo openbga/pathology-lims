@@ -26,6 +26,7 @@ from . import lab_profile as service
 from .concurrency import one_reading, protect_form, reading_account, record_token
 from .due import due_state
 from .lab_profile_forms import (
+    CaseDelayForm,
     FixativeLimitForm,
     LabCertificateForm,
     LabContactForm,
@@ -44,6 +45,7 @@ CERTIFICATE_ACTIONS = (
 CONTACT_ACTION = "lab.contact_changed"
 # History titles that read better than the action code (core.templatetags.ui.action_label).
 HISTORY_TITLES = {
+    service.CASE_DELAY_ACTION: "Case delay limit changed",
     service.FIXATIVE_LIMIT_ACTION: "Longest time in fixative changed",
     service.ORAL_LIMIT_ACTION: "Oral authorization limit changed",
 }
@@ -91,6 +93,8 @@ def _history():
             event.detail = _limit_change(event, "fixative_limit_hours", "hour")
         elif event.action == service.ORAL_LIMIT_ACTION:
             event.detail = _limit_change(event, "oral_authorization_limit_days", "day")
+        elif event.action == service.CASE_DELAY_ACTION:
+            event.detail = _limit_change(event, "case_delay_days", "day")
         event.title = HISTORY_TITLES.get(event.action) or action_label(event.action)
     return events
 
@@ -106,6 +110,11 @@ def limit_text(lab):
 def oral_limit_text(lab):
     """Time for written authorization as the dashboard, profile and oral requests show it."""
     return _limit_text(lab, "oral_authorization_limit_days", "day")
+
+
+def case_delay_text(lab):
+    """The case delay limit as the laboratory profile and supervisor dashboard show it."""
+    return _limit_text(lab, "case_delay_days", "day")
 
 
 def _limit_text(lab, field, unit):
@@ -183,6 +192,7 @@ def lab_profile(request):
             # Blank when not set: the page shows "Not set". Marked in the demonstration.
             "fixative_limit": limit_text(lab),
             "oral_limit": oral_limit_text(lab),
+            "case_delay": case_delay_text(lab),
             "contacts": service.contacts() if lab else [],
             "directors": [service.director()] if lab else [],
             "history": _history() if lab else [],
@@ -341,6 +351,21 @@ def lab_oral_limit_edit(request):
         label="Oral authorization limit",
         note="This work target flags oral requests still awaiting written authorization once "
         "more than this many calendar days have passed since the laboratory received the case.",
+    )
+
+
+@_never_stored
+@login_required
+def lab_case_delay_edit(request):
+    return _edit_limit(
+        request,
+        form_class=CaseDelayForm,
+        field="case_delay_days",
+        unit="day",
+        save=service.save_case_delay,
+        label="Case delay limit",
+        note="The supervisor dashboard and Quality indicators use this limit for open cases "
+        "and first sign-outs. A change applies to every month shown.",
     )
 
 

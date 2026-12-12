@@ -76,6 +76,7 @@ DEMO_LAB_CERTIFICATES = (
 # dashboards show Specimens in fixative too long. The software ships no default for it.
 DEMO_FIXATIVE_LIMIT_HOURS = 24
 DEMO_ORAL_LIMIT_DAYS = 1  # Short enough to flag an older demonstration receipt.
+DEMO_CASE_DELAY_DAYS = 20
 ACCOUNTS_ANNOUNCEMENT = "Demo accounts"
 # Listed on the sign-in page by --announce-accounts. demo_admin manages announcements and
 # accounts, so it is never listed and must not share the published password.
@@ -398,6 +399,12 @@ class Command(BaseCommand):
             lab_profile.save_oral_authorization_limit(
                 actor=admin,
                 days=DEMO_ORAL_LIMIT_DAYS,
+                reason="Demonstration value, invented for the synthetic laboratory.",
+            )
+
+            lab_profile.save_case_delay(
+                actor=admin,
+                days=DEMO_CASE_DELAY_DAYS,
                 reason="Demonstration value, invented for the synthetic laboratory.",
             )
 

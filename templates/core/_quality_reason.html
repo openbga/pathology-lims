@@ -1,0 +1,9 @@
+{% comment %}One reason per row. The first row of the month carries both monthly totals.{% endcomment %}
+<tr>
+  <th scope="row">{{ row.month.first|date:"M Y" }}{% if row.month.partial %}<span class="vr-sub">To date</span>{% endif %}</th>
+  <td class="text-end{% if not first %} d-none d-sm-table-cell{% endif %}">{% if first %}<a href="{{ row.receipts.url }}" aria-label="{{ row.receipts.count }} case{{ row.receipts.count|pluralize }} received in {{ row.month.key }}">{{ row.receipts.count|floatformat:"0g" }}</a>{% endif %}</td>
+  <td class="text-end{% if not first %} d-none d-sm-table-cell{% endif %}">{% if first %}<a href="{{ row.all.url }}" aria-label="{{ row.all.count }} deficienc{{ row.all.count|pluralize:"y,ies" }} raised in {{ row.month.key }}">{{ row.all.count|floatformat:"0g" }}</a>{% endif %}</td>
+  <td class="vr-wrap">{% if reason %}<span><span class="vr-id vr-id-wrap">{{ reason.code }}</span> · {{ reason.name }}</span>{% else %}<span class="vr-muted">No deficiencies</span>{% endif %}</td>
+  <td class="text-end">{% if reason %}<a href="{{ reason.issues.url }}" aria-label="{{ reason.issues.count }} deficienc{{ reason.issues.count|pluralize:"y,ies" }} for {{ reason.code }} in {{ row.month.key }}">{{ reason.issues.count|floatformat:"0g" }}</a>{% else %}—{% endif %}</td>
+  <td class="text-end">{% if reason and reason.rate is not None %}{{ reason.rate }}{% elif not row.receipts.count %}<span class="vr-muted">Unavailable</span>{% else %}—{% endif %}</td>
+</tr>

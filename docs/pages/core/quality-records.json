@@ -1,0 +1,172 @@
+{
+  "id": "core-quality-records",
+  "routes": [
+    "quality-records"
+  ],
+  "title": "Quality indicator records",
+  "purpose": "Review the cases, deficiencies or slides behind a monthly count.",
+  "summary": "Review a single count from Quality indicators. The heading names your selection. The month, time limit when applicable and cutoff for a month in progress appear below it.",
+  "tasks": [
+    {
+      "title": "Find a record",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Enter all or part of a case number in [[Search]] and select [[Apply]].",
+        "Select a number in [[Case]] to open the case. An issue row takes you to [[Requisition deficiencies]]."
+      ]
+    },
+    {
+      "title": "Compare the two counts",
+      "steps": [
+        "Select [[Quality indicators]] to return to the table.",
+        "Find the month again and choose another count. The newest month now runs up to the new calculation time."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Access and records are checked on every visit. A correction or cancellation can change an earlier total.",
+    "An older open case may have since signed out. The age shown here refers to the date of the count.",
+    "A dash beside a slide means the event did not occur in the selected period. A recut has its own identifier.",
+    "Each deficiency has its own row. The wording under [[Reason when raised]] can differ from the reason's current name.",
+    "Only laboratory supervisors and administrators can open these lists. Opening a case applies the usual case access rules."
+  ],
+  "sections": [
+    {
+      "title": "About this count",
+      "items": [
+        {
+          "label": "Quality indicators",
+          "description": "Return to the selected table for a new calculation. Each list checks the current records and your access. Times use the laboratory's time zone. A completed month ends just before the next month starts. A month to date excludes the calculation instant shown."
+        },
+        {
+          "label": "Case",
+          "description": "Select the number to open the case. Deficiency rows open the case's Requisition deficiencies section. Cancelled cases are excluded from every month. Demonstration cases count only in the demonstration laboratory and are marked Demonstration."
+        },
+        {
+          "label": "No records in this count",
+          "description": "No records currently qualify. Return to Quality indicators to compare another count."
+        },
+        {
+          "label": "List unavailable",
+          "description": "The selected period or filters are no longer available, or the laboratory changed or cleared its case delay limit. Return to Quality indicators for a current count."
+        }
+      ]
+    },
+    {
+      "title": "First reports signed and First reports signed after the limit",
+      "items": [
+        {
+          "label": "Received, First signed",
+          "description": "The receipt and first signing times for cases whose first report was signed in the month. Later reports add no rows. The initial order puts the newest first signing first."
+        },
+        {
+          "label": "Calendar days",
+          "description": "Laboratory dates from receipt to first signing. First reports signed after the limit includes only cases whose age exceeded the current limit. A case exactly at the limit is within it."
+        }
+      ]
+    },
+    {
+      "title": "All open cases and Open cases past the limit",
+      "items": [
+        {
+          "label": "Received",
+          "description": "Cases received and entered before the cutoff without a first signing before it, including holds and cases awaiting assignment. The oldest receipt appears first."
+        },
+        {
+          "label": "Calendar days",
+          "description": "Age from receipt through the date shown below the list. Open cases past the limit includes only cases older than the current limit on that date."
+        }
+      ]
+    },
+    {
+      "title": "Cases received",
+      "items": [
+        {
+          "label": "Received",
+          "description": "Each case received in the month counts once, whether or not it had any deficiencies. The newest receipt appears first."
+        }
+      ]
+    },
+    {
+      "title": "Deficiencies raised and Deficiencies by reason",
+      "items": [
+        {
+          "label": "Raised",
+          "description": "Time the issue was recorded. Each issue raised in the month appears once, newest first, even if the case arrived earlier or the issue has since closed."
+        },
+        {
+          "label": "Part",
+          "description": "The part involved. A dash means the issue applies to the case."
+        },
+        {
+          "label": "Reason when raised",
+          "description": "The code and wording at the time. Deficiencies by reason limits the list to the reason in the heading, which uses its current name."
+        }
+      ]
+    },
+    {
+      "title": "Slides rejected and Slides checked or rejected",
+      "items": [
+        {
+          "label": "Slide",
+          "description": "The part, block and slide identifier. Each slide appears once within this count. Unstained slides are excluded."
+        },
+        {
+          "label": "Checked, Rejected",
+          "description": "Shows only checks and rejections in the selected period, with the latest event first. A dash means no such event in this period. Slides rejected includes only slides rejected in the period."
+        }
+      ]
+    },
+    {
+      "title": "Finding and arranging records",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Enter up to 200 characters of a case number. Leave blank for all case numbers."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, open this panel to search or use Sort by. Wider screens show the controls above the results."
+        },
+        {
+          "label": "Apply",
+          "description": "Apply the filters. Remove a filter or use Clear all to return to this count. When no rows match, check the spelling or choose Clear filters. Invalid filters hide the rows until corrected or cleared."
+        },
+        {
+          "label": "Sort by",
+          "description": "Select a sortable heading to change the order and select it again to reverse it. The list remembers your sort and page size."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100 and select Show. Follow the page links to see more rows. The total covers every matching row."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose the columns to show and their order. Case stays visible. Reset columns restores the original arrangement."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "config/urls.py",
+    "core/quality_views.py",
+    "core/quality.py",
+    "cases/days.py",
+    "cases/selectors.py",
+    "core/templatetags/navigation.py",
+    "accounts/roles.py",
+    "histology/rejections.py",
+    "reports/models.py",
+    "requisitions/models.py",
+    "core/demo.py",
+    "templates/core/quality_records.html",
+    "templates/core/quality_unavailable.html",
+    "core/forms.py",
+    "core/lists.py",
+    "core/grids.py",
+    "core/preferences.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html"
+  ]
+}

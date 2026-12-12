@@ -1,0 +1,80 @@
+{
+  "id": "core-lab-case-delay-form",
+  "routes": [
+    "lab-case-delay-edit"
+  ],
+  "title": "Edit case delay limit",
+  "purpose": "Choose how many calendar days after receipt a case can remain open or reach first sign-out before it counts as delayed.",
+  "summary": "Administrators can set or clear the case delay limit for the supervisor dashboard and Quality indicators. A change applies to every month shown.",
+  "tasks": [
+    {
+      "title": "Flag delayed cases",
+      "steps": [
+        "Enter a whole number in [[Days before a case counts as delayed]].",
+        "Explain the change in [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Hide the delay figures",
+      "steps": [
+        "Empty [[Days before a case counts as delayed]].",
+        "Enter the [[Reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Count calendar days in the laboratory's time zone. With a two-day limit, a case received on Monday first counts as delayed on Thursday.",
+    "Changing the limit recalculates earlier figures. It leaves receipt times, reports and the separate oral authorization limit unchanged.",
+    "Your laboratory chooses the limit. The demonstration laboratory starts with an example of 20 days.",
+    "If someone changes the profile while you work, reload and check the current value before trying again."
+  ],
+  "sections": [
+    {
+      "title": "Time limit",
+      "items": [
+        {
+          "label": "Days before a case counts as delayed",
+          "description": "Optional. Enter 1 to 32767 whole calendar days or leave the field blank. The starting date is the date of receipt. The end date is the date of first signing, the last date of a completed month for open cases, or today for current open cases. A case exactly at the limit stays within it. Weekends and holidays count."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, including when clearing the limit. Explain the change in up to 2000 characters. Staff can read this reason in the profile history. Leave out patient information."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Save changes",
+          "description": "Returns to Laboratory profile and confirms the new limit or that it was cleared. History records the previous and new values, who made the change, when and why. A blank limit hides Delayed cases on the supervisor dashboard and the First reports signed and Open cases tables on Quality indicators."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to Laboratory profile without saving."
+        },
+        {
+          "label": "Unchanged or outdated values",
+          "description": "An unchanged limit or a change to the profile since you opened the form prevents saving. Your entries stay on the form. Review the current profile before trying again."
+        },
+        {
+          "label": "No laboratory configured",
+          "description": "There are no fields to edit until the laboratory is set up. Only administrators may open this form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "config/urls.py",
+    "core/lab_profile_views.py",
+    "core/lab_profile_forms.py",
+    "core/lab_profile.py",
+    "core/models.py",
+    "core/concurrency.py",
+    "templates/core/lab_profile_form.html",
+    "cases/dashboard.py",
+    "cases/days.py",
+    "core/quality.py",
+    "core/management/commands/seed_demo.py"
+  ]
+}
