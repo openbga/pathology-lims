@@ -127,7 +127,8 @@ def test_marker_groups_without_javascript(browser, browser_context_args, demo):
         expect(summary).to_contain_text("Example revised wording.")
 
 
-def test_reapply_conflicting_groups_on_a_phone(page: Page, demo):
+@pytest.mark.parametrize("visible_conflict", [True, False], ids=["both", "other"])
+def test_reapply_conflicting_groups_on_a_phone(page: Page, demo, visible_conflict):
     from django.urls import reverse
 
     from reports.tests.addenda import addendum
@@ -149,13 +150,16 @@ def test_reapply_conflicting_groups_on_a_phone(page: Page, demo):
             (f"marker:{outputs[-1]}:proportion", "-0.010"),
         ],
     )
+    remove = [last, last + "_unit"]
+    if visible_conflict:
+        remove.extend([first, first + "_unit"])
     source = amendment(
         signer,
         case,
         original,
         category=category,
         password=demo.password,
-        values=[(key, "") for key in (first, first + "_unit", last, last + "_unit")],
+        values=[(key, "") for key in remove],
     )
     sign_in(page, signer.username, demo.password)
     page.goto(reverse("reports:amend", args=[target.number]))
@@ -165,15 +169,21 @@ def test_reapply_conflicting_groups_on_a_phone(page: Page, demo):
     expect(page.get_by_role("main")).to_contain_text("Example last")
     check_layout(page, View(NARROW, "dark"), "Marker conflicts", primary=save)
     field(page, f"I checked {source.number} and want to apply these changes to it.").check()
-    field(page, f"Marker intensity ({outputs[0]})").fill("+0.00")
+    label, value = (
+        ("Marker intensity", "+0.00") if visible_conflict else ("Marker text", "New first result.")
+    )
+    entry = field(page, f"{label} ({outputs[0]})")
+    entry.fill(value)
     save.press("Enter")
     expect(field(page, "Output group")).to_have_attribute("aria-invalid", "true")
+    expect(entry).to_have_value(value)
     expect(leave).not_to_be_checked()
     leave.check()
     save.press("Enter")
     expect(leave).to_have_count(0)
     header(page).get_by_role("button", name="Review amendment").press("Enter")
     summary = page.get_by_role("region", name="Review amendment")
+    expect(summary).to_contain_text(value)
     expect(summary).to_contain_text("Example first")
     expect(summary).to_contain_text("-0.010")
     expect(summary).not_to_contain_text("Example last")

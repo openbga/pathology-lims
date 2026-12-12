@@ -245,9 +245,9 @@ def test_group_switch_preserves_visible_non_marker_edits_only_after_confirmation
     assert corrections.NEW_NAME not in denied.content.decode()
 
 
-@pytest.mark.parametrize("both", [False, True])
+@pytest.mark.parametrize("conflicts", ["current", "other", "both"])
 def test_conflicting_units_after_replacement_require_explicit_recovery_across_groups(
-    client, issued, signer, viewer_signer, both
+    client, issued, signer, viewer_signer, conflicts
 ):
     case, original, outputs = issued
     target = addendum(signer, case, original)
@@ -262,8 +262,10 @@ def test_conflicting_units_after_replacement_require_explicit_recovery_across_gr
     }
     head = saved(signer, case, target, values=list(previous.items()))
     # Remove the signed value that gave meaning to each affected proposed unit.
-    remove = [first, f"{first}_unit"]
-    if both:
+    remove = []
+    if conflicts != "other":
+        remove.extend([first, f"{first}_unit"])
+    if conflicts != "current":
         remove.extend([last, f"{last}_unit"])
     amendment(
         viewer_signer,
@@ -275,8 +277,13 @@ def test_conflicting_units_after_replacement_require_explicit_recovery_across_gr
     url = corrections.address(target)
     form = client.get(url).context["form"]
     assert form.editor.source_changed
-    recovery = submitted(form, reapply="on", leave_conflicts="on", **{first: "+0.00"})
-    if not both:
+    edit = (
+        {f"marker:{outputs[0]}:narrative": "New wording for the first group."}
+        if conflicts == "other"
+        else {first: "+0.00"}
+    )
+    recovery = submitted(form, reapply="on", leave_conflicts="on", **edit)
+    if conflicts == "current":
         assert "leave_conflicts" not in form.fields
         assert (
             amendment_fields.BAD_SELECTION
@@ -284,13 +291,21 @@ def test_conflicting_units_after_replacement_require_explicit_recovery_across_gr
         )
         assert head.draft.revisions.count() == 2
         return
+    blocked = client.post(url, submitted(form, reapply="on", **edit))
+    assert "group 2" in str(blocked.context["form"].errors["output_group"])
+    for key, value in edit.items():
+        assert blocked.context["form"][key].value() == value
+    refused = client.post(url, submitted(form, "outputs", output_group="2", **edit))
+    assert refused.context["form"].has_error("output_group")
     assert not form["leave_conflicts"].value()
     assert set(form.conflicts) == {f"{last}_unit"}
     second = client.post(url, submitted(form, "outputs", output_group="2")).context["form"]
     assert second.marker_group == "2" and not second["reapply"].value()
-    for group, key, other in ((form, first, 2), (second, last, 1)):
-        blocked = client.post(url, submitted(group, reapply="on", **{key: "+0.00"}))
-        assert f"group {other}" in str(blocked.context["form"].errors["output_group"])
+    if conflicts == "both":
+        blocked = client.post(url, submitted(second, reapply="on", **{last: "+0.00"}))
+        assert "group 1" in str(blocked.context["form"].errors["output_group"])
+    else:
+        assert "leave_conflicts" not in second.fields
     for step in ("outputs", "preview"):
         rejected = client.post(url, submitted(form, step, leave_conflicts="on", reapply="on"))
         assert rejected.context["form"].has_error("leave_conflicts")
@@ -299,7 +314,7 @@ def test_conflicting_units_after_replacement_require_explicit_recovery_across_gr
     assert head.draft.revisions.count() == 2
     assert client.post(url, recovery).status_code == 302
     assert head.draft.revisions.get(revision=2).amendment_values == previous
-    kept = previous | {first: "+0.00"}
+    kept = previous | edit
     del kept[f"{last}_unit"]
     assert head.draft.revisions.get(revision=3).amendment_values == kept
     resumed = client.get(url).context["form"]

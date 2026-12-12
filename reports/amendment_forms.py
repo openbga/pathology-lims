@@ -198,7 +198,7 @@ class AmendmentForm(StyledForm, forms.Form):
         )
         self.group_count = len(groups)
         visible = groups[int(self.marker_group) - 1]
-        if self.editor.source_changed and any(field.marker_conflict for field in visible):
+        if self.editor.source_changed:
             for field in self.editor.fields:
                 if field.marker_conflict and field not in visible:
                     number, label = self._saved_groups[field.key]

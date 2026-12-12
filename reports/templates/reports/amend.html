@@ -117,12 +117,12 @@
             {% if section == "Marker results" %}
               {% if form.marker_group %}
                 {{ form.current_group }}
-                <p id="shown-outputs">Showing group {{ form.marker_group }} of {{ form.group_count }}. Save marker changes before switching groups. Your saved changes in other groups stay in the draft.</p>
+                <p id="shown-outputs">Showing group {{ form.marker_group }} of {{ form.group_count }}. Save marker changes before switching groups. Review amendment shows saved changes from every group.</p>
                 {% field field=form.output_group %}
                 <p><button class="btn btn-outline-secondary" type="submit" name="step" value="outputs" aria-describedby="shown-outputs"{% if form.switched_outputs %} autofocus{% endif %}>Show outputs</button></p>
                 {% if form.leave_conflicts %}
                   {% notice tone="warning" label="Saved marker changes conflict with the new source" %}
-                    <p>Correct this group below. These edits in other groups also need attention before you can save.</p>
+                    <p>Check these edits in their groups, or select the box below to leave them in the previous revision when you save this group.</p>
                     <dl class="vr-facts">{% for label, value in form.conflicts.values %}
                       {% fact label=label value=value empty="Clear" wide=True class="vr-verbatim" %}
                     {% endfor %}</dl>
