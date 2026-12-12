@@ -7,6 +7,7 @@
   <dl class="vr-facts">
     {% fact label="Rejected" %}{{ target.rejected_reason }} · {{ target.rejected_by }} · <time datetime="{{ target.rejected_at|date:'c' }}">{{ target.rejected_at|date:"Y-m-d H:i" }}</time>{% endfact %}
     {% fact label="Stain" %}{% if target.stain %}{{ target.stain }}{% else %}None{% endif %} · {{ target.kind_label }}{% endfact %}
+    {% if target.control %}{% fact label="Control" %}{% include "histology/_slide_control.html" with slide=target control_run_ids=control_run_ids show_history=True only %}{% endfact %}{% endif %}
     {% if not retired %}{% fact label="New slide" %}<span class="vr-id">{{ new_code }}</span> · {{ kind_label }}{% endfact %}{% endif %}
   </dl>
 {% endpanel %}

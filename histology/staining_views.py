@@ -76,7 +76,7 @@ from .redraw import (
     say_stain,
     stain_now,
 )
-from .selectors import case_blocks, case_send_backs, case_slides, slide_by_identifier
+from .selectors import case_blocks, case_send_backs, case_slides, control_links, slide_by_identifier
 from .selectors import staining_queue as queue_rows
 from .status import IN_HISTOLOGY, READY_FOR_REVIEW
 
@@ -150,6 +150,7 @@ def _summary(facts, blocks, slides, send_backs):
     expected = [slide for slide in slides if not slide.unstained and not slide.rejected]
     to_stain = [slide for slide in slides if slide.to_stain]
     to_check = [slide for slide in slides if slide.to_check]
+    checkable = any(slide.can_check for slide in to_check)
     to_cut_again = [slide for slide in slides if slide.awaiting_cut_again]
     open_send_back = next((row for row in send_backs if row.is_open), None)
     complete = (
@@ -165,6 +166,7 @@ def _summary(facts, blocks, slides, send_backs):
         "checked_count": sum(1 for slide in expected if slide.checked_at is not None),
         "to_stain": to_stain,
         "to_check": to_check,
+        "checkable": checkable,
         "to_cut_again": to_cut_again,
         "open_send_back": open_send_back,
         "complete": complete,
@@ -182,6 +184,7 @@ def _context(request, reader, facts, blocks, slides, send_backs, **forms):
     open_send_back = summary["open_send_back"]
     selected = forms.pop("selected", {})
     scan_form = forms.get("scan_form") or ScanForm()
+    blocked = any(slide.control and slide.control.blocked for slide in slides)
     if forms.get("focus_scan"):
         # Back from checking a slide by its identifier: the field is ready for the next one.
         scan_form.fields["identifier"].widget.attrs["autofocus"] = True
@@ -201,10 +204,12 @@ def _context(request, reader, facts, blocks, slides, send_backs, **forms):
         "stained_form": forms.get("stained_form") or SlideStepForm(prefix="stained"),
         "checked_form": forms.get("checked_form") or SlideStepForm(prefix="checked"),
         "scan_form": scan_form,
+        "show_scan": can_check and (summary["checkable"] or not blocked),
         "stained_selected": selected.get("stained", []),
         "checked_selected": selected.get("checked", []),
         "focus_scan": bool(forms.get("focus_scan")),
         **summary,
+        **control_links(reader, (slide.control for slide in slides)),
         **roles,
     }
 
@@ -321,7 +326,7 @@ def _slide(request, pk, slide_pk):
     slide = next((row for row in slides if row.pk == slide_pk), None)
     if slide is None:
         raise Http404("No such slide in this case.")
-    return reader, facts, slide, slides
+    return reader, facts, slide, slides, control_links(reader, (slide.control,))
 
 
 def _rejected_by(slide):
@@ -339,7 +344,7 @@ def reject(request, pk, slide_pk):
     slide is rejected, by this save or someone else's, the form is drawn retired, the reason as
     typed."""
     with one_reading():
-        reader, facts, slide, _slides = _slide(request, pk, slide_pk)
+        reader, facts, slide, _slides, links = _slide(request, pk, slide_pk)
         require_cutter(reader)
     if slide.rejected and request.method == "GET":
         _notify(request, "info", facts, f"Slide {slide.code} was rejected already.")
@@ -365,7 +370,7 @@ def reject(request, pk, slide_pk):
                 _notify(request, "success", facts, f"Slide {slide.code} rejected, {what}.")
                 return redirect(_page_url(pk))
         with one_reading():
-            reader, facts, slide, _slides = _slide(request, pk, slide_pk)
+            reader, facts, slide, _slides, links = _slide(request, pk, slide_pk)
             require_cutter(reader)
         posted = request.POST.get("expected_revision")
         if posted != str(slide.revision):
@@ -404,6 +409,7 @@ def reject(request, pk, slide_pk):
             "crumbs": _crumbs(facts, title),
             "cancel_url": _page_url(pk),
             "submit_label": "Reject slide",
+            **links,
         },
     )
 
@@ -457,7 +463,7 @@ def cut_again_slide(request, pk, slide_pk):
     its block or part has the most slides it can have, the page says so and has neither fields, a
     number to write on a slide nor a button."""
     with one_reading():
-        reader, facts, slide, slides = _slide(request, pk, slide_pk)
+        reader, facts, slide, slides, links = _slide(request, pk, slide_pk)
         require_cutter(reader)
         kind = replacement_kind(slide.kind, slide.block_pk is not None)
         unstained = kind == SlideKind.UNSTAINED
@@ -492,7 +498,7 @@ def cut_again_slide(request, pk, slide_pk):
                 return redirect(_page_url(pk))
         stain_said = None
         with one_reading():
-            reader, facts, slide, slides = _slide(request, pk, slide_pk)
+            reader, facts, slide, slides, links = _slide(request, pk, slide_pk)
             require_cutter(reader)
             first = _next_number(slides, slide)
             no_stain = RecutForm(**options).no_stain_offered
@@ -542,6 +548,7 @@ def cut_again_slide(request, pk, slide_pk):
             "crumbs": _crumbs(facts, title),
             "cancel_url": _page_url(pk),
             "submit_label": "Record the slide",
+            **links,
         },
     )
 

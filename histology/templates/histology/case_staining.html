@@ -27,55 +27,60 @@
   {% if to_stain %}
   {% if can_check %}{% panel_section rule=stained_form.errors %}
     {# form: bulk-selection #}
-    <form id="stained-form" method="post" action="{% url 'histology:stained' case.pk %}" class="d-flex flex-wrap align-items-center gap-2">{% csrf_token %}<p class="mb-0 me-auto">Tick the slides that came off the stainer, then record them stained. <span data-vr-select-count="stained-slides"></span></p><button class="btn btn-primary" type="submit">Record stained</button></form>
+    <form id="stained-form" method="post" action="{% url 'histology:stained' case.pk %}" class="d-flex flex-wrap align-items-center gap-2">{% csrf_token %}<p class="mb-0 me-auto">Tick the slides that came off the stainer, then record them stained.</p><label class="form-check-label d-inline-flex align-items-center gap-2">{% select_all name="stained-slides" label="Select every slide to stain" %}Select every slide to stain</label><span data-vr-select-count="stained-slides"></span><button class="btn btn-primary" type="submit">Record stained</button></form>
   {% endpanel_section %}{% endif %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="to-stain-heading">
-    <thead><tr>{% if can_check %}<th scope="col">{% select_all name="stained-slides" label="Select every slide to stain" %}</th>{% endif %}<th scope="col">Slide</th><th scope="col">Stain</th><th scope="col">Cut</th></tr></thead>
+    <thead><tr>{% if can_check %}<th scope="col"><span class="visually-hidden">Selection</span></th>{% endif %}<th scope="col">Slide</th><th scope="col">Stain</th><th scope="col">Cut</th><th scope="col">Control</th></tr></thead>
     <tbody>{% for slide in to_stain %}<tr>
       {% if can_check %}<td>{% with pk=slide.pk|stringformat:'s' %}{% row_select name="stained-slides" value=pk form_id="stained-form" label="Select slide "|add:slide.code selected_values=stained_selected %}{% endwith %}</td>{% endif %}
       <th scope="row" class="vr-id vr-nowrap">{{ slide.code }}</th>
       <td><div>{{ slide.stain }}<span class="vr-sub">{{ slide.kind_label }}</span></div></td>
       <td><div>{{ slide.cut_by }}<span class="vr-sub vr-nowrap"><time datetime="{{ slide.cut_at|date:'c' }}">{{ slide.cut_at|date:"Y-m-d H:i" }}</time></span></div></td>
+      <td>{% include "histology/_slide_control.html" with slide=slide control_run_ids=control_run_ids can_start_run=can_start_run only %}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
   {% else %}{% panel_section rule=stained_form.errors %}<p class="mb-0">No slides to stain.</p>{% endpanel_section %}{% endif %}
 {% endpanel %}
 
 {% panel title="To check" heading_id="to-check-heading" count=to_check|length table=True class="mb-3" %}
-  {% if can_check %}{% panel_section %}
+  {% if show_scan %}{% panel_section %}
     {% url 'histology:scan' case.pk as scan_url %}{% form_page form=scan_form action=scan_url submit_label="Check slide" secondary=True no_required_note=True %}
       <fieldset class="vr-form-section">{% field field=scan_form.identifier %}</fieldset>
     {% endform_page %}
+  {% endpanel_section %}{% elif scan_form.errors %}{% panel_section %}
+    {% notice tone="danger" blocking=True %}<ul class="mb-0 ps-3">{% for error in scan_form.identifier.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endnotice %}
   {% endpanel_section %}{% endif %}
-  {% if checked_form.errors %}{% panel_section rule=can_check %}{% notice tone="danger" blocking=True %}<ul class="mb-0 ps-3">{% for error in checked_form.slides.errors %}<li>{{ error }}</li>{% endfor %}{% for error in checked_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endnotice %}{% endpanel_section %}{% endif %}
+  {% if checked_form.errors %}{% panel_section rule=show_scan %}{% notice tone="danger" blocking=True %}<ul class="mb-0 ps-3">{% for error in checked_form.slides.errors %}<li>{{ error }}</li>{% endfor %}{% for error in checked_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endnotice %}{% endpanel_section %}{% endif %}
   {% if to_check %}
-  {% if can_check %}{% panel_section rule=True %}
+  {% if can_check and checkable %}{% panel_section rule=True %}
     {# form: bulk-selection #}
-    <form id="checked-form" method="post" action="{% url 'histology:checked' case.pk %}" class="d-flex flex-wrap align-items-center gap-2">{% csrf_token %}<p class="mb-0 me-auto">Tick the slides you checked against their block, then record them checked. <span data-vr-select-count="checked-slides"></span></p><button class="btn btn-primary" type="submit">Record checked</button></form>
-  {% endpanel_section %}{% endif %}
+    <form id="checked-form" method="post" action="{% url 'histology:checked' case.pk %}" class="d-flex flex-wrap align-items-center gap-2">{% csrf_token %}<p class="mb-0 me-auto">Tick the slides you checked against their block, then record them checked.</p><label class="form-check-label d-inline-flex align-items-center gap-2">{% select_all name="checked-slides" label="Select every available slide to check" %}Select every available slide to check</label><span data-vr-select-count="checked-slides"></span><button class="btn btn-primary" type="submit">Record checked</button></form>
+  {% endpanel_section %}{% elif can_check %}{% panel_section rule=show_scan %}<p class="mb-0">No slides are available to check. See the control status for each slide.</p>{% endpanel_section %}{% endif %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="to-check-heading">
-    <thead><tr>{% if can_check %}<th scope="col">{% select_all name="checked-slides" label="Select every slide to check" %}</th>{% endif %}<th scope="col">Slide</th><th scope="col">Stain</th><th scope="col">Stained</th></tr></thead>
+    <thead><tr>{% if can_check and checkable %}<th scope="col"><span class="visually-hidden">Selection</span></th>{% endif %}<th scope="col">Slide</th><th scope="col">Stain</th><th scope="col">Stained</th><th scope="col">Control</th></tr></thead>
     <tbody>{% for slide in to_check %}<tr>
-      {% if can_check %}<td>{% with pk=slide.pk|stringformat:'s' %}{% row_select name="checked-slides" value=pk form_id="checked-form" label="Select slide "|add:slide.code selected_values=checked_selected %}{% endwith %}</td>{% endif %}
+      {% if can_check and checkable %}<td>{% if slide.can_check %}{% with pk=slide.pk|stringformat:'s' %}<label class="form-check-label d-inline-flex align-items-center gap-2">{% row_select name="checked-slides" value=pk form_id="checked-form" label="Select slide "|add:slide.code selected_values=checked_selected %}Select</label>{% endwith %}{% endif %}</td>{% endif %}
       <th scope="row" class="vr-id vr-nowrap">{{ slide.code }}</th>
       <td><div>{{ slide.stain }}<span class="vr-sub">{{ slide.kind_label }}</span></div></td>
       <td><div>{{ slide.stained_by }}<span class="vr-sub vr-nowrap"><time datetime="{{ slide.stained_at|date:'c' }}">{{ slide.stained_at|date:"Y-m-d H:i" }}</time></span></div></td>
+      <td>{% include "histology/_slide_control.html" with slide=slide control_run_ids=control_run_ids can_start_run=can_start_run only %}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
-  {% else %}{% panel_section rule=can_check %}<p class="mb-0">No slides to check.</p>{% endpanel_section %}{% endif %}
+  {% else %}{% panel_section rule=show_scan %}<p class="mb-0">No slides to check.</p>{% endpanel_section %}{% endif %}
 {% endpanel %}
 
 {% panel title="Slides" heading_id="slides-heading" count=slides|length table=True class="mb-3" %}
   {% if slides %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="slides-heading">
-    <thead><tr><th scope="col">Slide</th><th scope="col">Step</th><th scope="col">Stain</th><th scope="col" data-vr-col-priority="low">Cut</th><th scope="col">Stained</th><th scope="col">Checked</th>{% if can_check %}<th scope="col"><span class="visually-hidden">Identity</span></th><th scope="col"><span class="visually-hidden">Action</span></th>{% endif %}</tr></thead>
-    <tbody>{% for slide in slides %}<tr>
+    <thead><tr><th scope="col">Slide</th><th scope="col">Step</th><th scope="col">Stain</th><th scope="col" data-vr-col-priority="low">Cut</th><th scope="col">Stained</th><th scope="col">Checked</th><th scope="col">Control</th>{% if can_check %}<th scope="col"><span class="visually-hidden">Identity</span></th><th scope="col"><span class="visually-hidden">Action</span></th>{% endif %}</tr></thead>
+    <tbody>{% for slide in slides %}<tr id="slide-{{ slide.pk }}" tabindex="-1">
       <th scope="row"><div><span class="vr-id vr-nowrap">{{ slide.code }}</span>{% if slide.replaces %}<span class="vr-sub">In place of {{ slide.replaces }}</span>{% endif %}</div></th>
       <td><div>{% status label=slide.step tone=slide.step_tone plain=True %}{% if slide.rejected %}<span class="vr-sub">{{ slide.rejected_reason }} · {{ slide.rejected_by }} · <time datetime="{{ slide.rejected_at|date:'c' }}">{{ slide.rejected_at|date:"Y-m-d H:i" }}</time></span>{% endif %}</div></td>
       <td><div>{% if slide.stain %}{{ slide.stain }}{% else %}None{% endif %}<span class="vr-sub">{{ slide.kind_label }}</span></div></td>
       <td><div>{{ slide.cut_by }}<span class="vr-sub vr-nowrap"><time datetime="{{ slide.cut_at|date:'c' }}">{{ slide.cut_at|date:"Y-m-d H:i" }}</time></span></div></td>
       <td><div>{% if slide.stained_at %}{{ slide.stained_by }}<span class="vr-sub vr-nowrap"><time datetime="{{ slide.stained_at|date:'c' }}">{{ slide.stained_at|date:"Y-m-d H:i" }}</time></span>{% else %}<span class="vr-muted">Not stained</span>{% endif %}</div></td>
       <td><div>{% if slide.checked_at %}{{ slide.checked_by }}<span class="vr-sub vr-nowrap"><time datetime="{{ slide.checked_at|date:'c' }}">{{ slide.checked_at|date:"Y-m-d H:i" }}</time></span>{% else %}<span class="vr-muted">Not checked</span>{% endif %}</div></td>
+      <td>{% include "histology/_slide_control.html" with slide=slide control_run_ids=control_run_ids can_start_run=can_start_run show_history=True only %}</td>
       {% if can_check %}<td>{% if not slide.rejected and not slide.unstained %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'stations:check' case.pk 'staining' 'slide' slide.pk %}">Verify identifier<span class="visually-hidden"> for slide {{ slide.code }}</span></a>{% endif %}</td>
       <td>{% if slide.awaiting_cut_again %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:cut-again' case.pk slide.pk %}">Cut again<span class="visually-hidden"> slide {{ slide.code }}</span></a>{% elif not slide.rejected %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:reject' case.pk slide.pk %}">Reject<span class="visually-hidden"> slide {{ slide.code }}</span></a>{% endif %}</td>{% endif %}
     </tr>{% endfor %}</tbody>

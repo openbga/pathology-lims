@@ -18,10 +18,10 @@
           <tbody>{% for row in page_obj %}
             <tr>
               <th scope="row">
-                <a class="vr-row-link vr-id vr-id-wrap" href="{% url 'histology:staining-case' row.case_id %}#slides-heading">{{ row.identifier }}</a>
+                <a class="vr-row-link vr-id vr-id-wrap" href="{% url 'histology:staining-case' row.case_id %}#slide-{{ row.pk }}">{{ row.identifier }}</a>
                 {% if row.is_demonstration %}<div class="vr-muted">Demonstration record</div>{% endif %}
               </th>
-              <td class="vr-break-anywhere"><a href="{% url 'stain_runs:workspace' row.run_id %}">Run {{ row.run_id }}</a><div>{{ row.stainer }}</div></td>
+              <td class="vr-break-anywhere"><div>{% if row.run_readable %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'stain_runs:workspace' row.run_id %}">Run {{ row.run_id }}</a>{% else %}Run {{ row.run_id }}{% endif %}<div>{{ row.stainer }}</div></div></td>
               <td class="vr-break-anywhere">{{ row.stain_code }} · Revision {{ row.revision }}</td>
               <td class="vr-break-anywhere">
                 {% status label=row.status.label tone=row.status.tone plain=True %}

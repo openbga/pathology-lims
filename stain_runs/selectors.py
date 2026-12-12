@@ -192,6 +192,11 @@ def _runs(user):
     return Run.objects.filter(~Exists(outside))
 
 
+def readable_run_ids(user, run_ids):
+    """The disclosed run links that the operator can follow, checked for the whole roster."""
+    return set(_runs(user).filter(pk__in=run_ids).values_list("pk", flat=True))
+
+
 def runs(user):
     full_name = Trim(Concat("actor__first_name", Value(" "), "actor__last_name"))
     return (
@@ -266,8 +271,13 @@ def case_controls(user, case_id):
     scope = case_records(user)
     if not valid_id(case_id) or not scope.filter(pk=case_id).exists():
         raise Case.DoesNotExist
+    return controls_for_slides(user, Slide.objects.filter(part__case_id=case_id))
+
+
+def controls_for_slides(user, slides):
+    """Read frozen control rules and history for the readable slides of a list, in batches."""
     slides = list(
-        Slide.objects.filter(part__case_id=case_id, stain_revision__isnull=False)
+        slides.filter(part__case_id__in=case_records(user), stain_revision__isnull=False)
         .select_related("stain_revision")
         .only("pk", "stain_revision__data", "stain_revision__sequence")
         .annotate(

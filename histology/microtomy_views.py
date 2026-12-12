@@ -67,7 +67,7 @@ from .redraw import (
     say_stain,
     stain_now,
 )
-from .selectors import case_blocks, case_slides, microtomy_queue
+from .selectors import case_blocks, case_slides, control_links, microtomy_queue
 from .staining_views import case_note
 
 QUEUE_COLUMNS = {
@@ -163,6 +163,7 @@ def case_slides_page(request, pk):
             "can_print_labels": can_print(reader) and not is_closed(facts.status),
             "can_cut": bool(roles["user_roles"].intersection(CUT_ROLES))
             and not is_closed(facts.status),
+            **control_links(reader, (slide.control for slide in slides)),
             **roles,
         }
     access.note(request, AccessKind.RECORD, target=Case(pk=pk))

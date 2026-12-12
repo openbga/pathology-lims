@@ -14,15 +14,16 @@ from django.views.decorators.http import require_http_methods, require_safe
 
 from cases.models import Case
 from cases.selectors import case_records
+from catalog.selectors import ahead_of_default
 from core import access
 from core.concurrency import one_reading, reading_account
-from core.forms import SearchFilter
 from core.ids import whole_number
 from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind
 from core.patient_information import handles_patient_information
 from custody.material import valid_id
+from histology.forms import AHEAD
 from stations.models import Outcome as ScanOutcome
 from stations.views import CAMERA_POLICY, UNKNOWN
 
@@ -31,6 +32,7 @@ from .forms import (
     AbandonForm,
     EndForm,
     EndReviewProof,
+    RepeatFilter,
     RunFilter,
     RunScanForm,
     StartConfirmationForm,
@@ -80,10 +82,12 @@ def _run_rows(rows):
     return [{**row, "status": _run_status(row["outcome"])} for row in rows]
 
 
-def _repeat_rows(rows):
+def _repeat_rows(user, rows):
+    run_ids = selectors.readable_run_ids(user, {row["run_id"] for row in rows})
     return [
         {
             **row,
+            "run_readable": row["run_id"] in run_ids,
             "status": _run_status(row["outcome"]),
             "reactions": _reaction_labels(row),
             "proposal_url": reverse("stain_runs:start", query={"slide": row["pk"]}),
@@ -154,14 +158,22 @@ def repeat(request):
             queryset=selectors.to_repeat(user),
             columns=REPEAT_COLUMNS,
             default_sort="ended",
-            form_class=SearchFilter,
+            form_class=RepeatFilter,
+            inline=("ahead",),
             search_fields=("identifier", "stain_code", "stainer"),
+            refine=_repeat_priority,
             title="Control not acceptable",
             template="stain_runs/repeat.html",
             placeholder="Slide, stain code or stainer",
-            present=_repeat_rows,
+            present=lambda rows: _repeat_rows(user, rows),
             extra=menu_reading(request, user),
         )
+
+
+def _repeat_priority(queryset, filters):
+    if filters.get("ahead") == AHEAD:
+        return queryset.filter(ahead_of_default("part__case__priority"))
+    return queryset
 
 
 def _reopen_selection(request, user, submitted):

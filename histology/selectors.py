@@ -29,6 +29,7 @@ from attachments.models import Attachment
 from cases.models import Part
 from cases.selectors import open_cases, readable_cases
 from stain_runs.eligibility import Control
+from stain_runs.permissions import can_stain
 
 from .models import Block, Grossing, Submission, block_code, block_label
 from .status import not_grossed_parts
@@ -412,6 +413,23 @@ class SlideRow:
         if self.unstained:
             return "neutral"
         return "success" if self.checked_at is not None else "info"
+
+
+def control_links(user, controls):
+    """Case readers see their own slide history. Offer a run link only if its roster is readable."""
+    from stain_runs.selectors import readable_run_ids
+
+    can_start = can_stain(user)
+    return {
+        "can_start_run": can_start,
+        "control_run_ids": (
+            readable_run_ids(
+                user, {visit.run_id for control in controls if control for visit in control.history}
+            )
+            if can_start
+            else set()
+        ),
+    }
 
 
 def _stain_text(data):
