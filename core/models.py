@@ -336,7 +336,9 @@ class RevealConfirmationRule(models.Model):
 
 class AuditEvent(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    occurred_at = models.DateTimeField(auto_now_add=True)
+    # Date the INSERT on the database clock after the change's locks. Send Now() even on
+    # earlier schemas. The column default covers omitted values and enables INSERT RETURNING.
+    occurred_at = models.DateTimeField(default=Now, db_default=Now(), editable=False, blank=True)
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     action = models.CharField(max_length=80)
     object_type = models.CharField(max_length=100)
@@ -569,7 +571,7 @@ class SignOff(models.Model):
     signer_name = models.TextField()
     signer_username = models.CharField(max_length=150)
     signer_roles = models.CharField(max_length=200)
-    # By the application's clock, as change events are timed.
+    # The time of the signed change, or the application's clock when signing (core.signoffs).
     signed_at = models.DateTimeField()
     # Exactly what was signed: the record's facts and the sign-off itself, as JSON with sorted
     # keys and no spaces (core.signoffs.signed_content).

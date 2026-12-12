@@ -536,8 +536,11 @@ deferred page leaves the records with the answer Django ends with.
 Access review requires a staff role and the explicit `review_access_records` capability.
 It projects access records, emergency uses and change events by person, patient or record
 without showing the underlying clinical content. New patient links preserve the state at the
-read or emergency start. Older links may be inferred from case or identifier history when
-the evidence permits. A move appears for both patients, and links between merged patient
+read or emergency start. Case changes use the database time of the audit insert, after the case
+lock, so application clock skew cannot move a new event across a change of patient. Earlier
+writers supplied their own timestamps. Those times stay as recorded. Patient links inferred
+from case or identifier history are marked as such, and ties with a move stay unknown.
+A move appears for both patients, and links between merged patient
 reports let the reviewer open each number's own history. Unknown patient links stay searchable
 by person or record. Revealing a patient's name also requires `view_patient_information` and
 the laboratory's reveal confirmation. The reveal and review visits are recorded. Signed findings use the same staff grant.

@@ -488,9 +488,8 @@ def _next_in_history(case_id):
     case's last recorded event (its accession included) or correction, and never ahead of the
     database's clock either, which a record a change causes may not be dated beyond (an emergency
     access end: emergency migration 0002); and the number after its last correction's. A change
-    waiting for the lock is thus never dated or shown before the change it followed, while events
-    a clock running ahead of the database's dated may still sort after it (the case's history
-    mixes the two clocks: review follow-up "One clock for every stored time")."""
+    waiting for the lock is thus never dated or shown before the change it followed. An event
+    written by an older application whose clock ran ahead may still sort after the change."""
     with connection.cursor() as cursor:
         cursor.execute(
             """

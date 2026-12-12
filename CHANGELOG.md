@@ -276,6 +276,21 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### Medium impact
 
+- **Fixed:** Keep changes with the right patient after a case moves (2026-12-12, Access review)
+
+  Access review now orders new changes and case moves by the same clock, even when application
+  servers disagree about the time.
+
+  <details><summary>Technical notes</summary>
+
+  Run `manage.py migrate` before rolling out the new application to all workers.
+  `core.0010_audit_event_database_clock` defaults new audit timestamps to the PostgreSQL
+  statement time. Existing rows stay unchanged. Older workers still supply their own times
+  during the rollout. Keep their clocks synchronized until they stop. Links based on older
+  timestamps remain estimates. An exact tie with a move leaves the patient unknown.
+
+  </details>
+
 - **Changed:** Keep rejected parts off new labels (2026-12-12)
 
   You can print during a hold. Rejecting a part stops new labels for its containers, cassettes

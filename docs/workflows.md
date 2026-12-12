@@ -490,7 +490,11 @@ choose **Container labels**, **Cassette labels** or **Slide labels**, select the
 PDF. It has one page per container, cassette or slide. Containers for the same part repeat its
 identifier. Each page shows the full identifier in text and encodes just that identifier in the
 barcode. Slides also show the recorded stain code or **Unstained**. Demonstration cases or patients
-add a **DEMO** mark. Withdrawn blocks and rejected slides are ineligible. Sign-out freezes
+add a **DEMO** mark.
+
+You can print and reprint labels during a requisition hold. Once staff reject a part, you can
+no longer print labels for its containers, cassettes or slides. Earlier issues remain in
+**Print history**. Withdrawn blocks and rejected slides are also ineligible. Sign-out freezes
 the report and closes the case to further label issuance. Cancellation also closes the case.
 
 If the layout includes the patient's name, use **Open PDF with patient name**. You need

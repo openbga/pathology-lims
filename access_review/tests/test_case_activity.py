@@ -1,5 +1,7 @@
 """Case links from requisition follow-up, written authorizations and label issues."""
 
+from datetime import timedelta
+
 import pytest
 from django.core.exceptions import PermissionDenied
 from django.db import connection
@@ -117,6 +119,33 @@ def test_case_activity_follows_the_patient_at_each_change_across_a_move_and_merg
         assert secret not in str(reports)
 
 
+def test_changes_stay_on_the_right_side_of_a_move_when_the_application_clock_is_wrong(
+    reader, supervisor, patient, other_patient, case, reason, renderer, monkeypatch
+):
+    configure(supervisor)
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT statement_timestamp()")
+        (now,) = cursor.fetchone()
+    with monkeypatch.context() as ahead:
+        ahead.setattr(timezone, "now", lambda: now + timedelta(minutes=5))
+        issue = raised(supervisor, case, reason)
+        issue_labels(**selected(supervisor, case))
+    moved = move(supervisor, case.pk, other_patient)
+    with monkeypatch.context() as behind:
+        behind.setattr(timezone, "now", lambda: now - timedelta(minutes=5))
+        decision = decided(supervisor, issue)
+        issue_labels(**selected(supervisor, case), reason="Synthetic correction after the move.")
+
+    first, second = LabelIssue.objects.order_by("ordinal")
+    assert first.issued_at > moved.recorded_at > second.issued_at
+    before = {event_key("deficiency.raised", issue), event_key(ISSUED, first)}
+    after = {event_key("deficiency.decided", decision), event_key(REPRINTED, second)}
+    for owner, expected in ((patient, before), (other_patient, after)):
+        report = entries(reader, patient=owner.pk, source="change")
+        assert report.keys() & (before | after) == expected
+        assert all(report[key]["inferred"] for key in expected)
+
+
 def test_follow_up_and_bench_pages_keep_the_patient_seen_before_the_response_write(
     client,
     supervisor,
@@ -167,21 +196,21 @@ def test_ambiguous_activity_stays_out_of_patient_reports_and_setup_has_no_case(
     patient,
     other_patient,
     reason,
-    monkeypatch,
 ):
     issue = raised(supervisor, case, reason)
     configure(supervisor)
     move(supervisor, case.pk, other_patient)
     instant = CaseCorrection.objects.get(case=case).recorded_at
-    with monkeypatch.context() as patch:
-        patch.setattr(timezone, "now", lambda: instant)
-        tied = AuditEvent.objects.create(
-            actor=supervisor,
-            object_type="requisitions.deficiency",
-            object_id=str(issue.pk),
-            action="deficiency.synthetic",
-            after={"case": case.pk, "patient": patient.pk},
-        )
+    # An older writer supplied this exact timestamp. The tie gives no reliable ordering.
+    tied = AuditEvent.objects.create(
+        actor=supervisor,
+        occurred_at=instant,
+        object_type="requisitions.deficiency",
+        object_id=str(issue.pk),
+        action="deficiency.synthetic",
+        after={"case": case.pk, "patient": patient.pk},
+    )
+    assert tied.occurred_at == instant
     uncertain = read(reader, issue)
     unknown = {("change", str(tied.pk)), ("read", str(uncertain.pk))}
     all_rows = entries(reader)
