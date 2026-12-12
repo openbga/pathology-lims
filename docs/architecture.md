@@ -48,6 +48,7 @@ safeguards ([safeguards](safeguards.md)).
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
 | `labels` | Label layouts by type with saved revisions, and an issuance history by item. Renders stock-sized PDFs for open cases with QR or Code 128. |
 | `stations` | Lookup by full identifier, identity checks against selected bench work, and a case assembly inventory with attributed scan history. |
+| `processing` | Cassette processing runs with a fixed expected roster, scan attempts, first matches and attributed closure, and explicit embedding records by block. |
 | `custody` | Laboratory locations and their revisions, and the current location, last handler and append-only event history for each part, block and slide. |
 | `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions and the report preview |
 | `reports` | Sign-out of a case, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
@@ -377,6 +378,19 @@ the item's current location and handling details. Observations preserve the loca
 the time and leave that handling entry in place. Handovers and corrections recheck the event
 and locations shown on the form before appending a new entry. A correction links to the entry
 it supersedes and preserves the time of handling.
+
+Processing runs use the station recorder. A scan commits its attempt, any first match, custody
+event and audit events together. PostgreSQL protects the roster, scans, counts, closure and
+embedding records from mutation and checks that the first match corresponds to its expected
+cassette. A scan locks the case and material before the run and rechecks the submitted selection.
+Ending locks the run and rechecks the roster and counts under that lock. The run retains earlier
+counts even if a case closes or a block is withdrawn. A later run can count the same cassette
+against its own roster.
+
+An embedding confirmation checks the case and block under lock and adds one record per block.
+First matches and embedding are part of the case work checked when confirming sign-out
+or a return to histology. They add history and leave cutting and sign-out eligibility to the
+existing case and slide rules. Signed report content remains frozen.
 
 `signout.services` assigns, reassigns and takes a case: it holds the acting account and the named
 pathologist (`accounts.acting.hold_actors`), so a role removal or a deactivation waits for it, then

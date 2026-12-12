@@ -85,6 +85,13 @@ selects **Use camera**. The reader uses no audio and processes camera frames on 
 device. The form sends only the decoded identifier as scan input. Scan pages use private,
 no-store responses.
 
+[Processing runs and embedding](workflows.md#record-processing-runs-and-embedding) use laboratory
+cassette identifiers. The run pages require a histotechnologist, laboratory supervisor or
+administrator role and apply staff case read scope to the roster. A run workspace records one
+access per displayed case, including another case displayed in a recognized mismatch. Case
+readers see processing and embedding facts for their own scoped case records. Staff keep
+patient details out of processor and program names.
+
 [Custody history](workflows.md#track-material-custody) follows staff case read scope and opening
 an item's history leaves a case access record. The history shows material identifiers and staff
 and location facts. A mismatch in that history shows the station and outcome without exposing

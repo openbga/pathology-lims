@@ -444,6 +444,66 @@ changed it.
 A full count leaves the case status as it was. Check **Outstanding work** for blocks without
 slides or pending recuts.
 
+## Record processing runs and embedding
+
+Histotechnologists, laboratory supervisors and administrators use **Processing runs** for cassettes
+on cases they can read. Other authorized staff can see each cassette's history under
+**Processing and embedding** on its case. The client portal excludes this history.
+
+### Review and start a run
+
+1. Select **New processing run**. Enter the laboratory's **Processor** and **Program** names.
+   Keep patient details out of both fields. Choose at least one active cassette on an open
+   case under **Expected cassettes**. You can select individual cassettes from several cases.
+2. Select **Review run**. Check the names and each full cassette identifier. **Change selection**
+   returns to the form so you can revise your choices.
+3. Select **Start run** to save the reviewed roster with your name and the start time. The
+   roster stays fixed, even when staff add blocks to a case. If the work changes while you review,
+   check the refreshed list. Resolve any unavailable cassettes and review again before starting.
+
+### Scan cassettes and end the run
+
+Check **Expected** above the scan field. The form starts on the first eligible missing cassette.
+Use **Select for scan** on another eligible row to check that cassette instead. Enter or scan the
+full identifier and select **Scan cassette** or press Enter. **Use camera** works as on other
+[station pages](#scan-labels-at-the-bench). **Verify at location** starts blank for each scan.
+If offered, choose an active internal location before scanning to record where you verified the
+cassette. The processor name is a run label. The location comes from the scan's separate choice.
+
+| Result | What you see and what to do |
+| --- | --- |
+| **Counted** | The first match records who scanned the cassette and when. The scan form advances to the next eligible missing cassette. |
+| **Already counted** | A fresh matching repeat appears in **Scan history**. The count still uses the first matching operator and time. |
+| **Mismatch** or **No record found** | A recognized mismatch shows the expected and scanned identifiers. Unknown or unavailable identifiers give a fixed message. Check the label and try again in the cleared field. |
+| **Work changed** | Review the refreshed row and count, then scan again if the cassette is still eligible. |
+
+Review **Expected cassettes** before selecting **End processing run**. **Missing** means the
+cassette has no counted match on this run. **Other processing runs** links to runs that counted
+the same cassette, with their dates and open or ended status. A repeat scan in this run appears
+with its own count under the cassette's first match.
+
+Confirm **End processing run** on the review page. If someone adds a scan or the cassette's other
+counted runs change before you confirm, review the refreshed results and confirm again. A run can end with cassettes still missing,
+including when none were counted. Closing a case or withdrawing a block makes that cassette
+unavailable for new scans or embedding. Its existing history stays readable and staff can still
+end the run. The ended run preserves the roster, scans, missing cassettes and who ended it and when.
+Saved rosters, scans, counts, run closures and embedding entries cannot be edited or deleted from
+these pages. An incorrect custody location or handler has a separate
+[correction action](#record-or-correct-handling).
+
+### Record embedding for a block
+
+Select **Record embedding** on an eligible row of an open run or on an active cassette under
+**Processing and embedding** on its open case. From **Slides**, use the block's
+**Processing and embedding** link to reach the case panel. Check the full identifier and confirm
+**Record embedding**. The saved entry names the staff member and time. A repeated confirmation
+shows the original attribution. If the work changes before confirmation, review the refreshed
+cassette status before retrying.
+
+A cassette can have an embedding entry with or without a processing run. **Scan at embedding**
+verifies identity. **Record embedding** is the separate action that saves the embedding entry.
+Cutting and sign-out can proceed without these optional records. A signed report stays as issued.
+
 ## Track material custody
 
 Open a case and find **Material custody**. Staff who can read the case see each part, block and
@@ -801,10 +861,15 @@ original handover are both readable and the handover time is preserved. To try r
 record another move to the cabinet and then retire it in **Setup > Locations**. The block
 still shows the cabinet, now marked **Retired**, and can be moved from it.
 
+Sign in as `demo_histotechnologist` and open **Processing runs**. Search for **Demo processor B**.
+Its open run expects cassettes from DEMO-REQ-001 and DEMO-REQ-012. The counted cassette has a repeat
+scan and a saved embedding entry. Follow **Other processing runs** to see the earlier ended run
+for **Demo processor A**. Back on the open run, check the missing cassette or open
+**End processing run** to preview the roster. Select **Cancel** to leave the run open.
+
 ## Planned work
 
-Planned journeys include setting up the laboratory's stains, embedding,
-staining slides, screening, and versioned reports with addenda and amendments
-that the client reads in the portal. The [product scope](product.md)
+Planned journeys include stain runs with control slides, screening, and versioned reports with
+addenda and amendments that the client reads in the portal. The [product scope](product.md)
 describes them and the [roadmap](roadmap.md) lists them in order; this guide will describe each
 one when it is built.
