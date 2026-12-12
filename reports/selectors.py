@@ -68,6 +68,7 @@ from core.models import Lab
 from core.patient_information import may_view
 from core.signoffs import name_of
 from histology.checking import handoffs, histology_work
+from requisitions.status import holds, issue_sequence
 from signout.models import Assignment, DiagnosisPart, DiagnosisRevision
 from signout.permissions import can_read_drafts, own_roles
 
@@ -339,7 +340,7 @@ def _reading(user, case_id):
     )
     uncovered = [
         letter
-        for pk, letter in Part.objects.filter(case_id=case_id)
+        for pk, letter in Part.objects.filter(case_id=case_id, rejection__isnull=True)
         .order_by("sequence")
         .values_list("pk", "designator")
         if pk not in covered
@@ -362,6 +363,7 @@ def _blockers(user, case, assignment, uncovered, signed_number):
         status=case["status"],
         assignment=assignment,
         uncovered=uncovered,
+        holding=holds(case["pk"]).exists(),
         signed_number=signed_number,
         laboratory=laboratory_address(),
         password=confirmation.read(user).password,
@@ -407,6 +409,7 @@ def preview_content(user, case_id, *, reveal=False):
                 revision=case["revision"],
                 assignment=assignment.pk if assignment is not None else None,
                 history=draft_history(case["pk"]),
+                issues=issue_sequence(case["pk"]),
                 handoffs=handoffs(case["pk"]),
                 work=histology_work(case["pk"]),
                 sources=document.sources_claim(document.directory_revisions(case["pk"])),

@@ -3,7 +3,9 @@ grossed while others are not yet, In histology once every part has its grossing 
 go on to have slides cut, stained and checked), and Ready for review once its slides are complete
 and it is not sent back.
 
-A case's slides are complete when every part is grossed, every block that is not withdrawn has a
+Rejected parts and their earlier work stay in history and never advance or delay these
+stages. At least one remaining part must be grossed. A hold is separate from stage.
+A case's slides are complete when every remaining part is grossed, every active block has a
 slide, every slide but an unstained one is checked or rejected, and every slide rejected to be cut
 again has been cut again. An unstained slide is kept in histology and is not one of the slides
 the pathologist reviews; a case whose parts were all examined grossly only has no slide to wait
@@ -29,13 +31,17 @@ def not_grossed_parts():
     """Parts of the outer case (OuterRef("pk") on Case) without a grossing record."""
     from cases.models import Part
 
-    return Part.objects.filter(case_id=OuterRef("pk"), grossing__isnull=True)
+    return Part.objects.filter(
+        case_id=OuterRef("pk"), grossing__isnull=True, rejection__isnull=True
+    )
 
 
 def grossed_parts():
     from cases.models import Part
 
-    return Part.objects.filter(case_id=OuterRef("pk"), grossing__isnull=False)
+    return Part.objects.filter(
+        case_id=OuterRef("pk"), grossing__isnull=False, rejection__isnull=True
+    )
 
 
 def at_grossing():
@@ -54,26 +60,38 @@ def blocks_without_slides(case=None):
     from .models import Block, Slide
 
     case = OuterRef("pk") if case is None else case
-    return Block.objects.filter(part__case_id=case, withdrawn_at__isnull=True).exclude(
-        Exists(Slide.objects.filter(block_id=OuterRef("pk")))
-    )
+    return Block.objects.filter(
+        part__case_id=case, part__rejection__isnull=True, withdrawn_at__isnull=True
+    ).exclude(Exists(Slide.objects.filter(block_id=OuterRef("pk"))))
 
 
 def waiting_for_staining():
     """Slides to stain: neither stained nor rejected, and not unstained slides."""
     from .models import SlideKind
 
-    return Q(stained_at__isnull=True, rejected_at__isnull=True) & ~Q(kind=SlideKind.UNSTAINED)
+    return Q(part__rejection__isnull=True, stained_at__isnull=True, rejected_at__isnull=True) & ~Q(
+        kind=SlideKind.UNSTAINED
+    )
 
 
 def waiting_for_check():
     """Slides stained, neither checked nor rejected."""
-    return Q(stained_at__isnull=False, checked_at__isnull=True, rejected_at__isnull=True)
+    return Q(
+        part__rejection__isnull=True,
+        stained_at__isnull=False,
+        checked_at__isnull=True,
+        rejected_at__isnull=True,
+    )
 
 
 def waiting_to_be_cut_again():
     """Slides rejected to be cut again that have not been cut again yet."""
-    return Q(rejected_at__isnull=False, to_cut_again=True, replacement__isnull=True)
+    return Q(
+        part__rejection__isnull=True,
+        rejected_at__isnull=False,
+        to_cut_again=True,
+        replacement__isnull=True,
+    )
 
 
 def not_reviewable(case=None):

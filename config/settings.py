@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "catalog",
     "patients",
     "cases",
+    "requisitions",
     "histology",
     "signout",
     "emergency",

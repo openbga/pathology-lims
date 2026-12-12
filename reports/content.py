@@ -28,7 +28,8 @@ The document (FORMAT). Keys are sorted and the JSON has no spaces (`canonical`),
 always give the same text and the same checksum. It holds the version (number, sequence, kind),
 the laboratory, the case (number, collection date and time, receipt, clinical history), the
 patient (number, family and given names, one identifier, sex, clinical age), the client and site,
-the clinician, the parts (letter, site, side, gross description) and the diagnoses (the parts
+the clinician, the parts (letter, site, side, gross description and, when present, specimen
+condition and disposition with the decision) and the diagnoses (the parts
 each covers, the diagnosis, microscopic description and comment), and the demonstration marks of
 the case and the patient. Dates are ISO: a day as YYYY-MM-DD, a time of day as HH:MM:SS, an
 instant (the receipt, the signing) in the laboratory's time zone when the content is built, with
@@ -64,6 +65,7 @@ from histology.models import Grossing
 from jobs.locks import share_lock
 from patients.models import Patient, PatientIdentifier
 from patients.services import IDENTIFIERS_LOCK
+from requisitions.models import Decision, Outcome
 from signout.models import Diagnosis, DiagnosisPart
 
 from .models import VersionKind, version_number
@@ -379,7 +381,36 @@ def _patient(case):
     }
 
 
+def _dispositions(case_id):
+    """Only report wording and the decision, never internal notes or participants.
+
+    Entries are optional in pl.report/1. Existing reports and parts without failures keep
+    their exact shape. A case decision names the letters it covered at the time.
+    """
+    by_letter = {}
+    decisions = (
+        Decision.objects.filter(deficiency__case_id=case_id)
+        .exclude(condition="")
+        .order_by("decided_at", "pk")
+        .values("parts", "outcome", "condition", "disposition")
+    )
+    for decision in decisions:
+        for letter in decision["parts"]:
+            part = by_letter.setdefault(letter, {"dispositions": []})
+            part["dispositions"].append(
+                {
+                    "outcome": Outcome(decision["outcome"]).label,
+                    "condition": decision["condition"],
+                    "disposition": decision["disposition"],
+                }
+            )
+            if decision["outcome"] == Outcome.REJECT:
+                part["rejected"] = True
+    return by_letter
+
+
 def _parts_and_diagnoses(case_id):
+    dispositions = _dispositions(case_id)
     parts = list(
         Part.objects.filter(case_id=case_id)
         .order_by("sequence")
@@ -421,6 +452,7 @@ def _parts_and_diagnoses(case_id):
                 "site": part["site_text"],
                 "laterality": sides.get(part["laterality"], ""),
                 "gross": gross.get(part["pk"], ""),
+                **dispositions.get(part["designator"], {}),
             }
             for part in parts
         ],

@@ -206,6 +206,7 @@ CHANGES = {
     "revision": "The case's record was corrected.",
     "assignment": "The case was reassigned.",
     "history": "A diagnosis was saved or removed.",
+    "issues": "A requisition deficiency was raised or resolved.",
     "handoffs": "The case was sent back to histology, or marked ready again.",
     "work": "The case's grossing, blocks or slides changed (a slide rejected or cut, say).",
     "sources": (

@@ -12,7 +12,7 @@ adds to them, so it gives the same rows before and after the page shapes them.
 from datetime import timedelta
 from functools import partial
 
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, Q
 
 from catalog.selectors import ahead_of_default
 
@@ -35,13 +35,9 @@ from .status import waiting_for_check, waiting_for_staining, waiting_to_be_cut_a
 def in_fixative_since_before(moment):
     """On Case: a part not grossed yet whose recorded time placed in fixative is before `moment`.
     A part without that time is never counted."""
-    from cases.models import Part
+    from .status import not_grossed_parts
 
-    return Exists(
-        Part.objects.filter(
-            case_id=OuterRef("pk"), grossing__isnull=True, fixed_at__isnull=False
-        ).filter(fixed_at__lt=moment)
-    )
+    return Exists(not_grossed_parts().filter(fixed_at__lt=moment))
 
 
 def fixative_cutoff(limit_hours, now):

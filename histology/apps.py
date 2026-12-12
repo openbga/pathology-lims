@@ -57,24 +57,26 @@ def _grossed(user, facts):
 
 
 def _changeable(grossing_id):
-    """Refuse a gross photograph added to or withdrawn from a closed case: the case of the grossing
-    held FOR SHARE, then cases.services.refuse_closed (a closed case takes no file and gives none
-    up). add_photographs holds the case row already (lock_case_parts)."""
+    """Under the case's share lock, refuse a gross photograph added to or withdrawn
+    from a closed case or a rejected part. add_photographs holds the case already."""
     from django.db import connection
 
     from cases.models import Case
     from cases.services import refuse_closed
     from jobs.locks import share_lock
+    from requisitions.status import require_material
 
     from .models import Grossing
 
-    case_id = Grossing.objects.filter(pk=int(grossing_id)).values_list("part__case_id", flat=True)
-    case_id = case_id.first()
-    if case_id is None:
+    owner = Grossing.objects.filter(pk=int(grossing_id)).values_list("part__case_id", "part_id")
+    row = owner.first()
+    if row is None:
         return
+    case_id, part_id = row
     if connection.in_atomic_block:
         share_lock(Case, [case_id])
     refuse_closed(Case.objects.filter(pk=case_id))
+    require_material(case_id, [part_id])
 
 
 def _blocks_with_slides(block_ids):

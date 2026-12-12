@@ -12,6 +12,8 @@ them differs (reports.services.CHANGED), so a form signs only what its operator 
 - `history`: the case's draft history so far, as the case sequence of its latest revision
   (signout.models.DiagnosisRevision.case_sequence; 0 for none). Every draft added, changed or
   removed takes the next number, so a change undone is seen too;
+- `issues`: every requisition deficiency raised and every decision, including a hold lifted
+  between preview and signature (requisitions.status.issue_sequence);
 - `handoffs`: each send-back to histology and each ready-again (histology.checking.handoffs);
 - `work`: histology.checking.histology_work, which grows with every change of the case's
   grossing, blocks, slides (a slide rejected included) and gross photographs;
@@ -45,6 +47,7 @@ ASPECTS = (
     "revision",
     "assignment",
     "history",
+    "issues",
     "handoffs",
     "work",
     "sources",
@@ -62,6 +65,7 @@ class Seen:
     revision: int
     assignment: int | None
     history: int
+    issues: int
     handoffs: int
     work: int
     sources: str

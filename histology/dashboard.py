@@ -80,10 +80,10 @@ def _earliest(queryset, column):
 
 
 def _oldest_fixed():
-    from cases.models import Part
+    from .status import not_grossed_parts
 
     return _earliest(
-        Part.objects.filter(case_id=OuterRef("pk"), grossing__isnull=True, fixed_at__isnull=False),
+        not_grossed_parts().filter(fixed_at__isnull=False),
         "fixed_at",
     )
 

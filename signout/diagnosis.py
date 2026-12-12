@@ -197,7 +197,14 @@ def _lock(current, case_id, part_ids):
         raise ValidationError(
             NOT_YOURS.format(person=pathologist_label(assignment.pathologist)), code="not_yours"
         )
-    parts = {part.pk: part for part in Part.objects.filter(case_id=case.pk).order_by("sequence")}
+    parts = {
+        part.pk: part
+        for part in Part.objects.filter(case_id=case.pk, rejection__isnull=True)
+        .only("pk", "sequence", "designator")
+        .order_by("sequence")
+    }
+    if part_ids and not set(part_ids).issubset(parts):
+        raise ValidationError({"parts": "A rejected part cannot be included in a diagnosis."})
     drafts = {
         draft.pk: draft
         for draft in Diagnosis.objects.filter(case_id=case.pk)
