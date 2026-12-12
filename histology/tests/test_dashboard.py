@@ -62,6 +62,7 @@ EXPECTED = {
         "work_by_stage",
         "unassigned_ready_for_review",
         "sent_back",
+        "requisition_holds",
         "slides_rejected",
     ],
     "pathologist": ["my_ready_for_review", "my_in_histology", "unassigned_ready_for_review"]
@@ -74,6 +75,7 @@ EXPECTED = {
         "clinicians_without_urgent_contact",
         "cases_without_files",
         "cases_without_clinician",
+        "open_deficiencies",
     ],
     "billing": [],
 }
