@@ -1,0 +1,44 @@
+{
+  "id": "patients-patient-merges",
+  "routes": ["patients:merges"],
+  "title": "Merged records",
+  "purpose": "Trace each permanent merge of patient records by patient number.",
+  "summary": "Check which patient record was kept, who merged the duplicate and why. Open either patient number to read its history.",
+  "tasks": [
+    {"title": "Find a merge by patient number", "steps": [
+      "Select [[Record merged]] or [[Record kept]] to sort by that number.",
+      "Select the patient number to open its history.",
+      "If that record was merged again, follow the link to the current patient."]},
+    {"title": "Check what changed", "steps": [
+      "Read [[Cases]] and [[Identifiers]] for the counts.",
+      "Check [[By]] and [[Reason]] to see who made the decision and why.",
+      "Open the current patient's number to find the cases under [[Cases after merging]]."]},
+    {"title": "Compare two more records", "steps": [
+      "With the supervisor role and patient permission, select [[Merge two records]].",
+      "Enter both patient numbers and select [[Continue]]."]}
+  ],
+  "good_to_know": [
+    "Every laboratory staff role can see this list. The numbers link to the two records as they were paired at the time.",
+    "A later merge can give the patient a different current number. The earlier entry stays as recorded.",
+    "Signed and cancelled cases remain under the original number. Their links lead back to those cases without changing a signed report."
+  ],
+  "sections": [
+    {"title": "Columns", "items": [
+      {"label": "Record merged", "description": "The duplicate's patient number. Opens the inactive record and its history. Demonstration marks an invented patient."},
+      {"label": "Record kept", "description": "The patient number kept at the time. Open it to see the patient, the merged records and any later merge."},
+      {"label": "Merged", "description": "When the merge was recorded. The list starts with the newest merge."},
+      {"label": "Cases", "description": "How many open cases moved and, where applicable, how many closed cases were linked. Both patient histories list the case numbers."},
+      {"label": "Identifiers", "description": "How many moved and how many redundant active copies were deactivated on the duplicate."},
+      {"label": "By", "description": "The supervisor's name recorded when the merge was made."},
+      {"label": "Reason", "description": "The supervisor's explanation as recorded. Neither the merge nor its reason can be edited or deleted."}
+    ]},
+    {"title": "Actions and table controls", "items": [
+      {"label": "Merge two records", "description": "Opens the patient number chooser. Only staff with both the Laboratory supervisor role and Can view patient information can use it."},
+      {"label": "Filter and sort", "description": "On a phone, open this control to sort. Select Record merged, Record kept or Merged to order the list and select it again to reverse the order."},
+      {"label": "Columns", "description": "Choose which optional columns to display and their order."},
+      {"label": "Rows per page", "description": "Choose 25, 50 or 100 merges per page. The initial size is 25. Follow the page links to read earlier entries."},
+      {"label": "No merged records", "description": "No supervisor has completed a merge yet."}
+    ]}
+  ],
+  "sources": ["patients/urls.py", "patients/views.py", "patients/models.py", "patients/merging.py", "patients/templates/patients/patient_merges.html", "patients/templates/patients/patient_detail.html", "core/grids.py", "templates/includes/grid_toolbar.html"]
+}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}Choose by posted patient numbers. The next page compares the records.{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Enter two patient numbers to compare the records before merging.</p>{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label="Continue" %}{% endform_page %}
+{% endblock %}

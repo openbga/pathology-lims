@@ -41,20 +41,26 @@ from django.utils.formats import date_format
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
-from accounts.acting import hold_actor
+from accounts.acting import hold_actor, holding
 from accounts.roles import require_staff
 from core import access, reveal_confirmation, reveal_confirmation_views
 from core.concurrency import one_reading, reading_account
+from core.forms import SearchFilter
+from core.ids import whole_number
 from core.lab_profile_views import menu_reading
 from core.lists import list_response, presented_page_of, return_list_params
 from core.models import AccessKind
 from core.patient_information import handles_patient_information, may_view
 
+from . import merging
 from .ages import age_on, lab_today
 from .forms import (
+    DuplicateFilter,
     FindForm,
     IdentifierCorrectionForm,
     IdentifierForm,
+    MergeChoiceForm,
+    MergeForm,
     NameSearchForm,
     PatientEditForm,
     PatientFilter,
@@ -62,7 +68,14 @@ from .forms import (
     StatusForm,
 )
 from .history import CORRECTION_DETAILS, _earlier_detail, patient_history
-from .models import ADDRESS_FIELDS, NUMBER_PREFIX, Patient, PatientCorrection, PatientIdentifier
+from .models import (
+    ADDRESS_FIELDS,
+    NUMBER_PREFIX,
+    Patient,
+    PatientCorrection,
+    PatientIdentifier,
+    PatientMerge,
+)
 from .permissions import (
     KEEPER_ROLES,
     NEEDS_PERMISSION,
@@ -77,6 +90,8 @@ from .selectors import (
     facts_rows,
     find_patients,
     offered_schemes,
+    patient_by_number,
+    possible_duplicates,
     recorded_details,
 )
 from .services import (
@@ -269,6 +284,7 @@ def patient_list(request):
         inline=("active", "sex"),
         extra={
             "can_keep_patients": can_keep_patients(request.user),
+            "can_see_duplicates": may_view(request.user),
             "find_form": FindForm(prefix="find"),
         },
     )
@@ -377,7 +393,22 @@ def patient_detail(request, pk):
         roles = menu_reading(request, reader)
         viewer = reading_may_see(roles["user_roles"], roles["user_capabilities"])
         shown = _facts_of(pk)
-        keeper = bool(roles["user_roles"].intersection(KEEPER_ROLES))
+        merged_into = (
+            PatientMerge.objects.filter(merged_id=pk)
+            .values("kept_id", "kept_number", "recorded_at")
+            .first()
+        )
+        merged_from = list(
+            PatientMerge.objects.filter(kept_id=pk)
+            .order_by("recorded_at", "pk")
+            .values("merged_id", "merged_number", "recorded_at")
+        )
+        keeper = not merged_into and bool(roles["user_roles"].intersection(KEEPER_ROLES))
+        survivor = None
+        if merged_into:
+            survivor_id = merging.linked_patient_ids(reader, pk)[0]
+            if survivor_id != merged_into["kept_id"]:
+                survivor = _facts_of(survivor_id)
         context = {
             "page_title": shown.number,
             "list_url": reverse("patients:list", query=return_list_params(request, PatientFilter)),
@@ -394,6 +425,11 @@ def patient_detail(request, pk):
             "inactive_notice": INACTIVE_PATIENT,
             "inactive_identifier": INACTIVE_IDENTIFIER,
             "history": patient_history(reader, pk),
+            "merged_into": merged_into,
+            "merged_from": merged_from,
+            "survivor": survivor,
+            "related_cases": _related_cases(reader, pk) if merged_from and not merged_into else (),
+            "can_merge": keeper and viewer and merging.may_merge(reader),
             **roles,
         }
     access.note(request, AccessKind.RECORD, target=Patient(pk=pk))
@@ -639,7 +675,9 @@ def patient_edit(request, pk):
         require_patient_corrector(actor)
         if not reveal_confirmation.may_reveal(request):
             return reveal_confirmation_views.ask(request)
-        patient = get_object_or_404(Patient.objects.select_related("sex"), pk=pk)
+        patient = get_object_or_404(
+            Patient.objects.select_related("sex"), pk=pk, merged_into__isnull=True
+        )
         initial = {"expected_revision": patient.revision}
         data = request.POST if request.method == "POST" else None
         form = PatientEditForm(data, instance=patient, initial=initial, current_sex=patient.sex_id)
@@ -688,6 +726,8 @@ def patient_status(request, pk):
     """Deactivate or reactivate a patient, with a reason. Shows the number, sex and age only."""
     require_patient_keeper(request.user)
     patient = _facts_of(pk)
+    if PatientMerge.objects.filter(merged_id=pk).exists():
+        raise Http404("This patient record stays merged.")
     data = request.POST if request.method == "POST" else None
     duplicates = data is not None and bool(data.get("confirm_duplicates_offered"))
     form = StatusForm(data, initial={"expected_revision": patient.revision}, duplicates=duplicates)
@@ -745,6 +785,8 @@ def patient_status(request, pk):
 def identifier_add(request, pk):
     require_patient_keeper(request.user)
     patient = _facts_of(pk)
+    if PatientMerge.objects.filter(merged_id=pk).exists():
+        raise Http404("This patient record stays merged.")
     data = request.POST if request.method == "POST" else None
     duplicates = data is not None and bool(data.get("confirm_duplicates_offered"))
     form = IdentifierForm(data, duplicates=duplicates)
@@ -878,7 +920,7 @@ def identifier_status(request, pk):
 def _identifier_now(identifier):
     """`identifier` (its status, revision and scheme's status) and its patient's facts read again:
     what a page drawn after a refused save shows and decides from."""
-    identifier.refresh_from_db(fields=["is_active", "revision"])
+    identifier.refresh_from_db(fields=["patient_id", "is_active", "revision"])
     identifier.scheme.refresh_from_db(fields=["is_active"])
     return identifier, _facts_of(identifier.patient_id)
 
@@ -978,3 +1020,254 @@ def identifier_correct(request, pk):
             },
         )
     )
+
+
+# --- Possible duplicates and merging -----------------------------------------------------------
+
+
+def _related_cases(reader, pk):
+    """Staff links from the survivor. A closed case displays its original patient number."""
+    from cases.selectors import cases_for_patient
+    from cases.status import label_of, with_status
+
+    rows = (
+        with_status(cases_for_patient(reader, pk))
+        .order_by("-pk")
+        .values(
+            "pk",
+            "number",
+            "patient_id",
+            "patient__number",
+            "patient__is_demonstration",
+            "is_demonstration",
+            "status",
+        )
+    )
+    return [{**row, "status": label_of(row["status"])} for row in rows]
+
+
+def _duplicate_page(request, actor, can_merge, cleaned, grid):
+    if cleaned is None:
+        return presented_page_of([], number=1, count=0, per_page=grid.per_page)
+    matches = possible_duplicates(
+        actor,
+        basis=cleaned["basis"],
+        page=grid.page_number,
+        per_page=grid.per_page,
+        descending=grid.sort.startswith("-"),
+    )
+    groups = []
+    for index, group in enumerate(matches, start=matches.start_index()):
+        kind = AccessKind.FOUND if group.basis == "identifier" else AccessKind.REVEALED
+        kept = next((row for row in group.patients if row.is_active), None)
+        rows = []
+        for row in group.patients:
+            access.note(request, kind, target=Patient(pk=row.pk))
+            rows.append(
+                {
+                    "facts": row,
+                    "cell": f"duplicate-{index}-{row.pk}",
+                    "merge_url": reverse("patients:merge", query={"keep": kept.pk, "merge": row.pk})
+                    if can_merge and kept and row.pk != kept.pk
+                    else None,
+                }
+            )
+        groups.append(
+            {
+                "index": index,
+                "why": f"Same identifier: {group.scheme}"
+                if group.basis == "identifier"
+                else "Same name and date of birth",
+                "kept": kept,
+                "rows": rows,
+            }
+        )
+    return presented_page_of(
+        groups, number=matches.number, count=matches.paginator.count, per_page=grid.per_page
+    )
+
+
+@transaction.non_atomic_requests
+@patient_view
+@login_required
+@require_http_methods(["GET", "HEAD"])
+def patient_duplicates(request):
+    """Do not read either matching key until the session can reveal patient information."""
+    with transaction.atomic():
+        actor, refusal = _deciding_reveal(request)
+        if refusal is not None:
+            return refusal
+        if set(request.GET) - {"basis", "page", "sort", "per_page"}:
+            return redirect(request.path)
+        can_merge = merging.may_merge(actor)
+        return list_response(
+            request,
+            page_of=lambda cleaned, grid: _duplicate_page(request, actor, can_merge, cleaned, grid),
+            columns={"first": "first"},
+            default_sort="first",
+            form_class=DuplicateFilter,
+            inline=("basis",),
+            template="patients/patient_duplicates.html",
+            title="Possible duplicates",
+            extra={"can_merge": can_merge, **menu_reading(request, actor)},
+        )
+
+
+def _merge_chooser(request, actor, kept_id):
+    """Patient numbers are submitted only by POST. Redirect with validated internal ids."""
+    kept = _facts_of(kept_id) if kept_id is not None else None
+    form = MergeChoiceForm(
+        request.POST if request.method == "POST" else None,
+        initial={"keep_number": kept.number} if kept else None,
+    )
+    if form.is_bound and form.is_valid():
+        first = patient_by_number(actor, form.cleaned_data["keep_number"])
+        second = patient_by_number(actor, form.cleaned_data["merge_number"])
+        if first is None or second is None:
+            form.add_error(
+                "keep_number" if first is None else "merge_number",
+                "No patient record has that number. Check the patient number.",
+            )
+        elif first.pk == second.pk:
+            form.add_error("merge_number", merging.SAME_RECORD)
+        else:
+            return redirect(reverse("patients:merge", query={"keep": first.pk, "merge": second.pk}))
+    return render(
+        request,
+        "patients/patient_merge_choose.html",
+        {
+            "page_title": "Merge two records",
+            "crumbs": [("Patients", reverse("patients:list")), ("Merge two records", None)],
+            "form": form,
+            "cancel_url": _detail_url(kept.pk) if kept else reverse("patients:merges"),
+            **menu_reading(request, actor),
+        },
+    )
+
+
+def _merge_page(request, actor, kept_id, merged_id, form):
+    try:
+        shown = merging._comparison(actor, kept_id, merged_id)
+    except ValidationError:
+        raise Http404("No such pair of patient records.") from None
+    kept, merged = shown.kept, shown.merged
+    if not shown.refusal:
+        evidence = merging._issue(actor, shown)
+        if form.is_bound:
+            form.data = form.data.copy()
+            form.data["evidence"] = evidence
+            # A newly displayed comparison requires a fresh check, even after a form error.
+            form.data.pop("confirm", None)
+            form.data.pop("confirm_others", None)
+        else:
+            form.initial.update(kept=kept_id, merged=merged_id, evidence=evidence)
+        if shown.other_holders:
+            form.fields["confirm_others"].required = True
+            for other in shown.other_holders:
+                access.note(request, AccessKind.FOUND, target=Patient(pk=other.pk))
+        else:
+            form.fields.pop("confirm_others")
+    for row in (kept, merged):
+        access.note(request, AccessKind.RECORD, target=Patient(pk=row.pk))
+    return render(
+        request,
+        "patients/patient_merge.html",
+        {
+            "page_title": "Merge patient records",
+            "crumbs": [
+                ("Patients", reverse("patients:list")),
+                (kept.number, _detail_url(kept_id)),
+                ("Merge patient records", None),
+            ],
+            "kept": kept,
+            "merged": merged,
+            "case_numbers": shown.moved,
+            "linked_cases": shown.linked,
+            "other_holders": shown.other_holders,
+            "identifiers_moving": shown.moving,
+            "identifiers_staying": shown.retired,
+            "form": None if shown.refusal else form,
+            "refusal": shown.refusal,
+            "swap_url": reverse("patients:merge", query={"keep": merged_id, "merge": kept_id}),
+            "cancel_url": _detail_url(kept_id),
+            **menu_reading(request, actor),
+        },
+    )
+
+
+@transaction.non_atomic_requests
+@patient_view
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def patient_merge(request):
+    """Hold the supervisor's authority and the first-reveal decision for the entire request."""
+    with transaction.atomic(), holding(request.user) as actor:
+        if actor is None or not merging.may_merge(actor):
+            raise PermissionDenied(merging.NOT_ALLOWED)
+        if not reveal_confirmation.may_reveal(request):
+            return reveal_confirmation_views.ask(request)
+        posted = request.method == "POST"
+        if (posted and "keep_number" in request.POST) or (
+            not posted and "merge" not in request.GET
+        ):
+            return _merge_chooser(request, actor, whole_number(request.GET.get("keep")))
+        kept_id = whole_number(request.POST.get("kept") if posted else request.GET.get("keep"))
+        merged_id = whole_number(request.POST.get("merged") if posted else request.GET.get("merge"))
+        if not kept_id or not merged_id:
+            raise Http404("Choose two patient records.")
+        form = MergeForm(request.POST if posted else None)
+        if posted and form.is_valid():
+            try:
+                record = merging.merge_patients(
+                    actor=actor,
+                    kept_id=kept_id,
+                    merged_id=merged_id,
+                    reason=form.cleaned_data["reason"],
+                    evidence=form.cleaned_data["evidence"],
+                    confirm_others=form.cleaned_data["confirm_others"],
+                )
+            except ValidationError as exc:
+                _errors(form, exc)
+            else:
+                messages.success(
+                    request, f"{record.merged_number} merged into {record.kept_number}."
+                )
+                return redirect(_detail_url(record.kept_id))
+        return _merge_page(request, actor, kept_id, merged_id, form)
+
+
+@transaction.non_atomic_requests
+@patient_view
+@login_required
+@require_http_methods(["GET", "HEAD"])
+def patient_merges(request):
+    """Attributable merge history by patient and case number, for every staff role."""
+    with one_reading():
+        reader = reading_account(request)
+        require_staff(reader)
+        if set(request.GET) - {"page", "sort", "per_page"}:
+            return redirect(request.path)
+        return list_response(
+            request,
+            queryset=PatientMerge.objects.values(
+                "pk",
+                "recorded_at",
+                "kept_id",
+                "kept_number",
+                "merged_id",
+                "merged_number",
+                "case_numbers",
+                "linked_case_numbers",
+                "identifiers_moved",
+                "identifiers_left",
+                "merged_by_name",
+                "reason",
+                "is_demonstration",
+            ),
+            columns={"merged": "merged_id", "kept": "kept_id", "recorded": "recorded_at"},
+            default_sort="-recorded",
+            form_class=SearchFilter,
+            template="patients/patient_merges.html",
+            title="Merged records",
+            extra={"can_merge": merging.may_merge(reader), **menu_reading(request, reader)},
+        )

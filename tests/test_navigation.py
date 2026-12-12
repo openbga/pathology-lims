@@ -106,6 +106,18 @@ def admin_user(staff):
 
 
 @pytest.fixture
+def patient_supervisor(staff):
+    """Only the patient comparison pages need this explicit grant."""
+    user = staff("nav-supervisor", "supervisor")
+    user.user_permissions.add(
+        Permission.objects.get(
+            content_type__app_label="accounts", codename="view_patient_information"
+        )
+    )
+    return user
+
+
+@pytest.fixture
 def client_user(db):
     return User.objects.create_user(
         "nav-client",
@@ -342,14 +354,19 @@ def test_staff_menu_respects_account_boundaries(staff, kind):
     assert links == ([reverse("admin:index")] if kind == "owner" else [])
 
 
-def test_pages_without_arguments_mark_their_declared_item(client, admin_user, client_user):
+def test_pages_without_arguments_mark_their_declared_item(
+    client, admin_user, client_user, patient_supervisor
+):
     rendered = 0
     for name, key in ROUTE_ITEMS.items():
         url = no_argument_url(name) if not name.startswith("admin:") else None
         if url is None:
             continue  # needs a record: covered by the declaration test above
         portal = key in PORTAL_KEYS
-        client.force_login(client_user if portal else admin_user)
+        account = client_user if portal else admin_user
+        if name in {"patients:merge", "patients:duplicates"}:
+            account = patient_supervisor
+        client.force_login(account)
         response = client.get(url)
         assert response.status_code == 200, (name, response.status_code)
         current = portal_current(response) if portal else sidebar_current(response)

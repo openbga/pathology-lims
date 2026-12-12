@@ -40,6 +40,11 @@ ROUTES = {
     "identifier-status": ("identifiers/<int:pk>/status/", "corrector"),
     "identifier-correct": ("identifiers/<int:pk>/correct/", "corrector"),
     "correction-reveal": ("corrections/<int:pk>/reveal/<slug:detail>/", "reveal"),
+    # Possible duplicates (a holder's list),
+    # the merge page (the Laboratory supervisor role) and the list of merges (numbers only).
+    "duplicates": ("duplicates/", "viewer"),
+    "merge": ("merge/", "supervisor"),
+    "merges": ("merges/", "staff"),
 }
 
 DETAIL_FIELDS = {
@@ -221,9 +226,15 @@ def test_nonholder_methods_and_invalid_forms(client, request, records, who, name
         response = getattr(client, method)(url, data)
     if kind == "reveal" and method != "post":
         status = 405
-    elif kind in ("reveal", "corrector") or (kind == "keeper" and who == "billing"):
+    elif name == "duplicates" and method == "post":
+        status = 405
+    elif kind in ("reveal", "corrector", "viewer", "supervisor") or (
+        kind == "keeper" and who == "billing"
+    ):
         status = 403
-    elif name in ("list", "detail") and method == "post" and response.status_code == 405:
+    elif (
+        name in ("list", "detail", "merges") and method == "post" and (response.status_code == 405)
+    ):
         status = 405  # A read-only endpoint may explicitly disallow POST.
     else:
         status = 200

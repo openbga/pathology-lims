@@ -532,3 +532,61 @@ class PatientFilter(ActiveFilter):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["sex"].queryset = SexValue.objects.order_by(*SexValue._meta.ordering or ["pk"])
+
+
+class DuplicateFilter(StyledForm, forms.Form):
+    basis = forms.ChoiceField(
+        label="Match by",
+        required=False,
+        choices=(
+            ("", "All matches"),
+            ("identifier", "Identifier"),
+            ("name", "Name and date of birth"),
+        ),
+    )
+
+
+class MergeChoiceForm(MessagesOnly, StyledForm, forms.Form):
+    """Post patient numbers. Only validated database ids enter a comparison address."""
+
+    patient_information_fields = ("keep_number", "merge_number")
+
+    keep_number = forms.CharField(
+        label="Record to keep",
+        max_length=24,
+        help_text="Patient number, for example PT-000123.",
+        widget=private(forms.TextInput()),
+    )
+    merge_number = forms.CharField(
+        label="Record to merge into it",
+        max_length=24,
+        help_text="Patient number of the duplicate.",
+        widget=private(forms.TextInput()),
+    )
+
+
+class MergeForm(MessagesOnly, StyledForm, forms.Form):
+    """Merge one patient record into another (patients.merging.merge_patients): the two records the
+    page showed, what it showed (`evidence`, signed for the supervisor), the reason and the
+    supervisor's confirmation."""
+
+    patient_information_fields = ("reason", "confirm", "confirm_others")
+
+    kept = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+    merged = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+    evidence = forms.CharField(widget=forms.HiddenInput, required=False, strip=False)
+    reason = forms.CharField(
+        label="Reason",
+        max_length=2000,
+        help_text=f"Explain how you verified the match. {NARRATIVE_HELP}",
+        widget=private(forms.Textarea(attrs={"rows": 3})),
+    )
+    confirm_others = forms.BooleanField(
+        required=False,
+        label="I checked that the other patients listed are different people from this patient",
+    )
+    confirm = forms.BooleanField(
+        label="I checked that both records are the same person",
+        help_text="The merge is permanent. Only open cases can move again, with a reason.",
+        error_messages={"required": "Confirm that both records are the same person."},
+    )

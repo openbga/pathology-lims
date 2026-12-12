@@ -176,6 +176,9 @@ STAFF_NAV = (
             "patients:identifier-add",
             "patients:identifier-status",
             "patients:identifier-correct",
+            "patients:duplicates",
+            "patients:merge",
+            "patients:merges",
         ),
     ),
     # Setup: laboratory profile and the frame's own items

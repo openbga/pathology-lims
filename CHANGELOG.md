@@ -8,6 +8,19 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Find and merge duplicate patient records (2026-12-12, Patients)
+
+  Supervisors with patient access can combine duplicate records while keeping both histories and preserving signed reports.
+
+  <details><summary>Technical notes</summary>
+
+  Run `manage.py migrate` before serving requests. The migrations
+  `patients.0003_patient_merges`, `cases.0004_correction_merge` and `emergency.0004_end_for_merge`
+  protect merge history and distinguish emergency access ended by a closed case link.
+  Rollback is refused if it would discard a merge, a linked correction or that reason for ending access.
+
+  </details>
+
 - **Added:** A dashboard for each role, starting with the histology bench (2026-12-10, Dashboard)
 
   The dashboard now opens on the page of your role. Staff with several roles switch between their own pages from the role menu in the page header, and the dashboard remembers the choice. Each page has a Work section and an At risk section. Pathologists' assistants and pathologists see Cases to gross and Specimens in fixative too long. Histotechnologists see Blocks to cut, Cases with slides to stain, Cases with slides to check, Cases with slides to cut again and Cases sent back to histology. Each figure shows how many are ahead of the default priority and how long the oldest has waited, and opens its list with the same count. A section that cannot be calculated shows an error and the others still show. The page shows when it was calculated and never shows patient details. The Grossing, Microtomy and Staining and checking queues can be filtered to priorities ahead of the default. Staining and checking and Microtomy can be filtered by what the work is waiting for. Grossing can be filtered to parts in fixative longer than the limit.

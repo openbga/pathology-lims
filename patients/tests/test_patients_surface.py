@@ -226,6 +226,8 @@ def selector_call(name, world, reader):
         "facts": lambda: selectors.facts(patient),
         "facts_rows": lambda: selectors.facts_rows(Patient.objects.all()),
         "recorded": lambda: selectors.recorded(patient),
+        # Batch 3: the list of possible duplicates exists only for holders of the capability.
+        "possible_duplicates": lambda: selectors.possible_duplicates(reader),
     }
     return calls[name]
 
@@ -243,6 +245,7 @@ SELECTOR_OUTCOMES = {
     "facts": PatientFacts,
     "facts_rows": list,
     "recorded": selectors.RecordedDetails,
+    "possible_duplicates": PermissionDenied,
 }
 
 
