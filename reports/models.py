@@ -112,6 +112,7 @@ class ReportVersion(models.Model):
         # Written only by reports.services: no model permission to grant, and no admin.
         default_permissions = ()
         ordering = ["report", "sequence"]
+        indexes = [models.Index(fields=["signed_at"], name="report_version_signed_at")]
         constraints = [
             models.UniqueConstraint(fields=["report", "sequence"], name="report_version_once"),
             models.CheckConstraint(condition=Q(sequence__gte=1), name="report_version_sequence"),

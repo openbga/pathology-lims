@@ -8,7 +8,8 @@ filter_chips.html.
 On a phone (below 576px) the toolbar collapses behind one "Filter and sort" button with the count of
 active filters and a one-line summary of them (docs/ui-standards.md section 13): the form, with
 "Clear all" and "Columns", opens in a bottom sheet ({% sheet below="sm" %}, includes/sheet.html) with
-a "Sort by" section, and the chips row gives way to the summary. static/js/app.js fills the sheet's
+a "Sort by" section. The chips row gives way to the summary, with POST chips inside the sheet.
+static/js/app.js fills the sheet's
 [data-vr-sort-slot] with copies of the table's sort links and appends "Sorted by <column>" to the
 summary; without script the table's own "Sort by" chips stay. From 576px up the sheet is plain inline
 content and the toolbar looks and works as it always did.
@@ -78,7 +79,8 @@ Usage:
 <section class="vr-sort-section" aria-labelledby="{{ sheet_id }}-sort-title" data-vr-sort-slot hidden>
   <h3 class="vr-sheet-section-title" id="{{ sheet_id }}-sort-title">Sort by</h3>
 </section>
+  {% if post_form %}{% filter_chips chips=chip_list %}{% endif %}
   {% endsheet %}
-  {% filter_chips chips=chip_list %}
+  {% if not post_form %}{% filter_chips chips=chip_list %}{% endif %}
 </div>
 {% endwith %}

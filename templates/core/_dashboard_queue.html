@@ -1,0 +1,16 @@
+{% load ui %}
+{% comment %}
+One dashboard queue inside a vr-queue-list. Pass figure (a count and link, with optional wait,
+priority, demonstration and limit) and default_priority (the laboratory's default priority name).
+{% endcomment %}
+<li>
+  <a class="vr-queue-link" data-figure="{{ figure.key }}" data-tone="{% if figure.count %}{{ figure.tone }}{% else %}neutral{% endif %}" href="{{ figure.url }}">
+    <span class="vr-queue-icon">{% icon name=figure.icon %}</span>
+    <span class="vr-queue-copy">
+      <strong>{{ figure.label }}</strong>
+      {% if figure.count %}<small>{{ figure.status }}{% if figure.waited %} · Oldest {{ figure.oldest_word }} <time datetime="{{ figure.oldest_at|date:'c' }}">{{ figure.waited }} ago</time>{% endif %}{% if figure.ahead %} · {{ figure.ahead|floatformat:"0g" }} ahead of {{ default_priority }}{% endif %}{% if figure.demonstration %} · {{ figure.demonstration|floatformat:"0g" }} demonstration record{{ figure.demonstration|pluralize }}{% endif %}{% if figure.setting %} · Limit {{ figure.setting }}{% endif %}</small>{% else %}<small>None waiting{% if figure.setting %} · Limit {{ figure.setting }}{% endif %}</small>{% endif %}
+    </span>
+    <span class="vr-queue-count">{{ figure.count|floatformat:"0g" }}<span class="visually-hidden"> {{ figure.unit }}{{ figure.count|pluralize }}</span></span>
+    {% icon name="chevron-right" class="vr-queue-chevron" %}
+  </a>
+</li>

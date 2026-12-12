@@ -34,8 +34,8 @@ from signout.services import assign_case
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
-# The release before this item is every migration of the project's own apps but this item's (NEW),
-# read from the migration graph, so the test needs no Git history.
+# The pre-sign-out schema includes every local migration independent of this release.
+# Reversing the release removes its later dependants too.
 MIGRATIONS = (
     "0001_initial",
     "0002_report_database_rules",
@@ -114,22 +114,27 @@ def base_migrations():
         if Path(sys.modules[type(migration).__module__].__file__).resolve().is_relative_to(root)
         and ".venv" not in Path(sys.modules[type(migration).__module__].__file__).parts
     }
-    assert NEW <= local
-    return local - NEW
+    latest = applied()
+    assert NEW <= local <= latest
+    dependants = {key for start in NEW for key in graph.backwards_plan(start)}
+    return latest - dependants, latest
 
 
 def test_upgrade_a_preexisting_assignment_and_draft_history_then_sign_it(
     ready_case, lab, pathologist, supervisor, renderer, fresh_limits
 ):
-    prior = base_migrations()
-    local_apps = {app for app, _ in prior | NEW}
+    prior, latest = base_migrations()
     with restore_release():
         migrate(
             ("reports", None),
             ("core", "0005_access_record_emergency_use"),
             ("accounts", "0004_emergency_access_capability"),
         )
-        assert {(app, name) for app, name in applied() if app in local_apps} == prior
+        assert applied() == prior
+        # A reversal can leave a rendered model in the executor's state with newer
+        # columns. Rebuild from the actual graph, excluding replaced migration names.
+        loader = MigrationLoader(connection)
+        historical = loader.project_state(nodes=list(prior & loader.graph.nodes.keys()))
         assert not Permission.objects.filter(codename="sign_out_cases").exists()
         assert Report._meta.db_table not in connection.introspection.table_names()
         # Signed out was not registered in the base app; all other stages and services exist there.
@@ -165,6 +170,16 @@ def test_upgrade_a_preexisting_assignment_and_draft_history_then_sign_it(
                 meaning="reviewed",
                 facts={"case": ready_case.number},
             )
+        # The pre-sign-out table can have fewer columns than today's AccessRecord.
+        # Check every column then in use and keep a real read to verify the upgrade.
+        previous_access = historical.apps.get_model("core", "AccessRecord")
+        read = previous_access.objects.create(
+            account_id=pathologist.pk,
+            capacity="laboratory",
+            kind="record",
+            object_type="cases.case",
+            object_id=str(ready_case.pk),
+        )
         tracked = (
             Assignment,
             Diagnosis,
@@ -172,12 +187,16 @@ def test_upgrade_a_preexisting_assignment_and_draft_history_then_sign_it(
             DiagnosisPart,
             AuditEvent,
             SignOff,
-            AccessRecord,
+            previous_access,
         )
         before = archive(*tracked)
         call_command("migrate", interactive=False, verbosity=0)
-        assert {(app, name) for app, name in applied() if app in local_apps} == prior | NEW
+        assert applied() == latest
         assert archive(*tracked) == before
+        current_read = AccessRecord.objects.values().get(pk=read.pk)
+        old_columns = {field.attname for field in previous_access._meta.concrete_fields}
+        for column in current_read.keys() - old_columns:
+            assert current_read[column] is None, column
         assert Permission.objects.get(codename="sign_out_cases").user_set.count() == 0
         assert signoffs.intact(SignOff.objects.get(pk=previous.pk))
         grant_sign_out(pathologist)

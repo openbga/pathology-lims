@@ -12,8 +12,12 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import render
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_safe
 
 from core.concurrency import one_reading, reading_account
+from core.dashboards import laboratory_time
 from core.lab_profile import logo_facts
 from core.models import Lab
 
@@ -105,18 +109,30 @@ def portal_contacts(user):
     return contacts.filter(serves).distinct()
 
 
+@never_cache
 @client_read
+@require_safe
 def home(request):
-    client = request.user.client
+    from .portal_work import work_for
+
+    user = request.user
+    client = user.client
+    grant = current_access(user)
+    sites = list(portal_sites(user).order_by("name", "pk"))
+    now = timezone.now()
+    work = work_for(user, now) if grant and (grant.whole_organization or sites) else None
     return render(
         request,
         "clients/portal/home.html",
         {
             "page_title": client.name,
             "client": client,
-            "sites": portal_sites(request.user).order_by("name", "pk"),
-            "access": current_access(request.user),
-            "contacts": portal_contacts(request.user).order_by("name", "pk"),
+            "sites": sites,
+            "access": grant,
+            "contacts": portal_contacts(user).order_by("name", "pk"),
+            "work": work,
+            "calculated_at": now,
+            "calculated_text": laboratory_time(now),
             "logo": logo_facts(Lab.objects.filter(pk=1).first()),
         },
     )

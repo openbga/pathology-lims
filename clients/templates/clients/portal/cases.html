@@ -4,10 +4,10 @@
 {% block content %}
 <div data-vr-forget-content data-vr-forget-text="Cases hidden after leaving this page. Open Cases again to see them.">
 {% panel title="Cases" table=True hidden_title=True %}
-  {% grid_toolbar label="Filter cases" grid="portal.cases" post_form="case-search" placeholder="Case, reference or patient name" limit=search_limit hidden=hidden invalid=filter_form.errors %}
-  {% list_results items=page_obj noun="cases" filtered=active_filters invalid=filter_form.errors clear_url=request.path post_name="page" post_form="case-search" empty_title="No cases to show" empty_body="If you expect to see a case, ask the laboratory to check your access." no_results_title="No cases match this search" error_body="Check your search or clear the filters and try again." %}
+  {% grid_toolbar label="Filter cases" grid="portal.cases" post_form="case-search" placeholder="Case, reference or patient name" limit=search_limit inline=inline_filters hidden=hidden invalid=filter_form.errors %}
+  {% list_results items=page_obj noun=noun filtered=active_filters invalid=filter_form.errors clear_url=request.path post_name="page" post_form="case-search" empty_title="No cases to show" empty_body="If you expect to see a case, ask the laboratory to check your access." no_results_title=no_results_title no_results_body=no_results_body error_body="Check your search or clear the filters and try again." %}
     <div class="vr-table-wrap">
-      <table class="table table-hover vr-table" data-vr-grid="portal.cases" data-vr-grid-version="1" aria-label="Cases">
+      <table class="table table-hover vr-table" data-vr-grid="portal.cases" data-vr-grid-version="1" aria-label="{% if reports %}Reports not opened by me{% else %}Cases{% endif %}">
         <thead>
           <tr>
             {% sort_header label="Case number" asc="number" desc="-number" col="number" locked=True post_form="case-search" %}
@@ -15,7 +15,7 @@
             {% sort_header label="Patient name" asc="patient" desc="-patient" col="patient" post_form="case-search" %}
             {% sort_header label="Your reference" asc="reference" desc="-reference" col="reference" post_form="case-search" %}
             {% sort_header label="Collected" asc="collected" desc="-collected" first="desc" col="collected" post_form="case-search" %}
-            <th scope="col" data-vr-col="report" data-vr-col-label="Current report" data-vr-col-locked>Current report</th>
+            <th scope="col" data-vr-col="report" data-vr-col-label="{% if reports %}Signed report{% else %}Current report{% endif %}" data-vr-col-locked>{% if reports %}Signed report{% else %}Current report{% endif %}</th>
           </tr>
         </thead>
         <tbody>
@@ -26,7 +26,11 @@
             <td class="text-break"><span>{{ case.patient_name|default:"Name not recorded" }}{% if case.patient_is_demonstration %}<span class="vr-sub">Demonstration</span>{% endif %}</span></td>
             <td class="text-break">{{ case.reference|default:"—" }}</td>
             <td><time datetime="{{ case.collected_on|date:'Y-m-d' }}">{{ case.collected_on|date:"Y-m-d" }}</time></td>
-            <td>{% if case.current %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'portal:download' case.current %}">{% icon name="download" %}Download PDF<span class="visually-hidden"> {{ case.current }}</span></a>{% else %}<span class="vr-muted">Not signed yet</span>{% endif %}</td>
+            <td>
+              {% if reports %}<div><span class="vr-sub"><span class="vr-id">{{ case.current }}</span> · <time datetime="{{ case.signed_at|date:'c' }}">{{ case.signed_display }}</time></span>{% endif %}
+              {% if case.current %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'portal:download' case.current %}">{% icon name="download" %}Download PDF<span class="visually-hidden"> {{ case.current }}</span></a>{% else %}<span class="vr-muted">Not signed yet</span>{% endif %}
+              {% if reports %}</div>{% endif %}
+            </td>
           </tr>
           {% endfor %}
         </tbody>

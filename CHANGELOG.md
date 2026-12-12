@@ -184,6 +184,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### Medium impact
 
+- **Added:** See work on portal Home (2026-12-12, Client portal)
+
+  Open unread signed reports and cases still in progress directly from the counts on portal Home.
+
+  <details><summary>Technical notes</summary>
+
+  The migration adds an index on report signing time. Existing reports and access records stay as recorded.
+
+  </details>
+
 - **Changed:** The application can render PDF documents (2026-12-10)
 
   The application can now render PDF documents on the server, for the signed-out case reports and the labels that are planned. Nothing in the workspace changes yet.

@@ -230,7 +230,7 @@
       "title": "Privacy and access",
       "paragraphs": [
         "The dashboard shows counts, case numbers and times only. It never shows a patient's name, birth date, number or identifier, and it does not break counts down by sex, age or diagnosis.",
-        "Client portal accounts are redirected to the portal home page. Accounts with no staff role are refused."
+        "Client portal accounts are redirected to portal Home. With active access, New reports counts signed versions you have yet to open from today and the previous 29 days in the laboratory's time zone. Cases in progress counts received cases that are still open. Queue definitions explains both. Accounts with no staff role are refused."
       ]
     }
   ],
@@ -239,6 +239,10 @@
     "core/views.py",
     "templates/core/dashboard.html",
     "templates/core/_dashboard_table.html",
+    "templates/core/_dashboard_queue.html",
+    "templates/core/_dashboard_definitions.html",
+    "templates/core/_dashboard_definitions_button.html",
+    "clients/templates/clients/portal/home.html",
     "histology/dashboard.py",
     "clients/dashboard.py",
     "cases/dashboard.py",

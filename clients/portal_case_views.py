@@ -6,6 +6,7 @@ from django import forms
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
@@ -24,7 +25,16 @@ from reports.models import ReportVersion
 from reports.selectors import Damaged, portal_pdf
 
 from .portal import client_read
-from .portal_cases import case_row, case_rows, signed_versions
+from .portal_cases import (
+    QUEUES,
+    UNOPENED,
+    VERSION_CASE_PATH,
+    case_row,
+    case_rows,
+    signed_versions,
+    unopened_case_facts,
+    unopened_rows,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -36,8 +46,18 @@ COLUMNS = {
 }
 
 
+REPORT_COLUMNS = {
+    key: tuple(VERSION_CASE_PATH + name for name in fields)
+    if isinstance(fields, tuple)
+    else VERSION_CASE_PATH + fields
+    for key, fields in COLUMNS.items()
+}
+
+
 class CaseFilter(MessagesOnly, SearchFilter):
     patient_information_fields = ("q",)
+    queue = forms.ChoiceField(required=False, choices=QUEUES, label="Queue")
+    remove_filter = forms.ChoiceField(required=False, choices=(("queue", "Queue"),))
     page = forms.IntegerField(required=False, min_value=1, max_value=2**63 - 1)
     per_page = forms.TypedChoiceField(
         required=False, choices=[(size, size) for size in PAGE_SIZES], coerce=int
@@ -47,6 +67,9 @@ class CaseFilter(MessagesOnly, SearchFilter):
 
     def clean(self):
         data = super().clean()
+        if data.get("remove_filter") == "queue" and "queue" in data:
+            data["queue"] = ""
+            data.pop("page", None)
         order = data.get("sort") or data.get("current_sort") or "-collected"
         if order.removeprefix("-") not in COLUMNS:
             self.add_error("sort", "Choose a column shown on this page.")
@@ -67,21 +90,52 @@ def _present(request, row):
 @client_read
 @require_http_methods(["GET", "HEAD", "POST"])
 def cases(request):
-    if set(request.GET) - {"sort", "per_page"}:
+    if set(request.GET) - {"sort", "per_page", "queue"}:
         # Never reflect a name typed into an address or carry it into a link.
         return redirect("portal:cases")
     form = CaseFilter(request.POST if request.method == "POST" else request.GET)
     page = None
     chips = []
     query = ""
+    reports = False
+    queue_field = form["queue"]
+    no_results_title = "No cases in progress"
+    no_results_body = "Cases appear here from receipt through the work before sign-out."
     if form.is_valid():
-        grid = GridRequest.parse(form.cleaned_data, COLUMNS, "-collected")
+        queue = form.cleaned_data["queue"]
+        if form.cleaned_data["remove_filter"]:
+            queue_field = CaseFilter()["queue"]
+        reports = queue == UNOPENED
+        columns = REPORT_COLUMNS if reports else COLUMNS
+        grid = GridRequest.parse(form.cleaned_data, columns, "-collected")
         shown_private_grid(request, grid)
-        found = grid.page(case_rows(request.user, grid.query), COLUMNS)
-        page = presented_page(found, lambda rows: [_present(request, row) for row in rows])
-        if grid.query:
+        if reports:
+            no_results_title = "No reports match these filters"
+            no_results_body = "Open another queue or check your search."
+            found = grid.page(unopened_rows(request.user, timezone.now(), grid.query), columns)
+            page = presented_page(
+                found, lambda rows: [_present(request, unopened_case_facts(row)) for row in rows]
+            )
+        else:
+            found = grid.page(case_rows(request.user, grid.query, queue), columns)
+            page = presented_page(found, lambda rows: [_present(request, row) for row in rows])
+        if queue:
             chips.append(
-                {"name": "q", "label": "Search", "value": "Applied", "remove_url": request.path}
+                {
+                    "name": "queue",
+                    "label": "Queue",
+                    "value": dict(QUEUES)[queue],
+                    "remove_form": "case-search" if grid.query else "",
+                    "remove_url": request.path,
+                }
+            )
+        if grid.query:
+            if not reports:
+                no_results_title = "No cases match this search"
+                no_results_body = "Check the spelling or clear the filters."
+            remove_url = reverse("portal:cases", query={"queue": queue}) if queue else request.path
+            chips.append(
+                {"name": "q", "label": "Search", "value": "Applied", "remove_url": remove_url}
             )
             # The search is needed only to re-post the matching list for sorting or paging.
             # A typo, unrelated name or invalid value never travels back with an empty result.
@@ -96,6 +150,11 @@ def cases(request):
         {
             "page_title": "Cases",
             "page_obj": page,
+            "reports": reports,
+            "inline_filters": [queue_field],
+            "noun": "reports" if reports else "cases",
+            "no_results_title": no_results_title,
+            "no_results_body": no_results_body,
             "sort": form.cleaned_data.get("sort", "-collected"),
             "hidden": hidden,
             "q": query,

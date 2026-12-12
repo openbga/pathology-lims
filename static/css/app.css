@@ -3055,6 +3055,12 @@ button.vr-sort {
     display: none;
   }
 
+  .vr-grid-filter .vr-grid-sheet .vr-chips {
+    display: flex;
+    padding: 0;
+    margin-top: var(--vr-space-3);
+  }
+
   .vr-grid-sheet .vr-grid-toolbar {
     padding: 0;
   }
@@ -3105,20 +3111,22 @@ button.vr-sort {
   font-weight: var(--vr-font-weight-regular);
 }
 
-.vr-chip a {
+.vr-chip :is(a, button) {
   display: inline-flex;
+  border: 0;
+  background: transparent;
   padding: var(--vr-space-1);
   border-radius: var(--vr-radius-pill);
   color: var(--vr-text);
 }
 
-.vr-chip a:hover {
+.vr-chip :is(a, button):hover {
   background: var(--vr-surface);
   color: var(--vr-text-strong);
   text-decoration: none;
 }
 
-.vr-chip a:focus-visible {
+.vr-chip :is(a, button):focus-visible {
   outline-offset: calc(-1 * var(--vr-focus-offset));
 }
 
@@ -5407,7 +5415,7 @@ details.card:not([open]) > summary.card-header {
     min-width: var(--vr-touch-target);
   }
 
-  .vr-chip a,
+  .vr-chip :is(a, button),
   .vr-ts-clear,
   .vr-date-icon {
     display: inline-flex;

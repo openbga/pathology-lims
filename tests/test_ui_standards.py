@@ -390,6 +390,29 @@ def test_grid_toolbar_summarizes_the_active_filters_for_phones(rf):
     assert ">1<span" in toolbar(active_filters=chip_search, q="west")
 
 
+def test_filter_chips_use_a_submitter_for_private_filters_and_links_for_other_filters():
+    markup = Template("{% load ui %}{% filter_chips chips=chips %}").render(
+        Context(
+            {
+                "chips": [
+                    {
+                        "name": "queue",
+                        "label": "Queue",
+                        "value": "In progress",
+                        "remove_form": "case-search",
+                    },
+                    {"label": "Search", "value": "Applied", "remove_url": "?queue=in-progress"},
+                ]
+            }
+        )
+    )
+    assert "In progress" in markup
+    assert 'type="submit" form="case-search" name="remove_filter" value="queue"' in markup
+    assert 'aria-label="Remove filter Queue: In progress"' in markup
+    assert 'href="?queue=in-progress"' in markup
+    assert 'aria-label="Remove filter Search: Applied"' in markup
+
+
 def test_sheet_component(rf):
     """A bottom sheet names itself, closes with Bootstrap's dismiss and takes a footer part."""
     request = rf.get("/")

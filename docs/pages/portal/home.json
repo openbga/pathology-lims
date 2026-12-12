@@ -4,9 +4,23 @@
     "portal:home"
   ],
   "title": "Client portal home",
-  "purpose": "See what the laboratory has on file for your organization, the sites and contacts your account may see, and how to reach the laboratory.",
-  "summary": "What the laboratory has on file for your organization: its details, the sites and contacts your account may see, and how to reach the laboratory. Announcements from the laboratory appear at the top.",
+  "purpose": "Find new reports and cases in progress, check your organization's directory and reach the laboratory.",
+  "summary": "Check for new signed reports and cases still in progress. Find your organization’s sites and contacts, and the laboratory’s contact details.",
   "tasks": [
+    {
+      "title": "Find new reports",
+      "steps": [
+        "Select [[New reports]] in [[Work]].",
+        "From [[Not opened by me]], open a case or download its signed PDF."
+      ]
+    },
+    {
+      "title": "Check cases in progress",
+      "steps": [
+        "Select [[Cases in progress]] in [[Work]].",
+        "Select the case number to see its details."
+      ]
+    },
     {
       "title": "Check your organization's details",
       "steps": [
@@ -24,18 +38,13 @@
       "steps": [
         "Read the [[Your laboratory]] panel and use its phone number, email or address."
       ]
-    },
-    {
-      "title": "Correct a detail or a contact",
-      "steps": [
-        "Contact the laboratory using the details in [[Your laboratory]]. It makes the change."
-      ]
     }
   ],
   "good_to_know": [
     "You see only your own organization. Nothing about other organizations is shown.",
     "You cannot change the organization details, sites or contacts here. The laboratory keeps them.",
-    "Your account's access decides what you see: the whole organization or listed sites. With no access set, or after its last day, you see no sites and only contacts for the whole organization.",
+    "With access to the whole organization or active listed sites, you see Work. If your grant ends, the organization, organization-wide contacts and laboratory details remain available.",
+    "New reports counts what you have yet to open. Another person's opens leave your count unchanged. The demonstration starts with no signed reports. A demo pathologist can sign one.",
     "Announcements from the laboratory appear at the top and cannot be dismissed. Staff-only notes about your organization and its sites are never shown here."
   ],
   "sections": [
@@ -57,6 +66,50 @@
         {
           "label": "Announcements",
           "description": "Laboratory announcements showing now for client portal accounts, newest first. Nothing is drawn when there are none."
+        }
+      ]
+    },
+    {
+      "title": "Work",
+      "paragraphs": [
+        "Work appears above the directory with current whole-organization access or access to at least one active site. Each count opens Cases with the matching Queue filter. Work includes only the cases and reports you may open."
+      ],
+      "items": [
+        {
+          "label": "New reports",
+          "description": "Signed versions you have yet to open, counted one per version from today and the previous 29 days in the laboratory's time zone, through the time shown in Calculated. Opens Not opened by me. Opening a case counts as opening the versions shown on that page. Downloading a PDF opens only that version. Browsing the list leaves your version count unchanged."
+        },
+        {
+          "label": "Queue definitions",
+          "description": "Opens a sheet that explains both Work counts, the time window and how each wait is measured. The definitions are available even if a count could not be loaded. Select Close Queue definitions or press Escape to return."
+        },
+        {
+          "label": "Cases in progress",
+          "description": "Cases received by the laboratory that are still open, including cases marked Received. Opens In progress. Signed out and cancelled cases are excluded."
+        },
+        {
+          "label": "Oldest signed, Oldest received",
+          "description": "How long the oldest report has been signed or the oldest case has waited since receipt. The age is shown in hours under a day and in laboratory calendar days after that. On a day when clocks go back, the age stays in hours through that laboratory date."
+        },
+        {
+          "label": "Ahead of the default priority",
+          "description": "How many rows have a case priority ahead of the laboratory's default. When there are any, the line names the laboratory's default priority."
+        },
+        {
+          "label": "Demonstration records",
+          "description": "How many of the rows come from demonstration cases. The linked list marks each demonstration case too."
+        },
+        {
+          "label": "Calculated",
+          "description": "When the page counted the figures, in the laboratory's time zone. Reload the page for a fresh count."
+        },
+        {
+          "label": "None waiting",
+          "description": "A queue with no matching records shows zero. When both queues are empty, Work also says No work is waiting right now."
+        },
+        {
+          "label": "Not calculated",
+          "description": "A count could not be loaded. Any available count and the directory stay visible. Reload the page to try again."
         }
       ]
     },
@@ -147,6 +200,12 @@
     "core/lab_profile.py",
     "core/announcements.py",
     "clients/templates/clients/portal/home.html",
-    "templates/layouts/portal.html"
+    "templates/layouts/portal.html",
+    "clients/portal_work.py",
+    "clients/portal_cases.py",
+    "core/dashboards.py",
+    "templates/core/_dashboard_queue.html",
+    "templates/core/_dashboard_definitions.html",
+    "templates/core/_dashboard_definitions_button.html"
   ]
 }
