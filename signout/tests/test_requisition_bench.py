@@ -9,6 +9,7 @@ from histology import checking
 from reports.tests.conftest import *  # noqa: F403 - sign-out cases and permissions
 from requisitions.tests.helpers import decided, raised
 from signout.models import Diagnosis
+from signout.tests.diagnosis_helpers import post_diagnosis
 
 pytestmark = pytest.mark.django_db
 
@@ -39,16 +40,18 @@ def test_rejected_part_is_excluded_from_drafting_preview_and_coverage(
         condition="Label lifted from container.",
         disposition="Specimen rejected at intake.",
     )
-    reply = client.post(
-        editor, {"revision": "0", "parts": [first.pk, second.pk], "text": "Synthetic wording."}
+    reply = post_diagnosis(
+        client,
+        editor,
+        {"revision": "0", "parts": [first.pk, second.pk], "text": "Synthetic wording."},
     )
     assert b"Part A was rejected and cannot be included in a diagnosis." in reply.content
     assert reply.context["form"]["parts"].value() == [str(second.pk)]
     assert reply.context["form"]["text"].value() == "Synthetic wording."
     assert not Diagnosis.objects.exists()
     assert (
-        client.post(
-            editor, {"revision": "0", "parts": [second.pk], "text": "Synthetic wording."}
+        post_diagnosis(
+            client, editor, {"revision": "0", "parts": [second.pk], "text": "Synthetic wording."}
         ).status_code
         == 302
     )
