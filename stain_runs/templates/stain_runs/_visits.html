@@ -1,0 +1,20 @@
+{% if control.history %}
+  <ul class="list-unstyled vr-link-list mb-0">
+    {% for visit in control.history %}
+      <li class="vr-break-anywhere">
+        {% if visit.run_id == current_run %}This run{% else %}<a href="{% url 'stain_runs:workspace' visit.run_id %}">Run {{ visit.run_id }}</a>{% endif %} · {% if visit.outcome %}{{ visit.outcome.label }}{% else %}Open{% endif %}
+        {% if visit.run_id == control.latest.run_id %}
+          · {% if visit.outcome %}Effective result{% else %}Current counted run{% endif %}
+        {% elif visit.outcome and visit.outcome != "abandoned" %}
+          · Earlier result
+        {% endif %}
+        {% if visit.control_reference %}<div>{{ visit.control_reference }}</div>{% endif %}
+        {% if visit.reaction %}<div>Reaction · {{ visit.reaction.label }}</div>{% endif %}
+        {% if visit.positive %}<div>Positive reaction · {{ visit.positive.label }}</div>{% endif %}
+        {% if visit.negative %}<div>Negative reaction · {{ visit.negative.label }}</div>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <span class="vr-muted">No counted runs</span>
+{% endif %}

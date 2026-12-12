@@ -1,0 +1,37 @@
+{
+  "id": "stain-runs-runs",
+  "routes": ["stain_runs:runs"],
+  "title": "Stain runs",
+  "purpose": "Find stain runs or start a run to count slides and record the control result.",
+  "summary": "Find open and completed stain runs by stainer, stain code or operator. Start a run to count slides and keep the result with the stain revision.",
+  "tasks": [
+    {"title": "Find a run", "steps": ["Enter a stainer, stain code or operator in [[Search]] and select [[Apply]].", "Select the run number to open its workspace."]},
+    {"title": "Start a run", "steps": ["Select [[New stain run]].", "Enter the [[Stainer]], choose the [[Expected slides]] and select [[Review run]]."]},
+    {"title": "Find slides to stain again", "steps": ["Open [[Control not acceptable]] to see slides whose latest counted run ended with an unacceptable or missing control."]}
+  ],
+  "good_to_know": [
+    "Histotechnologists, Laboratory supervisors and Administrators can use these pages.",
+    "Slides keep the stain revision that was recorded for them, even if the catalog changes.",
+    "The list records an open run as soon as you start it. Only scans that match an expected slide add to the count."
+  ],
+  "sections": [
+    {"title": "Navigation and filters", "items": [
+      {"label": "All runs", "description": "Lists open and ended stain runs. The newest start is shown first until you choose a different sort."},
+      {"label": "Control not acceptable", "description": "Shows slides still waiting for another run after a missing or unacceptable control result."},
+      {"label": "New stain run", "description": "Opens slide selection and review. The run is saved only after you confirm the reviewed slides."},
+      {"label": "Search", "description": "Enter a stainer, stain code or operator. Apply narrows the whole list, and Clear all removes the search and filters."},
+      {"label": "Status", "description": "Choose All statuses, Open or Ended. Ended includes acceptable, unacceptable, missing, not required and abandoned outcomes."},
+      {"label": "Filter and sort", "description": "On a phone, opens the list search, filter and sorting controls."}
+    ]},
+    {"title": "Columns", "items": [
+      {"label": "Run", "description": "The run number opens its workspace. A demonstration mark means the run includes demonstration material."},
+      {"label": "Stainer", "description": "The name recorded when the run started."},
+      {"label": "Stain", "description": "The frozen stain code, name and revision used for every slide entered on this run."},
+      {"label": "Status", "description": "Open or the recorded final result. Abandoned runs preserve their scan history."},
+      {"label": "Started and Started by", "description": "The start time and the operator who started the run."},
+      {"label": "Expected, Counted and Unscanned", "description": "The number reviewed at the start, the number matched at least once, and the remaining number without a match."}
+    ]},
+    {"title": "Table controls", "paragraphs": ["Sort, show, hide or reorder optional columns, and choose the number of rows per page. Follow a run number for its roster and recorded details."]}
+  ],
+  "sources": ["stain_runs/urls.py", "stain_runs/views.py", "stain_runs/selectors.py", "stain_runs/templates/stain_runs/run_list.html", "core/templatetags/navigation.py"]
+}

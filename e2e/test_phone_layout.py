@@ -148,6 +148,8 @@ LISTS = [
     "/clients/",
     "/custody/locations/",
     "/processing/",
+    "/stain-runs/",
+    "/stain-runs/repeat/",
     "/lab/announcements/",
     *(
         f"/reference-data/{prefix}/"
