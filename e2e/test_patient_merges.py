@@ -43,6 +43,8 @@ def inspect_merge_controls(page: Page, view: View, problems):
     columns.press("Space")
     dialog = page.get_by_role("dialog", name="Columns")
     expect(dialog.get_by_role("checkbox", name="Reason", exact=True)).to_be_visible()
+    # Bootstrap moves focus into the dialog after its opening transition.
+    expect(dialog).to_be_focused()
     page.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
     expect(opener if view.phone else columns).to_be_focused()
