@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load navigation ui %}
+{% block page_intro %}<p class="vr-page-intro">Each open issue appears separately, including administrative follow-up after sign-out.</p>{% endblock %}
+{% block content %}
+{% section_tabs "deficiencies" %}
+{% panel title="Open deficiencies" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter open deficiencies" grid="requisitions.deficiencies" %}
+  {% list_results items=page_obj noun="issues" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No open deficiencies" empty_body="Open issues appear here until staff record a decision or cancel the case." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="requisitions.deficiencies" data-vr-grid-version="1" aria-label="Open deficiencies">
+      <thead><tr>
+        {% sort_header label="Case number" asc="number" desc="-number" col="number" locked=True %}
+        {% sort_header label="Status" asc="status" desc="-status" col="status" %}
+        {% sort_header label="Scope" asc="part" desc="-part" col="part" %}
+        {% sort_header label="Reason" asc="reason" desc="-reason" col="reason" %}
+        {% sort_header label="Raised" asc="raised" desc="-raised" col="raised" %}
+        {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
+      </tr></thead>
+      <tbody>{% for row in page_obj %}<tr>
+        <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'cases:detail' row.case_pk %}#requisition-deficiencies">{{ row.case_number }}</a>{% if row.demonstration %} (demonstration){% endif %}</th>
+        <td>{% if row.holding %}{% status label="On hold" tone="hold" plain=True %}{% else %}{% status label="Administrative" tone="info" plain=True %}{% endif %}</td>
+        <td>{% if row.designator %}Part {{ row.designator }}{% else %}Whole case{% endif %}</td>
+        <td class="vr-wrap">{{ row.reason_name }}</td>
+        <td class="vr-nowrap"><time datetime="{{ row.raised_at|date:'c' }}">{{ row.raised_at|date:"Y-m-d H:i" }}</time></td>
+        <td>{{ row.priority_name }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

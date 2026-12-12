@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load navigation ui %}
+{% block page_intro %}<p class="vr-page-intro">Requests awaiting written authorization, including signed cases{% if oral_limit %}, with a limit of {{ oral_limit }} from receipt{% endif %}.</p>{% endblock %}
+{% block content %}
+{% section_tabs "deficiencies" %}
+{% panel title="Oral requests" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter oral requests" grid="requisitions.oral" %}
+  {% list_results items=page_obj noun="requests" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No pending oral requests" empty_body="Requests appear here until staff attach written authorization or cancel the case." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="requisitions.oral" data-vr-grid-version="1" aria-label="Oral requests">
+      <thead><tr>
+        {% sort_header label="Case number" asc="number" desc="-number" col="number" locked=True %}
+        <th scope="col" data-vr-col="status" data-vr-col-label="Status">Status</th>
+        {% sort_header label="Received" asc="received" desc="-received" col="received" %}
+        <th scope="col" class="text-end" data-vr-col="age" data-vr-col-label="Age (days)">Age (days)</th>
+        {% sort_header label="Oral request time" asc="requested" desc="-requested" col="requested" %}
+        {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
+      </tr></thead>
+      <tbody>{% for row in page_obj %}<tr>
+        <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'cases:detail' row.case_pk %}#oral-request">{{ row.case_number }}</a>{% if row.demonstration %} (demonstration){% endif %}</th>
+        <td>{% if row.late %}{% status label="Past limit" tone="danger" plain=True %}{% else %}{% status label="Pending" tone="warning" plain=True %}{% endif %}</td>
+        <td class="vr-nowrap"><time datetime="{{ row.received_at|date:'c' }}">{{ row.received_at|date:"Y-m-d H:i" }}</time></td>
+        <td class="text-end">{{ row.age }}</td>
+        <td class="vr-nowrap"><time datetime="{{ row.requested_at|date:'c' }}">{{ row.requested_at|date:"Y-m-d H:i" }}</time></td>
+        <td>{{ row.priority_name }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

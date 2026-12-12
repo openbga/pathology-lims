@@ -1,0 +1,124 @@
+{
+  "id": "requisitions-deficiencies",
+  "routes": [
+    "requisitions:deficiencies"
+  ],
+  "title": "Deficiencies",
+  "purpose": "Find open requisition issues for a case or one of its parts.",
+  "summary": "See each open requisition issue and whether it holds a case or a part. Select a case number to record a contact or decision and read earlier decisions.",
+  "tasks": [
+    {
+      "title": "Find issues holding up work",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Set [[Status]] to [[On hold]] and select [[Apply]].",
+        "Check [[Scope]] and [[Reason]], then select the case number.",
+        "Under [[Requisition deficiencies]], choose [[Record client contact]] or [[Record decision]] for the issue."
+      ]
+    },
+    {
+      "title": "Find a case",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Enter all or part of the case number in [[Search]] and select [[Apply]].",
+        "Select the case number in the results to open the case."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Each issue has its own row. Two issues on the same part still count twice. For one row per held case, open [[Requisition holds]].",
+    "Administrative follow-up can continue after sign-out. A recorded decision closes the issue.",
+    "Cancelled cases leave this list. You can still review their history on the case.",
+    "Accessioning and client services staff, laboratory supervisors and administrators can open this list."
+  ],
+  "sections": [
+    {
+      "title": "Reading the list",
+      "items": [
+        {
+          "label": "Case number",
+          "description": "Opens Requisition deficiencies on the case. A demonstration record is marked beside the number."
+        },
+        {
+          "label": "Status",
+          "description": "On hold means the issue holds the case or part. Administrative means the issue needs follow-up without a hold. Other open issues on the same case can still hold it."
+        },
+        {
+          "label": "Scope",
+          "description": "Whole case or the letter of the affected part. Sorting uses the order of the parts on the case."
+        },
+        {
+          "label": "Reason",
+          "description": "The reason recorded when the issue was raised. Open the case to read notes, contacts and decisions."
+        },
+        {
+          "label": "Raised",
+          "description": "The date and time staff recorded the issue, in laboratory time."
+        },
+        {
+          "label": "Priority",
+          "description": "The case priority. Sorting uses the order the laboratory set for its priorities."
+        },
+        {
+          "label": "No open deficiencies",
+          "description": "There are no records waiting here. Use Open deficiencies, Requisition holds or Oral requests to switch lists."
+        }
+      ]
+    },
+    {
+      "title": "Finding and arranging records",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Enter up to 200 characters of a case number. Leave blank for all case numbers."
+        },
+        {
+          "label": "Status",
+          "description": "All open deficiencies includes issues with and without a hold. Choose On hold for the holding count from the dashboard or Administrative for follow-up without a hold."
+        },
+        {
+          "label": "Priority order",
+          "description": "Any priority order includes every priority. Ahead of the default priority keeps only cases with a priority before the laboratory's default."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, open this panel to search, filter or use Sort by. On a larger screen the filters sit above the results."
+        },
+        {
+          "label": "Apply",
+          "description": "Apply the search and filters together. Remove one active filter or choose Clear all to start again. If no records match, check the spelling or select Clear filters. An invalid filter hides the results until you correct or clear it."
+        },
+        {
+          "label": "Sort by",
+          "description": "Initially sorted by Raised, earliest first. Choose a sortable heading to change the order, then select it again to reverse it. The list remembers your sort and page size."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100 and select Show. Use the page links to move through the results. The count covers all matching rows."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which columns to show and their order. Case number stays visible. Reset columns restores the original arrangement."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "requisitions/urls.py",
+    "requisitions/queue_views.py",
+    "requisitions/queues.py",
+    "requisitions/selectors.py",
+    "requisitions/status.py",
+    "cases/permissions.py",
+    "cases/days.py",
+    "requisitions/templates/requisitions/deficiencies.html",
+    "core/templatetags/navigation.py",
+    "core/forms.py",
+    "core/lists.py",
+    "core/grids.py",
+    "core/preferences.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html"
+  ]
+}

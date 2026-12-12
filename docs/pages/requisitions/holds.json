@@ -1,0 +1,115 @@
+{
+  "id": "requisitions-holds",
+  "routes": [
+    "requisitions:holds"
+  ],
+  "title": "Requisition holds",
+  "purpose": "Find cases with outstanding requisition holds and follow the oldest hold first.",
+  "summary": "Each case with a hold appears once. See how many holds apply and when the oldest was raised, then open the case for the issues and their history.",
+  "tasks": [
+    {
+      "title": "Review the oldest hold",
+      "steps": [
+        "Look at [[Oldest hold raised]] and [[Open holds]].",
+        "Select the case number, then review each issue under [[Requisition deficiencies]].",
+        "Use [[Record client contact]] or [[Record decision]] on the relevant issue."
+      ]
+    },
+    {
+      "title": "Find a case",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Enter all or part of the case number in [[Search]] and select [[Apply]].",
+        "Select the case number in the results to open the case."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A hold on one part puts the case on this list. Other parts may still be available for work.",
+    "Resolving one hold leaves any others in place. Use [[Open deficiencies]] for one row per issue, including administrative follow-up.",
+    "Cancelled cases leave this list. You can still review their history on the case.",
+    "Accessioning and client services staff, laboratory supervisors and administrators can open this list."
+  ],
+  "sections": [
+    {
+      "title": "Reading the list",
+      "items": [
+        {
+          "label": "Case number",
+          "description": "Opens Requisition deficiencies on the case. A demonstration record is marked beside the number."
+        },
+        {
+          "label": "Status",
+          "description": "On hold means at least one open requisition issue holds the whole case or a part."
+        },
+        {
+          "label": "Open holds",
+          "description": "Counts each unresolved hold on the case and its parts. Administrative issues are excluded."
+        },
+        {
+          "label": "Oldest hold raised",
+          "description": "The date and time of the earliest hold still open, in laboratory time. Resolving that issue advances the date to the next open hold or removes the case from this list."
+        },
+        {
+          "label": "Priority",
+          "description": "The case priority. Sorting uses the order the laboratory set for its priorities."
+        },
+        {
+          "label": "No cases on hold",
+          "description": "There are no records waiting here. Use Open deficiencies, Requisition holds or Oral requests to switch lists."
+        }
+      ]
+    },
+    {
+      "title": "Finding and arranging records",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Enter up to 200 characters of a case number. Leave blank for all case numbers."
+        },
+        {
+          "label": "Priority order",
+          "description": "Any priority order includes every priority. Ahead of the default priority keeps only cases with a priority before the laboratory's default."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, open this panel to search, filter or use Sort by. On a larger screen the filters sit above the results."
+        },
+        {
+          "label": "Apply",
+          "description": "Apply the search and filters together. Remove one active filter or choose Clear all to start again. If no records match, check the spelling or select Clear filters. An invalid filter hides the results until you correct or clear it."
+        },
+        {
+          "label": "Sort by",
+          "description": "Initially sorted by Oldest hold raised, earliest first. Status is fixed. Choose a sortable heading to change the order, then select it again to reverse it. The list remembers your sort and page size."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100 and select Show. Use the page links to move through the results. The count covers all matching rows."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which columns to show and their order. Case number stays visible. Reset columns restores the original arrangement."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "requisitions/urls.py",
+    "requisitions/queue_views.py",
+    "requisitions/queues.py",
+    "requisitions/selectors.py",
+    "requisitions/status.py",
+    "cases/permissions.py",
+    "cases/days.py",
+    "requisitions/templates/requisitions/holds.html",
+    "core/templatetags/navigation.py",
+    "core/forms.py",
+    "core/lists.py",
+    "core/grids.py",
+    "core/preferences.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html"
+  ]
+}

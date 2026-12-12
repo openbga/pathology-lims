@@ -94,6 +94,11 @@ urlpatterns = [
         name="lab-fixative-limit-edit",
     ),
     path(
+        "lab/profile/oral-authorization-limit/",
+        lab_profile_views.lab_oral_limit_edit,
+        name="lab-oral-limit-edit",
+    ),
+    path(
         "lab/profile/logo/<str:sha256>/",
         lab_profile_views.lab_logo_image,
         name="lab-logo-image",
@@ -149,7 +154,7 @@ urlpatterns = [
     path("clients/", include("clients.urls")),
     path("clinicians/", include("clients.clinician_urls")),
     path("patients/", include("patients.urls")),
-    path("cases/<int:pk>/requisition/", include("requisitions.urls")),
+    path("cases/", include("requisitions.urls")),
     path("cases/", include("cases.urls")),
     path("histology/", include("histology.urls")),
     path("review/", include("signout.urls")),

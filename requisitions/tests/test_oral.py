@@ -1,6 +1,6 @@
 """Written authorizations belong to one request. Follow-up continues after sign-out."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -8,12 +8,14 @@ from django.db import DatabaseError, transaction
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.models import User
 from attachments import services as files
 from attachments.models import Attachment, AttachmentBlob
 from attachments.services import attach, withdraw_attachment
 from cases.services import attach_files
-from cases.tests.issued import cancel_case
+from cases.tests.issued import cancel_case, move_case
 from core.models import AccessKind, AccessRecord, AuditEvent
+from patients.services import create_patient
 from reports.tests.conftest import sign
 from reports.tests.test_pages import stored_checksums
 from requisitions import selectors, services
@@ -104,8 +106,34 @@ def test_signed_request_and_administrative_followup_leave_the_release_unchanged(
     assert stored_checksums() == frozen
 
 
+def test_inactive_supervisor_cannot_withdraw_with_an_earlier_account_read(
+    case, accessioner, supervisor
+):
+    request = oral(accessioner, case)
+    (file,) = services.attach_authorization(**authorizing(accessioner, request))
+    current = User.objects.get(pk=supervisor.pk)
+    current.is_active = False
+    current.save(update_fields=["is_active"])
+    assert supervisor.is_active
+    with pytest.raises(PermissionDenied):
+        withdraw_attachment(actor=supervisor, attachment_id=file.pk, reason="Wrong file")
+    file.refresh_from_db()
+    assert file.withdrawn_at is None and file.withdrawn_by_id is None
+    assert not selectors.oral_requests(accessioner).exists()
+    assert not AuditEvent.objects.filter(action="attachment.withdrawn").exists()
+
+
 def test_authorization_download_needs_explicit_access_and_records_the_read(
-    client, case, accessioner, viewer_accessioner, make_user, clinic
+    client,
+    case,
+    accessioner,
+    viewer_accessioner,
+    make_user,
+    clinic,
+    female,
+    supervisor,
+    monkeypatch,
+    django_assert_num_queries,
 ):
     request = oral(accessioner, case)
     (file,) = services.attach_authorization(**authorizing(accessioner, request))
@@ -118,10 +146,30 @@ def test_authorization_download_needs_explicit_access_and_records_the_read(
         assert client.get(url).status_code == 404
     assert not access.exists()
     client.force_login(viewer_accessioner)
+    other = create_patient(
+        actor=supervisor,
+        sex=female,
+        family_name="Zzmoved",
+        given_names="Qqmoved",
+        birth_date=date(1984, 4, 4),
+    )
+
+    def read_then_move(attachment):
+        with django_assert_num_queries(1):
+            reading = files.file_read(attachment)
+        # A move after the statement that read the bytes must not reattribute this read.
+        move_case(actor=supervisor, case_id=case.pk, to_patient=other.pk, reason="Corrected match.")
+        return reading
+
+    monkeypatch.setattr("attachments.views.file_read", read_then_move)
     response = client.get(url)
     assert response.status_code == 200 and "no-store" in response["Cache-Control"]
     assert response.content == b"synthetic authorization"
-    assert access.get().account == viewer_accessioner
+    record = access.get()
+    assert record.account == viewer_accessioner
+    assert record.patient_at_read_id == case.patient_id
+    case.refresh_from_db()
+    assert case.patient_id == other.pk
 
 
 def test_cancelled_request_keeps_history_without_actionable_files(case, accessioner, supervisor):

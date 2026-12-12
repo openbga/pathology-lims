@@ -1,14 +1,9 @@
 """The laboratory profile: the identity staff and clients see, its logo, its certificates and the
 people it names as its security contact and its privacy contact.
 
-The admin role changes the profile. Every change locks the laboratory row first and is audited
-in the same transaction with the values before and after. A change to a contact or to the longest
-time in fixative before grossing also needs a reason, kept with its audit event.
-
-The longest time in fixative before grossing (Lab.fixative_limit_hours) is a threshold the
-laboratory decides; it starts empty and the software ships no default. fixative_limit() reads it
-for the pages that use it. Its change holds the acting account first (accounts.acting), then the
-laboratory row.
+The admin role changes the profile. Each change locks the laboratory row and is audited in the
+same transaction with the values before and after. Contacts and time limits need a reason. Both
+time limits start unset. Their changes hold the acting account before the laboratory row.
 
 Certificates are listed as the laboratory recorded them, with their state on today's date.
 Nothing is checked against a certificate and nothing here is a certification or accreditation
@@ -34,6 +29,7 @@ from .concurrency import at_read_committed, check_original_state
 from .models import (
     FIXATIVE_LIMIT_MAX_HOURS,
     MAX_LOGO_BYTES,
+    ORAL_LIMIT_MAX_DAYS,
     AuditEvent,
     Lab,
     LabCertificate,
@@ -59,6 +55,8 @@ LOGO_FORMATS = {"PNG": "image/png", "JPEG": "image/jpeg"}
 LOGO_MODES = frozenset({"1", "L", "LA", "P", "RGB", "RGBA"})
 MIN_LOGO_SIDE = 32
 MAX_LOGO_SIDE = 2000
+FIXATIVE_LIMIT_ACTION = "lab.fixative_limit_changed"
+ORAL_LIMIT_ACTION = "lab.oral_authorization_limit_changed"
 PROFILE_ACTIONS = (
     "lab.profile_changed",
     "lab.logo_changed",
@@ -67,9 +65,10 @@ PROFILE_ACTIONS = (
     "lab.certificate_changed",
     "lab.certificate_removed",
     "lab.contact_changed",
-    "lab.fixative_limit_changed",
+    FIXATIVE_LIMIT_ACTION,
+    ORAL_LIMIT_ACTION,
 )
-FIXATIVE_LIMIT_ACTION = "lab.fixative_limit_changed"
+ORAL_LIMIT_RANGE = f"Choose from 1 to {ORAL_LIMIT_MAX_DAYS} days, or leave it empty."
 FIXATIVE_LIMIT_RANGE = f"Choose from 1 to {FIXATIVE_LIMIT_MAX_HOURS} hours, or leave it empty."
 NO_CHANGE = "Change at least one detail before saving."
 CONTACT_FIELDS = ("name", "title", "email", "phone")
@@ -121,29 +120,46 @@ def fixative_limit():
     return Lab.objects.filter(pk=1).values_list("fixative_limit_hours", flat=True).first()
 
 
-def _fixative_hours(hours):
-    """`hours` as given at the service boundary: None (not set) or a real whole number in range."""
-    if hours is None:
-        return None
-    if isinstance(hours, bool) or not isinstance(hours, int):
-        raise ValidationError({"fixative_limit_hours": FIXATIVE_LIMIT_RANGE})
-    if not 1 <= hours <= FIXATIVE_LIMIT_MAX_HOURS:
-        raise ValidationError({"fixative_limit_hours": FIXATIVE_LIMIT_RANGE})
-    return hours
+def save_fixative_limit(*, actor, hours, expected_state=None, reason):
+    """Set or clear the longest time in fixative before grossing."""
+    return _save_limit(
+        actor=actor,
+        field="fixative_limit_hours",
+        value=hours,
+        maximum=FIXATIVE_LIMIT_MAX_HOURS,
+        error=FIXATIVE_LIMIT_RANGE,
+        expected_state=expected_state,
+        reason=reason,
+        action=FIXATIVE_LIMIT_ACTION,
+    )
+
+
+def save_oral_authorization_limit(*, actor, days, expected_state=None, reason):
+    """Set or clear the laboratory's work target for written authorization after receipt."""
+    return _save_limit(
+        actor=actor,
+        field="oral_authorization_limit_days",
+        value=days,
+        maximum=ORAL_LIMIT_MAX_DAYS,
+        error=ORAL_LIMIT_RANGE,
+        expected_state=expected_state,
+        reason=reason,
+        action=ORAL_LIMIT_ACTION,
+    )
 
 
 @transaction.atomic
-def save_fixative_limit(*, actor, hours, expected_state=None, reason):
-    """Set or clear the longest time in fixative before grossing, with a reason. Returns the lab.
-
-    `hours` is a whole number from 1 to 720, or None to clear it. A save that changes nothing is
-    refused, and so is one based on a laboratory record that changed after the form was opened.
-    """
+def _save_limit(*, actor, field, value, maximum, error, expected_state, reason, action):
+    """Both time limits accept whole numbers or None. Check the account and original lab
+    under lock and record the change and its reason together."""
     require_role(actor, *PROFILE_ROLES)
     if not at_read_committed():
         # Decided from rows read under lock: sound only at READ COMMITTED (sibling rule 4).
         raise ValidationError("This change can be saved only at READ COMMITTED.")
-    hours = _fixative_hours(hours)
+    if value is not None and (
+        isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= maximum
+    ):
+        raise ValidationError({field: error})
     reason = (reason or "").strip()
     if not reason:
         raise ValidationError({"reason": "A reason is required."})
@@ -154,17 +170,17 @@ def save_fixative_limit(*, actor, hours, expected_state=None, reason):
         raise PermissionDenied("Your role does not permit this action.")
     lab = _lock_lab()
     check_original_state(lab, expected_state)
-    old = lab.fixative_limit_hours
-    if old == hours:
+    old = getattr(lab, field)
+    if old == value:
         raise ValidationError(NO_CHANGE)
-    lab.fixative_limit_hours = hours
-    lab.save(update_fields=["fixative_limit_hours"])
+    setattr(lab, field, value)
+    lab.save(update_fields=[field])
     record_event(
         actor=current,
-        action=FIXATIVE_LIMIT_ACTION,
+        action=action,
         obj=lab,
-        before={"fixative_limit_hours": old},
-        after={"fixative_limit_hours": hours},
+        before={field: old},
+        after={field: value},
         reason=reason,
     )
     return lab
@@ -377,8 +393,8 @@ def certificates_with_state(on):
 
 
 def history(limit=20):
-    """The newest profile changes, newest first: identity, logo, certificates, contacts and the
-    longest time in fixative."""
+    """The newest profile changes, newest first: identity, logo, certificates, contacts and time
+    limits."""
     return (
         AuditEvent.objects.filter(action__in=PROFILE_ACTIONS)
         .select_related("actor")

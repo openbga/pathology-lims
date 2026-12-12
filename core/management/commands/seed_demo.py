@@ -74,6 +74,7 @@ DEMO_LAB_CERTIFICATES = (
 # Longest time in fixative before grossing, in hours: a demonstration value, so the grossing
 # dashboards show Specimens in fixative too long. The software ships no default for it.
 DEMO_FIXATIVE_LIMIT_HOURS = 24
+DEMO_ORAL_LIMIT_DAYS = 1  # Short enough to flag an older demonstration receipt.
 ACCOUNTS_ANNOUNCEMENT = "Demo accounts"
 # Listed on the sign-in page by --announce-accounts. demo_admin manages announcements and
 # accounts, so it is never listed and must not share the published password.
@@ -387,6 +388,13 @@ class Command(BaseCommand):
             hours=DEMO_FIXATIVE_LIMIT_HOURS,
             reason="Demonstration value, invented for the synthetic laboratory.",
         )
+
+        if demo.is_sealed(lab):
+            lab_profile.save_oral_authorization_limit(
+                actor=admin,
+                days=DEMO_ORAL_LIMIT_DAYS,
+                reason="Demonstration value, invented for the synthetic laboratory.",
+            )
 
     def _announce_accounts(self, password):
         """Lock the accounts DEMO_PASSWORD opens and post them on the sign-in page, once.

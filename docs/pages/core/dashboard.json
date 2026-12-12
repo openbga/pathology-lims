@@ -48,7 +48,7 @@
     "Each staff role has its own page. You can open only the pages of roles you hold, and an administrator can open every role's page. The page shows only records you may open.",
     "A figure and the list it opens show the same count.",
     "\"My\" means assigned to you. Waiting time on the review figures counts from receipt, because no time a case became ready is stored.",
-    "Specimens in fixative too long and Laboratory certificates to renew are not shown until the laboratory profile is set up for them.",
+    "Figures for long times in fixative, late written authorizations and certificates to renew appear only when the laboratory has set the relevant limit or recorded a dated certificate.",
     "The page shows counts, case numbers and times only, never patient details. Client portal accounts do not see this page."
   ],
   "sections": [
@@ -77,9 +77,9 @@
       "title": "Sections and figures",
       "paragraphs": [
         "A page has the sections Work, At risk and Performance. A section with no figure for your role is left out. Figures are grouped by area under the section heading: Clients, Clinicians, Cases, Review, Grossing, Microtomy, Staining and checking, Laboratory profile, Security settings, Emergency access and Scheduled jobs.",
-        "Most figures are a link showing the label and a count. Under the label it shows its status (Waiting or Needs attention), then Oldest followed by what the oldest is measured from and how long ago, then the number ahead of the laboratory's default priority (for example, 3 ahead of Routine; in Queue definitions the same count is a link that opens the list with only those cases), then the number of demonstration cases. A figure at zero is neutral and says None waiting. Parts of that line are left out when they do not apply. Some figures have no oldest or ahead count; their entries below say so.",
+        "Most figures are a link showing the label and a count. Under the label it shows its status (Waiting, Needs attention or Overdue), then Oldest followed by what the oldest is measured from and how long ago, then the number ahead of the laboratory's default priority (for example, 3 ahead of Routine; in Queue definitions the same count is a link that opens the list with only those cases), then the number of demonstration records. A figure at zero is neutral and says None waiting. Parts of that line are left out when they do not apply. Some figures have no oldest or ahead count; their entries below say so.",
         "Two figures are small tables instead: Work in progress by stage and Slides rejected. Their columns are described under Work and Performance.",
-        "A figure and the list it opens count the same records with the same filters, among the records you may open. A record can be in more than one figure. Ahead of the default priority counts records whose priority is listed before the laboratory's default priority; it is left out when no priority is marked default or none is ahead. Demonstration counts demonstration cases and is left out when there are none.",
+        "A figure and the list it opens count the same records with the same filters, among the records you may open. A record can be in more than one figure. Ahead of the default priority counts records whose priority is listed before the laboratory's default priority; it is left out when no priority is marked default or none is ahead. Demonstration counts demonstration records and is left out when there are none.",
         "Figures for the Administrator count what the page they open judges (Scheduled jobs, Security settings, Laboratory profile, Emergency access). They show a count and no ahead line. Only Emergency access uses awaiting review also shows its oldest start and its demonstration records; the others show no oldest or demonstration line.",
         "Ages are written as under 1 hour, then hours while under a day, then calendar days in the laboratory's time zone.",
         "When every figure in a section is zero, the section says No work is waiting right now (Work) or Nothing is at risk right now (At risk). Performance has no such message.",
@@ -141,6 +141,10 @@
         {
           "label": "Emergency access uses awaiting review",
           "description": "Administrators, under Work. Counts the uses of emergency access by someone else, in force or ended, that nobody has reviewed yet, as the Emergency access list shows them with Status Awaiting review and Used by Someone else, and says how long ago the oldest started. Your own uses are reviewed by another administrator and do not count here. It counts only for those who may review uses. Demonstration uses are counted as the list marks them. Opens the Emergency access list with those two filters. No person or case is named."
+        },
+        {
+          "label": "Open deficiencies",
+          "description": "Accessioning and client services. Each open issue counts once, even when several concern the same part. Administrative follow-up can remain after signing. The holding count includes only issues that hold a case or part. The oldest is by time raised. Opens Deficiencies."
         }
       ]
     },
@@ -174,6 +178,14 @@
         {
           "label": "Laboratory certificates to renew",
           "description": "Administrators. Counts certificates on the laboratory profile whose valid-until date has passed or falls within the next 30 days, by the laboratory's date. A certificate without a valid-until date is not counted. Not shown until the laboratory is set up. Opens the Laboratory profile at its certificates section."
+        },
+        {
+          "label": "Requisition holds",
+          "description": "Laboratory supervisors. Each case with at least one open hold counts once, including holds on individual parts. The oldest is by the time the earliest outstanding hold was raised. Opens Requisition holds."
+        },
+        {
+          "label": "Oral requests past the laboratory's limit",
+          "description": "Accessioning and client services. Counts cases awaiting written authorization more than the laboratory's limit in calendar days after receipt, including signed cases. The oldest is by receipt. Opens Oral requests with Time since receipt set to Past the limit. Hidden until an administrator sets Oral authorization limit on Laboratory profile. Open Oral requests under Deficiencies to see all pending requests at any time."
         }
       ]
     },
@@ -194,7 +206,7 @@
       "items": [
         {
           "label": "Queue definitions",
-          "description": "The information button in the first section's header. Opens a side sheet that explains how figures count, how ages are written and what Ahead of the default priority means, then defines each figure on your page by its label, with a link on the count ahead of the default priority (for example, 3 ahead of Routine) that opens those cases, and the date and time of its oldest record. A figure that is not shown is listed there as Not shown, with what makes it appear."
+          "description": "The information button in the first section's header. Opens a side sheet that explains how figures count, how ages are written and what Ahead of the default priority means, then defines each figure on your page by its label, with a link on the count ahead of the default priority (for example, 3 ahead of Routine) that opens those cases, and the date and time of its oldest record. A figure that is not shown is listed there as Not shown, with what makes it appear. For Open deficiencies, select the holding count to see just the issues that hold a case or part."
         }
       ]
     },
@@ -256,6 +268,10 @@
     "templates/includes/list_results.html",
     "signout/dashboard.py",
     "signout/forms.py",
-    "signout/views.py"
+    "signout/views.py",
+    "requisitions/dashboard.py",
+    "requisitions/selectors.py",
+    "requisitions/queues.py",
+    "requisitions/queue_views.py"
   ]
 }

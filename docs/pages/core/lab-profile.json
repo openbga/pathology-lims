@@ -35,10 +35,11 @@
       ]
     },
     {
-      "title": "Set the longest time in fixative before grossing",
+      "title": "Set or clear a time limit",
       "steps": [
-        "In the [[Time limits]] panel select [[Edit]].",
-        "Enter the number of hours, or leave it empty to clear it, write the [[Reason]] and select [[Save changes]]."
+        "In [[Time limits]], select [[Edit]] beside the limit you want to change.",
+        "Enter whole hours for fixative or whole days for oral authorization. Leave the field empty to clear the limit.",
+        "Write the [[Reason]] and select [[Save changes]]."
       ]
     }
   ],
@@ -143,8 +144,12 @@
           "description": "The number of hours, from 1 to 720, from when the tissue was placed in fixative (recorded on the part) to grossing, shown as, for example, 48 hours. Not set when the laboratory has not set one. The dashboard and the grossing queue use it and show nothing for it until it is set."
         },
         {
+          "label": "Oral authorization limit",
+          "description": "The laboratory's target for obtaining written authorization, from 1 to 32767 whole calendar days after receipt. Not set means the dashboard shows no overdue figure. Oral requests still lists every pending request. The demonstration labels its example value."
+        },
+        {
           "label": "Edit",
-          "description": "Administrators only. Opens the form to set or clear the longest time in fixative, with a reason."
+          "description": "Administrators only. Use the button beside a limit to set or clear it with a reason."
         }
       ]
     },
@@ -157,7 +162,7 @@
         },
         {
           "label": "History",
-          "description": "The 20 most recent profile changes, newest first: address and contact details, logo, certificates, contacts and the longest time in fixative, each with its time and the person. Certificate entries name the authority and number; contact entries name the contact and who it names, now or cleared; Longest time in fixative changed entries give the hours before and after, or cleared. Contact and time limit changes show their reason. No changes recorded is the empty state."
+          "description": "The 20 most recent profile changes, newest first, show the time and person for changes to the address, contact details, logo, certificates, contacts and time limits. Certificate entries give the authority and number. Contact entries identify the contact and who holds the role or show when it was cleared. Time limit entries show the hours or days before and after a change, or when the limit was cleared. Contact and time limit changes show their reason. No changes recorded means there is no history yet."
         }
       ]
     }
@@ -168,6 +173,8 @@
     "core/models.py",
     "core/templatetags/navigation.py",
     "templates/core/lab_profile.html",
-    "templates/core/_contacts_panel.html"
+    "templates/core/_contacts_panel.html",
+    "core/lab_profile_forms.py",
+    "requisitions/queues.py"
   ]
 }

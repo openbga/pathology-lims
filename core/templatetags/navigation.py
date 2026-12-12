@@ -109,6 +109,13 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "deficiencies",
+        "Deficiencies",
+        "requisitions:deficiencies",
+        "file-earmark-text",
+        ("requisitions:holds", "requisitions:oral-requests"),
+    ),
+    NavItem(
         "grossing",
         "Grossing",
         "histology:queue",
@@ -198,6 +205,7 @@ STAFF_NAV = (
             "lab-certificate-edit",
             "lab-contact-edit",
             "lab-fixative-limit-edit",
+            "lab-oral-limit-edit",
         ),
     ),
     NavItem(
@@ -274,7 +282,16 @@ STAFF_SECTIONS = (
     (
         "records",
         "Records",
-        ("cases", "grossing", "microtomy", "staining", "worklist", "unassigned", "patients"),
+        (
+            "cases",
+            "deficiencies",
+            "grossing",
+            "microtomy",
+            "staining",
+            "worklist",
+            "unassigned",
+            "patients",
+        ),
     ),
     (
         "setup",
@@ -298,6 +315,7 @@ STAFF_MENU_ROLES = {
     "clients": ROLES,  # every staff role reads client organizations; CLIENT_ROLES change them
     "clinicians": ROLES,  # every staff role reads clinicians; CLINICIAN_ROLES change them
     "cases": ROLES,
+    "deficiencies": ("supervisor", "client_services"),
     # histology.permissions.GROSS_ROLES gross; every staff role reads a case's grossing page.
     "grossing": ("supervisor", "pathologist", "pathologists_assistant"),
     # histology.permissions.CUT_ROLES cut; every staff role reads a case's slides page.
@@ -387,6 +405,14 @@ ACCOUNT_ROUTES = frozenset(
 # Section tabs: one sidebar item whose content is two to six sibling lists (standard section 3,
 # rule 2). Every list in a set marks the same sidebar item.
 SECTION_TABS = {
+    "deficiencies": TabSet(
+        "Requisition follow-up",
+        (
+            Tab("Open deficiencies", "requisitions:deficiencies"),
+            Tab("Requisition holds", "requisitions:holds"),
+            Tab("Oral requests", "requisitions:oral-requests"),
+        ),
+    ),
     "reference-data": TabSet(
         "Reference data lists",
         (

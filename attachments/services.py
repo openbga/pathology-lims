@@ -10,11 +10,11 @@ selector, attachments.owners) and used by the download view.
 """
 
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
-from django.db import connection
+from django.db import connection, transaction
 from django.db.models import BigIntegerField, Subquery, Value
 from django.utils import timezone
 
-from accounts.acting import acting_change
+from accounts.acting import hold_actor
 from accounts.roles import has_role, require_staff
 from core.audit import record_event
 from core.patient_information import may_view
@@ -133,11 +133,15 @@ def _owner_readable(user, attachment, *, download=False, locked=False):
     return grant if kind.readable(user).filter(pk=attachment.owner_id).exists() else None
 
 
-@acting_change
+@transaction.atomic
 def withdraw_attachment(*, actor, attachment_id, reason):
     """A supervisor withdraws a file with a reason. Clients no longer reach it; staff see it
     labelled; only supervisors can still download it. A record whose files no longer change (its
     kind's `changeable`: a closed case) refuses it with a ValidationError."""
+    # A caller may still have the instance it read before an account change.
+    actor = hold_actor(actor)
+    if actor is None:
+        raise PermissionDenied("Only a supervisor can withdraw a file.")
     require_staff(actor)
     if not may_withdraw(actor):
         raise PermissionDenied("Only a supervisor can withdraw a file.")
@@ -228,6 +232,7 @@ def file_read(attachment):
     path = {
         "cases.case": "patient_id",
         "histology.grossing": "part__case__patient_id",
+        "requisitions.oralrequest": "case__patient_id",
     }.get(attachment.owner_type)
     patient = Value(None, output_field=BigIntegerField())
     if path:

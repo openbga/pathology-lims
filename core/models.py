@@ -10,6 +10,7 @@ from .request_logging import current_request_id
 
 MAX_LOGO_BYTES = 512 * 1024
 FIXATIVE_LIMIT_MAX_HOURS = 720  # 30 days
+ORAL_LIMIT_MAX_DAYS = 32767  # PostgreSQL smallint
 
 
 class LabLogoManager(models.Manager):
@@ -93,9 +94,31 @@ class Lab(models.Model):
         ),
     )
 
+    oral_authorization_limit_days = models.PositiveSmallIntegerField(
+        "Oral authorization limit",
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(ORAL_LIMIT_MAX_DAYS)],
+        help_text=(
+            f"Enter 1 to {ORAL_LIMIT_MAX_DAYS} calendar days from receipt. Leave this blank "
+            "to track pending requests without flagging any as past the limit."
+        ),
+    )
+
     class Meta:
         constraints = [
             models.CheckConstraint(condition=models.Q(id=1), name="single_lab"),
+            models.CheckConstraint(
+                condition=models.Q(oral_authorization_limit_days__isnull=True)
+                | models.Q(
+                    oral_authorization_limit_days__gte=1,
+                    oral_authorization_limit_days__lte=ORAL_LIMIT_MAX_DAYS,
+                ),
+                name="lab_oral_authorization_limit_range",
+                violation_error_message=(
+                    f"Choose from 1 to {ORAL_LIMIT_MAX_DAYS} days, or leave it empty."
+                ),
+            ),
             models.CheckConstraint(
                 condition=models.Q(fixative_limit_hours__isnull=True)
                 | models.Q(
