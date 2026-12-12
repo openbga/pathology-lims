@@ -208,10 +208,21 @@ def test_upgrade_a_preexisting_assignment_and_draft_history_then_sign_it(
             (item["parts"], item["diagnosis"]) for item in json.loads(version.content)["diagnoses"]
         ] == [(["A"], "Part A draft."), (["B"], "Part B draft.")]
         signed_rows = archive(Report, ReportVersion, ReportFile, SignOff, DiagnosisRevision)
+        # 0008 can reverse while only the original exists. Read every column of the
+        # version at the point where 0004 refuses to reverse, then check the complete
+        # current schema again after the upgrade restores the nullable link.
+        release = MigrationLoader(connection).project_state(nodes=[("reports", MIGRATIONS[-1])])
+        previous_version = release.apps.get_model("reports", "ReportVersion")
+        historical_rows = archive(Report, previous_version, ReportFile, SignOff, DiagnosisRevision)
         with pytest.raises(DatabaseError, match=r"Refusing to unapply reports\.0004"):
             migrate(("reports", MIGRATIONS[1]))
         assert applied() >= NEW
-        assert archive(Report, ReportVersion, ReportFile, SignOff, DiagnosisRevision) == signed_rows
+        assert (
+            archive(Report, previous_version, ReportFile, SignOff, DiagnosisRevision)
+            == historical_rows
+        )
+    assert applied() == latest
+    assert archive(Report, ReportVersion, ReportFile, SignOff, DiagnosisRevision) == signed_rows
 
 
 @pytest.mark.parametrize(

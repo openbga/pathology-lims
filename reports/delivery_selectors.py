@@ -180,13 +180,18 @@ def copy_review(user, case_id, affiliation_id, method):
 def withdrawal_review(user, case_id, recipient_id):
     case = _case_state(user, case_id, open_only=False)
     row = copies.selected().get(case_id=case_id, pk=_id(recipient_id, CopyRecipient))
+    last_destination = None
     if case["report__pk"] is not None:
         if row.method != DeliveryMethod.PORTAL:
             raise CopyRecipient.DoesNotExist
         row = row.destinations.order_by("-version__sequence").first()
         if row is None:
             raise CopyRecipient.DoesNotExist
-    seen = _token("withdraw", user.pk, case, copies.revisions(case_id), recipient_id)
+        last_destination = row.pk
+    # Confirm withdrawal against every issue the operator could see when reviewing.
+    seen = _token(
+        "withdraw", user.pk, case, copies.revisions(case_id), recipient_id, last_destination
+    )
     return CopyReview(copies.frozen_party(row), seen)
 
 

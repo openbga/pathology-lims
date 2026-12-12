@@ -14,6 +14,7 @@ missing profile or a blank address refuses a sign-out as the other rules do.
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.views.decorators.debug import sensitive_variables
 
 from accounts.roles import CAPABILITIES, SIGN_OUT_CAPABILITY
 from cases.status import label_of
@@ -110,3 +111,20 @@ def message_of(refusal):
     if isinstance(refusal, ValidationError):
         return " ".join(refusal.messages)
     return str(refusal)
+
+
+@sensitive_variables()
+def checked_text(value, name, limit, *, required=True):
+    """Normalize entered report and delivery text before comparing or saving it."""
+    if not isinstance(value, str) or "\x00" in value:
+        raise ValidationError({name: "Enter text."})
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValidationError({name: "Enter valid text."}) from None
+    value = value.replace("\r\n", "\n").replace("\r", "\n").strip()
+    if required and not value:
+        raise ValidationError({name: "This field is required."})
+    if len(value) > limit:
+        raise ValidationError({name: f"Use at most {limit} characters."})
+    return value

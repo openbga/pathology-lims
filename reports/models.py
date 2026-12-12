@@ -1,15 +1,16 @@
-"""A case's report: the versions its pathologist signed, each kept exactly as it was released.
+"""A case's report and its signed versions, each kept exactly as it was released.
 
 A case has one report (Report), made when it is signed out, and the report has its versions
 (ReportVersion), numbered after the case: S26-000123-R1 for the first. A version holds its frozen
 content (`content`: the JSON document reports.content built from the case's records as they stood
 under the sign-out's locks, with the signer and the signing time), the SHA-256 checksum of that
-document, the sign-off that signed it (core.SignOff, meaning Signed out) and who signed it and
-when. Its PDF (ReportFile) is rendered from that content alone and kept beside it with its own
-checksum and size.
+document, the sign-off that signed it (core.SignOff) and who signed it and when. Its PDF
+(ReportFile) is rendered from that content alone and kept beside it with its own checksum
+and size.
 
 Release is the signing: a version is released when its sign-off commits, and nothing lies between.
-The first version of a report is its original; addenda and amendments are later items.
+The first version is the original. Each addendum names the version it supplements. Several
+addenda can supplement the same version without changing any earlier findings.
 
 Nothing here is changed or deleted, and the database refuses it whatever path tries (migration
 0002): a version keeps its content, checksum, sign-off and number for good, and so does its file.
@@ -22,7 +23,8 @@ version with its PDF and a sign-off of a version with that version, and that a s
 diagnosis drafts no longer change; and (migration 0004) that a version's sign-off is intact as
 core.signoffs.intact() defines it, and its content names its own version, its case's and patient's
 numbers, and the sign-off's signer, time and meaning. A version's place in the case's history is
-its sequence, after the whole draft history.
+its sequence, after the whole draft history. Migration 0008 checks an addendum's link,
+original attribution, unchanged findings and copies against the earlier issues.
 
 The content and the PDF hold the patient's identity: both are marked as patient information
 (reports.apps). Lists read neither: ReportVersion's and ReportFile's default managers leave them
@@ -38,6 +40,8 @@ from core.pdf import MAX_PDF_BYTES
 # A version's number: the case number, -R and the version's sequence (S26-000123-R1).
 NUMBER_PATTERN = r"^[A-Z]{1,3}[0-9]{2}-[0-9]{6,}-R[1-9][0-9]*$"
 SHA256_PATTERN = r"^[0-9a-f]{64}$"
+ADDENDUM_TEXT_MAX = 10000
+ADDENDUM_RESULTS_MAX = 10000
 
 
 def version_number(case_number, sequence):
@@ -46,9 +50,8 @@ def version_number(case_number, sequence):
 
 
 class VersionKind(models.TextChoices):
-    """What a version is. Addenda and amendments arrive with their own items."""
-
     ORIGINAL = "original", "Original"
+    ADDENDUM = "addendum", "Addendum"
 
 
 class Report(models.Model):
@@ -89,6 +92,9 @@ class ReportVersion(models.Model):
     sequence = models.PositiveIntegerField(editable=False)
     number = models.CharField("Version", max_length=30, unique=True, editable=False)
     kind = models.CharField(max_length=20, choices=VersionKind.choices, editable=False)
+    supplements = models.ForeignKey(
+        "self", on_delete=models.PROTECT, related_name="addenda", null=True, editable=False
+    )
     # The frozen content as the exact JSON text that was signed (reports.content.canonical:
     # sorted keys, no spaces), so its checksum can be computed again from the stored text.
     content = models.TextField(editable=False)

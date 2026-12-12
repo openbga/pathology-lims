@@ -7,7 +7,7 @@ designation. The directory rows must be held earlier in the case lock order.
 from dataclasses import dataclass
 
 from django.core.exceptions import ValidationError
-from django.db.models import F, Q
+from django.db.models import Exists, F, OuterRef, Q
 from django.views.decorators.debug import sensitive_variables
 
 from clients.models import Client, ClientSite, Clinician, ClinicianAffiliation
@@ -158,6 +158,25 @@ def for_signing(case_id):
         .order_by("pk")
     )
     return tuple(Selection(row.pk, current_party(row, row.method), bool(row.valid)) for row in rows)
+
+
+@sensitive_variables()
+def for_addendum(report_id):
+    """Reuse each unwithdrawn R1 instruction, even when the directory has changed.
+
+    A directory warning still belongs on the review. It cannot move an issued copy
+    to a new address or prevent a supplement to the findings from being signed.
+    """
+    rows = (
+        ReportDestination.objects.filter(
+            version__report_id=report_id,
+            version__sequence=1,
+            recipient__withdrawal__isnull=True,
+        )
+        .annotate(valid=Exists(CopyRecipient.objects.filter(live(), pk=OuterRef("recipient_id"))))
+        .order_by("recipient_id")
+    )
+    return tuple(Selection(row.recipient_id, frozen_party(row), row.valid) for row in rows)
 
 
 def check_selections(selections):
