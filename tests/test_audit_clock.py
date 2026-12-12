@@ -81,14 +81,17 @@ def test_audit_clock_upgrade_preserves_history_and_accepts_old_writers(
         initial = older_writer(statement_time() - timedelta(days=1))
         original = OldEvent.objects.values().get(pk=initial.pk)
         current_writer(actor, lab, monkeypatch, django_assert_num_queries)
-        MigrationExecutor(connection).migrate(new)
+        upgraded = MigrationExecutor(connection).migrate(new)
+        ClockEvent = upgraded.apps.get_model("core", "AuditEvent")
         assert AuditEvent.objects.values().get(pk=initial.pk) == original
         older_writer(statement_time() + timedelta(minutes=5))
         current = current_writer(actor, lab, monkeypatch, django_assert_num_queries)
         history = list(AuditEvent.objects.values())
         assert len(history) == 4
         for event in (initial, current):
-            rows = AuditEvent.objects.filter(pk=event.pk)
+            # Django checks related rows before DELETE. Only relations present at
+            # core.0010 can be queried here, before the later revision tables exist.
+            rows = ClockEvent.objects.filter(pk=event.pk)
             for attempt in (
                 lambda rows=rows: rows.update(occurred_at=statement_time()),
                 rows.delete,
