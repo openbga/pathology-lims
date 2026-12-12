@@ -174,6 +174,9 @@ class ContactForm(StyledForm, ActionForm):
         contact.queryset = available_contacts(actor, case_id)
         choices = Result.choices if confirm_relabel else Result.choices[:-1]
         self.fields["result"].choices = [("", "Choose a result"), *choices]
+        if confirm_relabel:
+            when = self.fields["when"]
+            when.choices = [("", "Choose when"), *when.choices]
 
     def clean(self):
         data = super().clean()

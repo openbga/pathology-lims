@@ -669,9 +669,8 @@ def case_detail(request, pk):
             ("receipt-heading", "Receipt"),
             ("clinical-information-heading", "Clinical information"),
             ("specimen-parts-heading", "Specimen parts"),
+            ("requisition-deficiencies", "Requisition deficiencies"),
         ]
-        if intake or part_issues:
-            toc.append(("requisition-deficiencies", "Requisition deficiencies"))
         if intake:
             toc.append(("oral-request", "Oral request"))
         toc.extend(

@@ -33,7 +33,7 @@
       "items": [
         {
           "label": "Written authorization files",
-          "description": "Choose one or more files. The field shows the recognized types and size and count limits. Choose them again after a refusal. Leave patient names out of filenames."
+          "description": "Choose one or more files. The field shows the recognized types and size and count limits. Choose them again after a refusal. Leave patient names out of filenames. Each stored file uses the name authorization with its file extension."
         },
         {
           "label": "Attach written authorization",
@@ -66,6 +66,7 @@
     "requisitions/services.py",
     "requisitions/selectors.py",
     "requisitions/tests/test_staff.py",
+    "requisitions/tests/test_resolved.py",
     "requisitions/templates/requisitions/action.html",
     "cases/uploads.py",
     "attachments/forms.py"

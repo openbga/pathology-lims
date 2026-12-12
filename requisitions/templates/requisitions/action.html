@@ -8,6 +8,14 @@
 <div data-vr-forget-content data-vr-forget-text="Reopen the case to record requisition follow-up.">
 {% if issue %}
   {% panel title=issue.reason_name %}
+    {% if recording_contact %}
+      <dl class="vr-facts">
+        {% fact label="Case" %}{{ case.number }}{% if case.is_demonstration %} (demonstration){% endif %}{% endfact %}
+        {% fact label="Patient number" %}{{ case.patient_number }}{% if case.patient_is_demonstration %} (demonstration){% endif %}{% endfact %}
+        {% fact label="Client organization" value=case.client %}
+        {% fact label="Site" value=case.site empty="No site recorded" %}
+      </dl>
+    {% endif %}
     <p>{% if issue.designator %}Part {{ issue.designator }}{% else %}Whole case{% endif %} · Recorded {{ issue.raised_at|date:"Y-m-d H:i:s T" }}</p>
     {% if affected %}
       <dl class="vr-facts">
