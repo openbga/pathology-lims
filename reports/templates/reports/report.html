@@ -133,14 +133,26 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
 {% endif %}
 
 <h2>Gross description</h2>
-{% for part in parts %}
+{% for part in gross_parts %}
 <div class="entry">
   <h3>{{ part.heading }}</h3>
   <p class="text">{% if part.gross %}{{ part.gross }}{% else %}Not recorded{% endif %}</p>
 </div>
 {% endfor %}
 
-<h2>Clinical history</h2>
+{% if affected_parts %}<h2>Specimen condition and disposition</h2>
+{% for part in affected_parts %}
+<h3>{{ part.heading }}</h3>
+{% for entry in part.dispositions %}
+<div class="entry">
+  <p><span class="label">Condition</span><br><span class="text">{{ entry.condition }}</span></p>
+  <p><span class="label">Decision</span><br>{{ entry.outcome }}</p>
+  <p><span class="label">Disposition</span><br><span class="text">{{ entry.disposition }}</span></p>
+</div>
+{% endfor %}
+{% endfor %}
+
+{% endif %}<h2>Clinical history</h2>
 <p class="text">{% if clinical_history %}{{ clinical_history }}{% else %}None given{% endif %}</p>
 
 <div class="closing">

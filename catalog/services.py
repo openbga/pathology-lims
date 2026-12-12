@@ -1,5 +1,5 @@
 """Changes to the laboratory's reference lists: case types, procedures, fixatives, priorities,
-patient sex values, and the stain and procedure catalog with its revisions. Each change holds the
+deficiency reasons, patient sex values and the stain and procedure catalogs. Each change holds the
 acting account, checks its role on that reading, locks the record, rechecks its revision and
 records an attributed audit event in the same transaction. A code never changes once saved; a
 record is retired, never deleted (the database refuses both: migrations 0003 and 0005).
@@ -33,6 +33,7 @@ from django.db import IntegrityError, connection, transaction
 from accounts.acting import hold_actor
 from core.audit import record_event, snapshot
 from core.preferences import WRITABLE_ISOLATION
+from requisitions.models import DeficiencyReason
 
 from .models import CaseType, Fixative, Priority, Procedure, SexValue, Stain
 from .permissions import require_catalog_keeper
@@ -40,6 +41,7 @@ from .revisions import freeze
 from .usage import prefix_in_use
 
 FIELDS = {
+    DeficiencyReason: ("name", "is_active"),
     CaseType: ("name", "kind", "prefix", "is_active"),
     Procedure: ("name", "is_active"),
     Fixative: ("name", "is_active"),
@@ -49,6 +51,7 @@ FIELDS = {
 }
 # Text fields saved without the spaces around them.
 STRIPPED = {
+    DeficiencyReason: ("name",),
     CaseType: ("name", "prefix"),
     Procedure: ("name",),
     Fixative: ("name",),
@@ -82,6 +85,7 @@ MARKS = {
 # catalog's own, as clients.services.DIRECTORY_LOCK is the organization directory's).
 LIST_LOCKS = {Priority: (19571, 1), SexValue: (19571, 2), Stain: (19571, 3)}
 NOUNS = {
+    DeficiencyReason: "deficiency reason",
     CaseType: "case type",
     Procedure: "procedure",
     Fixative: "fixative",
@@ -504,3 +508,21 @@ def update_stain(*, actor, stain_id, expected_revision, reason, **data):
     stain = _update(Stain, actor, stain_id, expected_revision, data, reason)
     freeze(stain, actor=actor, reason=reason)
     return stain
+
+
+@transaction.atomic
+def create_reason(*, actor, code, name, reason=""):
+    """Add client-visible wording for a requisition deficiency."""
+    actor = _held_keeper(actor)
+    values = _typed(DeficiencyReason, {"code": code, "name": name})
+    return _create(DeficiencyReason, actor, values, reason)
+
+
+@transaction.atomic
+def update_reason(*, actor, reason_id, expected_revision, reason, **data):
+    """Rename, retire or restore a deficiency reason. Existing records keep their wording."""
+    require_catalog_keeper(actor)
+    reason = _reason(reason)
+    actor = _held_keeper(actor)
+    data = _typed(DeficiencyReason, data)
+    return _update(DeficiencyReason, actor, reason_id, expected_revision, data, reason)

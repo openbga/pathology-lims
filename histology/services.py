@@ -47,6 +47,7 @@ from cases.models import Case, Part
 from cases.services import lock_case_parts
 from core.audit import record_event, snapshot
 from core.concurrency import at_read_committed
+from requisitions.status import require_material
 
 from .models import Block, Grossing, Submission, block_code
 from .permissions import require_grosser
@@ -198,7 +199,7 @@ def _hold(actor):
     return current, readings
 
 
-def _lock_part(current, case_id, part_id):
+def _lock_part(current, case_id, part_id, *, grossing=False):
     """Lock the case and the one part, refusing a part of another case."""
     try:
         case, parts = lock_case_parts(actor=current, case_id=case_id, part_ids=[part_id])
@@ -211,6 +212,7 @@ def _lock_part(current, case_id, part_id):
         if "case" in errors:  # a case that does not exist or the actor may not read
             raise ValidationError(NO_CASE) from exc
         raise
+    require_material(case.pk, [part_id], grossing=grossing)
     return case, parts[0]
 
 
@@ -308,7 +310,7 @@ def gross_part(
         raise ValidationError({"blocks": BLOCKS_REQUIRED})
     current, readings = _hold(actor)
     with scope(readings):
-        _case, part = _lock_part(current, case_id, part_id)
+        _case, part = _lock_part(current, case_id, part_id, grossing=True)
         existing = _locked_grossing(part)
         if existing is not None:
             raise ValidationError(
@@ -347,7 +349,7 @@ def add_blocks(*, actor, case_id, part_id, first_number, blocks):
         raise ValidationError({"blocks": BLOCKS_REQUIRED})
     current, readings = _hold(actor)
     with scope(readings):
-        _case, part = _lock_part(current, case_id, part_id)
+        _case, part = _lock_part(current, case_id, part_id, grossing=True)
         grossing = _locked_grossing(part)
         if grossing is None:
             raise ValidationError(NOT_GROSSED.format(part=part.designator))

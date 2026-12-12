@@ -44,6 +44,7 @@ testpaths = [
     "jobs/tests",
     "patients/tests",
     "cases/tests",
+    "requisitions/tests",
     "histology/tests",
     "signout/tests",
     "emergency/tests",

@@ -61,6 +61,10 @@ def presentation(content):
         {**entry, "heading": _parts_heading(entry["parts"], by_letter)}
         for entry in content["diagnoses"]
     ]
+    parts = [
+        {**part, "heading": _parts_heading([part["designator"]], by_letter)}
+        for part in content["parts"]
+    ]
     return {
         "number": content["version"]["number"],
         "kind": VersionKind(content["version"]["kind"]).label,
@@ -79,10 +83,9 @@ def presentation(content):
         "clinical_history": case["clinical_history"],
         "diagnoses": diagnoses,
         "microscopic": [entry for entry in diagnoses if entry["microscopic"]],
-        "parts": [
-            {**part, "heading": _parts_heading([part["designator"]], by_letter)}
-            for part in content["parts"]
-        ],
+        "parts": parts,
+        "gross_parts": [part for part in parts if part["gross"] or not part.get("rejected")],
+        "affected_parts": [part for part in parts if part.get("dispositions")],
         "signer": signature["signer"]["name"] if signature else "",
         "signed_at": laboratory_display(signature["signed_at"]) if signature else "",
     }
@@ -137,6 +140,14 @@ def printed_fields(content):
             (f"{label}'s source", f"{part['site']} {part['laterality']}"),
             (f"{label}'s gross description", part["gross"]),
         ]
+    for part in content["parts"]:
+        label = _parts_label([part["designator"]])
+        for decision in part.get("dispositions", ()):
+            fields += [
+                (f"{label}'s condition", decision["condition"]),
+                (f"{label}'s decision", decision["outcome"]),
+                (f"{label}'s disposition", decision["disposition"]),
+            ]
     fields.append(("the clinical history", case["clinical_history"]))
     if signature:
         fields.append(("the signer's name", signature["signer"]["name"]))

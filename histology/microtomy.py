@@ -48,6 +48,7 @@ from catalog.selectors import current_revision, stain_as_frozen
 from core.audit import record_event, snapshot
 from core.concurrency import at_read_committed
 from jobs.locks import share_lock
+from requisitions.status import require_material
 
 from .models import BLOCK_KINDS, PART_KINDS, Block, Slide, SlideKind, block_code, slide_code
 from .permissions import require_cutter
@@ -161,7 +162,12 @@ def _hold(actor):
 
 def _lock_case(current, case_id, part_ids):
     try:
-        return lock_case_parts(actor=current, case_id=case_id, part_ids=part_ids)
+        locked = lock_case_parts(actor=current, case_id=case_id, part_ids=part_ids)
+        # Named parts are the sources of a cut, recut or direct preparation. A checker
+        # locking all parts checks just the sources of its chosen slides afterwards.
+        if part_ids is not None:
+            require_material(case_id, part_ids)
+        return locked
     except Case.DoesNotExist as exc:
         raise ValidationError(NO_CASE) from exc
     except ValidationError as exc:

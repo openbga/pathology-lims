@@ -28,6 +28,7 @@ from django.db.models.functions import Coalesce, RowNumber
 from attachments.models import Attachment
 from cases.models import Part
 from cases.selectors import open_cases, readable_cases
+from requisitions.status import holds
 
 from .models import Block, Grossing, Submission, block_code, block_label
 from .status import not_grossed_parts
@@ -58,7 +59,12 @@ def grossing_queue(user):
         grossing_cases(user)
         .annotate(
             part_count=Count("parts", distinct=True),
-            to_gross=Count("parts", filter=Q(parts__grossing__isnull=True), distinct=True),
+            to_gross=Count(
+                "parts",
+                filter=Q(parts__grossing__isnull=True, parts__rejection__isnull=True),
+                distinct=True,
+            ),
+            holding=Exists(holds(OuterRef("pk"))),
             queue_rank=Window(
                 RowNumber(), order_by=[F("priority__position").asc(), F("received_at").asc(), "pk"]
             ),
@@ -66,6 +72,7 @@ def grossing_queue(user):
         .values(
             "part_count",
             "to_gross",
+            "holding",
             "queue_rank",
             case_pk=F("pk"),
             case_number=F("number"),
@@ -292,7 +299,7 @@ def microtomy_blocks(user):
     microtomy queue's records, as Block rows."""
     return (
         Block.objects.filter(part__case__in=open_cases(user))
-        .filter(withdrawn_at__isnull=True)
+        .filter(withdrawn_at__isnull=True, part__rejection__isnull=True)
         .filter(without_slides() | Q(with_slides_to_cut_again()))
     )
 
@@ -360,6 +367,7 @@ class SlideRow:
     replaces: str = ""  # the code of the rejected slide this one was cut again in place of
     replaced_by: str = ""  # the code of the slide cut again in place of this one
     revision: int = 1
+    part_rejected: bool = False
 
     @property
     def unstained(self):
@@ -371,19 +379,33 @@ class SlideRow:
 
     @property
     def to_stain(self):
-        return not self.unstained and self.stained_at is None and not self.rejected
+        return (
+            not self.part_rejected
+            and not self.unstained
+            and self.stained_at is None
+            and not self.rejected
+        )
 
     @property
     def to_check(self):
-        return self.stained_at is not None and self.checked_at is None and not self.rejected
+        return (
+            not self.part_rejected
+            and self.stained_at is not None
+            and self.checked_at is None
+            and not self.rejected
+        )
 
     @property
     def awaiting_cut_again(self):
-        return self.rejected and self.to_cut_again and not self.replaced_by
+        return (
+            not self.part_rejected and self.rejected and self.to_cut_again and not self.replaced_by
+        )
 
     @property
     def step(self):
         """Where the slide stands, in words."""
+        if self.part_rejected and not self.checked_at and not self.rejected:
+            return "Part rejected"
         if self.rejected:
             if self.awaiting_cut_again:
                 return "Rejected, to cut again"
@@ -466,6 +488,7 @@ def case_slides(user, case_id):
             "to_cut_again",
             "replaces_id",
             "revision",
+            part_rejected=Q(part__rejection__isnull=False),
         )
     )
     codes = {
@@ -480,6 +503,7 @@ def case_slides(user, case_id):
                 pk=row["pk"],
                 part_pk=row["part_id"],
                 block_pk=row["block_id"],
+                part_rejected=row["part_rejected"],
                 code=codes[row["pk"]],
                 label=slide_label(
                     row["part__case__number"],

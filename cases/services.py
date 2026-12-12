@@ -535,6 +535,8 @@ def accession_receipt(
     confirm_duplicates=False,
     confirmation="",
     demonstration=False,
+    deficiency=None,
+    oral_requested_at=None,
     **details,
 ):
     """Accession a case of `case_type` from organization `client` (records or ids) for `patient`
@@ -545,6 +547,8 @@ def accession_receipt(
     requisition scan; `details` are DETAIL_FIELDS. `received_by` defaults to the acting account and
     `received_at` to now. Returns (AccessionedCase, created).
 
+    Optionally record a deficiency (part_sequence 1 = A, or None for the case) or
+    oral_requested_at with the new case. A retry records neither twice.
     Pass patient_lookup and expected_patient_revision from a picker to recheck the match.
     A repeated submission_id for this actor and client returns the original case.
     A refused case issues no number. A part's refusal
@@ -657,6 +661,16 @@ def accession_receipt(
             errors["priority"] = PRIORITY_NOT_OFFERED
         procedures = _held_reference(Procedure, [row["procedure_id"] for row in rows])
         fixatives = _held_reference(Fixative, [row["fixative_id"] for row in rows])
+        intake = None
+        if deficiency is not None or oral_requested_at is not None:
+            from requisitions.services import prepare_intake
+
+            intake = prepare_intake(
+                actor=current,
+                deficiency=deficiency,
+                oral_requested_at=oral_requested_at,
+                part_count=len(rows),
+            )
         if typed["received_at"] is None:
             typed["received_at"] = timezone.now().astimezone(datetime.UTC)
         case = Case(
@@ -706,6 +720,8 @@ def accession_receipt(
             part.case = case
             part.save()
             record_event(actor=current, action="part.added", obj=part, after=_audited_part(part))
+        if intake:
+            intake(case, new_parts)
         if files:
             _attach_scans(current, case.pk, files)
         return _receipt(case), True

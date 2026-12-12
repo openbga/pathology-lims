@@ -15,13 +15,15 @@ the signer is the account signed in on the request (allauth's request context), 
 for another account. The case's status is exactly Ready for review (histology.status: every slide
 checked, not sent back): a case at any other stage is refused, whether before it, Signed out, or a
 stage another app registers, such as Cancelled (a closed stage tested before the others, pull
-request #19), so a cancelled case is never signed out. Every part is covered by a diagnosis draft
-in force (signout.diagnosis), and the case has no report version yet. Each is decided from
+request #19), so a cancelled case is never signed out. All requisition holds have been resolved.
+Every remaining part is covered by a diagnosis draft in force (signout.diagnosis), and the
+case has no report version yet. Each is decided from
 readings taken under the locks below, and refused with a message.
 
 What was signed. `seen` is the sign page's claim of what it showed (reports.seen, signed by the
 server: the reader, the case and its revision, its assignment, its draft history's latest case
-sequence, its histology handoffs and work, and a keyed digest of the content,
+sequence, its requisition issues and decisions, its histology handoffs and work, and a keyed
+digest of the content,
 reports.content.seen_claim; and the revisions of the rows outside the case tree the report prints
 from and the signer's printed name, each as a keyed digest). Each is read again under the locks
 and the content built again from the rows the sign-out holds; if any differs, the case changed
@@ -120,6 +122,7 @@ from core.request_logging import current_request_id
 from histology.checking import handoffs, histology_work
 from jobs import report_notices
 from jobs.locks import hold_group_names, share_lock
+from requisitions.status import holds, issue_sequence, rejected_parts
 from signout.models import Assignment, Diagnosis, DiagnosisPart, DiagnosisRevision
 from signout.permissions import is_pathologist
 
@@ -427,6 +430,10 @@ def _sign(actor, case_id, seen, verified):
             case, parts = lock_case_parts(actor=current, case_id=case_id, open_only=False)
         except ValidationError as exc:
             raise ValidationError(NO_CASE) from exc
+        # Requisition history is append-only. Every append takes this case lock first.
+        issues = issue_sequence(case.pk)
+        holding = holds(case.pk).exists()
+        rejected = set(rejected_parts(case.pk))
         work = histology_work(case.pk, lock=True)
         assignment, covered = _hold_tree(case)
         report = Report.objects.filter(case_id=case.pk).select_for_update().first()
@@ -443,7 +450,12 @@ def _sign(actor, case_id, seen, verified):
             capability=has_capability(current, SIGN_OUT_CAPABILITY),
             status=case.status,
             assignment=assignment,
-            uncovered=[part.designator for part in parts if part.pk not in covered],
+            uncovered=[
+                part.designator
+                for part in parts
+                if part.pk not in covered and part.pk not in rejected
+            ],
+            holding=holding,
             signed_number=signed_number,
             laboratory=laboratory_address(),
             password=confirmation.read(current).password,
@@ -466,6 +478,7 @@ def _sign(actor, case_id, seen, verified):
                 revision=case.revision,
                 assignment=assignment.pk if assignment is not None else None,
                 history=draft_history(case.pk),
+                issues=issues,
                 handoffs=handoffs(case.pk),
                 work=work,
                 sources=document.sources_claim(document.directory_revisions(case.pk)),

@@ -41,6 +41,7 @@ from cases.models import Case
 from cases.status import label_of
 from core.audit import record_event, snapshot
 from jobs.locks import share_lock
+from requisitions.status import require_material
 
 from .microtomy import MAX_SLIDE_NUMBER, _hold, _lock_case, _pk, _read_committed, waiting
 from .models import Block, Grossing, SendBack, Slide, SlideKind, slide_code
@@ -158,6 +159,7 @@ def _lock_slides(current, case_id, slide_ids):
     )
     if len(locked) != len(slide_ids):
         raise ValidationError({"slides": SLIDE_NOT_IN_CASE})
+    require_material(case.pk, {slide.part_id for slide in locked})
     sources = dict(Slide.objects.filter(pk__in=slide_ids).values_list("pk", "part__designator"))
     numbers = dict(Slide.objects.filter(pk__in=slide_ids).values_list("pk", "block__number"))
     return case, {
