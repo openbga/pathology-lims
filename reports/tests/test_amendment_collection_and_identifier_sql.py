@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
 from reports import content
@@ -90,6 +90,10 @@ def test_collection_on_the_receipt_day_must_round_trip_and_be_no_later(row, sign
         (("CET", "2025-01-01T12:00:00+01:00"), 9, 8),
         (("EET", "2025-07-01T12:00:00+03:00"), 7, 8),
         (("EET", "2025-01-01T12:00:00+02:00"), 8, 7),
+        (("MET", "2025-07-01T12:00:00+02:00"), 8, 9),
+        (("MET", "2025-01-01T12:00:00+01:00"), 9, 8),
+        (("WET", "2025-07-01T12:00:00+01:00"), 9, 10),
+        (("WET", "2025-01-01T12:00:00+00:00"), 10, 9),
     ],
     indirect=["received"],
 )
@@ -113,6 +117,33 @@ def test_named_zones_that_also_name_fixed_abbreviations(
     assert head.collection_instant == day.replace(hour=utc_hour)
     preview = review(signer, drafted, first, head.revision)
     assert amendment(signer, drafted, first, seen=preview.seen).sequence == 2
+    head.refresh_from_db()
+    assert head.collection_zone == settings.TIME_ZONE
+    assert head.collection_instant == day.replace(hour=utc_hour)
+
+
+def test_a_legacy_zone_name_uses_the_offset_on_each_side_of_a_midnight_change():
+    # Nepal moved from +05:30 to +05:45 at the start of 1986. Minimal PostgreSQL
+    # installations have Asia/Kathmandu but can omit the old spelling Asia/Katmandu.
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """SELECT reports_local_time('1985-12-31 18:29Z', 'Asia/Katmandu'),
+                      reports_local_time('1985-12-31 18:30Z', 'Asia/Katmandu')"""
+        )
+        assert cursor.fetchone() == (datetime(1985, 12, 31, 23, 59), datetime(1986, 1, 1, 0, 15))
+
+
+def test_a_missing_zone_cannot_fall_back_to_utc_or_a_fixed_abbreviation(row):
+    row.update(changes=["Collection time"], amendment_values={"collected_time": "04:00"})
+    # CETDST is a PostgreSQL abbreviation for +02, with no corresponding named zone.
+    for zone, hour in (("Missing/Zone", 4), ("UTC+00", 4), ("CETDST", 2), ("", 4)):
+        refused(
+            row
+            | {
+                "collection_zone": zone,
+                "collection_instant": datetime(2025, 2, 1, hour, tzinfo=UTC),
+            }
+        )
 
 
 def test_a_date_change_alone_rechecks_the_time_inherited_from_the_last_amendment(
@@ -147,6 +178,7 @@ def test_a_date_change_alone_rechecks_the_time_inherited_from_the_last_amendment
     "received, clock, first",
     [
         (("America/New_York", "2025-11-02T01:10:00-05:00"), "01:40", "2025-11-02T01:40:00-04:00"),
+        (("US/Eastern", "2025-11-02T01:10:00-05:00"), "01:40", "2025-11-02T01:40:00-04:00"),
         (
             ("Australia/Lord_Howe", "2025-04-06T01:35:00+10:30"),
             "01:50",
