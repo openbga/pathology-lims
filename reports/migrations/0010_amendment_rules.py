@@ -6,8 +6,11 @@ to restore the exact previous rules on reversal. No earlier document is rebuilt.
 """
 
 from importlib import import_module
+from itertools import groupby
+from sys import maxunicode
+from unicodedata import normalize
 
-from django.db import migrations
+from django.db import migrations, models
 
 ADDITIONS = import_module("reports.migrations.0008_report_addenda")
 SCHEMA = import_module("reports.migrations.0009_amendments")
@@ -23,6 +26,35 @@ RELEASE = ADDITIONS.RULES % {
     ),
 }
 
+
+def install_identifier_rule(apps, schema_editor):
+    """Freeze the characters contributing to clients.models.identifier_key.
+
+    PostgreSQL's [:alnum:] varies by locale and can exclude whole numeral systems.
+    Build the ranges once at migration time, using the writer's Unicode rules.
+    """
+
+    def contributes(char):
+        folded = normalize("NFKC", char).casefold()
+        return any(map(str.isalnum, normalize("NFKC", folded)))
+
+    ranges = []
+    for included, chars in groupby(map(chr, range(maxunicode + 1)), contributes):
+        if included:
+            span = "".join(chars)
+            ranges.append(f"{span[0]}-{span[-1]}")
+    schema_editor.execute(
+        """CREATE FUNCTION reports_identifier_has_key(value text) RETURNS boolean AS $$
+            SELECT value COLLATE "C" ~ %s
+        $$ LANGUAGE sql IMMUTABLE;""",
+        ["[" + "".join(ranges) + "]"],
+    )
+
+
+def remove_identifier_rule(apps, schema_editor):
+    schema_editor.execute("DROP FUNCTION reports_identifier_has_key(text)")
+
+
 # The application and the database derive paths from the frozen groups and part
 # letters. Checking a new version against this result protects every other field,
 # including optional sections already present in an older format.
@@ -33,7 +65,10 @@ CREATE FUNCTION reports_shared_source(report_key bigint) RETURNS bigint AS $$
     ORDER BY sequence DESC LIMIT 1;
 $$ LANGUAGE sql;
 
-CREATE FUNCTION reports_corrected_fields(source jsonb, proposed jsonb, changes jsonb)
+CREATE FUNCTION reports_corrected_fields(
+    source jsonb, proposed jsonb, changes jsonb,
+    collection_zone text DEFAULT NULL, collection_instant timestamptz DEFAULT NULL
+)
 RETURNS jsonb AS $$
 DECLARE
     corrected jsonb := source - ARRAY['version', 'signature', 'addition', 'amendment'];
@@ -41,6 +76,12 @@ DECLARE
     entered text;
     replacement jsonb;
     names text[] := ARRAY[]::text[];
+    received text;
+    collected date;
+    reading timestamp;
+    identity_changed boolean := proposed ?| ARRAY[
+        'family_name', 'given_names', 'identifier_scheme', 'identifier_issuer', 'identifier_value'
+    ];
     ident jsonb;
     blank constant jsonb := '{"scheme":"","issuer":"","value":""}';
 BEGIN
@@ -51,7 +92,7 @@ BEGIN
         RAISE EXCEPTION 'An amendment must specify changes to printed fields.'
             USING ERRCODE = 'check_violation', CONSTRAINT = 'reports_corrected_fields';
     END IF;
-    IF corrected #> '{patient,identifier}' = 'null'::jsonb THEN
+    IF identity_changed AND corrected #> '{patient,identifier}' = 'null'::jsonb THEN
         corrected := jsonb_set(corrected, '{patient,identifier}', blank);
     END IF;
     FOR item IN
@@ -111,12 +152,6 @@ BEGIN
                 RAISE EXCEPTION 'Use a valid collection time.'
                     USING ERRCODE = 'check_violation', CONSTRAINT = 'reports_corrected_fields';
             END IF;
-        ELSIF item.selector = 'collected_on' THEN
-            IF entered !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' OR
-                entered::date > left(source #>> '{case,received_at}', 10)::date THEN
-                RAISE EXCEPTION 'Use a valid collection date no later than receipt.'
-                    USING ERRCODE = 'check_violation', CONSTRAINT = 'reports_corrected_fields';
-            END IF;
         END IF;
         IF (corrected #> item.path) IS NULL OR (corrected #> item.path) = replacement THEN
             RAISE EXCEPTION 'A selected amendment field must change.'
@@ -130,16 +165,46 @@ BEGIN
         RAISE EXCEPTION 'Select existing fields and list exactly the changes in report order.'
             USING ERRCODE = 'check_violation', CONSTRAINT = 'reports_corrected_fields';
     END IF;
-    ident := corrected #> '{patient,identifier}';
-    IF ident = blank THEN
-        corrected := jsonb_set(corrected, '{patient,identifier}', 'null'::jsonb);
-        IF coalesce(corrected #>> '{patient,family_name}', '') = '' THEN
-            RAISE EXCEPTION 'Keep a family name or an identifier.'
+    -- Check the resulting pair, including either unchanged half. The receipt has its
+    -- original date and offset. The proposed clock belongs to the zone used on save.
+    IF proposed ?| ARRAY['collected_on', 'collected_time'] THEN
+        received := source #>> '{case,received_at}';
+        IF received IS NULL OR coalesce(corrected #>> '{case,collected_on}', '')
+            !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN
+            RAISE EXCEPTION 'Use a valid collection date and receipt.'
                 USING ERRCODE = 'check_violation', CONSTRAINT = 'reports_corrected_fields';
         END IF;
-    ELSIF coalesce(ident ->> 'scheme', '') = '' OR coalesce(ident ->> 'value', '') = '' THEN
-        RAISE EXCEPTION 'A printed identifier needs its scheme and value.'
+        collected := (corrected #>> '{case,collected_on}')::date;
+        IF collected > left(received, 10)::date THEN
+            RAISE EXCEPTION 'Use a collection date no later than receipt.'
+                USING ERRCODE = 'check_violation', CONSTRAINT = 'reports_corrected_fields';
+        END IF;
+        reading := collected + (corrected #>> '{case,collected_time}')::time;
+        IF reading IS NOT NULL AND (
+            collection_instant AT TIME ZONE collection_zone IS DISTINCT FROM reading
+            OR collection_instant > received::timestamptz
+        ) THEN
+            RAISE EXCEPTION 'Use a real collection time no later than receipt.'
+                USING ERRCODE = 'check_violation', CONSTRAINT = 'reports_corrected_fields';
+        END IF;
+    END IF;
+    IF reading IS NULL AND (collection_zone IS NOT NULL OR collection_instant IS NOT NULL) THEN
+        RAISE EXCEPTION 'Only a timed collection correction has a zone and instant.'
             USING ERRCODE = 'check_violation', CONSTRAINT = 'reports_corrected_fields';
+    END IF;
+    IF identity_changed THEN
+        ident := corrected #> '{patient,identifier}';
+        IF ident = blank THEN
+            corrected := jsonb_set(corrected, '{patient,identifier}', 'null'::jsonb);
+            IF coalesce(corrected #>> '{patient,family_name}', '') = '' THEN
+                RAISE EXCEPTION 'Keep a family name or an identifier.'
+                    USING ERRCODE = 'check_violation', CONSTRAINT = 'reports_corrected_fields';
+            END IF;
+        ELSIF coalesce(ident ->> 'scheme', '') = ''
+            OR NOT reports_identifier_has_key(coalesce(ident ->> 'value', '')) THEN
+            RAISE EXCEPTION 'A printed identifier needs its scheme and a letter or digit.'
+                USING ERRCODE = 'check_violation', CONSTRAINT = 'reports_corrected_fields';
+        END IF;
     END IF;
     RETURN corrected;
 EXCEPTION WHEN data_exception THEN
@@ -238,6 +303,7 @@ BEGIN
     END IF;
     IF NEW.revision = 1 THEN
         IF NEW.saved_at <> draft.opened_at OR NEW.amendment_values <> '{}'::jsonb
+            OR NEW.collection_zone IS NOT NULL OR NEW.collection_instant IS NOT NULL
             OR NEW.changes <> '[]'::jsonb THEN
             RAISE EXCEPTION 'The opening revision records only the reason and category.'
                 USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
@@ -250,7 +316,8 @@ BEGIN
                 USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
         END IF;
         SELECT content::jsonb INTO source FROM reports_reportversion WHERE id = NEW.source_id;
-        PERFORM reports_corrected_fields(source, NEW.amendment_values, NEW.changes);
+        PERFORM reports_corrected_fields(source, NEW.amendment_values, NEW.changes,
+            NEW.collection_zone, NEW.collection_instant);
     END IF;
     RETURN NEW;
 END;
@@ -349,7 +416,8 @@ BEGIN
         RAISE EXCEPTION 'The category must still be active and unchanged.'
             USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
     END IF;
-    corrected := reports_corrected_fields(frozen, head.amendment_values, head.changes);
+    corrected := reports_corrected_fields(frozen, head.amendment_values, head.changes,
+        head.collection_zone, head.collection_instant);
     prior := target.content::jsonb;
     IF target.kind = 'addendum' THEN
         preserved := jsonb_build_object(
@@ -390,7 +458,7 @@ DROP FUNCTION reports_amendment_has_revision();
 DROP TRIGGER reports_amendment_starts ON reports_amendmentdraft;
 DROP FUNCTION reports_amendment_starts();
 DROP FUNCTION reports_amendable_target(bigint);
-DROP FUNCTION reports_corrected_fields(jsonb, jsonb, jsonb);
+DROP FUNCTION reports_corrected_fields(jsonb, jsonb, jsonb, text, timestamptz);
 DROP FUNCTION reports_shared_source(bigint);
 """
 
@@ -398,6 +466,16 @@ DROP FUNCTION reports_shared_source(bigint);
 class Migration(migrations.Migration):
     dependencies = [("reports", "0009_amendments")]
     operations = [
+        migrations.AddField(
+            model_name="amendmentrevision",
+            name="collection_zone",
+            field=models.CharField(editable=False, max_length=64, null=True),
+        ),
+        migrations.AddField(
+            model_name="amendmentrevision",
+            name="collection_instant",
+            field=models.DateTimeField(editable=False, null=True),
+        ),
         migrations.AlterModelOptions(
             name="amendmentrevision",
             options={
@@ -414,6 +492,7 @@ class Migration(migrations.Migration):
                 "ordering": ["report", "sequence"],
             },
         ),
+        migrations.RunPython(install_identifier_rule, remove_identifier_rule),
         migrations.RunSQL(RELEASE + CORRECTIONS + DRAFTS + ISSUE, DROP + ADDITIONS.CREATE),
         migrations.RunSQL(migrations.RunSQL.noop, REVERSE_GUARD),
     ]

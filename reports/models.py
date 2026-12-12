@@ -289,6 +289,9 @@ class AmendmentRevision(models.Model):
     amendment_values = models.JSONField(editable=False)
     changes = models.JSONField(editable=False)
     has_identity = models.BooleanField(editable=False)
+    # A corrected clock reading keeps the zone used on save and its first occurrence.
+    collection_zone = models.CharField(max_length=64, null=True, editable=False)
+    collection_instant = models.DateTimeField(null=True, editable=False)
 
     objects = AmendmentRevisionManager()
 
