@@ -99,7 +99,7 @@
                srcset="assets/shots/dashboard-1440.webp 1440w, assets/shots/dashboard-2880.webp 2880w"
                sizes="(min-width: 1280px) 1184px, 92vw"
                width="1440" height="800"
-               alt="The accessioning dashboard shows open deficiencies, cases missing a requisition file and oral requests past the laboratory's limit beside recently added organizations."></picture></div>
+               alt="The accessioning dashboard shows open deficiencies, cases missing a requisition file and Report versions not delivered beside recently added organizations."></picture></div>
           <figcaption>All screenshots use invented records and contain no patient information.</figcaption>
         </figure>
       </div>
@@ -111,7 +111,7 @@
         <div class="prose">
           <p>What happens if a tissue section folds? In the <a href="https://openbga-pathology-lims.onrender.com/">public demo</a>, sign in as <code>demo_pathologist</code> and search Cases for <code>DEMO-REQ-003</code>. Open the case and choose Pathologist.</p>
           <p>Look for two slides from block A1. The histotechnologist rejected slide A1-1 and cut a replacement, A1-2. Both stay on record. Once the replacement passed its check, the case was ready for the pathologist to review.</p>
-          <p>After sign-out, staff with permission to view patient information can read the report. Authorized portal users at the ordering practice can download the signed PDF.</p>
+          <p>After sign-out, staff with permission to view patient information can read the report. Authorized portal users at the ordering practice or a designated Portal copy destination can download the signed PDF.</p>
           <p>The software records staff actions and blocks steps taken out of order. Slide interpretation and diagnosis stay with the pathologist. The laboratory remains responsible for its accreditation, compliance, certification and validation. The project makes no medical-device claim.</p>
         </div>
       </div>
@@ -196,6 +196,12 @@
             <h3>Reports in the client portal</h3>
             <p>Referring practices can find their cases, check holds and reason labels, and download signed reports within their current access. With email configured, eligible recipients receive a case number and a portal link.</p>
             <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#what-a-portal-account-sees">What a portal account sees</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Copy recipients and report delivery</h3>
+            <p>Staff can share a case with a copy recipient's organization and site in the portal, or record print and fax deliveries for the signed version. The dashboard shows versions still awaiting manual delivery.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#copy-to-clinicians-and-report-delivery-records">Copy recipients and delivery workflow</a></p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>

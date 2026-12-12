@@ -34,9 +34,9 @@ request can continue after sign-out.
 | [Pathologist assignment and worklists](workflows.md#assign-a-case-to-a-pathologist) | Supervisors and pathologists' assistants assign cases. Pathologists can take an unassigned case or take over a colleague's with a reason. The history keeps each assignment, who made it, when and why it changed. Worklists show cases ready for review first, then those still in histology, ordered by priority and receipt. Each row shows the case type, client, parts, days since receipt, patient number, sex and age range. Staff with permission can reveal a name one row at a time. The Unassigned cases list also flags a case when its pathologist loses the role or has an inactive account. |
 | [Case corrections and cancellations](workflows.md#correct-move-or-cancel-a-case) | Before sign-out, accessioning staff and supervisors can correct case and part details or cancel a case. Each change needs a reason and preserves the original entry. A cancelled case keeps its number and leaves the work queues. Only a supervisor or administrator can move a case to another patient. Both patient histories record the move by number. Corrections after sign-out require [amendments](#amended-reports), which are planned. |
 | [Client portal](workflows.md#what-a-portal-account-sees) | Referring practices can check the sites and contacts on file and find the laboratory's contact details. The laboratory can grant whole-organization or selected-site access and set an optional last day. |
-| [Reports in the client portal](workflows.md#find-cases-and-download-signed-reports) | A portal account can search the cases its organization ordered by full case number, reference or patient name, within its current grant. Each signed version is available as a PDF. The system records access to patient names, cases and versions. Basis: 42 CFR §493.1291(f), release only to authorized persons (United States). |
+| [Reports in the client portal](workflows.md#find-cases-and-download-signed-reports) | A portal account can search cases its organization ordered or was explicitly given as a Portal copy, within its current grant. Only access through the order includes search by the organization's reference. Each signed version is available as a PDF. The system records access to patient names, cases and versions. Basis: 42 CFR §493.1291(f), release only to authorized persons (United States). |
 | [Client portal home with its cases and reports](workflows.md#check-work-on-portal-home) | New reports counts signed versions the account has yet to open from today and the preceding 29 dates in the laboratory's time zone. Cases in progress counts received cases still open, including held cases. Cases held for a requisition problem counts each held case once. Each count leads to the matching Cases queue. |
-| [Report-ready notices](workflows.md#report-ready-notices) | With email configured, eligible portal accounts and Results and reports contacts at the ordering organization can get the laboratory name, case number and a portal link. Portal users can turn notices off. The signed report stays in the portal. |
+| [Report-ready notices](workflows.md#report-ready-notices) | With email configured, eligible portal accounts and Results and reports contacts at the ordering organization or a Portal copy destination can get the laboratory name, case number and a portal link. Portal users can turn notices off. The signed report stays in the portal. |
 | [Dashboards by role](workflows.md#the-dashboard) | Staff can switch between dashboards for their roles. Each count in Work or At risk opens the matching records. It shows how long the oldest has waited and how many have a priority above the laboratory default. Histotechnologists see blocks to cut, slides to stain, check or cut again, and cases sent back to histology. Pathologists and their assistants see cases to gross. An administrator sets a time limit for specimens in fixative. The dashboard flags any that exceed it before grossing. |
 | Staff dashboards | Supervisors see work by stage and cases sent back to histology. They can compare the share of slides rejected in the last 28 laboratory days with the preceding 28 days. Supervisors and histotechnologists can look up rejected slides by date. Accessioning staff see open cases missing a requisition file or ordering clinician, clinicians missing an urgent contact, organizations without active contacts and new clients. The case list can show only open cases and filter for missing files or ordering clinicians. Administrators see emergency access reviews, scheduled jobs and email notices needing attention, accounts missing a required second factor and certificates due for renewal. |
 | Pathologist's dashboard | Pathologists can check which of their cases are ready for review and which are still in histology. They also see how many cases are ready but unassigned. Pathologists' assistants and supervisors see that count too. Staff can filter both worklists and unassigned cases by priorities above the laboratory default. |
@@ -60,6 +60,18 @@ authorization within 30 days), §493.1283(a)(3) and §493.1291(c)(7) (condition 
 of unacceptable specimens) (United States). [Sources](#sources) records the dates and text
 consulted. The laboratory sets its own oral authorization limit. Clients contact the laboratory
 about holds. Staff record confirmation outside the portal.
+
+### Copy-to clinicians and report delivery records
+
+Staff can [choose copy recipients and record delivery](workflows.md#copy-to-clinicians-and-report-delivery-records).
+Confirming a Portal copy shares the case immediately with accounts whose grant covers the
+chosen organization and site. Signing fixes those destinations for the version. Staff record
+which print or fax copy they delivered, who sent it, where it went and when. The
+[Accessioning and client services dashboard](#dashboards) counts versions still waiting.
+
+The laboratory decides who may receive a copy. Staff handle print and fax outside the
+application. Interface delivery is future work. See [Open decisions](#open-decisions) for
+reports by email.
 
 ## Why this order
 
@@ -244,20 +256,6 @@ again after a control to the Histotechnologist's [dashboard](#dashboards) page.
 - **Patient information:** none.
 - **Leaves out:** [reagent and antibody lots](#reagent-and-antibody-lots-on-stain-runs),
   stainer interfaces and control material inventory.
-
-### Copy-to clinicians and report delivery records
-
-Let staff add copy-to clinicians, their organizations and delivery methods (portal, print, fax or,
-later, interface). Give organizations designated for portal delivery access to the case and send
-them the notice. Staff record each printed or faxed version they deliver, the recipient, who sent
-it and when. List versions awaiting manual delivery and count them on the [Accessioning and client
-services dashboard](#dashboards).
-
-- **Depends on:** Report-ready notices.
-- **Patient information:** rule 2 for each copy-to organization's portal; rule 3 for clinician
-  names in the delivery record's audit.
-- **Leaves out:** sending fax from the application; reports by email ([open
-  decision](#open-decisions) 3).
 
 ### Addenda
 
@@ -1075,7 +1073,7 @@ and names the work that adds it. As workflows go live, add their figures to the 
     through each role's page and one link from each section, and define every figure in
     `docs/pages/core/dashboard.json`.
 
-Staff and clients can open these [requisition figures](workflows.md#record-requisition-deficiencies-and-oral-requests) today.
+Staff and clients can open these figures today. See [requisition follow-up](workflows.md#record-requisition-deficiencies-and-oral-requests) and [report delivery](workflows.md#find-report-versions-awaiting-delivery).
 
 | Figure | Page and section | What it counts | Opens |
 | --- | --- | --- | --- |
@@ -1083,6 +1081,7 @@ Staff and clients can open these [requisition figures](workflows.md#record-requi
 | Open deficiencies | Accessioning and client services, Work | Each unresolved issue, including administrative follow-up after sign-out. The holding count covers issues that hold the case or a part. Age starts when the issue was raised. | Deficiencies |
 | Oral requests past the laboratory's limit | Accessioning and client services, At risk | Requests awaiting written authorization beyond the laboratory's limit, including signed cases. Age starts at receipt in laboratory calendar days. The figure is hidden until the laboratory sets its limit. | Oral requests, Past the limit |
 | Cases held for a requisition problem | Portal Home, At risk | Each case within the account's grant with a hold on the case or a part counts once. Age starts at the earliest hold still open. | Cases, On hold |
+| Report versions not delivered | Accessioning and client services, Work | Each signed version with a print or fax destination still waiting counts once. Age starts at signing. | Versions not yet delivered by hand |
 
 Later items add these figures to the dashboard pages that are built:
 
@@ -1100,7 +1099,6 @@ Later items add these figures to the dashboard pages that are built:
 | Significant findings without a call | Laboratory supervisor: At risk | Cases flagged with a significant finding and no call recorded; the oldest by flag time | The call log's list of flagged cases | [Significant findings and the call log](#significant-findings-and-the-call-log) |
 | Overdue and due today | Laboratory supervisor: Work in progress by stage, columns | Cases past their due date, and due today, by stage | Cases, with that status and due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
 | Turnaround within target | Laboratory supervisor: Performance | The last complete month and the one before, as on [Quality indicators for supervisors](#quality-indicators-for-supervisors) | Quality indicators | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
-| Report versions not delivered | Accessioning and client services: Work | Signed versions with a print or fax recipient and no delivery record; the oldest by signed time | Versions not yet delivered by hand | [Copy-to clinicians and report delivery records](#copy-to-clinicians-and-report-delivery-records) |
 | Amended reports without a client notice | Accessioning and client services: At risk | Amended versions with no record of who at the client was told; the oldest by signed time | Amended reports, client not told | [Amended reports](#amended-reports) |
 | Outbound messages that failed | Administrator: At risk | Outbox messages in a failed state; the oldest by first attempt | The outbox page, failed | [Outbound message outbox and resend](#outbound-message-outbox-and-resend) |
 
