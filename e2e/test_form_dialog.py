@@ -314,12 +314,19 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from django.contrib.auth.models import Group
 
     from cases.models import Case
+    from custody.models import Location
+    from custody.tests.helpers import move
     from signout.models import Diagnosis
     from signout.services import assign_case
 
     admin = User.objects.get(username="demo_admin")
     admin.groups.add(Group.objects.get(name="pathologist"))
     open_case = Case.objects.get(submitter_reference="DEMO-REQ-012", is_demonstration=True)
+    open_part = open_case.parts.get(sequence=1)
+    bench = Location.objects.get(code="DEMO-GROSS")
+    # Correcting handling requires a prior placement on this open item.
+    move(admin, open_case, open_part, bench)
+    custody_item = [open_case.pk, "part", open_part.pk]
     # The demonstration's drafted case, handed to the administrator: the draft editors open for the
     # case's pathologist only.
     drafted = Diagnosis.objects.get(case__submitter_reference="DEMO-REQ-003")
@@ -364,10 +371,12 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         # another patient is a page of its own, with reveals in it (core.form_surfaces;
         # e2e/test_move_comparison.py).
         "cases:correct": reverse("cases:correct", args=[open_case.pk]),
-        "cases:correct-part": reverse(
-            "cases:correct-part", args=[open_case.pk, open_case.parts.order_by("pk").first().pk]
-        ),
+        "cases:correct-part": reverse("cases:correct-part", args=[open_case.pk, open_part.pk]),
         "cases:cancel": reverse("cases:cancel", args=[open_case.pk]),
+        "custody:handover": reverse("custody:handover", args=custody_item),
+        "custody:correct": reverse("custody:correct", args=custody_item),
+        "custody:location-create": reverse("custody:location-create"),
+        "custody:location-edit": reverse("custody:location-edit", args=[bench.pk]),
     }
     # Starting emergency access is for an account that may use it: the demonstration's billing
     # account, on a demonstration case (after the administrator's loop below).
@@ -385,9 +394,19 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         page.goto(path)
         expect(dialog, name).to_be_visible()
         expect(dialog.get_by_role("heading", level=1), name).to_have_count(1)
-        dialog.get_by_role("link", name="Cancel", exact=True).click()
+        expect(dialog.locator("#vr-form-content"), name).to_have_attribute("aria-busy", "false")
+        expect(dialog.locator(":focus"), name).to_be_visible()
+        control = dialog.locator(
+            "form.vr-form :is(input, select, textarea, button):enabled:visible"
+        )
+        expect(control.first, name).to_be_visible()
+        cancel = dialog.get_by_role("link", name="Cancel", exact=True)
+        destination = cancel.evaluate("link => link.href")
+        cancel.click()
         expect(dialog, name).to_be_hidden()
         expect(page, name).not_to_have_url(re.compile(re.escape(path) + r"$"))
+        expect(page, name).to_have_url(destination)
+        expect(page.locator("main#main"), name).to_be_visible()
     page.context.clear_cookies()
     sign_in(page, "demo_billing", demo.password)
     page.goto(start)
