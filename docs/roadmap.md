@@ -112,6 +112,28 @@ keep duplicates of both reports; United States). See [Sources](#sources). A list
 affected by a problem and a setting for the label “Corrected report” are separate from this
 roadmap item.
 
+### Significant findings and the call log
+
+Pathologists can flag individual findings. Pathologists, accessioning and client services staff,
+supervisors and administrators can [record completed communications](workflows.md#record-significant-findings-and-communications)
+on cases they can access. Each record names who spoke and who received it, when and how,
+what they communicated and whether the recipient read it back. A linked communication answers
+its finding. Staff can also record an ordinary communication without a flag.
+
+The [Pathologist and Laboratory supervisor dashboards](#dashboards) count cases with findings
+still awaiting a recorded communication. [Monthly quality indicators](#quality-indicators-for-supervisors)
+count flags and check which had a linked communication at the cutoff. The administrator can
+choose **After diagnoses** or **Before signature** for future report issues. **Do not print**
+is the default. The signer reviews the section before issuing a report, addendum or amendment.
+
+- **Basis:** 42 CFR §493.1291(g) (immediate alert for imminently life-threatening findings) and
+  (h) (notifying delays, United States). See [Sources](#sources) for the date consulted.
+- **Depends on:** [Amended reports](#amended-reports) (built).
+- **Patient information:** the call record's recipient is a clinician or contact (rule 3).
+  What was communicated is narrative (rule 4).
+- **Leaves out:** which findings are significant, which is the laboratory's policy, along with
+  paging alerts, text alerts and deadlines for calls.
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -210,23 +232,6 @@ again after a control to the Histotechnologist's [dashboard](#dashboards) page.
 - **Patient information:** none.
 - **Leaves out:** [reagent and antibody lots](#reagent-and-antibody-lots-on-stain-runs),
   stainer interfaces and control material inventory.
-
-### Significant findings and the call log
-
-Record findings given by phone or in person, including what was communicated, who gave it, who
-received it, when and whether it was read back. A pathologist's significant-finding flag keeps the
-case on a list until someone records a call. The laboratory chooses where the log prints in the
-report. Add the figures defined by the [Pathologist's dashboard](#dashboards),
-[Laboratory supervisor's dashboard](#dashboards) and [Quality indicators for
-supervisors](#quality-indicators-for-supervisors).
-
-- **Basis:** 42 CFR §493.1291(g) (immediate alert for imminently life-threatening findings) and
-  (h) (notifying delays; United States).
-- **Depends on:** [Amended reports](#amended-reports) (built).
-- **Patient information:** the call record's person is a clinician or contact (rule 3); what was
-  given is narrative (rule 4).
-- **Leaves out:** which findings are significant, which is the laboratory's policy; paging or text
-  alerts; deadlines for calls.
 
 ### Previous cases of the patient
 
@@ -463,7 +468,7 @@ supervisors](#quality-indicators-for-supervisors) figure.
 - **Basis:** read the cited text again before building: accreditation checklist requirements on
   intraoperative consultation were read only in secondary copies. 42 CFR §493.1291(g) for urgent
   communication (United States).
-- **Depends on:** Significant findings and the call log.
+- **Depends on:** [Significant findings and the call log](#significant-findings-and-the-call-log) (built).
 - **Patient information:** as for surgical cases; the surgeon called is a clinician (rule 3).
 - **Leaves out:** operating-room screens; turnaround targets (Turnaround targets and overdue cases).
 
@@ -991,8 +996,8 @@ and names the work that adds it. As workflows go live, add their figures to the 
     `docs/pages/core/dashboard.json`.
 
 The dashboards include these figures for [requisition follow-up](workflows.md#record-requisition-deficiencies-and-oral-requests),
-[case delays](workflows.md#review-monthly-quality-indicators), [report delivery](workflows.md#find-report-versions-awaiting-delivery)
-and [amended reports](#amended-reports).
+[case delays](workflows.md#review-monthly-quality-indicators), [report delivery](workflows.md#find-report-versions-awaiting-delivery),
+[amended reports](#amended-reports) and [significant findings](#significant-findings-and-the-call-log).
 
 | Figure | Page and section | What it counts | Opens |
 | --- | --- | --- | --- |
@@ -1005,19 +1010,19 @@ and [amended reports](#amended-reports).
 | Report versions not delivered | Accessioning and client services, Work | Each signed version with a print or fax destination still waiting counts once. Age starts at signing. | Versions not yet delivered by hand |
 | My amendments not signed | Pathologist, Work | Each draft the pathologist opened on a version that still has no replacement, while they have signing authority and case access. Drafts with saved identification corrections also require Can view patient information. Age starts at opening. | Worklist, Amendments |
 | Amended reports without a client notice | Accessioning and client services, At risk | Each amended version with no current record of who at the ordering client was told, including replaced versions. Age starts at signing. | Amended reports, Client not told |
+| My significant findings without a call | Pathologist, At risk | Each assigned case with at least one active finding without a current linked communication. Age starts at the earliest such flag. | Outstanding findings, Mine |
+| Significant findings without a call | Laboratory supervisor, At risk | Each laboratory case with at least one active finding without a current linked communication. Age starts at the earliest such flag. | Outstanding findings, All |
 
 Later items add these figures to the dashboard pages that are built:
 
 | Figure | Page and section | What it counts | Opens | Added by |
 | --- | --- | --- | --- | --- |
 | My cases waiting for further work | Pathologist: Work | My cases with an open further-work order; the oldest by ordered time | Worklist, further work | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
-| My significant findings without a call | Pathologist: At risk | My cases flagged with a significant finding and no call recorded; the oldest by flag time | The call log's list, mine | [Significant findings and the call log](#significant-findings-and-the-call-log) |
 | Overdue and due today | Pathologist: Columns of my work figures | My cases past their due date, and due today | Worklist, with that due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
 | Cytology supervision | Pathologist: Work, for holders of Can supervise cytology | As on the [Cytotechnologist's dashboard](#cytotechnologists-dashboard) | As there | [Gynecologic screening and release](#gynecologic-screening-and-release) and the items after it |
 | Further work to cut and stain | Histotechnologist: Work | Open further-work orders by kind (levels and recuts, special stains, immunohistochemistry and in situ hybridization); the oldest by its ordered time | The further-work queue, by kind | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
 | Slides to stain again after a control | Histotechnologist: At risk | Patient slides on a stain run whose control was not acceptable or missing and that are not yet on a new run; the oldest by the run's end | Stain runs, Control not acceptable | [Stain runs with control slides](#stain-runs-with-control-slides) |
 | Retrieval requests and overdue loans | Histotechnologist: Work | Open retrieval requests, the oldest by the date asked for; loans past their due date, the oldest by due date | Loans and retrievals, with that filter | [Loans and retrievals](#loans-and-retrievals) |
-| Significant findings without a call | Laboratory supervisor: At risk | Cases flagged with a significant finding and no call recorded; the oldest by flag time | The call log's list of flagged cases | [Significant findings and the call log](#significant-findings-and-the-call-log) |
 | Overdue and due today | Laboratory supervisor: Work in progress by stage, columns | Cases past their due date, and due today, by stage | Cases, with that status and due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
 | Turnaround within target | Laboratory supervisor: Performance | The last complete month and the one before, as on [Quality indicators for supervisors](#quality-indicators-for-supervisors) | Quality indicators | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
 | Outbound messages that failed | Administrator: At risk | Outbox messages in a failed state; the oldest by first attempt | The outbox page, failed | [Outbound message outbox and resend](#outbound-message-outbox-and-resend) |
@@ -1049,7 +1054,7 @@ See [Sources](#sources) for the editions and dates consulted.
 | Slides rejected | Share of checked or rejected slides that were rejected | Month of checking or rejection, counting each eligible slide once per month | Built |
 | Turnaround within target | Cases whose first version was signed within the target for their case type and priority, as a share of cases signed in the month that have a target; cases without a target counted apart | Working days on the laboratory's calendar, from receipt or collection as the laboratory sets each target; month of signing | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
 | Amended reports | Amended versions signed in the month for every 1,000 cases whose first version was signed in the month, by category | Month of signing. Several amendments can count for one case, including a case first signed in an earlier month. | Built |
-| Significant findings communicated | Flags raised in the month with a call recorded, the median hours from flag to call, and flags with no call at the month's end | Hours from flag to the call's recorded time; month of flagging | [Significant findings and the call log](#significant-findings-and-the-call-log) |
+| Significant findings communicated | Unretracted flags raised in the month, with and without a current linked communication at the cutoff, and the median hours to the first recording that still counts | From flag to first recording. Use the start of the next laboratory month or the calculation time for the current month. | Built. See [Significant findings and the call log](#significant-findings-and-the-call-log). |
 | Intraoperative consultations | Consultations reported within the laboratory's minutes, as a share of consultations in the month; and the correlation outcomes with the final diagnosis (agree, deferred, minor or major discrepancy) | Minutes from received to reported; month of receipt | [Intraoperative consultations](#intraoperative-consultations) |
 
 ## How work is taken from this list

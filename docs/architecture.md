@@ -417,6 +417,22 @@ deferred rules before a change returns, so a refusal is an ordinary message, not
 Draft wording is read only by `DRAFT_READERS` (`signout.selectors.case_drafts`, `draft_history`);
 other readers get `draft_coverage`, which reads no wording.
 
+### Case communication history
+
+The [case call log](workflows.md#record-significant-findings-and-communications) keeps attributable
+flags, communications and their revisions. Writes recheck the acting staff member, the case
+under lock and any selected speaker or recipient. Each write appends the entry and its audit
+event in the same transaction. The database preserves the original entry and the first recording
+time. A correction uses the current directory name for its chosen person, including when the
+person's identity stays the same. A form opened against a different case route, assignment,
+report issue, directory name or history cannot silently save against the new state.
+
+A patient move or ordering-site correction starts a separate scope for new entries, even on
+return to an earlier patient or site. This keeps earlier outstanding flags available for review
+while preventing earlier communications from printing on new issues. The dashboard and queue
+use the same current history and count each eligible case once. The case's log and its participant
+lookups record case access. Participant searches are POST-only.
+
 ## Monthly quality indicators
 
 The [monthly figures](workflows.md#review-monthly-quality-indicators) use one consistent
@@ -427,7 +443,10 @@ current access and records again. A changed delay limit invalidates older delay 
 A past backlog uses the case entry, receipt and first signing times. Today's stage cannot
 reconstruct it. A late entry can change an earlier receipt count without putting a case into
 the earlier backlog. Requisition issues and receipts are counted independently, so multiple
-issues on a case leave its receipt count unchanged. The application stores no monthly totals.
+issues on a case leave its receipt count unchanged. The communication measure counts flags
+using the state of each entry just before the same period cutoff. It measures time to first
+recording for the communication that still counts, using the retained first recording time
+through corrections. The application stores no monthly totals.
 
 ## Patient information
 
@@ -814,6 +833,20 @@ competing drafts. A new shared source requires the opener to review it and save 
 version, PDF, destinations, signature, audit event and notice records commit together. Client
 contacts are separate append-only events on an issued amendment. Effective contacts drive the
 work queue independently of manual delivery and the automated outbox.
+
+### Printed call logs
+
+Original reports, addenda and amendments each build their own optional call log from current
+eligible communications and the laboratory placement. The signer reviews the exact names
+and text that recipients will see. The review binds both the call history and the setting,
+even when printing is off, so a change followed by a reversal still requires a new review.
+Signing freezes the print fields with the issue. The stored content and PDF remain
+independent of later directory, case history and setting changes.
+
+An amendment can replace the printed conversations or remove the section when its current
+proposal differs from the version it replaces. The newest amendment becomes the source of
+shared findings even if it corrected only the call log. Each version still uses its own
+call log at issue.
 
 ## Sign-offs
 

@@ -4,9 +4,10 @@ This guide describes what the application does today: signing in, the dashboard,
 laboratory, client organizations and their ordering clinicians, the client portal, announcements,
 account administration and the public demonstration. Staff accession cases with their specimen
 parts, follow up on requisition problems, work cases through histology, draft the diagnosis and
-sign the case out. The [planned work](#planned-work) section covers subsequent steps. The Help
-drawer on each staff and portal page lists its fields, actions, permissions and messages. A
-demonstration installation uses synthetic accounts and records.
+sign the case out. Staff also flag significant findings and record completed communications.
+The [planned work](#planned-work) section covers subsequent steps. The Help drawer on each
+staff and portal page lists its fields, actions, permissions and messages. A demonstration
+installation uses synthetic accounts and records.
 
 Every journey works on a phone held in one hand: lists read as stacked rows, the main action of
 each page sits in the thumb bar at the bottom, targets are at least 44 px, and nothing scrolls
@@ -81,10 +82,10 @@ patient details: counts and times only.
 
 | Role | Work | At risk |
 | --- | --- | --- |
-| Pathologist | My cases ready for review; My cases in histology; Unassigned cases ready for review; Cases to gross; My amendments not signed, with Can sign out cases | Specimens in fixative too long, as for the Pathologists' assistant |
+| Pathologist | My cases ready for review; My cases in histology; Unassigned cases ready for review; Cases to gross; My amendments not signed, with Can sign out cases | My significant findings without a call. Specimens in fixative too long, as for the Pathologists' assistant |
 | Pathologists' assistant | Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
 | Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check | Cases with slides to cut again; Cases sent back to histology |
-| Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review | Cases sent back to histology and requisition holds |
+| Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review | Cases sent back to histology, requisition holds and Significant findings without a call |
 | Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Amended reports without a client notice; Oral requests past the laboratory's limit, once an administrator sets it |
 | Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
 
@@ -111,6 +112,13 @@ limit** counts requests still awaiting authorization after the configured number
 days from receipt. Open **Oral requests** under **Deficiencies** at any time to see all pending
 requests.
 
+**My significant findings without a call** opens your assigned cases if you are a pathologist.
+**Significant findings without a call** opens the laboratory list for supervisors and
+administrators. Each case counts once when at least one active finding has no current
+linked communication. Its age starts at the earliest flag still waiting. Signed-out
+cases can still appear. Cancelled cases leave the list. Select a case number in
+**Outstanding findings** to open its **Call log**.
+
 ## Review monthly quality indicators
 
 Laboratory supervisors and administrators can open **Quality indicators** beside **Dashboard**
@@ -127,6 +135,7 @@ Use **Quality indicators** above the list to return to the table for a new calcu
 | Requisition deficiencies | For each reason, compare issues raised in the month with cases received that month. One case can have several issues or arrive in an earlier month, so a rate can exceed 100 per 100 cases. The list preserves the reason as recorded, even after a rename. |
 | Slides rejected | Compare slides rejected in the month with all slides checked or rejected that month. A slide checked and rejected in one month counts once in the total. If the rejection comes in a later month, it counts in that month's total too. Unstained slides are excluded. A recut needs its own check or rejection. |
 | Amended reports | For each category, count amended versions signed that month per 1,000 cases whose first report was signed that month. Each amendment counts, including repeat corrections and corrections to cases first signed earlier. Select the counts to open exact amended versions or first reports. Earlier lists show category wording as it was signed, even after a rename or retirement. |
+| Significant findings communicated | Count each unretracted flag raised that month. **Call recorded** counts flags with a current linked phone or in-person communication at the cutoff. **No call recorded** counts the rest. The median measures hours from flagging to the first recording still in effect, using the recording time. |
 
 A zero opens an empty list. If there is nothing to divide by, the rate is **Unavailable**.
 Rates round to one decimal place. The figures use recorded events. Deficiencies start when
@@ -138,6 +147,16 @@ Demonstration cases count here only in the demonstration laboratory.
 the receipt date to first signing or the date shown for open cases. Receipt is day zero.
 A case exactly at the limit is still within it. **Amended reports** is available with or without
 a delay limit. The laboratory sets its own objectives and interprets these figures.
+
+For **Significant findings communicated**, each row and its linked lists share a cutoff.
+Use the start of the next month in laboratory time or **Calculated** for this month. Only entries
+recorded before it count. A correction keeps the first recording time. A retraction removes
+the flag and a void removes the communication if recorded before the cutoff. A late entry
+does not change the earlier period, even if the conversation happened that month.
+Read-back is recorded but does not determine whether a flag counts as communicated.
+With no qualifying calls, the median is **Unavailable**. The records list shows one row
+per flag and opens the related case from its case number. Earlier flags from a moved
+case can still count. Signed-out and held cases count, and cancelled cases are excluded.
 
 Every visit checks access and records again. Correcting a receipt or changing the limit can
 change earlier figures. The current limit applies to every month. If an old link no longer
@@ -676,6 +695,96 @@ cancelled meanwhile, nothing can be saved, and the page shows what you typed so 
 Write no patient name or identifier in a diagnosis, description or comment: they are kept as
 written in the history.
 
+## Record significant findings and communications
+
+On the case's main page, select **More** > **Call log**. On the **Pathologist** page,
+select **Call log** in the header or open **More** to find it. A signing review also links
+to the log. Use the case number in the breadcrumb to return to the related case, whose
+**History** shows case, part and file events. Call log changes and reasons appear in the
+call log's own **History**. Pathologists,
+accessioning and client services staff, laboratory supervisors and administrators can
+read the log and record communications on cases they can access. On an open case,
+the assigned pathologist can flag or retract a finding. After sign-out, any pathologist with
+case access can do this. A cancelled case keeps its log available to read.
+
+1. Select **Flag significant finding** and give a short description that distinguishes the
+   finding. Flag each finding separately. Follow your laboratory's policy for deciding
+   what to flag. A flag sends nothing and places no hold on sign-out.
+2. After a completed exchange, select **Record communication**. Under **About**, choose the
+   exact finding discussed or **Ordinary communication** for an unlinked exchange. In
+   **Told by**, select the active staff member who spoke. The log records you separately as
+   the recorder. Choose either **Clinician told** or **Client contact told**. The recipient
+   must be active and serve the ordering site or whole ordering organization. Verify the
+   recipient under your laboratory's policy. If there is no eligible recipient, check the
+   case's ordering site and ask the staff who maintain the directory to check its entries.
+3. Choose **Phone** or **In person** under **Method**. Enter the actual **Communication time**
+   with seconds in laboratory time. It must be from receipt through now and at or after
+   flagging for a linked exchange. If the exchange happened at the exact flag time,
+   leave the time blank and select **Use the finding’s exact flag time**. If the clock showed
+   the entered time twice, choose **Which occurrence?**.
+4. Enter **What was communicated** and choose **Yes** or **No** under **Read back**. Leave
+   patient names and identifiers, clinician names and contact details out of the free text.
+   Select **Record communication**. A current linked entry marks that finding
+   **Communication recorded**, regardless of read-back. Record each recipient's exchange
+   separately. An ordinary communication leaves outstanding flags in the list.
+
+Use this log for completed exchanges. Use [Amendment contacts](#record-who-was-told-about-an-amendment)
+to record who at the ordering client was told about a particular amendment, and
+[Delivery](#record-a-print-or-fax-delivery) to record a Print or Fax copy sent for a version.
+The call log sends no message or report and adds no delivery or amendment contact record.
+
+### Correct, void or retract a call log entry
+
+Open **History** for the original entry, its recorder and any later entries that replace it.
+Each **Correct communication**, **Void communication** or **Retract finding** requires a reason
+and adds an entry. If a case, directory choice or history changed while the form was open,
+cancel and reopen the action from the current call log.
+
+- **Correct communication** keeps its original recording time and finding link. The corrected
+  time is bounded by receipt, the flag if linked, and the first recording. If a speaker or
+  recipient name was misspelled, correct it in the directory first. Then open the correction
+  for the same conversation and give a reason. A new entry can pick up the corrected spelling
+  for the same person. The earlier entry retains its recorded name.
+- **Void communication** removes the entry from use. If it was the last current communication
+  for an active flag, the flag becomes outstanding again. To change which finding the
+  communication answers, void it and record it again with the correct choice under **About**.
+- **Retract finding** removes the flag from the outstanding list and prevents new links to
+  it. The flag and its existing communications remain in **History**. A still-current
+  communication can be corrected or voided under the usual rules. Retract the flag and
+  void its communication separately if both need to be taken out of use.
+
+A case move to another patient or a change to the ordering site separates earlier entries,
+even if the case later returns to the same patient or site. **Earlier patient or ordering site**
+marks those entries. An earlier outstanding flag can still keep the case on the list. Review
+it on the call log. You can retract an earlier flag or void an earlier communication under
+the usual role rules. New communications can link only to a current finding for the present
+patient and ordering site.
+
+### Choose whether the call log prints
+
+An administrator opens **Setup** > **Laboratory profile** and selects
+**Edit call log on reports** in **Reports**. Choose **Do not print** (the default),
+**After diagnoses** or **Before signature**. Give a reason and select **Save changes**.
+If the profile has changed, reopen the form and check the current choice.
+
+When printing is enabled, each proposed original report, addendum or amendment uses
+the current eligible conversations for that case. These include ordinary communications
+and current communications linked to retracted flags. The section excludes voided and
+replaced entries and entries for an earlier patient or ordering site. If there are no
+eligible conversations, the section is omitted. Each printed entry gives the actual
+communication time and offset, method, professional names, what was communicated and
+whether it was read back, in communication-time order. If a staff speaker had no
+professional name when the entry was recorded, the report prints **Laboratory staff member**.
+It also replaces names containing an `@` with **Laboratory staff member** or **Client representative**.
+The recorder, recording time, flag descriptions, contact details and reasons for corrections
+to the case log stay in staff records.
+
+Before signing, review the proposed **Call log**, its placement and the warning that
+authorized report recipients will see the printed names and what was communicated.
+If the log or placement changes after review, review again before signing. Each issue
+keeps the section it carried at signing. To correct an already printed conversation,
+correct the case history first and [amend the signed report](#amend-a-signed-report).
+
 ## Sign out a case and issue the report
 
 The case's pathologist signs a case out from its **Pathologist** page. **Sign out** is the main
@@ -687,17 +796,18 @@ sign out cases**, which no role implies, and the case must be assigned to the pe
 nobody signs for another account. A pathologist who will not sign has the case reassigned to the
 one who does.
 
-**Sign out** opens the sign page: the report as it will be issued, laid out as the PDF will be, and
-the version number it will carry (`S26-000123-R1`). The patient's name, identifier value and age
-are not shown there; holders of Can view patient information reveal the name and the clinical age
-one at a time. Below the report, the signer enters **Your password** again, and **Authenticator or
+**Sign out** opens the sign page with the report laid out as it will be in the PDF and
+its version number (`S26-000123-R1`). If a [call log prints](#choose-whether-the-call-log-prints),
+check its conversations, placement and recipient warning. The patient's name, identifier
+value and age are not shown there. Holders of Can view patient information can reveal the
+name and the clinical age one at a time. Below the report, the signer enters **Your password** again, and **Authenticator or
 recovery code** where the account has an authenticator app, and selects **Sign out**. A password or
 code that is not accepted signs nothing, stays in the account's sign-in history and counts toward
 the failed sign-in limit. If a slide, a draft, a deficiency or the assignment changed after the page
 was drawn, or a record the report names (the patient, an identifier, the client, its site, the ordering
-clinician, the laboratory's profile) or the signer's name, nothing is signed, even when the change
-was undone: the page is drawn again from the case as it is now, marked **Changed**, to read again
-before signing. The laboratory's profile and its address must be recorded first: the report names
+clinician, the laboratory's profile), the case call log or the signer's name, nothing is signed,
+even when the change was undone. The page is drawn again from the case as it is now, marked
+**Changed**, to read again before signing. The laboratory's profile and its address must be recorded first: the report names
 where the work was done. A character the PDF cannot print refuses the signing with a message that
 names the field holding it: the report prints Latin with its accented letters and extensions, Greek
 and Cyrillic, with their digits, punctuation, symbols and accents, each proven to print as itself;
@@ -748,15 +858,17 @@ printed detail, [amend the report](#amend-a-signed-report).
    unreplaced. For a replaced version, follow **Replaced by**.
 2. Enter **Addendum text** and any **Further-work results**. Leave patient names and identifiers
    out of both fields. Select **Review addendum** and check the target, proposed version number,
-   signer, wording and copy recipients. Use **Edit text** to make changes and review again.
+   signer, wording and copy recipients. Check any [call log](#choose-whether-the-call-log-prints)
+   and its recipient warning. Use **Edit text** to make changes and review again.
 3. Enter **Your password** and an **Authenticator or recovery code** if the account has an
    authenticator. Select **Sign addendum**. The newly signed version opens immediately. Under
    **Addendum to** it shows the new information and signature separately from the shared
    findings and their attribution. Those findings come from the original until an amendment
    is signed, then from the latest amendment, even when you supplement an older version.
 
-If another version is signed or a copy recipient is withdrawn before you sign, review the current
-proposal again. The form keeps your text while you still have access. Enter the password and any
+If another version is signed, a copy recipient is withdrawn, or the call log or its print
+placement changes before you sign, review the current proposal again. The form keeps your text
+while you still have access. Enter the password and any
 code again. If the selected version cannot be verified, tell your administrator. The application
 keeps a new version only when the entire signature and release succeed.
 
@@ -788,8 +900,8 @@ a draft was open, choose a current category, save and review again.
 
 1. Open the exact version under **Report versions** and select **Amend report**. Check
    **Replaces** and **Source report**. The source is the original until the first amendment, then
-   the highest-numbered amendment. It supplies the shared printed details even if you are
-   replacing an older version. An amendment of an addendum, or of its replacement, carries
+   the highest-numbered amendment, including one that corrected only the call log.
+   It supplies the shared printed details even if you are replacing an older version. An amendment of an addendum, or of its replacement, carries
    forward that addition's text, results and original attribution. Read other addenda separately.
 2. Choose a **Category**, enter a **Reason** and select **Open amendment**. Use wording clients
    can read and keep identifying details out of the reason and narrative fields. The draft is
@@ -803,9 +915,16 @@ a draft was open, choose a current category, save and review again.
    identification** before typing other changes. Confirm it is you if asked. Enter identifying
    details only in those fields. Select **Save changes**. A collection date change keeps the age
    printed on the signed report. A correction with a collection time uses the laboratory's
-   time zone at save through signing.
+   time zone at save through signing. To correct printed conversations, open **Call log** and
+   make any case log correction there first. Back on the amendment, select
+   **Correct printed call log** and **Save changes**. This can be the only correction.
+   The printed conversations must differ from the version under **Replaces**. A placement
+   change alone is insufficient.
 4. Select **Review amendment**. Check the version it replaces, the shared source, the new number,
-   category, reason, changed fields, signer and recipients. Enter **Your password** and an
+   category, reason, changed fields, signer and recipients. Every amendment uses the
+   current [call log setting and conversations](#choose-whether-the-call-log-prints).
+   Check the placement and recipient warning if it prints. If the replaced issue printed
+   a log and the new issue omits it, review **Call log removed**. Enter **Your password** and an
    **Authenticator or recovery code** if the account has an authenticator. Select **Sign
    amendment** to issue the PDF and open the signed replacement. The previous reports and PDFs
    stay as issued, with **Replaces** and **Replaced by** links on the version pages. Use
@@ -813,9 +932,9 @@ a draft was open, choose a current category, save and review again.
    The case stays signed out and keeps its existing patient link, diagnosis drafts and assignment.
 
 Leaving the editor discards unsaved entries. If the shared source changes, check the new source,
-adjust your corrections, confirm the source and save again. If a new version or recipient change
-makes the review stale, review again before signing. If someone replaces your target first,
-your draft leaves the queue. Follow **Replaced by** and decide which version now needs a
+adjust your corrections, confirm the source and save again. A new version, recipient change
+or change to the call log or its placement can make the review stale. Review again before signing.
+If someone replaces your target first, your draft leaves the queue. Follow **Replaced by** and decide which version now needs a
 correction. Proposed changes stay with the earlier draft.
 
 ### Record who was told about an amendment
@@ -1080,10 +1199,9 @@ organization; `demo_client_site` belongs to Example Community Hospital and sees 
 surgery center until a last day about three months ahead. The other client organizations are
 Example Digestive Health Practice, Example Women's Health Clinic, Example Health System (the
 community hospital's parent), Example Reference Laboratory and an inactive Example Former Client.
-Eight invented patients (family names beginning "Demo-", identifiers beginning DEMO, each marked
-Demonstration beside its number) show
-identifiers from two issuers, a corrected identifier, an estimated date of birth, a patient named by
-an identifier alone and an inactive patient. Every staff account except `demo_billing` holds Can
+Invented patients (family names beginning "Demo-", identifiers beginning DEMO, each marked
+Demonstration beside its number) show identifiers from two issuers, a corrected identifier,
+an estimated date of birth, a patient named by an identifier alone and an inactive patient. Every staff account except `demo_billing` holds Can
 view patient information, so both views of a patient can be seen. `demo_supervisor` also holds
 **Can review access records**, and `demo_pathologist` holds **Can sign out cases**.
 Open Access review as the supervisor. The demo starts without signed reports. Sign in as
@@ -1132,6 +1250,33 @@ nothing entered there lasts ([Public demonstration](operations.md#public-demonst
 synthetic data only. Sign in as the demonstration supervisor and search **Cases** for the complete
 submitter’s reference DEMO-REQ-001. Open the result, then select **Grossing** or **Slides** and
 **Print labels** to try the demonstration layouts.
+
+### Try the call log in the demonstration
+
+- Sign in as `demo_pathologist` and open **My significant findings without a call**.
+  In **Outstanding findings**, select the case number for `DEMO-REQ-014` to open
+  its **Call log** and see **Outstanding**. Compare it with `DEMO-REQ-013` by searching
+  for that submitter's reference in **Cases**. Open the result and select
+  **More** > **Call log** to see **Communication recorded** and the
+  seeded phone exchange with **Read back** set to **Yes**. As `demo_supervisor`, open
+  **Significant findings without a call** for the outstanding case and then
+  **Quality indicators** > **Significant findings communicated**. For the month of the
+  flags, open **Call recorded** and **No call recorded** to compare the two flag records.
+- To try answering the outstanding flag, return to `DEMO-REQ-014` and select
+  **Record communication**. Choose the outstanding finding and an eligible directory
+  recipient. For a simulated phone exchange at the exact flag time, select
+  **Use the finding’s exact flag time** and leave **Communication time** blank.
+  Enter synthetic wording and choose a read-back answer. After saving, the case leaves
+  the outstanding list. Void that entry with a synthetic reason to see the case return.
+- In a fresh local demo where you have the private `demo_admin` password, set
+  **Call log on reports** to **After diagnoses**. On the separate ready-to-sign case
+  `DEMO-REQ-003`, record a synthetic **Ordinary communication** with an eligible recipient.
+  As `demo_pathologist`, open **Sign out**, check the call section and warning, and sign.
+  Use **Correct communication** in the case log to change the synthetic wording. Open the
+  signed version and select **Amend report**. Choose a category and give a reason. Select
+  **Open amendment**, check **Correct printed call log** and select **Save changes**.
+  Review and sign the amendment. Download both PDFs to compare the earlier wording
+  and the correction.
 
 ## Planned work
 

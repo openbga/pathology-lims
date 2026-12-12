@@ -7,8 +7,8 @@ cover recovery, access controls and the optional public demonstration.
 
 PostgreSQL holds the application state, including accounts and MFA credentials, client
 records, attachment bytes, laboratory logos, audit events, access records, access review visits
-and signed findings, and patients' identifying details and identifiers. Dumps and backups include
-the same information.
+and signed findings, case communication history, and patients' identifying details and
+identifiers. Dumps and backups include the same information.
 The application encrypts none of it. Back up the entire database. The container filesystem is
 disposable.
 
@@ -163,6 +163,28 @@ The limit starts unset. Under **Laboratory profile**, an administrator can set o
 **Days before a case counts as delayed** with a reason. The profile keeps a history of changes.
 Once the limit or its history exists, the database refuses to remove the setting by reversing
 the migration. Clearing the limit keeps the history.
+
+## Upgrade for significant findings and the call log
+
+1. Back up PostgreSQL. Stop older writers to the database, including application instances,
+   workers and any scheduled demo reset, before running `python manage.py migrate --noinput`.
+2. Resume on the updated release. Verify **Call log on reports** in **Laboratory profile**.
+   New and upgraded laboratories start at **Do not print**. Keep it there until all report
+   signing instances run the updated code.
+3. If the laboratory elects to print, an administrator sets **After diagnoses** or
+   **Before signature** with a reason. In a synthetic test installation, verify the placement
+   on the signing review and the issued PDF. Restoring **Do not print** only affects future
+   issues. Every PDF already issued keeps its original content.
+
+| Migration | What it adds | When reversal is refused |
+| --- | --- | --- |
+| `core.0014_lab_call_log_placement` | Report placement setting and its revision history | After a placement change is recorded, including when staff restore Do not print |
+| `reports.0012_call_history` | Append-only flags, completed communications and their corrections, voids and retractions | After a call log entry or its audit event exists |
+| `reports.0013_report_call_log` | Frozen call sections on individual issues and the printed-call-log amendment choice | After any report issue has printed a call log or an amendment draft has saved a printed call log correction |
+
+After any of those records exist, keep the affected migrations applied and roll forward.
+Preserve issued reports and their history. See [the call log workflow](workflows.md#record-significant-findings-and-communications)
+for the roles and review steps.
 
 ## Set up label printing
 

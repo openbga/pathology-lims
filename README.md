@@ -36,9 +36,10 @@ the [roadmap](docs/roadmap.md) and the
 | Duplicate patients | Staff with **Can view patient information** can review possible matches, with an access record for each patient shown. Supervisors with the same grant can [merge duplicate records](docs/workflows.md#duplicate-patients-and-merging) with a reason. Both histories stay readable. Open cases move to the patient kept, and closed cases and issued reports stay with their original patient. |
 | Specimen labels | Staff print container, cassette and slide labels from Grossing or Microtomy for one open case at a time. Supervisors set the stock size and barcode for each type. The system records issued PDFs and requires a reason for reprints. [Print specimen labels](docs/workflows.md#print-specimen-labels) |
 | Sign-out and reports | The case's pathologist drafts the diagnosis by part and, holding **Can sign out cases**, signs the case out with their password and an authenticator or recovery code if configured. A pathologist with the same permission can [sign an addendum](docs/workflows.md#sign-an-addendum) to a version they can access. The same permission lets a pathologist [amend a signed report](docs/workflows.md#amend-a-signed-report) with a reason. Each signed version and its PDF stay as issued. Staff with **Can view patient information** can read and download them, and each download is recorded. |
+| [Significant findings and the call log](docs/workflows.md#record-significant-findings-and-communications) | Pathologists flag findings. Staff with case access and an eligible role record completed phone or in-person communications, including who spoke, who received the message and whether it was read back. Pathologists and supervisors can open outstanding cases from their dashboards. Printing starts off and can be enabled for future report issues. |
 | Report delivery | Choose copy recipients by clinician, organization, exact site and method. Portal copies share the case immediately with eligible accounts. Track print and fax deliveries against each signed version and [record who was told about an amendment](docs/workflows.md#record-who-was-told-about-an-amendment). [Report delivery workflow](docs/workflows.md#copy-to-clinicians-and-report-delivery-records) |
 | Client portal | Give referring practices whole-organization or selected-site access, with an optional last day. Clients can find cases, download signed PDFs and open new reports, recent addenda and amendments, cases in progress or cases on hold from Home. With email configured, eligible recipients receive a case number and portal link. Portal users can turn report notices off on Home. |
-| [Quality indicators](docs/workflows.md#review-monthly-quality-indicators) | Supervisors and administrators can compare monthly case delays, requisition deficiencies, slide rejections and report amendment rates. Select any count to see the records behind it. The laboratory chooses whether to set a case delay limit. |
+| [Quality indicators](docs/workflows.md#review-monthly-quality-indicators) | Supervisors and administrators can compare monthly case delays, requisition deficiencies, slide rejections, report amendment rates and recorded communications about significant findings. Select any count to see the records behind it. The laboratory chooses whether to set a case delay limit. |
 | Laboratory setup | Keep the laboratory profile: address, logo, certificates as recorded, laboratory director, and security and privacy contacts. Publish announcements for staff, clients and the sign-in page. State the laboratory's record retention. |
 | Accounts and security | Staff roles (Administrator, Laboratory supervisor, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist, Accessioning and client services, Billing) and explicit capabilities with end dates. Authenticator apps and recovery codes, a laboratory rule for who must have a second factor, session limits, sign-in history, a list of where an account is signed in, deactivation records, and a password rule that refuses common passwords and any password a superuser marked as compromised. |
 | Access review | Staff with **Can review access records** can [review activity and sign findings](docs/workflows.md#review-access-and-sign-findings) for recorded reads, emergency uses and changes. Revealing a patient's name requires a separate grant. |
@@ -58,7 +59,9 @@ only. See the [requisition examples](docs/workflows.md#the-public-demonstration)
 case hold and oral authorization follow-up. The ready-to-sign case also has print and fax
 copy recipients for a [delivery walkthrough](docs/workflows.md#the-public-demonstration).
 Sign in as `demo_supervisor` to find a delayed
-case by stage and check monthly figures in **Quality indicators**. The demo resets daily.
+case by stage and check monthly figures in **Quality indicators**. As the pathologist or
+supervisor, open [an outstanding finding](docs/workflows.md#try-the-call-log-in-the-demonstration)
+from the dashboard. The demo resets daily.
 [Open the demo](https://openbga-pathology-lims.onrender.com/)
 
 ## Try it with Docker
@@ -150,7 +153,9 @@ prefixes, procedures, fixatives, priorities, patient sex values and deficiency r
 and set the security settings. An administrator can set the laboratory's **Oral authorization
 limit** on **Laboratory profile**. A supervisor or administrator enters the laboratory's
 [amendment categories](docs/workflows.md#set-amendment-categories-for-your-laboratory) under
-**Setup** before pathologists open amendments.
+**Setup** before pathologists open amendments. The administrator can
+[choose where the call log prints](docs/workflows.md#choose-whether-the-call-log-prints) on new
+reports, addenda and amendments. It starts at **Do not print**.
 
 **Can view patient information** is granted to a person or a role group in the admin console, and no
 role has it; so is **Can use emergency access**, which can be used only once Security settings has

@@ -40,7 +40,7 @@ later items, each waiting for a partner who will test it.
 In scope: ordering clinicians and patients; the case with its requisition and specimen parts;
 acceptance and deficiencies; grossing, blocks, slides and stains, with labels, scanning and custody
 at each station; further work ordered from the microscope; the pathologist's worklist, diagnosis and
-sign-out; versioned reports with addenda and amendments; the client portal; cytology screening with
+sign-out; significant findings and case communications; versioned reports with addenda and amendments; the client portal; cytology screening with
 its workload and rescreen records; consultation and intraoperative cases; structured reporting with
 templates the laboratory builds; storage, retention, loans and disposal of blocks and slides;
 charge capture; and the records a laboratory needs to show what was done, by whom and when.
@@ -68,9 +68,9 @@ role. Superuser status alone grants no role.
 | Role | Group name | Work |
 | --- | --- | --- |
 | Administrator | `admin` | Laboratory settings, accounts and roles, security settings, scheduled jobs, announcements and routine work across roles. Signing reports requires direct Pathologist membership and the sign-out capability |
-| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Maintains deficiency reasons and amendment categories, accessions cases and records requisition follow-up. Reviews monthly quality indicators and delayed cases by stage. Grosses parts and submits blocks. Cuts, stains and checks slides, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Sets label layouts. Retention rules and turnaround targets are planned |
-| Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts, corrects their accessioning details and parts and cancels a case, each with a reason. Records deficiencies and decisions, client contacts and oral authorization follow-up. Selects copy recipients, records print and fax delivery and records who was told about an amended report |
-| Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Takes a case from the unassigned list, or takes over a colleague's case with a reason, and works from a worklist. Drafts the diagnosis of a case assigned to them, part by part, with a microscopic description and comment, and previews the report. Signs out the case assigned to them, with the capability Can sign out cases and the password entered again, which issues its report, and reads and downloads report versions with Can view patient information. With Can sign out cases, signs addenda and amendments on cases they can access, including reports signed by a colleague. Planned: reviews slides, orders further work, records structured findings |
+| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Maintains deficiency reasons and amendment categories, accessions cases and records requisition follow-up. Reviews outstanding significant findings, monthly quality indicators and delayed cases by stage. Grosses parts and submits blocks. Cuts, stains and checks slides, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Sets label layouts. Retention rules and turnaround targets are planned |
+| Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts, corrects their accessioning details and parts and cancels a case, each with a reason. Records deficiencies and decisions, client contacts and oral authorization follow-up. Selects copy recipients, records print and fax delivery and records who was told about an amended report. Records case communications |
+| Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Takes a case from the unassigned list, or takes over a colleague's case with a reason, and works from a worklist. Drafts the diagnosis of a case assigned to them, part by part, with a microscopic description and comment, and previews the report. Flags significant findings, records case communications and reviews outstanding findings on assigned cases. Signs out the case assigned to them, with the capability Can sign out cases and the password entered again, which issues its report, and reads and downloads report versions with Can view patient information. With Can sign out cases, signs addenda and amendments on cases they can access, including reports signed by a colleague. Planned: reviews slides, orders further work, records structured findings |
 | Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Assigns and reassigns cases to pathologists |
 | Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Cuts slides from blocks and makes touch and smear preparations from parts. Records slides stained and checked against their block, rejects a slide and cuts it again, and marks a case sent back ready again. Planned: processing, embedding, runs and controls, case assembly by scanning, filing, loans |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: cytology preparations, screening, workload records, release of the categories the laboratory allows |
@@ -207,6 +207,7 @@ Case --< Charge line
 | Assignment (built) | Case, pathologist, assigned by and when, the assignment it replaces, reason for a reassignment | The case's pathologist is its latest assignment; each reassignment keeps the earlier ones and gives a reason; never changed or deleted |
 | Work order | Case, block or slide, what is asked (level, recut, deeper sections, unstained slides, a stain), ordered by and when, reason, status | Cancelled with a reason; never deleted |
 | Diagnosis (drafts built) | Case, parts it covers, diagnosis text, microscopic description, comment, coded values the laboratory adds (planned) | A part is covered by one draft at a time; drafts change freely until sign-out and each save is kept as a revision; signed text changes only through an amendment |
+| Significant finding and communication (built) | Case, flag description, linking finding if any, speaker, recipient, method, actual time, message, read-back, recorder and recording time | Corrections, voids and retractions add attributed entries with reasons. Each communication keeps the patient and ordering site context in effect when recorded |
 | Report version (built) | Number, kind, exact supplemented or replaced version, frozen content, PDF, checksums of the content and PDF, signer and time | Each version stays as signed. Staff need Can view patient information to read or download the contents. Clients can download versions within their current grant |
 | Custody event | Item, event (received, scanned at a station, moved, loaned, returned, disposed of), from and to location, person, time | Append-only |
 | Retained item | Item, retention rule, retain-until date, location, state (kept, on loan, due for review, disposed of) | Disposal needs an authorization and is recorded; nothing is deleted automatically |
@@ -327,6 +328,22 @@ The laboratory supplies its own amendment categories. Staff record contact with 
 client separately from issuing the report, delivering a copy or sending an automatic notice.
 Clients can follow the replacement and supplementation links their current access allows.
 
+### Significant findings and the call log
+
+The [case log](workflows.md#record-significant-findings-and-communications) records individual
+findings and completed phone or in-person exchanges. A pathologist flags a finding on their
+assigned open case or on a signed-out case they can access. Staff with an eligible role can record
+an exchange with an active clinician or contact serving the case's ordering site or organization.
+A communication can answer one finding or remain unlinked. The laboratory decides what to flag,
+how to verify recipients and what steps to take to reach them. The log provides no automatic
+alert, deadline or sign-out hold.
+
+The administrator chooses whether to print eligible conversations **After diagnoses** or
+**Before signature**, with **Do not print** as the default. When enabled, review shows what
+authorized recipients will see. Each signed issue freezes its own section. The staff history
+keeps earlier entries and details such as the recording time and the reasons for corrections.
+Staff record copy delivery and amendment contact separately.
+
 ### Retention
 
 **Planned** ([Retention rules and retain-until dates](roadmap.md#retention-rules-and-retain-until-dates)
@@ -341,7 +358,8 @@ application.
 
 Laboratory supervisors and administrators can [review monthly quality indicators](workflows.md#review-monthly-quality-indicators)
 and open the records behind each count. These cover requisition deficiencies by reason,
-slide rejections, amended versions per 1,000 first reports by category, and, when the
+slide rejections, amended versions per 1,000 first reports by category, significant-finding flags
+and the time to their first recorded communication, and, when the
 laboratory sets a delay limit, first sign-outs and open cases past the limit. The supervisor dashboard also shows delayed cases by stage. The laboratory
 chooses its own objectives and interprets the figures.
 
