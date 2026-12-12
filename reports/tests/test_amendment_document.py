@@ -11,6 +11,7 @@ from django.utils.html import escape, strip_tags
 
 from cases.tests import test_patient_merges
 from reports import content, render
+from reports.amendment_fields import correction
 from reports.selectors import version_content, version_pdf
 from reports.tests.addenda import addendum
 from reports.tests.amendments import amendment
@@ -355,6 +356,70 @@ def test_amendment_pdf_keeps_spaces_tabs_and_line_breaks_in_each_changed_value(r
         ]
         assert double > single and tab > double
         assert six - single == pytest.approx(5 * (double - single), abs=0.25)
+
+
+@pytest.mark.parametrize("kind", ["amendment", "later-amendment", "addendum"])
+def test_pdf_keeps_the_ends_of_tabbed_corrected_identity_and_findings(renderer, kind):
+    first = original(demonstration=True)
+    first["diagnoses"][0]["microscopic"] = "Microscopic" + "\t" * 180 + "MICROEND"
+    first["parts"][0]["gross"] = "Gross" + "\t" * 180 + "GROSSEND"
+    fields = {
+        "family_name": "Family" + "\t" * 60 + "FAMEND",
+        "given_names": "INDICATOR",
+        "identifier_scheme": "Test" + "\t" * 80 + "SCHEMEEND",
+        "identifier_issuer": "Issuer" + " " * 100 + "ISSUEREND",
+        "identifier_value": "ID" + "\t" * 44 + "VALUEEND",
+        "site:A": "Site" + "\t" * 175 + "SITEEND",
+        "diagnosis:A": "Diagnosis" + "\t" * 180 + "DIAGEND",
+        "comment:A": "Comment" + "\t" * 180 + "COMMENTEND",
+        "clinical_history": "History" + " \t" * 175 + "HISTORYEND",
+    }
+    corrected, proposed, changes = correction(first, fields)
+    assert proposed == fields
+    reason = "Reason" + "\t" * 150 + "REASONEND"
+    added = "Addendum" + "\t" * 150 + "ADDENDUMEND"
+    results = "Results" + "\t" * 150 + "RESULTSEND"
+    earlier = sign(content.addendum(first, sequence=2, text=added, results=results))
+    document = amended(first, first, 3, corrected, changes, reason)
+    if kind == "later-amendment":
+        corrected, _, changes = correction(document, {"collected_time": "10:15"})
+        document = amended(earlier, document, 4, corrected, changes, reason)
+    elif kind == "addendum":
+        document = sign(
+            content.addendum(earlier, source=document, sequence=4, text=added, results=results)
+        )
+
+    before = content.canonical(document)
+    pages = ElementTree.fromstring(poppler(render.render_pdf(document), "-bbox"))
+    assert content.canonical(document) == before
+    words = {}
+    for page in pages.findall(".//{*}page"):
+        width = float(page.get("width"))
+        for word in page.findall(".//{*}word"):
+            words[word.text.strip("(),.:")] = (word, width)
+    expected = {
+        "FAMEND",
+        "INDICATOR",
+        "SCHEMEEND",
+        "ISSUEREND",
+        "VALUEEND",
+        "SITEEND",
+        "DIAGEND",
+        "COMMENTEND",
+        "HISTORYEND",
+        "MICROEND",
+        "GROSSEND",
+    }
+    if kind != "amendment":
+        expected.update(("ADDENDUMEND", "RESULTSEND"))
+    if kind != "addendum":
+        expected.add("REASONEND")
+    assert expected <= words.keys()
+    margin = 16 * 72 / 25.4  # The report's 16 mm side margins in PDF points.
+    for marker in expected:
+        word, width = words[marker]
+        assert margin - 0.5 <= float(word.get("xMin")) <= float(word.get("xMax"))
+        assert float(word.get("xMax")) <= width - margin + 0.5
 
 
 def test_long_amendment_and_preserved_addition_fit_and_end_with_the_new_signature(renderer, chain):
