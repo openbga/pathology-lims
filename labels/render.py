@@ -34,6 +34,14 @@ QR_BORDER = 4
 FONTS_PT = (10, 8, 7, 6)
 # Line height 1.3 at 6 pt, in mm.
 MIN_LINE_MM = Decimal("1.3") * min(FONTS_PT) * Decimal("25.4") / 72
+# The two unbreakable spans of a short identifier, measured in the bundled bold face at
+# 6 pt. Round up to the next stock increment. Stock validation needs no native PDF libraries.
+CASE_MM = Decimal("12.61")  # S26-000001 alone
+REFERENCE = {
+    LabelKind.CONTAINER: ("S26-000001-A", Decimal("14.98")),
+    LabelKind.CASSETTE: ("S26-000001-A1", Decimal("15.80")),
+    LabelKind.SLIDE: ("S26-000001-A-1", Decimal("16.67")),
+}
 TOO_SMALL = "The full label does not fit this stock. Ask a supervisor to choose larger stock."
 NARROW = "Code 128 needs wider stock for this identifier. Choose wider stock or a QR code."
 
@@ -77,37 +85,41 @@ def _symbol(identifier, barcode):
     )
 
 
-def _placement(layout, symbols):
-    """QR beside the text where possible. A narrow stock or a linear code stacks the two."""
+def _placements(layout, symbols, *, reference=False):
+    """Try beside first, keeping a stacked option if the actual text needs more width."""
     width = layout.width_mm - 2 * MARGIN_MM
     height = layout.height_mm - 2 * MARGIN_MM
-    lines = 1 + (layout.kind == LabelKind.SLIDE) + layout.include_name
+
+    def text_fits(w, h):
+        lines = 1 + (layout.kind == LabelKind.SLIDE) + layout.include_name
+        if reference:
+            if w < CASE_MM:
+                return False
+            lines += w < REFERENCE[layout.kind][1]
+        return h >= MIN_LINE_MM * lines
+
     minimum = max(symbol.width for symbol in symbols)
+    placements = []
     if layout.barcode == Barcode.CODE128:
         if minimum > width:
             raise ValidationError(NARROW)
-        if max(symbol.height for symbol in symbols) + MIN_LINE_MM * lines > height:
-            raise ValidationError(TOO_SMALL)
-        return None, False
-    if minimum > min(width, height):
-        raise ValidationError(TOO_SMALL)
-    if width >= 2 * minimum + GAP_MM and height >= MIN_LINE_MM * lines:
+        if text_fits(width, height - max(symbol.height for symbol in symbols)):
+            placements.append((None, False))
+    elif minimum <= min(width, height):
         side = min(height, max(minimum, width / 3))
-        return side, True
-    room = min(width, height - GAP_MM - MIN_LINE_MM * lines)
-    if room < minimum:
+        if width >= 2 * minimum + GAP_MM and text_fits(width - side - GAP_MM, height):
+            placements.append((side, True))
+        if text_fits(width, height - minimum - GAP_MM):
+            placements.append((minimum, False))
+    if not placements:
         raise ValidationError(TOO_SMALL)
-    return minimum, False
+    return placements
 
 
 def check_stock(layout):
-    """Reject even the shortest symbol being too large, without needing the PDF libraries."""
-    suffix = {
-        LabelKind.CONTAINER: "A",
-        LabelKind.CASSETTE: "A1",
-        LabelKind.SLIDE: "A-1",
-    }[layout.kind]
-    _placement(layout, [_symbol(f"S26-000001-{suffix}", layout.barcode)])
+    """Require room for a short identifier. Check actual text and symbols at issue."""
+    identifier, _ = REFERENCE[layout.kind]
+    _placements(layout, [_symbol(identifier, layout.barcode)], reference=True)
 
 
 def check_count(items):
@@ -125,7 +137,7 @@ def _style(layout, font, side, beside):
         @page {{ size: {layout.width_mm:f}mm {layout.height_mm:f}mm; margin: {MARGIN_MM}mm }}
         body {{ margin: 0; font-size: {font}pt; line-height: 1.3 }}
         section {{ display: table; width: 100%; table-layout: fixed; break-after: page }}
-        article {{ display: table-cell; vertical-align: middle;
+        article {{ display: {"table-row" if beside else "table-cell"}; vertical-align: middle;
                    height: {layout.height_mm - 2 * MARGIN_MM:f}mm }}
         img {{ display: block; margin: 0 auto }}
         main {{ text-align: center; white-space: pre-wrap; overflow-wrap: break-word }}
@@ -151,12 +163,13 @@ def _same_size(pixels, millimeters):
 
 
 @sensitive_variables()
-def _fits(document, expected):
+def _fits(document, expected, side):
     """Use the renderer's own page coordinates (CSS pixels), tolerating rounding only."""
     if len(document.pages) != len(expected):
         return False
     epsilon = 0.01
-    for page, (width, height, content) in zip(document.pages, expected, strict=True):
+    for page, (symbol, content) in zip(document.pages, expected, strict=True):
+        width, height = side or symbol.width, side or symbol.height
         area = page._page_box
         left, top = area.content_box_x(), area.content_box_y()
         images = 0
@@ -190,7 +203,7 @@ def render_pdf(layout, items, *, patient_name="", demonstration=False):
     if layout.include_name != bool(patient_name):
         raise ValidationError("The name setting does not match the label.")
     symbols = [_symbol(item.identifier, layout.barcode) for item in items]
-    side, beside = _placement(layout, symbols)
+    placements = _placements(layout, symbols)
     allowed = pdf.resources()
     fields, sections, expected = [], [], []
     for index, (item, symbol) in enumerate(zip(items, symbols, strict=True)):
@@ -210,15 +223,14 @@ def render_pdf(layout, items, *, patient_name="", demonstration=False):
             f'<aside><img src="{url}" alt=""></aside>'
             f"<main><strong>{identifier}</strong>{lines}</main>"
         )
-        if not beside:
-            contents = f"<article>{contents}</article>"
-        sections.extend([f"<section>{contents}</section>"] * item.pages)
+        sections.extend([f"<section><article>{contents}</article></section>"] * item.pages)
         content = "".join(char for _, value in text for char in value if not char.isspace())
-        expected.extend([(side or symbol.width, side or symbol.height, content)] * item.pages)
+        expected.extend([(symbol, content)] * item.pages)
     pdf.check_printable(fields, allowed=allowed)
     body = "".join(sections)
-    for font in FONTS_PT:
-        document = pdf.layout(_style(layout, font, side, beside) + body, allowed=allowed)
-        if _fits(document, expected):
-            return pdf.write_pdf(document)
+    for side, beside in placements:
+        for font in FONTS_PT:
+            document = pdf.layout(_style(layout, font, side, beside) + body, allowed=allowed)
+            if _fits(document, expected, side):
+                return pdf.write_pdf(document)
     raise ValidationError(TOO_SMALL)

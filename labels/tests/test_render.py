@@ -15,7 +15,7 @@ from qrcode.constants import ERROR_CORRECT_M
 
 from core import pdf
 from labels.models import Barcode, LabelLayout
-from labels.render import MAX_PAGES, render_pdf
+from labels.render import MAX_PAGES, check_stock, render_pdf
 from labels.seed import DEMO_STOCK
 from labels.selectors import LabelItem
 from reports.tests.conftest import poppler_program
@@ -104,26 +104,76 @@ def test_exact_stock_per_item_and_intact_nfc_text(code, monkeypatch):
             assert abs(Decimal(points) * Decimal("25.4") / 72 - mm) < Decimal("0.001")
 
 
+def assert_qr(page, identifier, left, top, side):
+    qr = QRCode(error_correction=ERROR_CORRECT_M, border=4)
+    qr.add_data(identifier, optimize=0)
+    matrix = qr.get_matrix()
+    pitch = Decimal(side) / len(matrix)
+    assert pitch >= 5
+    for y, row in enumerate(matrix):
+        for x, dark in enumerate(row):
+            pixel = (
+                left + int(pitch * (x + Decimal("0.5"))),
+                top + int(pitch * (y + Decimal("0.5"))),
+            )
+            assert (page.getpixel(pixel) < 128) == dark, (x, y)
+
+
 def test_every_qr_module_and_the_quiet_zone_match_the_identifier_alone():
     # 25.5 mm stock gives a 24 mm line and an 8 mm code. The center is 10.25 mm down.
     data = render_pdf(
         stock("25.50", "20.50", named=True), [item()], patient_name="Zz, Qq", demonstration=True
     )
     page = raster(data)
-    qr = QRCode(error_correction=ERROR_CORRECT_M, border=4)
-    qr.add_data(SHORT, optimize=0)
-    matrix = qr.get_matrix()
-    pitch = Decimal(160) / len(matrix)
-    assert pitch >= 5
-    for y, row in enumerate(matrix):
-        for x, dark in enumerate(row):
-            pixel = (
-                15 + int(pitch * (x + Decimal("0.5"))),
-                125 + int(pitch * (y + Decimal("0.5"))),
-            )
-            assert (page.getpixel(pixel) < 128) == dark, (x, y)
+    assert_qr(page, SHORT, 15, 125, 160)
     assert page.crop((15, 125, 36, 285)).getextrema()[0] == 255
     assert page.crop((154, 125, 175, 285)).getextrema()[0] == 255
+
+
+@pytest.mark.parametrize("width", ["14.11", "16.49", "16.50", "21"])
+def test_narrow_qr_stock_stacks_even_when_a_wider_stock_allows_two_columns(width):
+    layout = stock(width, "25", kind="container")
+    check_stock(layout)
+    identifier = "S26-000001-A"
+    data = render_pdf(layout, [item(identifier, stain="")])
+    [text] = texts(data)
+    assert "".join(text.split()) == identifier
+    page = raster(data)
+    # A centered 7.25 mm QR, with a four-module border above the first finder pattern.
+    left = (page.width - 145) // 2
+    top = next(y for y in range(page.height) if page.getpixel((left + 22, y)) < 128) - 20
+    assert top >= 15
+    assert_qr(page, identifier, left, top, 145)
+
+
+def test_long_slide_stacks_on_stock_that_fits_a_short_number_beside_the_qr():
+    layout = stock("24", "32")
+    check_stock(layout)
+    [text] = texts(render_pdf(layout, [item(LONG, stain="Unstained")]))
+    assert "".join(text.split()) == LONG + "Unstained"
+
+
+@pytest.mark.parametrize(
+    "kind,identifier,stain,width,height",
+    [
+        ("container", "S26-000001-A", "", "14.11", "14.76"),  # number on two lines
+        ("container", "S26-000001-A", "", "16.48", "12.01"),
+        ("cassette", "S26-000001-A1", "", "17.30", "12.01"),
+        ("slide", "S26-000001-A-1", "HE", "18.17", "14.76"),
+    ],
+)
+def test_minimum_stock_includes_room_for_the_printed_number(kind, identifier, stain, width, height):
+    layout = stock(width, height, kind=kind)
+    check_stock(layout)
+    [text] = texts(render_pdf(layout, [item(identifier, stain=stain)]))
+    assert "".join(text.split()) == identifier + stain
+    for dimension in ("width_mm", "height_mm"):
+        smaller = stock(width, height, kind=kind)
+        setattr(smaller, dimension, getattr(layout, dimension) - Decimal("0.01"))
+        with pytest.raises(ValidationError, match="fit"):
+            check_stock(smaller)
+        with pytest.raises(ValidationError, match="fit"):
+            render_pdf(smaller, [item(identifier, stain=stain)])
 
 
 @pytest.mark.parametrize("identifier", [SHORT, LONG])
