@@ -8,7 +8,11 @@
         {% for order in rows %}
           <tr>
             <th scope="row" class="vr-id vr-id-wrap"><a class="vr-row-link" href="{% url 'further_work:detail' case_id order.pk %}"{% if new_tab %} target="_blank" rel="noopener"{% endif %}>{{ order.number }}{% if new_tab %}<span class="visually-hidden"> (opens in a new tab)</span>{% endif %}</a></th>
-            <td>{{ order.kind.label }}</td>
+            <td>{{ order.kind.label }}
+              {% if order.panel %}
+                <span class="vr-sub vr-break-anywhere text-wrap">Panel {{ order.panel.name }} ({{ order.panel.code }}), revision {{ order.panel.sequence }} · {{ order.panel_position }} of {{ order.panel.orders|length }} · <span class="vr-id vr-id-wrap">{{ order.panel.orders.0.number }}</span></span>
+              {% endif %}
+            </td>
             <td>{{ order.status }}</td>
             <td class="vr-id vr-id-wrap">{{ order.source }}</td>
             <td class="vr-id vr-id-wrap">{{ order.output|default:"—" }}</td>

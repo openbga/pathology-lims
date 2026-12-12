@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{{ case_number }}</li>
+  <li>{% if signed %}After sign-out{% else %}Before sign-out{% endif %}</li>
+  {% if is_demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block content %}
+{% if stale %}
+  <div data-vr-form-input-cleared>
+    {% notice tone="warning" label="Review the case again" blocking=True %}
+      {{ stale }}
+      {% if panel %}<a href="{{ refresh_url }}">Reload panel form</a>.
+      {% else %}<a href="{{ order_url }}">Order further work</a>.{% endif %}
+    {% endnotice %}
+  </div>
+{% elif not panel %}
+  {% notice tone="warning" label="Panel unavailable" blocking=True %}This panel revision is no longer available to order. <a href="{{ order_url }}">Order further work</a>.{% endnotice %}
+{% elif not has_sources %}
+  {% notice tone="warning" label="No available source" blocking=True %}This case has no active block or slide to order from. <a href="{{ order_url }}">Order further work</a>.{% endnotice %}
+{% elif signed and not has_targets %}
+  {% notice tone="warning" label="No available report version" blocking=True %}A signed-case order needs a current report version. <a href="{{ order_url }}">Order further work</a>.{% endnotice %}
+{% else %}
+  {% panel title="Markers in order" %}
+    <p class="vr-break-anywhere">{{ panel.name }} ({{ panel.code }}), revision {{ panel.sequence }}</p>
+    <ol class="vr-break-anywhere">
+      {% for member in panel.members %}
+        <li>{{ member.stain.name }} ({{ member.stain.code }}), {{ member.stain.kind_label }}, revision {{ member.stain.sequence }}</li>
+      {% endfor %}
+    </ol>
+  {% endpanel %}
+  {% form_page form=form cancel_url=order_url submit_label="Order marker panel" %}
+    <fieldset class="vr-form-section">
+      {{ form.token }}
+      {% if signed %}{% field field=form.target_id %}{% endif %}
+      {% field field=form.source %}
+      {% field field=form.reason %}
+    </fieldset>
+  {% endform_page %}
+{% endif %}
+{% endblock %}

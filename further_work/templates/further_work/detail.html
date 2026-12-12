@@ -43,6 +43,23 @@
       {% if page.issued_number %}{% fact label="Issued in" %}<a href="{% url 'reports:version' page.issued_number %}">{{ page.issued_number }}</a>{% endfact %}{% endif %}
       {% if page.replaces_id %}{% fact label="Replaces" %}<a href="{% url 'further_work:detail' page.case_id page.replaces_id %}">{{ page.replaces_number }}</a>{% endfact %}{% endif %}
       {% if page.replacement_id %}{% fact label="Replaced by" %}<a href="{% url 'further_work:detail' page.case_id page.replacement_id %}">{{ page.replacement_number }}</a>{% endfact %}{% endif %}
+      {% if page.panel %}
+        {% fact label="Marker panel" %}{{ page.panel.name }} ({{ page.panel.code }}), revision {{ page.panel.sequence }}{% endfact %}
+        {% fact label="Panel order" %}<span class="vr-id vr-id-wrap">{{ page.panel.orders.0.number }}</span> · {{ page.panel_position }} of {{ page.panel.orders|length }}{% endfact %}
+        {% fact label="Part" %}{{ page.panel.designator }}, revision {{ page.panel.part_revision }}{% endfact %}
+        {% fact label="Procedure" %}{{ page.panel.procedure_name }} ({{ page.panel.procedure_code }}), revision {{ page.panel.procedure_revision }}{% endfact %}
+        {% if page.panel.orders|length > 1 %}
+          {% fact label="Other orders in panel" %}
+            <ul class="list-unstyled vr-link-list">
+              {% for sibling in page.panel.orders %}
+                {% if sibling.pk != page.pk %}
+                  <li><a class="vr-id vr-id-wrap" href="{% url 'further_work:detail' page.case_id sibling.pk %}">{{ sibling.number }}</a></li>
+                {% endif %}
+              {% endfor %}
+            </ul>
+          {% endfact %}
+        {% endif %}
+      {% endif %}
     </dl>
   {% endpanel %}{% endfill %}
 {% endrecord_layout %}

@@ -43,15 +43,11 @@ class ReviewForm(StyledForm, forms.Form):
         return cleaned
 
 
-class OrderForm(ReviewForm):
+class MaterialOrderForm(ReviewForm):
+    """The service checks the reviewed choices and handles authorized retries."""
+
     source = forms.CharField(label="Source", max_length=26, widget=forms.Select)
-    kind = forms.ChoiceField(label="Kind of work", choices=[("", "Choose a kind"), *Kind.choices])
-    revision_id = reference_field(
-        "Stain revision",
-        help_text="Choose a stain for the requested kind. Leave blank for an unstained slide.",
-    )
     target_id = reference_field("Report version", help_text="Choose the report version to add to.")
-    replaces_id = reference_field("Replaces order")
     reason = reason_field()
 
     def __init__(self, *args, signed, **kwargs):
@@ -62,11 +58,29 @@ class OrderForm(ReviewForm):
     def show_options(self, options):
         self.fields["source"].widget.choices = [
             ("", "Choose material"),
-            *(
-                (row.key, row.label if row.block_id else f"{row.label} (direct slide)")
-                for row in options.sources
-            ),
+            *((row.key, self.source_label(row)) for row in options.sources),
         ]
+        self.fields["target_id"].widget.choices = [
+            ("", "Choose a report version"),
+            *((row.pk, row.number) for row in options.targets),
+        ]
+
+    @staticmethod
+    def source_label(row):
+        return row.label if row.block_id else f"{row.label} (direct slide)"
+
+
+class OrderForm(MaterialOrderForm):
+    kind = forms.ChoiceField(label="Kind of work", choices=[("", "Choose a kind"), *Kind.choices])
+    revision_id = reference_field(
+        "Stain revision",
+        help_text="Choose a stain for the requested kind. Leave blank for an unstained slide.",
+    )
+    replaces_id = reference_field("Replaces order")
+    field_order = ("token", "source", "kind", "revision_id", "target_id", "replaces_id", "reason")
+
+    def show_options(self, options):
+        super().show_options(options)
         self.fields["revision_id"].widget.choices = [
             ("", "No stain"),
             *(
@@ -78,14 +92,20 @@ class OrderForm(ReviewForm):
                 for row in options.revisions
             ),
         ]
-        self.fields["target_id"].widget.choices = [
-            ("", "Choose a report version"),
-            *((row.pk, row.number) for row in options.targets),
-        ]
         self.fields["replaces_id"].widget.choices = [
             ("", "No replacement"),
             *((row.pk, row.number) for row in options.replacements),
         ]
+
+
+class PanelOrderForm(MaterialOrderForm):
+    @staticmethod
+    def source_label(row):
+        label = MaterialOrderForm.source_label(row)
+        return (
+            f"{label} · Part {row.designator}, revision {row.part_revision} · "
+            f"{row.procedure_name} ({row.procedure_code}), revision {row.procedure_revision}"
+        )
 
 
 class ReasonForm(ReviewForm):

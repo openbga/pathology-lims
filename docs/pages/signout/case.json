@@ -287,6 +287,10 @@
       "items": [
         {"label": "Further work", "description": "The order number opens its record with the source, output and history. Order further work is shown to the assigned pathologist on an eligible surgical case or to an authorized addendum signer on a signed surgical case. An open order holds sign-out. Signed-case completions awaiting a report appear under Awaiting addendum."},
         {
+          "label": "Kind of work",
+          "description": "In Further work and Awaiting addendum, an order from a marker panel shows the panel name, code and revision under the kind of work. It also shows the order’s position in the panel and the first order number as the batch reference. Open each order by its own number."
+        },
+        {
           "label": "Part",
           "description": "Each part with Site, Laterality (the side, where the requisition gives one) and Procedure. Part rejected marks the parts kept as history and links to the case's requisition deficiencies."
         },
@@ -383,6 +387,7 @@
     "reports/tests/test_call_log_document.py",
     "reports/stage.py",
     "reports/call_selectors.py",
-    "reports/call_views.py"
+    "reports/call_views.py",
+    "further_work/templates/further_work/_order_table.html"
   ]
 }

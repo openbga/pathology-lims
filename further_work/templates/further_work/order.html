@@ -10,6 +10,17 @@
 {% elif signed and not has_targets %}
   {% notice tone="warning" label="No available report version" blocking=True %}A signed-case order needs a current report version. <a href="{{ cancel_url }}">Review the case</a>.{% endnotice %}
 {% else %}
+  {% panel title="Marker panels" %}
+    {% if panels %}
+      <ul class="list-unstyled vr-link-list">
+        {% for panel in panels %}
+          <li><a class="vr-break-anywhere" href="{% url 'further_work:order-panel' case_id panel.pk %}">{{ panel.name }} ({{ panel.code }}), revision {{ panel.sequence }}</a></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="vr-muted">No marker panels are available.</p>
+    {% endif %}
+  {% endpanel %}
   {% form_page form=form cancel_url=cancel_url submit_label="Order further work" %}
     <fieldset class="vr-form-section">
       {{ form.token }}

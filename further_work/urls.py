@@ -7,6 +7,11 @@ app_name = "further_work"
 
 urlpatterns = [
     path("cases/<int:case_id>/order/", views.order, name="order"),
+    path(
+        "cases/<int:case_id>/order/panel/<int:panel_revision_id>/",
+        views.order_panel,
+        name="order-panel",
+    ),
     path("cases/<int:case_id>/orders/<int:order_id>/", views.detail, name="detail"),
 ]
 

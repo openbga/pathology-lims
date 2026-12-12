@@ -36,6 +36,7 @@ FORM_SURFACES = {
     "signout:assign": "lg",
     "signout:take": "lg",
     "further_work:order": "lg",
+    "further_work:order-panel": "lg",
     "further_work:produce": "lg",
     "further_work:stain": "lg",
     "further_work:check": "lg",

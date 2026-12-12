@@ -24,7 +24,7 @@ from signout.permissions import can_take
 
 from . import evidence, links, selectors, services
 from .actions import ACTIONS, field_names
-from .forms import OrderForm
+from .forms import OrderForm, PanelOrderForm
 from .models import Observation, Order
 
 
@@ -60,13 +60,34 @@ def _review_error(form, exc):
     return ""
 
 
-def _matches_order_review(user, case_id, previous_token, current_token):
+def _matches_order_review(user, case_id, previous_token, current_token, *, panel_revision_id=None):
+    action = "place" if panel_revision_id is None else "place_panel"
     try:
-        previous = evidence.read(user, "place", case_id, None, previous_token)
+        previous = evidence.read(user, action, case_id, panel_revision_id, previous_token)
     except ValidationError:
         return False
-    current = evidence.read(user, "place", case_id, None, current_token)
+    current = evidence.read(user, action, case_id, panel_revision_id, current_token)
     return previous.reading == current.reading
+
+
+def _order_post_reader(request, case_id):
+    with one_reading():
+        user = reading_account(request)
+        _visible_case(user, case_id)
+        if not can_take(user):
+            raise PermissionDenied
+        return user, status_of(user, case_id) == SIGNED_OUT
+
+
+def _read_order_options(request, case_id):
+    with one_reading():
+        user = reading_account(request)
+        case = _visible_case(user, case_id)
+        options = selectors.options(user, case_id)
+        if options is None:
+            raise PermissionDenied
+        selectors.note(request, user, case_id)
+        return user, case, options, menu_reading(request, user)
 
 
 @transaction.non_atomic_requests
@@ -78,12 +99,7 @@ def order(request, case_id):
     form = None
     stale = ""
     if request.method == "POST":
-        with one_reading():
-            user = reading_account(request)
-            _visible_case(user, case_id)
-            if not can_take(user):
-                raise PermissionDenied
-            signed = status_of(user, case_id) == SIGNED_OUT
+        user, signed = _order_post_reader(request, case_id)
         form = OrderForm(request.POST, signed=signed)
         if form.is_valid():
             try:
@@ -96,15 +112,7 @@ def order(request, case_id):
         elif form.has_error("token"):
             stale = evidence.CHANGED
 
-    with one_reading():
-        user = reading_account(request)
-        case = _visible_case(user, case_id)
-        options = selectors.options(user, case_id)
-        if options is None:
-            raise PermissionDenied
-        selectors.note(request, user, case_id)
-        context = menu_reading(request, user)
-
+    user, case, options, context = _read_order_options(request, case_id)
     title = "Order further work"
     if form is None:
         target = request.GET.get("target")
@@ -138,10 +146,87 @@ def order(request, case_id):
             "has_sources": bool(options.sources),
             "has_targets": bool(options.targets),
             "has_replacements": bool(options.replacements),
+            "case_id": case_id,
+            "panels": options.panels,
             "form": form,
             "stale": stale,
             "refresh_url": reverse("further_work:order", args=[case_id]),
             "cancel_url": reverse("signout:case", args=[case_id]),
+        },
+    )
+
+
+@transaction.non_atomic_requests
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+@sensitive_post_parameters()
+@sensitive_variables()
+def order_panel(request, case_id, panel_revision_id):
+    form = None
+    stale = ""
+    if request.method == "POST":
+        user, signed = _order_post_reader(request, case_id)
+        form = PanelOrderForm(request.POST, signed=signed)
+        if form.is_valid():
+            # An authorized retry can succeed even if the panel is no longer offered.
+            try:
+                saved = services.place_panel(
+                    actor=user,
+                    case_id=case_id,
+                    panel_revision_id=panel_revision_id,
+                    **form.cleaned_data,
+                )
+            except ValidationError as exc:
+                stale = _review_error(form, exc)
+            else:
+                messages.success(request, "Marker panel ordered.")
+                return redirect("further_work:detail", case_id, saved[0].pk)
+
+    user, case, options, context = _read_order_options(request, case_id)
+    panel = next((row for row in options.panels if row.pk == panel_revision_id), None)
+    if (
+        form is not None
+        and not stale
+        and (
+            panel is None
+            or not _matches_order_review(
+                user,
+                case_id,
+                form["token"].value(),
+                panel.token,
+                panel_revision_id=panel_revision_id,
+            )
+        )
+    ):
+        stale = evidence.CHANGED
+    if stale:
+        form = None
+    elif panel:
+        if form is None:
+            form = PanelOrderForm(signed=options.signed, initial={"token": panel.token})
+        form.show_options(options)
+
+    title = "Order marker panel"
+    order_url = reverse("further_work:order", args=[case_id])
+    return render(
+        request,
+        "further_work/order_panel.html",
+        {
+            **context,
+            "page_title": title,
+            "crumbs": _crumbs(
+                case_id, options.case_number, ("Order further work", order_url), (title, None)
+            ),
+            "case_number": options.case_number,
+            "is_demonstration": case["is_demonstration"],
+            "signed": options.signed,
+            "has_sources": bool(options.sources),
+            "has_targets": bool(options.targets),
+            "panel": panel,
+            "form": form,
+            "stale": stale,
+            "refresh_url": reverse("further_work:order-panel", args=[case_id, panel_revision_id]),
+            "order_url": order_url,
         },
     )
 

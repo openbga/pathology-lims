@@ -67,6 +67,7 @@
       "title": "Beside the form",
       "items": [
         {"label": "Further work", "description": "An eligible assigned pathologist can open Order further work beside the specimen parts. Order further work and each order number open in a new tab so you can return to your diagnosis and keep editing."},
+        {"label": "Kind of work", "description": "For an order from a marker panel, the Further work table shows the panel name, code and revision below the kind of work. It also gives the order’s position in the panel and the first order number as the batch reference. Each order number opens its own record."},
         {"label": "Requisition hold", "description": "Drafting can continue on the remaining parts. Sign-out waits until all holds are resolved."},
         {"label": "Clinical information", "description": "The case's clinical history and clinical diagnosis, as recorded at accessioning."},
         {"label": "Specimen parts", "description": "Each remaining part's label, site, laterality, procedure, gross description, submission, blocks and slides. Rejected parts are named separately and link to the case's requisition deficiencies."},
@@ -130,6 +131,7 @@
   "sources": [
     "further_work/presentation.py",
     "further_work/templates/further_work/_case_orders.html",
+    "further_work/templates/further_work/_order_table.html",
     "signout/diagnosis.py",
     "signout/diagnosis_views.py",
     "signout/previous_cases.py",

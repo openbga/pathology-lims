@@ -8,13 +8,15 @@
     {"title": "Record a new output", "steps": ["Compare [[Source]] with [[Next output]].", "Select [[Record output]] and confirm the new identifier."]},
     {"title": "Check a signed-case output", "steps": ["Use the stain run actions if a run is needed. Review its result in [[History]].", "When available, select [[Complete order]]."]},
     {"title": "Open the addendum form", "steps": ["When the order shows [[Awaiting addendum]], select [[Add addendum]].", "Review the report version and the output on the addendum form."]},
-    {"title": "Stop an unfinished order", "steps": ["Select [[Cancel order]] and give a [[Reason]].", "If a new request is needed, place it on case review and select the earlier order in [[Replaces order]]."]}
+    {"title": "Stop an unfinished order", "steps": ["Select [[Cancel order]] and give a [[Reason]].", "If a new request is needed, place it on case review and select the earlier order in [[Replaces order]]."]},
+    {"title": "Trace a panel request", "steps": ["Review [[Marker panel]], [[Panel order]], [[Part]] and [[Procedure]].", "Open a member from [[Other orders in panel]]."]}
   ],
   "good_to_know": [
     "Recording an unstained output completes its order. Before sign-out, checking an eligible stained output also completes its order.",
     "After sign-out, check the exact output recorded here. The signed case's original slides stay as recorded.",
     "An open run must be ended or abandoned before a signed-case order can be cancelled.",
-    "A case cancellation or part rejection stops affected work. Its request and earlier events remain available."
+    "A case cancellation or part rejection stops affected work. Its request and earlier events remain available.",
+    "A panel groups requests. Each member's output, status, cancellation and any addendum belong to that order."
   ],
   "sections": [
     {"title": "Request and related records", "items": [
@@ -24,6 +26,9 @@
       {"label": "Requested by, Ordered and Reason", "description": "The original requester, order time and reason entered when the request was placed."},
       {"label": "Open run and Identifier", "description": "The current signed-case run number and stainer, and whether this run has counted an exact match for its output."},
       {"label": "Related records", "description": "Open the case, the report version named when ordered, the current target if the original version was replaced, the issued addendum, or the orders linked by replacement. The requested report version stays on the order if that version is later replaced."},
+      {"label": "Marker panel and Panel order", "description": "For a panel member, see the name, code and revision of the panel as ordered. The first order number identifies the panel order across its members. This order's position and the total size follow that number."},
+      {"label": "Part and Procedure", "description": "For a panel member, the selected source's part and revision and its procedure name, code and revision at ordering."},
+      {"label": "Other orders in panel", "description": "Open the other orders from the same request in their original panel order. This list appears when the panel has more than one member."},
       {"label": "Staining and checking and Cut again", "description": "Before sign-out these links take bench staff to the ordinary steps for the output slide. A rejection needing a recut keeps the order open until a valid replacement is checked or the order is cancelled."}
     ]},
     {"title": "Actions", "items": [

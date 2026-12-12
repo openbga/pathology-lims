@@ -3,12 +3,16 @@
   "routes": ["further_work:order"],
   "title": "Order further work",
   "purpose": "Request one further-work output from a block or slide on a surgical case.",
-  "summary": "Request one new output from a block or slide. Before sign-out, the order goes to histology. After sign-out, choose the report version the work is for.",
+  "summary": "Request one new output from a block or slide, or choose a marker panel to order several together. After sign-out, choose the report version the work is for.",
   "tasks": [
     {"title": "Request an output", "steps": [
       "On a signed case, choose the [[Report version]].",
       "Choose the [[Source]] and [[Kind of work]]. Choose a [[Stain revision]] if the output is stained.",
       "Enter the [[Reason]] and select [[Order further work]]."
+    ]},
+    {"title": "Review a marker panel", "steps": [
+      "Under [[Marker panels]], select the panel by name, code and revision.",
+      "Review the markers on [[Order marker panel]]."
     ]},
     {"title": "Replace a cancelled order", "steps": [
       "Choose the earlier order in [[Replaces order]].",
@@ -31,9 +35,11 @@
       {"label": "Reason", "description": "Required, up to 1000 characters. It stays in the record and audit history as entered. Leave out patient names, identifiers and clinical details."}
     ]},
     {"title": "Actions and availability", "items": [
+      {"label": "Marker panels", "description": "Each link opens the review for the named panel revision. The list includes active panels whose members are still available at their reviewed revisions. If no panel is available, you can still request an individual output."},
       {"label": "Order further work", "description": "Records the requester, source, choices and reason, then opens the order. Before sign-out it requires a Ready for review or Further work case and the current assignment. After sign-out it requires an unreplaced version and current signing authority."},
       {"label": "Cancel", "description": "Returns to case review without placing an order."},
       {"label": "No available source", "description": "There is no active source on the case to choose. Return to case review to see the case and its material."},
+      {"label": "No available report version", "description": "Ordering after sign-out requires an unreplaced report version. Return to case review to see the case and its reports."},
       {"label": "Reload order form", "description": "Starts from the current case and choices when the reviewed state has changed. If the case was signed out since you opened the form, place the order from the new form with a report version selected."},
       {"label": "The server clock is behind the recorded work. Try again later.", "description": "The order was not saved. Review the current case and choices before you try again later."}
     ]}

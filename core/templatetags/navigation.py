@@ -128,6 +128,7 @@ STAFF_NAV = (
             "reports:call_void",
             "further_work:detail",
             "further_work:order",
+            "further_work:order-panel",
             "further_work:produce",
             "further_work:stain",
             "further_work:check",
