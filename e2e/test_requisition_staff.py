@@ -156,7 +156,10 @@ def test_record_and_resolve_requisition_follow_up(page, demo, view):
     sign_in(page, "demo_supervisor", demo.password)
     page.goto(reverse("cases:detail", args=[record.pk], fragment="oral-request"))
     oral_request.get_by_role("link", name="Withdraw authorization 1").click()
+    expect(page.get_by_text("This is the last active authorization.", exact=False)).to_be_visible()
     field(page, "Reason for withdrawal").fill("Replaced the synthetic authorization.")
+    field(page, "I checked the patient and the authorization to withdraw").check()
+    _assert_layout(page, "Withdraw authorization", view.phone, problems)
     page.get_by_role("button", name="Withdraw authorization", exact=True).click()
     expect(oral_request.get_by_text("Pending", exact=True)).to_be_visible()
     expect(oral_request.get_by_text("Withdrawn", exact=True)).to_be_visible()
@@ -260,3 +263,51 @@ def test_reject_last_material_only_after_review_and_explicit_cancellation(page, 
     assert Case.objects.get(pk=record.pk).cancelled_at
     assert Decision.objects.get(deficiency__case=record).reviewed_material
     assert not problems, "\n".join(problems)
+
+
+def test_recheck_after_a_second_tab_withdraws_an_authorization(page, demo, view):
+    from accounts.models import User
+    from requisitions import services
+    from requisitions.models import OralRequest
+    from requisitions.seed import RECENT
+    from requisitions.tests.helpers import authorizing
+
+    request = OralRequest.objects.get(case__submitter_reference=RECENT)
+    args = authorizing(User.objects.get(username="demo_client_services"), request)
+    args["files"] *= 2
+    first, second = services.attach_authorization(**args)
+    sign_in(page, "demo_supervisor", demo.password)
+    confirm = "I checked the patient and the authorization to withdraw"
+
+    def review(tab, file):
+        tab.goto(
+            reverse(
+                "requisitions:authorization-withdraw",
+                args=[request.case_id, request.pk, file.pk],
+            )
+        )
+        field(tab, "Reason for withdrawal").fill("Duplicate synthetic page.")
+        field(tab, confirm).check()
+        return tab.get_by_role("button", name="Withdraw authorization", exact=True)
+
+    submit = review(page, first)
+    expect(page.get_by_text("Authorization 2", exact=True)).to_be_visible()
+    with page.context.new_page() as other:
+        review(other, second).click()
+        expect(other.get_by_text("Authorization withdrawn.")).to_be_visible()
+
+    submit.press("Enter")
+    expect(page.get_by_text("This page is out of date.", exact=False)).to_be_visible()
+    expect(page.get_by_text("This is the last active authorization.", exact=False)).to_be_visible()
+    expect(page.get_by_text("Authorization 2", exact=True)).to_have_count(0)
+    expect(field(page, "Reason for withdrawal")).to_have_value("Duplicate synthetic page.")
+    expect(field(page, confirm)).not_to_be_checked()
+    problems = []
+    _assert_layout(page, "Stale authorization withdrawal", view.phone, problems)
+    assert not problems
+    first.refresh_from_db()
+    assert not first.is_withdrawn
+    field(page, confirm).press("Space")
+    submit.press("Enter")
+    expect(page.locator("#oral-request").get_by_text("Pending", exact=True)).to_be_visible()
+    assert not page.console_errors

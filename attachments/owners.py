@@ -15,6 +15,10 @@ called inside the writer's transaction before a file is added (after `attachable
 is withdrawn, it raises ValidationError to refuse (cases: a closed case takes no file and gives none
 up), taking whatever lock it decides under first.
 
+A kind whose withdrawal depends on what was shown can register
+`check_withdrawal(actor, attachment, shown)`. It runs after the owner's locks and the selected
+file lock, with access checked. It must refuse missing or stale evidence.
+
 `readable` supplies the record scope for a download. A kind returning
 a projected row can supply display_name(row) for its file breadcrumb. A kind registered with
 patient_information=True also requires patient-information access and the session's reveal
@@ -43,6 +47,7 @@ class OwnerKind:
     display_name: Callable = str
     patient_grant: Callable | None = None
     changeable: Callable | None = None
+    check_withdrawal: Callable | None = None
 
 
 OWNERS = {}
@@ -58,6 +63,7 @@ def register(
     display_name=str,
     patient_grant=None,
     changeable=None,
+    check_withdrawal=None,
 ):
     """Register `label` (a model label in lower case, "app.model") as a kind of record that carries
     files. Registering the same label again replaces it (tests do)."""
@@ -70,6 +76,7 @@ def register(
         display_name,
         patient_grant,
         changeable,
+        check_withdrawal,
     )
 
 
