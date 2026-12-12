@@ -25,6 +25,7 @@ slides, assignments, drafts or attached files.
 | [Case accessioning](workflows.md#accession-a-case-with-its-specimen-parts) | Staff register the requisition for a new or existing patient and the organization that sent it. The system assigns a case number and a permanent letter to each specimen part. Staff can attach a scan and find the case by number, the sender's reference or receipt details. The case keeps the patient's sex and age at collection. |
 | [Grossing and tissue blocks](workflows.md#gross-description-and-blocks-submitted) | The grossing queue puts higher priorities first, then the oldest receipts. For each part, staff record the gross description, how they submitted it and whether they kept tissue. They can also record inking, decalcification and photographs. The record names who grossed it and when. Blocks A1 and A2 belong to part A. Each block keeps its contents, creator and time. Staff can add blocks without renumbering earlier ones. Withdrawing an unused block requires a reason and leaves its number reserved. |
 | [Slide cutting and stains](workflows.md#cut-slides-and-order-stains-on-them) | The microtomy queue lists blocks waiting for slides by priority and receipt time. Staff can record slides for one block or the first slides for a whole case. Slides `A1-1` and `A1-2` come from block A1. A touch preparation or smear made directly from part A starts at `A-1`. Each record keeps the slide type, who cut it and when, and the stain revision in use. The laboratory's default stain is preselected. A block with slides cannot be withdrawn. |
+| [Labels for containers, cassettes and slides](workflows.md#print-specimen-labels) | Supervisors set the stock and barcode for each type. Bench staff open a PDF for one open case at a time from Grossing or Microtomy. The barcode contains only the full item identifier. Slides include the stain code or Unstained. Names start off, and printing with a name requires permission and records access. Each reprint needs a reason. The laboratory sets its identification procedure (42 CFR §493.1232, United States). |
 | [Slide checks and recuts](workflows.md#record-stained-slides-and-mark-the-case-ready) | Staff record staining and checks against the block, in groups or one slide at a time. They can type or scan a slide identifier. The queue follows priority and receipt time. Each step records who did it and when. If a section folds, staff can reject the slide with a reason and request a recut. The replacement gets its own number and stays linked to the rejected slide. |
 | [Diagnosis by specimen part](workflows.md#draft-the-diagnosis-by-part) | The assigned pathologist can draft a separate diagnosis for each part or cover parts A and B together. Each part belongs to one draft at a time. The pathologist can add a microscopic description and comment alongside the clinical history, gross descriptions, blocks and slides. The preview shows which parts still need a diagnosis. Each save or removal stays in the draft history. Pathologists, pathologists' assistants and supervisors can read drafts. The laboratory chooses the wording (42 CFR §493.1273(e), United States). |
 | [Sign-out and PDF reports](workflows.md#sign-out-a-case-and-issue-the-report) | Only the assigned pathologist with **Can sign out cases** can sign. If another pathologist will sign, staff first reassign the case. The signer enters their password again and a code if they use an authenticator. Sign-out closes the case and creates the first report version, for example `S26-000123-R1`. The content and PDF stay as signed, each with a SHA-256 checksum. Staff with **Can view patient information** can read and download the report. The system records each read and download. Other staff see the version number, signer and time. |
@@ -240,25 +241,6 @@ Provide reports by patient or by person and let reviewers sign their findings as
   patient only to holders of both capabilities, each reveal an access record.
 - **Leaves out:** automated alerts on unusual access; export to a security information system.
 
-### Labels for containers, cassettes and slides
-
-Let supervisors set label layouts by type (container, cassette or slide), including stock size and
-a two-dimensional or Code 128 barcode that carries only the identifier. Print the readable
-identifier and, for slides, the stain. Printing a patient's name starts off ([open
-decision](#open-decisions) 2). Print PDFs through the computer's print dialog from grossing and
-microtomy, one case at a time. Count reprints and require a reason.
-
-- **Basis:** 42 CFR §493.1232 (positive identification from receipt through reporting; United
-  States).
-- **Depends on:** Cut slides and order stains on them (built).
-- **Port from:** OpenBGA QM LIMS `labels/kinds.py`, `labels/layout.py` and `labels/render.py` (one
-  PDF page at the stock size, a QR code holding only the identifier, text refused rather than cut);
-  OpenBGA Environmental LIMS `receipt/labels.py` (Code 128).
-- **Patient information:** printing a label that names a patient needs Can view patient information
-  and is an access record; layouts without the name print for any bench role.
-- **Leaves out:** printer languages and direct printing to cassette or slide printers (Exploring);
-  requisition labels for clients.
-
 ### Scanning at the stations
 
 Check scanned items at grossing, embedding, microtomy, staining and case assembly. Accept input
@@ -268,8 +250,8 @@ scan fails. At assembly, list expected and scanned slides. Record the station, p
 each scan. A separate Scan page opens a part, block, slide or case by its identifier.
 
 - **Basis:** 42 CFR §493.1232 and §493.1283(a)(1) (positive identification; United States).
-- **Depends on:** Labels for containers, cassettes and slides; Record stained slides and mark the
-  case ready (built).
+- **Depends on:** [Print specimen labels](workflows.md#print-specimen-labels) and
+  Record stained slides and mark the case ready (built).
 - **Port from:** OpenBGA QM LIMS `labels/views.py` (the scan page).
 - **Patient information:** scanning shows identifiers only; the opened item follows rule 1.
 - **Leaves out:** where items are between stations (next item); RFID; offline scanning.
@@ -1032,7 +1014,7 @@ moving an idea to [Later](#later). Reviewed 2026-12-12.
 | Orders from health record systems | Ask a testing partner for synthetic HL7 v2 orders. What case history should a duplicate, change or cancellation leave before and after receipt? |
 | Documented API for client systems | Which task needs more than the portal or [report downloads](#machine-readable-copy-of-each-report-version)? Specify one operation, its minimum fields, organization and site permissions and access record. |
 | Importing patients and past cases | Can staff reconcile a synthetic export with duplicate identifiers and a corrected report? Check totals, resolve uncertain matches and preserve the original signer and versions. |
-| Direct cassette and slide printing | Where do [PDF labels](#labels-for-containers-cassettes-and-slides) fail? Try one printer on the laboratory's stock. Check that identifiers scan and staff can distinguish a failed job from a reprint. |
+| Direct cassette and slide printing | Where do [PDF labels](workflows.md#print-specimen-labels) fail? Try one printer on the laboratory's stock. Check that identifiers scan and staff can distinguish a failed job from a reprint. |
 | Offline work and poor connections | Which tasks besides [recording receipts](#paper-receipts-after-an-outage) cannot wait? Test an interrupted save and a concurrent edit without storing patient information in the browser. |
 | Autopsy cases | Who authorizes the examination and who may receive the report? Map authorization, release and retention with a laboratory in one jurisdiction. |
 | Bone marrow cases | Which findings arrive separately and which need one signature? Trace a late result to the responsible reviewer and decide when an addendum is needed. |

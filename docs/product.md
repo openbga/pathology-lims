@@ -68,7 +68,7 @@ role. Superuser status alone grants no role.
 | Role | Group name | Work |
 | --- | --- | --- |
 | Administrator | `admin` | Laboratory settings, accounts and roles, security settings, scheduled jobs, announcements; also does the work of every other role |
-| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Accessions cases and their parts. Grosses parts and submits blocks. Cuts, stains and checks slides, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Planned: keeps label layouts, retention rules and turnaround targets |
+| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Accessions cases and their parts. Grosses parts and submits blocks. Cuts, stains and checks slides, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Sets label layouts. Retention rules and turnaround targets are planned |
 | Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts, corrects their accessioning details and parts and cancels a case, each with a reason. Planned: raises and resolves deficiencies, records report delivery |
 | Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Takes a case from the unassigned list, or takes over a colleague's case with a reason, and works from a worklist. Drafts the diagnosis of a case assigned to them, part by part, with a microscopic description and comment, and previews the report. Signs out the case assigned to them, with the capability Can sign out cases and the password entered again, which issues its report, and reads and downloads report versions with Can view patient information. Planned: reviews slides, orders further work, records structured findings, issues addenda and amendments |
 | Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Assigns and reassigns cases to pathologists |
@@ -241,8 +241,8 @@ is numbered within its part (`A1`, `A2`) with a short note of what it holds. Blo
 later and are never renumbered; a block with no slide yet can be withdrawn with a reason and keeps
 its number. A part can also be recorded as not submitted, for a gross examination only. Who grossed
 each part and who created each block, and when, are stored with them. A grossing queue lists cases
-with parts not yet grossed, by priority and then by receipt. Labels are printed at the point of use, one case at a time
-([Labels for containers, cassettes and slides](roadmap.md#labels-for-containers-cassettes-and-slides)).
+with parts not yet grossed, by priority and then by receipt. Bench staff can print labels for one open case at a time
+([Print specimen labels](workflows.md#print-specimen-labels)).
 
 ### Slides and stains
 
@@ -306,7 +306,8 @@ application.
 
 ## Identifiers and labels
 
-Cases and parts receive their identifiers at accession. Identifiers for blocks and slides, and printing labels, are planned.
+Cases and parts receive their identifiers at accession. Blocks and slides receive theirs when staff
+record them.
 
 | Identifier | Form | Rule |
 | --- | --- | --- |
@@ -317,14 +318,16 @@ Cases and parts receive their identifiers at accession. Identifiers for blocks a
 | Report version | `S26-000123-R1`, `S26-000123-R2` | One sequence per case across originals, addenda and amendments |
 | Patient number | `PT-000123` | The laboratory's own; the patient's other identifiers sit beside it |
 
-**Planned** ([Labels for containers, cassettes and slides](roadmap.md#labels-for-containers-cassettes-and-slides)).
-Labels are PDFs at the laboratory's stock sizes, printed through the computer's print dialog. Each
-carries the identifier as text, and as a two-dimensional code or a Code 128 barcode holding exactly
-that identifier and nothing else. Slide labels add the stain. Whether a label carries the patient's
-name is the laboratory's choice per label kind, off until it is turned on; printing a label that
-names a patient needs Can view patient information and is an access record. A scanner that types
-into a field, or a phone's camera, opens the item. A scan at a station that does not match the item
-expected there is refused.
+**Built.** Bench staff [print specimen labels](workflows.md#print-specimen-labels) for open
+cases from Grossing or Microtomy. Each label shows the full part, block or slide identifier in text.
+The QR code or Code 128 barcode contains exactly that identifier. Slide labels add the recorded
+stain code or **Unstained**. Supervisors set the stock and can opt in to printing the patient's
+name for each label type. Named PDFs require **Can view patient information** and record an access.
+Each reprint requires a reason.
+
+**Planned.** [Scanning at the stations](roadmap.md#scanning-at-the-stations) would let staff
+open an item with a scanner that types into a field or with a phone's camera, and flag a mismatch
+with the item expected at that station.
 
 ## Patient information
 
@@ -441,7 +444,7 @@ requirement below is built by exactly one roadmap item.
 | 16 | Corrections, moving a case to another patient and cancellation | [Built — correct, move or cancel a case](workflows.md#correct-move-or-cancel-a-case) |
 | 17 | Duplicate patients found and merged | [Duplicate patients and merging](roadmap.md#duplicate-patients-and-merging) |
 | 18 | Access review with signed reviews | [Access review](roadmap.md#access-review) |
-| 19 | Labels for containers, cassettes and slides | [Labels for containers, cassettes and slides](roadmap.md#labels-for-containers-cassettes-and-slides) |
+| 19 | Labels for containers, cassettes and slides | [Built — print specimen labels](workflows.md#print-specimen-labels) |
 | 20 | Scanning at each station with mismatches refused | [Scanning at the stations](roadmap.md#scanning-at-the-stations) |
 | 21 | Locations and custody of parts, blocks and slides | [Locations and custody of parts, blocks and slides](roadmap.md#locations-and-custody-of-parts-blocks-and-slides) |
 | 22 | Processing runs | [Processing runs](roadmap.md#processing-runs) |

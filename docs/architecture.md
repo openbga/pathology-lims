@@ -46,6 +46,7 @@ safeguards ([safeguards](safeguards.md)).
 | `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, format `pl.stain-revision/1`), the starter for `setup_lab`, and the selectors the records that use them read |
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
+| `labels` | Label layouts by type with saved revisions, and an issuance history by item. Renders stock-sized PDFs for open cases with QR or Code 128. |
 | `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions and the report preview |
 | `reports` | Sign-out of a case, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, and the starter patient identifier schemes |
@@ -354,6 +355,12 @@ under the case lock then the slides by id; `histology.microtomy.cut_again` cuts 
 again in its place. Every change of a case's slides takes the case row first, so the Ready for
 review stage (`histology.status`) is decided under that lock from what is committed. Read blocks
 and slides through `histology.selectors` (`readable_blocks`, `case_blocks`, `case_slides`).
+
+`labels.services` holds the acting account and the layout version before locking the case and
+its parts. For a named label it also checks the current capability and confirmation rule, holds
+the patient before the case and compares the patient revision under lock. Issuance rechecks the
+selected items and their issue counts. The append-only issuance rows and audit events commit
+only after a successful render. Named labels leave a patient access record with the answer.
 
 `signout.services` assigns, reassigns and takes a case: it holds the acting account and the named
 pathologist (`accounts.acting.hold_actors`), so a role removal or a deactivation waits for it, then

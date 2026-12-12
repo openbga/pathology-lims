@@ -67,6 +67,14 @@ moving a case to another patient is recorded in the case's and both patients' hi
 numbers, never a name, and the move's page shows each patient's identity only through that
 patient's own reveals.
 
+[Printed specimen labels](workflows.md#print-specimen-labels) use the item's full laboratory
+identifier. The barcode contains just that identifier. The layout starts with the patient's name
+omitted. If a supervisor or administrator enables names, printing requires **Can view patient
+information** and the laboratory's first-reveal confirmation when enabled. Each successful named
+PDF records an access against the patient and is served with private, no-store headers. Print
+history and audit events record that the layout included a name while omitting the name itself.
+The laboratory controls handling of downloaded PDFs and physical labels.
+
 What the frame does not do for patient information: it does not encrypt stored values (see
 Encryption below), does not interpret anything a person records, and does not tell a laboratory
 which of its staff should hold the capability.
