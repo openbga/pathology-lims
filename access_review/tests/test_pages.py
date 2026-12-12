@@ -8,6 +8,7 @@ from access_review import activity, selectors
 from access_review.models import WorkspaceVisit
 from cases.tests.conftest import PASSWORD
 from core import access
+from core.grids import GridRequest
 from core.models import AccessKind, AccessRecord, RevealConfirmationRule
 
 from .test_activity import DEFAULT, read
@@ -51,6 +52,35 @@ def test_grant_is_explicit_and_for_staff_only(
             selectors.selection(account, DEFAULT)
         with pytest.raises(PermissionDenied):
             activity.count(account, DEFAULT)
+    assert not WorkspaceVisit.objects.exists()
+    assert not AccessRecord.objects.exists()
+
+
+@pytest.mark.parametrize("private_error", [False, True])
+def test_malformed_list_link_checks_permission_and_uses_only_public_text(
+    client, reader, reviewer, patient, monkeypatch, private_error
+):
+    def fail(*args):
+        raise ValueError(f"Private parser detail for {patient.family_name}")
+
+    if private_error:
+        monkeypatch.setattr(GridRequest, "parse", fail)
+
+    path = url("patient", patient.pk)
+    params = {"per_page": "synthetic-invalid-input"}
+    client.force_login(reader)
+    response = client.get(path, params)
+    assert response.status_code == 400
+    assert response.content == (
+        b"Invalid list link. Reopen Access review and choose 25, 50 or 100 rows per page."
+    )
+    client.force_login(reviewer)
+    denied = client.get(path, params)
+    assert denied.status_code == 403
+    for result in (response, denied):
+        assert patient.family_name.encode() not in result.content
+        assert b"Private parser detail" not in result.content
+        assert b"synthetic-invalid-input" not in result.content
     assert not WorkspaceVisit.objects.exists()
     assert not AccessRecord.objects.exists()
 
