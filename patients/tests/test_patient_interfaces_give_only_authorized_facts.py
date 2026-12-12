@@ -194,6 +194,11 @@ PATIENT_LOOKUPS = {
     # test_both_portal_queues_search_and_sort_only_displayed_patient_names exercises the two sort
     # keys and their report__case__ equivalents, and refuses other patient sorts.
     "clients/portal_case_views.py": {"patient__family_name", "patient__given_names"},
+    # labels/tests/test_patient_interface.py: test_patient_revision_only_changes_named_issuance
+    # binds a named selection to the patient revision without displaying it, and
+    # test_label_marks_demonstration_case_or_patient uses the demonstration flag only for DEMO.
+    "labels/selectors.py": {"patient__revision", "patient__is_demonstration"},
+    "labels/services.py": {"patient__is_demonstration"},
 }
 
 
@@ -349,6 +354,15 @@ def test_new_patient_consumers_and_modules_require_review():
         # reports/tests/test_render.py, test_the_report_names_what_the_content_holds: the
         # clinical age the case copied, formatted into the PDF that only those staff download.
         ("reports/render.py", "patients.ages"): {"Age"},
+        # labels/tests/test_services.py: test_either_bench_prints_without_a_patient_read,
+        # test_patient_move_or_name_change_refuses_old_selection and
+        # test_authority_checked_on_the_held_account cover implicit disclosure, stale choices
+        # and current capability. labels/tests/test_pages.py:
+        # test_named_pdf_checks_the_capability_then_confirms_then_records_the_read covers
+        # confirmation and the target-specific access record. The PDF holds only the names
+        # the layout permits (test_patient_revision_only_changes_named_issuance).
+        ("labels/services.py", "patients.models"): {"Patient"},
+        ("labels/services.py", "patients.permissions"): {"require_viewer"},
     }
     # The inventory also flags literal references to patient SQL or Python modules.
     # These references name a contract in a docstring; executable strings have no exception.
