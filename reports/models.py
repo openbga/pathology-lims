@@ -115,6 +115,14 @@ class ReportVersion(models.Model):
         null=True,
         editable=False,
     )
+    # Only the issuing addendum claims the completion. Corrections keep that version.
+    further_completion = models.OneToOneField(
+        "further_work.Event",
+        on_delete=models.PROTECT,
+        related_name="issued_version",
+        null=True,
+        editable=False,
+    )
     # The frozen content as the exact JSON text that was signed (reports.content.canonical:
     # sorted keys, no spaces), so its checksum can be computed again from the stored text.
     content = models.TextField(editable=False)
