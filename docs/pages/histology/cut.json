@@ -48,7 +48,7 @@
     {
       "title": "Actions",
       "items": [
-        {"label": "To cut again", "description": "Lists rejected slides awaiting replacement and links to each available Cut again form. The block must have a number left. A stained replacement needs an active catalog choice unless a further work order fixes its revision. A slide recorded on this form leaves the replacement pending."},
+        {"label": "To cut again", "description": "Lists rejected slides awaiting replacement and links to each available Cut again form. The block must have a number left. A stained replacement is available if the catalog offers a stain or a further work order fixes the revision. A slide recorded on this form leaves the replacement pending."},
         {"label": "Record slides", "description": "Records the slides with who cut them and when, then returns to the Slides page. For further work, open the order to record its new slide. A separate slide recorded here cannot complete an order."},
         {"label": "Cancel", "description": "Returns to the Slides page and records nothing."}
       ]
