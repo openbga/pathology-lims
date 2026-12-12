@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "stations",
     "custody",
     "processing",
+    "stain_runs",
     "signout",
     "emergency",
     "access_review",
