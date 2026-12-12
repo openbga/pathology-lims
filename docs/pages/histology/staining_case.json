@@ -46,7 +46,7 @@
   "good_to_know": [
     "A step is recorded once, with who and when, and is never undone. A rejected slide has no further step.",
     "A stained slide waiting for a control still counts in To check and keeps the case from advancing. A check needs an acceptable completed control where required.",
-    "Ready for review is worked out from the slides: nobody sets it. A slide to cut again holds the case, and its block returns to the Microtomy queue.",
+    "Checking an ordered slide completes its order if the source remains available. Other open orders, unfinished slides and unresolved send-backs still prevent Ready for review.",
     "A case sent back stays in histology until it is marked ready again, which is refused while its slides are incomplete.",
     "An unstained slide is neither stained nor checked and does not hold the case. This page shows no patient details."
   ],
@@ -65,10 +65,11 @@
     {
       "title": "Notices",
       "items": [
+        {"label": "Further work", "description": "One or more orders remain open. A recorded check completes the order for that slide if its source remains available. An unstained order completes when its slide is recorded. Cancelling an order leaves any recorded slides subject to the usual checks and replacements."},
         {"label": "Rejected specimen parts", "description": "The Slides table keeps these slides and their earlier steps as history. They take no further work."},
         {"label": "Requisition hold", "description": "Sign-out waits until the requisition holds are resolved. The notice links to the case."},
         {"label": "Sent back", "description": "Shown while the case is sent back: who sent it, when and why. With the slides complete, histotechnologists and supervisors see Mark ready again. Otherwise it says the case stays in histology until it is marked ready again, and for cutters to first stain, check or cut again the slides listed."},
-        {"label": "Ready for review", "description": "Shown when every expected slide is checked. The case has left the histology queues."},
+        {"label": "Ready for review", "description": "Shown when slide work is complete and no further work order or send-back remains open. The case has left the histology queues."},
         {"label": "To cut", "description": "Lists blocks without slides and links to the Slides page. Such a block holds the case. Blocks from rejected parts are excluded."},
         {"label": "Closed", "description": "The case is signed out: it takes no more staining, checking, rejection or recut. The page offers none, and a form opened before is refused, nothing saved."}
       ]
@@ -76,6 +77,7 @@
     {
       "title": "To stain",
       "items": [
+        {"label": "Order number", "description": "The order number beside a slide in To stain or To check opens the further work order for that slide. The link follows the current replacement and disappears when the order is complete or cancelled."},
         {"label": "Table", "description": "Slides cut and neither stained nor rejected, with their stain, kind, cut time, cutter and control. Unstained slides are left aside. Without a slide it says No slides to stain. Slides from rejected parts are excluded."},
         {"label": "Tick boxes", "description": "Shown to histotechnologists and supervisors only. The select-all box ticks every slide; the count of ticked slides is shown."},
         {"label": "Record stained", "description": "Records every ticked slide stained, with who and when, then lists them in a message. Choosing no slide is refused (Choose at least one slide); at most 200 slides at a time. This step alone cannot supply control evidence."}
@@ -102,15 +104,15 @@
         {"label": "Other runs", "description": "Shows the other runs that counted this slide, including abandoned runs and their reasons. The bench can open a run number only when the entire roster is readable."},
         {"label": "Start new run", "description": "For the bench, opens a new run with this slide proposed when the slide is eligible and needs its first run or a repeat. It still needs review. Case readers without bench access see the control facts in place."},
         {"label": "Verify identifier", "description": "Opens an identity check for this slide. Histotechnologists, supervisors and administrators can scan the full label on an open case, except on rejected slides, slides from rejected parts or slides set aside unstained. To record a check after staining, use Check slide or Record checked."},
-        {"label": "Reject", "description": "Histotechnologists and supervisors only. Opens the reject form. Not offered on a rejected slide. This action is also unavailable for slides from rejected parts."},
-        {"label": "Cut again", "description": "Histotechnologists and supervisors only, on a slide rejected to be cut again that has not been cut again. Opens the cut again form. This action is unavailable for slides from rejected parts."}
+        {"label": "Reject", "description": "Histotechnologists and supervisors can reject an active slide, even after checking. Rejecting an ordered slide reopens completed work. If an open order loses its source or the ordered slide has no replacement, the responsible pathologist must cancel that order. Rejected parts take no further work."},
+        {"label": "Cut again", "description": "Histotechnologists and supervisors can record a replacement once for a rejected slide awaiting one, unless its part is rejected. An open order keeps its stain revision through each replacement."}
       ]
     },
     {
       "title": "Sent back to histology",
       "items": [
         {"label": "History", "description": "Shown once the case was sent back: when and by whom, the reason, and when and by whom it was marked ready again (Open until then). Earlier send-backs stay."},
-        {"label": "Mark ready again", "description": "Histotechnologists and supervisors, only while the slides are complete. Records who and when and returns the case to Ready for review. Refused if the slides are incomplete or someone already marked it. Rejecting a part does not mark the case ready again. Histology must still do this."}
+        {"label": "Mark ready again", "description": "Histotechnologists and supervisors can resolve a send-back once the slides are complete. The action records who and when. A case with open orders remains in Further work. Rejecting a part or completing an order leaves the send-back open until someone resolves it."}
       ]
     },
     {
@@ -118,7 +120,7 @@
       "items": [
         {"label": "Once only", "description": "A slide is stained once, then checked once. Steps are never undone or deleted. An unstained slide takes no step; a rejected slide has no further step."},
         {"label": "All or none", "description": "Ticked slides are recorded together or not at all. A slide already recorded, rejected or of another case refuses the whole batch with a message naming the slide, and the ticks stay. A batch that includes a slide from a rejected part saves nothing."},
-        {"label": "Ready for review", "description": "Worked out: every part grossed, every block that is not withdrawn has a slide, every stained slide checked or rejected, every slide to cut again cut again, and the case not sent back. Nobody sets it."},
+        {"label": "Ready for review", "description": "Every remaining part is grossed, every active block has a slide, every slide requiring a check is checked or rejected and every requested replacement is recorded. No send-back or further work order remains open."},
         {"label": "Changed meanwhile", "description": "When someone changed a slide since the page was drawn, the save is refused with its current state and nothing is saved. Reload and try again."},
         {"label": "Who can do what", "description": "Reading: every staff role. Recording steps, rejecting, cutting again and marking ready again: histotechnologists and supervisors. Sending back: pathologists, pathologists' assistants and supervisors. An administrator holds every role. The buttons are not shown to other roles, and the server refuses their requests."},
         {"label": "Access note", "description": "Each visit to the page is noted as an access to the case. The page shows no patient details."}
@@ -126,6 +128,11 @@
     }
   ],
   "sources": [
+    "further_work/urls.py",
+    "further_work/models.py",
+    "further_work/status.py",
+    "further_work/links.py",
+    "histology/tests/test_further_work.py",
     "histology/templates/histology/_slide_control.html",
     "histology/templates/histology/_control_visit.html",
     "stain_runs/eligibility.py",

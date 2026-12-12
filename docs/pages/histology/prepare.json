@@ -52,7 +52,7 @@
       "items": [
         {
           "label": "Record preparations",
-          "description": "Records the preparations with who made them and when, then returns to the Slides page."
+          "description": "Records the preparations with who made them and when, then returns to the Slides page. A separate preparation recorded here cannot complete a further work order. Open that order to record its slide."
         },
         {
           "label": "Cancel",
@@ -77,7 +77,7 @@
         },
         {
           "label": "Limits",
-          "description": "At most 50 at a time, and at most 32767 slides on a part, less one number kept for each of its rejected preparations waiting to be cut again. A part with no number left is shown without the button or a number to write on a slide."
+          "description": "At most 50 at a time and 32767 on a part, less one number per pending replacement. The page has no save button if no number is available. Its count of possible replacements includes those with a stain revision fixed by an order, even if the catalog is empty."
         },
         {
           "label": "Role",
@@ -91,6 +91,9 @@
     }
   ],
   "sources": [
+    "histology/selectors.py",
+    "further_work/status.py",
+    "histology/tests/test_further_work.py",
     "histology/urls.py",
     "histology/microtomy_views.py",
     "histology/microtomy.py",

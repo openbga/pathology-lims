@@ -48,8 +48,8 @@
     {
       "title": "Actions",
       "items": [
-        {"label": "To cut again", "description": "Warning shown above the form when slides of this block were rejected to be cut again and not yet cut again. Each is a link to cut that slide again while it can be recorded now: the block has a slide number left and, for a stained slide, the catalog offers a stain; otherwise the warning says why it cannot be cut again now. Slides recorded on this form are new slides: they do not replace a rejected one, which keeps waiting and holds the case."},
-        {"label": "Record slides", "description": "Records the slides with who cut them and when, then returns to the Slides page."},
+        {"label": "To cut again", "description": "Lists rejected slides awaiting replacement and links to each available Cut again form. The block must have a number left. A stained replacement needs an active catalog choice unless a further work order fixes its revision. A slide recorded on this form leaves the replacement pending."},
+        {"label": "Record slides", "description": "Records the slides with who cut them and when, then returns to the Slides page. For further work, open the order to record its new slide. A separate slide recorded here cannot complete an order."},
         {"label": "Cancel", "description": "Returns to the Slides page and records nothing."}
       ]
     },
@@ -69,6 +69,9 @@
     }
   ],
   "sources": [
+    "histology/selectors.py",
+    "further_work/status.py",
+    "histology/tests/test_further_work.py",
     "histology/urls.py",
     "histology/microtomy_views.py",
     "histology/microtomy.py",

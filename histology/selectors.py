@@ -359,6 +359,12 @@ def microtomy_queue(user):
 
 
 @dataclass(frozen=True)
+class SlideOrder:
+    pk: int
+    number: str
+
+
+@dataclass(frozen=True)
 class SlideRow:
     pk: int
     part_pk: int
@@ -386,6 +392,7 @@ class SlideRow:
     revision: int = 1
     part_rejected: bool = False
     control: Control | None = None
+    order: SlideOrder | None = None
 
     @property
     def can_check(self):
@@ -493,7 +500,27 @@ def _people(prefix):
     return (f"{prefix}_at", *(f"{prefix}_by__{name}" for name in names))
 
 
-def case_slides(user, case_id):
+def _slide_orders(user, case_id):
+    """Only the current output of each open order. Fetch all links together."""
+    from further_work.models import EventKind, order_number
+    from further_work.status import outstanding
+
+    orders = outstanding().filter(
+        case_id=case_id,
+        case_id__in=readable_cases(user),
+        target=None,
+        events__kind=EventKind.OUTPUT,
+        events__slide__replacement=None,
+    )
+    return {
+        slide: SlideOrder(pk, order_number(number, sequence))
+        for slide, pk, number, sequence in orders.values_list(
+            "events__slide_id", "pk", "case__number", "sequence"
+        )
+    }
+
+
+def case_slides(user, case_id, *, with_orders=False):
     """The slides of the case, with their steps: by part letter, the part's own preparations
     first, then by block number and slide number."""
     from stain_runs.selectors import case_controls
@@ -538,6 +565,7 @@ def case_slides(user, case_id):
         )
     )
     controls = case_controls(user, case_id) if found else {}
+    orders = _slide_orders(user, case_id) if with_orders and found else {}
     codes = {
         row["pk"]: slide_code(row["part__designator"], row["block__number"], row["number"])
         for row in found
@@ -549,6 +577,7 @@ def case_slides(user, case_id):
             SlideRow(
                 pk=row["pk"],
                 control=controls.get(row["pk"]),
+                order=orders.get(row["pk"]),
                 part_pk=row["part_id"],
                 block_pk=row["block_id"],
                 part_rejected=row["part_rejected"],

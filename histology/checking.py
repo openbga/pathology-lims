@@ -41,11 +41,12 @@ from accounts.acting import hold_actors, scope
 from accounts.roles import require_role
 from attachments.models import Attachment
 from cases.models import Case
+from cases.selectors import readable_cases
 from cases.status import label_of
 from core.audit import record_event, snapshot
 from custody import events as custody
 from further_work import links
-from further_work.status import work_count
+from further_work.status import outstanding, work_count
 from jobs.locks import share_lock
 from requisitions.status import require_material
 from stain_runs.eligibility import checking_reasons, histories
@@ -84,8 +85,8 @@ STALE = (
     "check the slide and try again."
 )
 CONTROLS_CHANGED = (
-    "This form no longer matches the slide or its stain runs. Nothing was saved. "
-    "Review the slide and its control results before rejecting it."
+    "This form no longer matches the slide, its stain runs or its further work orders. "
+    "Nothing was saved. Review the updated details before rejecting the slide."
 )
 NOT_READY = "This case is not ready for review, so it is not sent back. It is {status}."
 HANDOFF_MOVED = (
@@ -312,13 +313,23 @@ def _state(slide):
     return "cut"
 
 
-def rejection_token(actor, case_id, slide, history):
+def rejection_orders(actor, case_id, slide_id):
+    """An already scoped slide may be both an ordered output and the source of other work."""
+    linked, _ = links.pinned_revision(slide_id)
+    sources = outstanding().filter(
+        case_id=case_id, case_id__in=readable_cases(actor), target=None, slide_id=slide_id
+    )
+    return linked, tuple(sources.order_by("pk").values_list("pk", flat=True))
+
+
+def rejection_token(actor, case_id, slide, history, *, orders):
     """Each immutable run can count this slide once and add one immutable result.
     Include even open and abandoned runs shown on the form. A repeat need not
     change the slide's revision or the effective outcome. Include the recorded
-    step as well, since a direct write need not advance the revision."""
+    step as well, since a direct write need not advance the revision. A new
+    request or cancellation can change the consequences of a rejection."""
     visits = [(visit.run_id, visit.outcome) for visit in history]
-    facts = [actor.pk, case_id, slide.pk, slide.revision, _state(slide), visits]
+    facts = [actor.pk, case_id, slide.pk, slide.revision, _state(slide), visits, orders]
     return salted_hmac("histology.reject", json.dumps(facts), algorithm="sha256").hexdigest()
 
 
@@ -349,7 +360,8 @@ def reject_slide(
             raise ValidationError(STALE.format(slide=code, state=_state(slide)))
         if seen_controls is not None:
             history = histories(current, [slide.pk]).get(slide.pk, ())
-            token = rejection_token(current, case_id, slide, history)
+            orders = rejection_orders(current, case_id, slide.pk)
+            token = rejection_token(current, case_id, slide, history, orders=orders)
             if not isinstance(seen_controls, str) or not constant_time_compare(
                 token, seen_controls
             ):
@@ -448,8 +460,7 @@ def histology_work(case_id, *, lock=False):
     grossing corrected, each gross photograph added or withdrawn, each block added or withdrawn,
     each cassette counted in a run, each embedding, each slide cut, its steps and its stain run
     memberships and results, and each further-work order and event. A send-back form carries
-    this number. Every such change takes the case
-    row first except a photograph's withdrawal.
+    this number. Every such change takes the case row first except a photograph's withdrawal.
     With `lock` (under the case lock) the photographs are held FOR SHARE before they are counted,
     so the number is what is committed."""
     from processing.models import Embedding, Member

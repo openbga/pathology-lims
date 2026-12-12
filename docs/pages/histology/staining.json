@@ -30,7 +30,7 @@
     }
   ],
   "good_to_know": [
-    "A case leaves this list when every slide it waits for is checked or cut again and it is not sent back. It is then Ready for review.",
+    "The list tracks pending slide steps and send-backs. A case can leave this list while a further work order is still open.",
     "A case sent back stays listed, even with no slide left to stain or check, until histology marks it ready again.",
     "A stained slide stays in To check while its control blocks checking. Open the case to see the control status and next step.",
     "The list shows no patient information, only the case number, priority, receipt and the counts of slides.",
@@ -71,7 +71,7 @@
         },
         {
           "label": "Empty list",
-          "description": "No slides to stain or check: cases appear here while they have slides to stain, to check or to cut again, or when they are sent back to histology. A case whose slides are all checked is ready for review and leaves this queue."
+          "description": "No slides to stain or check means no pending slide steps or send-backs. Ordered slides join this queue once recorded if a step is due. Orders still waiting for their first slide stay in Further work."
         }
       ]
     },
@@ -123,6 +123,8 @@
     }
   ],
   "sources": [
+    "further_work/status.py",
+    "histology/tests/test_further_work.py",
     "histology/urls.py",
     "histology/staining_views.py",
     "histology/selectors.py",

@@ -51,7 +51,7 @@
           "label": "Print labels",
           "description": "Staff who can gross or cut can open the case's slide labels, choose any label type and print a PDF on the configured stock. Available for open cases."
         },
-        {"label": "Status and priority", "description": "The case's current status label and its priority."},
+        {"label": "Status and priority", "description": "The case's current status and priority. Further work means at least one order remains open. Record a new ordered slide from its order. A separate slide recorded here cannot complete that order."},
         {"label": "Blocks without slides", "description": "Counts blocks awaiting first slides. Withdrawn blocks and blocks from rejected parts are excluded. When none are waiting, the header says Every block has slides or, after a part rejection, No blocks awaiting first slides. A rejected slide can still need Cut again."},
         {"label": "Demonstration record", "description": "Shown for demonstration cases."},
         {"label": "Grossing page", "description": "Opens the case's grossing page. The breadcrumb Microtomy returns to the queue."},
@@ -73,7 +73,7 @@
         {"label": "Run number and Start new run", "description": "The bench can open a run whose entire roster is readable. Start new run offers this exact slide on the review form when it is eligible and needs its first run or a repeat."},
         {"label": "Processing and embedding", "description": "The link in the Processing column opens this block in the case’s Processing and embedding panel. Staff see which runs counted it and its embedding attribution. Staff who can process may open an eligible block’s Record embedding form."},
         {"label": "Cut slides", "description": "On each block that is not withdrawn, for cutters. Opens the form for that block, also when it already has slides. Blocks from rejected parts have no cutting action."},
-        {"label": "Cut again", "description": "Shown beside a rejected slide waiting to be cut again, for cutters. Opens the form that records the new slide in place of it. A slide from a rejected part has no recut action."}
+        {"label": "Cut again", "description": "Shown to cutters beside a rejected slide awaiting replacement. Opens the replacement form. An open order keeps its stain revision. A slide from a rejected part has no recut action."}
       ]
     },
     {
@@ -86,6 +86,9 @@
     }
   ],
   "sources": [
+    "further_work/status.py",
+    "further_work/links.py",
+    "histology/tests/test_further_work.py",
     "histology/templates/histology/_slide_control.html",
     "histology/templates/histology/_control_visit.html",
     "stain_runs/eligibility.py",

@@ -282,13 +282,16 @@ class StainedForm(StyledForm, forms.Form):
         help_text="From the laboratory's stain catalog. Leave it for an unstained slide.",
     )
 
-    def __init__(self, data=None, *args, **kwargs):
+    def __init__(self, data=None, *args, offer_stains=True, **kwargs):
         from catalog.selectors import default_stain
 
         if data is not None and data.get(self.add_prefix_of("kind", kwargs)) == "unstained":
             data = data.copy()
             data.pop(self.add_prefix_of("stain", kwargs), None)
         super().__init__(data, *args, **kwargs)
+        if not offer_stains:
+            del self.fields["stain"]
+            return
         choices = stain_choices()
         self.fields["stain"].choices = [("", "Choose a stain"), *choices]
         default = default_stain()
@@ -429,16 +432,30 @@ class RecutForm(StainedForm):
     """One slide cut again in place of a rejected slide: from the same block or part, as a recut
     (or the same preparation), with a stain, the rejected slide's offered. `first` is the number
     the form showed for it (histology.microtomy.cut_again refuses when it has moved). An unstained
-    slide is cut again unstained, with no stain to choose."""
+    slide is cut again unstained. An order fixes the revision for its replacement."""
 
     first = forms.IntegerField(widget=forms.HiddenInput, min_value=1, max_value=32767)
 
-    def __init__(self, data=None, *args, unstained=False, stain_id=None, **kwargs):
-        super().__init__(data, *args, **kwargs)
+    def __init__(
+        self,
+        data=None,
+        *args,
+        unstained=False,
+        stain_id=None,
+        order_claim="",
+        sequence=None,
+        **kwargs,
+    ):
+        super().__init__(data, *args, offer_stains=not (unstained or order_claim), **kwargs)
         self.unstained = unstained
         self.no_stain_offered = False
+        self.order_claim = order_claim
+        if order_claim:
+            self.fields["ordered"] = forms.CharField(widget=forms.HiddenInput, initial=order_claim)
+            self.order_sequence = sequence
+            self.order_stain = stain_id
+            return
         if unstained:
-            del self.fields["stain"]
             return
         # Only the "Choose a stain" placeholder: the catalog offers no stain to choose.
         self.no_stain_offered = len(self.fields["stain"].choices) <= 1
@@ -472,6 +489,8 @@ class RecutForm(StainedForm):
         return cleaned
 
     def stain_arguments(self):
+        if self.order_claim:
+            return {"stain": self.order_stain, "stain_seen": self.order_sequence}
         if self.unstained:
             return {"stain": None, "stain_seen": None}
         return super().stain_arguments()

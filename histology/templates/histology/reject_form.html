@@ -4,6 +4,10 @@
 {% block page_meta %}{% if case.is_demonstration %}{% page_meta %}<li>Demonstration record</li>{% endpage_meta %}{% endif %}{% endblock %}
 {% block content %}
 {% if target.part_rejected %}<p>{% include "histology/_requisition_link.html" with case_pk=case.pk only %}</p>{% endif %}
+{% if not retired %}
+  {% if ordered_output %}{% notice tone="warning" label="Ordered slide" %}Rejecting this slide leaves its order open, even if the order was complete. Without a replacement, the pathologist must cancel the order.{% endnotice %}{% endif %}
+  {% if source_count %}{% notice tone="warning" label="Source slide" %}This slide is the source of {{ source_count }} open order{{ source_count|pluralize }}. Rejecting it means the pathologist must cancel {{ source_count|pluralize:"that order,those orders" }}.{% endnotice %}{% endif %}
+{% endif %}
 {% panel title="Slide "|add:target.label class="mb-3" %}
   <dl class="vr-facts">
     {% fact label="Step" %}{% status label=target.step tone=target.step_tone plain=True %}{% endfact %}

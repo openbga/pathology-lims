@@ -33,6 +33,7 @@ from core.ids import whole_number
 from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind
+from further_work.status import FURTHER_WORK
 from labels.permissions import can_print
 from requisitions.selectors import part_statuses
 
@@ -109,7 +110,8 @@ def _reading(request, pk):
     facts = case_facts(reader, pk)
     if facts is None:
         raise Http404("No such case.")
-    return reader, facts, part_rows(reader, pk), case_blocks(reader, pk), case_slides(reader, pk)
+    slides = case_slides(reader, pk, with_orders=facts.status == FURTHER_WORK)
+    return reader, facts, part_rows(reader, pk), case_blocks(reader, pk), slides
 
 
 def _next(slides, *, block=None, part=None):
@@ -256,6 +258,7 @@ def _needing_stain(slides, stain_offered, *, block=None, part=None):
         1
         for slide in waiting
         if slide.awaiting_cut_again
+        and not slide.order
         and replacement_kind(slide.kind, block is not None) != SlideKind.UNSTAINED
     )
 
@@ -357,14 +360,14 @@ def cut_block(request, pk, block_pk):
     # Rejected slides of this block waiting to be cut again: Cut again records the new slide in
     # place of each (histology.microtomy.cut_again), which this form does not. A cut again is
     # offered only when it can be recorded now: the block has a number left and, for a stained
-    # slide, the catalog offers a stain.
+    # slide, the catalog offers a stain or an order already fixes its revision.
     awaiting = []
     for slide in slides:
         if slide.block_pk == block.pk and slide.awaiting_cut_again:
             why = None
             if first > MAX_SLIDE_NUMBER:
                 why = "the block has no slide number left"
-            elif replacement_kind(slide.kind, True) != SlideKind.UNSTAINED and not stain_offered:
+            elif not stain_offered and not slide.unstained and not slide.order:
                 why = "the stain catalog offers no stain"
             awaiting.append({"pk": slide.pk, "code": slide.code, "why": why})
     access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)

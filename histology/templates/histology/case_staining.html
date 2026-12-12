@@ -18,6 +18,9 @@
 {% elif case.status == "ready_for_review" %}
 {% notice tone="success" label="Ready for review" %}Every expected slide of this case is checked. The case has left the histology queues.{% endnotice %}
 {% endif %}
+{% if case.status == "further_work" %}
+{% notice tone="info" label="Further work" %}The case has open orders. Checking an ordered slide completes its order if the source is still available.{% if open_send_back %} Mark ready again leaves open orders in place.{% endif %}{% endnotice %}
+{% endif %}
 {% if holding %}{% include "histology/_signout_hold.html" with case_pk=case.pk only %}{% endif %}
 {% if has_rejection %}{% notice tone="neutral" label="Rejected specimen parts" %}
   Slides from rejected parts are kept in the slide history and have no further work.
@@ -38,7 +41,7 @@
     <thead><tr>{% if can_check %}<th scope="col"><span class="visually-hidden">Selection</span></th>{% endif %}<th scope="col">Slide</th><th scope="col">Stain</th><th scope="col">Cut</th><th scope="col">Control</th></tr></thead>
     <tbody>{% for slide in to_stain %}<tr>
       {% if can_check %}<td>{% with pk=slide.pk|stringformat:'s' %}{% row_select name="stained-slides" value=pk form_id="stained-form" label="Select slide "|add:slide.code selected_values=stained_selected %}{% endwith %}</td>{% endif %}
-      <th scope="row" class="vr-id vr-nowrap">{{ slide.code }}</th>
+      <th scope="row" class="vr-id vr-nowrap">{% if slide.order %}<span class="d-block">{{ slide.code }}</span><a class="vr-row-link" href="{% url 'further_work:detail' case.pk slide.order.pk %}">{{ slide.order.number }}</a>{% else %}{{ slide.code }}{% endif %}</th>
       <td><div>{{ slide.stain }}<span class="vr-sub">{{ slide.kind_label }}</span></div></td>
       <td><div>{{ slide.cut_by }}<span class="vr-sub vr-nowrap"><time datetime="{{ slide.cut_at|date:'c' }}">{{ slide.cut_at|date:"Y-m-d H:i" }}</time></span></div></td>
       <td>{% include "histology/_slide_control.html" with slide=slide control_run_ids=control_run_ids can_start_run=can_start_run only %}</td>
@@ -65,7 +68,7 @@
     <thead><tr>{% if can_check and checkable %}<th scope="col"><span class="visually-hidden">Selection</span></th>{% endif %}<th scope="col">Slide</th><th scope="col">Stain</th><th scope="col">Stained</th><th scope="col">Control</th></tr></thead>
     <tbody>{% for slide in to_check %}<tr>
       {% if can_check and checkable %}<td>{% if slide.can_check %}{% with pk=slide.pk|stringformat:'s' %}<label class="form-check-label d-inline-flex align-items-center gap-2">{% row_select name="checked-slides" value=pk form_id="checked-form" label="Select slide "|add:slide.code selected_values=checked_selected %}Select</label>{% endwith %}{% endif %}</td>{% endif %}
-      <th scope="row" class="vr-id vr-nowrap">{{ slide.code }}</th>
+      <th scope="row" class="vr-id vr-nowrap">{% if slide.order %}<span class="d-block">{{ slide.code }}</span><a class="vr-row-link" href="{% url 'further_work:detail' case.pk slide.order.pk %}">{{ slide.order.number }}</a>{% else %}{{ slide.code }}{% endif %}</th>
       <td><div>{{ slide.stain }}<span class="vr-sub">{{ slide.kind_label }}</span></div></td>
       <td><div>{{ slide.stained_by }}<span class="vr-sub vr-nowrap"><time datetime="{{ slide.stained_at|date:'c' }}">{{ slide.stained_at|date:"Y-m-d H:i" }}</time></span></div></td>
       <td>{% include "histology/_slide_control.html" with slide=slide control_run_ids=control_run_ids can_start_run=can_start_run only %}</td>
