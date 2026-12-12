@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from cases.models import MAX_PARTS, Case, Part, designator_for
 from core.models import AccessKind, AccessRecord, AuditEvent
+from further_work.status import FURTHER_WORK
 from histology.tests.helpers import accession_case
 from patients.models import Patient
 from signout import diagnosis
@@ -17,6 +18,7 @@ from signout.models import Assignment, Diagnosis, DiagnosisPart, DiagnosisRevisi
 from signout.services import assign_case
 from signout.tests.conftest import *  # noqa: F403 - synthetic fixtures and their dependencies
 from signout.tests.diagnosis_helpers import columns_before_0005
+from signout.tests.test_review_round1_upgrade import historical_case_stages
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -176,7 +178,7 @@ def test_populated_0002_assignments_survive_upgrade_empty_rollback_and_reinstall
 ):
     diagnosis_tables = {m._meta.db_table for m in (Diagnosis, DiagnosisRevision, DiagnosisPart)}
     models = (Case, Part, Patient, Assignment, AuditEvent, AccessRecord)
-    with at_migration(ASSIGNMENT):
+    with at_migration(ASSIGNMENT), historical_case_stages(FURTHER_WORK):
         assert diagnosis_tables.isdisjoint(connection.introspection.table_names())
         case = accession_case(actor=accessioner, **accession_args())
         assigned = assign_case(

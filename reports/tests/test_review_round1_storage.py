@@ -23,14 +23,18 @@ from cases import status
 from core import signoffs
 from core.audit import record_event
 from core.models import AccessRecord, AuditEvent, SignOff
+from further_work.models import Order
+from further_work.status import FURTHER_WORK
 from reports import content, services
 from reports.models import Report, ReportFile, ReportVersion
 from reports.render import render_pdf
+from reports.stage import SIGNED_OUT
 from reports.tests.conftest import *  # noqa: F403 - the project's synthetic report fixtures
 from reports.tests.conftest import grant_sign_out, part_ids, sign
 from signout import diagnosis
 from signout.models import Assignment, Diagnosis, DiagnosisPart, DiagnosisRevision
 from signout.services import assign_case
+from signout.tests.test_review_round1_upgrade import historical_case_stages
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -124,6 +128,7 @@ def test_upgrade_a_preexisting_assignment_and_draft_history_then_sign_it(
     ready_case, lab, pathologist, supervisor, renderer, fresh_limits
 ):
     prior, latest = base_migrations()
+    current_stages = status.STAGES
     with restore_release():
         migrate(
             ("reports", None),
@@ -137,9 +142,8 @@ def test_upgrade_a_preexisting_assignment_and_draft_history_then_sign_it(
         historical = loader.project_state(nodes=list(prior & loader.graph.nodes.keys()))
         assert not Permission.objects.filter(codename="sign_out_cases").exists()
         assert Report._meta.db_table not in connection.introspection.table_names()
-        # Signed out was not registered in the base app; all other stages and services exist there.
-        old_stages = [stage for stage in status.STAGES if stage.code != "signed_out"]
-        with patch.object(status, "STAGES", old_stages):
+        assert Order._meta.db_table not in connection.introspection.table_names()
+        with historical_case_stages(FURTHER_WORK, SIGNED_OUT):
             assign_case(actor=supervisor, case_id=ready_case.pk, pathologist=pathologist, seen=None)
             a, b = part_ids(ready_case)
             first = diagnosis.save_diagnosis(
@@ -192,6 +196,14 @@ def test_upgrade_a_preexisting_assignment_and_draft_history_then_sign_it(
         before = archive(*tracked)
         call_command("migrate", interactive=False, verbosity=0)
         assert applied() == latest
+        assert Order._meta.db_table in connection.introspection.table_names()
+        assert status.STAGES is current_stages
+        assert [
+            stage.code for stage in current_stages if stage.code in (FURTHER_WORK, SIGNED_OUT)
+        ] == [
+            FURTHER_WORK,
+            SIGNED_OUT,
+        ]
         assert archive(*tracked) == before
         current_read = AccessRecord.objects.values().get(pk=read.pk)
         old_columns = {field.attname for field in previous_access._meta.concrete_fields}

@@ -347,6 +347,8 @@ def test_a_second_seed_run_reports_no_refusal_of_grossing_it_already_made(monkey
         "at_grossing",
         "in_histology",
         "ready_for_review",
+        # DEMO-REQ-017, whose further work leaves one order to fulfill.
+        "further_work",
         # DEMO-REQ-008, which the cases seed cancels (cases.seed).
         "cancelled",
     }
@@ -355,6 +357,9 @@ def test_a_second_seed_run_reports_no_refusal_of_grossing_it_already_made(monkey
     assert {case.submitter_reference for case in annotated.filter(status="ready_for_review")} == {
         "DEMO-REQ-003",
         "DEMO-REQ-016",
+    }
+    assert {case.submitter_reference for case in annotated.filter(status="further_work")} == {
+        "DEMO-REQ-017"
     }
     # Both queues stay under a single page (25 rows) so journeys find rows on page 1.
     assert annotated.filter(status__in=["accessioned", "at_grossing"]).count() < 25
