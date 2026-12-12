@@ -350,14 +350,15 @@ class MarkerPanelForm(MarkerReferenceForm):
             # A refused POST keeps its original choices and their signed counts, even if the
             # available markers have since changed. Never issue fresh evidence on a POST.
             try:
-                binding, self.reviewed_revision, self.reviewed = signing.loads(
+                binding, self.reviewed_revision, self.reviewed, needs_review = signing.loads(
                     self.data.get("marker_evidence", ""), salt=self.evidence_salt
                 )
                 if binding != self.binding:
                     raise signing.BadSignature
-            except signing.BadSignature:
+            except signing.BadSignature, ValueError:
                 self.reviewed_revision, self.reviewed = None, {}
                 self.evidence_valid = False
+                needs_review = False
             else:
                 self.evidence_valid = True
             by_id = StainRevision.objects.in_bulk(int(pk) for pk in self.reviewed)
@@ -365,12 +366,21 @@ class MarkerPanelForm(MarkerReferenceForm):
         else:
             self.reviewed_revision = self.instance.revision if self.instance.pk else None
             self.reviewed = {str(row.pk): row.retirements for row in offered}
+            needs_review = any(row.status != "current" for row in members)
             self.initial["marker_evidence"] = signing.dumps(
-                [self.binding, self.reviewed_revision, self.reviewed],
+                [self.binding, self.reviewed_revision, self.reviewed, needs_review],
                 salt=self.evidence_salt,
                 compress=True,
             )
             self.evidence_valid = True
+        if needs_review:
+            self.fields["review_order"] = forms.BooleanField(
+                required=False,
+                label="Confirm revised marker order",
+                help_text="Check the saved markers and confirm the order you entered before "
+                "saving an active panel.",
+                widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+            )
         positions = {
             row.stain_revision.pk: row.position for row in members if row.status == "current"
         }
@@ -407,6 +417,8 @@ class MarkerPanelForm(MarkerReferenceForm):
         if data.get("is_active") is False:
             # Retirement keeps the last saved membership, even if it contains stale markers.
             return data
+        if "review_order" in self.fields and not data.get("review_order"):
+            self.add_error("review_order", "Confirm the revised marker order.")
         selected = {}
         for name, pk in self.option_ids.items():
             position = data.pop(name, None)
@@ -425,7 +437,7 @@ class MarkerPanelForm(MarkerReferenceForm):
         return {
             name: value
             for name, value in self.cleaned_data.items()
-            if name != "marker_evidence" and name not in self.option_ids
+            if name not in {"marker_evidence", "review_order"} and name not in self.option_ids
         }
 
 

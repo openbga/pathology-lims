@@ -22,6 +22,7 @@
     {% else %}
     <p>No marker revisions on this form are available to select. Open <a href="{% url 'catalog:stain-list' %}">Stains</a> to check which IHC or ISH stains are active, then reopen this form.</p>
     {% endif %}
+    {% if form.review_order %}{{ form.review_order.as_field_group }}{% endif %}
   </fieldset>
 {% endform_page %}
 {% endblock %}

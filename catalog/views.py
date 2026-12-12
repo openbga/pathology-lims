@@ -4,6 +4,7 @@ forms that add and change each. Every staff role reads; KEEPER_ROLES change (cat
 checks again, on the account as it holds it). The kinds share these views through a Kind, which
 names each one's model, forms, services, columns and wording."""
 
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 
 from django.contrib import messages
@@ -567,20 +568,23 @@ def _create(request, kind):
 
 
 def _edit(request, kind, pk):
-    require_catalog_keeper(request.user)
-    obj = get_object_or_404(kind.model, pk=pk)
+    # The checked panel revision, its saved roster, and offered marker evidence agree.
+    with one_reading() if kind is MARKER_PANELS else nullcontext():
+        actor = reading_account(request) if kind is MARKER_PANELS else request.user
+        require_catalog_keeper(actor)
+        obj = get_object_or_404(kind.model, pk=pk)
+        kwargs, comparison = {}, ()
+        if kind is MARKER_PANELS:
+            offered = list(offered_marker_stains())
+            comparison = _panel_comparison(obj, offered)
+            kwargs = {
+                "actor_id": actor.pk,
+                "offered": offered,
+                "members": [r for r, _ in comparison],
+            }
     # Read before validation, which copies the input onto the instance.
     name, code = obj.name, obj.code
     record_url = reverse(f"{kind.route}-detail", kwargs={"pk": obj.pk})
-    kwargs, comparison = {}, ()
-    if kind is MARKER_PANELS:
-        offered = list(offered_marker_stains())
-        comparison = _panel_comparison(obj, offered)
-        kwargs = {
-            "actor_id": request.user.pk,
-            "offered": offered,
-            "members": [r for r, _ in comparison],
-        }
     form = kind.edit_form(
         request.POST if request.method == "POST" else None,
         instance=obj,
@@ -641,6 +645,8 @@ def _views(kind):
     def edit_view(request, pk):
         return _edit(request, kind, pk)
 
+    if kind is MARKER_PANELS:
+        edit_view = transaction.non_atomic_requests(edit_view)
     return list_view, detail_view, create_view, edit_view
 
 

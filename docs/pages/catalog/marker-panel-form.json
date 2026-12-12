@@ -28,6 +28,7 @@
       "steps": [
         "Compare the rows in [[Saved markers]] with [[Available revision]].",
         "Enter an order number for each current marker you want to include.",
+        "Select [[Confirm revised marker order]].",
         "Enter a [[Reason for change]] and select [[Save changes]]."
       ]
     }
@@ -85,6 +86,10 @@
         {
           "label": "Marker list changed",
           "description": "Saving against a changed or retired revision, or one restored since you opened the form, is refused. Your choices stay on the form. Reopen it and review the current revisions and statuses before saving."
+        },
+        {
+          "label": "Confirm revised marker order",
+          "description": "Appears when you open a panel with at least one changed, retired or restored marker. Review the saved and available revisions, enter the intended order, then select the checkbox to save an active panel. Retiring keeps the saved order and can be done without confirming a new one."
         }
       ]
     },
