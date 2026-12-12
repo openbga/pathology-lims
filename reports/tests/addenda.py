@@ -23,13 +23,16 @@ def addendum(
     *,
     text="Additional findings.",
     results="",
+    completion_id=None,
     password=PASSWORD,
     otp=None,
     seen=None,
     request_user=None,
 ):
     if seen is None:
-        seen = services.preview_addendum(user, case.pk, target.pk, text=text, results=results).seen
+        seen = services.preview_addendum(
+            user, case.pk, target.pk, text=text, results=results, completion_id=completion_id
+        ).seen
     with signed_in(request_user or user):
         return services.sign_addendum(
             actor=user,
@@ -37,6 +40,7 @@ def addendum(
             target_id=target.pk,
             text=text,
             results=results,
+            completion_id=completion_id,
             password=password,
             otp=otp,
             seen=seen,

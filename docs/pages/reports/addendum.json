@@ -14,6 +14,15 @@
       ]
     },
     {
+      "title": "Report one completed order",
+      "steps": [
+        "Open [[Add addendum]] from the completed order. If the version was replaced, follow the link to review the addendum for the replacement.",
+        "Check [[Further-work order]], [[Output]] and [[Supplements]].",
+        "Enter [[Addendum text]] and [[Further-work results]]. The order and output identifiers appear automatically.",
+        "Select [[Review addendum]] and check the identifiers and results before signing."
+      ]
+    },
+    {
       "title": "Sign the reviewed addendum",
       "steps": [
         "Enter [[Your password]] and, if asked, an [[Authenticator or recovery code]].",
@@ -32,7 +41,7 @@
     "A pathologist with Can sign out cases can add to a case signed by a colleague.",
     "Even after a patient merge, the addendum uses the details signed with the original report or its latest amendment. The case stays signed out.",
     "Any unreplaced version can be supplemented more than once. For a correction, use [[Amend report]] on the version page.",
-    "A refusal keeps your text for retry when the case is still available and you still have access. Type your password and any code again.",
+    "An order can be reported once. An addendum started without a linked order leaves all orders awaiting their own addenda.",
     "The addendum uses the original copy recipients except those withdrawn before signing. On a phone, Review addendum and Sign addendum sit in the bottom bar."
   ],
   "sections": [
@@ -41,17 +50,20 @@
       "items": [
         {"label": "Supplements", "description": "The signed version you opened Add addendum from. The link opens that exact version. The target stays the same if someone else issues a version while you work."},
         {"label": "Kind", "description": "Original, Addendum or Amended report, for the version being supplemented."},
+        {"label": "Further-work order and Output", "description": "When you start from a completed order, the order number opens its history. Output identifies the work you are reporting. Opening a linked addendum records a read of the case history. Your entries clear when you leave the page."},
+        {"label": "Version on the order", "description": "If the version on the order was replaced, this link opens that earlier version. Supplements identifies its current replacement. Check both before reviewing the wording."},
         {"label": "Target signed by and Target signed", "description": "The signer and recorded signing time of the version you chose, shown when it differs from the source."},
         {"label": "Source report", "description": "The original report until the first amendment, then the most recent amended report. The addendum copies its shared findings even if you supplement an earlier addendum. A separate link appears when the two differ. Reading signed content or a PDF requires Can view patient information and any required confirmation."},
         {"label": "Source signed by and Source signed", "description": "The signer and recorded signing time of the report that supplies the shared findings."},
-        {"label": "Replaced", "description": "The selected report has a replacement. You cannot add an addendum here. Follow the link to check the replacement before proceeding."}
+        {"label": "Replaced", "description": "The selected report has a replacement. You cannot add an addendum here. For a linked order, follow the link under Further work to prepare the addendum for the current replacement. A new review is required."},
+        {"label": "Completion unavailable", "description": "The completion was withdrawn or reported before you signed. Nothing more can be issued for that completion. Follow the case link to check the order history and any new output."}
       ]
     },
     {
       "title": "Addendum text and review",
       "items": [
         {"label": "Addendum text", "description": "What you are adding. Required, up to 10,000 characters. Leave out patient names, identifiers and other identifying details."},
-        {"label": "Further-work results", "description": "Results to issue with the added information, when available. Optional, up to 10,000 characters. Leave out patient names, identifiers and other identifying details."},
+        {"label": "Further-work results", "description": "Required for a linked order and optional otherwise. Enter only your results. For a linked order the system puts the order and output identifiers on the first line of the signed results. The field shows how much of the 10,000-character limit remains for your text. Leave out patient names and identifiers."},
         {"label": "Review addendum", "description": "Shows the exact text, further-work results, new number, signer and recipients before signing. A blank optional field reads None entered."},
         {"label": "Call log on this addendum", "description": "Shows the current print placement, After diagnoses or Before signature. The addendum uses the laboratory's current setting and eligible case conversations. If printing is off or there are no eligible conversations, the addendum has no Call log section."},
         {"label": "Call log", "description": "Shows the conversations that will print in this addendum, in order of occurrence. Authorized report recipients see the actual communication time and offset, method, professional names, what was communicated and whether it was read back. The Call log button opens the case's communication history. Return to Add addendum and review again after a change."},
@@ -76,7 +88,7 @@
       "items": [
         {"label": "Your password", "description": "Your account password. Signing requires it again. The form clears it when you retry."},
         {"label": "Authenticator or recovery code", "description": "Shown when your account has an authenticator app. Enter a code from the app or a recovery code."},
-        {"label": "Sign addendum", "description": "Issues the reviewed version under your name immediately. It stays with the report versions for the closed case."},
+        {"label": "Sign addendum", "description": "Issues the reviewed version under your name immediately. It stays with the report versions for the closed case. A linked order becomes Reported. That completion can no longer be withdrawn or reported again. The results and signature stay with the addendum through later amendments."},
         {"label": "Refused signature", "description": "Follow the error on the page. If the report, text, signer, recipients, call log or print placement changed, review the addendum again. A log or placement change still counts if someone undid it. If a character cannot print, the error names the field. If the selected report cannot be verified, tell your administrator."},
         {"label": "Who can sign", "description": "An active account with the Pathologist role and Can sign out cases. You sign as yourself, including when the case was signed out by a colleague."}
       ]
@@ -90,6 +102,10 @@
     "reports/templates/reports/_replaced.html",
     "reports/forms.py",
     "reports/services.py",
+    "further_work/links.py",
+    "further_work/selectors.py",
+    "reports/tests/test_further_addendum.py",
+    "reports/tests/test_further_addendum_staff.py",
     "reports/copies.py",
     "reports/content.py",
     "reports/tests/test_delivery_merges.py",
