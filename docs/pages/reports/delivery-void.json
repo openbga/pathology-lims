@@ -1,0 +1,34 @@
+{
+  "id": "reports-delivery-void",
+  "routes": ["reports:delivery_void"],
+  "title": "Void delivery",
+  "purpose": "Reopen one print or fax destination and keep the earlier delivery in the history.",
+  "summary": "Accessioning and client services staff, laboratory supervisors and administrators can void the current delivery record. That destination will need a new entry.",
+  "tasks": [
+    {"title": "Reopen a destination", "steps": [
+      "Check [[Report version]], [[Clinician]], [[Organization]], [[Site]] and [[Delivery method]].",
+      "Read [[Current delivery]] and [[Reopen this destination]].",
+      "Enter a [[Reason]] and select [[Void delivery]]."
+    ]},
+    {"title": "Fix a detail without reopening delivery", "steps": [
+      "Select [[Cancel]] to leave the current entry in force.",
+      "Select [[Correct delivery]] on the recipient’s row instead."
+    ]}
+  ],
+  "good_to_know": [
+    "Voiding cannot recall a print or fax already sent.",
+    "The destination becomes pending again. Other deliveries on this version stay in force.",
+    "The earlier entry and your reason stay in the history."
+  ],
+  "sections": [
+    {"title": "Check and reopen", "items": [
+      {"label": "Report version, Signed and Case", "description": "Identify the exact version, signing time and case. Demonstration cases are marked. Only Accessioning and client services staff, Laboratory supervisors and Administrators may void a manual delivery."},
+      {"label": "Clinician, Organization, Site and Delivery method", "description": "The issued destination. Use the directory record numbers to tell matching names apart. Whole organization means no site was specified. A directory link becoming unavailable does not change that destination."},
+      {"label": "Current delivery", "description": "Check the sender, sending time, destination used, recorder and their recorded roles. Only a current print or fax delivery can be voided."},
+      {"label": "Reason", "description": "Required, up to 2,000 characters. Kept as written in the history. Leave out patient names and identifiers, clinician names and contact details."},
+      {"label": "Void delivery", "description": "Records who voided the entry, why and when. The signed version returns to the waiting list if it had left it. If the record changed, review the latest entry before trying again."},
+      {"label": "Cancel", "description": "Leaves the delivery record in force. A session ending does not keep your entries."}
+    ]}
+  ],
+  "sources": ["reports/urls.py", "reports/delivery_views.py", "reports/delivery_forms.py", "reports/delivery_selectors.py", "reports/delivery.py", "reports/models.py", "reports/templates/reports/delivery_action.html", "reports/templates/reports/_directory_name.html", "reports/templates/reports/_delivery_event.html", "cases/permissions.py"]
+}

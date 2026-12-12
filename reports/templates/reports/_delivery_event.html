@@ -1,0 +1,7 @@
+{% comment %}One entry's delivery facts, with the immutable party and the roles at recording.{% endcomment %}
+{% include "reports/_copy_event.html" with party=party only %}
+{% if not entry.voided %}
+  <div>Sent by {{ entry.sender_name }} ({{ entry.sender_roles }}) at <time datetime="{{ entry.sent_at|date:'c' }}">{{ entry.sent_at|date:"Y-m-d H:i:s T O" }}</time></div>
+  <div>Destination used<br>{{ entry.endpoint|linebreaksbr }}</div>
+{% endif %}
+<div>Recorded by {{ entry.recorded_by_name }} ({{ entry.recorded_by_roles }})</div>

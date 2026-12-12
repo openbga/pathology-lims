@@ -1,0 +1,2 @@
+{% comment %}Additional detail of an addition or withdrawal from the copy history loop.{% endcomment %}
+<div>{{ party.method_label }} · {% include "reports/_directory_name.html" with name=party.clinician_name number=party.clinician_id only %} · {% include "reports/_directory_name.html" with name=party.client_name number=party.client_id only %} · {% include "reports/_directory_name.html" with name=party.site_name number=party.site_id only %}</div>

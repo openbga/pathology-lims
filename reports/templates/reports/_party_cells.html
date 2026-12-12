@@ -1,0 +1,5 @@
+{% comment %}One additional recipient, separate from the order and the document. Pass row with party and pk (or recipient_id for sign-out).{% endcomment %}
+<th scope="row" id="recipient-{% firstof row.pk row.recipient_id %}">{% include "reports/_directory_name.html" with name=row.party.clinician_name number=row.party.clinician_id only %}</th>
+<td id="organization-{% firstof row.pk row.recipient_id %}">{% include "reports/_directory_name.html" with name=row.party.client_name number=row.party.client_id only %}</td>
+<td id="site-{% firstof row.pk row.recipient_id %}">{% include "reports/_directory_name.html" with name=row.party.site_name number=row.party.site_id only %}</td>
+<td id="method-{% firstof row.pk row.recipient_id %}">{{ row.party.method_label }}</td>

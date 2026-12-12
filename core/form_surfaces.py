@@ -42,6 +42,10 @@ FORM_SURFACES = {
     "cases:correct": "lg",
     "cases:correct-part": "lg",
     "cases:cancel": "lg",
+    "reports:copy_add": "lg",
+    "reports:copy_withdraw": "lg",
+    "reports:delivery_record": "lg",
+    "reports:delivery_void": "lg",
 }
 
 

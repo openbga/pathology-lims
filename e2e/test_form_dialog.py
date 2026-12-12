@@ -303,6 +303,38 @@ def test_edit_dialog_from_the_record_page_reopens_on_error_and_saves_with_a_reas
     assert page.console_errors == []
 
 
+def _delivery_paths(admin, open_case):
+    """The add and withdrawal dialogs need an open case. The other two need a signed copy."""
+    from test_sign_out import PASSWORD, drafted_case, signer
+
+    from clients.models import ClinicianAffiliation
+    from reports.delivery import record_delivery
+    from reports.models import ReportDestination
+    from reports.tests.conftest import sign
+    from reports.tests.test_delivery import add, recording
+
+    link = ClinicianAffiliation.objects.get(clinician__family_name="Example-Moreno")
+    recipient = add(admin, open_case, link, "fax")
+    author = signer("e2e_dialog_author")
+    drafted = drafted_case("E2E-DELIVERY-DIALOG", author)
+    add(admin, drafted, link, "print")
+    version = sign(author, drafted, password=PASSWORD)
+    destination = ReportDestination.objects.get(version_id=version.pk)
+    record_delivery(**recording(admin, version, destination))
+    return {
+        "reports:copy_add": reverse("reports:copy_add", args=[open_case.pk]),
+        "reports:copy_withdraw": reverse(
+            "reports:copy_withdraw", args=[open_case.pk, recipient.pk]
+        ),
+        "reports:delivery_record": reverse(
+            "reports:delivery_record", args=[version.number, destination.pk]
+        ),
+        "reports:delivery_void": reverse(
+            "reports:delivery_void", args=[version.number, destination.pk]
+        ),
+    }
+
+
 def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, sign_in_as, demo):
     from accounts.models import User
     from clients.models import Client, ClientContact
@@ -339,6 +371,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         reason="Synthetic handover for the dialog check.",
     )
     paths = {
+        **_delivery_paths(admin, open_case),
         "clients:client-create": reverse("clients:client-create"),
         "clients:client-edit": reverse("clients:client-edit", args=[client.pk]),
         "clients:contact-create": reverse("clients:contact-create", args=[client.pk]),

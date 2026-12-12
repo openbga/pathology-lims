@@ -1,0 +1,44 @@
+{
+  "id": "reports-copy-add",
+  "routes": ["reports:copy_add"],
+  "title": "Add copy recipient",
+  "purpose": "Select a clinician, check the exact destination and confirm the delivery method before sign-out.",
+  "summary": "Accessioning and client services staff, laboratory supervisors and administrators add a copy to an open case. Check who can see the case before you confirm Portal.",
+  "tasks": [
+    {"title": "Choose the right clinician and site", "steps": [
+      "Check [[Case]] and [[Ordering organization]].",
+      "In [[Clinician and destination]], search by the clinician’s name, organization or site. Select the exact match.",
+      "Choose [[Delivery method]] and select [[Review recipient]].",
+      "Check the clinician, organization, site and method. For Print or Fax, select [[Add copy recipient]] to save."
+    ]},
+    {"title": "Share the case in the portal", "steps": [
+      "Review a Portal selection and read [[Share this case now]].",
+      "Check that the organization may see the case and signed report. Select the confirmation box.",
+      "Select [[Add copy recipient]]."
+    ]},
+    {"title": "Stop before sharing", "steps": [
+      "If anything looks wrong, select [[Cancel]]. Start again from [[Copy recipients]]."
+    ]}
+  ],
+  "good_to_know": [
+    "Portal immediately shares the case, patient name and progress with eligible accounts. It also makes the signed PDF available when issued.",
+    "The PDF identifies the patient and shows the ordering organization, site and ordering clinician when recorded.",
+    "Print and Fax require staff delivery after sign-out. The application does not send a fax or email a report.",
+    "Adding a copy does not change who ordered the case."
+  ],
+  "sections": [
+    {"title": "Choose the destination", "items": [
+      {"label": "Case and Ordering organization", "description": "Check both before sharing. A demonstration case is marked. This action is limited to Accessioning and client services staff, Laboratory supervisors and Administrators on an open case."},
+      {"label": "Clinician and destination", "description": "Required. Search the active organization links by words in the clinician’s name, organization or site. Each result names the clinician, organization and exact site or Whole organization. Use the directory record numbers to tell matching names apart. The clinician, link, organization and any site must all be active."},
+      {"label": "Delivery method", "description": "Required. Choose Portal, Print or Fax. You can choose another method for the same clinician and destination. The same selection and method cannot be added twice while in force."},
+      {"label": "Review recipient", "description": "Shows Clinician, Organization, Site and Delivery method together before any change. If the review is out of date, check the current details before confirming again."}
+    ]},
+    {"title": "Confirm and save", "items": [
+      {"label": "Share this case now", "description": "Portal requires the box confirming that this organization may see the case and signed report. The account needs a current grant for the selected site or the whole organization. A selection without a site requires a whole-organization grant. The clinician’s own email address gives no access."},
+      {"label": "Notices", "description": "When the report is signed, eligible portal accounts and Results and reports contacts can receive a notice naming the case number. Access to the PDF still requires a grant."},
+      {"label": "Add copy recipient", "description": "Saves this selection with your name and the time. Portal access starts immediately. Print and Fax become manual delivery work at sign-out."},
+      {"label": "Cancel", "description": "Leaves the selection unsaved. The dialog asks before discarding changes. A session ending does not keep these entries."}
+    ]}
+  ],
+  "sources": ["reports/urls.py", "reports/delivery_views.py", "reports/delivery_forms.py", "reports/lookups.py", "reports/delivery_selectors.py", "reports/delivery.py", "reports/copies.py", "reports/templates/reports/delivery_action.html", "reports/templates/reports/_directory_name.html", "cases/permissions.py", "clients/portal_cases.py", "jobs/report_notices.py"]
+}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% panel title="Check the destination" class="vr-narrow" %}
+  <dl class="vr-facts">
+    {% if version %}
+      {% fact label="Report version" value=version.number %}
+      {% fact label="Signed" %}<time datetime="{{ version.recorded_signed_at }}">{{ version.signed_display }}</time>{% endfact %}
+      {% fact label="Case" value=version.case_label %}
+    {% else %}
+      {% fact label="Case" %}{{ case.number }}{% if case.is_demonstration %} · Demonstration record{% endif %}{% endfact %}
+      {% fact label="Ordering organization" value=case.client %}
+    {% endif %}
+    {% if party %}
+      {% fact label="Clinician" %}{% include "reports/_directory_name.html" with name=party.clinician_name number=party.clinician_id only %}{% endfact %}
+      {% fact label="Organization" %}{% include "reports/_directory_name.html" with name=party.client_name number=party.client_id only %}{% endfact %}
+      {% fact label="Site" %}{% include "reports/_directory_name.html" with name=party.site_name number=party.site_id only %}{% endfact %}
+      {% fact label="Delivery method" value=party.method_label %}
+    {% endif %}
+  </dl>
+  {% if version %}
+    {% if not destination.valid %}{% notice tone="warning" label="Directory link unavailable" %}The destination remains as signed. Verify the recipient and the destination actually used.{% endnotice %}{% endif %}
+    {% if destination.latest %}
+      {% if destination.latest.voided %}
+        {% notice tone="info" label="Previous delivery voided" %}Give a reason for recording the delivery again. The earlier entries stay in the history.{% endnotice %}
+      {% else %}
+        {% panel_section rule=True %}
+          <h3>Current delivery</h3>
+          {% include "reports/_delivery_event.html" with entry=destination.latest party=party only %}
+        {% endpanel_section %}
+      {% endif %}
+    {% endif %}
+    {% if destructive %}
+      {% notice tone="warning" label="Reopen this destination" %}Voiding keeps the original record and puts this destination back on the delivery list. It cannot recall a sent copy.{% endnotice %}
+    {% else %}
+      <p>Record what was sent to this recipient. The application sends nothing.</p>
+    {% endif %}
+  {% elif destructive %}
+    {% if party.method == "portal" %}
+      {% notice tone="warning" label="Withdraw portal access" %}This ends access through this selection only. Access through the order or another copy remains. Earlier downloads and signed records stay unchanged.{% endnotice %}
+    {% else %}<p>This recipient will no longer be selected for this method. The order and other copies stay unchanged.</p>{% endif %}
+  {% elif party.method == "portal" %}
+    {% notice tone="warning" label="Share this case now" %}
+      <p>Accounts with a current grant for this destination can see the case, including the patient’s name and progress, immediately. They can download the signed PDF once issued. It identifies the patient, ordering organization, site and ordering clinician when recorded.</p>
+      <p class="mb-0">{% if party.site_id %}Access requires this site or the whole organization.{% else %}Only whole-organization grants qualify.{% endif %} Eligible accounts and results contacts can receive a case-number notice after signing.</p>
+    {% endnotice %}
+  {% elif party %}<p>This copy requires manual delivery after signing. It gives no portal access.</p>
+  {% else %}<p>Review the recipient and delivery method before saving. Portal shares the case immediately. Print and Fax require manual delivery.</p>{% endif %}
+  {% form_page form=form cancel_url=cancel_url submit_label=submit_label|default:page_title destructive=destructive times=form.sent_at no_required_note=not_required %}{% endform_page %}
+{% endpanel %}
+{% endblock %}

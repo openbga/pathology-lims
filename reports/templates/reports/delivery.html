@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if pending %}{% status label="Awaiting delivery" tone="warning" plain=True %}{% elif history %}{% status label="Manual delivery complete" tone="success" plain=True %}{% else %}{% status label="No manual delivery" tone="neutral" plain=True %}{% endif %}</li>
+  <li>{{ version.number }}</li><li>{{ pending }} remaining</li>{% if version.case_is_demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% url 'reports:undelivered' as queue_url %}{% if queue_url %}<a class="btn btn-outline-secondary" href="{{ queue_url }}">Versions not yet delivered by hand</a>{% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'reports:copies' version.case_pk %}">Copy recipients</a>
+{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% panel title="Signed version" %}
+    <dl class="vr-facts">
+      {% fact label="Report version" %}<a href="{% url 'reports:version' version.number %}">{{ version.number }}</a>{% endfact %}
+      {% fact label="Case" %}<a href="{% url 'cases:detail' version.case_pk %}">{{ version.case_label }}</a>{% endfact %}
+      {% fact label="Signed" %}<time datetime="{{ version.recorded_signed_at }}">{{ version.signed_display }}</time>{% endfact %}
+      {% fact label="Signed by" value=version.signer %}
+    </dl>
+    <p>Record each printed or faxed copy after sending it. Downloading a PDF leaves the delivery pending.</p>
+  {% endpanel %}
+  {% panel title="Destinations" table=True count=destinations|length %}
+    {% list_results items=destinations empty_title="No additional destinations" empty_body="This version has no copy recipients." %}
+      <div class="vr-table-wrap"><table class="table table-hover vr-table">
+        <thead><tr><th scope="col">Clinician</th><th scope="col">Organization</th><th scope="col">Site</th><th scope="col">Method</th><th scope="col">Status</th><th scope="col">Delivery</th><th scope="col">Void</th></tr></thead>
+        <tbody>{% for row in destinations %}
+          <tr>
+            {% include "reports/_party_cells.html" with row=row only %}
+            <td>
+              {% if row.withdrawn %}Withdrawn
+              {% elif row.pending %}{% status label="Awaiting delivery" tone="warning" plain=True %}
+              {% elif row.latest %}{% status label="Delivered" tone="success" plain=True %}
+              {% else %}Portal designated{% endif %}
+              {% if not row.valid %}<div>Directory link unavailable</div>{% endif %}
+            </td>
+            <td>{% if row.pending or row.latest %}
+              <a class="btn btn-sm btn-outline-secondary" aria-describedby="recipient-{{ row.pk }} organization-{{ row.pk }} site-{{ row.pk }} method-{{ row.pk }}" href="{% url 'reports:delivery_record' version.number row.pk %}">{% if row.pending %}Record delivery{% else %}Correct delivery{% endif %}</a>
+            {% else %}Portal{% endif %}</td>
+            <td>{% if row.latest and not row.pending %}
+              <a class="btn btn-sm btn-outline-danger" aria-describedby="recipient-{{ row.pk }} organization-{{ row.pk }} site-{{ row.pk }} method-{{ row.pk }}" href="{% url 'reports:delivery_void' version.number row.pk %}">Void delivery</a>
+            {% else %}—{% endif %}</td>
+          </tr>
+        {% endfor %}</tbody>
+      </table></div>
+    {% endlist_results %}
+    {% fill footer %}These destinations were fixed at sign-out. A Portal designation shows who may have access, without confirming a download.{% endfill %}
+  {% endpanel %}
+  {% history_panel events=history empty_title="No manual deliveries recorded" %}
+    {% for entry, party in history %}
+      {% if entry.voided %}{% history_item title="Delivery voided" at=entry.recorded_at reason=entry.reason extra="reports/_delivery_event.html" %}
+      {% elif entry.supersedes_id %}{% history_item title="Delivery corrected" at=entry.recorded_at reason=entry.reason extra="reports/_delivery_event.html" %}
+      {% else %}{% history_item title="Delivery recorded" at=entry.recorded_at extra="reports/_delivery_event.html" %}{% endif %}
+    {% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}

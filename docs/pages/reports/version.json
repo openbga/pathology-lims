@@ -19,6 +19,12 @@
       ]
     },
     {
+      "title": "Check who should receive a copy",
+      "steps": [
+        "Select [[Report delivery]] to see the destinations for this version. Accessioning staff, supervisors and administrators can record each print or fax delivery there."
+      ]
+    },
+    {
       "title": "See who signed it and when",
       "steps": [
         "Read [[Signed by]] and [[Signed]] under [[Report version]]. Select the case number under [[Case]] to return to the case."
@@ -46,6 +52,7 @@
         {"label": "PDF SHA-256", "description": "The checksum of the PDF. Shown to the same readers."},
         {"label": "PDF size", "description": "The size of the PDF. Shown to the same readers."},
         {"label": "Checksums", "description": "Shown to other staff in place of the values: Checksum recorded."},
+        {"label": "Report delivery", "description": "Accessioning and client services staff, Laboratory supervisors and Administrators open the signed destinations and delivery history here. They can record, correct and void manual deliveries. The destinations stay separate from this report and its PDF. Downloading the PDF does not count as manual delivery."},
         {"label": "Download PDF", "description": "Shown to staff with Can view patient information. Checks the stored PDF against its checksum, then sends it as a private attachment; the download is an access record."}
       ]
     },
@@ -65,7 +72,7 @@
       "items": [
         {"label": "Content and PDF", "description": "Laboratory staff who hold Can view patient information, no role implying it."},
         {"label": "Facts only", "description": "Every other staff role that may open the case, including a person with emergency access on it: number, kind, signer, time and that a checksum is recorded."},
-        {"label": "Portal accounts", "description": "Client accounts use Cases in the portal to download signed PDFs. Their current grant must cover the case at the ordering organization. A case with no site requires whole-organization access."}
+        {"label": "Portal accounts", "description": "Client accounts use Cases in the portal to download signed PDFs. A current grant must cover the order or an unwithdrawn Portal copy for this exact version at their organization. A destination without a site requires whole-organization access. Print and Fax give no portal access."}
       ]
     }
   ],
@@ -75,6 +82,9 @@
     "reports/selectors.py",
     "reports/models.py",
     "reports/templates/reports/version.html",
+    "reports/delivery_views.py",
+    "reports/delivery_selectors.py",
+    "cases/permissions.py",
     "reports/templates/reports/_document.html",
     "clients/portal_case_views.py",
     "clients/portal_cases.py"

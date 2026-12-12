@@ -1,0 +1,48 @@
+{
+  "id": "reports-delivery-record",
+  "routes": ["reports:delivery_record"],
+  "title": "Record delivery",
+  "purpose": "Record a print or fax delivery, or correct the current entry for this recipient.",
+  "summary": "Accessioning and client services staff, laboratory supervisors and administrators record who actually sent this copy, when it was sent and where it went. This form also corrects an earlier entry.",
+  "tasks": [
+    {"title": "Record a sent copy", "steps": [
+      "Under [[Check the destination]], match the report version, clinician, organization, site and method.",
+      "Check [[Sent by]], enter [[Sent at]] and give the actual fax number, address or hand delivery location in [[Destination used]].",
+      "Check the box confirming the destination used.",
+      "Select [[Record delivery]]."
+    ]},
+    {"title": "Correct a delivery", "steps": [
+      "Check [[Current delivery]] and correct the details for this same recipient.",
+      "Enter a [[Reason]] and confirm the destination used again.",
+      "Select [[Correct delivery]]. The earlier entry stays in the history."
+    ]},
+    {"title": "Record a delivery after a void", "steps": [
+      "When you see [[Previous delivery voided]], enter the sender, time and destination again.",
+      "Give a [[Reason]], confirm the destination used and select [[Record delivery]]."
+    ]}
+  ],
+  "good_to_know": [
+    "This records a delivery that has already happened. The application sends nothing.",
+    "You are recorded as the person making the entry, even when another staff member sent the copy.",
+    "A correction cannot change the recipient, site, method or report version.",
+    "If the clock showed the same time twice, choose which occurrence applies. Check the offset from UTC."
+  ],
+  "sections": [
+    {"title": "Check the destination", "items": [
+      {"label": "Report version, Signed and Case", "description": "The exact signed version, its signing time and its case number. Demonstration cases are marked. Only Accessioning and client services staff, Laboratory supervisors and Administrators can record manual delivery."},
+      {"label": "Clinician, Organization, Site and Delivery method", "description": "The destination fixed when this version was signed. Use the directory record numbers to tell matching names apart. Whole organization means no site was specified. Directory link unavailable warns that its current directory link is unavailable. Verify what was actually sent to this recipient."},
+      {"label": "Current delivery", "description": "When correcting, the latest entry identifies the original sender and recorder with their roles, the time sent and the destination used. Previous delivery voided means a fresh entry is needed."}
+    ]},
+    {"title": "Record or correct", "items": [
+      {"label": "Sent by", "description": "Defaults to you for a new delivery. Select another active staff account if someone else sent it. Correct delivery requires a sender and starts with the previous sender when still available."},
+      {"label": "Sent at", "description": "Required. Enter the actual laboratory date and time, from sign-out through now. Include seconds for delivery in the signing minute. A time skipped when clocks change is refused."},
+      {"label": "Which occurrence?", "description": "Appears for a repeated local time. Choose First or Second using the offset from UTC. When correcting an entry, the saved occurrence is selected."},
+      {"label": "Destination used", "description": "Required, up to 1,000 characters. Enter the actual fax number for Fax or the postal address or hand delivery location for Print. Leave out patient names and identifiers."},
+      {"label": "Reason", "description": "Required for a correction or a new recording after a void. Up to 2,000 characters. Leave out patient names and identifiers, clinician names and contact details. It stays in the history as written."},
+      {"label": "I checked the destination used for this recipient and delivery method.", "description": "Required each time, including after a form error. Check the exact version, recipient, site, method and actual destination before you confirm."},
+      {"label": "Record delivery and Correct delivery", "description": "Returns to Report delivery. A correction must change a delivery detail. Earlier entries remain in the history. If this page is out of date, compare the current details before confirming again."},
+      {"label": "Cancel", "description": "Leaves the record unchanged. The dialog asks before discarding edits. A session ending does not keep these entries."}
+    ]}
+  ],
+  "sources": ["reports/urls.py", "reports/delivery_views.py", "reports/delivery_forms.py", "reports/delivery_selectors.py", "reports/delivery.py", "reports/models.py", "reports/templates/reports/delivery_action.html", "reports/templates/reports/_directory_name.html", "reports/templates/reports/_delivery_event.html", "cases/permissions.py", "cases/forms.py", "cases/days.py", "core/lookups.py"]
+}
