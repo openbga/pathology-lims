@@ -29,10 +29,13 @@ Patient information. Nothing here reads or copies a patient's details. Reasons a
 audited as written; their help says not to repeat a patient's name or identifiers.
 """
 
+import json
+
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Count, Sum
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare, salted_hmac
 
 from accounts.acting import hold_actors, scope
 from accounts.roles import require_role
@@ -42,7 +45,7 @@ from cases.status import label_of
 from core.audit import record_event, snapshot
 from custody import events as custody
 from jobs.locks import share_lock
-from stain_runs.eligibility import checking_reasons
+from stain_runs.eligibility import checking_reasons, histories
 
 from .microtomy import MAX_SLIDE_NUMBER, _hold, _lock_case, _pk, _read_committed, waiting
 from .models import Block, Grossing, SendBack, Slide, SlideKind, slide_code
@@ -76,6 +79,10 @@ NO_ROOM = (
 STALE = (
     "Slide {slide} was changed by someone else meanwhile: it is now {state}. Nothing was saved; "
     "check the slide and try again."
+)
+CONTROLS_CHANGED = (
+    "This form no longer matches the slide or its stain runs. Nothing was saved. "
+    "Review the slide and its control results before rejecting it."
 )
 NOT_READY = "This case is not ready for review, so it is not sent back. It is {status}."
 HANDOFF_MOVED = (
@@ -299,11 +306,24 @@ def _state(slide):
     return "cut"
 
 
+def rejection_token(actor, case_id, slide, history):
+    """Each immutable run can count this slide once and add one immutable result.
+    Include even open and abandoned runs shown on the form. A repeat need not
+    change the slide's revision or the effective outcome. Include the recorded
+    step as well, since a direct write need not advance the revision."""
+    visits = [(visit.run_id, visit.outcome) for visit in history]
+    facts = [actor.pk, case_id, slide.pk, slide.revision, _state(slide), visits]
+    return salted_hmac("histology.reject", json.dumps(facts), algorithm="sha256").hexdigest()
+
+
 @transaction.atomic
-def reject_slide(*, actor, case_id, slide_id, expected_revision, reason, to_cut_again):
+def reject_slide(
+    *, actor, case_id, slide_id, expected_revision, reason, to_cut_again, seen_controls=None
+):
     """Reject a slide with a reason, at any step before it is rejected, and say whether it is to be
     cut again: a slide to cut again holds the case in histology until it is (microtomy.cut_again).
-    `expected_revision` is the slide's revision the form showed."""
+    `expected_revision` is the slide's revision the form showed. Browser submissions
+    must also carry the displayed control history. Direct callers have no form."""
     case_id = _pk(case_id, Case, "case")
     slide_id = _pk(slide_id, Slide, "slide")
     expected_revision = _number("expected_revision", expected_revision)
@@ -321,6 +341,13 @@ def reject_slide(*, actor, case_id, slide_id, expected_revision, reason, to_cut_
             )
         if slide.revision != expected_revision:
             raise ValidationError(STALE.format(slide=code, state=_state(slide)))
+        if seen_controls is not None:
+            history = histories(current, [slide.pk]).get(slide.pk, ())
+            token = rejection_token(current, case_id, slide, history)
+            if not isinstance(seen_controls, str) or not constant_time_compare(
+                token, seen_controls
+            ):
+                raise ValidationError(CONTROLS_CHANGED)
         if to_cut_again and not _room_to_cut_again(slide):
             raise ValidationError({"to_cut_again": NO_ROOM.format(slide=code)})
         before = _audited(slide, code)

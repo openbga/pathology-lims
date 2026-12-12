@@ -15,9 +15,10 @@ from test_scan_camera import FEED
 from accounts.models import User
 from histology.microtomy import Cut, cut_slides
 from histology.models import Slide
-from stain_runs import selectors
+from signout.services import take_case
+from stain_runs import selectors, services
 from stain_runs.models import Outcome, Run
-from stain_runs.tests.helpers import start
+from stain_runs.tests.helpers import end_args, scan, start
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -29,6 +30,105 @@ def _run_url(name, *args):
 def _seeded_repeat(operator):
     row = selectors.to_repeat(operator).get()
     return row, Slide.objects.select_related("stain_revision", "part").get(pk=row["pk"])
+
+
+def _repeat_control(operator, slide, reaction):
+    run = start(operator, slide)
+    scan(operator, run, slide)
+    services.end(
+        **end_args(
+            operator,
+            run,
+            control_reference="EXAMPLE-REPEAT",
+            positive=reaction,
+            negative="acceptable",
+        )
+    )
+
+
+def test_controls_on_case_review_and_on_a_rejection_open_during_a_repeat(page, view, sign_in_as):
+    supervisor = User.objects.get(username="demo_supervisor")
+    example, slide = _seeded_repeat(supervisor)
+    _repeat_control(supervisor, slide, "unacceptable")
+    case_id = slide.part.case_id
+    take_case(actor=User.objects.get(username="demo_pathologist"), case_id=case_id, seen=None)
+    sign_in_as("pathologist")
+    page.goto(reverse("signout:case", args=[case_id]))
+    expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
+    parts = page.get_by_role("region", name="Specimen parts", exact=True)
+    expect(parts.get_by_text("Checking blocked. The control was not acceptable.")).to_be_visible()
+    expect(parts.get_by_text("Control slide reference · EXAMPLE-REPEAT")).to_be_visible()
+    expect(parts.locator('a[href^="/stain-runs/"]')).to_have_count(0)
+    disclosure = parts.locator("summary").filter(has_text="Other runs")
+    disclosure.focus()
+    page.keyboard.press("Enter")
+    expect(parts.get_by_text(f"Run {example['run_id']}", exact=True)).to_be_visible()
+    assert_phone(page, view, "case control history")
+    open_help(page)
+    assert help_id(page) == "signout-case"
+    expect(page.locator("#vr-documentation")).to_contain_text("Other runs")
+    page.get_by_role("button", name="Close documentation").click()
+    page.get_by_role("link", name="Add a diagnosis", exact=True).first.click()
+    dialog = page.locator("#vr-form-dialog")
+    expect(dialog.get_by_text("Positive reaction · Unacceptable").first).to_be_visible()
+    expect(dialog.locator('a[href^="/stain-runs/"]')).to_have_count(0)
+    assert_phone(page, view, "diagnosis control history")
+    dialog.locator("[data-vr-documentation-toggle]").click()
+    assert help_id(page) == "signout-diagnosis"
+    expect(page.locator("#vr-documentation")).to_contain_text("Checking blocked")
+    page.get_by_role("button", name="Close documentation").click()
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+
+    page.context.clear_cookies()
+    sign_in_as("histotechnologist")
+    page.goto(reverse("histology:reject", args=[case_id, slide.pk]))
+    expect(page.get_by_text("Checking blocked. The control was not acceptable.")).to_be_visible()
+    field(page, "Reason for rejecting").fill("Example fold.")
+    page.get_by_role("radio", name="No, do not cut it again").check()
+    _repeat_control(supervisor, slide, "acceptable")
+    submit = page.get_by_role("button", name="Reject slide", exact=True)
+    submit.focus()
+    page.keyboard.press("Enter")
+    expect(page.get_by_role("alert")).to_contain_text("Review the slide and its control results")
+    expect(page.get_by_text("Positive reaction · Acceptable").first).to_be_visible()
+    expect(field(page, "Reason for rejecting")).to_have_value("Example fold.")
+    expect(page.get_by_role("radio", name="No, do not cut it again")).to_be_checked()
+    slide.refresh_from_db()
+    assert slide.rejected_at is None
+    assert_phone(page, view, "refused rejection")
+    open_help(page)
+    assert help_id(page) == "histology-reject"
+    expect(page.locator("#vr-documentation")).to_contain_text("Review the updated slide")
+    page.get_by_role("button", name="Close documentation").click()
+    submit.click()
+    expect(page.get_by_text(re.compile("rejected, not cut again[.]"))).to_be_visible()
+    slide.refresh_from_db()
+    assert slide.rejected_reason == "Example fold." and not slide.to_cut_again
+    assert page.console_errors == []
+
+
+def test_rejection_with_a_changed_control_without_javascript(browser, browser_context_args, demo):
+    operator = User.objects.get(username="demo_supervisor")
+    _, slide = _seeded_repeat(operator)
+    with browser.new_context(**browser_context_args, java_script_enabled=False) as context:
+        page = context.new_page()
+        sign_in(page, "demo_histotechnologist", demo.password)
+        page.goto(reverse("histology:reject", args=[slide.part.case_id, slide.pk]))
+        field(page, "Reason for rejecting").fill("Example fold.")
+        _repeat_control(operator, slide, "acceptable")
+        submit = page.get_by_role("button", name="Reject slide", exact=True)
+        submit.click()
+        expect(page.get_by_role("alert")).to_contain_text(
+            "Review the slide and its control results"
+        )
+        expect(field(page, "Reason for rejecting")).to_have_value("Example fold.")
+        slide.refresh_from_db()
+        assert slide.rejected_at is None
+        submit.click()
+        expect(page.get_by_text(re.compile("rejected, to cut again[.]"))).to_be_visible()
+        slide.refresh_from_db()
+        assert slide.rejected_reason == "Example fold." and slide.to_cut_again
 
 
 def test_repeat_review_count_and_close_with_seeded_browser(page, view, sign_in_as):

@@ -532,6 +532,9 @@ class RejectForm(StyledForm, forms.Form):
     expected_revision = forms.IntegerField(
         widget=forms.HiddenInput, min_value=1, max_value=2**31 - 1
     )
+    seen_controls = forms.RegexField(
+        r"\A[0-9a-f]{64}\Z", widget=forms.HiddenInput, strip=False, max_length=64
+    )
     reason = forms.CharField(
         label="Reason for rejecting",
         max_length=1000,
@@ -549,6 +552,17 @@ class RejectForm(StyledForm, forms.Form):
         "Choose no when it is not to be replaced, for example when the block is exhausted, and "
         "say why in the reason.",
     )
+
+    def clean(self):
+        cleaned = super().clean()
+        if hasattr(self.data, "getlist"):
+            for name in self.fields:
+                if len(self.data.getlist(self.add_prefix(name))) > 1:
+                    self.add_error(name, "Submit only one value.")
+        revision = cleaned.get("expected_revision")
+        if revision is not None and str(revision) != str(self["expected_revision"].data):
+            self.add_error("expected_revision", "Invalid revision.")
+        return cleaned
 
 
 class SendBackForm(StyledForm, forms.Form):

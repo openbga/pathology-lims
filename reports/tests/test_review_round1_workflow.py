@@ -138,6 +138,7 @@ def test_a_rejection_form_open_before_release_cannot_put_the_case_back_on_the_be
         url,
         {
             "expected_revision": form["expected_revision"].value(),
+            "seen_controls": form["seen_controls"].value(),
             "reason": "A fold was found during the example check.",
             "to_cut_again": "yes",
         },

@@ -63,6 +63,8 @@
       "items": [
         {"label": "Clinical information", "description": "The case's clinical history and clinical diagnosis, as recorded at accessioning."},
         {"label": "Specimen parts", "description": "For each part, as on the case's review page: its label, Site, Laterality and Procedure, its Gross description (or Not grossed yet) and how it was submitted, its Blocks with their contents (withdrawn ones marked) and its Slides with their stain or kind and their step."},
+        {"label": "Checking blocked", "description": "An open run or a missing or unacceptable required control prevents checking a slide. The slide shows the latest run that counted it and was not abandoned. No recorded control result means the slide needs a control and has no such run."},
+        {"label": "Other runs", "description": "Expand this to see earlier runs and reasons for abandonment. Each entry shows the run number, stainer, who started or ended it and when, the control status and any control slide reference and reaction results. These details are read-only."},
         {"label": "Saved meanwhile", "description": "Shown only when the draft was saved again after you opened the page. It shows the draft as saved now: its revision, who saved it and when, its parts, and its Diagnosis, Microscopic description and Comment. Your save was refused; the form now carries that revision, so saving again saves over it."},
         {"label": "In a dialog", "description": "Add a diagnosis and Change open in the form dialog over the case page, with the side panels beside the form on a wide screen and below it on a narrow one. The page's own address opens the same dialog; without JavaScript it is a page."}
       ]
@@ -87,6 +89,10 @@
     "signout/selectors.py",
     "core/form_surfaces.py",
     "signout/templates/signout/diagnosis_form.html",
-    "signout/templates/signout/_part_work.html"
+    "signout/templates/signout/_part_work.html",
+    "histology/selectors.py",
+    "histology/templates/histology/_slide_control.html",
+    "histology/templates/histology/_control_visit.html",
+    "stain_runs/eligibility.py"
   ]
 }

@@ -6,11 +6,14 @@ import re
 import pytest
 from django.urls import reverse
 
+from catalog.services import create_stain
 from core.models import AccessKind, AccessRecord
+from histology.microtomy import prepare_from_part
 from signout.models import Diagnosis, DiagnosisRevision
 from signout.tests.conftest import *  # noqa: F403
 from signout.tests.diagnosis_helpers import *  # noqa: F403
 from signout.tests.diagnosis_helpers import FAMILY_NAME, change, draft
+from stain_runs.tests.helpers import close, scan, start
 
 pytestmark = pytest.mark.django_db
 
@@ -78,6 +81,53 @@ def hidden_revision(body):
 
 
 # --- The review page ----------------------------------------------------------------------------
+
+
+def test_review_and_diagnosis_show_current_and_prior_controls_without_run_actions(
+    client, mine, ids, pathologist, supervisor, made, users
+):
+    stain = create_stain(
+        actor=supervisor, code="ZZ1", name="Example stain", kind="special", needs_control=True
+    )
+    slide, _ = prepare_from_part(
+        actor=supervisor,
+        case_id=mine.pk,
+        part_id=ids[0],
+        first=1,
+        count=2,
+        kind="touch",
+        stain=stain.pk,
+    )
+    first = start(supervisor, slide)
+    scan(supervisor, first, slide)
+    close(supervisor, first, "missing")
+    second = start(supervisor, slide)
+    scan(supervisor, second, slide)
+    close(supervisor, second, "unacceptable")
+    client.force_login(pathologist)
+    for address in (case_url(mine), new_url(mine), edit_url(mine, made)):
+        response = client.get(address)
+        assert response.status_code == 200 and "no-store" in response["Cache-Control"]
+        body = html(response)
+        assert "Checking blocked. The control was not acceptable." in body
+        assert "Control slide reference · ZZ-001" in body and "Reaction · Unacceptable" in body
+        assert "Other runs" in body and "Reaction · Missing" in body
+        assert "No recorded control result" in body
+        assert "/stain-runs/" not in body and "Start new run" not in body
+        assert (
+            AccessRecord.objects.filter(
+                request_ref=response.wsgi_request.request_id,
+                kind=AccessKind.RECORD,
+                account=pathologist,
+                object_id=str(mine.pk),
+            ).count()
+            == 1
+        )
+    client.force_login(users["billing"])
+    review = html(client.get(case_url(mine)))
+    assert "Reaction · Unacceptable" in review and SECRET not in review
+    assert "/stain-runs/" not in review
+    assert client.get(new_url(mine)).status_code == 302
 
 
 @pytest.mark.parametrize("role", [*READERS, "admin"])

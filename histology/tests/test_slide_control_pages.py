@@ -1,14 +1,22 @@
 """The slide bench and case readers use the same frozen control evidence."""
 
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
+from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.urls import reverse
+from django.utils import timezone
 
 from cases import selectors as case_selectors
 from catalog.services import create_stain
-from core.models import AccessKind, AccessRecord
-from histology.checking import record_stained, reject_slide
+from core.models import AccessKind, AccessRecord, AuditEvent
+from histology.checking import CONTROLS_CHANGED, record_stained, reject_slide
 from histology.microtomy import Cut, cut_again, cut_slides, prepare_from_part
+from histology.models import Slide
 from histology.selectors import case_slides
+from histology.tests.test_review_slides_round1 import rendered_inputs
+from labels.tests.test_concurrency import waiting
 from stain_runs import eligibility
 from stain_runs import selectors as run_selectors
 from stain_runs import services as run_services
@@ -76,6 +84,178 @@ def _noted_cases(response):
             kind=AccessKind.RECORD, request_ref=response.wsgi_request.request_id
         ).values_list("object_id", flat=True)
     )
+
+
+def _reject_data(page):
+    fields = rendered_inputs(page.content.decode())
+    return {**fields, "reason": "Example fold.", "to_cut_again": "no"}
+
+
+@pytest.mark.django_db(transaction=True)
+def test_waiting_rejection_sees_the_committed_repeat_even_without_a_revision_change(
+    client, case, work, supervisor, histotechnologist
+):
+    slide = work[0]
+    first = start(supervisor, slide)
+    scan(supervisor, first, slide)
+    close(supervisor, first, "unacceptable")
+    client.force_login(histotechnologist)
+    url = histology("reject", case.pk, slide.pk)
+    opened = client.get(url)
+    assert b"The control was not acceptable." in opened.content
+    data = _reject_data(opened)
+    repeat = start(supervisor, slide)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with transaction.atomic():
+            scan(supervisor, repeat, slide)
+            close(supervisor, repeat)
+            pending = waiting(
+                pool,
+                reject_slide,
+                actor=histotechnologist,
+                case_id=case.pk,
+                slide_id=slide.pk,
+                expected_revision=int(data["expected_revision"]),
+                seen_controls=data["seen_controls"],
+                reason=data["reason"],
+                to_cut_again=False,
+            )
+        with pytest.raises(ValidationError, match="stain runs"):
+            pending.result(timeout=20)
+
+    refused = client.post(url, data)
+    assert refused.status_code == 200 and CONTROLS_CHANGED.encode() in refused.content
+    assert refused.context["target"].control.latest.run_id == repeat
+    assert (
+        "Reaction · Acceptable" in refused.content.decode() and _run_link(first) in refused.content
+    )
+    assert refused.context["form"]["reason"].value() == data["reason"]
+    assert refused.context["form"]["to_cut_again"].value() == "no"
+    assert _noted_cases(refused) == {str(case.pk)}
+    slide.refresh_from_db()
+    assert not slide.rejected_at and str(slide.revision) == data["expected_revision"]
+    assert not AuditEvent.objects.filter(action="slide.rejected").exists()
+    reviewed = _reject_data(refused)
+    assert reviewed["seen_controls"] != data["seen_controls"]
+    assert client.post(url, reviewed).status_code == 302
+    slide.refresh_from_db()
+    assert slide.rejected_by == histotechnologist and not slide.to_cut_again
+    assert AuditEvent.objects.get(action="slide.rejected").reason == data["reason"]
+
+
+def test_rejection_remembers_open_ended_and_abandoned_runs_but_not_unscanned_plans(
+    client, case, work, supervisor, histotechnologist
+):
+    slide, _, direct, _ = work
+    record_stained(actor=supervisor, case_id=case.pk, slides=[slide])
+    client.force_login(histotechnologist)
+    url = histology("reject", case.pk, slide.pk)
+    before = _reject_data(client.get(url))
+    first = start(supervisor, slide)
+    scan(supervisor, first, slide)
+    opened = client.post(url, before)
+    assert CONTROLS_CHANGED.encode() in opened.content and b"Run open" in opened.content
+    close(supervisor, first, "missing")
+    ended = client.post(url, _reject_data(opened))
+    assert CONTROLS_CHANGED.encode() in ended.content and b"Missing" in ended.content
+    same = start(supervisor, slide)
+    scan(supervisor, same, slide)
+    close(supervisor, same, "missing")
+    repeated = client.post(url, _reject_data(ended))
+    assert CONTROLS_CHANGED.encode() in repeated.content and _run_link(same) in repeated.content
+    last = start(supervisor, slide, direct)
+    scan(supervisor, last, direct)
+    scan(supervisor, last, slide)
+    reject_slide(
+        actor=supervisor,
+        case_id=case.pk,
+        slide_id=direct.pk,
+        expected_revision=direct.revision,
+        reason="Example damage.",
+        to_cut_again=True,
+    )
+    run_services.abandon(**abandon_args(supervisor, last))
+    abandoned = client.post(url, _reject_data(repeated))
+    assert CONTROLS_CHANGED.encode() in abandoned.content and b"Abandoned" in abandoned.content
+    assert abandoned.context["target"].control.latest.run_id == same
+    assert not AuditEvent.objects.filter(action="slide.rejected", object_id=str(slide.pk)).exists()
+    start(supervisor, slide)
+    assert client.post(url, _reject_data(abandoned)).status_code == 302
+
+
+def test_rejection_rechecks_the_displayed_step_even_if_only_checked_at_changed(
+    client, case, work, supervisor, histotechnologist
+):
+    slide = work[1]
+    record_stained(actor=supervisor, case_id=case.pk, slides=[slide])
+    client.force_login(histotechnologist)
+    url = histology("reject", case.pk, slide.pk)
+    data = _reject_data(client.get(url))
+    Slide.objects.filter(pk=slide.pk).update(checked_by=supervisor, checked_at=timezone.now())
+    refused = client.post(url, data)
+    assert refused.status_code == 200 and CONTROLS_CHANGED.encode() in refused.content
+    assert refused.context["target"].step == "Checked"
+    assert not AuditEvent.objects.filter(action="slide.rejected").exists()
+    assert client.post(url, _reject_data(refused)).status_code == 302
+
+
+def test_rejection_needs_one_complete_claim_from_the_same_slide_and_account(
+    client, case, work, supervisor, histotechnologist
+):
+    slide, _, direct, _ = work
+    url = histology("reject", case.pk, slide.pk)
+    client.force_login(supervisor)
+    other_actor = _reject_data(client.get(url))
+    client.force_login(histotechnologist)
+    other_slide = _reject_data(client.get(histology("reject", case.pk, direct.pk)))
+    data = _reject_data(client.get(url))
+    token, revision = data["seen_controls"], data["expected_revision"]
+    for posted in (
+        other_actor,
+        other_slide,
+        {k: v for k, v in data.items() if k != "seen_controls"},
+        {**data, "seen_controls": "a" * 64},
+        {**data, "seen_controls": " " + token},
+        {**data, "seen_controls": [other_actor["seen_controls"], token]},
+        {**data, "expected_revision": ["2", revision]},
+        {**data, "expected_revision": revision + ".0"},
+        {**data, "to_cut_again": ["yes", "no"]},
+        {**data, "reason": ["Other reason.", data["reason"]]},
+    ):
+        refused = client.post(url, posted)
+        assert refused.status_code == 200 and refused.context["form"].errors
+        assert _reject_data(refused)["seen_controls"] == token
+        assert refused.context["form"]["reason"].value() == data["reason"]
+        assert b"changed by someone else" not in refused.content
+    assert not AuditEvent.objects.filter(action="slide.rejected").exists()
+    assert client.post(url, data).status_code == 302
+
+
+def test_a_failed_repeat_blocks_both_a_previously_offered_batch_and_a_scan(
+    client, case, work, supervisor, histotechnologist
+):
+    slide, ordinary, _, _ = work
+    record_stained(actor=supervisor, case_id=case.pk, slides=[ordinary])
+    first = start(supervisor, slide)
+    scan(supervisor, first, slide)
+    close(supervisor, first)
+    client.force_login(histotechnologist)
+    opened = client.get(histology("staining-case", case.pk))
+    assert _checkbox(slide) in opened.content and _checkbox(ordinary) in opened.content
+    last = start(supervisor, slide)
+    scan(supervisor, last, slide)
+    close(supervisor, last, "unacceptable")
+    refused = client.post(
+        histology("checked", case.pk), {"checked-slides": [ordinary.pk, slide.pk]}
+    )
+    assert b"The control was not acceptable." in refused.content
+    assert _checkbox(slide) not in refused.content and _checkbox(ordinary) in refused.content
+    refused = client.post(histology("scan", case.pk), {"identifier": "A1-1"})
+    assert b"The control was not acceptable." in refused.content
+    assert not AuditEvent.objects.filter(action="slide.checked").exists()
+    for target in (slide, ordinary):
+        target.refresh_from_db()
+        assert not target.checked_at
 
 
 def test_blocked_rows_remain_outstanding_and_cannot_be_selected_or_checked(
