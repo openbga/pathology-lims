@@ -9,7 +9,7 @@ Lock order (cases.services, for every app working on a case):
 2. the stains the change names, FOR SHARE, all in one jobs.locks.share_lock call (ascending id),
    before the case (catalog.services, the caller's contract; cases.services step 5); the stain's
    current revision is read under that lock, so a change of the stain under way is waited for and
-   a retired stain is refused;
+   a retired stain is refused. Further work uses the immutable revision on the order instead;
 3. the case row FOR UPDATE, then its parts in letter order (cases.services.lock_case_parts): every
    slide of a case is added under the case row, so two people cutting on one block queue there and
    the second reads the numbers the first committed;
@@ -35,7 +35,7 @@ Patient information. Nothing here reads or copies a patient's details.
 from dataclasses import dataclass
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import Max
 from django.utils import timezone
 
@@ -85,6 +85,8 @@ STAIN_CHANGED = (
     "{control}{note}. Check it, then save again."
 )
 NO_STAIN_WHEN_UNSTAINED = "An unstained slide has no stain."
+ORDER_CHANGED = "The further work order changed. Review the replacement slide again."
+ORDER_STAIN = "Use the stain revision recorded on the further work order."
 
 
 @dataclass(frozen=True)
@@ -290,6 +292,38 @@ def _make(current, part, block, kind, revision, first, count, now, *, replaces=N
     return made
 
 
+def _check_first(part, block, first):
+    """Check a single source's next number under the case lock."""
+    highest = Slide.objects.filter(part_id=part.pk, block=block).aggregate(highest=Max("number"))
+    following = (highest["highest"] or 0) + 1
+    if following != first:
+        source = block_code(part.designator, block.number) if block else part.designator
+        label = f"block {source}" if block else f"part {source}"
+        raise ValidationError(
+            NUMBERS_MOVED.format(
+                source=label, next=f"{source}-{following}", shown=f"{source}-{first}"
+            )
+        )
+
+
+def cut_ordered_locked(*, actor, part, block, kind, revision, first):
+    """Issue one new slide. The order service holds the actor, open case, active
+    material and order, and links this slide to that order in the same transaction."""
+    if not connection.in_atomic_block:
+        raise RuntimeError("Record the slide within the order transaction.")
+    require_cutter(actor)
+    _kind(kind, BLOCK_KINDS if block else PART_KINDS)
+    if block and block.part_id != part.pk:
+        raise ValidationError(BLOCK_NOT_IN_CASE)
+    if block and block.withdrawn_at is not None:
+        raise ValidationError(
+            BLOCK_WITHDRAWN.format(block=block_code(part.designator, block.number))
+        )
+    _check_first(part, block, first)
+    _keep_room(part.pk, block.pk if block else None, first, 1)
+    return _make(actor, part, block, kind, revision, first, 1, timezone.now())[0]
+
+
 @transaction.atomic
 def cut_slides(*, actor, case_id, cuts, kind, stain=None, stain_seen=None):
     """Cut slides from blocks of one case: `cuts` names each block, the first number the form
@@ -388,18 +422,7 @@ def prepare_from_part(*, actor, case_id, part_id, first, count, kind, stain=None
         _hold_stains([stain_id])
         _case, parts = _lock_case(current, case_id, [part_id])
         part = parts[0]
-        highest = Slide.objects.filter(part_id=part.pk, block__isnull=True).aggregate(
-            highest=Max("number")
-        )["highest"]
-        following = (highest or 0) + 1
-        if following != first:
-            raise ValidationError(
-                NUMBERS_MOVED.format(
-                    source=f"part {part.designator}",
-                    next=f"{part.designator}-{following}",
-                    shown=f"{part.designator}-{first}",
-                )
-            )
+        _check_first(part, None, first)
         revision = _revision(stain_id, stain_seen)
         _keep_room(part.pk, None, first, count)
         return _make(current, part, None, kind, revision, first, count, timezone.now())
@@ -418,11 +441,14 @@ def replacement_kind(kind, from_block):
 
 
 @transaction.atomic
-def cut_again(*, actor, case_id, slide_id, first, stain=None, stain_seen=None):
+def cut_again(*, actor, case_id, slide_id, first, stain=None, stain_seen=None, ordered=None):
     """Cut one slide again in place of a rejected slide to be cut again (histology.checking): from
     the same block, or the same part for a preparation, numbered next (`first`, the number the
     form showed), as a recut (or the same preparation), with the stain given (the form offers the
-    rejected slide's). Returns the slide made."""
+    rejected slide's). An active order fixes the stain revision. The browser also
+    supplies whether the order was active when drawn. Returns the slide made."""
+    from further_work import links
+
     case_id = _pk(case_id, Case, "case")
     slide_id = _pk(slide_id, Slide, "slide")
     first = _number("first", first)
@@ -466,24 +492,18 @@ def cut_again(*, actor, case_id, slide_id, first, stain=None, stain_seen=None):
                     replacement=slide_code(part.designator, block.number if block else None, made),
                 )
             )
-        if block is not None:
-            highest = Slide.objects.filter(block_id=block.pk).aggregate(highest=Max("number"))
-            where = block_code(part.designator, block.number)
-            label = f"block {where}"
-        else:
-            highest = Slide.objects.filter(part_id=part.pk, block__isnull=True).aggregate(
-                highest=Max("number")
-            )
-            where = part.designator
-            label = f"part {where}"
-        following = (highest["highest"] or 0) + 1
-        if following != first:
-            raise ValidationError(
-                NUMBERS_MOVED.format(
-                    source=label, next=f"{where}-{following}", shown=f"{where}-{first}"
-                )
-            )
-        revision = _revision(stain_id, stain_seen)
-        return _make(
+        _check_first(part, block, first)
+        linked, revision = links.pinned_revision(rejected.pk)
+        if ordered is not None and ordered is not linked:
+            raise ValidationError(ORDER_CHANGED)
+        if not linked:
+            revision = _revision(stain_id, stain_seen)
+        elif revision and (
+            stain_id != revision.stain_id or stain_seen not in (None, revision.sequence)
+        ):
+            raise ValidationError({"stain": ORDER_STAIN})
+        replacement = _make(
             current, part, block, kind, revision, first, 1, timezone.now(), replaces=rejected
         )[0]
+        links.replaced_locked(actor=current, original=rejected, replacement=replacement)
+        return replacement

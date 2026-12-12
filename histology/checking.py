@@ -44,6 +44,8 @@ from cases.models import Case
 from cases.status import label_of
 from core.audit import record_event, snapshot
 from custody import events as custody
+from further_work import links
+from further_work.status import work_count
 from jobs.locks import share_lock
 from requisitions.status import require_material
 from stain_runs.eligibility import checking_reasons, histories
@@ -91,7 +93,8 @@ HANDOFF_MOVED = (
     "the case, then send it back again if it still needs it."
 )
 WORK_MOVED = (
-    "This case's grossing, gross photographs, blocks or slides changed after this page was drawn. "
+    "This case's grossing, gross photographs, blocks, slides or further work changed after "
+    "this page was drawn. "
     "Nothing was saved: check the case, then send it back again if it still needs it."
 )
 ALREADY_SENT_BACK = "This case was sent back to histology already, by {person} at {time}."
@@ -295,6 +298,7 @@ def record_checked(*, actor, case_id, slides, by_scan=False):
             if seen:
                 custody.checked(actor=current, case_id=case_id, slide=slide, seen=seen)
             done.append(slide)
+        links.checked_locked(actor=current, slides=done)
         return done
 
 
@@ -375,6 +379,7 @@ def reject_slide(
             after=_audited(slide, code),
             reason=reason,
         )
+        links.rejected_locked(actor=current, slide=slide)
         return slide
 
 
@@ -442,7 +447,8 @@ def histology_work(case_id, *, lock=False):
     """A number that grows with every change of the case's histology: each part grossed or its
     grossing corrected, each gross photograph added or withdrawn, each block added or withdrawn,
     each cassette counted in a run, each embedding, each slide cut, its steps and its stain run
-    memberships and results. A send-back form carries this number. Every such change takes the case
+    memberships and results, and each further-work order and event. A send-back form carries
+    this number. Every such change takes the case
     row first except a photograph's withdrawal.
     With `lock` (under the case lock) the photographs are held FOR SHARE before they are counted,
     so the number is what is committed."""
@@ -451,7 +457,8 @@ def histology_work(case_id, *, lock=False):
 
     # Only actual work changes this evidence. A planned row, a repeat scan and
     # sealing a run with missing cassettes make no new fact about a block.
-    total = Member.objects.filter(expected__case_id=case_id).count()
+    total = work_count(case_id)
+    total += Member.objects.filter(expected__case_id=case_id).count()
     total += Embedding.objects.filter(case_id=case_id).count()
     visits = StainMember.objects.filter(expected__case_id=case_id).aggregate(
         counted=Count("pk"), closed=Count("expected__run__result")
