@@ -45,6 +45,10 @@
       "title": "Header and navigation",
       "items": [
         {"label": "Requisition hold", "description": "An open hold blocks the case's sign-out. The notice links to Requisition deficiencies on the case page."},
+        {
+          "label": "Print labels",
+          "description": "Staff who can gross or cut can open the case's slide labels, choose any label type and print a PDF on the configured stock. Available for open cases."
+        },
         {"label": "Status and priority", "description": "The case's current status label and its priority."},
         {"label": "Blocks without slides", "description": "Counts blocks awaiting first slides. Withdrawn blocks and blocks from rejected parts are excluded. When none are waiting, the header says Every block has slides or, after a part rejection, No blocks awaiting first slides. A rejected slide can still need Cut again."},
         {"label": "Demonstration record", "description": "Shown for demonstration cases."},

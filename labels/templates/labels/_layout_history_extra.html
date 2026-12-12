@@ -1,0 +1,1 @@
+{{ revision.stock }} · {{ revision.barcode }} · Patient name {{ revision.include_name|yesno:"printed,omitted" }}{% if revision.demonstration %} · Demonstration layout{% endif %}

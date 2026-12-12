@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% status label=case.status_label tone="info" plain=True %}</li>
+  {% if case.is_demonstration or case.patient_is_demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if options %}<a class="btn btn-outline-secondary" href="{{ bench_url }}">{{ bench_page }}</a>{% endif %}
+  {% if layout_url %}<a class="btn btn-outline-secondary" href="{{ layout_url }}">Label layout</a>{% endif %}
+  {% if options %}<a class="btn btn-outline-secondary" href="{{ refresh_url }}">Refresh print counts</a>{% else %}<a class="btn btn-outline-secondary" href="{% url 'cases:detail' case.pk %}">Case page</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if options %}
+  {% include "includes/section_tabs.html" with tabs=label_tabs label="Label types" only %}
+  {% if not options.layout.pk %}
+    {% notice tone="warning" blocking=True label="Layout required" %}Ask a supervisor to set the {{ kind.label|lower }} label layout.{% endnotice %}
+  {% elif not options.can_issue %}
+    {% notice tone="warning" blocking=True label="Permission required" %}This layout prints the patient's name. Only staff with Can view patient information can open its PDF.{% endnotice %}
+  {% elif options.layout.include_name %}
+    {% notice tone="warning" label="Patient name included" %}The PDF includes the patient's name. The laboratory may ask you to confirm your identity before it opens.{% endnotice %}
+  {% endif %}
+  {% if problem and not can_submit %}{% notice tone="danger" blocking=True %}{{ problem }}{% endnotice %}{% endif %}
+  {% if options.layout.pk %}
+    <p><strong>Stock</strong> {{ options.layout.stock }} · {{ options.layout.get_barcode_display }} · Revision {{ options.layout.revision }}{% if options.layout.is_demonstration %} · Demonstration layout{% endif %}</p>
+  {% endif %}
+  {% if can_submit %}
+    <p>Choose up to {{ max_pages }} PDF pages. In the print dialog, choose actual size (100%). Use <strong>Refresh print counts</strong> after returning from the PDF.</p>
+    {% if options.layout.include_name %}
+      {% with submit_label="Open PDF with patient name" %}{% include "labels/_print_form.html" %}{% endwith %}
+    {% else %}
+      {% with submit_label="Open label PDF" %}{% include "labels/_print_form.html" %}{% endwith %}
+    {% endif %}
+  {% else %}
+    {% include "labels/_items.html" %}
+  {% endif %}
+  {% history_panel events=options.history newest_first=True title="Print history" class="mt-3" empty_title="No PDFs issued yet" %}
+    {% fill count %}Latest {{ history_limit }} entries{% endfill %}
+    {% for issue in options.history reversed %}
+      {% if issue.ordinal == 1 %}
+        {% history_item title="First issue · "|add:issue.identifier at=issue.issued_at extra="labels/_issue_history_extra.html" %}
+      {% else %}
+        {% history_item title="Reprint · "|add:issue.identifier at=issue.issued_at reason=issue.reason extra="labels/_issue_history_extra.html" %}
+      {% endif %}
+    {% endfor %}
+  {% endhistory_panel %}
+{% else %}
+  {% notice tone="danger" blocking=True label="Case closed" %}This case closed before the PDF could open. Open the case page to check its status.{% endnotice %}
+{% endif %}
+{% endblock %}

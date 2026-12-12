@@ -33,6 +33,7 @@ from core.ids import whole_number
 from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind
+from labels.permissions import can_print
 from requisitions.selectors import part_statuses
 
 from .forms import (
@@ -161,6 +162,7 @@ def case_slides_page(request, pk):
             "has_rejection": any(row.rejected for row in statuses.values()),
             # A closed case takes no work (cases.services): its page offers none.
             "closed": is_closed(facts.status),
+            "can_print_labels": can_print(reader) and not is_closed(facts.status),
             "can_cut": bool(roles["user_roles"].intersection(CUT_ROLES))
             and not is_closed(facts.status),
             **roles,

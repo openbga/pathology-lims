@@ -8,6 +8,7 @@ import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.test.utils import CaptureQueriesContext
+from django.views.debug import SafeExceptionReporterFilter
 
 from cases.models import Case
 from cases.tests import issued
@@ -501,6 +502,31 @@ def test_oversized_batch_cannot_partially_issue_or_read_a_name(
     with pytest.raises(ValidationError, match="labels for one PDF"):
         issue_labels(**form)
     assert not LabelIssue.objects.exists() and not access.noted(form["request"])
+
+
+def test_named_issue_redacts_the_patient_name_in_a_non_http_traceback(
+    settings, monkeypatch, supervisor, case
+):
+    settings.DEBUG = False
+    configure(supervisor, include_name=True)
+
+    def fail_render(*args, patient_name, **kwargs):
+        assert patient_name
+        raise BufferError("Test rendering failure.")
+
+    monkeypatch.setattr(render, "render_pdf", fail_render)
+    with pytest.raises(BufferError) as caught:
+        issue_labels(**selected(supervisor, case))
+
+    reporter = SafeExceptionReporterFilter()
+    for entry in caught.traceback:
+        if entry.frame.code.name == "fail_render":
+            variables = dict(reporter.get_traceback_frame_variables(None, entry.frame.raw))
+            assert variables["patient_name"] == reporter.cleansed_substitute
+            break
+    else:
+        pytest.fail("No rendering frame in the traceback.")
+    assert not LabelIssue.objects.exists()
 
 
 def test_no_patient_name_cannot_silently_make_an_unnamed_label(

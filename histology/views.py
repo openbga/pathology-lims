@@ -39,6 +39,7 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import limit_text, menu_reading
 from core.lists import list_response
 from core.models import AccessKind, AuditEvent, Lab
+from labels.permissions import can_print
 from requisitions.selectors import part_statuses
 
 from .forms import (
@@ -215,6 +216,7 @@ def case_grossing(request, pk):
             and PATIENT_CAPABILITY in roles["user_capabilities"],
             # A closed case takes no work (cases.services): its page offers none.
             "closed": is_closed(facts.status),
+            "can_print_labels": can_print(reader) and not is_closed(facts.status),
             "can_gross": bool(roles["user_roles"].intersection(GROSS_ROLES))
             and not is_closed(facts.status),
             "can_withdraw_files": may_withdraw(reader),

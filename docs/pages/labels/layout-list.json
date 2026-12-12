@@ -1,0 +1,26 @@
+{
+  "id": "labels-layout-list",
+  "routes": ["labels:layout-list"],
+  "title": "Label layouts",
+  "purpose": "Find the laboratory's container, cassette and slide label layouts and open their settings.",
+  "summary": "Supervisors and administrators manage the laboratory's container, cassette and slide label stock here. Each label type has its own settings and revision history.",
+  "tasks": [
+    {"title": "Check the stock for the bench", "steps": ["Find [[Container]], [[Cassette]] or [[Slide]] and check [[Stock]] and [[Barcode]]."]},
+    {"title": "Open a layout", "steps": ["Select [[Container]], [[Cassette]] or [[Slide]] to open its settings and history."]}
+  ],
+  "good_to_know": [
+    "The bench can print a label type once a supervisor sets its layout.",
+    "A demonstration layout marks trial stock loaded for the synthetic laboratory.",
+    "A layout with Patient name set to Printed requires Can view patient information at the bench."
+  ],
+  "sections": [
+    {"title": "Current layouts", "items": [
+      {"label": "Label type", "description": "Select Container, Cassette or Slide to see the current layout and recent revisions."},
+      {"label": "Stock", "description": "Width then height, in millimeters. Not set means that nobody has saved a layout for this type."},
+      {"label": "Barcode", "description": "QR code or Code 128. The code holds the item's full identifier."},
+      {"label": "Patient name", "description": "Printed or Omitted. The setting applies separately to each label type."},
+      {"label": "Revision", "description": "Number of the current saved layout. Each change adds a revision."}
+    ]}
+  ],
+  "sources": ["labels/urls.py", "labels/views.py", "labels/permissions.py", "labels/selectors.py", "labels/seed.py", "labels/templates/labels/layout_list.html"]
+}

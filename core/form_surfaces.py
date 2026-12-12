@@ -23,6 +23,7 @@ FORM_SURFACES = {
     "lab-profile-edit": "lg",
     "lab-fixative-limit-edit": "lg",
     "lab-oral-limit-edit": "lg",
+    "labels:layout-edit": "lg",
     "lab-logo-edit": "lg",
     "lab-certificate-create": "lg",
     "lab-certificate-edit": "lg",
