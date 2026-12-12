@@ -10,4 +10,4 @@ Set the label stock for each type, open PDFs from Grossing or Microtomy and reco
 
 ## Technical notes
 
-Sync dependencies and run migrations before serving requests. The labels migration cannot be unapplied after layouts or print history exist. The demonstration seeds trial stock for each label type. Production layouts start unset.
+Sync the updated dependency lockfile and run migrations before serving requests. QR and Code 128 labels use the existing WeasyPrint system libraries. The labels migration cannot be unapplied after layouts or print history exist. Production layouts start unset. The demonstration seeds marked trial stock with names omitted.

@@ -162,6 +162,22 @@ The limit starts unset. Under **Laboratory profile**, an administrator can set o
 Once the limit or its history exists, the database refuses to remove the setting by reversing
 the migration. Clearing the limit keeps the history.
 
+## Set up label printing
+
+Deploy with the updated dependency lockfile and run migrations before serving requests. Labels
+use the existing WeasyPrint renderer and its Pango and HarfBuzz system libraries. The Docker image
+includes those libraries. For installations outside the image, follow the
+[local development instructions](../README.md#local-development) for PDF dependencies. The
+`labels.0001_initial` migration preserves recorded layout revisions and print history across
+upgrades and refuses reversal once either exists.
+
+Production layouts stay unset until a supervisor or administrator configures the laboratory's
+stock. The demonstration seeds marked trial layouts with names omitted. Open a synthetic label
+PDF and check the print at actual size (100%) with the laboratory's printer, stock and print
+dialog. QR can fit where Code 128 needs wider stock. For devices that require their own printer
+commands, the roadmap is [exploring direct printing](roadmap.md#exploring).
+[Print specimen labels](workflows.md#print-specimen-labels)
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them

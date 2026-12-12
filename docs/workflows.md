@@ -20,7 +20,7 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Role | Group name | What it does today |
 | --- | --- | --- |
 | Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and does the work of every other role |
-| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, and assigns cases to pathologists. Maintains deficiency reasons, handles requisition follow-up and reviews monthly quality indicators |
+| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, sets label layouts, and assigns cases to pathologists. Maintains deficiency reasons, handles requisition follow-up and reviews monthly quality indicators |
 | Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, accessions cases with their parts, and records deficiencies, decisions, client contacts and oral requests |
 | Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and, with Can sign out cases, signs out the cases assigned to them, and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
@@ -478,6 +478,38 @@ same block or part before you save, nothing is saved and the form shows the new 
 
 A block with a slide can no longer be withdrawn, and a withdrawn block has no slide cut from it.
 
+## Print specimen labels
+
+Supervisors and administrators open **Label layouts** in Setup. For each type, set the width and
+height in millimeters, choose QR code or Code 128, and give a reason to save. A new layout omits
+the patient's name unless you turn it on. Each change adds a revision. If someone saves a newer
+revision first, use **Load current settings** and review the latest values before saving again.
+
+Staff who can gross or cut can select **Print labels** from Grossing or Microtomy. Open one case,
+choose **Container labels**, **Cassette labels** or **Slide labels**, select the items and open the
+PDF. It has one page per container, cassette or slide. Containers for the same part repeat its
+identifier. Each page shows the full identifier in text and encodes just that identifier in the
+barcode. Slides also show the recorded stain code or **Unstained**. Demonstration cases or patients
+add a **DEMO** mark. Withdrawn blocks and rejected slides are ineligible. Sign-out freezes
+the report and closes the case to further label issuance. Cancellation also closes the case.
+
+If the layout includes the patient's name, use **Open PDF with patient name**. You need
+**Can view patient information**. When asked to **Confirm it is you**, return to the label page
+after confirming and select the items again. Opening a named PDF records an access against the
+patient.
+
+In the print dialog, choose actual size (100%). Test the fit with the laboratory's stock and
+printer. Code 128 can need wider stock than QR. If the barcode or text cannot fit, the system
+refuses the PDF. Each PDF is limited to 200 pages. The roadmap is
+[exploring direct printing to cassette and slide printers](roadmap.md#exploring).
+
+When you return to the case, select **Refresh print counts**. **PDFs issued** counts how many
+times the system included the item in a PDF. Copies and cancellations in the print dialog leave
+this count as it is. Give a **Reprint reason** when an item was already issued, even if the layout
+has changed. Leave patient information out of the reason. **Print history** shows who issued
+each item, when and with which layout revision. If a layout, item or count changed before you
+opened the PDF, check the refreshed page and select the items again.
+
 ## Record stained slides and mark the case ready
 
 **Staining and checking** lists the cases with slides to stain, to check or to cut again, and
@@ -878,7 +910,9 @@ queue on **Home** to see which example the portal grant covers.
 The sign-in page lists the shared accounts and their password. `demo_admin` keeps a private
 password. A daily job erases the database and seeds it again, so
 nothing entered there lasts ([Public demonstration](operations.md#public-demonstration)). Use
-synthetic data only.
+synthetic data only. Sign in as the demonstration supervisor and search **Cases** for the complete
+submitter’s reference DEMO-REQ-001. Open the result, then select **Grossing** or **Slides** and
+**Print labels** to try the demonstration layouts.
 
 ## Planned work
 
