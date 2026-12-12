@@ -25,9 +25,11 @@ from core.patient_information import handles_patient_information
 from custody.material import valid_id
 from further_work import links, selectors
 from further_work.models import Event, EventKind
+from signout import marker_selectors
 
 from .forms import FACTOR_FIELDS, AddendumDraftForm, AddendumReviewForm, errors_of, factor_error
 from .models import ReportVersion
+from .render import display_markers
 from .selectors import version_facts, version_orders
 from .services import ADDENDUM_CHANGED, can_add_addendum, preview_addendum, sign_addendum
 from .stage import SIGNED_OUT
@@ -90,12 +92,17 @@ def _reading(request, number):
     cancel = reverse("reports:version", args=[target.number])
     completion, unavailable = _selected_work(request, reader, target)
     linked_url = None
+    marker = None
     if completion is not None:
         linked_url = reverse(
             "reports:add_addendum",
             args=[completion.current_target_number],
             query={"completion": completion.pk},
         )
+        if completion.current_target_id == target.pk:
+            editor = marker_selectors.editor(reader, target.case_pk, completion_id=completion.pk)
+            if editor:
+                marker = editor.row
     context = {
         "page_title": "Add addendum",
         "crumbs": [
@@ -107,6 +114,7 @@ def _reading(request, number):
         "target": target,
         "source": source,
         "completion": completion,
+        "marker": marker,
         "unavailable": unavailable,
         "linked_url": linked_url,
         "cancel_url": cancel,
@@ -248,5 +256,9 @@ def add_addendum(request, number):
     if context["unavailable"] or context["target"].replaced_by_number:
         form = preview = None
     _note_reading(request, context, patient_id)
+    # The signing step must show only the results bound to its review.
+    if preview is not None:
+        context["markers"] = display_markers(preview.markers)
+        context["marker"] = None
     context.update(form=form, preview=preview)
     return render(request, "reports/addendum.html", context)

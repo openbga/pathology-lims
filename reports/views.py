@@ -234,7 +234,8 @@ CHANGES = {
     "sources": (
         "A record the report names changed, even if it was changed back, or the copy "
         "recipients or their directory records changed. Check the patient, identifier, client, "
-        "site, ordering clinician, laboratory profile, copy recipients and call log."
+        "site, ordering clinician, laboratory profile, copy recipients, marker results and "
+        "call log."
     ),
     "signer": "Your name as the report prints it was changed, even if it was changed back.",
     "content": "The report's details changed.",

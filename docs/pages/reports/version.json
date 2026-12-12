@@ -10,7 +10,7 @@
       "steps": [
         "Read [[Signed by]] and [[Signed]] under [[Report version]]. Check [[Replaced by]] and [[Latest shared findings]] for later corrections.",
         "Open each version under [[Separate added findings]]. An amended report can still carry an addendum even when its shared findings are older.",
-        "Read the panels below for this version as signed. Select the case number under [[Case]] for the case and all versions.",
+        "Read the panels as signed. Check [[Marker results]] and any [[Corrected addendum marker results]]. Under [[Case]], select the case number for all versions.",
         "If the page asks you to confirm it is you first, select [[Confirm it is you]] and return."
       ]
     },
@@ -97,6 +97,13 @@
         {"label": "Reason", "description": "The explanation the pathologist signed with the correction."},
         {"label": "Changed fields", "description": "The printed details the signer corrected, including cleared fields. Compare shared details with the Source report. For Printed call log, compare the conversations with the version under Replaces."},
         {"label": "Unchanged addendum", "description": "The addendum retained when an amendment replaces an addendum or a previous correction of it. Its text, results, supplemented version and original signature stay together."},
+        {"label": "Marker results", "description": "Shared IHC and ISH results appear by part and output. An addendum uses the shared findings from its source report. When a shared result changes, the replacement shows the corrected result here."},
+        {"label": "Addendum marker results", "description": "The result from the completed order covered by this addendum. If an amendment keeps the addendum, its original result stays with the original addendum signature."},
+        {"label": "Corrected addendum marker results", "description": "Read this section for the correction to the retained addendum. Match the output to the original result under Addendum marker results. The correction stays with later replacements of that version only."},
+        {"label": "Marker, Result from list and Result text", "description": "Each output identifies the part and kind of work. The marker and any list choice show their names, codes and revisions as issued. Result text shows the pathologist's wording when entered."},
+        {"label": "Intensity and Proportion", "description": "When entered, these values retain their signs, decimal places and any units as issued. The PDF shows the same details."},
+        {"label": "Recorded by and Recorded at", "description": "The person who recorded an unchanged marker result and the exact recording time in UTC. The signature for the report or addendum appears separately."},
+        {"label": "Corrected in, Corrected by and Corrected at", "description": "The report number, signer and exact UTC time of the amendment that last changed this result. Later amendments to other details keep that attribution."},
         {"label": "Diagnosis", "description": "Each diagnosis with the parts it covers, then Microscopic description, Gross description and Clinical history, as signed."},
         {"label": "Call log", "description": "When included, the signed conversations appear After diagnoses or Before signature. Each shows the time and offset, method, professional names, what was communicated and whether it was read back. If the speaker had no name on file, the report shows Laboratory staff member. Names containing @ appear as Laboratory staff member or Client representative. The PDF contains the same section. Later changes to the directory, case log or print setting leave this version and its PDF as signed. Use Amend report if a printed conversation needs correction."},
         {"label": "As signed", "description": "Says the report is as signed, not the case as it stands now. Opening the page is an access record of the version, and showing the content another, of revealed patient information."},
@@ -128,6 +135,10 @@
     "reports/templates/reports/version.html",
     "reports/templates/reports/_replaced.html",
     "reports/render.py",
+    "reports/content.py",
+    "reports/templates/reports/_marker_results.html",
+    "reports/templates/reports/report.html",
+    "reports/tests/test_marker_documents.py",
     "reports/tests/test_amendment_staff.py",
     "reports/tests/test_call_log_document.py",
     "reports/migrations/0012_call_history.py",

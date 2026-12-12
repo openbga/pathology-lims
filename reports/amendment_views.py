@@ -36,6 +36,7 @@ from .amendment_forms import (
     AmendmentForm,
     AmendmentReviewForm,
     identity_entries,
+    replacement_label,
     selected_category,
 )
 from .forms import factor_error
@@ -135,7 +136,7 @@ def _show(request, page, *, form=None, editor=None, preview=None, problem="", un
     if preview:
         # JSON object order is not document order. Use the verified frozen group order.
         changes = [
-            (field.label, preview.values[field.key])
+            (field.label, replacement_label(field, preview.values[field.key]))
             for field in editor.fields
             if field.key in preview.values
         ]
@@ -240,7 +241,7 @@ def _edit(request, page, editor, step, refusal=None):
         # Do not put stale entries on a fresh revision. Keep only visible, authorized
         # replacement fields for comparison and never return posted hidden values.
         unsaved = [
-            (field.label, post.get(field.key, "") or "Clear")
+            (field.label, replacement_label(field, post.get(field.key, "")) or "Clear")
             for field in editor.fields
             if post.get(field.key) or post.get(f"clear_{field.key}")
         ]

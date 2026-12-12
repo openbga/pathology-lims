@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block form_surface_attributes %}{{ block.super }}{% if doc.call_log %} data-vr-forget-content data-vr-forget-text="Sign-out review hidden after leaving the page. Open Sign out again to review the report."{% endif %}{% endblock %}
+{% block form_surface_attributes %}{{ block.super }}{% if doc.call_log or doc.markers %} data-vr-forget-content data-vr-forget-text="Sign-out review hidden after leaving the page. Open Sign out again to review the report."{% endif %}{% endblock %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}<li>{% if ready %}{% status label=case.status_label tone="success" plain=True %}{% else %}{% status label=case.status_label tone="info" plain=True %}{% endif %}</li><li>Report {{ preview.number }}</li>{% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
 {% block page_intro %}<p class="vr-page-intro">Check the report and the copy recipients, then sign it out with your password at the end of the page.</p>{% endblock %}

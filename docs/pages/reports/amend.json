@@ -17,6 +17,7 @@
       "title": "Save changes to the printed report",
       "steps": [
         "Enter each replacement in full. Leave a field blank to keep the signed value.",
+        "For [[Marker results]], match the output in parentheses. Keep a list result, result text or both.",
         "To remove a printed detail, leave its field blank and select the matching Clear box.",
         "Select [[Save changes]]. You can return to your draft from [[Amend report]] on the same version."
       ]
@@ -77,7 +78,7 @@
         {"label": "Draft revision", "description": "Your last saved revision for this version. Each change keeps the earlier revisions, who saved them and when. Other people cannot use your draft."},
         {"label": "Edit draft", "description": "Enter only replacements. The form shows your own saved entries. To drop a proposed change, erase it and leave Clear unchecked. From the review, Edit draft returns to the last save."},
         {"label": "Clear", "description": "Shown beside optional fields. Leave the entry blank and select its Clear box to remove the printed value. Entering a replacement and selecting Clear together is refused."},
-        {"label": "Save changes", "description": "Saves all proposed changes together as a new revision. Change a shared detail from the source or correct the printed call log of the version under Replaces. Unchanged values are omitted. Saving the same revision twice is refused. Review again after a save."},
+        {"label": "Save changes", "description": "Saves all proposed changes together as a new revision. Change a shared detail from the source or correct an addendum marker or the printed call log of the version under Replaces. Unchanged values are omitted. Saving the same revision twice is refused. Review again after a save."},
         {"label": "Cancel", "description": "Returns to the selected report without saving or signing. Leaving the page clears unsaved entries and the review. Select Amend report again to resume the last saved draft."}
       ]
     },
@@ -94,6 +95,17 @@
         {"label": "Family name and Given names", "description": "Enter the corrected printed names on one line each, up to 80 and 120 characters respectively. The report needs a family name or an identifier."},
         {"label": "Identifier scheme, Identifier issuer and Identifier", "description": "Enter the printed scheme and optional issuer, up to 120 characters each, and the identifier, up to 60 characters. Use one line each. An identifier needs a scheme and a value containing a letter or digit. To remove it, clear all three fields."},
         {"label": "Fixed details", "description": "Permanent numbers, receipt time, ordering details, part membership, gross and microscopic descriptions, specimen decisions and demonstration marks stay as signed. The printed corrections do not change live records."}
+      ]
+    },
+    {
+      "title": "Marker results",
+      "items": [
+        {"label": "Output in parentheses", "description": "Each group of fields refers to one reported output. Shared results come from the Source report. You can also correct a marker from the addendum under Replaces or its previous replacement. A result from a separate addendum needs its own amendment."},
+        {"label": "Marker result", "description": "Choose a replacement by name, code and revision or use Leave unchanged. Select Clear to remove the list result while keeping text. A saved choice stays available for its own output after retirement. A new selection must be current and active. If no active results are available, you can still enter text."},
+        {"label": "Marker text", "description": "Enter up to 4,000 characters. Keep a list result, text or both for this output. Leave patient names and identifiers out of all marker fields."},
+        {"label": "Marker intensity and Marker proportion", "description": "Use up to 12 digits before the decimal point and up to 6 after it. You may include a plus or minus sign. The report keeps the sign, zeros and decimal places. Leave blank for no change."},
+        {"label": "Marker intensity unit and Marker proportion unit", "description": "Optional. Enter up to 40 characters on one line. The corresponding value must be present after the correction. To remove both a value and its unit, select both Clear boxes."},
+        {"label": "Review and signature", "description": "Changed fields shows the proposed values and any removals by output. A shared marker changes in the new report. An addendum marker correction prints separately from the original result and signature. The correction names the amending signer, time and report number."}
       ]
     },
     {
@@ -119,7 +131,7 @@
       "items": [
         {"label": "Source report changed", "description": "A newer amendment now supplies the shared findings, even if it corrected only the printed call log. Your earlier save remains. Check the new source, adjust your entries, select the confirmation box naming that source and save again."},
         {"label": "Category changed", "description": "A category was renamed or retired. The earlier wording stays on your saved revision. Choose a current category and save again before review."},
-        {"label": "Your unsaved entries", "description": "An older page cannot overwrite a later save or apply changes to another source. Compare any entries shown here and reenter the changes you still want in the current draft."},
+        {"label": "Your unsaved entries", "description": "An older page cannot overwrite a later save or apply changes to another source. Compare any entries shown here and reenter the changes you still want in the current draft. If a marker selection is no longer available, choose a current result."},
         {"label": "Amendment stopped", "description": "A change to the draft, signer, report, recipients, call log or print placement needs a fresh review. A log or placement change still counts if someone undid it. A refused password or code clears both fields. If the clock is earlier than your last save or the latest call log entry, try again later. If a report cannot be verified or printed, tell your administrator."},
         {"label": "Reload amendment", "description": "Returns to your saved draft if the version remains available and you still have permission."}
       ]
@@ -131,6 +143,10 @@
     "reports/amendment_forms.py",
     "reports/amendments.py",
     "reports/amendment_fields.py",
+    "reports/marker_fields.py",
+    "signout/marker_values.py",
+    "reports/tests/test_marker_issuance.py",
+    "reports/tests/test_marker_documents.py",
     "reports/forms.py",
     "reports/models.py",
     "reports/services.py",

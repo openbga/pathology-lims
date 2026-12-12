@@ -23,6 +23,14 @@
       ]
     },
     {
+      "title": "Check a marker result for the order",
+      "steps": [
+        "Under [[Addendum marker results]], check the part, marker and output.",
+        "Select [[Record marker result]] or [[Correct marker result]] to open the editor in a new tab. Check [[Marker history]] there if shown.",
+        "Return to your original tab and select [[Review addendum]] to check the latest saved result with your entries."
+      ]
+    },
+    {
       "title": "Sign the reviewed addendum",
       "steps": [
         "Enter [[Your password]] and, if asked, an [[Authenticator or recovery code]].",
@@ -33,7 +41,7 @@
       "title": "Change the wording or review again",
       "steps": [
         "Select [[Edit text]] to return to your entries.",
-        "If a version, destination, call log or print placement changed before signing, check your entries and select [[Review addendum]] again."
+        "If a version, marker result, destination, call log or print placement changed before signing, check your entries and select [[Review addendum]] again."
       ]
     }
   ],
@@ -76,6 +84,17 @@
       ]
     },
     {
+      "title": "Addendum marker results",
+      "items": [
+        {"label": "Part, Output, Marker and Kind", "description": "For a completed IHC or ISH order awaiting this addendum, check the part and output against the order. The marker shows the name, code and revision used for this output. Clone, supplier and protocol notes do not print."},
+        {"label": "Record marker result", "description": "Available on the entry form when the order has no current result. No result recorded means there is no entry yet. Result withdrawn means the earlier result stays in Marker history. A marker result is optional. Further-work results are still required."},
+        {"label": "Correct marker result", "description": "Opens the current result for a reasoned change or withdrawal. The editor opens in another tab so your addendum text stays here. You can also read previous entries in Marker history there. After saving, return here and select Review addendum."},
+        {"label": "Result from list and Result text", "description": "Review shows only this output's current marker result, including any selected name, code and revision and the pathologist's wording. No section prints for an absent or withdrawn result. The shared signed findings and other orders' results are outside this review."},
+        {"label": "Intensity and Proportion", "description": "Each optional value shows the entered sign, decimal places and any unit. Check these values on review before signing."},
+        {"label": "Recorded by and Recorded at", "description": "The person who recorded the result and when. The entry form uses laboratory time. The review and signed report show the exact time in UTC. The addendum has its own signature."}
+      ]
+    },
+    {
       "title": "Copy recipients",
       "items": [
         {"label": "Clinician, Organization, Site and Method", "description": "The original version's recipients and delivery methods, except copies withdrawn before signing. A patient merge leaves those destinations in place. The ordering organization also receives the report. Staff must deliver and record each Print or Fax copy of this addendum separately."},
@@ -89,7 +108,7 @@
         {"label": "Your password", "description": "Your account password. Signing requires it again. The form clears it when you retry."},
         {"label": "Authenticator or recovery code", "description": "Shown when your account has an authenticator app. Enter a code from the app or a recovery code."},
         {"label": "Sign addendum", "description": "Issues the reviewed version under your name immediately. It stays with the report versions for the closed case. A linked order becomes Reported. That completion can no longer be withdrawn or reported again. The results and signature stay with the addendum through later amendments."},
-        {"label": "Refused signature", "description": "Follow the error on the page. If the report, text, signer, recipients, call log or print placement changed, review the addendum again. A log or placement change still counts if someone undid it. If a character cannot print, the error names the field. If the selected report cannot be verified, tell your administrator."},
+        {"label": "Refused signature", "description": "Follow the error on the page. If the report, text, marker result, signer, recipients, call log or print placement changed, review the addendum again. A result recorded and then withdrawn or a log or placement change later undone still counts. If a character cannot print, the error names the field. If the selected report cannot be verified, tell your administrator."},
         {"label": "Who can sign", "description": "An active account with the Pathologist role and Can sign out cases. You sign as yourself, including when the case was signed out by a colleague."}
       ]
     }
@@ -110,6 +129,14 @@
     "reports/content.py",
     "reports/tests/test_delivery_merges.py",
     "reports/templates/reports/addendum.html",
+    "reports/templates/reports/_marker_results.html",
+    "reports/render.py",
+    "signout/marker_selectors.py",
+    "signout/marker_views.py",
+    "signout/templates/signout/_marker_output.html",
+    "signout/templates/signout/_marker_values.html",
+    "signout/templates/signout/marker_editor.html",
+    "reports/tests/test_marker_issuance.py",
     "reports/templates/reports/_call_log.html",
     "reports/tests/test_staff_signing_call_log.py",
     "reports/templates/reports/_sign_copies.html"

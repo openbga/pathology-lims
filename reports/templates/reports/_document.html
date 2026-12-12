@@ -1,6 +1,6 @@
 {% comment %}
 A report's content on a page: any amendment, the report's facts, any addendum with its own signature, the
-diagnoses, the microscopic and gross descriptions, any specimen conditions and dispositions,
+diagnoses, marker results, the microscopic and gross descriptions, any specimen conditions and dispositions,
 the clinical history and any call log. Parameters (include ... with ... only):
   doc        reports.render.presentation of the content
   revealed   truthy when the content holds the patient's names, identifier value and age (a
@@ -20,7 +20,7 @@ the clinical history and any call log. Parameters (include ... with ... only):
     {% fact label="Changed fields" wide=True %}
       <ul class="mb-0">{% for field in doc.amendment.changes %}<li>{{ field }}</li>{% endfor %}</ul>
     {% endfact %}
-    {% if doc.call_log.placement != "before_signature" %}{% fact label="Meaning" value=doc.meaning %}
+    {% if not doc.closing_signature %}{% fact label="Meaning" value=doc.meaning %}
     {% fact label="Signed by" value=doc.signer %}
     {% fact label="Signed" %}<time datetime="{{ doc.recorded_signed_at }}">{{ doc.signed_at }}</time>{% endfact %}{% endif %}
   </dl>
@@ -47,14 +47,16 @@ the clinical history and any call log. Parameters (include ... with ... only):
     {% if doc.amendment %}{% fact label="Supplements" value=doc.addition.target %}{% endif %}
     {% fact label="Addendum text" value=doc.addition.text wide=True class="vr-verbatim" %}
     {% if doc.addition.results %}{% fact label="Further-work results" value=doc.addition.results wide=True class="vr-verbatim" %}{% endif %}
-    {% if not doc.addition.original or doc.call_log.placement != "before_signature" %}{% fact label="Meaning" value=doc.addition.meaning %}
+    {% if not doc.addition.separate_signature %}{% fact label="Meaning" value=doc.addition.meaning %}
     {% fact label="Signed by" value=doc.addition.signer %}
     {% fact label="Signed" %}<time datetime="{{ doc.addition.recorded_signed_at }}">{{ doc.addition.signed_at }}</time>{% endfact %}{% endif %}
   </dl>
 {% endpanel %}
 {% endif %}
-{% if doc.addition.original and doc.call_log.placement == "before_signature" %}{% include "reports/_call_log.html" with call_log=doc.call_log only %}
-{% panel title="Addendum signature" heading_id="report-signature-heading" %}
+{% if doc.addition.markers %}{% include "reports/_marker_results.html" with title="Addendum marker results" markers=doc.addition.markers only %}{% endif %}
+{% if doc.addition.original and doc.call_log.placement == "before_signature" %}{% include "reports/_call_log.html" with call_log=doc.call_log only %}{% endif %}
+{% if doc.addition.separate_signature %}
+{% panel title="Addendum signature" heading_id="report-addendum-signature-heading" %}
   <dl class="vr-facts">
     {% fact label="Meaning" value=doc.addition.meaning %}
     {% fact label="Signed by" value=doc.addition.signer %}
@@ -84,7 +86,9 @@ the clinical history and any call log. Parameters (include ... with ... only):
   {% empty %}<p>No diagnosis.</p>
   {% endfor %}
 {% endpanel %}
-{% if doc.call_log.placement == "after_diagnoses" %}{% include "reports/_call_log.html" with call_log=doc.call_log only %}{% endif %}{% if doc.microscopic %}{% panel title="Microscopic description" heading_id="report-microscopic-heading" %}
+{% if doc.call_log.placement == "after_diagnoses" %}{% include "reports/_call_log.html" with call_log=doc.call_log only %}{% endif %}
+{% if doc.markers %}{% include "reports/_marker_results.html" with title="Marker results" markers=doc.markers only %}{% endif %}
+{% if doc.microscopic %}{% panel title="Microscopic description" heading_id="report-microscopic-heading" %}
   {% for entry in doc.microscopic %}
   {% panel_section rule=forloop.counter0 %}<h3 class="vr-verbatim">{{ entry.heading }}</h3><p class="mb-0">{{ entry.microscopic|linebreaksbr }}</p>{% endpanel_section %}
   {% endfor %}
@@ -110,8 +114,10 @@ the clinical history and any call log. Parameters (include ... with ... only):
 {% endpanel %}
 {% endif %}{% panel title="Clinical history" heading_id="report-history-heading" %}
   <p class="mb-0 vr-verbatim">{{ doc.clinical_history|default:"None given" }}</p>
-{% endpanel %}{% if doc.call_log.placement == "before_signature" and not doc.addition.original %}
-{% include "reports/_call_log.html" with call_log=doc.call_log only %}
+{% endpanel %}
+{% if doc.amendment.markers %}{% include "reports/_marker_results.html" with title="Corrected addendum marker results" markers=doc.amendment.markers only %}{% endif %}
+{% if doc.closing_signature %}
+{% if doc.call_log.placement == "before_signature" %}{% include "reports/_call_log.html" with call_log=doc.call_log only %}{% endif %}
 {% if doc.recorded_signed_at %}
 {% panel title=doc.meaning heading_id="report-signature-heading" %}
   <dl class="vr-facts">

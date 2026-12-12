@@ -36,7 +36,7 @@ from core.concurrency import at_read_committed, one_reading
 from core.models import SignOffMeaning
 from jobs.locks import share_lock
 
-from . import amendment_fields, copies, services
+from . import amendment_fields, copies, marker_fields, services
 from . import content as document
 from .models import (
     AMENDMENT_REASON_MAX,
@@ -195,6 +195,7 @@ def _locked(
     opening=False,
     identity=False,
     verified=None,
+    values=None,
 ):
     """Also used for a protected read, outside the page's repeatable-read snapshot."""
     _actor(actor)
@@ -221,6 +222,8 @@ def _locked(
                 .values_list("category_id", flat=True)
                 .first()
             )
+        if values:
+            marker_fields.hold_choices(values)
         share_lock(AmendmentCategory, [category_id])
         case, _ = lock_case_parts(actor=current, case_id=case_id, open_only=False)
         report = (
@@ -383,7 +386,10 @@ def amendment_editor(actor, case_id, target_id, *, identity=False):
             source_changed=head.source_id != state.versions.source.pk,
             category_changed=_category_changed(head),
             fields=amendment_fields.fields(
-                state.versions.source_content, identity=identity or head.has_identity
+                state.versions.source_content,
+                identity=identity or head.has_identity,
+                target=state.versions.target_content,
+                saved=head.amendment_values,
             ),
         )
 
@@ -435,7 +441,12 @@ def save_amendment(
         raise ValidationError({"correct_call_log": amendment_fields.BAD_SELECTION})
     values = amendment_fields.submitted(values)
     with _locked(
-        actor, case_id, target_id, expected_revision=expected_revision, category_id=category_id
+        actor,
+        case_id,
+        target_id,
+        expected_revision=expected_revision,
+        category_id=category_id,
+        values=values,
     ) as state:
         if source_id != state.versions.source.pk:
             raise _changed()
@@ -448,7 +459,11 @@ def save_amendment(
         if calls is not None:
             _require_different_calls(state.versions, calls)
         proposed, changes, collection = amendment_fields.revision_values(
-            state.versions.source_content, values, correct_call_log=correct_call_log
+            state.versions.source_content,
+            values,
+            target=state.versions.target_content,
+            saved=head.amendment_values,
+            correct_call_log=correct_call_log,
         )
         if (
             head.source_id == source_id
@@ -480,7 +495,7 @@ def _proposal(state, *, verified=None):
     if head.correct_call_log:
         _require_different_calls(versions, calls, signing=verified is not None)
     corrected, values, changes = amendment_fields.correction(
-        versions.source_content, saved["values"], revision=head
+        versions.source_content, saved["values"], revision=head, target=versions.target_content
     )
     if values != saved["values"] or changes != head.changes:
         raise ValidationError(services.DAMAGED_TARGET, code="damaged")

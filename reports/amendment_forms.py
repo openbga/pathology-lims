@@ -9,6 +9,7 @@ from signout.forms import NarrativeField
 from .amendment_fields import BAD_SELECTION, IDENTITY_KEYS
 from .amendments import CATEGORY_CHANGED
 from .forms import ADDENDUM_HELP, SignForm, errors_of
+from .marker_fields import CHOICE_CHANGED
 from .models import AMENDMENT_REASON_MAX
 
 CORRECT_PRINTED_CALL_LOG = "Correct printed call log"
@@ -22,12 +23,36 @@ def identity_entries(post):
     return any(key in post or f"clear_{key}" in post for key in IDENTITY_KEYS)
 
 
+def replacement_label(field, value):
+    """A saved or stale proposal names the exact list revision, never its database key."""
+    if field.marker_attribute == "choice" and value:
+        return dict(field.choices).get(value, "Selection no longer available")
+    return value
+
+
 def _entry(field):
-    """All text comes from the author. The service validates against the frozen report."""
+    """Offer only replacement values. The service validates against the frozen report."""
     options = {"class": "form-control", "autocomplete": "off"}
     help_text = ""
     key = field.key
-    if key == "collected_on":
+    if field.marker_attribute == "choice":
+        return forms.ChoiceField(
+            label=field.label,
+            required=False,
+            choices=[("", "Leave unchanged"), *field.choices],
+            widget=forms.Select(attrs={"class": "form-select", "autocomplete": "off"}),
+            error_messages={"invalid_choice": CHOICE_CHANGED},
+            help_text="" if field.choices else "No active results are available to select.",
+        )
+    if field.marker_attribute in ("intensity", "proportion"):
+        widget = forms.TextInput(attrs={**options, "spellcheck": "false"})
+        help_text = (
+            "Use up to 12 digits before the decimal point and 6 after it. A sign is optional."
+        )
+    elif field.marker_attribute == "narrative":
+        widget = forms.Textarea(attrs={**options, "rows": 3, "spellcheck": "false"})
+        help_text = ADDENDUM_HELP
+    elif key == "collected_on":
         widget = forms.DateInput(attrs={**options, "type": "date"}, format="%Y-%m-%d")
         help_text = (
             "Use YYYY-MM-DD. The age at collection stays as signed. "
@@ -53,6 +78,8 @@ def _entry(field):
 
 
 def _section(field):
+    if field.marker_attribute:
+        return "Marker results"
     if field.identity:
         return "Patient identification"
     if field.key.startswith(("diagnosis:", "comment:")):

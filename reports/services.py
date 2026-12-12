@@ -145,11 +145,12 @@ from histology.checking import handoffs, histology_work
 from jobs import report_notices
 from jobs.locks import hold_group_names, share_lock
 from requisitions.status import holds, issue_sequence, rejected_parts
+from signout import marker_projection
 from signout.models import Assignment, Diagnosis, DiagnosisPart, DiagnosisRevision
 from signout.permissions import is_pathologist, own_roles
 
 from . import content as document
-from . import copies
+from . import copies, marker_fields
 from . import seen as claims
 from .models import (
     ADDENDUM_RESULTS_MAX,
@@ -537,7 +538,8 @@ def _sign(actor, case_id, seen, verified):
             raise ValidationError(CHANGED, code="changed")
         try:
             calls = document.call_log_for(case.pk)
-            body = document.build(case.pk, calls=calls)
+            markers = marker_projection.project(case.pk)
+            body = document.build(case.pk, calls=calls, markers=markers)
         except Lab.DoesNotExist as exc:
             raise ValidationError(NO_LABORATORY, code="no_laboratory") from exc
         signer_name = signoffs.name_of(current)
@@ -555,7 +557,8 @@ def _sign(actor, case_id, seen, verified):
                 handoffs=handoffs(case.pk),
                 work=work,
                 sources=document.sources_claim(
-                    document.directory_revisions(case.pk, calls=calls), destinations
+                    document.directory_revisions(case.pk, calls=calls, markers=markers),
+                    destinations,
                 ),
                 signer=document.signer_claim(current.pk, signer_name),
                 content=document.seen_claim(body),
@@ -563,7 +566,13 @@ def _sign(actor, case_id, seen, verified):
         )
         copies.check_selections(destinations)
         return _write(
-            current, case.pk, body, signer_name, destinations, call_recorded_at=calls.recorded_at
+            current,
+            case.pk,
+            body,
+            signer_name,
+            destinations,
+            call_recorded_at=calls.recorded_at,
+            marker_recorded_at=markers.recorded_at,
         )
 
 
@@ -576,6 +585,7 @@ def _write(
     destinations,
     *,
     call_recorded_at,
+    marker_recorded_at=None,
     report=None,
     supplements_id=None,
     completion=None,
@@ -590,6 +600,12 @@ def _write(
         if amendment_revision is not None or call_recorded_at is not None
         else _moment(case_pk)
     )
+    if marker_recorded_at is not None and signed_at < marker_recorded_at:
+        raise ValidationError(
+            "The clock precedes the latest marker result change. Nothing was signed. "
+            "Try again later.",
+            code="clock",
+        )
     if completion is not None and signed_at < completion.recorded_at:
         raise ValidationError(
             "The clock precedes the completion of this order. Nothing was signed. Try again later.",
@@ -721,6 +737,7 @@ class AddendumPreview:
     text: str
     results: str
     entered_results: str
+    markers: list[dict]
     destinations: tuple[copies.Selection, ...]
     asks_code: bool
     seen: str
@@ -806,6 +823,7 @@ def _target_content(target):
         # Exercise both readers of the frozen fields, without rendering or returning
         # the report. Early versions could omit fields the PDF needs to reproduce.
         _check_part_groups(frozen)
+        marker_fields.check_document(frozen)
         presentation(frozen)
         if any(not isinstance(value, str) for _, value in printed_fields(frozen)):
             raise Damaged
@@ -881,6 +899,7 @@ def _proposal(current, case, report, target_id, text, results, *, completion, ve
     if case.status != SIGNED_OUT or report is None:
         raise _changed_addendum()
     entered_results = results
+    projection = None
     if completion is not None:
         if target_id != completion.current_target_id:
             raise _changed_addendum()
@@ -891,6 +910,7 @@ def _proposal(current, case, report, target_id, text, results, *, completion, ve
         results = completion.prefix + checked_text(
             results, "results", ADDENDUM_RESULTS_MAX - len(completion.prefix)
         )
+        projection = marker_projection.project(case.pk, completion_id=completion.pk)
     versions = _frozen_versions(report, target_id, changed=_changed_addendum)
     calls = _review_calls(case.pk)
     body = document.addendum(
@@ -899,6 +919,7 @@ def _proposal(current, case, report, target_id, text, results, *, completion, ve
         sequence=versions.latest["sequence"] + 1,
         text=text,
         results=results,
+        markers=projection.markers if projection else None,
         call_log=calls.section,
     )
     signer = signoffs.name_of(current)
@@ -930,6 +951,7 @@ def _proposal(current, case, report, target_id, text, results, *, completion, ve
             "target": completion.target_id,
             "completion": completion.pk,
             "recorded_at": document.iso_instant(completion.recorded_at),
+            **({"marker_revision": projection.revision} if projection.revision else {}),
         }
     seen = salted_hmac("reports.addendum.seen", document.canonical(evidence), algorithm="sha256")
     preview = AddendumPreview(
@@ -941,6 +963,7 @@ def _proposal(current, case, report, target_id, text, results, *, completion, ve
         text=text,
         results=results,
         entered_results=entered_results,
+        markers=body["addition"].get("markers", []),
         destinations=destinations,
         asks_code=factors.app,
         seen=seen.hexdigest(),
@@ -948,7 +971,7 @@ def _proposal(current, case, report, target_id, text, results, *, completion, ve
         ordering_site=body["client"]["site"],
         call_log=document.display_call_log(calls.section),
     )
-    return preview, body, calls.recorded_at
+    return preview, body, calls.recorded_at, projection.recorded_at if projection else None
 
 
 @one_reading()
@@ -972,7 +995,7 @@ def preview_addendum(actor, case_id, target_id, *, text, results="", completion_
     if case is None:
         raise _changed_addendum()
     report = Report.objects.filter(case_id=case.pk).first()
-    preview, _, _ = _proposal(
+    preview, _, _, _ = _proposal(
         current,
         case,
         report,
@@ -1020,7 +1043,7 @@ def sign_addendum(
             raise PermissionDenied(NO_CAPABILITY)
         if not held.same_case_rows(document.sources_of(case.pk)):
             raise _changed_addendum()
-        preview, body, call_recorded_at = _proposal(
+        preview, body, call_recorded_at, marker_recorded_at = _proposal(
             current,
             case,
             report,
@@ -1039,6 +1062,7 @@ def sign_addendum(
             preview.signer,
             preview.destinations,
             call_recorded_at=call_recorded_at,
+            marker_recorded_at=marker_recorded_at,
             report=report,
             supplements_id=target_id,
             completion=completion,

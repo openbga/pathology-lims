@@ -57,6 +57,7 @@
         {% fact label="Further-work results" value=preview.results empty="None entered" wide=True class="vr-verbatim" %}
       </dl>
     {% endpanel %}
+    {% if markers %}{% include "reports/_marker_results.html" with title="Addendum marker results" markers=markers only %}{% endif %}
     {% if preview.call_log %}{% notice tone="warning" label="Call log on this addendum" %}
       <p>Print placement is <strong>{{ preview.call_log.placement_label }}</strong>. Authorized report recipients will see the printed names and what was communicated.</p>
       {% if call_log_url %}<a class="btn btn-outline-secondary" href="{{ call_log_url }}">Call log</a>{% endif %}
@@ -78,6 +79,25 @@
       {% endform_page %}
     {% endpanel %}
   {% else %}
+    {% if marker %}
+      {% panel title="Addendum marker results" %}
+        <dl class="vr-facts">
+          {% fact label="Part" value=marker.part %}
+          {% include "signout/_marker_output.html" with row=marker only %}
+          {% if marker.current %}
+            {% include "signout/_marker_values.html" with entry=marker.current only %}
+            {% fact label="Recorded by" value=marker.current.recorder %}
+            {% fact label="Recorded at" %}<time datetime="{{ marker.current.recorded_at|date:'c' }}">{{ marker.current.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+          {% elif marker.history %}
+            {% fact label="Status" value="Result withdrawn" %}
+          {% else %}
+            {% fact label="Status" value="No result recorded" %}
+          {% endif %}
+        </dl>
+        <p><a class="btn btn-outline-secondary" href="{% url 'signout:marker-completion' target.case_pk completion.pk %}" target="_blank" rel="noopener">{% if marker.current %}Correct marker result{% else %}Record marker result{% endif %}<span class="visually-hidden"> (opens in a new tab)</span></a></p>
+        <p>The marker editor opens in a new tab{% if marker.history %} and includes Marker history{% endif %}. Return here and select Review addendum to check the latest result with your text.</p>
+      {% endpanel %}
+    {% endif %}
     {% panel title="Enter addendum" %}
       <p>Enter only the new information. The case stays signed out.</p>
       {% form_page form=form id="addendum-form" action=linked_url cancel_url=cancel_url no_submit=True %}{% endform_page %}

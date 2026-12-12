@@ -114,6 +114,10 @@
           <fieldset class="vr-form-section">
             <legend>{{ section }}</legend>
             {% if section == "Patient identification" %}<p>Enter only the printed details to correct. The patient record and case links stay unchanged.</p>{% endif %}
+            {% if section == "Marker results" %}
+              <p>Match each change to the output in parentheses. Keep a result from the list, result text or both for each output. A unit needs a value. To remove both, select Clear for each field.</p>
+              {% if addition %}<p>A correction to an addendum marker appears separately with your name and signing time. The original result stays with the addendum.</p>{% endif %}
+            {% endif %}
             {% for entry, clear in rows %}
               {% field field=entry %}
               {% if clear %}{% field field=clear %}{% endif %}

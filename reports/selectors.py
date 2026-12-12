@@ -74,6 +74,7 @@ from further_work.models import Order, order_number
 from further_work.selectors import Reference
 from histology.checking import handoffs, histology_work
 from requisitions.status import holds, issue_sequence
+from signout import marker_projection
 from signout.models import Assignment, DiagnosisPart, DiagnosisRevision
 from signout.permissions import can_read_drafts, own_roles
 
@@ -537,7 +538,8 @@ def preview_content(user, case_id, *, reveal=False):
         problems = _blockers(user, case, assignment, uncovered, signed_number, destinations)
         try:
             calls = document.call_log_for(case["pk"], readable=call_selectors.can_log(user))
-            body = document.build(case["pk"], calls=calls)
+            markers = marker_projection.project(case["pk"])
+            body = document.build(case["pk"], calls=calls, markers=markers)
         except Lab.DoesNotExist:
             body = None  # the blockers say so (rules.NO_LABORATORY)
         asks_code = confirmation.read(user).app
@@ -553,7 +555,8 @@ def preview_content(user, case_id, *, reveal=False):
                 handoffs=handoffs(case["pk"]),
                 work=histology_work(case["pk"]),
                 sources=document.sources_claim(
-                    document.directory_revisions(case["pk"], calls=calls), destinations
+                    document.directory_revisions(case["pk"], calls=calls, markers=markers),
+                    destinations,
                 ),
                 signer=document.signer_claim(user.pk, name_of(user)),
                 content=document.seen_claim(body),

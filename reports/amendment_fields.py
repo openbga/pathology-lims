@@ -18,6 +18,7 @@ from cases.days import wall_time
 from clients.models import identifier_key
 from signout.models import COMMENT_MAX, DIAGNOSIS_MAX
 
+from . import marker_fields
 from .content import shared_fields
 from .models import PRINTED_CALL_LOG
 from .rules import checked_text
@@ -35,6 +36,8 @@ class Field:
     limit: int
     required: bool
     identity: bool = False
+    marker_attribute: str = ""
+    choices: tuple[tuple[str, str], ...] = ()
 
 
 _CASE = (
@@ -96,8 +99,15 @@ def _entries(source):
 
 
 @sensitive_variables()
-def fields(source, *, identity):
-    return tuple(field for field, _, _ in _entries(source) if identity or not field.identity)
+def fields(source, *, identity, target=None, saved=None):
+    regular = tuple(field for field, _, _ in _entries(source) if identity or not field.identity)
+    markers = tuple(
+        Field(key, label, limit, False, marker_attribute=leaf, choices=choices)
+        for key, label, limit, leaf, choices in marker_fields.fields(
+            source, target or source, saved or {}
+        )
+    )
+    return regular + markers
 
 
 @sensitive_variables()
@@ -158,7 +168,7 @@ def _identity(patient):
 
 
 @sensitive_variables()
-def _apply(source, values, *, correct_call_log=False):
+def _apply(source, values, *, target=None, saved=None, correct_call_log=False):
     """Apply the specified replacements to a copy. A correction to collection
     does not recalculate the separately signed age from a live birth date."""
     corrected = deepcopy(shared_fields(source))
@@ -168,12 +178,11 @@ def _apply(source, values, *, correct_call_log=False):
     proposed = {}
     changes = []
     entries = {field.key: (field, owner, leaf) for field, owner, leaf in _entries(corrected)}
-    if values.keys() - entries.keys():
-        raise ValidationError({"values": BAD_SELECTION})
+    remaining = values.copy()
     for key, (field, owner, leaf) in entries.items():
         if key not in values:
             continue
-        value = checked_text(values[key], key, field.limit, required=field.required)
+        value = checked_text(remaining.pop(key), key, field.limit, required=field.required)
         if (
             "\n" in value
             and not key.startswith(("comment:", "diagnosis:"))
@@ -185,6 +194,13 @@ def _apply(source, values, *, correct_call_log=False):
             proposed[key] = value
             owner[leaf] = stored
             changes.append(field.label)
+    marker_values, marker_labels = marker_fields.apply(
+        corrected, target or source, remaining, saved or {}
+    )
+    if remaining:
+        raise ValidationError({"values": BAD_SELECTION})
+    proposed.update(marker_values)
+    changes.extend(marker_labels)
     if correct_call_log:
         changes.append(PRINTED_CALL_LOG)
     if not changes:
@@ -198,16 +214,22 @@ def _apply(source, values, *, correct_call_log=False):
 
 
 @sensitive_variables()
-def revision_values(source, values, *, correct_call_log=False):
+def revision_values(source, values, *, target=None, saved=None, correct_call_log=False):
     """Resolve new clock readings once, in the deployment zone at the time of the edit."""
-    corrected, proposed, changes = _apply(source, values, correct_call_log=correct_call_log)
+    corrected, proposed, changes = _apply(
+        source, values, target=target, saved=saved, correct_call_log=correct_call_log
+    )
     return proposed, changes, _collection(corrected["case"], proposed)
 
 
 @sensitive_variables()
-def correction(source, values, *, revision=None):
+def correction(source, values, *, revision=None, target=None):
     corrected, proposed, changes = _apply(
-        source, values, correct_call_log=revision is not None and revision.correct_call_log
+        source,
+        values,
+        target=target,
+        saved=revision.amendment_values if revision is not None else None,
+        correct_call_log=revision is not None and revision.correct_call_log,
     )
     _collection(corrected["case"], proposed, revision=revision)
     return corrected, proposed, changes

@@ -73,6 +73,7 @@ from jobs.locks import share_lock
 from patients.models import Patient, PatientIdentifier
 from patients.services import IDENTIFIERS_LOCK
 from requisitions.models import Decision, Outcome
+from signout import marker_projection
 from signout.models import Diagnosis, DiagnosisPart
 
 from . import call_selectors, copies
@@ -216,7 +217,7 @@ def laboratory_version():
     )
 
 
-def directory_revisions(case_id, *, calls=None):
+def directory_revisions(case_id, *, calls=None, markers=None):
     """The revisions of every row outside the case tree that case `case_id`'s report prints from
     (the module docstring), read now: under the sign-out's locks, or in the sign page's reading.
     None for no such case."""
@@ -233,6 +234,8 @@ def directory_revisions(case_id, *, calls=None):
         .values_list("pk", "revision", "scheme_id")
     )
     schemes = sorted({scheme for _, _, scheme in identifiers})
+    if markers is None:
+        markers = marker_projection.project(case_id)
     return {
         "patient": _revision(Patient, patient_id),
         "identifiers": [[pk, revision] for pk, revision, _ in identifiers],
@@ -246,6 +249,7 @@ def directory_revisions(case_id, *, calls=None):
         "site": _revision(ClientSite, site_id),
         "clinician": _revision(Clinician, clinician_id),
         "laboratory": laboratory_version(),
+        **({"marker_revision": markers.revision} if markers.revision else {}),
         **({"call_log": calls.evidence} if calls is not None else {}),
         "copies": copies.revisions(case_id),
     }
@@ -569,7 +573,7 @@ def _version(case_number, sequence, kind):
 
 @one_reading()
 @sensitive_variables()
-def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL, calls=None):
+def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL, calls=None, markers=None):
     """The body of version `sequence` (`kind`) of case `case_id`'s report, read now: in a
     sign-out, from the rows it holds (hold_sources, then the case tree's locks); in a preview,
     from one reading. None for no such case. Raises Lab.DoesNotExist when the laboratory's
@@ -599,6 +603,8 @@ def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL, calls=None):
     lab = Lab.objects.get(pk=1)
     if calls is None:
         calls = call_log_for(case.pk)
+    if markers is None:
+        markers = marker_projection.project(case.pk)
     client = Client.objects.filter(pk=case.client_id).values_list("name", flat=True).get()
     site = (
         ClientSite.objects.filter(pk=case.site_id).values_list("name", flat=True).first()
@@ -632,12 +638,13 @@ def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL, calls=None):
         "clinician": clinician.display_name if clinician is not None else None,
         "parts": parts,
         "diagnoses": diagnoses,
+        **({"markers": markers.markers} if markers.markers else {}),
         **({"call_log": calls.section} if calls.section else {}),
     }
 
 
 @sensitive_variables()
-def addendum(target, *, sequence, text, results="", source=None, call_log=None):
+def addendum(target, *, sequence, text, results="", source=None, call_log=None, markers=None):
     """Supplement the checked target. Older callers use the context already on that target."""
     if source is None:
         source = target
@@ -648,6 +655,8 @@ def addendum(target, *, sequence, text, results="", source=None, call_log=None):
     changes = ["Addendum text"]
     if results:
         changes.append("Further-work results")
+    if markers:
+        changes.append("Marker results")
     return {
         **shared_fields(source),
         **({"call_log": call_log} if call_log else {}),
@@ -657,6 +666,7 @@ def addendum(target, *, sequence, text, results="", source=None, call_log=None):
             "original": original,
             "text": text,
             "results": results,
+            **({"markers": markers} if markers else {}),
             "changes": changes,
         },
     }
@@ -674,9 +684,11 @@ def amendment(target, *, source, sequence, corrected, category, reason, changes,
             "target": addition["target"],
             "text": addition["text"],
             "results": addition["results"],
+            **({"markers": addition["markers"]} if "markers" in addition else {}),
         }
     elif target["version"]["kind"] == VersionKind.AMENDMENT:
         preserved = target["amendment"]["preserved"]
+    corrections = corrected.get("amendment", {}).get("markers")
     return {
         **shared_fields(corrected),
         **({"call_log": call_log} if call_log else {}),
@@ -688,6 +700,7 @@ def amendment(target, *, source, sequence, corrected, category, reason, changes,
             "reason": reason,
             "changes": changes,
             "preserved": preserved,
+            **({"markers": corrections} if corrections else {}),
         },
     }
 
@@ -695,6 +708,29 @@ def amendment(target, *, source, sequence, corrected, category, reason, changes,
 @sensitive_variables()
 def signed(body, *, signer_id, signer_name, signed_at):
     """The body with this version's signature, as its sign-off records it."""
+    if body["version"]["kind"] == VersionKind.AMENDMENT:
+        # A marker corrected in this revision has no recorder until its author signs.
+        # Unchanged corrections retain the signature of the amendment that made them.
+        @sensitive_variables()
+        def attributed(section):
+            if "markers" not in section:
+                return section
+            return {
+                **section,
+                "markers": [
+                    row
+                    if "recorder" in row
+                    else {
+                        **row,
+                        "recorder": signer_name,
+                        "recorded_at": iso_instant(signed_at),
+                        "corrected_in": body["version"]["number"],
+                    }
+                    for row in section["markers"]
+                ],
+            }
+
+        body = {**attributed(body), "amendment": attributed(body["amendment"])}
     return {
         **body,
         "signature": {

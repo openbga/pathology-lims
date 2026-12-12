@@ -17,6 +17,7 @@ does not print fails it as `Unprintable`, which names the fields, never a value.
 """
 
 import unicodedata
+from datetime import datetime
 
 from django.template.loader import render_to_string
 from django.views.decorators.debug import sensitive_variables
@@ -26,7 +27,7 @@ from core.models import CallLogPlacement
 from core.pdf import UnprintableText, check_printable, render_document
 from patients.ages import Age
 
-from .content import display_call_log, laboratory_display
+from .content import call_log_html_time, display_call_log, laboratory_display
 from .models import VersionKind
 
 TEMPLATE = "reports/report.html"
@@ -51,6 +52,42 @@ def _signature(signature):
     }
 
 
+def _joined(*values):
+    return " ".join(value for value in values if value)
+
+
+def _revision(entry):
+    return f"{entry['name']} ({entry['code']}, revision {entry['revision']})"
+
+
+@sensitive_variables()
+def display_markers(rows):
+    """The same frozen details for review, the signed document and the printing check.
+
+    The projection records marker times in UTC. Keep the full recorded precision
+    and never convert an old result using the laboratory's current time zone.
+    """
+    shown = []
+    for row in rows:
+        at = datetime.fromisoformat(row["recorded_at"])
+        shown.append(
+            {
+                "heading": f"Part {row['part']} · {row['kind'].upper()} · Output {row['output']}",
+                "marker": _revision(row),
+                "choice": _revision(row["choice"]) if row["choice"] else "",
+                "narrative": row["narrative"],
+                "intensity": _joined(row["intensity"], row["intensity_unit"]),
+                "proportion": _joined(row["proportion"], row["proportion_unit"]),
+                "corrected_in": row.get("corrected_in", ""),
+                "recorder": row["recorder"],
+                "recorded_at": row["recorded_at"],
+                "recorded_datetime": call_log_html_time(at),
+                "recorded_display": f"{at:%Y-%m-%d %H:%M:%S.%f} (UTC+00:00)",
+            }
+        )
+    return shown
+
+
 @sensitive_variables()
 def _addition(addition, signature, heading):
     """An addition always carries its own signature, even when kept in an amendment."""
@@ -59,6 +96,7 @@ def _addition(addition, signature, heading):
         "target": addition["target"],
         "text": addition["text"],
         "results": addition["results"],
+        "markers": display_markers(addition.get("markers", ())),
         **_signature(signature),
     }
 
@@ -105,6 +143,7 @@ def presentation(content):
         "received": laboratory_display(case["received_at"]),
         "clinical_history": case["clinical_history"],
         "diagnoses": diagnoses,
+        "markers": display_markers(content.get("markers", ())),
         "microscopic": [entry for entry in diagnoses if entry["microscopic"]],
         "parts": parts,
         "gross_parts": [part for part in parts if part["gross"] or not part.get("rejected")],
@@ -132,6 +171,7 @@ def presentation(content):
             "category": f"{category['name']} ({category['code']})",
             "reason": amendment["reason"],
             "changes": amendment["changes"],
+            "markers": display_markers(amendment.get("markers", ())),
         }
         preserved = amendment["preserved"]
         if preserved:
@@ -140,6 +180,16 @@ def presentation(content):
                 preserved["signature"],
                 f"Unchanged addendum {preserved['version']['number']}",
             )
+    # In the staff document, keep each signature below any sections it covers.
+    placement = (shown["call_log"] or {}).get("placement")
+    before_signature = placement == CallLogPlacement.BEFORE_SIGNATURE
+    if addition := shown.get("addition"):
+        addition["separate_signature"] = bool(addition["markers"]) or (
+            kind == VersionKind.ADDENDUM and before_signature
+        )
+    shown["closing_signature"] = kind != VersionKind.ADDENDUM and (
+        before_signature or bool(shown.get("amendment", {}).get("markers"))
+    )
     return shown
 
 
@@ -151,10 +201,6 @@ def render_html(content):
 
 # A character no served face holds, named by the fields that hold one (core.pdf.check_printable).
 Unprintable = UnprintableText
-
-
-def _joined(*values):
-    return " ".join(value for value in values if value)
 
 
 def _parts_label(letters):
@@ -169,12 +215,27 @@ def _signature_fields(label, signature):
 
 
 @sensitive_variables()
+def _marker_fields(section):
+    for row in display_markers(section.get("markers", ())):
+        yield "the marker output", row["heading"]
+        yield "the marker name or code", row["marker"]
+        yield "the marker result from the list", row["choice"]
+        yield "the marker result text", row["narrative"]
+        yield "the marker intensity or unit", row["intensity"]
+        yield "the marker proportion or unit", row["proportion"]
+        yield "the correcting report number", row["corrected_in"]
+        yield "the marker recorder's name", row["recorder"]
+        yield "the marker recording time", row["recorded_display"]
+
+
+@sensitive_variables()
 def _addition_fields(number, addition, signature, *, before_signature=()):
     return [
         ("the addendum number", number),
         ("the supplemented report number", addition["target"]),
         ("the addendum text", addition["text"]),
         ("the further-work results", addition["results"]),
+        *_marker_fields(addition),
         *before_signature,
         *_signature_fields("addendum", signature),
     ]
@@ -255,6 +316,7 @@ def printed_fields(content):
         ]
     if call_log.get("placement") == CallLogPlacement.AFTER_DIAGNOSES:
         fields += call_fields
+    fields += _marker_fields(content)
     for entry in content["diagnoses"]:
         parts = _parts_label(entry["parts"])
         fields.append((f"the microscopic description of {parts}", entry["microscopic"]))
@@ -273,6 +335,8 @@ def printed_fields(content):
                 (f"{label}'s disposition", decision["disposition"]),
             ]
     fields.append(("the clinical history", case["clinical_history"]))
+    if kind == VersionKind.AMENDMENT:
+        fields += _marker_fields(amendment)
     if before_signature and kind != VersionKind.ADDENDUM:
         fields += call_fields
     if kind == VersionKind.ADDENDUM:

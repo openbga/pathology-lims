@@ -8,7 +8,7 @@
     {
       "title": "Sign out a case",
       "steps": [
-        "Read the report and check the [[Call log]] and its placement when shown.",
+        "Read the report. Check [[Marker results]] by part and output, then check the [[Call log]] and its placement when shown.",
         "Check [[Copy recipients]]. Verify the clinician, organization, site and method for every additional copy.",
         "Enter [[Your password]], and [[Authenticator or recovery code]] if the page asks for it.",
         "Select [[Sign out]]. The report's page opens with its version number."
@@ -50,6 +50,10 @@
       "items": [
         {"label": "Report", "description": "The report in the order of its PDF: laboratory, case, report version, patient number, identifier scheme, sex, age range, client, ordering clinician, collection and receipt times. The patient's name, identifier value and age are withheld; holders of Can view patient information reveal the name and the clinical age one at a time with Reveal, and each reveal is recorded."},
         {"label": "Diagnosis", "description": "Each diagnosis with its parts and any comment, then the Microscopic description, Gross description and Clinical history panels, from the diagnosis drafts and the case as they stand now. The report shows the recorded condition and disposition of parts that failed the laboratory's criteria."},
+        {"label": "Marker results", "description": "Shows current results for checked IHC and ISH slides by part and output, even when several parts share a diagnosis. Withdrawn or excluded results stay out of the report. The section appears only when there is a result to print. Return to Diagnosis to make a change, then open Sign out again."},
+        {"label": "Marker, Result from list and Result text", "description": "Check the marker name, code and revision for each output. A result can include a list entry with its own code and revision, wording entered by the pathologist, or both. Clone, supplier and protocol notes stay in the laboratory."},
+        {"label": "Intensity and Proportion", "description": "Optional. Each value retains its sign, decimal places and any unit entered. The report applies no conversion or score."},
+        {"label": "Recorded by and Recorded at", "description": "The person who recorded the current marker result and the exact time in UTC. The report signer appears separately."},
         {"label": "Call log on this report", "description": "The laboratory profile sets the print placement to After diagnoses or Before signature. The Call log section below shows the conversations that will appear in the signed PDF. Authorized report recipients see the printed names and what was communicated. The report omits the section when printing is off or there are no eligible conversations."},
         {"label": "Call log", "description": "The proposed section shows each conversation in order of occurrence, with the actual communication time and offset, method, professional names, what was communicated and whether it was read back. The Call log button opens the case's communication history for staff with access. After making a change there, return here to review before signing."},
         {"label": "Copy recipients", "description": "Each additional clinician, organization, site and method appears separately from the report. Use the directory record numbers to tell matching names apart. Whole organization means no site was selected. Check each Selected destination before signing. Unavailable blocks signing until accessioning staff withdraw the selection. An active Portal copy also gives eligible accounts access to later addenda and amendments, including corrected patient identification. With no additional recipients only the ordering organization is designated."},
@@ -70,7 +74,7 @@
         {"label": "Cannot sign yet", "description": "Lists why a sign-out would be refused now: the case is not Ready for review (every slide checked, not sent back to histology), a remaining part has no diagnosis, the case is assigned to someone else or to nobody, you lack the Pathologist role or Can sign out cases, your account has no password to sign with, the laboratory's profile or its address is not recorded, a requisition hold is open or a copy recipient is unavailable. The password fields are hidden. A hold gives a link to the case's requisition deficiencies."},
         {"label": "Not signed", "description": "Shown after a refusal. The page is drawn again from the case as it is now: it names a password or code not accepted (here, when the case cannot be signed now and the password fields are not shown), a character the PDF cannot print (by the field that holds it, never the character), a clock earlier than the latest call log entry, a refusal by the database, or a change since you opened the page, and the reasons above say why you cannot sign now. No password is kept."},
         {"label": "Further work is open", "description": "Return to the case to check outstanding orders. Each needs completion or cancellation with a reason. Pending slides or a separate return to histology can still prevent the case from becoming Ready for review."},
-        {"label": "Changed", "description": "Review the report again if the assignment, diagnosis, requisition, histology, case record, copy selections, directory records, call log, signer name or report details changed. Histology includes returns, grossing, blocks, slides and further work. Even an order placed and then canceled requires a fresh review. Changes to records used on the report include the patient, identifiers, client, site, clinician and laboratory profile. Nothing was signed."}
+        {"label": "Changed", "description": "Review the report again if the assignment, diagnosis, marker results, requisition, histology, case record, copy selections, directory records, call log, signer name or report details changed. Histology includes returns, grossing, blocks, slides and further work. Even a marker result recorded and then withdrawn or an order placed and then canceled requires a fresh review. Changes to records used on the report include the patient, identifiers, client, site, clinician and laboratory profile. Nothing was signed."}
       ]
     },
     {
@@ -99,6 +103,11 @@
     "reports/selectors.py",
     "reports/stage.py",
     "reports/templates/reports/sign.html",
+    "reports/templates/reports/_marker_results.html",
+    "reports/render.py",
+    "reports/content.py",
+    "signout/marker_projection.py",
+    "reports/tests/test_marker_documents.py",
     "reports/templates/reports/_call_log.html",
     "reports/tests/test_staff_signing_call_log.py",
     "reports/templates/reports/_sign_copies.html",
