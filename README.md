@@ -35,6 +35,7 @@ the [roadmap](docs/roadmap.md) and the
 | Duplicate patients | Staff with **Can view patient information** can review possible matches, with an access record for each patient shown. Supervisors with the same grant can [merge duplicate records](docs/workflows.md#duplicate-patients-and-merging) with a reason. Both histories stay readable. Open cases move to the patient kept, and closed cases and issued reports stay with their original patient. |
 | Specimen labels | Staff print container, cassette and slide labels from Grossing or Microtomy for one open case at a time. Supervisors set the stock size and barcode for each type. The system records issued PDFs and requires a reason for reprints. [Print specimen labels](docs/workflows.md#print-specimen-labels) |
 | Sign-out and reports | The case's pathologist drafts the diagnosis by part and, holding **Can sign out cases**, signs the case out with their password entered again. Signing issues the report as a frozen version with its PDF and checksums, which never changes. Staff who may view patient information read and download it, and each download is recorded. |
+| Report delivery | Choose copy recipients by clinician, organization, exact site and method. Portal copies share the case immediately with eligible accounts. Track print and fax deliveries against each signed version. [Report delivery workflow](docs/workflows.md#copy-to-clinicians-and-report-delivery-records) |
 | Client portal | Give referring practices whole-organization or selected-site access, with an optional last day. Clients can find cases, download signed PDFs and open new reports, cases in progress or cases on hold from Home. With email configured, eligible recipients receive a case number and portal link. Portal users can turn report notices off on Home. |
 | [Quality indicators](docs/workflows.md#review-monthly-quality-indicators) | Supervisors and administrators can compare monthly case delays, requisition deficiencies and slide rejections. Select any count to see the records behind it. The laboratory chooses whether to set a case delay limit. |
 | Laboratory setup | Keep the laboratory profile: address, logo, certificates as recorded, laboratory director, and security and privacy contacts. Publish announcements for staff, clients and the sign-in page. State the laboratory's record retention. |
@@ -53,7 +54,9 @@ organizations, requisition holds and invented patients (every staff account exce
 signed reports and sends no report-ready email. To try a download, follow the
 [demo sign-out walkthrough](docs/workflows.md#the-public-demonstration). Use synthetic data
 only. See the [requisition examples](docs/workflows.md#the-public-demonstration) to try a part or
-case hold and oral authorization follow-up. Sign in as `demo_supervisor` to find a delayed
+case hold and oral authorization follow-up. The ready-to-sign case also has print and fax
+copy recipients for a [delivery walkthrough](docs/workflows.md#the-public-demonstration).
+Sign in as `demo_supervisor` to find a delayed
 case by stage and check monthly figures in **Quality indicators**. The demo resets daily.
 [Open the demo](https://openbga-pathology-lims.onrender.com/)
 
@@ -174,7 +177,8 @@ notices and remove kept typing on time, run
 ([Scheduled jobs](docs/operations.md#scheduled-jobs)). The process and database health endpoints
 are `/health/` and `/ready/`. Back up PostgreSQL and test a restore before storing laboratory
 or patient records. See [Upgrade for patient merges](docs/operations.md#upgrade-for-patient-merges),
-[upgrade steps for requisition follow-up](docs/operations.md#upgrade-for-requisition-follow-up)
+[upgrade steps for requisition follow-up](docs/operations.md#upgrade-for-requisition-follow-up),
+[upgrade steps for copy recipients and delivery](docs/operations.md#upgrade-for-copy-recipients-and-report-delivery)
 and [Upgrade for access review](docs/operations.md#upgrade-for-access-review) for migration and
 rollback behavior. For the separate, destructive demo reset job, see
 [Public demonstration](docs/operations.md#public-demonstration).

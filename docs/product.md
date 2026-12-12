@@ -69,13 +69,13 @@ role. Superuser status alone grants no role.
 | --- | --- | --- |
 | Administrator | `admin` | Laboratory settings, accounts and roles, security settings, scheduled jobs, announcements; also does the work of every other role |
 | Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Maintains deficiency reasons, accessions cases and records requisition follow-up. Reviews monthly quality indicators and delayed cases by stage. Grosses parts and submits blocks. Cuts, stains and checks slides, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Sets label layouts. Retention rules and turnaround targets are planned |
-| Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts, corrects their accessioning details and parts and cancels a case, each with a reason. Records deficiencies and decisions, client contacts and oral authorization follow-up. Planned: records report delivery |
+| Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts, corrects their accessioning details and parts and cancels a case, each with a reason. Records deficiencies and decisions, client contacts and oral authorization follow-up. Selects copy recipients and records print and fax delivery |
 | Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Takes a case from the unassigned list, or takes over a colleague's case with a reason, and works from a worklist. Drafts the diagnosis of a case assigned to them, part by part, with a microscopic description and comment, and previews the report. Signs out the case assigned to them, with the capability Can sign out cases and the password entered again, which issues its report, and reads and downloads report versions with Can view patient information. Planned: reviews slides, orders further work, records structured findings, issues addenda and amendments |
 | Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Assigns and reassigns cases to pathologists |
 | Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Cuts slides from blocks and makes touch and smear preparations from parts. Records slides stained and checked against their block, rejects a slide and cuts it again, and marks a case sent back ready again. Planned: processing, embedding, runs and controls, case assembly by scanning, filing, loans |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: cytology preparations, screening, workload records, release of the categories the laboratory allows |
 | Billing | `billing` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: records bill-to and coverage details, reviews and exports charge lines |
-| Client portal account | none | Finds cases ordered by its organization within its current grant, checks holds, downloads signed report versions and manages its own report notices |
+| Client portal account | none | Finds cases its organization ordered or received as explicit Portal copies within its current grant, checks holds, downloads signed report versions and manages its own report notices |
 
 Which person may gross which specimen, screen which slides or sign which case is the laboratory's
 decision. Roles open the work; capabilities name the people for the steps a rule ties to a named,
@@ -127,9 +127,11 @@ and contact details are personal: the history records that they were given or ch
 values. Clinicians are deactivated, never deleted. `setup_lab` loads a starter list of schemes; a
 supervisor renames, retires and adds schemes, and a scheme's code never changes.
 
-**Planned.** The ordering clinician, the client organization, the copy-to clinicians and the report
-destination are four separate things on a case
-([Copy-to clinicians and report delivery records](roadmap.md#copy-to-clinicians-and-report-delivery-records)).
+The order and its clinician stay separate from copy recipients. Accessioning and client
+services staff, supervisors and administrators choose each copy clinician, exact organization
+and site, and delivery method. Signing fixes each destination for that version. Staff can
+record a print or fax delivery and add reasoned corrections without changing the signed
+version. See [Copy-to clinicians and report delivery records](workflows.md#copy-to-clinicians-and-report-delivery-records).
 
 ## Client portal rules
 
@@ -138,11 +140,13 @@ grant covers the whole organization or selected active sites, with an optional l
 laboratory's time zone. Without a current grant the account can see its organization and active
 contacts who serve the whole organization. It has no case or report access.
 
-Within the grant, the account can see cases its organization ordered that have not been cancelled.
-A case without a site requires whole-organization access. Cases shows the patient name, the
-client's reference, the collection date and a status of Received, In progress, On hold or Signed
-out. An open hold on the case or any of its parts shows the laboratory's reason label and asks
-the client to contact the laboratory. A case outside the grant appears missing. Its portal page
+Within the grant, the account can see non-cancelled cases its organization ordered or received
+as an explicit Portal copy. A grant for selected sites must cover the exact active site on that
+route. A route without a site requires whole-organization access. A Portal copy shares the case
+immediately and can be withdrawn after signing. Cases shows the patient name, collection date and
+status (Received, In progress, On hold or Signed out). The client's reference is visible only
+through the ordering route. An open hold on the case or any of its parts shows the laboratory's
+reason label and asks the client to contact the laboratory. A case outside the grant appears missing. Its portal page
 lists signed versions, each available as a PDF as soon as it is issued. Drafts, preliminary
 findings, internal notes, contact and decision history, and oral authorization files stay private.
 The system keeps access records in the client capacity for the patient names shown, the cases and
@@ -154,15 +158,12 @@ and the preceding 29 dates in the laboratory's time zone, through the calculatio
 a PDF counts that version. The Home counts contain no patient information.
 
 With email configured, signing records a report-ready notice for eligible recipients at the
-ordering organization. They include active portal accounts in scope with notices on and active
-Results and reports contacts serving the case's site or the whole organization. The email gives
-the laboratory name, case number and a link to the portal. Contacts need separate portal access
+ordering organization and any current Portal copy destinations. Recipients include active
+portal accounts in scope with notices on and active Results and reports contacts serving the
+destination's site or the whole organization. The email gives the laboratory name, case number
+and a link to the portal. Contacts need separate portal access
 to download. Portal accounts can turn their notices off on Home. See the
 [portal workflow](workflows.md#what-a-portal-account-sees) for delivery and opt-out rules.
-
-**Planned.** An organization named for a copy-to clinician with portal delivery will also see
-the case under [Copy-to clinicians and report delivery
-records](roadmap.md#copy-to-clinicians-and-report-delivery-records).
 
 ## Entities and relationships
 
@@ -416,7 +417,7 @@ accreditation and contracts that apply to it. Read on the date given; the
 | Immunohistochemical and fluorescent stains checked for positive and negative reactivity each time of use; a control slide of known reactivity with each special-stain slide or group, its reaction documented | Control slides recorded per run; failed controls stop the run's slides | 42 CFR §493.1273(a) and (f) (United States), 2026-12-08 |
 | Tissue remnants preserved until a diagnosis is made; tissue pathology reports signed by a qualified individual; an electronic signature authorized by the individual who examined the case and made the diagnosis; a recognized system of disease nomenclature | Residual tissue kept at least until sign-out; Can sign out cases granted by the laboratory; each signer signs with their own password; diagnosis wording and code lists are the laboratory's | 42 CFR §493.1273(b), (d) and (e) (United States), 2026-12-08 |
 | Rescreen of at least 10 percent of negative gynecologic cases, randomly selected, before reporting; comparison with histology; review of the previous 5 years of negative specimens for a current HSIL, adenocarcinoma or other malignant neoplasm; annual statistics; a workload limit per screener with an absolute maximum of 100 slides in 24 hours, and records of slides and hours per person | Rescreen selection that holds release; correlation and look-back lists; annual counts; workload records checked against each screener's limit | 42 CFR §493.1274(c) and (d) (United States), 2026-12-08 |
-| The report shows patient identification, the name and address of the laboratory location, the report date, the test, the specimen source, the result, and the condition and disposition of unacceptable specimens; results released only to authorized persons; immediate alert for imminently life-threatening findings; referred results not revised; corrected reports issued promptly with the original kept | Report content; portal scoped to the ordering client; call log; referral reports kept unchanged; amendments as new versions | 42 CFR §493.1291(c), (f), (g), (i) and (k) (United States), 2026-12-08 |
+| The report shows patient identification, the name and address of the laboratory location, the report date, the test, the specimen source, the result, and the condition and disposition of unacceptable specimens; results released only to authorized persons; immediate alert for imminently life-threatening findings; referred results not revised; corrected reports issued promptly with the original kept | Report content; portal scoped to the order and designated Portal copies; call log; referral reports kept unchanged; amendments as new versions | 42 CFR §493.1291(c), (f), (g), (i) and (k) (United States), 2026-12-08 |
 | Pathology reports kept at least 10 years, histopathology slides 10 years, cytology slides 5 years, blocks 2 years, remnants until diagnosis | Retention as the laboratory's settings by item type; no automatic deletion | 42 CFR §493.1105(a) (United States), 2026-12-08 |
 | Tissue pathology reports, tissue blocks and histopathology slides kept 20 years; cytology slides 7 years with an abnormality and 3 without | Retention periods are per laboratory, because states set longer ones | 10 NYCRR §58-1.11 (New York State), Cornell LII copy, 2026-12-08 |
 | Tissue blocks and slides kept for 30 years where they form part of the primary record (a recommendation, not law) | Retention periods are per laboratory, because recommendations abroad are longer | RCPath and IBMS G031, version 6, October 2025 (United Kingdom), 2026-12-08 |
@@ -471,7 +472,7 @@ requirement below is built by exactly one roadmap item.
 | 9 | Case assignment and the pathologist's worklist | [Built — assign a case to a pathologist](workflows.md#assign-a-case-to-a-pathologist) |
 | 10 | Diagnosis by part with microscopic description and comment | [Built — draft the diagnosis by part](workflows.md#draft-the-diagnosis-by-part) |
 | 11 | Sign-out by a designated pathologist, a frozen report version with a PDF and checksum | [Built — sign out a case and issue the report](workflows.md#sign-out-a-case-and-issue-the-report) |
-| 12 | Signed reports in the client portal, scoped to the ordering organization | [Built — find cases and download signed reports](workflows.md#find-cases-and-download-signed-reports) |
+| 12 | Signed reports in the client portal, scoped to the order and designated Portal copies | [Built — find cases and download signed reports](workflows.md#find-cases-and-download-signed-reports) |
 | 13 | Report-ready notices naming a case number only | [Built — report-ready notices](workflows.md#report-ready-notices) |
 | 14 | Emergency access with a reason and a review | [Built — emergency access to a case's patient information](workflows.md#emergency-access-to-a-cases-patient-information) |
 | 15 | Deficiencies, holds, client contacts and oral requests awaiting authorization | [Built — requisition deficiencies and acceptance](workflows.md#record-requisition-deficiencies-and-oral-requests) |
@@ -483,7 +484,7 @@ requirement below is built by exactly one roadmap item.
 | 21 | Locations and custody of parts, blocks and slides | [Locations and custody of parts, blocks and slides](roadmap.md#locations-and-custody-of-parts-blocks-and-slides) |
 | 22 | Processing runs | [Processing runs](roadmap.md#processing-runs) |
 | 23 | Stain runs with control slides | [Stain runs with control slides](roadmap.md#stain-runs-with-control-slides) |
-| 24 | Copy-to clinicians, report destinations and delivery records | [Copy-to clinicians and report delivery records](roadmap.md#copy-to-clinicians-and-report-delivery-records) |
+| 24 | Copy-to clinicians, report destinations and delivery records | [Built — copy-to clinicians and report delivery records](workflows.md#copy-to-clinicians-and-report-delivery-records) |
 | 25 | Addenda | [Addenda](roadmap.md#addenda) |
 | 26 | Amendments with reason and notification record | [Amended reports](roadmap.md#amended-reports) |
 | 27 | A call log for significant findings | [Significant findings and the call log](roadmap.md#significant-findings-and-the-call-log) |

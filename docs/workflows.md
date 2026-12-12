@@ -21,7 +21,7 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | --- | --- | --- |
 | Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and does the work of every other role |
 | Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, sets label layouts, and assigns cases to pathologists. Maintains deficiency reasons, handles requisition follow-up and reviews monthly quality indicators |
-| Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, accessions cases with their parts, and records deficiencies, decisions, client contacts and oral requests |
+| Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, accessions cases with their parts, and records deficiencies, decisions, client contacts and oral requests. Selects copy recipients and records print and fax delivery |
 | Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and, with Can sign out cases, signs out the cases assigned to them, and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records them stained and checked, rejects a slide and cuts it again; reads client organizations, clinicians, patients, cases and the laboratory profile |
@@ -84,7 +84,7 @@ patient details: counts and times only.
 | Pathologists' assistant | Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
 | Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check | Cases with slides to cut again; Cases sent back to histology |
 | Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review | Cases sent back to histology and requisition holds |
-| Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies | Oral requests past the laboratory's limit, once an administrator sets it |
+| Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Oral requests past the laboratory's limit, once an administrator sets it |
 | Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
 
 Under **Work in progress by stage**, select a stage to open all cases at that stage. Once
@@ -724,10 +724,10 @@ readers of the content, the checksums and the report exactly as signed, with **D
 Staff need **Can view patient information** to read the content or download the PDF.
 The application records access when staff open the content or download the PDF. Other staff who
 may open the case see the version number, signer, time and whether a checksum is recorded.
-The application refuses content or a PDF that fails its checksum check. The ordering client can
-download a signed version within its [current portal grant](#what-a-portal-account-sees), and
-signing can trigger a [report-ready notice](#report-ready-notices). Email delivery does not delay
-release.
+The application refuses content or a PDF that fails its checksum check. Authorized portal
+accounts can download a signed version within their [current grant](#what-a-portal-account-sees). Signing fixes the copy destinations for this version
+and can trigger a [report-ready notice](#report-ready-notices). The signed report is available in
+the portal before any email is sent.
 
 [Addenda](roadmap.md#addenda) and [amendments](roadmap.md#amended-reports), which issue later
 versions of a signed case, are planned. Leave patient names and identifiers out of diagnoses,
@@ -771,23 +771,88 @@ A case that is closed, cancelled or signed out, takes no correction, move or can
 signed-out case will be corrected by an amendment, which is planned. Write no patient name or
 identifier in a reason: it is kept as written.
 
+## Copy-to clinicians and report delivery records
+
+Accessioning and client services staff, laboratory supervisors and administrators can choose
+copy recipients, withdraw selections and record manual deliveries. The laboratory decides who
+may receive a copy.
+
+### Add or withdraw a copy recipient
+
+1. On the open case, select **Copy recipients**, then **Add copy recipient**. Search for the
+   clinician's active organization link. Check the exact organization and site, or **Whole
+   organization**, and select **Portal**, **Print** or **Fax**. The original order stays separate.
+2. Select **Review recipient** and check the clinician, organization, site and method together.
+   For **Portal**, confirm **Share this case now**. Eligible accounts can immediately see the
+   case, patient name and progress, including while the case is in progress. Once issued, the
+   signed PDF identifies the patient and shows the ordering organization, site and clinician
+   when recorded. Print and Fax create manual work at sign-out.
+3. Select **Add copy recipient**. If the case or recipient details have changed, review the
+   current case and destination before confirming again. **Sign out** shows the copy destinations
+   separately from the report. An unavailable selection must be withdrawn before signing.
+   If a clinician's organization link ended and was restored, make a fresh selection.
+
+Use **Withdraw copy recipient** with a reason to end any selection before sign-out. After
+sign-out, only a Portal copy can be withdrawn. Withdrawal ends that route immediately and
+stops pending notices that rely on it. The ordering route and other eligible Portal copies can
+still give access. After signing, the saved organization and site govern the copy, subject to
+current portal grants. A directory change cannot redirect it. If the system clock moves back,
+a withdrawal can show the same time as the selection or signature and still takes effect
+immediately. Cancelling an open case or moving it to another patient ends existing selections.
+Moving the case back requires fresh selections.
+
+### Record a print or fax delivery
+
+From the signed version, open **Report delivery**. Under **Destinations**, match the version,
+clinician, organization, site and method. Deliver the copy outside the application. Staff who
+need the PDF must have **Can view patient information** and confirm their identity when the
+laboratory requires it. Sign-out, portal release and downloads leave print and fax delivery
+pending.
+
+Select **Record delivery** on the destination's row. **Sent by** defaults to you. Select another
+active staff member if they sent it. Enter the actual **Sent at** in laboratory time, from sign-out
+through the current time. Include seconds for delivery in the signing minute. If a local time
+occurs twice when clocks change, select the occurrence using its UTC offset. Enter and confirm
+the actual fax number, postal address or hand delivery location in **Destination used**. Keep
+patient names and identifiers out of the entry. The application records both the sender and
+who entered the delivery.
+
+Use **Correct delivery** to record a corrected detail for the same destination. Confirm the
+destination used again and give a reason. **Void delivery** requires a reason and puts that
+destination back on the waiting list. Recording again after a void also requires a reason. Earlier
+entries and the signed version stay in the history. An out-of-date form must be reviewed again.
+If the system clock is earlier than the signature or latest entry, wait for it to catch up before
+recording, correcting or voiding a delivery.
+
+### Find report versions awaiting delivery
+
+Under **Work** on the Accessioning and client services dashboard, **Report versions not
+delivered** opens **Versions not yet delivered by hand**. Each signed version counts once while
+any Print or Fax destination is waiting, including after a void. The list opens oldest first by
+signing time. Use **Priority order** to find versions ahead of the laboratory's default priority.
+Select a version number to see the remaining destinations in **Report delivery**. Demonstration
+versions are marked.
+
 ## What a portal account sees
 
 A portal account signs in at the same page and lands on **Home**. It shows the
 organization's details, the sites and contacts the grant allows, and how to reach the
 laboratory. Ask the laboratory to correct anything on file or to change the grant.
 
-Whole-organization access covers the cases the organization ordered, including cases without a
-site. A site grant covers the cases ordered for its listed active sites. Cancelled cases are
-excluded. With no current grant, including after its last day, Home shows organization details
-and active contacts who serve the whole organization. Cases, reports and sites are unavailable.
+A current whole-organization grant covers non-cancelled cases ordered by or explicitly shared
+with that organization by Portal copy. A grant for selected sites covers only cases ordered for or
+shared with a site that is both active and listed in the grant. A route without a site requires
+whole-organization access. Access is specific to the named organization and site. With no current
+grant, including after its last day, Home shows organization details and active contacts who serve
+the whole organization. Cases, reports and sites are unavailable.
 The portal keeps staff notes and site instructions private.
 
 ### Find cases and download signed reports
 
-1. Open **Cases** and search by the full case number, your full reference or words from the
-   patient's name. On a phone, use **Filter and sort**. The result shows the case's number,
-   patient name, your reference, collection date and status.
+1. Open **Cases** and search by the full case number or words from the patient's name. On a
+   phone, use **Filter and sort**. The result shows the case number, patient name, collection
+   date and status. **Your reference** is shown and searchable by full reference only when your
+   current grant also gives you access through the order.
 2. Select the case number to open **Signed reports**. The case page shows each signed version
    and its signer and signing time as issued, with **Current** on the latest. Before sign-out
    it shows **No signed report yet**.
@@ -827,10 +892,11 @@ private.
 ### Report-ready notices
 
 Sign-out can send an email with the laboratory name, case number and a link to the portal.
-It goes to active portal accounts at the ordering organization that can open the case and have
-notices on. Active contacts with a valid email address and the **Results and reports**
-responsibility also qualify if they serve the whole organization or the case's active site.
-A directory contact needs their own portal account and grant to open a report.
+Recipients can qualify through the order or a current Portal copy. They include active portal
+accounts with notices on and a grant that covers the destination. Active **Results and reports**
+contacts with a valid email address also qualify if they serve the destination's active site
+or the whole organization. A directory contact needs their own portal account and grant to
+open a report.
 
 A portal account starts with notices on. In **Report notices** on **Home**, select
 **Turn off notices** or **Turn on notices** to change the saved choice. You can make this choice
@@ -839,10 +905,12 @@ setting and try again. The application records the change. Portal access and sec
 follow their own rules.
 
 The mailer combines recipients sharing a mailbox for the same version and prefers an eligible
-portal account. An active portal account's opt-out blocks delivery to its address at the
-ordering organization, including through a contact. The application checks the queued recipient's address, eligibility
-and opt-out again at delivery. Enabling notices or adding a recipient later does not create
-notices for reports already signed. Email stays off in the demonstration. See
+portal account. An active portal account's opt-out blocks that shared mailbox across the
+participating organizations, even if the account has no current grant. At each attempt the
+application checks the queued recipient's current address, eligibility in the original
+organization and the mailbox opt-out. Notices queued before copy recipients were introduced
+continue to use the ordering organization alone. Turning on notices or adding a recipient
+later applies to future sign-outs. Email stays off in the demonstration. See
 [email setup and retries](operations.md#email).
 
 ## Announcements
@@ -903,6 +971,15 @@ Open Access review as the supervisor. The demo starts without signed reports. Si
 Then sign in as `demo_client` and open
 **New reports** or find the case in **Cases** to download the PDF. The demo records report
 notices as unsent.
+
+The same synthetic case has a Print copy for Example-Moreno at the Northside office and a Fax copy
+for Example-Hale at the whole organization. After sign-out, sign in as `demo_client_services`
+and select **Report versions not delivered**. Open the signed version and record one simulated
+delivery with an invented destination. The version still appears in the list. Record the other
+and the version leaves the list. To try Portal sharing before sign-out, add a Portal copy to the same case for Mei Example-Tanaka
+at Example Community Hospital's Outpatient surgery center. Sign in as `demo_client_site` and
+open **Cases in progress**. To check the case after sign-out, return to that account and open
+**New reports**.
 
 Sign in as `demo_supervisor` and open **Quality indicators**. After the pathologist signs,
 select the count under **All first sign-outs** for the signing month. On a fresh dashboard,
