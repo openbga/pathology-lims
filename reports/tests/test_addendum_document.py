@@ -2,6 +2,7 @@
 
 import subprocess
 from datetime import UTC, datetime
+from xml.etree import ElementTree
 
 import pytest
 from django.template.loader import render_to_string
@@ -133,6 +134,30 @@ def test_addendum_refuses_every_new_unprintable_value_by_field(path, field, monk
         render.render_pdf(source)
     assert refused.value.fields == (field,)
     assert UNSUPPORTED not in str(refused.value)
+
+
+def test_addendum_pdf_keeps_reviewed_spaces_and_tabs(renderer):
+    source = addendum_document(
+        content(),
+        text="A TextValue\nA  TextValue\nA      TextValue\nA\tTextValue",
+        results="A WorkValue\nA  WorkValue\nA      WorkValue\nA\tWorkValue",
+    )
+    data = render.render_pdf(source)
+    xml = ElementTree.fromstring(
+        subprocess.check_output([poppler_program("pdftotext"), "-bbox", "-", "-"], input=data)
+    )
+    words = xml.find(".//{*}page").findall(".//{*}word")
+
+    for marker in ("TextValue", "WorkValue"):
+        rows = sorted(
+            (word for word in words if word.text == marker),
+            key=lambda word: float(word.get("yMin")),
+        )
+        single_space, double_space, six_spaces, tab = [float(word.get("xMin")) for word in rows]
+        space_width = double_space - single_space
+        assert space_width > 0
+        assert six_spaces - single_space == pytest.approx(5 * space_width, abs=0.25)
+        assert tab > double_space
 
 
 def test_the_long_addendum_prints_composed_unicode_and_identifies_each_page(renderer):
