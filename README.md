@@ -13,10 +13,10 @@ versioned report that the client reads in a portal. Each deployment serves one l
 The project has its frame and the first records of a pathology laboratory: client organizations,
 the clinicians who order work for them, and patients with their identifiers, whose identifying
 details only staff with an explicit permission reveal, one at a time and each recorded. Staff can
-accession a case with its requisition and specimen parts, gross it into blocks, cut slides,
-print labels, and stain and check the slides. They can see the case become ready for review,
-assign it to a pathologist, draft its diagnosis and issue a signed report as a PDF. Reports in the
-client portal are planned. See the [product scope](docs/product.md), the [roadmap](docs/roadmap.md)
+accession a case with its requisition and specimen parts, gross it into blocks, record cassette
+processing and embedding, cut slides, print labels, and stain and check the slides. They can see
+the case become ready for review, assign it to a pathologist, draft its diagnosis and issue a
+signed report as a PDF. Reports in the client portal are planned. See the [product scope](docs/product.md), the [roadmap](docs/roadmap.md)
 and the [safeguards](docs/safeguards.md).
 
 [Project site](https://openbga.github.io/pathology-lims/) · [Try the public demo](https://openbga-pathology-lims.onrender.com/) · [Deployment guide](#deploy-to-render) · [Roadmap](docs/roadmap.md)
@@ -30,7 +30,8 @@ and the [safeguards](docs/safeguards.md).
 | Cases | Accession a case for a new or recorded patient. Record the sending organization, clinician, receipt details and specimen parts. Find the numbered case and its attached requisition in Cases. Correct accessioning details and parts with a reason, cancel a case (it keeps its number and leaves every work queue), and, as a supervisor, move a case to another patient; each correction keeps what it replaced. |
 | Patients | Record patients with a number of their own (`PT-000123`), names, date of birth or an age, sex from the laboratory's list, address and phone, and identifiers stored exactly as written under the laboratory's own schemes with who issued them. Every staff role sees a patient's number, sex and age range; staff granted **Can view patient information** reveal each identifying detail on its own, each reveal recorded, and search by name. Anyone finds a patient by number or by an identifier's whole value. A number another patient already holds under the same scheme is saved only once the person confirms it is a different patient. |
 | Specimen labels | Staff print container, cassette and slide labels from Grossing or Microtomy for one open case at a time. Supervisors set the stock size and barcode for each type. The system records issued PDFs and requires a reason for reprints. [Print specimen labels](docs/workflows.md#print-specimen-labels) |
-| Station scans | Staff open cases, parts, blocks and slides by their full identifiers. Bench staff verify labels at five stations and see which slides are missing from a case inventory. Use a keyboard, scanner or phone camera. [Scan labels at the bench](docs/workflows.md#scan-labels-at-the-bench) |
+| Station scans | Staff open cases, parts, blocks and slides by their full identifiers. Bench staff verify labels at stations and see which slides are missing from a case inventory. Use a keyboard, scanner or phone camera. [Scan labels at the bench](docs/workflows.md#scan-labels-at-the-bench) |
+| Processing runs | Histology staff review an expected cassette list, count matching scans, and see missing cassettes and repeats. Staff record embedding separately by block. [Record processing runs and embedding](docs/workflows.md#record-processing-runs-and-embedding) |
 | Material custody | Staff see the recorded location, last handler and history for each part, block and slide. Authorized staff record placements, handovers and corrections. Supervisors maintain the laboratory's locations. [Track material custody](docs/workflows.md#track-material-custody) |
 | Sign-out and reports | The case's pathologist drafts the diagnosis by part and, holding **Can sign out cases**, signs the case out with their password entered again. Signing issues the report as a frozen version with its PDF and checksums, which never changes. Staff who may view patient information read and download it, and each download is recorded. |
 | Client portal | Give a client's people portal accounts that see the whole organization or only listed sites, until an optional last day. The portal home shows the organization, the sites and contacts the account may see, and the laboratory. |
@@ -73,7 +74,8 @@ following accounts. Running it again preserves their passwords and records.
 | `demo_supervisor` | Client organizations, sites, contacts, portal access, clinicians and identifier schemes |
 | `demo_client_services` | Client organizations, sites, contacts, portal access and clinicians |
 | `demo_pathologist` | Read client organizations, clinicians and the laboratory profile; draft the diagnosis of an assigned case and, with Can sign out cases, sign it out (DEMO-REQ-003 is ready) |
-| `demo_pathologists_assistant`, `demo_histotechnologist`, `demo_cytotechnologist`, `demo_billing` | Read client organizations, clinicians and the laboratory profile |
+| `demo_histotechnologist` | Open **Processing runs** and search for Demo processor B to see an open run with a missing cassette, a repeat and an embedding entry. |
+| `demo_pathologists_assistant`, `demo_cytotechnologist`, `demo_billing` | Read client organizations, clinicians and the laboratory profile |
 | `demo_client` | Portal of Example Dermatology Associates, whole organization |
 | `demo_client_site` | Portal of Example Community Hospital, its surgery center only, until a last day about three months ahead |
 
