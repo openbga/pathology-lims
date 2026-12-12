@@ -7,11 +7,12 @@ from django.utils import timezone
 
 from catalog.services import create_reason
 from clients.models import ClientSite
-from clients.portal_cases import UNOPENED
+from clients.portal_cases import ADDENDUM_OR_AMENDED, UNOPENED
 from core.models import AccessCapacity, AccessKind, AccessRecord
 from histology.tests.helpers import accession_case
 from patients.models import Patient
 from patients.services import _record_patient, create_patient
+from reports.tests.addenda import addendum
 from reports.tests.conftest import *  # noqa: F403 - issue real signed reports with these fixtures
 from requisitions.tests.helpers import raised
 
@@ -186,7 +187,8 @@ def test_portal_projects_only_current_patient_name_and_demonstration_mark(
         assert not response_reads(response)
 
 
-def test_both_portal_queues_search_and_sort_only_displayed_patient_names(
+@pytest.mark.parametrize("queue", ["", UNOPENED, ADDENDUM_OR_AMENDED])
+def test_portal_queues_search_and_sort_only_displayed_patient_names(
     portal,
     reader,
     clinic_site,
@@ -200,6 +202,7 @@ def test_both_portal_queues_search_and_sort_only_displayed_patient_names(
     signer,
     renderer,
     lab,
+    queue,
 ):
     # The name order differs from receipt order, even when the family names tie.
     ordered = []
@@ -214,6 +217,8 @@ def test_both_portal_queues_search_and_sort_only_displayed_patient_names(
             actor=accessioner, **accession_args(patient=person.pk, site=clinic_site)
         )
         version = second_report(item, assistant, supervisor, signer)
+        if queue == ADDENDUM_OR_AMENDED:
+            version = addendum(signer, item, version)
         ordered.append((item, version))
     cedar, yarrow, aster = ordered
     grant = reader.portal_access
@@ -221,37 +226,36 @@ def test_both_portal_queues_search_and_sort_only_displayed_patient_names(
     grant.save(update_fields=["whole_organization"])
     grant.sites.add(clinic_site)
 
-    for queue in ("", UNOPENED):
-        for sort, expected in (
-            ("patient", (yarrow, aster, cedar)),
-            ("-patient", (cedar, aster, yarrow)),
-        ):
-            response = portal.post(cases(), {"queue": queue, "q": "quar", "sort": sort})
-            assert numbers(response) == [item.number for item, _ in expected]
-            assert [row.current for row in response.context["page_obj"]] == [
-                v.number for _, v in expected
-            ]
-            assert response_reads(response) == [name_read(reader, item) for item, _ in expected]
-        response = portal.post(cases(), {"queue": queue, "q": "qqCe, ZZqUA"})
-        assert numbers(response) == [cedar[0].number]
-        row = response.context["page_obj"][0]
-        assert (row.patient_name, row.patient_is_demonstration) == ("ZzQuartz, QqCedar", True)
-        assert row.hold_reasons == ()
-        assert all(value.encode() not in response.content for value in undisclosed)
-        assert response_reads(response) == [name_read(reader, cedar[0])]
-        for value in (*undisclosed, "ZZqUA unknown"):
-            refused = portal.post(cases(), {"queue": queue, "q": value})
-            assert numbers(refused) == [] and refused.context["q"] == ""
-            assert value.encode() not in refused.content
-            assert not response_reads(refused)
-        for field in ("patient__birth_date", "patient__other_names", "patient__is_demonstration"):
-            refused = portal.post(cases(), {"queue": queue, "q": "quar", "sort": field})
-            assert refused.context["page_obj"] is None and refused.context["q"] == ""
-            assert b"quar" not in refused.content and not response_reads(refused)
+    for sort, expected in (
+        ("patient", (yarrow, aster, cedar)),
+        ("-patient", (cedar, aster, yarrow)),
+    ):
+        response = portal.post(cases(), {"queue": queue, "q": "quar", "sort": sort})
+        assert numbers(response) == [item.number for item, _ in expected]
+        assert [row.current for row in response.context["page_obj"]] == [
+            v.number for _, v in expected
+        ]
+        assert response_reads(response) == [name_read(reader, item) for item, _ in expected]
+    response = portal.post(cases(), {"queue": queue, "q": "qqCe, ZZqUA"})
+    assert numbers(response) == [cedar[0].number]
+    row = response.context["page_obj"][0]
+    assert (row.patient_name, row.patient_is_demonstration) == ("ZzQuartz, QqCedar", True)
+    assert row.hold_reasons == ()
+    assert all(value.encode() not in response.content for value in undisclosed)
+    assert response_reads(response) == [name_read(reader, cedar[0])]
+    for value in (*undisclosed, "ZZqUA unknown"):
+        refused = portal.post(cases(), {"queue": queue, "q": value})
+        assert numbers(refused) == [] and refused.context["q"] == ""
+        assert value.encode() not in refused.content
+        assert not response_reads(refused)
+    for field in ("patient__birth_date", "patient__other_names", "patient__is_demonstration"):
+        refused = portal.post(cases(), {"queue": queue, "q": "quar", "sort": field})
+        assert refused.context["page_obj"] is None and refused.context["q"] == ""
+        assert b"quar" not in refused.content and not response_reads(refused)
 
     clinic_site.is_active = False
     clinic_site.save(update_fields=["is_active"])
-    response = portal.post(cases(), {"queue": UNOPENED, "q": "ZzQuartz", "sort": "patient"})
+    response = portal.post(cases(), {"queue": queue, "q": "ZzQuartz", "sort": "patient"})
     assert numbers(response) == [] and response.context["q"] == ""
     assert b"ZzQuartz" not in response.content and not response_reads(response)
 

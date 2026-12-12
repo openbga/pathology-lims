@@ -2,12 +2,10 @@
 
 import re
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import replace
 from datetime import timedelta
 
 import pytest
 from django.db import DatabaseError, connection
-from django.template.loader import render_to_string
 from django.test import Client as Browser
 from django.test.utils import CaptureQueriesContext, override_settings
 from django.urls import reverse
@@ -23,6 +21,7 @@ from core.models import AccessRecord, UserPreference
 from histology.tests.helpers import accession_case
 from patients.services import create_patient, update_patient
 from reports.models import ReportFile, ReportVersion
+from reports.tests.addenda import addendum
 from reports.tests.conftest import *  # noqa: F403 - use the actual sign-out workflow
 from reports.tests.conftest import IDENTIFIER_VALUE, sign
 from reports.tests.test_readers import tamper
@@ -141,7 +140,7 @@ def test_signed_pages_show_only_metadata_and_download_checked_bytes(
     with override_settings(TIME_ZONE="Asia/Kathmandu"):
         response = portal.get(detail(drafted))
     assert signed.signed_display.encode() in response.content
-    assert b"Current" in response.content
+    assert b"Latest" in response.content
     assert signed.signer.encode() in response.content
     assert b"Changed Since Signing" not in response.content
     file = ReportFile.objects.with_pdf().get(version_id=signed.pk)
@@ -167,35 +166,57 @@ def test_signed_pages_show_only_metadata_and_download_checked_bytes(
     assert portal.get(reverse("reports:download", args=[signed.number])).status_code == 404
 
 
-def test_only_the_current_signed_version_is_marked_and_each_row_links_its_own_pdf(
-    portal, reader, drafted, signed
+def test_signed_addenda_link_the_exact_targets_and_each_row_has_its_own_pdf(
+    portal, reader, drafted, signed, signer, viewer_signer
 ):
-    # Only originals can be issued today. Exercise the two-row presentation without
-    # fabricating a database version, signature, file or access record.
+    second = addendum(viewer_signer, drafted, signed, text="Synthetic addition A.")
+    third = addendum(signer, drafted, signed, text="Synthetic addition B.")
+    fourth = addendum(viewer_signer, drafted, second, text="Synthetic addition C.")
+    versions = (fourth, third, second, signed)
     response = portal.get(detail(drafted))
-    (original,) = response.context["versions"]
-    current = {**original, "number": f"{drafted.number}-R2", "signer": "Example Signer Two"}
-    body = render_to_string(
-        "clients/portal/case.html",
-        {
-            "page_title": drafted.number,
-            "crumbs": response.context["crumbs"],
-            "case": replace(response.context["case"], current=current["number"]),
-            "versions": [current, original],
-        },
-        request=response.wsgi_request,
-    )
-    table = body.split('aria-label="Signed reports"', 1)[1].split("</table>", 1)[0]
-    newest, earlier = re.findall(r"<tr>(.*?)</tr>", table.split("<tbody>", 1)[1], flags=re.S)
-    badge = re.compile(r'<span class="vr-status"[^>]*>.*?Current</span>', flags=re.S)
-    assert badge.search(newest) and not badge.search(earlier)
-    assert table.count("Current") == 1
-    for row, version in ((newest, current), (earlier, original)):
-        url = reverse("portal:download", args=[version["number"]])
-        assert re.findall(r'<a [^>]*href="([^"]+)"', row) == [url]
-        assert version["signer"] in row and version["number"] in row
+    table = response.content.decode().split('aria-label="Signed reports"', 1)[1]
+    table = table.split("</table>", 1)[0]
+    rows = re.findall(r"<tr [^>]*>(.*?)</tr>", table.split("<tbody>", 1)[1], flags=re.S)
+    assert len(rows) == len(versions)
+    assert table.count("Latest") == 1 and "Latest" in rows[0]
+    latest_badge = re.compile(r'<span class="vr-status"[^>]*>.*?Latest</span>', flags=re.S)
+    assert latest_badge.search(rows[0])
+    assert not any(latest_badge.search(row) for row in rows[1:])
+    assert "Current for its findings" not in rows[0]
+    assert all("Current for its findings" in row for row in rows[1:])
+    assert "Original" in rows[-1]
+    assert all("Addendum" in row for row in rows[:-1])
+    for row, version, related in zip(
+        rows,
+        versions,
+        (
+            (f"#report-{second.number}",),
+            (f"#report-{signed.number}",),
+            (f"#report-{signed.number}", f"#report-{fourth.number}"),
+            (f"#addenda-for-{signed.number}",),
+        ),
+        strict=True,
+    ):
+        assert re.findall(r'<a [^>]*href="([^"]+)"', row) == [*related, pdf(version)]
+        assert version.signer in row and version.number in row
         assert "Download PDF" in row
-    assert reads(reader).get(object_type="reports.reportversion").object_id == str(signed.pk)
+        assert portal.get(pdf(version)).content == bytes(
+            ReportFile.objects.with_pdf().get(version_id=version.pk).pdf
+        )
+    group = response.content.decode().split(f'id="addenda-for-{signed.number}"', 1)[1]
+    group = group.split("</ul>", 1)[0]
+    assert re.findall(r'<a [^>]*href="([^"]+)"', group) == [
+        f"#report-{third.number}",
+        f"#report-{second.number}",
+    ]
+    assert all(f"Synthetic addition {letter}" not in table for letter in "ABC")
+    opened = reads(reader).filter(object_type="reports.reportversion")
+    assert list(opened.filter(kind="record").values_list("object_id", flat=True)) == [
+        str(version.pk) for version in versions
+    ]
+    assert list(opened.filter(kind="file").values_list("object_id", flat=True)) == [
+        str(version.pk) for version in versions
+    ]
 
 
 def test_rechecking_access_on_every_request(portal, reader, signed, drafted, other_clinic):

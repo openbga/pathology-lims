@@ -3,14 +3,21 @@
   "routes": ["portal:case"],
   "title": "Case details",
   "purpose": "Check one case and download the signed report version you need.",
-  "summary": "Check the case details and any reasons the case is on hold. The newest signed version you can open appears first.",
+  "summary": "Check the case details and any reasons the case is on hold. Open the original report or an addendum available to you.",
   "tasks": [
     {
       "title": "Download a signed report",
       "steps": [
         "Check the number at the top and the information under [[Case details]].",
-        "In [[Signed reports]], find the version marked [[Current]] or the earlier version you need.",
+        "In [[Signed reports]], find the version you need. [[Latest]] marks the newest available version.",
         "Select [[Download PDF]] beside that version."
+      ]
+    },
+    {
+      "title": "Find which version an addendum supplements",
+      "steps": [
+        "Under [[Addendum to]], select the linked version number.",
+        "Under [[Supplemented by]], select a version number, or select the count and choose a version in [[Supplementing addenda]]."
       ]
     },
     {
@@ -36,6 +43,7 @@
     "When [[Access]] says [[Portal copy]], you can check the case before sign-out. The order reference stays private.",
     "The patient name on the case can change after a correction. A signed PDF keeps the details as they were when the pathologist signed.",
     "If you see [[No signed report yet]], check back later. The laboratory makes the report available at sign-out.",
+    "An addendum adds findings. The earlier report remains current for its own findings.",
     "The laboratory records opening the case and the versions listed here. Downloading a PDF leaves a separate record."
   ],
   "sections": [
@@ -54,8 +62,11 @@
     {
       "title": "Signed reports",
       "items": [
-        {"label": "Version", "description": "The count includes only signed versions available to you. Each number combines the case number and the report sequence. Current marks the highest available sequence, listed first. An earlier version keeps its own number and file."},
-        {"label": "Signed by", "description": "The signer as named at sign-out. A later change to that person's account leaves the signature unchanged."},
+        {"label": "Version", "description": "The count includes only signed versions available to you. Each number combines the case number and the report sequence. Latest marks the highest available sequence, listed first. Original marks the first signed report. Addendum marks a version with additional findings. Current for its findings marks an earlier version whose findings still apply. Each version keeps its own number and file."},
+        {"label": "Addendum to", "description": "The exact version the addendum supplements. The link appears when you can open that version."},
+        {"label": "Supplemented by", "description": "Links directly to the visible addendum to this version. When there are several, select the count to find their links in Supplementing addenda."},
+        {"label": "Supplementing addenda", "description": "Appears when a version has more than one addendum you can open. Each group names the version being supplemented and links to its available addenda."},
+        {"label": "Signed by", "description": "The signer as named when that version was signed. A later change to that person's account leaves the signature unchanged."},
         {"label": "Signed", "description": "When the pathologist signed, with the laboratory's offset from UTC at signing, as printed in the report."},
         {"label": "Download PDF", "description": "Downloads the stored file for this version under its version number. It contains patient information and identifies the ordering organization, including the ordering site and clinician when recorded. If the file is missing or fails the size or checksum check, you receive no PDF. Contact the laboratory using the details on Home."},
         {"label": "No signed report yet", "description": "No download is available until the pathologist signs. Reopen the case to see newly issued reports. Drafts, internal notes and laboratory files stay private."}
@@ -78,6 +89,7 @@
     "reports/stage.py", "reports/models.py", "reports/selectors.py", "reports/content.py",
     "attachments/downloads.py", "core/access.py", "requisitions/status.py",
     "clients/tests/test_portal_cases.py", "clients/tests/test_portal_home.py",
+    "clients/tests/test_portal_addenda.py",
     "reports/delivery_selectors.py", "reports/copies.py", "clients/tests/test_copy_portal.py"
   ]
 }

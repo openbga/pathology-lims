@@ -70,7 +70,7 @@
       "items": [
         {
           "label": "Report notices",
-          "description": "An active account with access to a case can receive an email when its report is signed. The account holder can turn this off on portal Home. A linked contact with the Results and reports responsibility and a different email address can receive a separate notice for the sites they serve."
+          "description": "An active account with access to a case can receive a case-number email when its report or an addendum is signed. The account holder can turn this off on portal Home. A linked contact with the Results and reports responsibility and a different email address can receive a separate notice for the sites they serve."
         },
         {
           "label": "Access not set",

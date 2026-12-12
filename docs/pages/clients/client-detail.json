@@ -165,7 +165,7 @@
         },
         {
           "label": "Responsibilities",
-          "description": "What the contact deals with, such as Billing or Results and reports, or a dash. Results and reports routes case-number email notices to active contacts with an email address for the sites they serve. Responsibilities grant no portal access or authority to receive results."
+          "description": "What the contact deals with, such as Billing or Results and reports, or a dash. Results and reports routes case-number email notices about signed reports and addenda to active contacts with an email address for the sites they serve. Responsibilities grant no portal access or authority to receive results."
         },
         {
           "label": "Sites served",

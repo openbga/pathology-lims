@@ -128,7 +128,7 @@ def test_site_portal_copy_through_sign_out_and_withdrawal(page: Page, demo, view
     expect(main).not_to_contain_text(reference)
     versions = page.get_by_role("table", name="Signed reports")
     expect(versions).to_contain_text(number)
-    expect(versions).to_contain_text("Current")
+    expect(versions).to_contain_text("Latest")
     check_layout(page, view, "Signed portal copy")
     check_copy_help(page, "portal-case", "Download PDF", "Portal copy", "withdraw a portal copy")
     assert opened.get().kind == "record"

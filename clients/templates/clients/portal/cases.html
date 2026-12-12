@@ -7,7 +7,7 @@
   {% grid_toolbar label="Filter cases" grid="portal.cases" post_form="case-search" placeholder="Case, reference or patient name" limit=search_limit inline=inline_filters hidden=hidden invalid=filter_form.errors %}
   {% list_results items=page_obj noun=noun filtered=active_filters invalid=filter_form.errors clear_url=request.path post_name="page" post_form="case-search" empty_title="No cases to show" empty_body="If you expect to see a case, ask the laboratory to check your access." no_results_title=no_results_title no_results_body=no_results_body error_body="Check your search or clear the filters and try again." %}
     <div class="vr-table-wrap">
-      <table class="table table-hover vr-table" data-vr-grid="portal.cases" data-vr-grid-version="1" aria-label="{% if reports %}Reports not opened by me{% else %}Cases{% endif %}">
+      <table class="table table-hover vr-table" data-vr-grid="portal.cases" data-vr-grid-version="1" aria-label="{{ table_label }}">
         <thead>
           <tr>
             {% sort_header label="Case number" asc="number" desc="-number" col="number" locked=True post_form="case-search" %}
@@ -15,7 +15,7 @@
             {% sort_header label="Patient name" asc="patient" desc="-patient" col="patient" post_form="case-search" %}
             {% sort_header label="Your reference" asc="reference" desc="-reference" col="reference" post_form="case-search" %}
             {% sort_header label="Collected" asc="collected" desc="-collected" first="desc" col="collected" post_form="case-search" %}
-            <th scope="col" data-vr-col="report" data-vr-col-label="{% if reports %}Signed report{% else %}Current report{% endif %}" data-vr-col-locked>{% if reports %}Signed report{% else %}Current report{% endif %}</th>
+            <th scope="col" data-vr-col="report" data-vr-col-label="{% if reports %}Signed report{% else %}Latest report{% endif %}" data-vr-col-locked>{% if reports %}Signed report{% else %}Latest report{% endif %}</th>
           </tr>
         </thead>
         <tbody>

@@ -4,8 +4,8 @@
     "portal:home"
   ],
   "title": "Client portal home",
-  "purpose": "Find new reports, cases in progress and cases on hold. Choose report notices and check contact details.",
-  "summary": "Check for new signed reports, cases in progress and cases on hold. Find your organization’s sites and contacts and the laboratory’s contact details.",
+  "purpose": "Find new reports, addenda, cases in progress and cases on hold. Choose report notices and check contact details.",
+  "summary": "Check for new signed reports, recent addenda, cases in progress and cases on hold. Find your organization’s sites and contacts and the laboratory’s contact details.",
   "tasks": [
     {
       "title": "Find new reports",
@@ -33,18 +33,20 @@
       "title": "Check your organization's details and contacts",
       "steps": [
         "Read the [[Your organization]] panel for the name, email, phone and mailing address the laboratory has on file.",
-        "Read the [[Contacts on file]] panel for names, roles, emails and phone numbers."
+        "Read the [[Contacts on file]] panel for names, roles, emails and phone numbers.",
+        "To contact the laboratory, use the phone number, email or address in [[Your laboratory]]."
       ]
     },
     {
-      "title": "Contact the laboratory",
+      "title": "Find recent addenda",
       "steps": [
-        "Read the [[Your laboratory]] panel and use its phone number, email or address."
+        "Select [[Addenda and amended reports]] in [[Work]].",
+        "From [[Addendum or amended]], open the case to see which version an addendum supplements, or download the signed PDF."
       ]
     }
   ],
   "good_to_know": [
-    "Report notices start on. Emails give the case number and a link to the portal. You still need access to open the report.",
+    "Report notices start on. The email says whether a report or addendum is ready and gives the case number and a portal link.",
     "The counts include orders and portal copies you can open. Several copies of the same report version count once.",
     "With access to the whole organization or active listed sites, you see Work and At risk. If your grant ends, the organization, organization-wide contacts and laboratory details remain available.",
     "New reports counts what you have yet to open. Another person's opens leave your count unchanged. The demonstration starts with no signed reports. A demo pathologist can sign one.",
@@ -81,7 +83,11 @@
       "items": [
         {
           "label": "New reports",
-          "description": "Signed versions you have yet to open, counted one per version from today and the previous 29 days in the laboratory's time zone, through the time shown in Calculated. Opens Not opened by me. Opening a case counts as opening the versions shown on that page. Downloading a PDF opens only that version. Browsing the list leaves your version count unchanged."
+          "description": "Signed versions you have yet to open, counted one per version from today and the previous 29 days in the laboratory's time zone, through the time shown in Calculated. Includes unread addenda. Opens Not opened by me. Opening a case counts as opening the versions shown on that page. Downloading a PDF opens only that version. Browsing the list leaves your version count unchanged."
+        },
+        {
+          "label": "Addenda and amended reports",
+          "description": "Counts available addenda signed today and in the previous 29 days in the laboratory's time zone, through the time shown in Calculated. Opens Addendum or amended. Each version counts once. This includes addenda you have already opened."
         },
         {
           "label": "Queue definitions",
@@ -109,7 +115,7 @@
         },
         {
           "label": "None waiting",
-          "description": "A queue with no matching records shows zero. When both Work queues are empty, Work also says No work is waiting right now."
+          "description": "A queue with no matching records shows zero. When all Work queues are empty, Work also says No work is waiting right now."
         },
         {
           "label": "Not calculated",
@@ -201,7 +207,7 @@
     {
       "title": "Report notices",
       "paragraphs": [
-        "Your account starts with notices on. When a report is signed for a case you can open, the laboratory can email you its name, the case number and a portal link. Sign in to read the report. Opening the email leaves New reports unchanged.",
+        "Your account starts with notices on. When a report or addendum is signed for a case you can open, the laboratory can email you its name, the case number and a portal link. The email says which type is ready. Sign in to read the report. Opening the email leaves New reports unchanged.",
         "The laboratory checks access and the current email address again before sending. The laboratory queues one notice per address for each version. If an active portal account at the ordering organization or any portal copy destination turns off notices for a shared address, the laboratory sends none to that address. A contact at a different address can still receive notices."
       ],
       "items": [
@@ -254,6 +260,8 @@
     "clients/portal_cases.py",
     "reports/delivery_selectors.py",
     "clients/tests/test_copy_portal.py",
+    "clients/tests/test_portal_addenda.py",
+    "jobs/tests/test_report_addendum_notices.py",
     "core/dashboards.py",
     "templates/core/_dashboard_queue.html",
     "templates/core/_dashboard_definitions.html",

@@ -5,6 +5,7 @@ After sign-out only the frozen destinations of the requested version can grant c
 The staff selectors stay separate.
 """
 
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
@@ -21,7 +22,7 @@ from core.dashboards import laboratory_time
 from core.models import AccessCapacity, AccessKind, AccessRecord
 from reports.content import laboratory_display
 from reports.delivery_selectors import open_portal_copies, signed_portal_copies
-from reports.models import ReportVersion
+from reports.models import ReportVersion, VersionKind
 from reports.selectors import RECORDED_SIGNED_AT
 from reports.stage import SIGNED_OUT
 from requisitions.status import holds
@@ -31,11 +32,13 @@ from .portal import access_and_sites, client_scope
 IN_PROGRESS = "in-progress"
 ON_HOLD = "on-hold"
 UNOPENED = "not-opened"
+ADDENDUM_OR_AMENDED = "addendum-or-amended"
 QUEUES = (
     ("", "All cases"),
     (IN_PROGRESS, "In progress"),
     (ON_HOLD, "On hold"),
     (UNOPENED, "Not opened by me"),
+    (ADDENDUM_OR_AMENDED, "Addendum or amended"),
 )
 CASE_FIELDS = (
     "pk",
@@ -123,8 +126,13 @@ def report_window_start(now):
     return datetime.combine(first_date, time.min, tzinfo=laboratory_zone())
 
 
+def _recent_reports(user, now):
+    """One row per visible version signed today or in the preceding 29 laboratory dates."""
+    return portal_versions(user).filter(signed_at__gte=report_window_start(now), signed_at__lte=now)
+
+
 def unopened_reports(user, now):
-    """One row per version signed today or in the preceding 29 laboratory dates, through now."""
+    """Recent report versions the account has neither read nor downloaded."""
     opened = AccessRecord.objects.filter(
         account_id=user.pk,
         capacity=AccessCapacity.CLIENT,
@@ -133,11 +141,15 @@ def unopened_reports(user, now):
         object_id=Cast(OuterRef("pk"), TextField()),
         occurred_at__gt=OuterRef("signed_at"),
     )
-    return (
-        portal_versions(user)
-        .filter(signed_at__gte=report_window_start(now), signed_at__lte=now)
-        .exclude(Exists(opened))
-    )
+    return _recent_reports(user, now).exclude(Exists(opened))
+
+
+def additional_reports(user, now):
+    """Recent addenda, including versions the account has already opened."""
+    return _recent_reports(user, now).filter(kind=VersionKind.ADDENDUM)
+
+
+REPORT_QUEUES = {UNOPENED: unopened_reports, ADDENDUM_OR_AMENDED: additional_reports}
 
 
 @sensitive_variables()
@@ -172,15 +184,15 @@ def case_rows(user, search="", queue=""):
 
 
 @sensitive_variables()
-def unopened_rows(user, now, search=""):
-    rows = _searched(unopened_reports(user, now), search, VERSION_CASE_PATH)
+def report_rows(rows, search=""):
+    rows = _searched(rows, search, VERSION_CASE_PATH)
     return rows.values(
         "number", "signed_at", "reference", *(VERSION_CASE_PATH + name for name in CASE_FIELDS)
     )
 
 
 @sensitive_variables()
-def unopened_case_facts(row):
+def report_case_facts(row):
     """Present the case with the specific version counted, which may not be its latest one."""
     return {
         **{name: row[VERSION_CASE_PATH + name] for name in CASE_FIELDS},
@@ -242,15 +254,30 @@ def case_row(row):
 
 
 def signed_versions(user, case_id):
-    """Newest first. The sign-off keeps the signer as printed when the report was issued."""
+    """Visible versions newest first, with links confined to that same set."""
     versions = list(
         portal_versions(user)
         .filter(report__case_id=case_id)
         .order_by("-sequence")
         .values(
-            "pk", "number", recorded_signed_at=RECORDED_SIGNED_AT, signer=F("signoff__signer_name")
+            "pk",
+            "number",
+            "kind",
+            "supplements_id",
+            recorded_signed_at=RECORDED_SIGNED_AT,
+            signer=F("signoff__signer_name"),
         )
     )
-    for version in versions:
+    numbers = {version["pk"]: version["number"] for version in versions}
+    additions = defaultdict(list)
+    for index, version in enumerate(versions):
+        target = version.pop("supplements_id")
         version["signed_display"] = laboratory_display(version["recorded_signed_at"])
+        version["kind_label"] = VersionKind(version.pop("kind")).label
+        version["latest"] = index == 0
+        version["target_number"] = numbers.get(target)
+        if target in numbers:
+            additions[target].append(version["number"])
+    for version in versions:
+        version["addenda"] = additions.get(version["pk"], ())
     return versions
