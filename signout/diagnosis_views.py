@@ -57,6 +57,8 @@ from core.models import AccessKind
 from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
+from reports.content import part_dispositions
+from requisitions.selectors import part_statuses
 
 from .diagnosis import (
     MOVED,
@@ -164,6 +166,8 @@ class Reading:
     removal: object = None  # its removal, when it was removed
     cancelled: bool = False  # the case was cancelled (only a posted form reads it)
     parts: list = field(default_factory=list)
+    rejected: list = field(default_factory=list)
+    holding: bool = False
     work: list = field(default_factory=list)  # each part with its grossing, blocks and slides
 
     @property
@@ -214,7 +218,11 @@ def _read(request, pk, draft_pk=None, *, work=True, posted=False):
         seen.draft = next((row for row in seen.drafts if row.pk == draft_pk), None)
         if seen.draft is None and may_read:
             seen.removal = draft_removal(reader, pk, draft_pk)
-    seen.parts = part_rows(reader, pk)
+    statuses = part_statuses(reader, pk)
+    parts = part_rows(reader, pk)
+    seen.parts = [part for part in parts if not statuses[part.pk].rejected]
+    seen.rejected = [part for part in parts if statuses[part.pk].rejected]
+    seen.holding = any(status.holding for status in statuses.values())
     if work:
         grossings = part_grossings(reader, pk)
         blocks = case_blocks(reader, pk)
@@ -281,6 +289,8 @@ def _form_context(seen, form, *, draft, saved_now=None, adding_after_removal=Fal
         "draft": draft,
         "saved_now": saved_now,
         "work_parts": seen.work,
+        "rejected_parts": seen.rejected,
+        "holding": seen.holding,
         "cancel_url": back,
         "action": reverse("signout:diagnosis-new", args=[facts.pk])
         if adding_after_removal
@@ -375,9 +385,8 @@ def _draft_page(request, pk, draft_pk=None):
     return _redraw(request, pk, draft_pk)
 
 
-def _taken(posted, parts, choices):
-    """The posted parts the form no longer offers because another draft covers them now, in letter
-    order. A value that is not a part of the case is left to the form's own validation."""
+def _unoffered(posted, parts, choices):
+    """Named parts from this reading that the form cannot offer, in letter order."""
     offered = {str(pk) for pk, _label in choices}
     named = set(posted) - offered
     return [part for part in parts if str(part.pk) in named]
@@ -428,9 +437,10 @@ def _redraw(request, pk, draft_pk, *, refused_by_database=False):
         choices = _choices(seen.parts, seen.drafts, draft)
         data = request.POST.copy()
         data["revision"] = str(draft.revision if draft else 0)
-        taken = _taken(data.getlist("parts"), seen.parts, choices)
-        if taken:  # shown unchecked, and named below
-            gone = {str(part.pk) for part in taken}
+        taken = _unoffered(data.getlist("parts"), seen.parts, choices)
+        rejected = _unoffered(data.getlist("parts"), seen.rejected, ())
+        if taken or rejected:  # shown unchecked, and named below
+            gone = {str(part.pk) for part in [*taken, *rejected]}
             data.setlist("parts", [value for value in data.getlist("parts") if value not in gone])
         form = DiagnosisForm(data, part_choices=choices)
         valid = form.is_valid()
@@ -457,16 +467,24 @@ def _redraw(request, pk, draft_pk, *, refused_by_database=False):
                         now=draft.revision, person=draft.updated_by, time=_when(draft.updated_at)
                     )
                 )
-            elif valid and not taken and seen.may_read and _unchanged(form, draft):
+            elif valid and not taken and not rejected and seen.may_read and _unchanged(form, draft):
                 said.append(NO_CHANGE)
         elif claim != 0:
             said.append(OUT_OF_DATE)
         for message in said:
             form.add_error(None, message)
+        if (taken or rejected) and not data.getlist("parts"):
+            form.errors.pop("parts", None)  # "required": the messages name why none is left
         if taken:
-            if not data.getlist("parts"):
-                form.errors.pop("parts", None)  # "required": the message names why none is left
             form.add_error("parts" if choices else None, _taken_message(taken))
+        if rejected:
+            letters = ", ".join(part.designator for part in rejected)
+            words = "was rejected" if len(rejected) == 1 else "were rejected"
+            label = "Part" if len(rejected) == 1 else "Parts"
+            form.add_error(
+                "parts" if choices else None,
+                f"{label} {letters} {words} and cannot be included in a diagnosis.",
+            )
         if not form.errors:
             # Refused, though this reading finds nothing in the way: the database's own rules
             # refused it (said as the service says it), or what refused it changed back.
@@ -558,9 +576,21 @@ def preview(request, pk):
         roles = menu_reading(request, reader)
         if not can_read_drafts(roles["user_roles"]):
             raise PermissionDenied("Your role does not permit this action.")
-        parts = part_rows(reader, pk)
-        drafts = case_drafts(reader, pk)
+        statuses = part_statuses(reader, pk)
+        all_parts = part_rows(reader, pk)
+        parts = [part for part in all_parts if not statuses[part.pk].rejected]
+        wording = part_dispositions(facts.pk)
         grossings = part_grossings(reader, pk)
+        dispositions = [
+            {
+                "part": part,
+                "wording": wording[part.designator],
+                "grossing": grossings.get(part.pk) if statuses[part.pk].rejected else None,
+            }
+            for part in all_parts
+            if part.designator in wording
+        ]
+        drafts = case_drafts(reader, pk)
         by_part = {part_pk: draft for draft in drafts for part_pk in draft.part_pks}
         sections = []
         shown = set()
@@ -595,6 +625,8 @@ def preview(request, pk):
             "ready": facts.status == READY_FOR_REVIEW,
             "report_lab": Lab.objects.filter(pk=1).first(),
             "sections": sections,
+            "dispositions": dispositions,
+            "holding": any(status.holding for status in statuses.values()),
             "missing": [part for part in parts if part.pk not in by_part],
             "viewer": reading_may_see(roles["user_roles"], roles["user_capabilities"]),
             **roles,

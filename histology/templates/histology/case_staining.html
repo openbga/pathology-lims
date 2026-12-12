@@ -18,6 +18,11 @@
 {% elif case.status == "ready_for_review" %}
 {% notice tone="success" label="Ready for review" %}Every expected slide of this case is checked. The case has left the histology queues.{% endnotice %}
 {% endif %}
+{% if holding %}{% include "histology/_signout_hold.html" with case_pk=case.pk only %}{% endif %}
+{% if has_rejection %}{% notice tone="neutral" label="Rejected specimen parts" %}
+  Slides from rejected parts are kept in the slide history and have no further work.
+  {% include "histology/_requisition_link.html" with case_pk=case.pk only %}
+{% endnotice %}{% endif %}
 {% if uncut %}
 {% notice tone="info" label="To cut" %}Block{{ uncut|length|pluralize }} without slides: {% for block in uncut %}<span class="vr-id">{{ block.code }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}. Cut {{ uncut|length|pluralize:"it,them" }} on the <a href="{% url 'histology:slides' case.pk %}">Slides page</a>.{% endnotice %}
 {% endif %}
@@ -70,13 +75,13 @@
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="slides-heading">
     <thead><tr><th scope="col">Slide</th><th scope="col">Step</th><th scope="col">Stain</th><th scope="col" data-vr-col-priority="low">Cut</th><th scope="col">Stained</th><th scope="col">Checked</th>{% if can_check %}<th scope="col"><span class="visually-hidden">Action</span></th>{% endif %}</tr></thead>
     <tbody>{% for slide in slides %}<tr>
-      <th scope="row"><div><span class="vr-id vr-nowrap">{{ slide.code }}</span>{% if slide.replaces %}<span class="vr-sub">In place of {{ slide.replaces }}</span>{% endif %}</div></th>
+      <th scope="row"><div><span class="vr-id vr-nowrap">{{ slide.code }}</span>{% if slide.part_rejected %}<span class="vr-sub">Part rejected</span>{% endif %}{% if slide.replaces %}<span class="vr-sub">In place of {{ slide.replaces }}</span>{% endif %}</div></th>
       <td><div>{% status label=slide.step tone=slide.step_tone plain=True %}{% if slide.rejected %}<span class="vr-sub">{{ slide.rejected_reason }} · {{ slide.rejected_by }} · <time datetime="{{ slide.rejected_at|date:'c' }}">{{ slide.rejected_at|date:"Y-m-d H:i" }}</time></span>{% endif %}</div></td>
       <td><div>{% if slide.stain %}{{ slide.stain }}{% else %}None{% endif %}<span class="vr-sub">{{ slide.kind_label }}</span></div></td>
       <td><div>{{ slide.cut_by }}<span class="vr-sub vr-nowrap"><time datetime="{{ slide.cut_at|date:'c' }}">{{ slide.cut_at|date:"Y-m-d H:i" }}</time></span></div></td>
       <td><div>{% if slide.stained_at %}{{ slide.stained_by }}<span class="vr-sub vr-nowrap"><time datetime="{{ slide.stained_at|date:'c' }}">{{ slide.stained_at|date:"Y-m-d H:i" }}</time></span>{% else %}<span class="vr-muted">Not stained</span>{% endif %}</div></td>
       <td><div>{% if slide.checked_at %}{{ slide.checked_by }}<span class="vr-sub vr-nowrap"><time datetime="{{ slide.checked_at|date:'c' }}">{{ slide.checked_at|date:"Y-m-d H:i" }}</time></span>{% else %}<span class="vr-muted">Not checked</span>{% endif %}</div></td>
-      {% if can_check %}<td>{% if slide.awaiting_cut_again %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:cut-again' case.pk slide.pk %}">Cut again<span class="visually-hidden"> slide {{ slide.code }}</span></a>{% elif not slide.rejected %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:reject' case.pk slide.pk %}">Reject<span class="visually-hidden"> slide {{ slide.code }}</span></a>{% endif %}</td>{% endif %}
+      {% if can_check %}<td>{% if slide.awaiting_cut_again %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:cut-again' case.pk slide.pk %}">Cut again<span class="visually-hidden"> slide {{ slide.code }}</span></a>{% elif not slide.rejected and not slide.part_rejected %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:reject' case.pk slide.pk %}">Reject<span class="visually-hidden"> slide {{ slide.code }}</span></a>{% endif %}</td>{% endif %}
     </tr>{% endfor %}</tbody>
   </table></div>
   {% else %}{% panel_section %}<p class="mb-0">No slides cut yet. Slides are cut on the <a href="{% url 'histology:slides' case.pk %}">Slides page</a>.</p>{% endpanel_section %}{% endif %}

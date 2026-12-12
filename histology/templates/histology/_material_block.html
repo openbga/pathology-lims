@@ -1,0 +1,5 @@
+{% comment %}A retired bench form. Parameters: case_pk and blocked (the current reason the form takes no work).{% endcomment %}
+{% load ui %}
+{% if blocked %}{% notice tone="hold" label="Work unavailable" blocking=True %}
+  {{ blocked }} {% include "histology/_requisition_link.html" with case_pk=case_pk only %}
+{% endnotice %}{% endif %}

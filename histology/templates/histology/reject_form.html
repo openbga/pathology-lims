@@ -3,6 +3,7 @@
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% if case.is_demonstration %}{% page_meta %}<li>Demonstration record</li>{% endpage_meta %}{% endif %}{% endblock %}
 {% block content %}
+{% if target.part_rejected %}<p>{% include "histology/_requisition_link.html" with case_pk=case.pk only %}</p>{% endif %}
 {% panel title="Slide "|add:target.label class="mb-3" %}
   <dl class="vr-facts">
     {% fact label="Step" %}{% status label=target.step tone=target.step_tone plain=True %}{% endfact %}

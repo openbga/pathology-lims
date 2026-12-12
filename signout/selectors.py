@@ -68,6 +68,7 @@ from cases.selectors import case_records, open_cases, readable_cases
 from cases.status import STAGES, label_of, status_expression
 from histology.status import READY_FOR_REVIEW
 from patients.ages import age_range
+from requisitions.status import holds
 
 from .models import Assignment
 from .permissions import DRAFT_READERS, TAKE_ROLE
@@ -180,6 +181,7 @@ def _rows(queryset):
     return queryset.annotate(
         part_count=Count("parts", distinct=True),
         assignment_pk=Subquery(_current().values("pk")[:1]),
+        holding=Exists(holds(OuterRef("pk"))),
         queue_rank=Window(
             RowNumber(),
             order_by=[
@@ -194,6 +196,7 @@ def _rows(queryset):
         "group_rank",
         "part_count",
         "assignment_pk",
+        "holding",
         "queue_rank",
         "sex_label",
         "age_range_upper_years",
@@ -440,7 +443,9 @@ def _drafts(user, case_id, wording):
     links = {}
     for link in (
         DiagnosisPart.objects.filter(
-            diagnosis_id__in=[row["pk"] for row in drafts], released_at__isnull=True
+            diagnosis_id__in=[row["pk"] for row in drafts],
+            released_at__isnull=True,
+            part__rejection__isnull=True,
         )
         .order_by("part__sequence")
         .values("diagnosis_id", "part_id", "part__designator", "part__sequence")

@@ -27,6 +27,7 @@
     }
   ],
   "good_to_know": [
+    "An open requisition hold on any part or the whole case blocks sign-out. The preview still shows the drafts.",
     "This is not a report. Nothing is signed, issued or sent, and the status reads Draft, not signed.",
     "It reflects the drafts as they are now, so it changes whenever a draft is saved or removed.",
     "Other staff roles cannot open it, and it reads no draft for them. They only see on the case page that a draft exists.",
@@ -36,6 +37,7 @@
     {
       "title": "Report",
       "items": [
+        {"label": "Specimen condition and disposition", "description": "The recorded report wording and outcome for each part that failed the laboratory's criteria. Rejected parts are marked and show any recorded gross description. The panel links to the case's requisition deficiencies."},
         {"label": "Laboratory", "description": "The laboratory's name, city and region, where set."},
         {"label": "Case and Patient", "description": "The case number and the patient's number, each marked as a demonstration record where it is one."},
         {"label": "Patient name", "description": "Shown only to holders of Can view patient information, through Reveal."},
@@ -46,10 +48,10 @@
     {
       "title": "Diagnosis",
       "items": [
-        {"label": "Sections", "description": "One section per diagnosis, headed by the part letters and each part's source: its site, its side where the requisition gives one, and its procedure, in part order. A diagnosis covering several parts appears once."},
+        {"label": "Sections", "description": "One section per diagnosis, headed by the part letters and each part's source: its site, its side where the requisition gives one, and its procedure, in part order. A diagnosis covering several parts appears once. Only remaining parts appear in the Diagnosis panel."},
         {"label": "Diagnosis, Microscopic description, Comment", "description": "The draft's texts. Microscopic description and Comment appear only when written."},
         {"label": "Gross description", "description": "Each part's own gross description (Not grossed yet where none). In a section covering several parts each is labelled with its part, for example Gross description, part A, so one part's description never runs into another's."},
-        {"label": "No diagnosis drafted yet", "description": "Shown for a part no draft covers, and a line names the parts sign-out will need a diagnosis for."}
+        {"label": "No diagnosis drafted yet", "description": "Shown for a part no draft covers, and a line names the parts sign-out will need a diagnosis for. Rejected parts have a condition and disposition instead of a missing diagnosis."}
       ]
     }
   ],

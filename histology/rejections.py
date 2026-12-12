@@ -71,6 +71,7 @@ def rejected_rows(user):
         "rejected_by__username",
         "replacement__number",
         "replacement__block__number",
+        part_rejected=Q(part__rejection__isnull=False),
     )
 
 
@@ -80,6 +81,8 @@ def _cut_again(row):
             row["part__designator"], row["replacement__block__number"], row["replacement__number"]
         )
         return f"Cut again as {code}"
+    if row["part_rejected"] and row["to_cut_again"]:
+        return "Recut stopped after part rejection"
     return "Not cut again yet" if row["to_cut_again"] else "Not to be cut again"
 
 

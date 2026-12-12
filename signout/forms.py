@@ -195,8 +195,8 @@ class DiagnosisForm(StyledForm, forms.Form):
         coerce=int,
         widget=forms.CheckboxSelectMultiple,
         label="Parts",
-        help_text="The parts this diagnosis covers. A part covered by another diagnosis of the "
-        "case is not offered.",
+        help_text="Choose remaining parts that this diagnosis covers. Parts covered by another "
+        "diagnosis and rejected parts are unavailable.",
     )
     text = NarrativeField(
         label="Diagnosis",

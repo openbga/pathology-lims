@@ -119,7 +119,7 @@
         },
         {
           "label": "Cut again",
-          "description": "Cut again as A1-3 names the slide cut in its place. Not cut again yet: it was rejected to be cut again and still waits at microtomy. Not to be cut again: it was rejected without asking for another slide."
+          "description": "Cut again as A1-3 names the slide cut in its place. Not cut again yet: it was rejected to be cut again and still waits at microtomy. Not to be cut again: it was rejected without asking for another slide. Recut stopped after part rejection identifies an outstanding recut that cannot proceed because its specimen part was rejected."
         }
       ]
     },

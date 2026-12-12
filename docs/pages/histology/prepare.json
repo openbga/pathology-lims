@@ -64,6 +64,10 @@
       "title": "Refusals",
       "items": [
         {
+          "label": "Part rejected",
+          "description": "The part takes no further work. Open Requisition deficiencies on the case page to review its status. The page has no save action."
+        },
+        {
           "label": "Numbers moved",
           "description": "Slides were added to part A meanwhile: its next slide is now A-3, not A-2. Check the numbers written on your slides; nothing was saved."
         },

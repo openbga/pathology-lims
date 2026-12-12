@@ -55,12 +55,16 @@
       "title": "Header and navigation",
       "items": [
         {
+          "label": "Requisition hold",
+          "description": "An open hold blocks grossing and adding blocks to its affected parts. The notice links to Requisition deficiencies on the case page."
+        },
+        {
           "label": "Status and priority",
           "description": "The case's current status label and its priority."
         },
         {
           "label": "Parts to gross",
-          "description": "N of M parts to gross, or Every part grossed."
+          "description": "Ungrossed parts out of the remaining parts. Rejected parts are excluded."
         },
         {
           "label": "Demonstration record",
@@ -103,7 +107,7 @@
       "items": [
         {
           "label": "Heading and Grossed / Not grossed",
-          "description": "The part's letter and label, with its state."
+          "description": "The part's letter and label, with its state. An affected part shows On hold or Part rejected. Its recorded gross facts stay in the panel."
         },
         {
           "label": "Site, Laterality, Procedure, Fixative, Containers, Pieces",
@@ -136,19 +140,19 @@
       "items": [
         {
           "label": "Gross part",
-          "description": "Shown on a part not yet grossed, to pathologists, pathologists' assistants and supervisors. Opens the grossing form."
+          "description": "Shown on a part not yet grossed, to pathologists, pathologists' assistants and supervisors. Opens the grossing form. A requisition hold blocks grossing on the affected part. A rejected part has no grossing action."
         },
         {
           "label": "Add blocks",
-          "description": "Shown on a grossed part unless it was recorded as not submitted."
+          "description": "Shown on a grossed part unless it was recorded as not submitted. Held or rejected parts cannot take additional blocks."
         },
         {
           "label": "More actions menu",
-          "description": "Correct gross description and Add gross photographs, on a grossed part."
+          "description": "Correct gross description and Add gross photographs, on a grossed part. A rejected part has no correction or photograph action."
         },
         {
           "label": "Withdraw",
-          "description": "On each block not yet withdrawn. Refused later if slides have been cut from the block."
+          "description": "On each block not yet withdrawn. Refused later if slides have been cut from the block. A block from a rejected part stays as recorded."
         },
         {
           "label": "Not rendered vs refused",

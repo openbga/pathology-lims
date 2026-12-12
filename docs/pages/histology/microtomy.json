@@ -56,7 +56,7 @@
       "items": [
         {
           "label": "Which blocks appear",
-          "description": "Every block of a case you may read that is not withdrawn and has no slide, and every block with a slide rejected to be cut again that has not been cut again yet. Slides made from the part directly do not count: they belong to the part, not to a block."
+          "description": "Every block of a case you may read that is not withdrawn and has no slide, and every block with a slide rejected to be cut again that has not been cut again yet. Slides made from the part directly do not count: they belong to the part, not to a block. Blocks from rejected parts are kept in the case history and leave this queue."
         },
         {
           "label": "Default order",

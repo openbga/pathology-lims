@@ -52,6 +52,7 @@ FULL = (
 # (NUMBERS_FULL, NUMBERS_KEPT). The page says them from its own reading.
 STATE_FIELDS = ("stain",)
 CAPACITY = "A block or part has at most"
+REJECTED_PART = "This specimen part was rejected. It takes no further work."
 
 
 def input_errors(form, exc):

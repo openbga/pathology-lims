@@ -56,6 +56,7 @@
     {
       "title": "Refusals",
       "items": [
+        {"label": "Part rejected", "description": "The part takes no further work. Open Requisition deficiencies on the case page to review its status. The page has no save action."},
         {"label": "Numbers moved", "description": "Slides were added to the block meanwhile: its next slide is now A1-3, not A1-2. Check the numbers written on your slides; nothing was saved. The form shows the new numbers."},
         {"label": "Stain", "description": "Choose the stain (not chosen for a stained kind). Choose an active stain from the list (retired or unknown stain)."},
         {"label": "Withdrawn block", "description": "Block A1 was withdrawn. No slide is cut from it. A block withdrawn while you fill in the form is refused on save."},

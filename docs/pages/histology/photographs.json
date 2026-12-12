@@ -23,6 +23,7 @@
     }
   ],
   "good_to_know": [
+    "Gross photographs already taken on a rejected part remain visible in its grossing history to readers with permission.",
     "A photograph can show a container label, so only staff with Can view patient information can open it. Everyone else sees its name, type and size.",
     "Photographs are stored under a neutral name such as gross-A, never the name the file had on your device.",
     "Every file is checked before any is saved. If one is refused, none is added.",
@@ -33,6 +34,10 @@
       "title": "Page",
       "items": [
         {
+          "label": "Work unavailable",
+          "description": "A rejected part cannot take additional gross photographs. The form links to the case without a file picker or save action."
+        },
+        {
           "label": "Part summary above the form",
           "description": "Shows the case's patient number, sex and age, site, laterality, procedure, fixative, containers, pieces and the clinical history, so you can check the right specimen. It shows no patient name. Opening it is noted as an access to the case."
         },
@@ -42,7 +47,7 @@
         },
         {
           "label": "Not grossed yet",
-          "description": "A part with no grossing record is not found here: gross it first."
+          "description": "A part with no grossing record is not found here: gross it first. A rejected part shows Work unavailable."
         }
       ]
     },

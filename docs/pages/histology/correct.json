@@ -24,6 +24,7 @@
     }
   ],
   "good_to_know": [
+    "The gross description of a rejected part stays in the history and cannot be corrected here.",
     "A correction needs a reason. It is kept in the history with the earlier values.",
     "Who grossed the part and when never change, whoever corrects it.",
     "You cannot record a part as Not submitted while it has blocks that are not withdrawn. Withdraw them first.",
@@ -43,7 +44,7 @@
         },
         {
           "label": "Not grossed yet",
-          "description": "A part with no grossing record is not found here: gross it first."
+          "description": "A part with no grossing record is not found here: gross it first. A rejected part shows Work unavailable."
         }
       ]
     },
@@ -88,6 +89,10 @@
     {
       "title": "Refusals",
       "items": [
+        {
+          "label": "Work unavailable",
+          "description": "A rejected part's gross description stays in its history. The form explains the requisition status and links to the case. It has no save action while the work is blocked."
+        },
         {
           "label": "Nothing was changed",
           "description": "Saving with no difference from the record is refused."
