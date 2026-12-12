@@ -9,6 +9,7 @@ import subprocess
 import unicodedata
 from pathlib import Path
 
+import pydyf
 import pytest
 from django.conf import settings
 from django.core.management import call_command
@@ -365,3 +366,108 @@ def test_an_accent_left_over_once_composed_is_refused(text):
 def test_a_letter_typed_with_its_accents_apart_prints_when_they_form_one_character(text, printed):
     assert composed(text) == printed
     pdf.check_printable([("the patient's name", composed(text))])
+
+
+# --- The glyph check reads what the pages paint, from the programs that paint it -----------------
+
+
+SPECIMEN = [
+    (point, weight, proof.sample(point)) for point in map(ord, "AbĦЖ5") for weight in proof.WEIGHTS
+]
+
+
+def specimen(finisher=None):
+    return pdf.layout(proof.document(SPECIMEN)).write_pdf(finisher=finisher)
+
+
+def test_the_two_instancers_agree_and_weights_and_letters_lie_far_apart(renderer, monkeypatch):
+    # The renderer's instance of a variable face and the one made here agree exactly.
+    monkeypatch.setattr(proof, "VARIABLE_TOLERANCE", 0)
+    assert proof.misdrawn(specimen(), SPECIMEN) == []
+    monkeypatch.undo()
+    margin = 4 * proof.VARIABLE_TOLERANCE
+    for family in (pdf.LATIN_FAMILY, pdf.LATIN_EXT_FAMILY):
+        (face,) = [face for face in pdf.FACES if face.family == family]
+        held = set(TTFont(face.path()).getBestCmap()) & pdf.ACCEPTED
+        for point in held:
+            if unicodedata.category(chr(point)) == "Zs":
+                continue
+            outlines = [proof._expected(family, weight, chr(point))[0] for weight in proof.WEIGHTS]
+            for first, second in zip(outlines, outlines[1:], strict=False):
+                # Measured: at least 8 font units apart (600 and 700), against a tolerance of 1.
+                assert not proof.same_outline(first, second, margin), (family, chr(point))
+    # DejaVu Sans is two static faces: Book at 400, Bold at 600 and 700, read exactly. Its glyphs
+    # differ between them, but for two drawn alike in both files.
+    alike = {
+        chr(point)
+        for point in pdf.ACCEPTED
+        if (book := proof._expected(pdf.WIDE_FAMILY, 400, chr(point))[0])
+        and book == proof._expected(pdf.WIDE_FAMILY, 700, chr(point))[0]
+    }
+    assert alike == {"℮", "ℹ"}
+    # Two letters differ in their very operations, at any tolerance.
+    hbar = proof._expected(pdf.LATIN_EXT_FAMILY, 400, "Ħ")[0]
+    letter_b = proof._expected(pdf.LATIN_FAMILY, 400, "b")[0]
+    assert not proof.same_outline(hbar, letter_b, 1000)
+
+
+def objects_with(output, key):
+    return [o for o in output.objects if isinstance(o, pydyf.Dictionary) and key in o]
+
+
+def no_program(document, output):
+    for descriptor in objects_with(output, "FontFile2"):
+        del descriptor["FontFile2"]
+
+
+def junk_program(document, output):
+    for descriptor in objects_with(output, "FontFile2"):
+        program = output.objects[int(descriptor["FontFile2"].split()[0])]
+        program.stream = [b"not a font program"]
+
+
+def another_kind(document, output):
+    for descriptor in objects_with(output, "FontFile2"):
+        descriptor["FontFile3"] = descriptor.pop("FontFile2")
+    for font in objects_with(output, "Subtype"):
+        if font["Subtype"] == "/CIDFontType2":
+            font["Subtype"] = "/CIDFontType0"
+
+
+def invisible(document, output):
+    page = output.objects[int(output.page_references[0].split()[0])]
+    content = output.objects[int(page["Contents"].split()[0])]
+    content.stream = [line.replace(b"BT", b"BT 3 Tr") for line in content.stream]
+
+
+@pytest.mark.parametrize(
+    "finisher",
+    [no_program, junk_program, another_kind, invisible],
+    ids=["no-program", "unreadable-program", "font-of-another-kind", "drawn-invisibly"],
+)
+def test_a_glyph_not_painted_by_a_readable_program_fails(renderer, finisher):
+    assert len(proof.misdrawn(specimen(finisher), SPECIMEN)) == len(SPECIMEN)
+
+
+def as_form(document, output):
+    page = output.objects[int(output.page_references[0].split()[0])]
+    content = output.objects[int(page["Contents"].split()[0])]
+    form = pydyf.Stream(
+        content.stream,
+        {
+            "Type": "/XObject",
+            "Subtype": "/Form",
+            "BBox": pydyf.Array([0, 0, 1000, 1000]),
+            "Resources": page["Resources"],
+        },
+        compress=content.compress,
+    )
+    output.add_object(form)
+    caller = pydyf.Stream([b"/Fx1 Do"])
+    output.add_object(caller)
+    page["Resources"] = pydyf.Dictionary({"XObject": pydyf.Dictionary({"Fx1": form.reference})})
+    page["Contents"] = caller.reference
+
+
+def test_a_line_a_page_paints_through_a_form_is_read(renderer):
+    assert proof.misdrawn(specimen(as_form), SPECIMEN) == []

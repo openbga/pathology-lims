@@ -8,24 +8,31 @@ holds every sequence of accepted characters that a substitution rule of a served
 face would have drawn it as, in both orders. `render()` prints it through core.pdf, as a report is
 printed. It is read back twice:
 
-- `misdrawn(pdf)` reads the glyphs the finished file shows, line by line, and returns every line not
-  drawn one glyph per character, each the character's own glyph in the face that drew it (the
-  faces' character maps; the renderer keeps the faces' glyph ids when it subsets them). This sees a
-  substitution whose text still reads back as typed, as "->" drawn as an arrow did.
+- `misdrawn(pdf)` reads what the file's pages paint (reports.painted: the page tree, each page's
+  own content and the fonts its resources name), and for each glyph its outline in the font program
+  the file embeds for the font that paints it. A line passes when one page paints it once, one
+  glyph per character, each glyph's outline the served face's outline for that character at the
+  weight the line states: a static face's exactly, a variable face's as instanced at that weight
+  here, within VARIABLE_TOLERANCE. The painting font must declare that face's family, and each
+  line's label is itself read from the outlines painted. A line no page paints fails, as does one
+  painted by a font of a kind the reader does not read, or whose program is missing or unreadable.
+  So it sees a substitution whose text still reads back as typed ("->" drawn as an arrow), a font
+  program swapped for another face's, and a line printed at another weight than it states.
 - `misprinted(text)` reads the text Poppler's `pdftotext -raw` takes back out of the file and
   returns every line that did not come back as itself. A space prints as a blank, and that is its
   proof: the two letters come back as themselves, in order, on the line, with a space or nothing
   between them.
 
-What it proves is true by construction. No substitution feature of a served face is on (core.pdf
-SUBSTITUTIONS), so a character can only be drawn by its own glyph, whatever stands beside it; no
-accepted character is a combining mark, so each glyph carries its own character's text; and the
-proof's file holds every accepted character at once, in each weight, each drawn by its own glyph
-and read back as itself there, so no two share a glyph or its text (but the spaces, which may be
-drawn from one blank and read back as one). A value made of accepted characters therefore prints
-and reads back as itself. A letter typed with a separate accent is printed composed
+What the two establish, and no more: in the proof's file, every accepted character, and every
+sequence of them a substitution rule names, is painted at each weight a report prints a value in
+with the served face's own outline for each character in turn, and its text reads back as itself.
+They read the proof, not a report. A report is printed by the same renderer with the same faces and
+stylesheet: no substitution feature on (core.pdf SUBSTITUTIONS), so a character is drawn by its own
+glyph whatever stands beside it; no combining mark accepted, so each glyph carries its own
+character's text; every value composed. A letter typed with a separate accent is printed composed
 (reports.render.composed): a second proof (`decomposed_lines`) types every accepted letter that has
-a canonical decomposition as its parts, and each must come back as the composed letter.
+a canonical decomposition as its parts, and each must be painted and come back as the composed
+letter.
 
 It runs on Linux twice: in the unit tests (reports/tests/test_printable_characters.py) and in the
 built image (`manage.py print_proof`, run by the container-smoke job of
@@ -34,16 +41,19 @@ being in the image, and checks its glyphs with Python in the image). A character
 come back as itself is taken off core.pdf.ACCEPTED.
 """
 
+import io
 import re
 import unicodedata
-import zlib
 from functools import cache
 from html import escape
 
 from fontTools.agl import toUnicode
 from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
 
-from core.pdf import ACCEPTED, FACES, render_document
+from core.pdf import ACCEPTED, FACES, LATIN_FAMILY, render_document
+
+from . import painted
 
 WEIGHTS = (400, 600, 700)
 # A line: its label (a code point, or Q and a sequence's number, a and b for it beside the character
@@ -258,109 +268,162 @@ def misprinted(text, of=None):
     return failed
 
 
-# A text operator of a content stream: a font, a new line (a text matrix or move), or glyphs shown.
-_OPERATOR = re.compile(
-    rb"/(?P<font>[A-Za-z0-9]+)\s+[-\d.]+\s+Tf\b"
-    rb"|(?P<line>\bBT\b|\bTm\b|\bTd\b|\bTD\b|\bT\*)"
-    rb"|\[(?P<shown>[^\]]*)\]\s*TJ\b"
-    rb"|<(?P<one>[0-9A-Fa-f]*)>\s*Tj\b"
-)
+# --- What the pages paint ------------------------------------------------------------------------
+
+# How far, in font units (Overpass has 1,000 to the em), an outline the renderer instanced from a
+# variable face may lie from the same face instanced here (fontTools' instancer, written out as the
+# renderer writes it), for the rounding of the two instancers. A static face's outline must be the
+# served one exactly. Measured on the full proof: the two agree exactly; one character's outlines
+# lie at least 15 units apart between 400 and 600 and at least 8 between 600 and 700, and two
+# different characters' (Ħ and b) differ in their very operations (reports/tests).
+VARIABLE_TOLERANCE = 1
+# The characters a line's label is made of, read from the outlines painted.
+_LABEL_CHARACTERS = "0123456789ABCDEFQab/ ["
 
 
-@cache
-def _face_maps(path):
-    """(glyph id by character, a character by glyph id) of a served face."""
-    font = _font(path)
-    by_character = {chr(point): font.getGlyphID(name) for point, name in font.getBestCmap().items()}
-    by_glyph = {}
-    for character, glyph in sorted(by_character.items(), key=lambda item: ord(item[0])):
-        by_glyph.setdefault(glyph, character)
-    return by_character, by_glyph
-
-
-def _face_of(name):
-    """The served face a PDF font's PostScript name (its family, hyphenated, then a style) is."""
-    for face in sorted(FACES, key=lambda face: -len(face.family)):
-        family = face.family.replace(" ", "-")
-        if name == family or name.startswith(family + "-"):
-            faces = [served for served in FACES if served.family == face.family]
-            if len(faces) == 1:
-                return faces[0]
-            weight = 700 if "Bold" in name[len(family) :] else 400
-            return next(served for served in faces if served.weight == weight)
+def _family_of(name):
+    """The served family a PDF font's declared name (the family, hyphenated, then a style) is."""
+    for family in sorted({face.family for face in FACES}, key=len, reverse=True):
+        hyphenated = family.replace(" ", "-")
+        if name == hyphenated or name.startswith(hyphenated + "-"):
+            return family
     return None
 
 
-def drawn_lines(pdf):
-    """The lines of glyphs the PDF shows, in the order drawn: each a list of (served face or None,
-    glyph id). The renderer (WeasyPrint) keeps each face's glyph ids in the subsets it embeds and
-    names each font resource by its subset tag."""
-    streams = []
-    for found in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", pdf, re.S):
-        try:
-            streams.append(zlib.decompress(found[1]))
-        except zlib.error:
-            streams.append(found[1])
-    names = {}
-    for chunk in (pdf, *streams):
-        for tag, name in re.findall(rb"/BaseFont\s*/([A-Z]{6})\+([A-Za-z0-9-]+)", chunk):
-            names[tag.decode()] = _face_of(name.decode())
-    drawn, line, face = [], None, None
-    for stream in streams:
-        for operator in _OPERATOR.finditer(stream):
-            if operator["font"]:
-                face = names.get(operator["font"].decode())
-            elif operator["line"]:
-                line = []
-                drawn.append(line)
-            else:
-                shown = (
-                    operator["shown"]
-                    if operator["shown"] is not None
-                    else b"<" + operator["one"] + b">"
-                )
-                for hexes in re.findall(rb"<([0-9A-Fa-f]*)>", shown):
-                    for start in range(0, len(hexes), 4):
-                        line.append((face, int(hexes[start : start + 4], 16)))
-    return [line for line in drawn if line]
+def _matched(family, weight):
+    """The served face of `family` a document asking for `weight` gets (CSS font matching)."""
+    faces = [face for face in FACES if face.family == family]
+    if len(faces) == 1:
+        return faces[0]
+    exact = [face for face in faces if face.weight == weight]
+    heavier = sorted((face for face in faces if face.weight > weight), key=lambda f: f.weight)
+    lighter = sorted((face for face in faces if face.weight < weight), key=lambda f: -f.weight)
+    order = exact + (heavier + lighter if weight > 500 else lighter + heavier)
+    return order[0]
 
 
-def _drawn_text(line):
-    """A drawn line read as the characters whose glyphs it shows ("?" for any other glyph)."""
-    return "".join(
-        _face_maps(face.path())[1].get(glyph, "?") if face else "?" for face, glyph in line
+@cache
+def _instance(path, weight):
+    """A served face as printed at `weight`: a variable face instanced there (fontTools), a static
+    face as it is."""
+    font = TTFont(path)
+    if "fvar" not in font:
+        return font
+    # Written out and read again, as the renderer writes its instance: coordinates rounded alike.
+    written = io.BytesIO()
+    instancer.instantiateVariableFont(font, {"wght": weight}, static=True).save(written)
+    written.seek(0)
+    return TTFont(written)
+
+
+@cache
+def _expected(family, weight, character):
+    """(The outline `family` paints `character` with at `weight`, whether the face is variable);
+    the outline is None where the face holds no glyph for it. A space the face lacks is painted
+    with the face's own space (HarfBuzz's fallback for spaces)."""
+    face = _matched(family, weight)
+    font = _instance(face.path(), weight if face.weight is None else None)
+    cmap = font.getBestCmap()
+    name = cmap.get(ord(character))
+    if name is None and unicodedata.category(character) == "Zs":
+        name = cmap.get(0x20)
+    return (painted.outline(font, name) if name else None), face.weight is None
+
+
+def same_outline(drawn, served, tolerance):
+    """Whether two outlines are one: the same operations on the same number of points, each point
+    within `tolerance` font units on both axes."""
+    if drawn == served:
+        return True
+    if drawn is None or served is None or len(drawn) != len(served):
+        return False
+    for (operation, points), (other, others) in zip(drawn, served, strict=True):
+        if operation != other or len(points) != len(others):
+            return False
+        for point, other_point in zip(points, others, strict=True):
+            if point is None or other_point is None:
+                if point is not other_point:
+                    return False
+            elif max(abs(point[0] - other_point[0]), abs(point[1] - other_point[1])) > tolerance:
+                return False
+    return True
+
+
+@cache
+def _label_outlines():
+    return tuple(
+        (_expected(LATIN_FAMILY, weight, character)[0], character)
+        for weight in WEIGHTS
+        for character in _LABEL_CHARACTERS
     )
 
 
+def _read_label(line):
+    """A painted line's label, read from the outlines its first glyphs paint (no name or text the
+    file declares is trusted), up to and with " [", or as far as it can be read."""
+    text = ""
+    for font, cid in line:
+        drawn = font.outline(cid) if font else None
+        character = next(
+            (
+                c
+                for served, c in _label_outlines()
+                if same_outline(drawn, served, VARIABLE_TOLERANCE)
+            ),
+            None,
+        )
+        if drawn is None or character is None:
+            break
+        text += character
+        if text.endswith(" ["):
+            break
+    return text
+
+
+def _painted_as(line, expected, weight):
+    """Whether `line` paints `expected`, one glyph per character, each glyph's outline the served
+    face's for the character at `weight`, in the family the painting font declares."""
+    if len(line) != len(expected):
+        return False
+    for (font, cid), character in zip(line, expected, strict=True):
+        family = _family_of(font.family) if font else None
+        if family is None:
+            return False
+        served, variable = _expected(family, weight, character)
+        tolerance = VARIABLE_TOLERANCE if variable else 0
+        if served is None or not same_outline(font.outline(cid), served, tolerance):
+            return False
+    return True
+
+
+def _as_read(line, expected, weight):
+    """A painted line for a report of what failed: each glyph its expected character where it is
+    that character's outline, else "?"."""
+    read = []
+    for index, (font, cid) in enumerate(line):
+        character = expected[index] if index < len(expected) else ""
+        family = _family_of(font.family) if font else None
+        ok = family and character and _painted_as([(font, cid)], character, weight)
+        read.append(character if ok else "?")
+    return "".join(read)
+
+
 def misdrawn(pdf, of=None, spell=None):
-    """Every (label, weight, the line as drawn or None) of the proof's lines (`of`, by default
-    `lines()`, spelled by `spell` as `document` spells them) that the PDF does not draw once, one
-    glyph per character, each the character's own glyph in the face that drew it; a space a face
-    lacks may be drawn with the face's own space (HarfBuzz's fallback for spaces)."""
-    drawn = {}
-    for line in drawn_lines(pdf):
-        found = _DRAWN_LABEL.match(_drawn_text(line))
+    """Every (label, weight, the line as painted or None) of the proof's lines (`of`, by default
+    `lines()`, spelled by `spell` as `document` spells them) that the PDF's pages do not paint once,
+    one glyph per character, each glyph's outline in the embedded font program the served face's
+    outline for that character at the line's weight (reports.painted reads the pages, their fonts
+    and programs). A line no page paints, a font of a kind not read or with no readable program, a
+    font of no served family, fails."""
+    painted_lines = {}
+    for line in painted.painted_lines(pdf):
+        found = _DRAWN_LABEL.match(_read_label(line))
         if found:
-            drawn.setdefault((_key(found[1]), int(found[2])), []).append(line)
+            painted_lines.setdefault((_key(found[1]), int(found[2])), []).append(line)
     failed = []
     for key, weight, text in lines() if of is None else of:
         expected = f"{label(key)}/{weight} [{spell(text) if spell else text}]"
-        shown = drawn.get((key, weight), [])
-        if len(shown) != 1 or not _own_glyphs(shown[0], expected):
-            failed.append((key, weight, _drawn_text(shown[0]) if shown else None))
+        shown = painted_lines.get((key, weight), [])
+        if len(shown) != 1 or not _painted_as(shown[0], expected, weight):
+            failed.append((key, weight, _as_read(shown[0], expected, weight) if shown else None))
     return failed
-
-
-def _own_glyphs(line, expected):
-    if len(line) != len(expected):
-        return False
-    for (face, glyph), character in zip(line, expected, strict=True):
-        if face is None:
-            return False
-        by_character = _face_maps(face.path())[0]
-        own = by_character.get(character)
-        if own is None and unicodedata.category(character) == "Zs":
-            own = by_character.get(" ")
-        if glyph != own:
-            return False
-    return True

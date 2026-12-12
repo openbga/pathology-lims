@@ -334,33 +334,34 @@ def _points(text):
     return frozenset(point for first, last in _ranges(text) for point in range(first, last + 1))
 
 
-# What a document may print (check_printable): these characters and no others. The scripts the
-# Sign out help names, Latin with its extensions, Greek and Cyrillic, with the digits,
-# punctuation, symbols and spacing accents that go with them: from those scripts' blocks and those
-# of general punctuation, super- and subscripts, currency, letterlike symbols, number forms,
-# arrows and mathematical operators, the letters, numbers, punctuation, symbols and spaces each
-# held by the face that draws it (`printable`), Coptic left out. A letter is one character: no
-# combining mark is on the list. The renderer writes the text of a letter drawn as the letter and a
-# separate mark onto the mark's glyph, once for the whole file, so a second such letter with the
-# same mark reads back as the first. A value prints composed (NFC: reports.render), so a letter
-# typed with a separate accent prints when the two form a single character, and a mark left over
-# refuses it. Every character on the list is proven: reports.proof prints each in every weight a
-# report prints a value in and reads the PDF back with Poppler, on Linux (the unit tests, the built
-# image) and on macOS, and it must come back as itself. A space prints as a blank, and that is its
-# proof: the letters on either side come back as themselves, in order, on one line, with a space
-# or nothing between them. So every space (Unicode category Zs) a served face holds is on the
-# list, the no-break, en, em, thin, figure and narrow no-break spaces among them, but the Ogham
-# space mark (U+1680), which DejaVu Sans draws as a stroke; no face holds the ideographic space
-# (U+3000). Taken off because they did not come back as themselves: the spacing accents U+0060,
-# U+00A8, U+00AF, U+00B4, U+00B8, U+02C6-02C7, U+02C9, U+02DA, U+02DC-02DD, and the Greek U+1FEF,
-# U+1FFD on macOS (the text read back parts them from what follows: a space or a new line); the
-# digraph letters DŽ, Lj, Nj (U+01C4-01CC: drawn as two letters, read back as a space and the
-# second). Format characters (the zero-width space, the soft hyphen, joiners, bidirectional
-# controls) are not drawn, so cannot come back: they are not on it either. Nor is a character whose
-# composed form is another (the Greek letters with oxia, the Ohm, Kelvin and Ångström signs, the
-# en and em quads: U+0374, U+037E, U+0387, U+1F71-1FFB of them, U+2000-2001, U+2126, U+212A-212B):
-# a value is printed composed, so it prints as that other, which is on the list; given as itself,
-# the shaper drew it with the other's glyph.
+# What a document may print (check_printable): these characters and no others. The scripts the Sign
+# out help names, Latin with its extensions, Greek and Cyrillic, with the digits, punctuation,
+# symbols and spacing accents that go with them: from those scripts' blocks and those of general
+# punctuation, super- and subscripts, currency, letterlike symbols, number forms, arrows and
+# mathematical operators, the letters, numbers, punctuation, symbols and spaces each held by the
+# face that draws it (`printable`), Coptic left out. A letter is one character: no combining mark is
+# on the list. The renderer writes the text of a letter drawn as the letter and a separate mark onto
+# the mark's glyph, once for the whole file, so a second such letter with the same mark reads back
+# as the first. A value prints composed (NFC: reports.render), so a letter typed with a separate
+# accent prints when the two form a single character, and a mark left over refuses it. Every
+# character on the list is proven: reports.proof prints each in every weight a report prints a value
+# in, on Linux (the unit tests, the built image) and on macOS; each must be painted with the served
+# face's own outline at that weight (read from the font program the file embeds) and its text, read
+# back with Poppler, must be itself. A space prints as a blank, and that is its proof: the letters
+# on either side come back as themselves, in order, on one line, with a space or nothing between
+# them. So every space (Unicode category Zs) a served face holds is on the list, the no-break, en,
+# em, thin, figure and narrow no-break spaces among them, but the Ogham space mark (U+1680), which
+# DejaVu Sans draws as a stroke; no face holds the ideographic space (U+3000). Taken off because
+# they did not come back as themselves: the spacing accents U+0060, U+00A8, U+00AF, U+00B4, U+00B8,
+# U+02C6-02C7, U+02C9, U+02DA, U+02DC-02DD, and the Greek U+1FEF, U+1FFD on macOS (the text read
+# back parts them from what follows: a space or a new line); the digraph letters DŽ, Lj, Nj
+# (U+01C4-01CC: drawn as two letters, read back as a space and the second). Format characters (the
+# zero-width space, the soft hyphen, joiners, bidirectional controls) are not drawn, so cannot come
+# back: they are not on it either. Nor is a character whose composed form is another (the Greek
+# letters with oxia, the Ohm, Kelvin and Ångström signs, the en and em quads: U+0374, U+037E,
+# U+0387, U+1F71-1FFB of them, U+2000-2001, U+2126, U+212A-212B): a value is printed composed, so it
+# prints as that other, which is on the list; given as itself, the shaper drew it with the other's
+# glyph.
 ACCEPTED = _points(
     "U+0020-005F, U+0061-007E, U+00A0-00A7, U+00A9-00AC, U+00AE, U+00B0-00B3, U+00B5-00B7, "
     "U+00B9-017F, U+0181, U+0186-018A, U+018E-0194, U+0196-0199, U+019D, U+01A0-01A1, U+01A4-01A5, "
