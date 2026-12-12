@@ -186,6 +186,9 @@ PATIENT_LOOKUPS = {
     # test_both_portal_queues_search_and_sort_only_displayed_patient_names exercises the two sort
     # keys and their report__case__ equivalents, and refuses other patient sorts.
     "clients/portal_case_views.py": {"patient__family_name", "patient__given_names"},
+    # reports/tests/test_delivery.py::test_patient_correction_invalidates_private_copy_evidence
+    # binds the revision to an opaque token and checks that reviews disclose no patient details.
+    "reports/delivery_selectors.py": {"patient__revision"},
 }
 
 

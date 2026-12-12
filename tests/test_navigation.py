@@ -224,12 +224,13 @@ COMMON_MENU = {
 }
 # The roles that keep clinicians also see the identifier schemes they choose from.
 CLINICIAN_KEEPER_MENU = COMMON_MENU | {"identifier-schemes", "deficiency-reasons", "deficiencies"}
+CLIENT_SERVICES_MENU = CLINICIAN_KEEPER_MENU | {"report-delivery"}
 ROLE_MENUS = {
-    "supervisor": CLINICIAN_KEEPER_MENU
+    "supervisor": CLIENT_SERVICES_MENU
     | {"grossing", "microtomy", "staining", "worklist", "unassigned"},
     "histotechnologist": COMMON_MENU | {"microtomy", "staining"},
     "pathologist": COMMON_MENU | {"grossing", "worklist", "unassigned"},
-    "client_services": CLINICIAN_KEEPER_MENU,
+    "client_services": CLIENT_SERVICES_MENU,
     "billing": COMMON_MENU,
     "admin": STAFF_KEYS - {"accounts-roles"},
 }

@@ -40,6 +40,7 @@ PAGES = {
             "Clinicians without an urgent-findings contact",
             "Active organizations without an active contact",
             "Open deficiencies",
+            "Report versions not delivered",
         ],
         "At risk": ["Oral requests past the laboratory's limit"],
     },
@@ -203,7 +204,7 @@ def test_histotechnologist_page_in_every_view(page: Page, demo, view: View):
 def test_client_services_page_in_every_view(page: Page, demo, view: View):
     sign_in(page, "demo_client_services", demo.password)
     rows = page.locator(".vr-queue-link")
-    expect(rows).to_have_count(6)
+    expect(rows).to_have_count(7)
     for row in rows.all():
         assert row.bounding_box()["height"] >= 44
     assert page.evaluate("document.documentElement.scrollWidth") <= view.viewport["width"]

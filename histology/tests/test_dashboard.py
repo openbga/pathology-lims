@@ -76,6 +76,7 @@ EXPECTED = {
         "cases_without_files",
         "cases_without_clinician",
         "open_deficiencies",
+        "report_versions_not_delivered",
     ],
     "billing": [],
 }

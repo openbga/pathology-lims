@@ -11,10 +11,12 @@ class ReportsConfig(AppConfig):
         from cases.status import register_stage
         from core.patient_information import mark
 
+        from .dashboard import register_figures
         from .delivery import end_for_case
         from .models import ReportFile, ReportVersion
         from .stage import SIGNED_OUT, SIGNED_OUT_LABEL, signed_out
 
+        register_figures()
         when_case_left(end_for_case)
 
         # A version's content and PDF hold the patient's identity (reports.selectors decides who
