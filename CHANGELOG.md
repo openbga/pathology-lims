@@ -26,6 +26,21 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Review monthly quality indicators (2026-12-12, Quality indicators)
+
+  Compare case delays, requisition deficiencies and slide rejections across 13 calendar months
+  and open the records behind each count.
+
+  <details><summary>Technical notes</summary>
+
+  Run `manage.py migrate` for core.0009_lab_case_delay and cases.0004_case_received_index.
+  The case delay limit starts unset. Administrators can set it in whole calendar days on
+  Laboratory profile. The current limit applies to every month and to the supervisor dashboard.
+  Only the demonstration laboratory starts with an example of 20 days. Reversing core.0009
+  is blocked while a value or its history exists.
+
+  </details>
+
 - **Added:** Track requisition holds and oral requests (2026-12-12, Deficiencies)
 
   Record case or part holds, client contacts and decisions. Follow up on oral requests and let authorized

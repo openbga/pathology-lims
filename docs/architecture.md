@@ -391,6 +391,18 @@ deferred rules before a change returns, so a refusal is an ordinary message, not
 Draft wording is read only by `DRAFT_READERS` (`signout.selectors.case_drafts`, `draft_history`);
 other readers get `draft_coverage`, which reads no wording.
 
+## Monthly quality indicators
+
+The [monthly figures](workflows.md#review-monthly-quality-indicators) use one consistent
+database reading per request. Each table and its lists use the same case access rules, time
+boundaries and exclusions. Links keep the cutoff for the month in progress. Each list checks
+current access and records again. A changed delay limit invalidates older delay links.
+
+A past backlog uses the case entry, receipt and first signing times. Today's stage cannot
+reconstruct it. A late entry can change an earlier receipt count without putting a case into
+the earlier backlog. Requisition issues and receipts are counted independently, so multiple
+issues on a case leave its receipt count unchanged. The application stores no monthly totals.
+
 ## Patient information
 
 The frame holds what a record of patients needs around it, so that each record that holds patient

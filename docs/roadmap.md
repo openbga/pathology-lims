@@ -38,6 +38,7 @@ request can continue after sign-out.
 | [Client portal home with its cases and reports](workflows.md#check-work-on-portal-home) | New reports counts signed versions the account has yet to open from today and the preceding 29 dates in the laboratory's time zone. Cases in progress counts received cases still open, including held cases. Cases held for a requisition problem counts each held case once. Each count leads to the matching Cases queue. |
 | [Report-ready notices](workflows.md#report-ready-notices) | With email configured, eligible portal accounts and Results and reports contacts at the ordering organization can get the laboratory name, case number and a portal link. Portal users can turn notices off. The signed report stays in the portal. |
 | [Dashboards by role](workflows.md#the-dashboard) | Staff can switch between dashboards for their roles. Each count in Work or At risk opens the matching records. It shows how long the oldest has waited and how many have a priority above the laboratory default. Histotechnologists see blocks to cut, slides to stain, check or cut again, and cases sent back to histology. Pathologists and their assistants see cases to gross. An administrator sets a time limit for specimens in fixative. The dashboard flags any that exceed it before grossing. |
+| [Quality indicators for supervisors](workflows.md#review-monthly-quality-indicators) | Supervisors and administrators can compare monthly requisition deficiencies, slide rejections and case delays. Each count opens its records. An optional limit also shows delayed cases by stage on the supervisor dashboard. See [how the figures are counted](#quality-indicators-for-supervisors). |
 | Staff dashboards | Supervisors see work by stage and cases sent back to histology. They can compare the share of slides rejected in the last 28 laboratory days with the preceding 28 days. Supervisors and histotechnologists can look up rejected slides by date. Accessioning staff see open cases missing a requisition file or ordering clinician, clinicians missing an urgent contact, organizations without active contacts and new clients. The case list can show only open cases and filter for missing files or ordering clinicians. Administrators see emergency access reviews, scheduled jobs and email notices needing attention, accounts missing a required second factor and certificates due for renewal. |
 | Pathologist's dashboard | Pathologists can check which of their cases are ready for review and which are still in histology. They also see how many cases are ready but unassigned. Pathologists' assistants and supervisors see that count too. Staff can filter both worklists and unassigned cases by priorities above the laboratory default. |
 | [Client organizations](workflows.md#client-organizations-and-portal-access) | Record a client's specialty, parent organization, account numbers, sites and each contact's responsibilities. The organization record includes a timeline. Clients can include practices, clinics, surgery centers, hospitals, health systems, referring laboratories, research institutions, public health agencies and internal departments. |
@@ -65,11 +66,12 @@ about holds. Staff record confirmation outside the portal.
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
 retrieve it in the portal. Staff can also record requisition problems, contact the sender and hold
-affected work. Next, [quality indicators](#quality-indicators-for-supervisors) will give supervisors
-monthly figures backed by those records.
+affected work. [Dashboards](#dashboards) show current work. Supervisors can also open the
+records behind [monthly quality indicators](#quality-indicators-for-supervisors).
 
-[Dashboards](#dashboards) follow each workflow. Staff can count rejected slides and requisition
-holds today. Monthly quality indicators build on those records.
+Staff can already correct a case or move it to another patient. Next, [duplicate patients
+and merging](#duplicate-patients-and-merging) would let supervisors bring cases and identifiers
+together when one person has two records.
 
 See the [product scope](product.md) for the boundaries of the first version and the
 [workflow guide](workflows.md) for steps staff and clients can try now. The project reviews
@@ -78,39 +80,18 @@ Reviewed 2026-12-08.
 
 ## Next
 
-### Quality indicators for supervisors
+### Duplicate patients and merging
 
-Give supervisors and administrators a Quality indicators page for management review. Follow the
-[dashboard rules](#dashboards) and show each indicator below for this month so far and the
-previous 12 months, with numerator, denominator and links to the underlying records. The
-laboratory sets objectives and limits and interprets the figures.
+Find possible duplicates by exact identifier or by matching name and date of birth. Limit the list
+to staff with Can view patient information. A supervisor can merge the cases and identifiers under
+one patient number with a reason. Keep the other record marked as merged and linked to the record
+kept. List the merge on both patients and in the merge list.
 
-Add Days before a case counts as delayed in calendar days. Leave it unset by default and mark 20
-as a demonstration value in the demo. Add Delayed cases to the [Laboratory supervisor's
-dashboard](#dashboards).
-
-- **Basis:** ISO 15189:2022, clauses 5.5 d) (quality indicators across pre-examination,
-  examination and post-examination; its note names unacceptable samples, registration and receipt
-  errors, corrected reports and turnaround) and 8.8.2 (monitoring planned and indicators reviewed)
-  (international); The Royal College of Pathologists, Key performance indicators, proposals for
-  implementation (July 2013), KPI 6.4 and 6.5 (reporting within calendar days of the procedure;
-  cases unreported after 20 calendar days; a recommendation since replaced; United Kingdom). Read
-  the cited text again before building.
-- **Depends on:** [Requisition deficiencies and acceptance](workflows.md#record-requisition-deficiencies-and-oral-requests) and the Laboratory supervisor's dashboard, both built.
-- **Patient information:** none: counts, and case numbers on the lists they open.
-- **Leaves out:** shipped objectives or benchmarks; per-person figures, except turnaround by
-  pathologist in Turnaround targets and overdue cases; cytology program statistics (Annual cytology
-  statistics); export.
-
-| Indicator | What it counts | Clock and period | Added by |
-| --- | --- | --- | --- |
-| Delayed cases | Cases whose first report version was signed more than the laboratory's delayed-case days after receipt, as a share of cases whose first version was signed in the month; and open cases past those days at the month's end | Calendar days in the laboratory's time zone from received to first version signed; month of signing | This item |
-| Requisition deficiencies | Deficiencies raised in the month for every 100 cases received in the month, by reason | Month of raising and of receipt | This item |
-| Slides rejected | As on the Laboratory supervisor's dashboard, by month | Month of checking or rejection | This item |
-| Turnaround within target | Cases whose first version was signed within the target for their case type and priority, as a share of cases signed in the month that have a target; cases without a target counted apart | Working days on the laboratory's calendar, from receipt or collection as the laboratory sets each target; month of signing | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
-| Amended reports | Amended versions signed in the month for every 1,000 cases whose first version was signed in the month, by reason kind | Month of signing | [Amended reports](#amended-reports) |
-| Significant findings communicated | Flags raised in the month with a call recorded, the median hours from flag to call, and flags with no call at the month's end | Hours from flag to the call's recorded time; month of flagging | [Significant findings and the call log](#significant-findings-and-the-call-log) |
-| Intraoperative consultations | Consultations reported within the laboratory's minutes, as a share of consultations in the month; and the correlation outcomes with the final diagnosis (agree, deferred, minor or major discrepancy) | Minutes from received to reported; month of receipt | [Intraoperative consultations](#intraoperative-consultations) |
+- **Depends on:** Correct, move or cancel a case (built).
+- **Patient information:** the duplicate list and the merge form reveal identity only to holders of
+  the capability, each an access record; the audit records patient numbers only.
+- **Leaves out:** undoing a merge, which is a further move of cases with a reason; a master patient
+  index shared with other systems.
 
 ## Later
 
@@ -139,19 +120,6 @@ records](#remote-review-records), [regional formats](#languages-and-regional-for
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Duplicate patients and merging
-
-Find possible duplicates by exact identifier or by matching name and date of birth. Limit the list
-to staff with Can view patient information. A supervisor can merge the cases and identifiers under
-one patient number with a reason. Keep the other record marked as merged and linked to the record
-kept. List the merge on both patients and in the merge list.
-
-- **Depends on:** Correct, move or cancel a case (built).
-- **Patient information:** the duplicate list and the merge form reveal identity only to holders of
-  the capability, each an access record; the audit records patient numbers only.
-- **Leaves out:** undoing a merge, which is a further move of cases with a reason; a master patient
-  index shared with other systems.
 
 ### Access review
 
@@ -1075,10 +1043,12 @@ and names the work that adds it. As workflows go live, add their figures to the 
     through each role's page and one link from each section, and define every figure in
     `docs/pages/core/dashboard.json`.
 
-Staff and clients can open these [requisition figures](workflows.md#record-requisition-deficiencies-and-oral-requests) today.
+The dashboards include these figures for [requisition follow-up](workflows.md#record-requisition-deficiencies-and-oral-requests)
+and [case delays](workflows.md#review-monthly-quality-indicators).
 
 | Figure | Page and section | What it counts | Opens |
 | --- | --- | --- | --- |
+| Delayed cases | Laboratory supervisor, Work in progress by stage | Open cases past the laboratory's limit in calendar days since receipt. Hidden until the laboratory sets its limit. | Delayed cases in that stage, received before the date shown |
 | Requisition holds | Laboratory supervisor, At risk | Each case with a hold on the case or a part counts once. Age starts at the earliest hold still open. | Requisition holds |
 | Open deficiencies | Accessioning and client services, Work | Each unresolved issue, including administrative follow-up after sign-out. The holding count covers issues that hold the case or a part. Age starts when the issue was raised. | Deficiencies |
 | Oral requests past the laboratory's limit | Accessioning and client services, At risk | Requests awaiting written authorization beyond the laboratory's limit, including signed cases. Age starts at receipt in laboratory calendar days. The figure is hidden until the laboratory sets its limit. | Oral requests, Past the limit |
@@ -1096,7 +1066,6 @@ Later items add these figures to the dashboard pages that are built:
 | Further work to cut and stain | Histotechnologist: Work | Open further-work orders by kind (levels and recuts, special stains, immunohistochemistry and in situ hybridization); the oldest by its ordered time | The further-work queue, by kind | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
 | Slides to stain again after a control | Histotechnologist: At risk | Patient slides on a stain run whose control was not acceptable or missing and that are not yet on a new run; the oldest by the run's end | Stain runs, Control not acceptable | [Stain runs with control slides](#stain-runs-with-control-slides) |
 | Retrieval requests and overdue loans | Histotechnologist: Work | Open retrieval requests, the oldest by the date asked for; loans past their due date, the oldest by due date | Loans and retrievals, with that filter | [Loans and retrievals](#loans-and-retrievals) |
-| Delayed cases | Laboratory supervisor: Work in progress by stage, a column | Open cases received more than the laboratory's delayed-case days ago, by stage | Cases, with that status, received before that day | [Quality indicators for supervisors](#quality-indicators-for-supervisors) |
 | Significant findings without a call | Laboratory supervisor: At risk | Cases flagged with a significant finding and no call recorded; the oldest by flag time | The call log's list of flagged cases | [Significant findings and the call log](#significant-findings-and-the-call-log) |
 | Overdue and due today | Laboratory supervisor: Work in progress by stage, columns | Cases past their due date, and due today, by stage | Cases, with that status and due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
 | Turnaround within target | Laboratory supervisor: Performance | The last complete month and the one before, as on [Quality indicators for supervisors](#quality-indicators-for-supervisors) | Quality indicators | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
@@ -1109,6 +1078,36 @@ Later items add these figures to the dashboard pages that are built:
 | Figure | Section | What it counts | Opens | Added by |
 | --- | --- | --- | --- | --- |
 | Addenda and amended reports | Work | Addendum and amended versions signed in the last 30 days for cases the account may see | Cases, Addendum or amended | [Addenda](#addenda) and [Amended reports](#amended-reports) |
+
+### Quality indicators for supervisors
+
+Supervisors and administrators can [review the monthly figures](workflows.md#review-monthly-quality-indicators)
+for this month to date and the previous 12 complete months. Each count opens its records.
+The laboratory chooses its objectives and interprets the figures.
+
+An administrator can set **Days before a case counts as delayed** in **Laboratory profile**.
+The limit starts unset. The demo uses 20 calendar days as an example. The current limit applies
+to every month and to **Delayed cases** on the supervisor dashboard. The figures and lists
+exclude patient details. They include no benchmarks, per-person comparisons, cytology program
+statistics or export. [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases)
+will add a separate breakdown by pathologist.
+
+The final draft of ISO 15189:2022 (international, clauses 5.5 d and 8.8.2) informed the
+choice and review of indicators across the testing process.
+The Royal College of Pathologists' July 2013 proposals (United Kingdom, KPIs 6.4 and 6.5)
+used calendar days from the procedure and covered cases still unreported after 20 days.
+The College has since replaced those proposals. The laboratory measures delays here from receipt.
+See [Sources](#sources) for the editions and dates consulted.
+
+| Indicator | What it counts | Clock and period | Status or planned workflow |
+| --- | --- | --- | --- |
+| Delayed cases | Share of first sign-outs past the limit and number of open cases past the limit | Calendar days from receipt to first signing, month end or the current calculation, in the laboratory's time zone | Built |
+| Requisition deficiencies | Issues raised per 100 cases received, by reason | Issues raised and cases received in the same month, counted independently | Built |
+| Slides rejected | Share of checked or rejected slides that were rejected | Month of checking or rejection, counting each eligible slide once per month | Built |
+| Turnaround within target | Cases whose first version was signed within the target for their case type and priority, as a share of cases signed in the month that have a target; cases without a target counted apart | Working days on the laboratory's calendar, from receipt or collection as the laboratory sets each target; month of signing | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
+| Amended reports | Amended versions signed in the month for every 1,000 cases whose first version was signed in the month, by reason kind | Month of signing | [Amended reports](#amended-reports) |
+| Significant findings communicated | Flags raised in the month with a call recorded, the median hours from flag to call, and flags with no call at the month's end | Hours from flag to the call's recorded time; month of flagging | [Significant findings and the call log](#significant-findings-and-the-call-log) |
+| Intraoperative consultations | Consultations reported within the laboratory's minutes, as a share of consultations in the month; and the correlation outcomes with the final diagnosis (agree, deferred, minor or major discrepancy) | Minutes from received to reported; month of receipt | [Intraoperative consultations](#intraoperative-consultations) |
 
 ## How work is taken from this list
 
@@ -1185,7 +1184,7 @@ contracts that apply to it.
 | [College of American Pathologists, cancer protocol templates](https://www.cap.org/protocols-and-guidelines/cancer-reporting-tools/cancer-protocol-templates) | 2026-12-08 | Terms of use: computerized use only as a single text document, not as discrete data fields; any use in pathology information systems needs a written licence |
 | [Commission on Cancer, Optimal Resources for Cancer Care, 2020 Standards](https://accreditation.facs.org/accreditationdocuments/CoC/Standards/Optimal_Resources_for_Cancer_Care.pdf) | 2026-12-08 | Effective January 2020, updated March 2026. Standard 5.1: each diagnostic parameter pair listed on its own line; binds accredited cancer programs |
 | [NAACCR, Laboratory Electronic Pathology Reporting Guidelines, version 5.1](https://www.naaccr.org/wp-content/uploads/2024/04/NAACCR-EPath-Reporting-guide_v51_Revised_20240328.pdf) (United States and Canada) | 2026-12-08 | January 2024, revised March 2024. HL7 v2.5.1 |
-| ISO 15189:2022, Medical laboratories: requirements for quality and competence (international) | 2026-12-09; 5.5 d) and 8.8.2 again 2026-12-10 | Read in the final draft (ISO/FDIS 15189, August 2022) only, both times; the published text is sold by ISO. Clauses 3.30 (turnaround time), 5.5 d) and its note (quality indicators), 7.4.1.3 (critical result reports), 7.4.1.8 (amended results), 8.8.2 (monitoring quality indicators), 8.9.2 c) (indicators as management review input) |
-| [The Royal College of Pathologists, Key performance indicators: proposals for implementation](https://www.rcpath.org/static/a428b2af-7ae9-42da-bf9343e184ee05cf/Key-Performance-Indicators-Proposals-for-implementation-Current-version.pdf) (United Kingdom) | 2026-12-09 | July 2013. KPI 6.4: share of cellular pathology cases reported within 7 and 10 calendar days of the procedure, published monthly; KPI 6.5: cases unreported after 20 calendar days. Later replaced by key assurance indicators; a recommendation, not law |
+| ISO 15189:2022, Medical laboratories: requirements for quality and competence (international) | 2026-12-09, with 5.5 d) and 8.8.2 reviewed again on 2026-12-10 and 2026-12-12 | Reviewed the [August 2022 final draft](https://nata.com.au/files/2022/09/ISO_FDIS_15189_E.pdf) and [NATA's Australian assessment worksheet](https://nata.com.au/files/2023/06/15189-Assessment-Worksheet-2022.pdf). The published text was unavailable for review. Clauses 3.30 (turnaround time), 5.5 d) and its note (quality indicators), 7.4.1.3 (critical result reports), 7.4.1.8 (amended results), 8.8.2 (monitoring quality indicators), 8.9.2 c) (indicators as management review input) |
+| [The Royal College of Pathologists, Key performance indicators: proposals for implementation](https://www.rcpath.org/static/a428b2af-7ae9-42da-bf9343e184ee05cf/Key-Performance-Indicators-Proposals-for-implementation-Current-version.pdf) (United Kingdom) | 2026-12-09 and 2026-12-12 | July 2013. KPI 6.4 covered the monthly share of cellular pathology cases reported within 7 and 10 calendar days of the procedure. KPI 6.5 covered cases unreported after 20 calendar days. The College [replaced this guidance](https://www.rcpath.org/profession/guidelines/kpis-for-laboratory-services.html) with key assurance indicators in November 2019. |
 | [28 CFR §35.200](https://www.law.cornell.edu/cfr/text/28/35.200), web and mobile accessibility of state and local governments | 2026-12-08 | Cornell LII copy. WCAG 2.1 Level AA from 2027-04-26 for public entities of 50,000 people or more, from 2028-04-26 for smaller ones and special districts |
 | Published requisition forms, specimen handling guides and user guides of pathology laboratories in the United States, Canada and the United Kingdom | 2026-12-08 | Read for the fields a requisition carries, labelling practice and bench steps. Not named here, since this page describes no particular laboratory; the maintainers' research notes list them |

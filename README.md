@@ -34,6 +34,7 @@ the [roadmap](docs/roadmap.md) and the
 | Patients | Record patients with a number of their own (`PT-000123`), names, date of birth or an age, sex from the laboratory's list, address and phone, and identifiers stored exactly as written under the laboratory's own schemes with who issued them. Every staff role sees a patient's number, sex and age range; staff granted **Can view patient information** reveal each identifying detail on its own, each reveal recorded, and search by name. Anyone finds a patient by number or by an identifier's whole value. A number another patient already holds under the same scheme is saved only once the person confirms it is a different patient. |
 | Sign-out and reports | The case's pathologist drafts the diagnosis by part and, holding **Can sign out cases**, signs the case out with their password entered again. Signing issues the report as a frozen version with its PDF and checksums, which never changes. Staff who may view patient information read and download it, and each download is recorded. |
 | Client portal | Give referring practices whole-organization or selected-site access, with an optional last day. Clients can find cases, download signed PDFs and open new reports, cases in progress or cases on hold from Home. With email configured, eligible recipients receive a case number and portal link. Portal users can turn report notices off on Home. |
+| [Quality indicators](docs/workflows.md#review-monthly-quality-indicators) | Supervisors and administrators can compare monthly case delays, requisition deficiencies and slide rejections. Select any count to see the records behind it. The laboratory chooses whether to set a case delay limit. |
 | Laboratory setup | Keep the laboratory profile: address, logo, certificates as recorded, laboratory director, and security and privacy contacts. Publish announcements for staff, clients and the sign-in page. State the laboratory's record retention. |
 | Accounts and security | Staff roles (Administrator, Laboratory supervisor, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist, Accessioning and client services, Billing) and explicit capabilities with end dates. Authenticator apps and recovery codes, a laboratory rule for who must have a second factor, session limits, sign-in history, a list of where an account is signed in, deactivation records, and a password rule that refuses common passwords and any password a superuser marked as compromised. |
 | Patient information safeguards | The capability **Can view patient information**, a second-factor rule for the staff who hold it, an optional confirmation before the first reveal in a session, access records for sensitive reads, answers to signed-in sessions that browsers never store, and patient fields kept out of kept typing, email, logs and audit payloads. Emergency access: holders of **Can use emergency access** open one case's patient information for the laboratory's time limit, with a reason and Confirm it is you, each reveal recorded and each use reviewed by an administrator. [Safeguards](docs/safeguards.md) lists what exists and what arrives later. |
@@ -49,7 +50,8 @@ organizations, requisition holds and invented patients (every staff account exce
 signed reports and sends no report-ready email. To try a download, follow the
 [demo sign-out walkthrough](docs/workflows.md#the-public-demonstration). Use synthetic data
 only. See the [requisition examples](docs/workflows.md#the-public-demonstration) to try a part or
-case hold and oral authorization follow-up. The demo resets daily.
+case hold and oral authorization follow-up. Sign in as `demo_supervisor` to find a delayed
+case by stage and check monthly figures in **Quality indicators**. The demo resets daily.
 [Open the demo](https://openbga-pathology-lims.onrender.com/)
 
 ## Try it with Docker
@@ -74,9 +76,9 @@ following accounts. Running it again preserves their passwords and records.
 | Account | Where to start |
 | --- | --- |
 | `demo_admin` | Laboratory profile, security settings, announcements, scheduled jobs and the admin console (its own password, never listed on the sign-in page) |
-| `demo_supervisor` | Client organizations, sites, contacts, portal access, clinicians, identifier schemes and deficiency reasons |
+| `demo_supervisor` | Quality indicators, delayed cases by stage, client organizations, sites, contacts, portal access, clinicians, identifier schemes and deficiency reasons |
 | `demo_client_services` | Client organizations, sites, contacts, portal access, clinicians and requisition follow-up |
-| `demo_pathologist` | Read client organizations, clinicians and the laboratory profile; draft the diagnosis of an assigned case and, with Can sign out cases, sign it out (DEMO-REQ-003 is ready) |
+| `demo_pathologist` | Read client organizations, clinicians and the laboratory profile. Draft diagnoses and sign out assigned cases with Can sign out cases. In a fresh demo, open the one case marked Ready for review on Worklist. |
 | `demo_pathologists_assistant`, `demo_histotechnologist`, `demo_cytotechnologist`, `demo_billing` | Read client organizations, clinicians and the laboratory profile |
 | `demo_client` | Portal of Example Dermatology Associates, whole organization |
 | `demo_client_site` | Portal of Example Community Hospital, its surgery center only, until a last day about three months ahead |

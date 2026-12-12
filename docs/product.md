@@ -68,7 +68,7 @@ role. Superuser status alone grants no role.
 | Role | Group name | Work |
 | --- | --- | --- |
 | Administrator | `admin` | Laboratory settings, accounts and roles, security settings, scheduled jobs, announcements; also does the work of every other role |
-| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Maintains deficiency reasons, accessions cases and records requisition follow-up. Grosses parts and submits blocks. Cuts, stains and checks slides, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Planned: keeps label layouts, retention rules and turnaround targets |
+| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Maintains deficiency reasons, accessions cases and records requisition follow-up. Reviews monthly quality indicators and delayed cases by stage. Grosses parts and submits blocks. Cuts, stains and checks slides, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Planned: keeps label layouts, retention rules and turnaround targets |
 | Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts, corrects their accessioning details and parts and cancels a case, each with a reason. Records deficiencies and decisions, client contacts and oral authorization follow-up. Planned: records report delivery |
 | Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Takes a case from the unassigned list, or takes over a colleague's case with a reason, and works from a worklist. Drafts the diagnosis of a case assigned to them, part by part, with a microscopic description and comment, and previews the report. Signs out the case assigned to them, with the capability Can sign out cases and the password entered again, which issues its report, and reads and downloads report versions with Can view patient information. Planned: reviews slides, orders further work, records structured findings, issues addenda and amendments |
 | Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Assigns and reassigns cases to pathologists |
@@ -325,6 +325,14 @@ holder of Can authorize disposal authorizes each disposal, which is recorded wit
 Residual tissue is kept at least until the case is signed out. Nothing is deleted by the
 application.
 
+## Quality indicators
+
+Laboratory supervisors and administrators can [review monthly quality indicators](workflows.md#review-monthly-quality-indicators)
+and open the records behind each count. These cover requisition deficiencies by reason,
+slide rejections and, when the laboratory sets a delay limit, first sign-outs and open cases
+past the limit. The supervisor dashboard also shows delayed cases by stage. The laboratory
+chooses its own objectives and interprets the figures.
+
 ## Identifiers and labels
 
 Cases and parts receive their identifiers at accession. Identifiers for blocks and slides, and printing labels, are planned.
@@ -497,12 +505,12 @@ requirement below is built by exactly one roadmap item.
 | 51 | Bill-to and coverage details as entered | [Bill-to and coverage details on a case](roadmap.md#bill-to-and-coverage-details-on-a-case) |
 | 52 | Charge lines captured from the work, and their export | [Charge lines and their export](roadmap.md#charge-lines-and-their-export) |
 | 53 | A dashboard per role, first for the histology bench, on rules shared by every dashboard | Dashboards by role, starting with the histology bench (built) |
-| 54 | The supervisor's view of work by stage, cases sent back, requisition holds and slide rework | Laboratory supervisor's dashboard (built) |
+| 54 | The supervisor's view of work and delays by stage, cases sent back, requisition holds and slide rework | Laboratory supervisor's dashboard (built) |
 | 55 | Accessioning's view of open cases missing a requisition file or clinician, contacts to complete, open deficiencies and overdue oral requests | Accessioning and client services dashboard (built) |
 | 56 | The administrator's view of jobs, notices, second factors and certificates | Administrator's dashboard (built) |
 | 57 | The pathologist's view of their cases ready for review and unassigned cases | Pathologist's dashboard (built) |
 | 58 | New reports, cases in progress and held cases on the client portal home | [Built — check work on portal Home](workflows.md#check-work-on-portal-home) |
-| 59 | Monthly quality indicators with their numerators and denominators | [Quality indicators for supervisors](roadmap.md#quality-indicators-for-supervisors) |
+| 59 | Monthly quality indicators with their numerators and denominators | [Quality indicators for supervisors](workflows.md#review-monthly-quality-indicators) (built) |
 | 60 | The cytotechnologist's view of cases to screen, workload and rescreens | [Cytotechnologist's dashboard](roadmap.md#cytotechnologists-dashboard) |
 
 Already in place for the first version: accounts with roles, capabilities and second factors,

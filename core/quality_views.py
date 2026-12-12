@@ -204,7 +204,7 @@ def records(request, month, metric, cohort):
             return _unavailable(request)
         if metric in DELAY and _limit_changed(request.GET, scope.days):
             return _unavailable(request, stale=True)
-        reason = None
+        reason = label = None
         if cohort == "reason":
             reason = whole_number(request.GET.get("reason"))
             if not reason or reason > 2**63 - 1:
@@ -212,7 +212,6 @@ def records(request, month, metric, cohort):
             label = DeficiencyReason.objects.filter(pk=reason).values("code", "name").first()
             if label is None:
                 return _unavailable(request)
-            title = f"{title} · {label['code']} · {label['name']}"
         rows = quality.records(scope, period, metric, cohort, reason)
         kind = "receipts" if cohort == "receipts" else metric
         return _list(
@@ -223,6 +222,7 @@ def records(request, month, metric, cohort):
             selection,
             period.day,
             month=period,
+            reason_label=label,
             end_text=laboratory_time(period.end),
             days=scope.days if metric in DELAY else None,
             sealed=scope.sealed,
