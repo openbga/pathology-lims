@@ -1,7 +1,7 @@
 {% comment %}
-A report's content on a page, in the order of its PDF (reports/report.html): the report's facts,
-the diagnoses, the microscopic and gross descriptions, any specimen conditions and dispositions,
-and the clinical history, each a panel. Parameters (include ... with ... only):
+A report's content on a page: the report's facts, any addendum with its own signature, the
+diagnoses, the microscopic and gross descriptions, any specimen conditions and dispositions,
+and the clinical history. Parameters (include ... with ... only):
   doc        reports.render.presentation of the content
   revealed   truthy when the content holds the patient's names, identifier value and age (a
              signed version's frozen content, for a reader of it); otherwise they are withheld
@@ -25,6 +25,25 @@ and the clinical history, each a panel. Parameters (include ... with ... only):
     {% fact label="Collected" value=doc.collected class="vr-nowrap" %}{% fact label="Received" value=doc.received class="vr-nowrap" %}
   </dl>
 {% endpanel %}
+{% if doc.addition %}
+{% panel title=doc.addition.heading heading_id="report-addendum-heading" %}
+  <dl class="vr-facts">
+    {% fact label="Addendum text" value=doc.addition.text wide=True class="vr-verbatim" %}
+    {% if doc.addition.results %}{% fact label="Further-work results" value=doc.addition.results wide=True class="vr-verbatim" %}{% endif %}
+    {% fact label="Meaning" value=doc.addition.meaning %}
+    {% fact label="Signed by" value=doc.signer %}
+    {% fact label="Signed" %}<time datetime="{{ doc.addition.recorded_signed_at }}">{{ doc.signed_at }}</time>{% endfact %}
+  </dl>
+{% endpanel %}
+{% panel title=doc.addition.original.heading heading_id="report-original-heading" %}
+  <p>The original findings remain current.</p>
+  <dl class="vr-facts">
+    {% fact label="Meaning" value="Signed out" %}
+    {% fact label="Signed by" value=doc.addition.original.signer %}
+    {% fact label="Signed" %}<time datetime="{{ doc.addition.original.recorded_signed_at }}">{{ doc.addition.original.signed_at }}</time>{% endfact %}
+  </dl>
+{% endpanel %}
+{% endif %}
 {% panel title="Diagnosis" heading_id="report-diagnosis-heading" %}
   {% for entry in doc.diagnoses %}
   {% panel_section rule=forloop.counter0 %}

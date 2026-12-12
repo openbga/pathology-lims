@@ -65,9 +65,10 @@ def presentation(content):
         {**part, "heading": _parts_heading([part["designator"]], by_letter)}
         for part in content["parts"]
     ]
-    return {
+    kind = content["version"]["kind"]
+    shown = {
         "number": content["version"]["number"],
-        "kind": VersionKind(content["version"]["kind"]).label,
+        "kind": "Addendum" if kind == "addendum" else VersionKind(kind).label,
         "laboratory": content["laboratory"],
         "demonstration": case["demonstration"] or patient["demonstration"],
         "case_label": case_label(case["number"], case["demonstration"]),
@@ -89,6 +90,24 @@ def presentation(content):
         "signer": signature["signer"]["name"] if signature else "",
         "signed_at": laboratory_display(signature["signed_at"]) if signature else "",
     }
+    if kind == "addendum":
+        addition = content["addition"]
+        original = addition["original"]
+        original_signature = original["signature"]
+        shown["addition"] = {
+            "heading": f"Addendum to {addition['target']}",
+            "text": addition["text"],
+            "results": addition["results"],
+            "meaning": signature["meaning"],
+            "recorded_signed_at": signature["signed_at"],
+            "original": {
+                "heading": f"Original report {original['version']['number']}",
+                "signer": original_signature["signer"]["name"],
+                "signed_at": laboratory_display(original_signature["signed_at"]),
+                "recorded_signed_at": original_signature["signed_at"],
+            },
+        }
+    return shown
 
 
 @sensitive_variables()
@@ -127,6 +146,20 @@ def printed_fields(content):
         ("the client", _joined(*content["client"].values())),
         ("the ordering clinician", content["clinician"] or ""),
     ]
+    original_signature = None
+    if content["version"]["kind"] == "addendum":
+        addition = content["addition"]
+        original = addition["original"]
+        original_signature = original["signature"]
+        fields += [
+            ("the addendum number", content["version"]["number"]),
+            ("the supplemented report number", addition["target"]),
+            ("the addendum text", addition["text"]),
+            ("the further-work results", addition["results"]),
+            ("the addendum signature meaning", signature["meaning"]),
+            ("the addendum signer's name", signature["signer"]["name"]),
+            ("the original report number", original["version"]["number"]),
+        ]
     for entry in content["diagnoses"]:
         parts = _parts_label(entry["parts"])
         fields += [
@@ -149,7 +182,9 @@ def printed_fields(content):
                 (f"{label}'s disposition", decision["disposition"]),
             ]
     fields.append(("the clinical history", case["clinical_history"]))
-    if signature:
+    if original_signature:
+        fields.append(("the original signer's name", original_signature["signer"]["name"]))
+    elif signature:
         fields.append(("the signer's name", signature["signer"]["name"]))
     return [(label, text or "") for label, text in fields]
 
