@@ -10,7 +10,7 @@ another closure check. By default this is a refusal. A view that redraws after s
 show a closed case's work without offering any (`is_closed` on their reading).
 """
 
-from functools import wraps
+from functools import partial, wraps
 
 from django.contrib import messages
 from django.shortcuts import redirect
@@ -27,11 +27,11 @@ CLOSED_POST = (
 )
 
 
-def closed_facts(request, pk):
+def closed_facts(request, pk, *, records=False):
     """The case's facts read now when it is closed, else None (a case the reader may not open
     included: the view answers it)."""
     with one_reading():
-        facts = case_facts(reading_account(request), pk)
+        facts = case_facts(reading_account(request), pk, records=records)
     return facts if facts is not None and is_closed(facts.status) else None
 
 
@@ -42,8 +42,11 @@ def _refused(request, facts, *, saved=False):
     return redirect("cases:detail", pk=facts.pk)
 
 
-def refuses_closed(view):
-    """The view, refusing a closed case's page (the module docstring)."""
+def refuses_closed(view=None, *, check_cancelled_on_redraw=False):
+    """Optionally catch a cancellation during a POST redraw. Initial visits and ordinary
+    work pages keep their existing scope, which excludes cancelled case records."""
+    if view is None:
+        return partial(refuses_closed, check_cancelled_on_redraw=check_cancelled_on_redraw)
 
     @wraps(view)
     def wrapper(request, pk, *args, **kwargs):
@@ -52,7 +55,7 @@ def refuses_closed(view):
             return _refused(request, facts)
         response = view(request, pk, *args, **kwargs)
         if request.method == "POST" and response.status_code == 200:
-            facts = closed_facts(request, pk)  # closed while the post was being saved
+            facts = closed_facts(request, pk, records=check_cancelled_on_redraw)
             if facts is not None:
                 saved = getattr(response, "vr_case_post_saved", False)
                 return _refused(request, facts, saved=saved)

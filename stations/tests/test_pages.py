@@ -370,9 +370,10 @@ def test_bench_link_queries_do_not_grow_per_block_or_slide(client, case, supervi
         assert queries <= limit
 
 
+@pytest.mark.parametrize("closed", ["Signed out", "Cancelled"])
 @pytest.mark.parametrize("recorded", [True, False])
-def test_a_redirect_after_sign_out_does_not_log_an_unseen_mismatch(
-    client, drafted, another_case, supervisor, signer, renderer, monkeypatch, recorded
+def test_a_redirect_after_closure_does_not_log_an_unseen_mismatch(
+    client, drafted, another_case, supervisor, signer, renderer, monkeypatch, recorded, closed
 ):
     from stations import views
 
@@ -381,12 +382,15 @@ def test_a_redirect_after_sign_out_does_not_log_an_unseen_mismatch(
     page = client.get(path)
     display = views._display
 
-    def sign_before_return(*args, **kwargs):
+    def close_before_return(*args, **kwargs):
         response = display(*args, **kwargs)
-        sign(signer, drafted)
+        if closed == "Cancelled":
+            issued.cancel_case(actor=supervisor, case_id=drafted.pk, reason="Synthetic duplicate.")
+        else:
+            sign(signer, drafted)
         return response
 
-    monkeypatch.setattr(views, "_display", sign_before_return)
+    monkeypatch.setattr(views, "_display", close_before_return)
     if recorded:
         response = submit(client, path, page, another_case.number)
         assert Scan.objects.get().outcome == "mismatch"
@@ -396,7 +400,7 @@ def test_a_redirect_after_sign_out_does_not_log_an_unseen_mismatch(
         assert not Scan.objects.exists()
         message = CLOSED_POST
     assert [str(m) for m in get_messages(response.wsgi_request)] == [
-        f"{message.format(status='Signed out')} Case {drafted.number}."
+        f"{message.format(status=closed)} Case {drafted.number}."
     ]
     assert response.status_code == 302 and response.url == reverse(
         "cases:detail", args=[drafted.pk]
