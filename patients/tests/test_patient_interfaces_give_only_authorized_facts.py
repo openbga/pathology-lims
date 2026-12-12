@@ -172,6 +172,20 @@ PATIENT_LOOKUPS = {
     # signout/tests/test_pages.py (worklist and unassigned rows show the number and the
     # demonstration mark; the name only through the per-row reveal).
     "signout/selectors.py": {"patient__number", "patient__is_demonstration"},
+    # In clients/tests/test_portal_patient_interface.py,
+    # test_portal_projects_only_current_patient_name_and_demonstration_mark covers the projection.
+    # test_both_portal_queues_search_and_sort_only_displayed_patient_names covers the lookups and
+    # their report__case__ equivalents.
+    "clients/portal_cases.py": {
+        "patient__family_name",
+        "patient__given_names",
+        "patient__is_demonstration",
+        "patient__family_name__icontains",
+        "patient__given_names__icontains",
+    },
+    # test_both_portal_queues_search_and_sort_only_displayed_patient_names exercises the two sort
+    # keys and their report__case__ equivalents, and refuses other patient sorts.
+    "clients/portal_case_views.py": {"patient__family_name", "patient__given_names"},
 }
 
 
@@ -212,8 +226,16 @@ def test_new_patient_consumers_and_modules_require_review():
         if not {"tests", "migrations"}.intersection(p.relative_to(root).parts)
     } - reviewed
     assert not additions, f"Classify new production modules: {sorted(additions)}"
-    # Each entry is a binding at one consumer. The receiving-side adapters live in cases/tests.
+    # Each entry is a binding at one consumer with a receiving-side adapter.
     approved = {
+        # test_portal_case_filter_delivers_only_validation_messages in
+        # clients/tests/test_portal_patient_interface.py checks that errors retain their rules and
+        # codes and discard refused values.
+        ("clients/portal_case_views.py", "patients.forms"): {"MessagesOnly"},
+        # test_portal_projects_only_current_patient_name_and_demonstration_mark and
+        # test_both_portal_queues_search_and_sort_only_displayed_patient_names check that each
+        # delivered name leaves a client-capacity access record targeting the corresponding patient.
+        ("clients/portal_case_views.py", "patients.models"): {"Patient"},
         # test_accession_offers_only_patient_identifier_schemes: reference choices, no patients.
         ("cases/forms.py", "patients.selectors"): {"offered_schemes"},
         # test_age_precision_by_capability: pure rendering of the authorized collection facts.
