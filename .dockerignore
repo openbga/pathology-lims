@@ -22,6 +22,7 @@
 !jobs/**/*.py
 !patients/**/*.py
 !reports/**/*.py
+!requisitions/**/*.py
 !signout/**/*.py
 !changelog.d/*.md
 !docs/pages/**/*.json
