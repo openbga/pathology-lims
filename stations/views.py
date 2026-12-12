@@ -111,7 +111,7 @@ def check(request, case_id, station, kind, item_id):
     return response
 
 
-@refuses_closed
+@refuses_closed(check_cancelled_on_redraw=True)
 def _check(request, pk, shown, **scope):
     scope["case_id"] = pk
     result = None
