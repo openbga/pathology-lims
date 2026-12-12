@@ -222,6 +222,9 @@ def test_only_the_effective_six_fields_read_by_eligible_staff_leave_the_case(
     settings.TIME_ZONE = "Asia/Kathmandu"
     place(AFTER)
     assert "call_log" not in content.build(drafted.pk)
+    for account, name in ((signer, "Zzreader"), (accessioner, "Qqrecorder")):
+        account.last_name = name
+        account.save(update_fields=["last_name"])
     flag = calls.raise_finding(**raising(signer, drafted))
     speaker = make_user("example-speaker@example.invalid", "billing")
     hidden = person(clinic, "example-desk@example.invalid")
@@ -256,6 +259,11 @@ def test_only_the_effective_six_fields_read_by_eligible_staff_leave_the_case(
     assert seen == selectors.preview_content(signer, drafted.pk)
     assert changed.message not in repr(seen) and recipient.name not in repr(seen)
     section = seen.content["call_log"]
+    assert [entry["speaker_name"] for entry in section["entries"]] == [
+        "Zzreader",
+        "Qqrecorder",
+        "Laboratory staff member",
+    ]
     assert section == {
         "placement": AFTER,
         "entries": [

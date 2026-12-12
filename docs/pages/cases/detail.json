@@ -106,7 +106,7 @@
         },
         {
           "label": "Latest shared findings",
-          "description": "Links to the most recent amended report. Earlier shared findings marks a version with older shared details."
+          "description": "Links to the latest amendment, which supplies the current shared findings. Earlier shared findings marks a version issued before that amendment. The findings can stay the same when only the printed call log changes."
         },
         {
           "label": "Added findings still apply",
@@ -243,6 +243,7 @@
     "reports/selectors.py",
     "reports/templates/reports/_versions.html",
     "reports/tests/test_amendment_staff.py",
+    "reports/tests/test_call_log_document.py",
     "requisitions/views.py",
     "requisitions/selectors.py",
     "requisitions/services.py",

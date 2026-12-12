@@ -4,16 +4,20 @@ import subprocess
 from xml.etree import ElementTree
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils.html import escape
 
 from clients.models import PortalAccess
+from clients.services import update_contact
 from core import pdf
 from core.lab_profile import save_call_log_placement
 from core.models import CallLogPlacement
-from reports import calls, content, render
+from reports import amendments, calls, content, render
 from reports.call_models import MESSAGE_LIMIT
-from reports.selectors import version_content, version_pdf
+from reports.call_selectors import call_history
+from reports.models import PRINTED_CALL_LOG
+from reports.selectors import preview_content, version_content, version_pdf
 from reports.tests.addenda import addendum
 from reports.tests.amendments import amendment
 from reports.tests.conftest import poppler_program
@@ -21,9 +25,12 @@ from reports.tests.conftest import sign as issue
 from reports.tests.test_addendum_document import UNSUPPORTED, render_page
 from reports.tests.test_amendment_contacts import person
 from reports.tests.test_amendment_document import CATEGORY, sign
+from reports.tests.test_amendment_release import review
 from reports.tests.test_call_history import recording, voiding
 from reports.tests.test_render import content as original
 from reports.tests.test_render import page_texts
+from reports.tests.test_report_call_log import opened
+from reports.tests.test_report_call_log import place as place
 
 AFTER = CallLogPlacement.AFTER_DIAGNOSES
 BEFORE = CallLogPlacement.BEFORE_SIGNATURE
@@ -220,6 +227,103 @@ def test_long_composed_call_text_and_spacing_fit_and_keep_the_report_closing(ren
     single, double, six, tab = positions
     assert double > single and tab > double
     assert six - single == pytest.approx(5 * (double - single), abs=0.25)
+
+
+@pytest.mark.django_db
+def test_a_login_stays_in_staff_history_and_never_becomes_the_printed_speaker(
+    drafted, signer, supervisor, accessioner, make_user, place, renderer
+):
+    place(AFTER)
+    speaker = make_user("exampleoperator42", "billing")
+    recipient = person(drafted.client, RECIPIENT)
+    call = calls.record_call(**recording(accessioner, drafted, recipient, speaker_id=speaker.pk))
+    assert not call.speaker_has_name and call.speaker_name == speaker.username
+    preview = preview_content(signer, drafted.pk)
+    section = preview.content["call_log"]
+    assert section["entries"][0]["speaker_name"] == "Laboratory staff member"
+    assert speaker.username not in content.canonical(preview.content)
+
+    speaker.last_name = SPEAKER
+    speaker.save(update_fields=["last_name"])
+    _, (row,) = call_history(signer, drafted.pk)
+    assert row["speaker_id"] == speaker.pk and row["speaker_name"] == speaker.username
+    assert (
+        row["recorded_by_id"] == accessioner.pk and row["recorded_by_name"] == accessioner.username
+    )
+    signed = issue(signer, drafted, seen=preview.seen)
+    frozen = version_content(supervisor, signed.number)
+    assert frozen["call_log"] == section
+    printed = poppler(version_pdf(supervisor, signed.number)[1], "-layout").decode()
+    assert "Laboratory staff member" in printed
+    for value in (speaker.username, SPEAKER):
+        assert value not in content.canonical(frozen) and value not in printed
+
+
+@pytest.mark.django_db
+def test_correcting_only_a_printed_name_on_an_addendum_keeps_the_original_findings(
+    client, drafted, signer, supervisor, accessioner, place, renderer
+):
+    place(AFTER)
+    recipient = person(drafted.client, "Dr. Qqexampel")
+    call = calls.record_call(**recording(accessioner, drafted, recipient))
+    first = issue(signer, drafted)
+    second = addendum(signer, drafted, first)
+    before = version_content(supervisor, second.number)
+    original_files = [version_pdf(supervisor, version.number)[1] for version in (first, second)]
+    assert recipient.name in poppler(original_files[1], "-layout").decode()
+
+    def correct_name(prior, name):
+        contact = update_contact(
+            actor=supervisor,
+            contact_id=prior.contact_id,
+            expected_revision=prior.recipient_revision,
+            reason="Correct the spelling.",
+            name=name,
+        )
+        return calls.record_call(**recording(accessioner, drafted, contact, prior=prior))
+
+    change = correct_name(call, "Dr. Qqexemplar")
+    amendments.save_amendment(**opened(signer, drafted, second))
+    stale = review(signer, drafted, second)
+    correct_name(change, RECIPIENT)
+    with pytest.raises(ValidationError) as refused:
+        amendment(signer, drafted, second, seen=stale.seen)
+    assert refused.value.code == "changed"
+    current = review(signer, drafted, second)
+    assert current.changes == (PRINTED_CALL_LOG,)
+    assert current.call_log["entries"][0]["recipient_name"] == RECIPIENT
+    third = amendment(signer, drafted, second, seen=current.seen)
+    after = version_content(supervisor, third.number)
+    assert third.sequence == 3 and third.replaces_number == second.number
+    assert content.shared_fields(after) == content.shared_fields(
+        version_content(supervisor, first.number)
+    )
+    assert after["call_log"]["entries"] == [
+        before["call_log"]["entries"][0] | {"recipient_name": RECIPIENT}
+    ]
+    assert version_content(supervisor, second.number) == before
+    assert [
+        version_pdf(supervisor, version.number)[1] for version in (first, second)
+    ] == original_files
+    printed = poppler(version_pdf(supervisor, third.number)[1], "-layout").decode()
+    assert (
+        RECIPIENT in printed
+        and recipient.name not in printed
+        and change.recipient_name not in printed
+    )
+
+    client.force_login(signer)
+    original = client.get(reverse("reports:version", args=[first.number]))
+    assert original.context["version"].replaced_by_number is None
+    latest = reverse("reports:version", args=[third.number])
+    link = f'<a href="{latest}">{third.number}</a>'
+    assert (
+        f"This version still stands. Read the latest shared findings in {link}."
+        in original.content.decode()
+    )
+    for route in ("cases:detail", "signout:case"):
+        page = client.get(reverse(route, args=[drafted.pk]))
+        assert f"Read {link} for the current shared findings." in page.content.decode()
 
 
 @pytest.mark.django_db

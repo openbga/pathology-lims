@@ -388,6 +388,95 @@ def test_tokens_are_personal_case_specific_action_specific_and_reject_stale_choi
     assert events().count() == CallEntry.objects.count() == 3
 
 
+@pytest.mark.parametrize("party", ["speaker", "contact", "clinician"])
+def test_correcting_a_name_requires_fresh_choices_and_preserves_the_original_exchange(
+    party, assigned, signer, accessioner, supervisor, recipient, clinician, make_user
+):
+    speaker = make_user("example-speaker", "billing", first_name="Qqcaller")
+    choices = {"speaker_id": speaker.pk, "contact_id": recipient.pk}
+    if party == "clinician":
+        choices = {"speaker_id": speaker.pk, "affiliation_id": clinician.affiliations.get().pk}
+    flag = calls.raise_finding(**raising(signer, assigned))
+    first = calls.record_call(**recording(accessioner, assigned, flag=flag, **choices))
+    original = read.printable_calls(assigned.pk).entries[0]
+    stale = recording(accessioner, assigned, prior=first, **choices)
+    if party == "speaker":
+        speaker.first_name = "Qqcallen"
+        speaker.save(update_fields=["first_name"])
+        changed = {"speaker_name": speaker.get_full_name()}
+    elif party == "contact":
+        corrected = update_contact(
+            actor=supervisor,
+            contact_id=recipient.pk,
+            expected_revision=recipient.revision,
+            reason=REASON,
+            name="Example Clark",
+        )
+        changed = {"recipient_name": corrected.name}
+    else:
+        corrected = update_clinician(
+            actor=supervisor,
+            clinician_id=clinician.pk,
+            expected_revision=clinician.revision,
+            reason=REASON,
+            family_name="Exemplar",
+        )
+        changed = {"recipient_name": corrected.display_name}
+
+    assert read.printable_calls(assigned.pk).entries == [original]
+    with pytest.raises(ValidationError, match="out of date"):
+        calls.record_call(**stale)
+    proposed = recording(accessioner, assigned, prior=first, **choices)
+    with pytest.raises(ValidationError):
+        calls.record_call(**(proposed | {"reason": ""}))
+    fixed = calls.record_call(**proposed)
+    assert fixed.supersedes == first and fixed.finding == flag
+    assert fixed.first_sequence == first.sequence
+    assert fixed.first_recorded_at == first.recorded_at
+    assert fixed.first_received_at == first.first_received_at
+    assert fixed.occurred_at == first.occurred_at
+    assert not outstanding(signer, assigned)
+    assert read.printable_calls(assigned.pk).entries == [original | changed]
+    _, history = read.call_history(signer, assigned.pk)
+    for key in ("speaker_id", "contact_id", "clinician_id", "affiliation_id"):
+        assert history[1][key] == history[2][key] == getattr(first, key)
+    for key, name in changed.items():
+        assert history[1][key] == original[key] != name
+        assert history[2][key] == name
+    event = events().get(after__entry=fixed.pk)
+    assert event.actor == accessioner and event.reason == fixed.reason == REASON
+    assert fixed.speaker_name not in str(event.after) and fixed.recipient_name not in str(
+        event.after
+    )
+    with pytest.raises(ValidationError, match="Change a communication"):
+        calls.record_call(**recording(supervisor, assigned, prior=fixed, **choices))
+
+
+def test_an_email_address_entered_as_a_full_name_still_cannot_print(
+    case, accessioner, recipient, make_user
+):
+    speaker = make_user("example-staff", "billing", first_name="speaker@example.invalid")
+    call = calls.record_call(**recording(accessioner, case, recipient, speaker_id=speaker.pk))
+    assert call.speaker_has_name and call.speaker_name == speaker.get_full_name()
+    assert read.printable_calls(case.pk).entries[0]["speaker_name"] == "Laboratory staff member"
+
+
+def test_correcting_a_name_to_a_login_fallback_even_when_the_text_matches(
+    case, accessioner, recipient, make_user
+):
+    speaker = make_user("Qqcaller", "billing", first_name="Qqcaller")
+    first = calls.record_call(**recording(accessioner, case, recipient, speaker_id=speaker.pk))
+    speaker.first_name = ""
+    speaker.save(update_fields=["first_name"])
+    assert first.speaker_has_name
+    assert read.printable_calls(case.pk).entries[0]["speaker_name"] == first.speaker_name
+    fixed = calls.record_call(
+        **recording(accessioner, case, recipient, speaker_id=speaker.pk, prior=first)
+    )
+    assert fixed.speaker_name == first.speaker_name and not fixed.speaker_has_name
+    assert read.printable_calls(case.pk).entries[0]["speaker_name"] == "Laboratory staff member"
+
+
 def test_bad_parties_time_and_linkage_or_a_no_op_are_never_observations(
     assigned, another_case, signer, accessioner, recipient, clinician, make_user, clinic
 ):

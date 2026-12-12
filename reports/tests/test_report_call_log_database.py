@@ -97,6 +97,7 @@ def test_only_the_exact_effective_calls_are_accepted_for_a_new_issue(
                 {"recorded_by_name": "Private recorder"},
                 {"method": "fax"},
                 {"speaker_name": "Other author"},
+                {"speaker_name": accessioner.username},
                 {"recipient_name": "Another person"},
                 {"message": "Changed wording"},
                 {"read_back": True},

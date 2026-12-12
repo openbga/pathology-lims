@@ -3,12 +3,14 @@
 from datetime import timedelta
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.utils import timezone
 
 from cases.tests.test_correction_services import cancel, correct
 from cases.tests.test_correction_services import other_patient as other_patient
 from clients.models import ClinicianAffiliation
+from clients.services import update_contact
 from core.models import AuditEvent
 from reports import calls
 from reports.call_models import CallEntry
@@ -90,6 +92,7 @@ def test_raw_writes_check_the_case_flags_and_staff_even_before_sign_out(
         {"description": "a" * 501},
         {"reason": REASON},
         {"recorded_by_name": "Someone else"},
+        {"speaker_has_name": True},
         {"sequence": 1},
         {"sequence": 3, "first_sequence": 3},
         {"recorded_at": flag.recorded_at - STEP, "first_recorded_at": flag.recorded_at - STEP},
@@ -160,6 +163,7 @@ def test_raw_writes_require_exact_recipients_explicit_facts_and_immutable_episod
         {"reason": "Extra"},
         {"speaker_id": None},
         {"speaker_name": "Other speaker"},
+        {"speaker_has_name": True},
         {"speaker_id": portal.pk, "speaker_name": portal.username},
         {"recorded_by_id": billing.pk, "recorded_by_name": billing.username},
         {"contact_id": None},
@@ -214,6 +218,39 @@ def test_raw_writes_require_exact_recipients_explicit_facts_and_immutable_episod
             "first_recorded_at": end.recorded_at,
         },
     )
+
+
+def test_name_evidence_is_checked_and_a_directory_revision_alone_is_not_a_correction(
+    case, accessioner, supervisor, make_user, recipient
+):
+    speaker = make_user("example-caller", "billing", first_name="Example", last_name="Caller")
+    first = calls.record_call(**recording(accessioner, case, recipient, speaker_id=speaker.pk))
+    assert first.speaker_has_name
+    another = data(first, sequence=2, first_sequence=2)
+    valid(another)
+    invalid(another, {"speaker_has_name": False}, {"speaker_name": speaker.username})
+
+    changed = update_contact(
+        actor=supervisor,
+        contact_id=recipient.pk,
+        expected_revision=recipient.revision,
+        reason=REASON,
+        role="Office coordinator",
+    )
+    with pytest.raises(ValidationError, match="Change a communication"):
+        calls.record_call(
+            **recording(accessioner, case, changed, prior=first, speaker_id=speaker.pk)
+        )
+    revision = data(
+        first,
+        sequence=2,
+        supersedes_id=first.pk,
+        kind="corrected",
+        reason=REASON,
+        recipient_revision=changed.revision,
+    )
+    valid(revision | {"read_back": True})
+    invalid(revision, {}, {"read_back": True, "recipient_revision": recipient.revision})
 
 
 def test_raw_affiliation_and_ordering_route_must_match_even_after_a_return(

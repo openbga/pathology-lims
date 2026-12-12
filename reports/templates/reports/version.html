@@ -12,7 +12,7 @@
 {% endblock %}
 {% block content %}
 {% if version.replaced_by_number %}{% include "reports/_replaced.html" with version=version only %}
-{% elif version.earlier_findings %}{% notice tone="warning" label="Earlier shared findings" %}{% if version.supplements_number %}The added findings in this addendum remain current. Its copy of the earlier report is historical.{% elif addition %}The added findings from {{ addition }} remain current in this amended report. Its shared findings are historical.{% else %}This version still stands, but another amendment changed the shared findings.{% endif %} Read the latest shared findings in <a href="{% url 'reports:version' version.latest_source_number %}">{{ version.latest_source_number }}</a>.{% endnotice %}{% endif %}
+{% elif version.earlier_findings %}{% notice tone="warning" label="Earlier shared findings" %}{% if version.supplements_number %}The added findings in this addendum remain current. Its copy of the earlier report is historical.{% elif addition %}The added findings from {{ addition }} remain current in this amended report. Its shared findings are historical.{% else %}This version still stands.{% endif %} Read the latest shared findings in <a href="{% url 'reports:version' version.latest_source_number %}">{{ version.latest_source_number }}</a>.{% endnotice %}{% endif %}
 {% record_layout %}
   {% fill lead %}{% panel title="Report version" heading_id="version-heading" %}
     <dl class="vr-facts">

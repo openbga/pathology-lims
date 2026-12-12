@@ -32,7 +32,8 @@
     {
       "title": "Correct the printed call log",
       "steps": [
-        "Open [[Call log]] to correct the case conversation first.",
+        "For a spelling error, have the name corrected on the staff account or in the client directory first.",
+        "Open [[Call log]] and correct the conversation.",
         "Return to the draft, select [[Correct printed call log]] and select [[Save changes]].",
         "Select [[Review amendment]] to check the replacement log or its removal."
       ]
@@ -76,7 +77,7 @@
         {"label": "Draft revision", "description": "Your last saved revision for this version. Each change keeps the earlier revisions, who saved them and when. Other people cannot use your draft."},
         {"label": "Edit draft", "description": "Enter only replacements. The form shows your own saved entries. To drop a proposed change, erase it and leave Clear unchecked. From the review, Edit draft returns to the last save."},
         {"label": "Clear", "description": "Shown beside optional fields. Leave the entry blank and select its Clear box to remove the printed value. Entering a replacement and selecting Clear together is refused."},
-        {"label": "Save changes", "description": "Saves all proposed changes together as a new revision. At least one printed detail must differ from the source. Unchanged values are omitted. Saving the same revision twice is refused. Review again after a save."},
+        {"label": "Save changes", "description": "Saves all proposed changes together as a new revision. Change a shared detail from the source or correct the printed call log of the version under Replaces. Unchanged values are omitted. Saving the same revision twice is refused. Review again after a save."},
         {"label": "Cancel", "description": "Returns to the selected report without saving or signing. Leaving the page clears unsaved entries and the review. Select Amend report again to resume the last saved draft."}
       ]
     },
@@ -88,7 +89,7 @@
         {"label": "Collection date", "description": "Use YYYY-MM-DD. Collection cannot be after receipt. A changed date leaves the age at collection as signed, even across a birthday."},
         {"label": "Collection time", "description": "Optional. Use 24-hour HH:MM. A correction with a time uses the laboratory's time zone when you save it and keeps that zone through signing. Collection cannot be after receipt. Clear the time to omit it."},
         {"label": "Clinical history", "description": "Optional. Replace or clear the printed history, up to 4,000 characters. Leave out patient names and identifiers."},
-        {"label": "Correct printed call log", "description": "Optional. Select this to correct the printed conversations for the version named under Replaces. The Call log button opens the case's communication history, where you edit conversations before saving the amendment. You can correct the log alone or with other printed fields. The selected category and reason are still required. The proposed conversations must differ from those on the replaced version. Moving them to another place in the report is insufficient."},
+        {"label": "Correct printed call log", "description": "Optional. Select this to correct the printed conversations for the version named under Replaces. Open Call log to record corrections before saving the amendment. To correct a speaker or recipient name, start with the corrected directory entry and record a reason for the change on the same conversation. You can correct the log alone or with other printed fields. The selected category and reason are still required. The printed conversations must differ from those on the replaced version. Moving the section alone is insufficient."},
         {"label": "Edit patient identification", "description": "Requires Can view patient information. Confirm it is you if the laboratory asks. Saving, viewing, reviewing or signing a draft containing these corrections also needs this permission. Each display is recorded. Emergency access cannot substitute."},
         {"label": "Family name and Given names", "description": "Enter the corrected printed names on one line each, up to 80 and 120 characters respectively. The report needs a family name or an identifier."},
         {"label": "Identifier scheme, Identifier issuer and Identifier", "description": "Enter the printed scheme and optional issuer, up to 120 characters each, and the identifier, up to 60 characters. Use one line each. An identifier needs a scheme and a value containing a letter or digit. To remove it, clear all three fields."},
@@ -99,7 +100,7 @@
       "title": "Review amendment",
       "items": [
         {"label": "Review amendment", "description": "Available after saving a correction. Shows the saved revision and its destinations. If you edited a field after saving, select Save changes first."},
-        {"label": "Changed fields", "description": "Every field that differs from the signed source, with your proposed value. Cleared marks a removal. Earlier values remain on the protected source report."},
+        {"label": "Changed fields", "description": "Your proposed corrections. Cleared marks a removal. Compare shared details with the Source report and the printed call log with the version under Replaces."},
         {"label": "Printed call log", "description": "Appears in Changed fields when the saved correction includes the printed call log. The review shows the replacement conversations below, or says they will be removed from the new issue."},
         {"label": "Call log on this amendment", "description": "Uses the laboratory's current setting and eligible case conversations for every amendment. When a section is proposed, check the stated placement, After diagnoses or Before signature. Authorized report recipients see the actual communication time and offset, method, professional names, what was communicated and whether it was read back."},
         {"label": "Call log removed", "description": "Shown when the replaced version printed a call log and this amendment has no section. Recipients who have access to the replaced issue can still read its frozen log."},
@@ -116,7 +117,7 @@
     {
       "title": "When a correction stops",
       "items": [
-        {"label": "Source report changed", "description": "An amendment to another version changed the shared findings. Your earlier save remains. Check the new source, adjust your entries, select the confirmation box naming that source and save again."},
+        {"label": "Source report changed", "description": "A newer amendment now supplies the shared findings, even if it corrected only the printed call log. Your earlier save remains. Check the new source, adjust your entries, select the confirmation box naming that source and save again."},
         {"label": "Category changed", "description": "A category was renamed or retired. The earlier wording stays on your saved revision. Choose a current category and save again before review."},
         {"label": "Your unsaved entries", "description": "An older page cannot overwrite a later save or apply changes to another source. Compare any entries shown here and reenter the changes you still want in the current draft."},
         {"label": "Amendment stopped", "description": "A change to the draft, signer, report, recipients, call log or print placement needs a fresh review. A log or placement change still counts if someone undid it. A refused password or code clears both fields. If the clock is earlier than your last save or the latest call log entry, try again later. If a report cannot be verified or printed, tell your administrator."},
@@ -139,6 +140,9 @@
     "reports/templates/reports/amend.html",
     "reports/templates/reports/_call_log.html",
     "reports/tests/test_staff_signing_call_log.py",
+    "reports/calls.py",
+    "reports/tests/test_call_history.py",
+    "reports/tests/test_call_log_document.py",
     "reports/templates/reports/_sign_copies.html",
     "reports/templates/reports/_replaced.html",
     "reports/tests/test_amendment_staff.py",
