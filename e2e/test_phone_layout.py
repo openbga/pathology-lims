@@ -148,6 +148,7 @@ LISTS = [
     "/quality-indicators/{month}/open/all/?days=20&at={at}",
     "/cases/delayed/in_histology/?days=20&received_before={before}",
     "/reports/undelivered/",
+    "/reports/outstanding-findings/",
     "/reports/amended/",
     "/reports/amendments/",
     "/clients/",

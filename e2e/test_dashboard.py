@@ -19,7 +19,7 @@ PAGES = {
             "Unassigned cases ready for review",
             "Cases to gross",
         ],
-        "At risk": ["Specimens in fixative too long"],
+        "At risk": ["Specimens in fixative too long", "My significant findings without a call"],
     },
     "pathologists_assistant": {
         "Work": ["Unassigned cases ready for review", "Cases to gross"],
@@ -31,7 +31,11 @@ PAGES = {
     },
     "supervisor": {
         "Work": ["Unassigned cases ready for review"],
-        "At risk": ["Cases sent back to histology", "Requisition holds"],
+        "At risk": [
+            "Cases sent back to histology",
+            "Requisition holds",
+            "Significant findings without a call",
+        ],
         "Performance": [],
     },
     "client_services": {

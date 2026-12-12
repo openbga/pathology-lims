@@ -25,25 +25,37 @@ def seed_call_logs(ctx):
     if actor is None:
         return
     for key, case in demo_cases((OUTSTANDING, ANSWERED)).items():
-        if (
-            case.cancelled_at
-            or case.revision != 1
-            or not Assignment.objects.filter(
-                case=case, pathologist=actor, sequence=1, replaced_by__isnull=True
-            ).exists()
-        ):
+        if case.cancelled_at or case.revision != 1 or case.diagnoses.exists():
+            continue
+        assignment_id = (
+            Assignment.objects.filter(
+                case=case,
+                pathologist=actor,
+                assigned_by__username="demo_pathologists_assistant",
+                sequence=1,
+                replaced_by__isnull=True,
+            )
+            .values_list("pk", flat=True)
+            .first()
+        )
+        if assignment_id is None:
             continue
         try:
             with transaction.atomic():
-                _seed_case(actor, case, answered=key == ANSWERED)
+                _seed_case(actor, case, assignment_id=assignment_id, answered=key == ANSWERED)
         except ObjectDoesNotExist, PermissionDenied, ValidationError:
             if ctx.stdout:
                 ctx.stdout.write(f"Skipped the demonstration call log for {key}.")
 
 
-def _seed_case(actor, case, *, answered):
+def _seed_case(actor, case, *, assignment_id, answered):
     review = call_review(actor, case.pk, "raise")
-    if review.case["latest_issue_id"] or review.next_sequence != 1:
+    if (
+        review.case["latest_issue_id"]
+        or review.case["revision"] != case.revision
+        or review.case["assignment_id"] != assignment_id
+        or review.next_sequence != 1
+    ):
         return
     link = available_affiliations(actor, case.pk).get(
         clinician_id=case.ordering_clinician_id, site_id=case.site_id
@@ -58,6 +70,10 @@ def _seed_case(actor, case, *, answered):
         ),
         seen=review.seen,
     )
+    # The service now holds the case. A draft that committed before that lock
+    # takes precedence and the sample flag and audit roll back together.
+    if case.diagnoses.exists():
+        raise ValidationError("A draft diagnosis was recorded during the demonstration seed.")
     if answered:
         calls.record_call(
             actor=actor,
