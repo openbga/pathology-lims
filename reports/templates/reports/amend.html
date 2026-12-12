@@ -81,7 +81,7 @@
       <p>Enter only the replacements. Leave a field blank to keep its signed value. To remove an optional detail, leave it blank and select Clear. Save before reviewing.</p>
       {% if not may_identify %}<p>Correcting patient identification requires Can view patient information.</p>{% endif %}
       {% form_page form=form id="amendment-form" action=amend_url cancel_url=cancel_url no_submit=True %}
-        {{ form.revision }}{{ form.source }}
+        {{ form.draft }}{{ form.revision }}{{ form.source }}
         <fieldset class="vr-form-section">
           <legend>Reason for the correction</legend>
           {% field field=form.category %}{% field field=form.reason %}

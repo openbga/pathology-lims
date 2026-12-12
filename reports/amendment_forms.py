@@ -27,7 +27,10 @@ def _entry(field):
     key = field.key
     if key == "collected_on":
         widget = forms.DateInput(attrs={**options, "type": "date"}, format="%Y-%m-%d")
-        help_text = "Use YYYY-MM-DD. The age at collection stays as signed."
+        help_text = (
+            "Use YYYY-MM-DD. The age at collection stays as signed. "
+            "Check that it still applies before saving a different date."
+        )
     elif key == "collected_time":
         widget = forms.TextInput(attrs={**options, "placeholder": "HH:MM"})
         help_text = "Use the laboratory's local time in 24-hour HH:MM format."
@@ -85,7 +88,11 @@ class AmendmentForm(StyledForm, forms.Form):
             self.initial["category"] = selected_category(
                 editor.category_id, editor.category_revision
             )
-        for name, value in (("revision", editor.revision), ("source", editor.source_id)):
+        for name, value in (
+            ("draft", editor.draft_id),
+            ("revision", editor.revision),
+            ("source", editor.source_id),
+        ):
             self.fields[name] = forms.IntegerField(widget=forms.HiddenInput, initial=value)
         if editor.source_changed:
             self.fields["reapply"] = forms.BooleanField(

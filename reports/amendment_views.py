@@ -165,7 +165,7 @@ def _show(request, page, *, form=None, editor=None, preview=None, problem="", un
             "showing_identity": showing_identity,
             "can_review": editor
             and editor.changes
-            and not (editor.category_changed or editor.source_changed or form.errors),
+            and not (editor.category_changed or editor.source_changed),
             "problem": problem,
         },
     )
@@ -237,7 +237,9 @@ def _edit(request, page, editor, step, refusal=None):
     post = request.POST
     data = post if step in {"save", "identity", "preview"} else None
     if data is not None and (
-        post.get("revision") != str(editor.revision) or post.get("source") != str(editor.source_id)
+        post.get("draft") != str(editor.draft_id)
+        or post.get("revision") != str(editor.revision)
+        or post.get("source") != str(editor.source_id)
     ):
         # Do not put stale entries on a fresh revision. Keep only visible, authorized
         # replacement fields for comparison and never return posted hidden values.
@@ -282,6 +284,11 @@ def _edit(request, page, editor, step, refusal=None):
             page.note(request)
             messages.success(request, f"Draft revision {revision.revision} saved.")
             return redirect(page.context["amend_url"])
+    if data is not None and form.errors and any(field.identity for field in editor.fields):
+        # Local form errors did not pass through save_amendment. Recheck the held
+        # grant and confirmation before giving any protected input back to the browser.
+        if _editor(request, page, identity=True) != editor:
+            raise ValidationError(amendments.CHANGED, code="changed")
     return _show(request, page, editor=editor, form=form)
 
 

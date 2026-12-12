@@ -54,7 +54,7 @@
     "Emergency access opens only this case's patient name, age at collection, container labels and requisition files, for a limited time. Each reveal is recorded as emergency access and reviewed.",
     "Corrections keep what they replaced, who, when and why, and show before and after values in History. Cancelling cannot be undone.",
     "A closed case keeps its records. On a signed case you can finish administrative follow-up and obtain written authorization for an existing oral request.",
-    "Once a case is signed out, Report versions lists each version's number, signer and time. Reading the report needs Can view patient information; emergency access does not open it."
+    "Once a case is signed out, check [[Report versions]] for corrections. Reading the report needs Can view patient information. Emergency access does not open it."
   ],
   "sections": [
     {
@@ -98,7 +98,15 @@
         },
         {
           "label": "Report versions",
-          "description": "Shown once the case is signed out. Each row has a version link, kind, signer and signing time. Latest marks the highest version number. An addendum links to the version it supplements, which is marked Supplemented. The version page shows the report and PDF to staff with Can view patient information."
+          "description": "Shown after sign-out. Each row has a version link, kind, signer and signing time. Latest marks the highest version number. An addendum links to the version it supplements, marked Supplemented. The report and PDF on the version page require Can view patient information."
+        },
+        {
+          "label": "Replaces and Replaced by",
+          "description": "After an amendment, Replaces opens the earlier report that was corrected. Replaced by opens its direct replacement. A version marked Replaced stays available as signed. The original case record does not change."
+        },
+        {
+          "label": "Latest shared findings",
+          "description": "Links to the most recent amended report. Earlier findings marks an issue carrying older details. An unreplaced addendum still supplies its own additional findings even if it copied an earlier report."
         }
       ]
     },
@@ -226,6 +234,7 @@
     "reports/delivery_views.py",
     "reports/selectors.py",
     "reports/templates/reports/_versions.html",
+    "reports/tests/test_amendment_staff.py",
     "requisitions/views.py",
     "requisitions/selectors.py",
     "requisitions/services.py",

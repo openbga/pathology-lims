@@ -38,12 +38,13 @@
       "title": "Open a signed report",
       "steps": [
         "Under [[Report versions]], select a version number. With Can view patient information, you can read the report and download its PDF.",
-        "A pathologist with Can sign out cases can select [[Add addendum]] on the version to supplement."
+        "Check [[Latest shared findings]] for corrections. Follow [[Replaced by]] to read a replacement.",
+        "On an unreplaced version, a pathologist with Can sign out cases can select [[Add addendum]] for new findings or [[Amend report]] for a correction."
       ]
     }
   ],
   "good_to_know": [
-    "The assigned pathologist signs out the case with Can sign out cases. A pathologist with this permission can add to a case signed by a colleague.",
+    "The assigned pathologist signs out the case with Can sign out cases. A pathologist with this permission can supplement or correct a colleague's report.",
     "Only pathologists, pathologists' assistants and supervisors read draft text. Other roles see that a draft is being prepared.",
     "Once signed out, the case is closed: its diagnosis and assignment no longer change and Preview the report is gone. The report version never changes.",
     "The page shows the patient's number. Holders of Can view patient information reveal the name with [[Reveal]]; each reveal is recorded. Do not put names or identifiers in drafts or reasons.",
@@ -219,7 +220,19 @@
       "items": [
         {
           "label": "Report versions",
-          "description": "A table shown once a case has a report. It shows Version with a link, Kind, Supplements with a link for an addendum, Signed by and Signed. Latest is the highest version number. Supplemented marks a version with one or more addenda."
+          "description": "Lists Version with a link, Kind, Supplements with a link for an addendum, Signed by and Signed. Latest marks the highest version number. Supplemented marks a version with one or more addenda. Replaced marks an earlier issue that has a signed replacement."
+        },
+        {
+          "label": "Replaces and Replaced by",
+          "description": "Shown after a correction. Replaces opens the exact earlier version that an amended report corrected. Replaced by opens its direct replacement. Earlier versions remain available under the same permissions."
+        },
+        {
+          "label": "Latest shared findings",
+          "description": "Links to the most recent amendment. Earlier findings marks an issue that carries older details. Read the separate added findings on each unreplaced addendum, even if its copy of the earlier report is historical."
+        },
+        {
+          "label": "Original case record",
+          "description": "After an amendment the case details, diagnosis drafts and specimen parts here still describe the original case. Open the corrected report to read changes to printed details."
         },
         {
           "label": "Who sees what",
@@ -227,11 +240,15 @@
         },
         {
           "label": "Latest report version",
-          "description": "After an addendum is signed, the notice gives the latest addendum's number, signer and time. The original sign-out notice still names the original signer."
+          "description": "After another issue is signed, the notice gives the latest version's kind, number, signer and time. The original sign-out notice still names the original signer."
         },
         {
           "label": "Add addendum",
-          "description": "Open the exact signed version to supplement and select Add addendum there. An active pathologist with Can sign out cases can add information while the case stays closed. The earlier findings remain current."
+          "description": "On an unreplaced version select Add addendum. An active pathologist with Can sign out cases can add information while the case stays closed."
+        },
+        {
+          "label": "Amend report",
+          "description": "Open the exact unreplaced issue to correct. A pathologist with Can sign out cases can select Amend report on its page to open or resume a draft. Correcting printed patient identification also needs Can view patient information."
         },
         {
           "label": "No Preview once signed",
@@ -317,6 +334,8 @@
     "reports/templates/reports/_versions.html",
     "reports/rules.py",
     "reports/addendum_views.py",
+    "reports/amendment_views.py",
+    "reports/tests/test_amendment_staff.py",
     "reports/stage.py"
   ]
 }

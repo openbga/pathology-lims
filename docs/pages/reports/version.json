@@ -3,17 +3,26 @@
   "routes": ["reports:version"],
   "title": "Report version",
   "purpose": "Read a signed report version, who signed it and when, and download its PDF.",
-  "summary": "A signed report version of a case. It never changes. Staff who may view patient information read the report as signed and download its PDF; other staff see who signed it and when.",
+  "summary": "Check which report version you opened, who signed it and whether another version replaced it. Staff with Can view patient information can read the report as signed and download its PDF.",
   "tasks": [
     {
       "title": "Read the report as signed",
       "steps": [
-        "Read the panels below [[Report version]]. They show the report exactly as it was signed, not the case as it stands now.",
+        "Read [[Signed by]] and [[Signed]] under [[Report version]]. Check [[Replaced by]] and [[Latest shared findings]] for later corrections.",
+        "Read the panels below for this version as signed. Select the case number under [[Case]] for the case and all versions.",
         "If the page asks you to confirm it is you first, select [[Confirm it is you]] and return."
       ]
     },
     {
-      "title": "Add information to this version",
+      "title": "Correct what was reported",
+      "steps": [
+        "If the page says [[Replaced]], follow [[Replaced by]] and check that version first.",
+        "Pathologists with Can sign out cases select [[Amend report]] to open or resume their draft for the selected version.",
+        "On the amendment page, check [[Replaces]] and [[Source report]] before making corrections."
+      ]
+    },
+    {
+      "title": "Add new findings",
       "steps": [
         "Pathologists with Can sign out cases select [[Add addendum]] to add information to this version.",
         "To add information to a different version, follow its link under [[Supplements]], [[Supplemented by]] or the case's Report versions."
@@ -30,16 +39,10 @@
       "steps": [
         "Select [[Report delivery]] to see the destinations for this version. Accessioning staff, supervisors and administrators can record each print or fax delivery there."
       ]
-    },
-    {
-      "title": "See who signed it and when",
-      "steps": [
-        "Read [[Signed by]] and [[Signed]] under [[Report version]]. Select the case number under [[Case]] to return to the case."
-      ]
     }
   ],
   "good_to_know": [
-    "A signed version stays current for its findings. An addendum adds information in a new version and links to the version it supplements.",
+    "Latest means the highest version number. An addendum can be the latest issue while a different version supplies the shared findings.",
     "Staff need Can view patient information to read the content or download the PDF. Emergency access does not open them. Each reading is recorded.",
     "Other staff who may open the case see the number, signer and time, and [[Checksums]] reads Checksum recorded. The checksums and the PDF's size go only to those who may read the content.",
     "If the stored report no longer matches its checksum, the page shows nothing of it and the download sends nothing. Tell your administrator.",
@@ -50,15 +53,21 @@
       "title": "Report version",
       "items": [
         {"label": "Version", "description": "The number: the case number, R and the sequence, such as S26-000123-R1. It is also the PDF's file name."},
-        {"label": "Kind", "description": "Original for the first report of a case. Addendum for information signed later."},
+        {"label": "Kind", "description": "Original is the first report. Addendum adds information. Amended report corrects printed details and replaces one exact earlier version."},
         {"label": "Case", "description": "The case, linking to its Pathologist page."},
-        {"label": "Meaning", "description": "Signed out for the original or Addendum signed for an addendum."},
+        {"label": "Meaning", "description": "Signed out for the original, Addendum signed for an addendum or Amendment signed for an amended report."},
         {"label": "Signed by", "description": "The pathologist who signed."},
         {"label": "Signed", "description": "The moment of signing as the report recorded it: the laboratory's local time then, with its offset from UTC, as its PDF prints it. A later change of time zone does not change it. The report was released at that moment."},
-        {"label": "Version order", "description": "Latest marks the version with the highest number."},
+        {"label": "Version order", "description": "Latest marks the version with the highest number. Earlier issues show that number under Latest report version."},
+        {"label": "Replaces", "description": "On an amended report, the link to the exact earlier issue it corrected."},
+        {"label": "Replaced by", "description": "The direct replacement of this issue. Follow the link to check for further corrections. The earlier report stays available under the same access rules."},
+        {"label": "Replaced", "description": "This version has a signed replacement. Amend report and Add addendum are no longer available here."},
+        {"label": "Source report", "description": "The signed version whose shared details an addendum copied or an amendment corrected. It can differ from the version named under Supplements or Replaces."},
+        {"label": "Latest shared findings", "description": "The most recent amended report. Earlier findings warns when this version carries older details. An unreplaced addendum still supplies its additional findings even if its copy of the earlier report is historical."},
         {"label": "Supplements", "description": "On an addendum, the link to the exact signed version it supplements."},
-        {"label": "Supplemented by", "description": "Links to each addendum that directly supplements this version. This version remains current for its findings."},
-        {"label": "Add addendum", "description": "Pathologists with Can sign out cases open the entry and review page for this signed version. The case can have been signed out by a colleague. When your account has no PDF download action, Add addendum is the main action."},
+        {"label": "Supplemented by", "description": "Links to each addendum that directly supplements this version. Check each link for a replacement."},
+        {"label": "Add addendum", "description": "Pathologists with Can sign out cases can supplement any unreplaced version, including a colleague's report. When your account has no PDF download action, Add addendum is the main action."},
+        {"label": "Amend report", "description": "Pathologists with Can sign out cases can open or resume their own correction of an unreplaced issue, including a colleague's report. Correcting printed patient identification also requires Can view patient information."},
         {"label": "Content SHA-256", "description": "The checksum of the report's frozen content. Shown only to staff with Can view patient information: a plain checksum of a document with a patient's name would let someone who knows the patient confirm a guess."},
         {"label": "PDF SHA-256", "description": "The checksum of the PDF. Shown to the same readers."},
         {"label": "PDF size", "description": "The size of the PDF. Shown to the same readers."},
@@ -71,7 +80,12 @@
       "title": "The report as signed",
       "items": [
         {"label": "Report", "description": "The laboratory and the address where the work was done, the case, the version, the patient's number, name, identifier, sex and age, the client, the ordering clinician and the collection and receipt times."},
-        {"label": "Addendum to the selected version", "description": "The addendum text, any further-work results and the addendum's signature. The original findings and their signature are shown with their own attribution."},
+        {"label": "Addendum to the selected version", "description": "The addendum text, any further-work results and the addendum's signature. The original or corrected findings appear with their own attribution."},
+        {"label": "Amended report", "description": "Names the exact version it replaces, the source of the shared details, the correction and the person who signed it. A change to collection date leaves age at collection as signed."},
+        {"label": "Category", "description": "The laboratory's category name and code as selected for this correction. Later changes to the list do not change the report."},
+        {"label": "Reason", "description": "The explanation the pathologist signed with the correction."},
+        {"label": "Changed fields", "description": "Every printed field changed from the source, including cleared fields. Read the corrected details in the report and the previous ones on the source report."},
+        {"label": "Unchanged addendum", "description": "The addendum retained when an amendment replaces an addendum or a previous correction of it. Its text, results, supplemented version and original signature stay together."},
         {"label": "Diagnosis", "description": "Each diagnosis with the parts it covers, then Microscopic description, Gross description and Clinical history, as signed."},
         {"label": "As signed", "description": "Says the report is as signed, not the case as it stands now. Opening the page is an access record of the version, and showing the content another, of revealed patient information."},
         {"label": "Confirm it is you", "description": "Where the laboratory asks for confirmation before the first reveal of patient information in a session, the report is not shown until you confirm."},
@@ -92,9 +106,14 @@
     "reports/urls.py",
     "reports/views.py",
     "reports/addendum_views.py",
+    "reports/amendment_views.py",
+    "reports/amendments.py",
     "reports/selectors.py",
     "reports/models.py",
     "reports/templates/reports/version.html",
+    "reports/templates/reports/_replaced.html",
+    "reports/render.py",
+    "reports/tests/test_amendment_staff.py",
     "reports/delivery_views.py",
     "reports/delivery_selectors.py",
     "cases/permissions.py",

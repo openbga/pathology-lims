@@ -3,12 +3,12 @@
   "routes": ["reports:add_addendum"],
   "title": "Add addendum",
   "purpose": "Sign additional information as a new version of a signed report.",
-  "summary": "Add information to the selected report version. Review the wording and copy recipients, then sign to issue the next report version. The earlier findings remain current.",
+  "summary": "Add information to a signed version. Check the source of the shared findings, review the wording and copy recipients, then sign to issue the next report version.",
   "tasks": [
     {
       "title": "Review an addendum",
       "steps": [
-        "Check [[Supplements]] for the exact version. Choose [[Cancel]] and open another version if you need a different target.",
+        "Check [[Supplements]] for the exact version and [[Source report]] for the shared findings. Choose [[Cancel]] to select a different version.",
         "Enter [[Addendum text]] and any [[Further-work results]]. Leave out patient names and identifiers.",
         "Select [[Review addendum]]. Check the new number, signer, wording and copy recipients."
       ]
@@ -30,8 +30,8 @@
   ],
   "good_to_know": [
     "A pathologist with Can sign out cases can add to a case signed by a colleague.",
-    "The case stays signed out. Earlier diagnoses and signatures stay in place. Even after a patient merge, the addendum uses the patient details signed with the original report.",
-    "The original report and any issued addendum can be supplemented more than once.",
+    "Even after a patient merge, the addendum uses the details signed with the original report or its latest amendment. The case stays signed out.",
+    "Any unreplaced version can be supplemented more than once. For a correction, use [[Amend report]] on the version page.",
     "A refusal keeps your text for retry when the case is still available and you still have access. Type your password and any code again.",
     "The addendum uses the original copy recipients except those withdrawn before signing. On a phone, Review addendum and Sign addendum sit in the bottom bar."
   ],
@@ -40,10 +40,11 @@
       "title": "Report being supplemented",
       "items": [
         {"label": "Supplements", "description": "The signed version you opened Add addendum from. The link opens that exact version. The target stays the same if someone else issues a version while you work."},
-        {"label": "Kind", "description": "Original or Addendum, for the version being supplemented."},
-        {"label": "Target signed by and Target signed", "description": "For an addendum target, the signer and signing time of that addendum."},
-        {"label": "Original report", "description": "The original report for the case. Links to its page when the selected target is a later version. Opening a report's contents or PDF needs Can view patient information and any required reveal confirmation."},
-        {"label": "Original signed by and Original signed", "description": "The original signer and recorded signing time for the case."}
+        {"label": "Kind", "description": "Original, Addendum or Amended report, for the version being supplemented."},
+        {"label": "Target signed by and Target signed", "description": "The signer and recorded signing time of the version you chose, shown when it differs from the source."},
+        {"label": "Source report", "description": "The original report until the first amendment, then the most recent amended report. The addendum copies its shared findings even if you supplement an earlier addendum. A separate link appears when the two differ. Reading signed content or a PDF requires Can view patient information and any required confirmation."},
+        {"label": "Source signed by and Source signed", "description": "The signer and recorded signing time of the report that supplies the shared findings."},
+        {"label": "Replaced", "description": "The selected report has a replacement. You cannot add an addendum here. Follow the link to check the replacement before proceeding."}
       ]
     },
     {
@@ -82,6 +83,9 @@
   "sources": [
     "reports/urls.py",
     "reports/addendum_views.py",
+    "reports/selectors.py",
+    "reports/tests/test_amendment_staff.py",
+    "reports/templates/reports/_replaced.html",
     "reports/forms.py",
     "reports/services.py",
     "reports/copies.py",
