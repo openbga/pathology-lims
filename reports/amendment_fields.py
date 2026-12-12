@@ -8,7 +8,7 @@ only entered changes. Neither the list nor an error carries a source value.
 import re
 from copy import deepcopy
 from dataclasses import dataclass
-from datetime import date, datetime, time
+from datetime import UTC, date, datetime, time
 
 from django.core.exceptions import ValidationError
 from django.views.decorators.debug import sensitive_variables
@@ -112,7 +112,7 @@ def _collection(case):
     if case["collected_time"] is not None:
         try:
             taken = wall_time(datetime.combine(day, time.fromisoformat(case["collected_time"])))
-            if taken > received:
+            if taken.astimezone(UTC) > received:
                 raise ValidationError({"collected_time": "Collection cannot be after receipt."})
         except ValueError, OverflowError:
             raise ValidationError({"collected_time": INVALID_TIME}) from None
@@ -122,12 +122,10 @@ def _collection(case):
 def _time(value):
     if not value:
         return None
-    try:
-        if re.fullmatch(r"[0-9]{2}:[0-9]{2}", value):
-            return time.fromisoformat(value).isoformat()
-    except ValueError:
-        pass
-    raise ValidationError({"collected_time": INVALID_TIME})
+    # A terminal 24:00 would move to the next day. Never silently wrap it to midnight.
+    if not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", value):
+        raise ValidationError({"collected_time": INVALID_TIME})
+    return time.fromisoformat(value).isoformat()
 
 
 @sensitive_variables()
@@ -145,7 +143,8 @@ def _identity(patient):
 
 @sensitive_variables()
 def correction(source, values):
-    """Apply the specified replacements to a copy. The source stays untouched."""
+    """Apply the specified replacements to a copy. A correction to collection
+    does not recalculate the separately signed age from a live birth date."""
     corrected = deepcopy(
         {
             name: value

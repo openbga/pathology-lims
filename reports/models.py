@@ -131,6 +131,8 @@ class ReportVersion(models.Model):
     objects = ReportVersionManager()
 
     class Meta:
+        # Following a draft's target or source must also defer the signed content.
+        base_manager_name = "objects"
         # Written only by reports.services: no model permission to grant, and no admin.
         default_permissions = ()
         ordering = ["report", "sequence"]
@@ -288,6 +290,8 @@ class AmendmentRevision(models.Model):
     objects = AmendmentRevisionManager()
 
     class Meta:
+        # The version's link to its final revision also leaves out identifying values.
+        base_manager_name = "objects"
         default_permissions = ()
         ordering = ["draft_id", "revision"]
         constraints = [

@@ -398,6 +398,22 @@ DROP FUNCTION reports_shared_source(bigint);
 class Migration(migrations.Migration):
     dependencies = [("reports", "0009_amendments")]
     operations = [
+        migrations.AlterModelOptions(
+            name="amendmentrevision",
+            options={
+                "base_manager_name": "objects",
+                "default_permissions": (),
+                "ordering": ["draft_id", "revision"],
+            },
+        ),
+        migrations.AlterModelOptions(
+            name="reportversion",
+            options={
+                "base_manager_name": "objects",
+                "default_permissions": (),
+                "ordering": ["report", "sequence"],
+            },
+        ),
         migrations.RunSQL(RELEASE + CORRECTIONS + DRAFTS + ISSUE, DROP + ADDITIONS.CREATE),
         migrations.RunSQL(migrations.RunSQL.noop, REVERSE_GUARD),
     ]
