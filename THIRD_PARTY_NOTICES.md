@@ -25,6 +25,7 @@ files in the image. Do not strip those files or the notices in bundled browser a
 | zopfli (via fontTools) | Apache-2.0; retain COPYING |
 | Pyphen (with its dictionaries, via WeasyPrint) | GPL-2.0-or-later OR LGPL-2.1-or-later OR MPL-1.1; retain LICENSE and the per-dictionary README_hyph_*.txt files |
 | dj-database-url | BSD-3-Clause; https://github.com/jazzband/dj-database-url/blob/master/LICENSE |
+| tzdata (Python time zone fallback) | Apache-2.0; retain LICENSE and LICENSE_APACHE |
 | Bootstrap 5.3.8 | MIT; https://github.com/twbs/bootstrap/blob/v5.3.8/LICENSE; retain bundled license header/file under static/vendor/bootstrap-5.3.8/ |
 | Popper (bundled in the Bootstrap JavaScript) | MIT. [Popper license and copyright](static/vendor/bootstrap-5.3.8/popper.LICENSE) |
 | Bootstrap Icons 1.13.2 (subset in static/img/icons.svg, symbols copied verbatim) | MIT; https://github.com/twbs/icons/blob/v1.13.2/LICENSE; retain static/img/icons.LICENSE |

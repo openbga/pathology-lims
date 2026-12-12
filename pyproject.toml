@@ -16,6 +16,7 @@ dependencies = [
   "weasyprint>=70,<71",
   "qrcode>=8.2,<9",
   "python-barcode==0.16.1",
+  "tzdata>=2026.6,<2027",
 ]
 
 [project.urls]
