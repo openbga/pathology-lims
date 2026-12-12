@@ -493,9 +493,10 @@ barcode. Slides also show the recorded stain code or **Unstained**. Demonstratio
 add a **DEMO** mark.
 
 You can print and reprint labels during a requisition hold. Once staff reject a part, you can
-no longer print labels for its containers, cassettes or slides. Earlier issues remain in
-**Print history**. Withdrawn blocks and rejected slides are also ineligible. Sign-out freezes
-the report and closes the case to further label issuance. Cancellation also closes the case.
+no longer print labels for its containers, cassettes or slides. Withdrawn blocks and rejected
+slides are also ineligible. Rejecting the last remaining part cancels the case and requires
+your confirmation. Sign-out freezes the report. You cannot issue new labels or reprints for
+a signed or cancelled case.
 
 If the layout includes the patient's name, use **Open PDF with patient name**. You need
 **Can view patient information**. When asked to **Confirm it is you**, return to the label page
@@ -510,9 +511,12 @@ refuses the PDF. Each PDF is limited to 200 pages. The roadmap is
 When you return to the case, select **Refresh print counts**. **PDFs issued** counts how many
 times the system included the item in a PDF. Copies and cancellations in the print dialog leave
 this count as it is. Give a **Reprint reason** when an item was already issued, even if the layout
-has changed. Leave patient information out of the reason. **Print history** shows who issued
-each item, when and with which layout revision. If a layout, item or count changed before you
-opened the PDF, check the refreshed page and select the items again.
+has changed. Leave patient information out of the reason. If a layout, item or count changed
+before you opened the PDF, check the refreshed page and select the items again.
+
+The system keeps every issue record, including those for material later rejected or withdrawn.
+On an open case, **Print history** shows only the latest 20 issues for the selected label type.
+Each entry shows who issued the label, when and with which layout revision.
 
 ## Record stained slides and mark the case ready
 
