@@ -16,8 +16,9 @@ details only staff with an explicit permission reveal, one at a time and each re
 accession a case with its requisition and specimen parts, record and resolve requisition holds,
 gross parts into blocks, cut slides, stain and check them, and assign the case to a pathologist.
 The pathologist drafts the diagnosis and signs out the case to issue its report as a PDF.
-Authorized clients can download the
-signed PDF in the portal as soon as it is issued. See the [product scope](docs/product.md),
+A pathologist with sign-out permission can sign an addendum to a specific report version.
+Authorized clients can download the original and any addenda as soon as they are issued,
+within their portal access. See the [product scope](docs/product.md),
 the [roadmap](docs/roadmap.md) and the
 [safeguards](docs/safeguards.md).
 
@@ -32,9 +33,9 @@ the [roadmap](docs/roadmap.md) and the
 | Cases | Accession a case for a new or recorded patient. Record the sending organization, clinician, receipt details and specimen parts. Find the numbered case and its attached requisition in Cases. Correct accessioning details and parts with a reason, cancel a case (it keeps its number and leaves every work queue), and, as a supervisor, move a case to another patient; each correction keeps what it replaced. |
 | Requisition follow-up | Record problems on a case or part, contact the referring practice and document a decision to accept, relabel with client confirmation or reject material. Holds prevent affected grossing and case sign-out. Record and track written authorization for oral requests, including follow-up after sign-out. [Requisition workflow](docs/workflows.md#record-requisition-deficiencies-and-oral-requests) |
 | Patients | Record patients with a number of their own (`PT-000123`), names, date of birth or an age, sex from the laboratory's list, address and phone, and identifiers stored exactly as written under the laboratory's own schemes with who issued them. Every staff role sees a patient's number, sex and age range; staff granted **Can view patient information** reveal each identifying detail on its own, each reveal recorded, and search by name. Anyone finds a patient by number or by an identifier's whole value. A number another patient already holds under the same scheme is saved only once the person confirms it is a different patient. |
-| Sign-out and reports | The case's pathologist drafts the diagnosis by part and, holding **Can sign out cases**, signs the case out with their password entered again. Signing issues the report as a frozen version with its PDF and checksums, which never changes. Staff who may view patient information read and download it, and each download is recorded. |
+| Sign-out and reports | The case's pathologist drafts the diagnosis by part and, holding **Can sign out cases**, signs the case out with their password and an authenticator or recovery code if configured. A pathologist with the same permission can [sign an addendum](docs/workflows.md#sign-an-addendum) to a version they can access. Each signed version and its PDF stay as issued. Staff with **Can view patient information** can read and download them, and each download is recorded. |
 | Report delivery | Choose copy recipients by clinician, organization, exact site and method. Portal copies share the case immediately with eligible accounts. Track print and fax deliveries against each signed version. [Report delivery workflow](docs/workflows.md#copy-to-clinicians-and-report-delivery-records) |
-| Client portal | Give referring practices whole-organization or selected-site access, with an optional last day. Clients can find cases, download signed PDFs and open new reports, cases in progress or cases on hold from Home. With email configured, eligible recipients receive a case number and portal link. Portal users can turn report notices off on Home. |
+| Client portal | Give referring practices whole-organization or selected-site access, with an optional last day. Clients can find cases, download signed PDFs and open new reports, recent addenda, cases in progress or cases on hold from Home. With email configured, eligible recipients receive a case number and portal link. Portal users can turn report notices off on Home. |
 | Laboratory setup | Keep the laboratory profile: address, logo, certificates as recorded, laboratory director, and security and privacy contacts. Publish announcements for staff, clients and the sign-in page. State the laboratory's record retention. |
 | Accounts and security | Staff roles (Administrator, Laboratory supervisor, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist, Accessioning and client services, Billing) and explicit capabilities with end dates. Authenticator apps and recovery codes, a laboratory rule for who must have a second factor, session limits, sign-in history, a list of where an account is signed in, deactivation records, and a password rule that refuses common passwords and any password a superuser marked as compromised. |
 | Patient information safeguards | The capability **Can view patient information**, a second-factor rule for the staff who hold it, an optional confirmation before the first reveal in a session, access records for sensitive reads, answers to signed-in sessions that browsers never store, and patient fields kept out of kept typing, email, logs and audit payloads. Emergency access: holders of **Can use emergency access** open one case's patient information for the laboratory's time limit, with a reason and Confirm it is you, each reveal recorded and each use reviewed by an administrator. [Safeguards](docs/safeguards.md) lists what exists and what arrives later. |
@@ -47,7 +48,7 @@ The public demo has example records for "Example Pathology Laboratory". Its sign
 shared accounts and a password. Choose `demo_client_services` to work with the client
 organizations, requisition holds and invented patients (every staff account except
 `demo_billing` may reveal their details) or `demo_client` to see a dermatology practice's portal. The demo starts with no
-signed reports and sends no report-ready email. To try a download, follow the
+signed reports and sends no report-ready email. To try an addendum or a download, follow the
 [demo sign-out walkthrough](docs/workflows.md#the-public-demonstration). Use synthetic data
 only. See the [requisition examples](docs/workflows.md#the-public-demonstration) to try a part or
 case hold and oral authorization follow-up. The ready-to-sign case also has print and fax

@@ -3,6 +3,8 @@
 A histotechnologist can trace a slide to its tissue block and see who checked it.
 Once the case is ready for review and every part has a diagnosis, the assigned pathologist
 with sign-out permission can [issue a signed report](workflows.md#sign-out-a-case-and-issue-the-report).
+A pathologist with that permission can also [sign an addendum](workflows.md#sign-an-addendum)
+to a report they can access.
 
 Referring practices can [find cases, download signed reports and check their
 work](workflows.md#what-a-portal-account-sees) in the client portal. With email configured,
@@ -35,7 +37,7 @@ request can continue after sign-out.
 | [Case corrections and cancellations](workflows.md#correct-move-or-cancel-a-case) | Before sign-out, accessioning staff and supervisors can correct case and part details or cancel a case. Each change needs a reason and preserves the original entry. A cancelled case keeps its number and leaves the work queues. Only a supervisor or administrator can move a case to another patient. Both patient histories record the move by number. Corrections after sign-out require [amendments](#amended-reports), which are planned. |
 | [Client portal](workflows.md#what-a-portal-account-sees) | Referring practices can check the sites and contacts on file and find the laboratory's contact details. The laboratory can grant whole-organization or selected-site access and set an optional last day. |
 | [Reports in the client portal](workflows.md#find-cases-and-download-signed-reports) | A portal account can search cases its organization ordered or was explicitly given as a Portal copy, within its current grant. Only access through the order includes search by the organization's reference. Each signed version is available as a PDF. The system records access to patient names, cases and versions. Basis: 42 CFR §493.1291(f), release only to authorized persons (United States). |
-| [Client portal home with its cases and reports](workflows.md#check-work-on-portal-home) | New reports counts signed versions the account has yet to open from today and the preceding 29 dates in the laboratory's time zone. Cases in progress counts received cases still open, including held cases. Cases held for a requisition problem counts each held case once. Each count leads to the matching Cases queue. |
+| [Client portal home with its cases and reports](workflows.md#check-work-on-portal-home) | New reports counts signed versions the account has yet to open from today and the preceding 29 dates in the laboratory's time zone. Cases in progress counts received cases still open, including held cases. Cases held for a requisition problem counts each held case once. Addenda and amended reports counts recent addenda the account can access, including ones already opened. Each count leads to the matching Cases queue. |
 | [Report-ready notices](workflows.md#report-ready-notices) | With email configured, eligible portal accounts and Results and reports contacts at the ordering organization or a Portal copy destination can get the laboratory name, case number and a portal link. Portal users can turn notices off. The signed report stays in the portal. |
 | [Dashboards by role](workflows.md#the-dashboard) | Staff can switch between dashboards for their roles. Each count in Work or At risk opens the matching records. It shows how long the oldest has waited and how many have a priority above the laboratory default. Histotechnologists see blocks to cut, slides to stain, check or cut again, and cases sent back to histology. Pathologists and their assistants see cases to gross. An administrator sets a time limit for specimens in fixative. The dashboard flags any that exceed it before grossing. |
 | Staff dashboards | Supervisors see work by stage and cases sent back to histology. They can compare the share of slides rejected in the last 28 laboratory days with the preceding 28 days. Supervisors and histotechnologists can look up rejected slides by date. Accessioning staff see open cases missing a requisition file or ordering clinician, clinicians missing an urgent contact, organizations without active contacts and new clients. The case list can show only open cases and filter for missing files or ordering clinicians. Administrators see emergency access reviews, scheduled jobs and email notices needing attention, accounts missing a required second factor and certificates due for renewal. |
@@ -72,6 +74,19 @@ which print or fax copy they delivered, who sent it, where it went and when. The
 The laboratory decides who may receive a copy. Staff handle print and fax outside the
 application. Interface delivery is future work. See [Open decisions](#open-decisions) for
 reports by email.
+
+### Addenda
+
+A pathologist with **Can sign out cases** can [sign an addendum](workflows.md#sign-an-addendum)
+to the signed version they choose, including an earlier addendum. Earlier findings stay current.
+Each earlier signature and PDF stays as issued. The new version identifies what it supplements
+and has its own signature and PDF. Portal accounts can find recent
+addenda within their grant. Where email is configured, an eligible recipient can receive an
+**Addendum ready** notice.
+
+Addendum signing keeps the original destinations still in effect. Staff handle each new Print
+or Fax copy [outside the application](workflows.md#record-a-print-or-fax-delivery).
+Report corrections and replacement are planned under [Amended reports](#amended-reports).
 
 ## Why this order
 
@@ -132,8 +147,8 @@ The project plans to add these workflows before completing the first version wit
 - At the histology bench, [barcode checks](#scanning-at-the-stations) would match a cassette to its
   specimen part. [Custody records](#locations-and-custody-of-parts-blocks-and-slides) would show
   where a block or slide went and who handled it.
-- After sign-out, an [addendum](#addenda) would record new findings. An
-  [amendment](#amended-reports) would correct an earlier report and keep the original readable.
+- After sign-out, an [amendment](#amended-reports) would correct an earlier report and keep
+  the original readable.
 - Pathologists could [request deeper sections or special stains](#further-work-ordered-from-the-microscope)
   and use [structured report templates](#structured-report-templates) the laboratory creates.
 - Cytology plans cover [screening](#gynecologic-screening-and-release) and
@@ -257,20 +272,6 @@ again after a control to the Histotechnologist's [dashboard](#dashboards) page.
 - **Leaves out:** [reagent and antibody lots](#reagent-and-antibody-lots-on-stain-runs),
   stainer interfaces and control material inventory.
 
-### Addenda
-
-Let a holder of Can sign out cases add text and any further-work results to a signed-out case.
-They sign with their password. Issue the next version as an addendum and identify the version it
-supplements, which remains current for its own findings. Show both versions to staff and clients.
-Name the addendum in the notice and count it in Addenda and amended reports on the [client portal
-home](#planned-figures-for-portal-home).
-
-- **Depends on:** Copy-to clinicians and report delivery records.
-- **Port from:** OpenBGA Environmental LIMS `reporting/models.py` (versions with a reason and a
-  change list, a check that only later versions carry one).
-- **Patient information:** as for report versions (Sign out a case and issue the report).
-- **Leaves out:** changing what was reported (next item).
-
 ### Amended reports
 
 Let holders of Can sign out cases open an amendment with a reason and correct a diagnosis,
@@ -288,7 +289,7 @@ supervisors](#quality-indicators-for-supervisors).
 
 - **Basis:** 42 CFR §493.1291(k) (notify promptly, issue corrected reports promptly, keep duplicates
   of the original and the corrected report; United States).
-- **Depends on:** Addenda.
+- **Depends on:** [Addenda](#addenda).
 - **Patient information:** a correction of the patient's identification keeps the earlier values
   as marked fields (rule 3).
 - **Leaves out:** lists of reports affected by a problem; the label "corrected" instead of
@@ -344,7 +345,7 @@ Add Further work as a case status and show it in the supervisor's Work in progre
 the figures defined by the [Pathologist's dashboard](#dashboards) and the
 Histotechnologist's [dashboard](#dashboards) page.
 
-- **Depends on:** Addenda; Stain runs with control slides.
+- **Depends on:** [Addenda](#addenda); Stain runs with control slides.
 - **Patient information:** queue rows show identifiers only (rule 1).
 - **Leaves out:** immunohistochemistry results by marker (next item); send-outs.
 
@@ -1080,6 +1081,7 @@ Staff and clients can open these figures today. See [requisition follow-up](work
 | Requisition holds | Laboratory supervisor, At risk | Each case with a hold on the case or a part counts once. Age starts at the earliest hold still open. | Requisition holds |
 | Open deficiencies | Accessioning and client services, Work | Each unresolved issue, including administrative follow-up after sign-out. The holding count covers issues that hold the case or a part. Age starts when the issue was raised. | Deficiencies |
 | Oral requests past the laboratory's limit | Accessioning and client services, At risk | Requests awaiting written authorization beyond the laboratory's limit, including signed cases. Age starts at receipt in laboratory calendar days. The figure is hidden until the laboratory sets its limit. | Oral requests, Past the limit |
+| Addenda and amended reports | Portal Home, Work | Each addendum the account can access, signed today or in the preceding 29 dates in the laboratory's time zone through calculation time, including opened versions. Age starts at signing. | Cases, Addendum or amended |
 | Cases held for a requisition problem | Portal Home, At risk | Each case within the account's grant with a hold on the case or a part counts once. Age starts at the earliest hold still open. | Cases, On hold |
 | Report versions not delivered | Accessioning and client services, Work | Each signed version with a print or fax destination still waiting counts once. Age starts at signing. | Versions not yet delivered by hand |
 
@@ -1106,7 +1108,7 @@ Later items add these figures to the dashboard pages that are built:
 
 | Figure | Section | What it counts | Opens | Added by |
 | --- | --- | --- | --- | --- |
-| Addenda and amended reports | Work | Addendum and amended versions signed in the last 30 days for cases the account may see | Cases, Addendum or amended | [Addenda](#addenda) and [Amended reports](#amended-reports) |
+| Addenda and amended reports | Work | Include amended versions the account can access in the same 30-date window as addenda. | Cases, Addendum or amended | [Amended reports](#amended-reports) |
 
 ## How work is taken from this list
 
