@@ -14,9 +14,12 @@ from .page_docs import documentation_for_request
 def form_presentation(request):
     surface = surface_for_request(request)
     form_dialog = bool(surface and request.headers.get("X-VR-Form") == "1")
+    user = getattr(request, "user", None)
+    # Client account forms open as full pages. The registered dialog routes are staff forms.
+    client = user is not None and user.is_authenticated and user.client_id is not None
     return {
         "form_surface": surface,
-        "form_route_patterns": form_route_patterns(),
+        "form_route_patterns": [] if client else form_route_patterns(),
         # True when this response fills the shared form dialog (layouts/form_fragment.html).
         "form_dialog": form_dialog,
         "form_surface_layout": (
