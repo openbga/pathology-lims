@@ -87,11 +87,11 @@ table.facts { table-layout: fixed; }
 {% endif %}{% if call_log %}.report-call-log .vr-panel-body { margin-bottom: 3mm; }
 .report-call-log dl, .report-call-log dd { margin: 0; }
 .report-call-log .vr-facts > div { margin-bottom: 0.6mm; }
+.report-call-log .vr-facts > div:not(:last-child) { break-inside: avoid; }
 .report-call-log dt { display: inline; font-weight: 600; margin-right: 2mm; }
 .report-call-log dd { display: inline; }
-.report-call-log .vr-verbatim { white-space: pre-wrap; }
+.report-call-log .vr-verbatim { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
 .report-call-log .vr-fact-wide dt { display: block; break-after: avoid; }
-.report-call-log .vr-fact-wide dd { display: block; }
 {% endif %}/* The signature and the end line are one block: the end line never stands on a page alone. */
 .closing { break-inside: avoid; }
 .signature { margin-top: 6mm; }

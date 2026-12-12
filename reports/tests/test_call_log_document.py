@@ -1,0 +1,260 @@
+"""Frozen call logs in signed issue HTML and PDFs. All records are invented."""
+
+import subprocess
+from xml.etree import ElementTree
+
+import pytest
+from django.urls import reverse
+from django.utils.html import escape
+
+from clients.models import PortalAccess
+from core import pdf
+from core.lab_profile import save_call_log_placement
+from core.models import CallLogPlacement
+from reports import calls, content, render
+from reports.call_models import MESSAGE_LIMIT
+from reports.selectors import version_content, version_pdf
+from reports.tests.addenda import addendum
+from reports.tests.amendments import amendment
+from reports.tests.conftest import poppler_program
+from reports.tests.conftest import sign as issue
+from reports.tests.test_addendum_document import UNSUPPORTED, render_page
+from reports.tests.test_amendment_contacts import person
+from reports.tests.test_amendment_document import CATEGORY, sign
+from reports.tests.test_call_history import recording, voiding
+from reports.tests.test_render import content as original
+from reports.tests.test_render import page_texts
+
+AFTER = CallLogPlacement.AFTER_DIAGNOSES
+BEFORE = CallLogPlacement.BEFORE_SIGNATURE
+PLACEMENTS = (AFTER, BEFORE)
+FIRST_MESSAGE = "Shared the first synthetic finding."
+SECOND_MESSAGE = "Shared the later synthetic finding."
+FIRST_TIME = "2026-11-01T01:15:24.123456-04:00"
+SECOND_TIME = "2026-11-01T01:15:24.123456-05:00"
+FIRST_DISPLAY = "2026-11-01 01:15:24.123456 (UTC-04:00)"
+SECOND_DISPLAY = "2026-11-01 01:15:24.123456 (UTC-05:00)"
+SPEAKER = "Dr. Zzappel"
+RECIPIENT = "Dr. Qqexample"
+LOG = 'id="report-call-log-heading"'
+
+
+def section(placement, message=FIRST_MESSAGE):
+    return {
+        "placement": placement,
+        "entries": [
+            {
+                "occurred_at": FIRST_TIME,
+                "method": "phone",
+                "speaker_name": SPEAKER,
+                "recipient_name": RECIPIENT,
+                "message": message,
+                "read_back": True,
+            }
+        ],
+    }
+
+
+def issues(placement):
+    first = original(text="Earlier synthetic diagnosis.")
+    first["call_log"] = section(placement)
+    second = sign(
+        content.addendum(
+            first,
+            sequence=2,
+            text="Synthetic addendum.",
+            call_log=section(placement, SECOND_MESSAGE),
+        )
+    )
+    corrected = content.shared_fields(first)
+    third = sign(
+        content.amendment(
+            second,
+            source=first,
+            sequence=3,
+            corrected=corrected,
+            category=CATEGORY,
+            reason="Correct the invented case history.",
+            changes=["Clinical history"],
+            call_log=section(placement, SECOND_MESSAGE),
+        )
+    )
+    return first, second, third
+
+
+@pytest.mark.parametrize("placement", PLACEMENTS)
+@pytest.mark.parametrize("html", [render.render_html, render_page], ids=["print", "staff"])
+def test_a_call_log_appears_once_at_its_issues_placement(html, placement, settings):
+    settings.TIME_ZONE = "Pacific/Auckland"
+    for document in issues(placement):
+        assert_placement(html(document), LOG, document, placement)
+
+
+def assert_placement(shown, log_marker, document, placement):
+    kind = document["version"]["kind"]
+    assert shown.count(log_marker) == 1
+    assert shown.count(FIRST_MESSAGE if kind == "original" else SECOND_MESSAGE) == 1
+    assert (FIRST_MESSAGE in shown) is (kind == "original")
+    assert shown.count(FIRST_DISPLAY) == 1
+    if placement == AFTER:
+        before, after = "Earlier synthetic diagnosis.", "Microscopic description"
+    elif kind == "addendum":
+        before, after = "Synthetic addendum.", document["signature"]["signer"]["name"]
+    else:
+        before, after = "Enlarging lesion.", document["signature"]["signer"]["name"]
+    assert shown.index(before) < shown.index(log_marker) < shown.index(after)
+
+
+@pytest.mark.parametrize("html", [render.render_html, render_page], ids=["print", "staff"])
+def test_frozen_entries_are_escaped_and_use_their_recorded_times(html):
+    markup = '<img src="https://example.invalid/call.png"><strong>Invented text</strong>'
+    document = original()
+    document["call_log"] = section(AFTER, message=markup)
+    entries = document["call_log"]["entries"]
+    entries.append(
+        entries[0]
+        | {"occurred_at": SECOND_TIME, "method": "in_person", "message": "A  B", "read_back": False}
+    )
+    shown = html(document)
+    assert markup not in shown and 'src="https://example.invalid/call.png"' not in shown
+    assert escape(markup) in shown
+    assert f'<time datetime="{FIRST_TIME}">{FIRST_DISPLAY}</time>' in shown
+    assert f'<time datetime="{SECOND_TIME}">{SECOND_DISPLAY}</time>' in shown
+    assert shown.index(FIRST_DISPLAY) < shown.index(SECOND_DISPLAY)
+    assert "Phone" in shown and "In person" in shown
+    assert ">Yes</dd>" in shown and ">No</dd>" in shown
+    assert ">A  B</dd>" in shown
+
+
+@pytest.mark.parametrize(
+    ("field", "label"),
+    [
+        ("speaker_name", "the call log's speaker name"),
+        ("recipient_name", "the call log's recipient name"),
+        ("message", "the call log's communicated text"),
+    ],
+)
+def test_unprintable_text_names_only_the_field(renderer, monkeypatch, caplog, field, label):
+    def never_render(html):
+        pytest.fail("An unsupported glyph reached the renderer.")
+
+    monkeypatch.setattr(render, "render_document", never_render)
+    document = original()
+    document["call_log"] = section(AFTER)
+    secret = f"Synthetic protected entry {UNSUPPORTED}"
+    document["call_log"]["entries"][0][field] = secret
+    with pytest.raises(render.Unprintable) as refused:
+        render.render_pdf(document)
+    assert refused.value.fields == (label,)
+    assert secret not in str(refused.value) and secret not in caplog.text
+
+
+def poppler(data, flag):
+    return subprocess.check_output([poppler_program("pdftotext"), flag, "-", "-"], input=data)
+
+
+@pytest.mark.parametrize("placement", PLACEMENTS)
+def test_each_pdf_places_the_current_call_log_once(renderer, placement):
+    for document in issues(placement):
+        text = poppler(render.render_pdf(document), "-layout").decode()
+        assert_placement(text, "Call log", document, placement)
+
+
+@pytest.mark.parametrize("placement", PLACEMENTS)
+def test_long_composed_call_text_and_spacing_fit_and_keep_the_report_closing(renderer, placement):
+    document = issues(placement)[2]
+    message = (
+        "A SpaceMarker\nA  SpaceMarker\nA      SpaceMarker\nA\tSpaceMarker\n"
+        + "E\u0301chantillon, Δείγμα, Образец.\n" * 100
+        + "Ж" * 800
+        + "\nFinal communication marker."
+    )
+    assert len(message) <= MESSAGE_LIMIT
+    document["call_log"] = section(placement, message)
+    document["call_log"]["entries"][0]["recipient_name"] = "Ł" * 280 + "RecipientEnd"
+    before = content.canonical(document)
+    pages = page_texts(pdf.layout(render.render_html(render.composed(document))))
+    data = render.render_pdf(document)
+    text = poppler(data, "-layout").decode()
+    assert "Final communication marker." in text
+    assert text.count("Échantillon, Δείγμα, Образец.") == 100
+    assert text.count("Ж") == 800
+    assert "Ł" * 280 + "RecipientEnd" in "".join(text.split())
+    assert text.count("Call log") == 1 and text.count("End of report") == 1
+    assert FIRST_DISPLAY in text
+    assert len(pages) >= 3
+    for number, page in enumerate(pages, 1):
+        assert "Case S26-000123 · Report S26-000123-R3" in page
+        assert f"Page {number} of {len(pages)}" in page
+    assert "Amendment signed by Example Signer 3" in pages[-1]
+    assert "End of report S26-000123-R3" in pages[-1]
+    assert content.canonical(document) == before
+
+    bounds = ElementTree.fromstring(poppler(data, "-bbox"))
+    margin = 16 * 72 / 25.4  # 16 mm report margins, expressed in PDF points.
+    positions = []
+    for page in bounds.findall(".//{*}page"):
+        width, height = float(page.get("width")), float(page.get("height"))
+        for word in page.findall(".//{*}word"):
+            left, right = float(word.get("xMin")), float(word.get("xMax"))
+            top, bottom = float(word.get("yMin")), float(word.get("yMax"))
+            assert margin - 0.5 <= left <= right <= width - margin + 0.5
+            assert 0 <= top <= bottom <= height + 0.5
+            if word.text == "SpaceMarker":
+                positions.append(left)
+    single, double, six, tab = positions
+    assert double > single and tab > double
+    assert six - single == pytest.approx(5 * (double - single), abs=0.25)
+
+
+@pytest.mark.django_db
+def test_a_removed_call_is_absent_from_new_issues_and_old_issues_keep_their_document(
+    client, drafted, signer, supervisor, viewer_signer, make_user, other_clinic, renderer
+):
+    admin = make_user("call-log-admin", "admin")
+    recipient = person(drafted.client, RECIPIENT)
+    save_call_log_placement(actor=admin, placement=AFTER, reason="Print the synthetic call log.")
+    recorded = calls.record_call(**recording(signer, drafted, recipient, message=FIRST_MESSAGE))
+    first = issue(signer, drafted)
+    pdf_url = reverse("portal:download", args=[first.number])
+    first_staff = reverse("reports:version", args=[first.number])
+    first_bytes = version_pdf(supervisor, first.number)[1]
+    first_call_log = version_content(supervisor, first.number)["call_log"]
+    assert FIRST_MESSAGE in poppler(first_bytes, "-layout").decode()
+
+    calls.void_call(**voiding(signer, recorded))
+    second = addendum(signer, drafted, first)
+    third = amendment(viewer_signer, drafted, second)
+    assert version_pdf(supervisor, first.number)[1] == first_bytes
+    assert version_content(supervisor, first.number)["call_log"] == first_call_log
+    for version in (second, third):
+        assert "call_log" not in version_content(supervisor, version.number)
+        printed = poppler(version_pdf(supervisor, version.number)[1], "-layout").decode()
+        assert FIRST_MESSAGE not in printed and "Call log" not in printed
+
+    client.force_login(signer)
+    metadata = client.get(first_staff)
+    assert metadata.status_code == 200 and FIRST_MESSAGE not in metadata.content.decode()
+    assert RECIPIENT not in metadata.content.decode()
+    client.force_login(supervisor)
+    staff = client.get(first_staff)
+    assert staff.status_code == 200 and "no-store" in staff["Cache-Control"]
+    assert all(value in staff.content.decode() for value in (LOG, RECIPIENT, FIRST_MESSAGE))
+    assert recipient.email not in staff.content.decode()
+    assert recipient.email not in poppler(first_bytes, "-layout").decode()
+
+    reader = make_user("call-log-portal", client=drafted.client)
+    PortalAccess.objects.create(user=reader, client=drafted.client, whole_organization=True)
+    client.force_login(reader)
+    portal = client.get(reverse("portal:case", args=[drafted.pk]))
+    assert portal.status_code == 200 and FIRST_MESSAGE not in portal.content.decode()
+    assert RECIPIENT not in portal.content.decode()
+    granted = client.get(pdf_url)
+    assert granted.status_code == 200 and "no-store" in granted["Cache-Control"]
+    assert granted.content == first_bytes
+
+    unrelated = make_user("unrelated-call-log-portal", client=other_clinic)
+    PortalAccess.objects.create(user=unrelated, client=other_clinic, whole_organization=True)
+    client.force_login(unrelated)
+    denied = client.get(pdf_url)
+    assert denied.status_code == 404 and FIRST_MESSAGE not in denied.content.decode()
