@@ -122,9 +122,11 @@ end, and paths that bypass `save()` (`QuerySet.update`, raw SQL) take no gate.
 Use the same scoped query in lists, pages, lookups, counts and actions. Portal reads start from
 the signed-in account's organization in `clients.portal`. Portal views refuse staff accounts
 (403) and return 404 for a case or report outside the current grant. A whole-organization grant
-covers its non-cancelled cases. A site grant covers its non-cancelled cases at the active sites
-it names. Without a current grant the directory shows the organization and active contacts
-serving the whole organization. Cases, reports and sites require a grant. Moving an account to
+covers non-cancelled cases ordered by or explicitly shared as Portal copies with the account's
+organization. A site grant covers only routes to the active sites it names. Case, version and
+queue readers use the same scope. Only the ordering route exposes the submitter's reference.
+Without a current grant the directory shows the organization and active contacts serving
+the whole organization. Cases, reports and sites require a grant. Moving an account to
 another organization resets its portal grant in the same transaction (`clients/signals.py`).
 An account's kind is fixed by the database.
 
@@ -736,6 +738,13 @@ historical reports. Portal queues use the indexed signing timestamp to measure t
 from midnight 29 dates ago in the laboratory's time zone through calculation time. Opening a report
 through the portal leaves the frozen content, signature and PDF as issued.
 
+Copy selections use active clinician affiliations before sign-out. Sign-out verifies the reviewed
+selections and saves immutable destinations in the same transaction as the signed version and
+its PDF. After signing, a reasoned withdrawal can close a Portal route without altering the
+signed records. Manual print and fax deliveries, corrections and voids form attributed history
+for each signed destination. The work list and dashboard count use the same pending-version
+selector. See [report delivery workflow](workflows.md#copy-to-clinicians-and-report-delivery-records).
+
 ## Scheduled jobs and the outbox
 
 `manage.py run_scheduled_jobs` runs every job in [the registry](../jobs/registry.py) once, in
@@ -782,7 +791,8 @@ notices](../accounts/security_notices.py) and [two-factor views](../accounts/mfa
 
 The `reports.ready` topic records the eligible recipient and signed version with sign-out and
 resolves the recipient's current mailbox and eligibility again at delivery. The outbox stores the
-recipient and version IDs, case number and fixed event code. After a send succeeds it keeps a
+recipient, original organization and version IDs, case number and fixed event code. Earlier
+notices without an organization use the order's scope. After a send succeeds it keeps a
 keyed marker for the mailbox and version to recognize earlier delivery if addresses converge.
 It keeps no recipient address, message body or report data. The account preference records each
 change with its audit event and refuses a stale toggle. The report and sign-off remain as issued

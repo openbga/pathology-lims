@@ -244,8 +244,8 @@ origin. Correct the setting in the web service and scheduler before the next ret
 Security notices give the laboratory name, username, sign-in factor change and time. They
 carry no code or secret. A [report-ready notice](workflows.md#report-ready-notices) gives the
 laboratory name, case number and portal link. Reports and patient details stay in the application. Eligible recipients are
-recorded with sign-out, and the mailer checks the queued recipient's current address, access or
-contact responsibility, and the mailbox opt-out on each attempt. A recipient who no longer
+recorded with sign-out. On each attempt, the mailer checks the queued recipient's current address,
+eligibility in their original organization and the mailbox opt-out. A recipient who no longer
 qualifies is marked as not sent. Signing and portal release are complete before delivery.
 Administrators can see notices waiting to retry or failed under **Scheduled jobs**. Report-ready
 entries there omit the case and recipient details. The `pathology_lims.notifications` log
@@ -280,6 +280,19 @@ A keyed marker lets a retry recognize a mailbox that already received the same v
 deployment that supplies custom Django settings can keep the previous key in
 `SECRET_KEY_FALLBACKS` until any such notices finish. The standard environment configuration
 does not expose that setting.
+
+### Upgrade for copy recipients and report delivery
+
+Pause sign-out and stop all older application processes and notice workers before applying
+`jobs.0003`, including any scheduled jobs process that sends notices. Older processes lack the
+queued notice's original organization check. Run `python manage.py migrate`, then start the
+updated application and workers before resuming sign-out.
+
+Existing signed PDFs and their ordering access stay as issued. Queued notices from before
+this upgrade use only the ordering organization. The release queues no retroactive notices
+and adds no copy destinations to earlier versions. The reports migrations must remain applied
+once a copy has been selected. The jobs migration must remain applied once any notice records
+its original organization.
 
 ## Scheduled jobs
 
@@ -344,9 +357,9 @@ client organizations, staff accounts, two portal accounts, the reference lists, 
 invented patients marked as demonstration records; every staff account but `demo_billing` holds
 Can view patient information. Never put a real
 patient record or a real pathology report on a demonstration. The demo starts with no signed
-reports. On the first seed it adds example case and part holds, administrative follow-up and
-oral requests. The sealed demonstration also sets a one-day oral authorization limit marked
-as an example. It records any eligible report-ready notices as unsent. To display shared sign-in credentials,
+reports. On the first seed it adds example case and part holds, administrative follow-up,
+oral requests and two manual copy destinations for the ready-to-sign case. The sealed demo also
+sets a one-day oral authorization limit marked as an example. It records any eligible report-ready notices as unsent. To display shared sign-in credentials,
 run `seed_demo --announce-accounts` with a public `DEMO_PASSWORD` and a different,
 private `DEMO_ADMIN_PASSWORD`. The seed checks that announced accounts have the expected
 permissions, organization and site access. It publishes credentials only when it can verify
