@@ -331,6 +331,7 @@ dependencies = [
     { name = "psycopg", extra = ["binary"] },
     { name = "python-barcode" },
     { name = "qrcode" },
+    { name = "tzdata" },
     { name = "weasyprint" },
     { name = "whitenoise" },
 ]
@@ -356,6 +357,7 @@ requires-dist = [
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.8,<4" },
     { name = "python-barcode", specifier = "==0.16.1" },
     { name = "qrcode", specifier = ">=8.2,<9" },
+    { name = "tzdata", specifier = ">=2026.6,<2027" },
     { name = "weasyprint", specifier = ">=70,<71" },
     { name = "whitenoise", specifier = ">=6.12,<7" },
 ]
