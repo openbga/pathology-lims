@@ -110,6 +110,7 @@ class Preview(_Saved):
     asks_code: bool
     ordering_organization: str
     ordering_site: str | None
+    target_has_call_log: bool
     call_log: dict | None
     seen: str
 
@@ -530,6 +531,7 @@ def _proposal(state, *, verified=None):
         asks_code=factors.app,
         ordering_organization=body["client"]["name"],
         ordering_site=body["client"]["site"],
+        target_has_call_log=bool(versions.target_content.get("call_log")),
         call_log=document.display_call_log(calls.section),
         seen=seen.hexdigest(),
     )

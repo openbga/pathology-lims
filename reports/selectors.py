@@ -383,7 +383,7 @@ def _checked_pdf(pk, number, size, checksum):
 # --- The sign page's preview --------------------------------------------------------------------
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, repr=False)
 class Preview:
     """What a sign-out of a case would sign now, for the sign page."""
 
