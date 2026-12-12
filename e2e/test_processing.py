@@ -5,6 +5,7 @@ import re
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from conftest import NARROW
 from django.urls import reverse
 from helpers import field, native_select, pick, sign_in
 from playwright.sync_api import expect
@@ -17,8 +18,9 @@ from cases.seed import demo_cases
 from custody.models import Location
 from labels.models import Barcode
 from labels.render import _symbol
+from processing import services
 from processing.models import Embedding, Run
-from processing.selectors import available, workspace
+from processing.selectors import available, review, workspace
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -73,6 +75,17 @@ def use_camera(page, view, identifier):
     expect(page.locator("#scan-result")).to_contain_text("Counted")
     expect(page.locator("#scan-result")).to_contain_text(identifier)
     assert_empty_scan(page)
+
+
+def close_saved_embedding(page, dialog, destination):
+    expect(dialog.locator("#vr-form-content")).to_have_attribute("aria-busy", "false")
+    with page.expect_response(
+        lambda response: (
+            response.request.method == "GET" and urlsplit(response.url).path == destination
+        )
+    ):
+        page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
 
 
 def test_review_scan_end_and_embed(page, sign_in_as, view):
@@ -160,10 +173,32 @@ def test_review_scan_end_and_embed(page, sign_in_as, view):
     expect(page.get_by_text("1 missing", exact=True)).to_be_visible()
 
     assert workspace(actor, run_id=run.pk).ended_at
+    if view.phone:
+        badge = (
+            page.get_by_role("table", name="Expected cassettes")
+            .get_by_text("Counted", exact=True)
+            .first
+        )
+        assert badge.evaluate(
+            """badge => {
+                const walker = document.createTreeWalker(badge, NodeFilter.SHOW_TEXT);
+                while (walker.nextNode()) {
+                    if (walker.currentNode.textContent.trim() === "Counted") {
+                        const label = document.createRange();
+                        label.selectNodeContents(walker.currentNode);
+                        return label.getClientRects().length === 1;
+                    }
+                }
+                return false;
+            }"""
+        )
     page.goto(reverse("histology:slides", args=[missing.part.case_id]))
-    page.get_by_role(
+    process_link = page.get_by_role(
         "link", name=f"Processing and embedding for block {missing.part.designator}{missing.number}"
-    ).click()
+    )
+    if view.phone:
+        assert process_link.bounding_box()["height"] >= 44
+    process_link.click()
     block_row = page.locator(f"#processing-block-{missing.pk}")
     expect(block_row).to_be_visible()
     block_row.get_by_role("link", name="Record embedding", exact=False).click()
@@ -173,6 +208,11 @@ def test_review_scan_end_and_embed(page, sign_in_as, view):
     dialog.get_by_role("button", name="Record embedding", exact=True).click()
     expect(dialog.get_by_text("Embedding recorded", exact=True)).to_be_visible()
     assert Embedding.objects.filter(block_id=missing.pk, actor=actor).exists()
+    close_saved_embedding(page, dialog, reverse("cases:detail", args=[missing.part.case_id]))
+    expect(
+        block_row.get_by_text(f"Recorded by {actor.get_full_name()}", exact=False)
+    ).to_be_visible()
+    expect(block_row).to_be_focused()
     assert page.console_errors == []
 
 
@@ -189,5 +229,63 @@ def test_keyboard_scan_without_javascript(browser, browser_context_args, demo):
         field(page, "Identifier").press("Enter")
         expect(page.locator("#scan-result")).to_contain_text("Counted")
         expect(page.get_by_text("All expected cassettes counted", exact=True)).to_be_visible()
+        expect(page.get_by_role("link", name="End processing run", exact=True)).to_have_class(
+            "btn btn-primary"
+        )
         expect(page.get_by_role("button", name="Use camera")).to_be_hidden()
     assert workspace(actor, run_id=run.pk).missing == 0
+
+
+def test_escape_after_embedding_refreshes_the_selected_cassette_for_scanning(page, sign_in_as):
+    page.set_viewport_size(NARROW)
+    sign_in_as("histotechnologist")
+    actor = User.objects.get(username="demo_histotechnologist")
+    example = demo_cases(["DEMO-REQ-001"])["DEMO-REQ-001"]
+    blocks = list(available(actor).filter(part__case=example, part__sequence=2)[:2])
+    fields = {
+        "processor": "Example processor",
+        "program": "Example program",
+        "block_ids": [block.pk for block in blocks],
+    }
+    pk = services.start(actor=actor, token=review(actor, **fields).token, **fields)
+    first, selected = workspace(actor, run_id=pk).rows
+    address = reverse("processing:workspace", args=[pk], query={"cassette": selected.expected_id})
+    page.goto(address)
+    expect(page.locator("#scan-form")).to_contain_text(selected.item.identifier)
+    previous_token = page.locator("#scan-form [name=token]").input_value()
+    page.get_by_role("link", name=f"Record embedding for {selected.item.identifier}").click()
+    dialog = page.get_by_role("dialog", name="Record embedding")
+    expect(dialog).to_be_visible()
+    dialog.get_by_role("button", name="Record embedding", exact=True).click()
+    expect(dialog.get_by_text("Embedding recorded", exact=True)).to_be_visible()
+    close_saved_embedding(page, dialog, reverse("processing:workspace", args=[pk]))
+    expect(page.locator("#scan-form")).to_contain_text(selected.item.identifier)
+    expect(page.locator("#scan-form [name=token]")).not_to_have_value(previous_token)
+    assert_empty_scan(page)
+    expect(field(page, "Identifier")).to_be_enabled()
+    enter(page, selected.item.identifier, "Counted")
+    expect(page.locator("#scan-form")).to_contain_text(first.item.identifier)
+    settled = workspace(actor, run_id=pk)
+    assert settled.counted == 1
+    assert settled.attempts[0].outcome == "matched"
+    assert settled.rows[1].embedded_by == actor.get_full_name()
+    field(page, "Identifier").fill(first.item.identifier)
+    field(page, "Identifier").press("Enter")
+    expect(page.get_by_text("All expected cassettes counted", exact=True)).to_be_visible()
+    end = page.get_by_role("link", name="End processing run", exact=True)
+    expect(end).to_be_visible()
+    action = end.bounding_box()
+    bar = page.get_by_role("navigation", name="Quick actions").bounding_box()
+    assert action["height"] >= 44 and action["y"] >= bar["y"]
+    assert action["x"] >= bar["x"] + bar["width"] / 3
+
+    # This workspace was drawn by a scan POST. Closing the saved form must issue a new GET
+    # instead of asking the browser to reload (and resubmit) the old scan.
+    page.get_by_role("link", name=f"Record embedding for {first.item.identifier}").click()
+    dialog.get_by_role("button", name="Record embedding", exact=True).click()
+    expect(dialog.get_by_text("Embedding recorded", exact=True)).to_be_visible()
+    close_saved_embedding(page, dialog, reverse("processing:workspace", args=[pk]))
+    expect(page.locator("#scan-form")).to_have_count(0)
+    expect(page.locator(f"#expected-cassette-{first.expected_id}")).to_be_focused()
+    assert len(workspace(actor, run_id=pk).attempts) == 2
+    assert page.console_errors == []

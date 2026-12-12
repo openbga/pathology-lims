@@ -3,6 +3,17 @@
 {% block breadcrumbs %}{% url 'processing:runs' as runs_url %}{% breadcrumbs section="Processing runs" section_url=runs_url current="New processing run" %}{% endblock %}
 {% block content %}
   {% if problem %}{% notice tone="warning" blocking=True %}{{ problem }}{% endnotice %}{% endif %}
+  {% if unavailable or inaccessible %}
+    {% notice tone="warning" label="Some cassettes are unavailable" blocking=True %}
+      {% if unavailable %}
+        <ul class="list-unstyled mb-0">
+          {% for row in unavailable %}<li><span class="vr-id vr-id-wrap">{{ row.item.identifier }}</span> · {{ row.status|default:"No longer eligible for processing" }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+      {% if inaccessible %}<p>Some previously selected cassettes could not be opened.</p>{% endif %}
+      <p>Eligible choices are still selected. Review the updated list before starting the run.</p>
+    {% endnotice %}
+  {% endif %}
   {% url 'processing:runs' as cancel_url %}
   {% if review %}
     {% form_page form=form cancel_url=cancel_url submit_label="Start run" no_required_note=True %}

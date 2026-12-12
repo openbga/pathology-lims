@@ -299,6 +299,12 @@ def case_panel(user, facts):
     return tuple(case_blocks(user, facts.pk).values())
 
 
+def reviewed_rows(user, block_ids):
+    """Current facts for previously selected cassettes still readable by this operator."""
+    require_processor(user)
+    return _rows(user, Block.objects.filter(pk__in=block_ids))
+
+
 def review(user, *, processor, program, block_ids):
     require_processor(user)
     processor, program, keys = evidence.selection(processor, program, block_ids)
