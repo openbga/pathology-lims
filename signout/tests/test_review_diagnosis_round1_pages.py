@@ -519,7 +519,38 @@ def header(response):
     )
 
 
-def test_a_dual_role_header_moves_the_fourth_action_to_more_and_keeps_the_primary_last(
+def primary_link(actions):
+    primaries = [
+        node
+        for node in elements(actions)
+        if "btn-primary" in dict(node.attributes).get("class", "").split()
+    ]
+    if not primaries:
+        return None
+    (primary,) = primaries
+    assert primary.name == "a"
+    assert [node for node in actions.children if not isinstance(node, str)][-1] is primary
+    return text_of(primary), dict(primary.attributes)["href"]
+
+
+def more_links(actions):
+    menus = [
+        node
+        for node in elements(actions)
+        if "dropdown" in dict(node.attributes).get("class", "").split()
+    ]
+    if not menus:
+        return None
+    (menu,) = menus
+    assert menu in actions.children
+    return [
+        (text_of(node), dict(node.attributes)["href"])
+        for node in elements(menu)
+        if node.name == "a"
+    ]
+
+
+def test_a_dual_role_header_moves_the_extra_actions_to_more_and_keeps_the_primary_last(
     client, make_user, pathologist, ready_case
 ):
     actor = make_user("covering-supervisor-n", "supervisor", "pathologist")
@@ -529,13 +560,18 @@ def test_a_dual_role_header_moves_the_fourth_action_to_more_and_keeps_the_primar
     children = [node for node in actions.children if not isinstance(node, str)]
     shown = [text_of(node).strip() for node in children if node.name == "a"]
     assert shown == ["Reassign", "Preview the report", "Case", "Add a diagnosis"]
-    (more,) = [node for node in children if "dropdown" in dict(node.attributes).get("class", "")]
-    assert [text_of(node).strip() for node in elements(more) if node.name == "a"] == ["Slides"]
+    assert more_links(actions) == [
+        ("Slides", reverse("histology:slides", args=[ready_case.pk])),
+        ("Call log", reverse("reports:call_log", args=[ready_case.pk])),
+    ]
     assert "btn-primary" in dict(children[-1].attributes)["class"]
+    assert primary_link(actions) == ("Add a diagnosis", url("diagnosis-new", ready_case))
 
 
-@pytest.mark.parametrize("role", ["supervisor", "pathologist", "billing"])
-def test_a_single_role_header_needs_no_more(
+@pytest.mark.parametrize(
+    "role", ["supervisor", "pathologist", "pathologists_assistant", "client_services", "billing"]
+)
+def test_a_single_role_header_uses_more_only_for_a_fourth_secondary_action(
     client, make_user, supervisor, pathologist, ready_case, role
 ):
     assign_case(actor=supervisor, case_id=ready_case.pk, pathologist=pathologist, seen=None)
@@ -547,5 +583,19 @@ def test_a_single_role_header_needs_no_more(
         if not isinstance(node, str)
         and "btn-outline-secondary" in dict(node.attributes).get("class", "").split()
     ]
-    assert len(secondaries) <= 3
-    assert not any("dropdown" in dict(n.attributes).get("class", "") for n in elements(actions))
+    case = ("Case", reverse("cases:detail", args=[ready_case.pk]))
+    slides = ("Slides", reverse("histology:slides", args=[ready_case.pk]))
+    preview = ("Preview the report", url("preview", ready_case))
+    log = ("Call log", reverse("reports:call_log", args=[ready_case.pk]))
+    draft = ("Add a diagnosis", url("diagnosis-new", ready_case))
+    reassign = ("Reassign", url("assign", ready_case))
+    expected, more, primary = {
+        "supervisor": ([preview, case, slides], [log], reassign),
+        "pathologist": ([preview, case, slides], [log], draft),
+        "pathologists_assistant": ([preview, case, slides], None, reassign),
+        "client_services": ([case, slides, log], None, None),
+        "billing": ([case, slides], None, None),
+    }[role]
+    assert [(text_of(node), dict(node.attributes)["href"]) for node in secondaries] == expected
+    assert more_links(actions) == more
+    assert primary_link(actions) == primary

@@ -27,6 +27,7 @@ from reports.views import OUT_OF_DATE
 from signout.diagnosis import save_diagnosis
 from signout.models import Diagnosis
 from signout.permissions import can_read_drafts
+from signout.tests.test_review_diagnosis_round1_pages import header, more_links, primary_link
 
 pytestmark = pytest.mark.django_db
 
@@ -436,11 +437,12 @@ def test_with_the_confirmation_rule_a_holder_confirms_before_the_content(client,
 
 def test_the_case_pathologist_is_offered_sign_out(client, signer, drafted):
     client.force_login(signer)
-    text = html(client.get(case_url(drafted)))
+    response = client.get(case_url(drafted))
+    text = html(response)
     assert re.search(rf'<a class="btn btn-primary" href="{sign_url(drafted)}">Sign out</a>', text)
-    actions = re.search(r'<div class="vr-page-actions">(.*?)</div>', text, re.S).group(1)
-    (primary,) = re.findall(r'<a class="btn btn-primary"[^>]*>([^<]*)</a>', actions)
-    assert primary == "Sign out"
+    actions = header(response)
+    assert more_links(actions) == [("Call log", reverse("reports:call_log", args=[drafted.pk]))]
+    assert primary_link(actions) == ("Sign out", sign_url(drafted))
 
 
 def test_where_signing_is_not_possible_yet_the_pathologist_page_says_why(
