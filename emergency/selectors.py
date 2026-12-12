@@ -64,15 +64,16 @@ def may_read(user):
     return may_review(user)
 
 
-def uses():
+def uses(*, at=None):
     """Every use, newest first, with what its pages show worked out in the same statement:
     `in_force` (within its time, not ended early, its account still able to use emergency access),
     `ended_at` (its time limit, or when it was ended early), `ended_early`, `authority_lost` (its
     account can no longer use emergency access, so it gives nothing though no end is recorded yet),
     `reviewed`, and of its case only the number and demonstration mark (`case_number`,
-    `case_is_demonstration`): no other column of the case is read."""
+    `case_is_demonstration`): no other column of the case is read. For a signing decision
+    `at` is the database time after the locks. Account grants keep their normal date rules."""
     early = EmergencyUseEnd.objects.filter(use=OuterRef("pk")).values("ended_at")[:1]
-    within = access.in_force()
+    within = access.in_force(at=at)
     return (
         EmergencyUse.objects.select_related("review", "end")
         .annotate(

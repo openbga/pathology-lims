@@ -103,6 +103,14 @@ class FindingFilter(ReviewFilter):
     date_to = forms.DateField(widget=DATE, label="Through", required=False)
 
 
+class ActivityPaging(forms.Form):
+    """Carry the verified upper bounds with GET filters, alongside grid choices."""
+
+    snapshot = forms.CharField(widget=forms.HiddenInput)
+    sort = forms.CharField(widget=forms.HiddenInput)
+    per_page = forms.CharField(widget=forms.HiddenInput)
+
+
 class SignForm(StyledForm, forms.Form):
     evidence = forms.CharField(widget=forms.HiddenInput, max_length=MAX_EVIDENCE)
     findings = forms.CharField(

@@ -50,6 +50,7 @@ WITH entries AS (
            NULL::bigint AS correction, NULL::bigint AS transfer
     FROM core_accessrecord
     WHERE (%(read_ids)s::bigint[] IS NULL OR id = ANY(%(read_ids)s::bigint[]))
+      AND (%(last_read)s::bigint IS NULL OR id <= %(last_read)s)
       AND (%(patient)s::bigint IS NULL OR patient_at_read_id IS NULL
            OR patient_at_read_id = %(patient)s)
     UNION ALL
@@ -67,11 +68,13 @@ WITH entries AS (
                 THEN {_id("after ->> 'merge'")} END
     FROM core_auditevent
     WHERE (%(change_ids)s::uuid[] IS NULL OR id = ANY(%(change_ids)s::uuid[]))
+      AND (%(last_change)s::timestamptz IS NULL OR occurred_at <= %(last_change)s)
     UNION ALL
     SELECT 'emergency', id::text, id, started_at, user_id, 'emergency.started', 'laboratory',
            'emergency.emergencyuse', id::text, request_ref, NULL, patient_at_start_id, NULL, NULL
     FROM emergency_emergencyuse
     WHERE (%(use_ids)s::bigint[] IS NULL OR id = ANY(%(use_ids)s::bigint[]))
+      AND (%(last_use)s::bigint IS NULL OR id <= %(last_use)s)
       AND (%(patient)s::bigint IS NULL OR patient_at_start_id IS NULL
            OR patient_at_start_id = %(patient)s)
 ), filtered AS (
@@ -210,6 +213,10 @@ def _params(scope, keys=None):
     first, last = (
         date.fromisoformat(scope[k]) if k in scope else None for k in ("date_from", "date_to")
     )
+    upper = scope.get("snapshot", {})
+    changes = selected["change"] if keys is not None else None
+    if upper and not upper["change"]:
+        changes = []
     return {
         "source": scope.get("source"),
         "person": scope.get("person"),
@@ -220,21 +227,50 @@ def _params(scope, keys=None):
         "start": day_start(first) if first and first != date.min else None,
         "end": day_start(last + timedelta(days=1)) if last and last != date.max else None,
         "read_ids": selected["read"] if keys is not None else None,
-        "change_ids": selected["change"] if keys is not None else None,
+        "change_ids": changes,
         "use_ids": selected["emergency"] if keys is not None else None,
+        "last_read": upper.get("read"),
+        "last_change": upper.get("change"),
+        "last_use": upper.get("use"),
     }
 
 
 def count(reader, scope):
+    return count_and_snapshot(reader, scope)[0]
+
+
+# The same reading supplies the count and three unfiltered upper bounds. Filtering
+# can then change without admitting the visits that paging this report records.
+# Reads and uses have serial keys, including uses dated in the past. Changes have
+# UUIDs and an indexed, server-assigned creation time. An empty source stays empty.
+BOUNDS = """
+    , (SELECT coalesce(max(id), 0) FROM core_accessrecord)
+    , (SELECT max(occurred_at) FROM core_auditevent)
+    , (SELECT coalesce(max(id), 0) FROM emergency_emergencyuse)
+    , statement_timestamp()
+"""
+
+
+def count_and_snapshot(reader, scope):
     require_reviewer(reader)
+    extra = "" if "snapshot" in scope else BOUNDS
     query = ENTRIES + ", selected AS (SELECT * FROM filtered)"
     if "patient" in scope:
-        query += LINKS + ATTRIBUTION + " SELECT COUNT(*) FROM attributed" + PATIENT
+        query += LINKS + ATTRIBUTION + " SELECT COUNT(*)" + extra + " FROM attributed" + PATIENT
     else:
-        query += " SELECT COUNT(*) FROM selected"
+        query += " SELECT COUNT(*)" + extra + " FROM selected"
     with connection.cursor() as cursor:
         cursor.execute(query, _params(scope))
-        return cursor.fetchone()[0]
+        result = cursor.fetchone()
+    if not extra:
+        return result[0], scope["snapshot"]
+    total, read, change, use, started = result
+    return total, {
+        "read": read,
+        "change": change.isoformat() if change else None,
+        "use": use,
+        "started": started.isoformat(),
+    }
 
 
 def rows(reader, scope, *, keys=None):

@@ -83,6 +83,12 @@ def test_trace_review_and_sign(page: Page, demo, view: View):
     expect(field(main, "Findings")).to_have_value("")
     choose_activity("Reads")
     expect(main).not_to_contain_text(patient.family_name)
+    assert "snapshot=" in page.url
+    held_count = main.locator("tbody tr").count()
+    main.get_by_role("link", name="Latest activity").click()
+    assert "snapshot=" not in page.url and "source=read" in page.url
+    # Both reopening the patient and applying the filter recorded a read.
+    expect(main.locator("tbody tr")).to_have_count(held_count + 2)
     main.get_by_role("link", name="Review and sign").click()
     field(main, "Findings").fill(TEXT)
     main.get_by_role("button", name="Sign findings", exact=True).click()

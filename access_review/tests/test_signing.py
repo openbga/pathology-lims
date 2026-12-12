@@ -1,12 +1,15 @@
 """Signatures bind only the precise page displayed and commit with its audit event."""
 
+import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
+from queue import Queue
 from threading import Barrier
 
 import pytest
 from django.core import signing
 from django.core.cache import cache
-from django.db import DatabaseError, connections, transaction
+from django.db import DatabaseError, connection, connections, transaction
 from django.test import Client
 
 from access_review import selectors, services
@@ -15,8 +18,9 @@ from accounts.tests.test_confirm_identity import code_for, with_authenticator
 from cases.tests.conftest import PASSWORD
 from core import signoffs
 from core.models import AccessKind, AccessRecord, AuditEvent, SignOff, SignOffMeaning
+from emergency import access
 from emergency import services as emergency
-from emergency.models import EmergencyReview
+from emergency.models import EmergencyReview, EmergencyUse
 
 from .test_activity import read
 from .test_pages import main, url
@@ -208,6 +212,70 @@ def test_changed_emergency_use_is_rechecked_and_review_remains_independent(
     assert client.post(path, posted).status_code == 302
     assert Finding.objects.count() == 1
     assert not EmergencyReview.objects.exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_use_expiring_while_signing_waits_for_the_lock_requires_a_new_review(
+    client, reader, a_case, user_with_emergency, make_use, monkeypatch
+):
+    client.force_login(reader)
+    deadline = access.decision_time() + timedelta(seconds=4)
+    use = make_use(
+        user_with_emergency,
+        a_case,
+        started_at=deadline - timedelta(minutes=30),
+        ends_at=deadline,
+    )
+    path, posted, page = form_for(client, url("workspace") + "?source=emergency")
+    assert page["rows"][0]["emergency"]["status"] == "In force until"
+    ready = Queue()
+    held = services._held_reviewer
+    decisions = []
+    decision_time = access.decision_time
+
+    def observe_locks(*args):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_backend_pid(), transaction_timestamp()")
+            ready.put(cursor.fetchone())
+        return held(*args)
+
+    def observe_decision():
+        decisions.append(decision_time())
+        return decisions[-1]
+
+    def submit():
+        try:
+            return client.post(path, posted)
+        finally:
+            connections.close_all()
+
+    monkeypatch.setattr(services, "_held_reviewer", observe_locks)
+    monkeypatch.setattr(access, "decision_time", observe_decision)
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        with transaction.atomic(), connection.cursor() as cursor:
+            EmergencyUse.objects.select_for_update().get(pk=use.pk)
+            result = worker.submit(submit)
+            peer, began = ready.get(timeout=15)
+            assert began < deadline
+            timeout = time.monotonic() + 15
+            while True:
+                cursor.execute("SELECT pg_backend_pid() = ANY(pg_blocking_pids(%s))", [peer])
+                if cursor.fetchone()[0]:
+                    break
+                assert time.monotonic() < timeout, "Expected signing to wait for this use"
+                time.sleep(0.01)
+            cursor.execute(
+                "SELECT pg_sleep(GREATEST(0, EXTRACT(epoch FROM (%s - clock_timestamp()))))",
+                [deadline + timedelta(milliseconds=10)],
+            )
+        refused = result.result(timeout=15)
+    assert refused.status_code == 200 and services.STALE.encode() in main(refused)
+    assert len(decisions) == 1 and decisions[0] >= deadline
+    assert refused.context["facts"]["rows"][0]["emergency"]["status"] == "Time limit reached"
+    no_signature()
+    posted["evidence"] = refused.context["form"]["evidence"].value()
+    assert client.post(path, posted).status_code == 302
+    assert len(decisions) == 2 and Finding.objects.get().signature.signed_at == decisions[-1]
 
 
 def test_history_is_append_only(client, issued):
