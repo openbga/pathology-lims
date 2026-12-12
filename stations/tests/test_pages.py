@@ -3,12 +3,14 @@
 import re
 
 import pytest
+from django.contrib.messages import get_messages
 from django.db import connection
 from django.test import Client
 from django.test.utils import CaptureQueriesContext
 from django.urls import resolve, reverse
 
 from accounts.models import KeptDraft
+from cases.closing import CLOSED_PAGE, CLOSED_POST
 from cases.tests import issued
 from core.models import AccessKind, AccessRecord, AuditEvent
 from core.security_headers import DEFAULT_PERMISSIONS_POLICY
@@ -325,6 +327,10 @@ def test_closed_station_refuses_post_but_general_scan_can_still_open_the_record(
     refused = submit(client, path, page, part.label)
     assert refused.status_code == 302 and refused.url == reverse("cases:detail", args=[case.pk])
     assert refused["Permissions-Policy"] == DEFAULT_PERMISSIONS_POLICY and not Scan.objects.exists()
+    if closed == "signed_out":
+        assert [str(m) for m in get_messages(refused.wsgi_request)] == [
+            f"{CLOSED_POST.format(status='Signed out')} Case {case.number}."
+        ]
     lookup = reverse("stations:scan")
     result = submit(client, lookup, client.get(lookup), case.number)
     assert result.url == refused.url
@@ -364,8 +370,9 @@ def test_bench_link_queries_do_not_grow_per_block_or_slide(client, case, supervi
         assert queries <= limit
 
 
+@pytest.mark.parametrize("recorded", [True, False])
 def test_a_redirect_after_sign_out_does_not_log_an_unseen_mismatch(
-    client, drafted, another_case, supervisor, signer, renderer, monkeypatch
+    client, drafted, another_case, supervisor, signer, renderer, monkeypatch, recorded
 ):
     from stations import views
 
@@ -380,8 +387,17 @@ def test_a_redirect_after_sign_out_does_not_log_an_unseen_mismatch(
         return response
 
     monkeypatch.setattr(views, "_display", sign_before_return)
-    response = submit(client, path, page, another_case.number)
-    assert Scan.objects.get().outcome == "mismatch"
+    if recorded:
+        response = submit(client, path, page, another_case.number)
+        assert Scan.objects.get().outcome == "mismatch"
+        message = CLOSED_PAGE
+    else:
+        response = client.post(path, {"token": "invalid", "identifier": another_case.number})
+        assert not Scan.objects.exists()
+        message = CLOSED_POST
+    assert [str(m) for m in get_messages(response.wsgi_request)] == [
+        f"{message.format(status='Signed out')} Case {drafted.number}."
+    ]
     assert response.status_code == 302 and response.url == reverse(
         "cases:detail", args=[drafted.pk]
     )

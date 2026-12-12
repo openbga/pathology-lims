@@ -4,10 +4,10 @@ at a closed stage (cases.status: Signed out, and Cancelled once registered) take
 `refuses_closed(view)` wraps a view whose first argument after the request is the case's id. It
 reads the case's status in one reading first; a closed case's page, asked for or posted, is not
 drawn: the person is sent to the case's page with a message that says the case is closed, and for
-a post that the page was out of date and nothing was saved. A post the view answers by drawing its
-page again (a refusal) is read once more afterwards: a case that closed while the post was being
-saved, which the service refused with cases.services.CLOSED, is answered the same way. Overview
-pages show a closed case's work without offering any (`is_closed` on their reading).
+a post that the page was out of date and nothing was saved. A post that draws its page again gets
+another closure check. By default this is a refusal. A view that redraws after saving sets
+`response.vr_case_post_saved` so a later closure reports only the case status. Overview pages
+show a closed case's work without offering any (`is_closed` on their reading).
 """
 
 from functools import wraps
@@ -35,8 +35,8 @@ def closed_facts(request, pk):
     return facts if facts is not None and is_closed(facts.status) else None
 
 
-def _refused(request, facts):
-    text = CLOSED_POST if request.method == "POST" else CLOSED_PAGE
+def _refused(request, facts, *, saved=False):
+    text = CLOSED_POST if request.method == "POST" and not saved else CLOSED_PAGE
     label = case_label(facts.number, facts.is_demonstration)
     messages.error(request, f"{text.format(status=facts.status_label)} Case {label}.")
     return redirect("cases:detail", pk=facts.pk)
@@ -54,7 +54,8 @@ def refuses_closed(view):
         if request.method == "POST" and response.status_code == 200:
             facts = closed_facts(request, pk)  # closed while the post was being saved
             if facts is not None:
-                return _refused(request, facts)
+                saved = getattr(response, "vr_case_post_saved", False)
+                return _refused(request, facts, saved=saved)
         return response
 
     return wrapper

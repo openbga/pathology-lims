@@ -150,6 +150,8 @@ def _check(request, pk, shown, **scope):
             raise
         roles = menu_reading(request, user)
     shown.append(page.source)
+    # Even a result superseded before this redraw remains in the scan history.
+    recorded = result is not None
     if result:
         # A new count or a different set of material can commit after verification and
         # before this reading, even while the slide identifiers still look the same.
@@ -172,7 +174,7 @@ def _check(request, pk, shown, **scope):
     inventory_form = None
     if page.assembly and page.assembly.start_token:
         inventory_form = EvidenceForm(initial={"token": page.assembly.start_token}, auto_id=False)
-    return _display(
+    response = _display(
         request,
         token=page.token,
         problem=problem,
@@ -185,6 +187,8 @@ def _check(request, pk, shown, **scope):
         inventory_form=inventory_form,
         **roles,
     )
+    response.vr_case_post_saved = recorded
+    return response
 
 
 def _unavailable(request, pk):

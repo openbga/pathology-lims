@@ -57,7 +57,11 @@
         },
         {
           "label": "Source verified",
-          "description": "After a match, Expected lists the active cassettes of that part, such as S26-000123-A1. Check more than one without starting over. Withdrawn blocks cannot match. If no cassettes are recorded, the scan field closes."
+          "description": "Check the active cassettes for that part, such as S26-000123-A1. Check more than one without starting over. Withdrawn blocks cannot match. If no cassettes are recorded, the scan field closes."
+        },
+        {
+          "label": "Expected cassettes",
+          "description": "Expected shows the first identifier. When several cassettes can match, select the number of others to see the full list below the field. You can scan them in any order."
         },
         {
           "label": "Check source again",
@@ -103,7 +107,7 @@
         },
         {
           "label": "Recorded scans",
-          "description": "The station records each attempt, including misses, with your account, time, selected work, any item found and result. Sending the same submission again adds no second event. The text you enter is never saved."
+          "description": "The station records each attempt, including misses, with your account, time, selected work, any item found and result. Sending the same submission again adds no second event. The text you enter is never saved. Scans recorded before a case closes stay in its history."
         },
         {
           "label": "Access",
@@ -122,6 +126,7 @@
     "stations/services.py",
     "stations/submissions.py",
     "stations/templates/stations/workspace.html",
+    "stations/templates/stations/_expected.html",
     "templates/includes/scan_camera.html",
     "static/js/scan_camera.js",
     "stations/tests/test_pages.py",
