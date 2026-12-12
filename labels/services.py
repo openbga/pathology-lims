@@ -216,6 +216,8 @@ def issue_labels(*, request, case_id, kind, expected_revision, tokens, reason=""
     reason = _reason(reason, required=any(item.issued for item in items))
     render.check_count(items)
     try:
+        if pdf.renderer_error() is not None:
+            raise pdf.RenderError(pdf.NOT_AVAILABLE)
         data = render.render_pdf(
             layout,
             items,

@@ -89,6 +89,9 @@ def test_supervisor_sets_one_type_with_attribution_and_no_stock_defaults(
         {"width_mm": Decimal("NaN")},
         {"width_mm": Decimal("42.004")},
         {"width_mm": Decimal("8.74")},
+        {"width_mm": Decimal("8.75"), "height_mm": Decimal("25")},
+        {"width_mm": Decimal("14.10"), "height_mm": Decimal("25")},
+        {"width_mm": Decimal("16.50"), "height_mm": Decimal("10")},
         {"height_mm": Decimal("8.74")},
         {"barcode": "code128", "width_mm": Decimal("46.49")},
         {"barcode": "code128", "height_mm": Decimal("11")},
@@ -99,6 +102,43 @@ def test_refuse_invalid_configuration(supervisor, changes):
         configure(supervisor, **changes)
     assert not LabelLayout.objects.exists()
     assert not AuditEvent.objects.filter(action=services.LAYOUT_SAVED).exists()
+
+
+def test_layout_validation_needs_no_pdf_libraries_and_issuance_fails_before_a_name_read(
+    monkeypatch, supervisor, case
+):
+    def unexpected(*args, **kwargs):
+        pytest.fail("Read a patient name or tried to render without the PDF libraries.")
+
+    monkeypatch.setattr(pdf, "renderer_error", lambda: OSError("Private details"))
+    monkeypatch.setattr(pdf, "layout", unexpected)
+    monkeypatch.setattr(pdf, "write_pdf", unexpected)
+    monkeypatch.setattr(services, "_name", unexpected)
+    saved = configure(
+        supervisor, width_mm=Decimal("14.11"), height_mm=Decimal("25"), include_name=True
+    )
+    with pytest.raises(ValidationError, match="fit"):
+        configure(supervisor, expected_revision=1, width_mm=Decimal("8.75"))
+    assert layout_for(supervisor, "container") == saved
+    assert AuditEvent.objects.filter(action=services.LAYOUT_SAVED).count() == 1
+    args = selected(supervisor, case)
+    with pytest.raises(ValidationError, match="administrator") as error:
+        issue_labels(**args)
+    assert "Private details" not in str(error.value)
+    assert not LabelIssue.objects.exists() and not access.noted(args["request"])
+    assert not AuditEvent.objects.filter(action=services.ISSUED).exists()
+
+
+@pytest.mark.parametrize("width", ["16.49", "16.50", "21"])
+def test_stacked_qr_issues_each_selected_part_once(renderer, supervisor, case, width):
+    layout = configure(supervisor, width_mm=Decimal(width), height_mm=Decimal("25"))
+    data = issue_labels(**selected(supervisor, case, all_items=True))
+    issues = list(LabelIssue.objects.order_by("identifier"))
+    assert len(issues) == 2
+    assert all(row.layout == layout and row.ordinal == row.pages == 1 for row in issues)
+    pages = pdf_text(data).split("\f")[:-1]
+    assert ["".join(page.split()) for page in pages] == [row.identifier for row in issues]
+    assert AuditEvent.objects.filter(action=services.ISSUED).count() == 2
 
 
 def test_demo_seeds_only_missing_layouts_and_never_issues(supervisor, make_user):
@@ -514,6 +554,7 @@ def test_named_issue_redacts_the_patient_name_in_a_non_http_traceback(
         assert patient_name
         raise BufferError("Test rendering failure.")
 
+    monkeypatch.setattr(pdf, "renderer_error", lambda: None)
     monkeypatch.setattr(render, "render_pdf", fail_render)
     with pytest.raises(BufferError) as caught:
         issue_labels(**selected(supervisor, case))
@@ -533,7 +574,9 @@ def test_no_patient_name_cannot_silently_make_an_unnamed_label(
     supervisor,
     identified,
     case,
+    monkeypatch,
 ):
+    monkeypatch.setattr(pdf, "renderer_error", lambda: None)
     configure(supervisor, include_name=True)
     identified.refresh_from_db()
     update_patient(
