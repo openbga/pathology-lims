@@ -24,6 +24,7 @@
 !patients/**/*.py
 !reports/**/*.py
 !signout/**/*.py
+!stations/**/*.py
 !changelog.d/*.md
 !docs/pages/**/*.json
 !static/**
