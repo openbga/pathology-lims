@@ -247,6 +247,7 @@ STAFF_NAV = (
             "signout:diagnosis-new",
             "signout:diagnosis-edit",
             "signout:diagnosis-remove",
+            "signout:previous-relation",
             "signout:preview",
             "reports:sign",
             "reports:version",
@@ -356,6 +357,13 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "text-snippets",
+        "Text snippets",
+        "snippets:list",
+        "journal-text",
+        ("snippets:create", "snippets:detail", "snippets:edit", "snippets:retire"),
+    ),
+    NavItem(
         "identifier-schemes",
         "Identifier schemes",
         "clinicians:scheme-list",
@@ -431,6 +439,7 @@ STAFF_SECTIONS = (
             "reference-data",
             "deficiency-reasons",
             "amendment-categories",
+            "text-snippets",
             "identifier-schemes",
             "label-layouts",
             "locations",
@@ -469,6 +478,7 @@ STAFF_MENU_ROLES = {
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
     "emergency-access": ("admin",),  # emergency.services.REVIEW_ROLES review the uses
     "access-review": ROLES,
+    "text-snippets": ("pathologist", "supervisor"),
     "reference-data": ROLES,  # every staff role reads the lists; catalog.permissions keeps them
     # Every staff role reads the list; the supervisor keeps it, and client services use it most.
     "identifier-schemes": ("supervisor", "client_services"),

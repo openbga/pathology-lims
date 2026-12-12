@@ -18,7 +18,7 @@ answers as not found, and the service refuses it again under its locks.
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ValidationError
+from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
@@ -31,7 +31,7 @@ from accounts.roles import PATIENT_CAPABILITY, ROLES
 from attachments.services import may_withdraw
 from cases.closing import refuses_closed
 from cases.forms import quiet, quiet_formset
-from cases.models import Case
+from cases.models import Case, Part
 from cases.selectors import case_facts, part_rows, readable_cases
 from cases.status import is_closed
 from core import access
@@ -41,6 +41,8 @@ from core.lists import list_response
 from core.models import AccessKind, AuditEvent, Lab
 from labels.permissions import can_print
 from requisitions.selectors import part_statuses
+from snippets.models import Target
+from snippets.selectors import editor_snippets
 
 from .forms import (
     AddBlocksForm,
@@ -60,7 +62,16 @@ from .selectors import (
     next_block_number,
     part_grossings,
 )
-from .services import add_blocks, add_photographs, correct_grossing, gross_part, withdraw_block
+from .services import (
+    PROCEDURE_CHANGED,
+    PROCEDURE_CHANGED_CODE,
+    REVIEW_PROCEDURE,
+    add_blocks,
+    add_photographs,
+    correct_grossing,
+    gross_part,
+    withdraw_block,
+)
 
 QUEUE_COLUMNS = {
     # In issue order, as the case list sorts them: a sequence past six digits sorts after 999999.
@@ -264,6 +275,39 @@ def _refused_material(request, exc, pk, part_pk, *, new_gross_work=False):
     return _material_block(status, new_gross_work=new_gross_work)
 
 
+def _gross_editor(request, case_id, part_id, *, include_snippets, new_gross_work=False):
+    """Read the part, its work restrictions and its eligible text together."""
+    with one_reading():
+        facts, part, grossing, _first, status = _part_context(request, case_id, part_id)
+        blocked = _material_block(status, new_gross_work=new_gross_work)
+        procedure_id, choices = None, {}
+        if include_snippets and not blocked:
+            procedure_id = (
+                Part.objects.filter(pk=part.pk, case_id=facts.pk)
+                .values_list("procedure_id", flat=True)
+                .get()
+            )
+            choices = editor_snippets(request.user, (Target.GROSS,), procedure_id=procedure_id).get(
+                Target.GROSS, {}
+            )
+    return facts, part, grossing, blocked, procedure_id, choices
+
+
+def _refresh_procedure(form, procedure_id):
+    """Draw a fresh procedure claim while keeping the posted fields and their errors."""
+    field = "expected_procedure_id"
+    shown = form[field].value()
+    if shown == str(procedure_id):
+        return
+    form.data = form.data.copy()
+    form.data[field] = str(procedure_id)
+    invalid = form.errors.pop(field, None)
+    if invalid or not shown:
+        form.add_error(None, f"This form could not confirm the procedure. {REVIEW_PROCEDURE}")
+    elif not form.has_error(NON_FIELD_ERRORS, PROCEDURE_CHANGED_CODE):
+        form.add_error(None, f"{PROCEDURE_CHANGED} {REVIEW_PROCEDURE}")
+
+
 def _crumbs(facts, current):
     return [
         ("Grossing", reverse("histology:queue")),
@@ -297,8 +341,9 @@ def _render_form(request, template, facts, part, title, context, *, blocked=""):
 @login_required
 @refuses_closed
 def gross(request, pk, part_pk):
-    facts, part, grossing, _first, status = _part_context(request, pk, part_pk)
-    blocked = _material_block(status, new_gross_work=True)
+    facts, part, grossing, blocked, procedure_id, choices = _gross_editor(
+        request, pk, part_pk, include_snippets=request.method == "GET", new_gross_work=True
+    )
     if not blocked and grossing is not None and request.method == "GET":
         messages.info(request, f"Part {part.designator} is grossed already.")
         return redirect(_case_url(pk))
@@ -321,12 +366,12 @@ def gross(request, pk, part_pk):
                         actor=request.user,
                         case_id=pk,
                         part_id=part_pk,
+                        expected_procedure_id=form.cleaned_data["expected_procedure_id"],
                         blocks=formset.notes(),
                         **form.details(),
                     )
                 except ValidationError as exc:
                     _errors(form, exc)
-                    blocked = _refused_material(request, exc, pk, part_pk, new_gross_work=True)
                 else:
                     count = len(made)
                     messages.success(
@@ -336,15 +381,28 @@ def gross(request, pk, part_pk):
                     )
                     return redirect(_case_url(pk))
     else:
-        form = GrossingForm()
+        form = GrossingForm(initial={"expected_procedure_id": procedure_id})
         formset = blocks_formset(rows=1)
+    if request.method == "POST":
+        facts, part, grossing, blocked, procedure_id, choices = _gross_editor(
+            request, pk, part_pk, include_snippets=True, new_gross_work=True
+        )
+        if not blocked:
+            _refresh_procedure(form, procedure_id)
     return _render_form(
         request,
         "histology/gross_form.html",
         facts,
         part,
         f"Gross part {part.designator}",
-        {"form": form, "formset": formset, "first": 1, "submit_label": "Save grossing"},
+        {
+            "form": form,
+            "formset": formset,
+            "first": 1,
+            "submit_label": "Save grossing",
+            "gross_snippets": choices,
+            "snippets_editable": not blocked,
+        },
         blocked=blocked,
     )
 
@@ -434,8 +492,9 @@ def blocks(request, pk, part_pk):
 @login_required
 @refuses_closed
 def correct(request, pk, part_pk):
-    facts, part, grossing, _first, status = _part_context(request, pk, part_pk)
-    blocked = _material_block(status)
+    facts, part, grossing, blocked, procedure_id, choices = _gross_editor(
+        request, pk, part_pk, include_snippets=request.method == "GET"
+    )
     if grossing is None and not blocked:
         raise Http404("This part is not grossed yet.")
     if request.method == "POST":
@@ -448,13 +507,13 @@ def correct(request, pk, part_pk):
                     actor=request.user,
                     case_id=pk,
                     part_id=part_pk,
+                    expected_procedure_id=form.cleaned_data["expected_procedure_id"],
                     expected_revision=form.cleaned_data["expected_revision"],
                     reason=form.cleaned_data["reason"],
                     **form.details(),
                 )
             except ValidationError as exc:
                 _errors(form, exc)
-                blocked = _refused_material(request, exc, pk, part_pk)
             else:
                 messages.success(request, f"Gross description of part {part.designator} corrected.")
                 return redirect(_case_url(pk))
@@ -468,16 +527,29 @@ def correct(request, pk, part_pk):
                 "tissue_kept": "yes" if grossing.tissue_kept else "no",
                 "inking": grossing.inking,
                 "decalcification": grossing.decalcification,
+                "expected_procedure_id": procedure_id,
                 "expected_revision": grossing.revision,
             }
         )
+    if request.method == "POST":
+        facts, part, grossing, blocked, procedure_id, choices = _gross_editor(
+            request, pk, part_pk, include_snippets=True
+        )
+        if not blocked:
+            _refresh_procedure(form, procedure_id)
     return _render_form(
         request,
         "histology/correct_form.html",
         facts,
         part,
         f"Correct the gross description of part {part.designator}",
-        {"form": form, "grossing": grossing, "submit_label": "Save correction"},
+        {
+            "form": form,
+            "grossing": grossing,
+            "submit_label": "Save correction",
+            "gross_snippets": choices,
+            "snippets_editable": not blocked,
+        },
         blocked=blocked,
     )
 

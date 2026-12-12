@@ -196,6 +196,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Review previous cases while drafting (2026-12-12, Worklist)
+
+  Pathologists can read signed diagnoses from earlier local cases and link relevant histology or cytology cases with a reason.
+
+  <details><summary>Technical notes</summary>
+
+  Run the new sign-out migration before using previous-case links. It adds append-only link and withdrawal history. Reversal is available before any link history has been recorded.
+
+  </details>
+
 - **Added:** Scan labels at the bench (2026-12-12, Scan)
 
   Open a record by label, verify identifiers at five stations and see which slides are missing during case assembly.
@@ -475,6 +485,21 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 - **Added:** Find cases with outstanding significant findings (2026-12-12)
 
   Pathologists can see their assigned cases with outstanding significant findings. Laboratory supervisors can see all cases awaiting a recorded communication. Both dashboard figures open the corresponding list, where each case number opens its call log.
+
+- **Added:** Insert reusable text in narrative fields (2026-12-12)
+
+  Type a short code to insert text in a gross description, diagnosis, microscopic description or
+  comment. Pathologists can keep personal snippets, and supervisors and administrators can maintain
+  shared snippets, including wording for a specific grossing procedure. Editing or retiring a
+  snippet preserves its history and leaves the wording already saved in a case intact.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the database migrations to create the snippet and revision tables and their PostgreSQL
+  history rules. Reverse those migrations only while the database has no snippets or snippet
+  history. The demonstration seed adds invented examples to sealed demonstration databases.
+
+  </details>
 
 - **Fixed:** Keep changes with the right patient after a case moves (2026-12-12, Access review)
 

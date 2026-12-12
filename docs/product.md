@@ -315,6 +315,12 @@ holder of Can sign out cases signs, only for a case assigned to them, with their
 entered again; nobody signs for another person. The sign-off keeps exactly what was signed with a
 checksum. The report is released to the client at sign-out.
 
+The assigned pathologist can [compare earlier local cases](workflows.md#review-and-link-previous-cases)
+while drafting, including cases on a locally merged patient record. With **Can view patient
+information**, they can review signed diagnoses and supplemental findings after any required
+confirmation and record or withdraw a private link between eligible surgical pathology or cytology cases.
+Sign-out fixes the link history for future review by the assigned pathologist with that grant.
+
 ### Reports and their versions
 
 Each signed act issues a report version numbered after the case (`S26-000123-R1`): the original
@@ -549,8 +555,8 @@ requirement below is built by exactly one roadmap item.
 | 25 | Addenda | [Built — sign an addendum](workflows.md#sign-an-addendum) |
 | 26 | Amendments with reason and notification record | [Built — amend a signed report](workflows.md#amend-a-signed-report) |
 | 27 | A call log for significant findings | [Significant findings and the call log](roadmap.md#significant-findings-and-the-call-log) |
-| 28 | The patient's previous cases at review | [Previous cases of the patient](roadmap.md#previous-cases-of-the-patient) |
-| 29 | Text snippets for gross descriptions and diagnoses | [Text snippets for gross and diagnosis](roadmap.md#text-snippets-for-gross-and-diagnosis) |
+| 28 | The patient's previous cases at review | [Built — review and link previous cases](workflows.md#review-and-link-previous-cases) |
+| 29 | Text snippets for gross descriptions and diagnoses | [Built — text snippets for gross and diagnosis](workflows.md#text-snippets-for-gross-and-diagnosis) |
 | 30 | Levels, recuts, deeper sections and special stains ordered from the microscope | [Further work ordered from the microscope](roadmap.md#further-work-ordered-from-the-microscope) |
 | 31 | Immunohistochemistry and in situ hybridization with results by marker | [Immunohistochemistry and in situ hybridization](roadmap.md#immunohistochemistry-and-in-situ-hybridization) |
 | 32 | Tests sent to another laboratory and their reports kept unchanged | [Send-out tests to another laboratory](roadmap.md#send-out-tests-to-another-laboratory) |

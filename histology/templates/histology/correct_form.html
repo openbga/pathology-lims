@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load static ui %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% if case.is_demonstration %}{% page_meta %}<li>Demonstration record</li>{% endpage_meta %}{% endif %}{% endblock %}
 {% block content %}
@@ -9,7 +9,8 @@
   <fieldset class="vr-form-section">
     <legend>Gross description</legend>
     {{ form.expected_revision }}
-    {% field field=form.description %}
+    {{ form.expected_procedure_id }}
+    {% include "snippets/_editor_field.html" with field=form.description choices=gross_snippets editable=snippets_editable only %}
     {% field field=form.submission %}
     {% field field=form.tissue_kept %}
     <div class="row g-3"><div class="col-md-6">{% field field=form.inking %}</div><div class="col-md-6">{% field field=form.decalcification %}</div></div>
@@ -17,3 +18,4 @@
   <fieldset class="vr-form-section"><legend>Reason</legend>{% field field=form.reason %}</fieldset>
 {% endform_page %}{% endif %}
 {% endblock %}
+{% block extra_js %}{{ block.super }}<script src="{% static 'js/text-snippets.js' %}" defer></script>{% endblock %}

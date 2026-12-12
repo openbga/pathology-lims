@@ -42,7 +42,7 @@
       "items": [
         {"label": "When and Activity", "description": "The recorded time with its offset from UTC, and the read, change or emergency use. Expand a use number to see the end or time limit, read count and administrator review status as they appeared then."},
         {"label": "Person", "description": "The account and the capacity in which it acted. The account number remains under References even when a username was unavailable."},
-        {"label": "Record and Patient", "description": "The type and key, case number and patient number when known. From case history and From identifier history mark inferred links. Unknown means the link was uncertain. A dash means no patient link was available. A move shows both numbers. Already held on marks an identifier retired because the other record already had it."},
+        {"label": "Record and Patient", "description": "The type and key, case number and patient number when known. From case history and From identifier history mark inferred links. Unknown means the link was uncertain. A dash means no patient link was available. A move shows both patient numbers. A previous-case link shows both case numbers and keeps any different patient numbers recorded at the time. Already held on marks an identifier retired because the other record already had it."},
         {"label": "References", "description": "Expand for the entry key within its kind of activity, the account number and the request ID when recorded. Entries made in the same request share that ID."}
       ]
     }

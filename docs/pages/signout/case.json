@@ -39,7 +39,8 @@
       "steps": [
         "Under [[Report versions]], select a version number. With Can view patient information, you can read the report and download its PDF.",
         "Check [[Latest shared findings]] for corrections. Follow [[Replaced by]] to read a replacement. Read each version marked [[Added findings still apply]].",
-        "On an unreplaced version, a pathologist with Can sign out cases can select [[Add addendum]] for new findings or [[Amend report]] for a correction."
+        "On an unreplaced version, a pathologist with Can sign out cases can select [[Add addendum]] for new findings or [[Amend report]] for a correction.",
+        "If the case is assigned to you, use [[Previous-case link history]] to read recorded reasons or open an earlier case."
       ]
     }
   ],
@@ -265,6 +266,23 @@
       ]
     },
     {
+      "title": "Previous-case link history",
+      "items": [
+        {
+          "label": "Previous-case link history",
+          "description": "Shows recorded links and withdrawals for the case's assigned pathologist with Can view patient information. The history stays available after sign-out. Links follow local patient merges and disappear here if a case is cancelled or moved to another patient."
+        },
+        {
+          "label": "Confirm to read link history",
+          "description": "Shown when the laboratory asks for confirmation before displaying the history. This read leaves an access record."
+        },
+        {
+          "label": "Linked and Withdrawn",
+          "description": "The most recent action for the earlier case. Expand it to read the changes with the account, date and private reason for each one. Select the earlier case number to open its full case review under the usual permissions."
+        }
+      ]
+    },
+    {
       "title": "Specimen parts",
       "items": [
         {"label": "Further work", "description": "The order number opens its record with the source, output and history. Order further work is shown to the assigned pathologist on an eligible surgical case or to an authorized addendum signer on a signed surgical case. An open order holds sign-out. Signed-case completions awaiting a report appear under Awaiting addendum."},
@@ -344,6 +362,9 @@
     "signout/models.py",
     "signout/templates/signout/case.html",
     "signout/templates/signout/_part_work.html",
+    "signout/templates/signout/_recorded_case_links.html",
+    "signout/case_relations.py",
+    "signout/relation_views.py",
     "histology/selectors.py",
     "histology/templates/histology/_slide_control.html",
     "histology/templates/histology/_control_visit.html",

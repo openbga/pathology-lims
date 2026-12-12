@@ -113,6 +113,16 @@ def _describe(row, people, patients, emergencies):
         )
     patient = patients.get(row["patient_id"])
     other = patients.get(row["other_id"])
+    related = row.get("prior_case_number")
+    relation = (
+        {
+            "prior_case_number": related,
+            "prior_case_demo": row["prior_demo_case"],
+            "prior_case_patient": other,
+        }
+        if related
+        else {}
+    )
     return {
         "source": source,
         "id": row["entry_id"],
@@ -128,13 +138,14 @@ def _describe(row, people, patients, emergencies):
         "case_number": row["case_number"],
         "case_demo": row["demo_case"],
         "patient": patient,
-        "previous": None if kind == IDENTIFIER_RETIRED else other,
+        "previous": None if related or kind == IDENTIFIER_RETIRED else other,
         "also_held": other if kind == IDENTIFIER_RETIRED else None,
         "inferred": row["inferred"],
         "use_id": use_id,
         "use": EmergencyUse(pk=use_id).number if use_id else "",
         "emergency": emergency,
         "request_ref": row["request_ref"],
+        **relation,
     }
 
 

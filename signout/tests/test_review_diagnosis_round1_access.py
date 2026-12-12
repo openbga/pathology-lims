@@ -16,7 +16,7 @@ from signout import diagnosis_views
 from signout.models import DiagnosisRevision
 from signout.selectors import case_drafts, draft_history
 from signout.tests.diagnosis_helpers import *  # noqa: F403 - shared synthetic case fixtures
-from signout.tests.diagnosis_helpers import change, draft, remove
+from signout.tests.diagnosis_helpers import change, draft, post_diagnosis, remove
 
 pytestmark = pytest.mark.django_db
 READERS = {"supervisor", "pathologist", "pathologists_assistant", "admin", "writer"}
@@ -67,7 +67,11 @@ def test_all_diagnosis_addresses_and_services(
         url = page(route, mine, saved if route in {"diagnosis-edit", "diagnosis-remove"} else None)
         for method in ("get", "post"):
             before = notes.count()
-            response = getattr(client, method)(url)
+            response = (
+                post_diagnosis(client, url)
+                if method == "post" and route in {"diagnosis-new", "diagnosis-edit"}
+                else getattr(client, method)(url)
+            )
             body = response.content.decode()
             if route == "case" and opens or route == "preview" and audience in READERS:
                 assert response.status_code == 200, (audience, route, method)

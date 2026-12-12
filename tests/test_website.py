@@ -166,6 +166,18 @@ def test_roadmap_summary_preserves_workflow_links_and_labels_direct_links_to_pla
         assert f'<a class="status" href="#{stage}">{label}</a>' in card
 
 
+def test_text_snippets_appear_in_built_and_link_to_the_workflow(site):
+    heading = "Text snippets for gross and diagnosis"
+    anchor = "text-snippets-for-gross-and-diagnosis"
+    guide = f"{builder.SOURCE_URL}docs/workflows.md#{anchor}"
+    roadmap = (site / "roadmap" / "index.html").read_text()
+    built = roadmap.split('id="built"', 1)[1].split("</section>", 1)[0]
+    assert f'<a href="{guide}">{heading}</a>' in built
+    assert f'<li id="{anchor}">' not in roadmap
+    assert f'<a href="{guide}">Use text snippets</a>' in (site / "index.html").read_text()
+    assert f"## {heading}" in (ROOT / "docs/workflows.md").read_text().splitlines()
+
+
 def test_roadmap_has_its_own_search_and_sharing_metadata(site):
     page = (site / "roadmap" / "index.html").read_text()
     title = re.search(r"<title>(.+?)</title>", page)[1]
@@ -213,7 +225,7 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
     journey = page.split('<ol class="journey"')[1].split("</ol>")[0]
     assert re.findall(r'href="roadmap/#([^"]+)"', journey) == [item.slug for item in upcoming.items]
     assert "<!-- roadmap:" not in page
-    assert upcoming.items[0].slug == "previous-cases-of-the-patient"
+    assert upcoming.items[0].slug == "immunohistochemistry-and-in-situ-hybridization"
     roadmap = (site / "roadmap" / "index.html").read_text()
     built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
     assert (
@@ -238,6 +250,7 @@ def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_road
     assert status["Sign-out and reports"] == "built"
     assert status["Amended reports"] == "built"
     assert status["Significant findings and the call log"] == "built"
+    assert status["Previous cases"] == "built"
     assert status["Further work ordered from the microscope"] == "built"
     assert status["Duplicate patients and merging"] == "built"
     assert status["Access review"] == "built"

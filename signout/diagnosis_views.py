@@ -35,6 +35,7 @@ the case copied and, for holders of Can view patient information, a Reveal butto
 """
 
 from dataclasses import dataclass, field
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -54,24 +55,31 @@ from core import access
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.models import AccessKind
+from core.patient_information import handles_patient_information
 from further_work.presentation import review_history
 from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
 from reports.content import part_dispositions
 from requisitions.selectors import part_statuses
+from snippets.models import Target
+from snippets.selectors import editor_snippets
 
+from .case_relations import relation_actions
 from .diagnosis import (
     MOVED,
     NO_CHANGE,
     NOT_ALLOWED,
     NOT_OPEN,
     REFUSED,
+    matches_patient_context,
+    patient_context,
     remove_diagnosis,
     save_diagnosis,
 )
 from .forms import DiagnosisForm, RemoveConfirmForm
 from .permissions import can_read_drafts, is_pathologist, own_roles
+from .previous_cases import case_link, note_previous_cases, previous_cases, signed_findings
 from .selectors import (
     assignment_history,
     case_drafts,
@@ -283,6 +291,13 @@ def _form_context(
         if adding
         else f"Change the diagnosis of {facts.number}"
     )
+    previous = previous_cases(seen.reader, facts.pk) if seen.may_draft else None
+    may_edit = seen.may_draft and bool(form.fields["parts"].choices)
+    choices = (
+        editor_snippets(seen.reader, (Target.DIAGNOSIS, Target.MICROSCOPIC, Target.COMMENT))
+        if may_edit
+        else {}
+    )
     return {
         "page_title": title,
         "crumbs": _crumbs(facts, "Add a diagnosis" if adding else "Change the diagnosis", back),
@@ -301,13 +316,42 @@ def _form_context(
         "submit_label": "Save the diagnosis",
         "no_choice": not form.fields["parts"].choices,
         "cancelled": seen.cancelled,
-        "no_submit": not seen.may_draft or not form.fields["parts"].choices,
+        "no_submit": not may_edit,
+        "snippets_editable": may_edit,
+        "snippet_choices": choices,
+        "previous": previous,
+        "relation_actions": relation_actions(seen.reader, previous) if previous else {},
         **seen.roles,
         **review_history(request, seen.reader, facts, may_order=seen.may_draft),
     }
 
 
 def _form_page(request, pk, context):
+    previous = context.pop("previous")
+    actions = context.pop("relation_actions")
+    if previous is not None:
+        findings, state = signed_findings(request, request.user, previous)
+        context["previous_cases"] = [
+            {
+                "number": case_label(item.case.number, item.case.is_demonstration),
+                "url": case_link("signout:case", previous.anchor, item, args=[item.case.pk]),
+                "signed": item.signed,
+                "findings": findings.get(item.case.pk),
+                "relation_action": actions.get(item.case.pk),
+                "relation_url": case_link(
+                    "signout:previous-relation", previous.anchor, item, args=[pk, item.case.pk]
+                )
+                if item.case.pk in actions
+                else None,
+            }
+            for item in previous.rows
+        ]
+        context["previous_state"] = state
+        if state == "confirm":
+            context["previous_confirm"] = (
+                reverse("account-confirm-reveal") + "?" + urlencode({"next": request.path})
+            )
+        note_previous_cases(request, previous, findings)
     access.note(
         request, AccessKind.RECORD, target=Case(pk=pk), patient_id=context["case"].patient_pk
     )
@@ -327,14 +371,20 @@ def _draft_page(request, pk, draft_pk=None):
         ):
             raise Http404("No such draft.")
         if posted:
-            pass
+            if not seen.keeps_typing:
+                raise PermissionDenied(NOT_YOURS)
+            if not _same_patient_context(request, seen, draft_pk):
+                return _patient_context_changed(request, seen, draft_pk)
         elif not seen.may_draft:
             notice = NOT_YOURS if seen.open_case else NOT_OPEN
         elif draft_pk is not None and seen.draft is None:
             notice = REMOVED_NOTICE
         else:
             draft = seen.draft
-            initial = {"revision": draft.revision if draft else 0}
+            initial = {
+                "revision": draft.revision if draft else 0,
+                "patient_context": patient_context(seen.reader.pk, pk, draft_pk),
+            }
             if draft is not None:
                 initial.update(
                     parts=list(draft.part_pks),
@@ -351,8 +401,6 @@ def _draft_page(request, pk, draft_pk=None):
     if notice is not None:
         messages.info(request, f"{notice} {_note(seen.facts)}")
         return redirect(_page_url(pk))
-    if not seen.keeps_typing:
-        raise PermissionDenied(NOT_YOURS)
     posted_form = DiagnosisForm(
         request.POST, part_choices=_choices(seen.parts, seen.drafts, seen.draft)
     )
@@ -376,6 +424,7 @@ def _draft_page(request, pk, draft_pk=None):
                 comment=data["comment"],
                 diagnosis_id=draft_pk,
                 expected_revision=claim if draft_pk is not None else None,
+                expected_patient_context=data["patient_context"],
             )
         except ValidationError as exc:
             # The page is drawn again from a reading taken now, which says why; except a refusal
@@ -389,6 +438,39 @@ def _draft_page(request, pk, draft_pk=None):
             messages.success(request, f"{words} {_note(seen.facts)}")
             return redirect(_page_url(pk))
     return _redraw(request, pk, draft_pk)
+
+
+def _same_patient_context(request, seen, draft_pk):
+    claims = request.POST.getlist("patient_context")
+    return len(claims) == 1 and matches_patient_context(
+        claims[0], seen.reader.pk, seen.facts.pk, draft_pk
+    )
+
+
+def _patient_context_changed(request, seen, draft_pk):
+    # A refusal based on this identity reading must never return the typing, earlier
+    # findings, or draft associated with another patient assignment.
+    pk = seen.facts.pk
+    can_reopen = seen.may_draft and (draft_pk is None or seen.draft is not None)
+    if can_reopen:
+        restart = (
+            reverse("signout:diagnosis-new", args=[pk])
+            if draft_pk is None
+            else reverse("signout:diagnosis-edit", args=[pk, draft_pk])
+        )
+    else:
+        restart = reverse("cases:detail", args=[pk]) if seen.cancelled else _page_url(pk)
+    return render(
+        request,
+        "signout/diagnosis_context_changed.html",
+        {
+            "page_title": "Review the case before drafting",
+            "restart": restart,
+            "restart_label": "Reopen the diagnosis editor" if can_reopen else "Open the case",
+            **seen.roles,
+        },
+        status=409,
+    )
 
 
 def _unoffered(posted, parts, choices):
@@ -438,11 +520,14 @@ def _redraw(request, pk, draft_pk, *, refused_by_database=False):
         seen = _read(request, pk, draft_pk, posted=True)
         if not seen.keeps_typing:
             raise PermissionDenied(NOT_YOURS)
+        if not _same_patient_context(request, seen, draft_pk):
+            return _patient_context_changed(request, seen, draft_pk)
         draft = seen.draft  # in force, or None (a new draft, or the draft was removed)
         removed = draft_pk is not None and draft is None and not seen.cancelled
         choices = _choices(seen.parts, seen.drafts, draft)
         data = request.POST.copy()
         data["revision"] = str(draft.revision if draft else 0)
+        data["patient_context"] = patient_context(seen.reader.pk, pk, None if removed else draft_pk)
         taken = _unoffered(data.getlist("parts"), seen.parts, choices)
         rejected = _unoffered(data.getlist("parts"), seen.rejected, ())
         if taken or rejected:  # shown unchecked, and named below
@@ -507,6 +592,7 @@ def _redraw(request, pk, draft_pk, *, refused_by_database=False):
     return _form_page(request, pk, context)
 
 
+@handles_patient_information
 @require_http_methods(["GET", "POST"])
 @transaction.non_atomic_requests
 @login_required
@@ -514,6 +600,7 @@ def diagnosis_new(request, pk):
     return _draft_page(request, pk)
 
 
+@handles_patient_information
 @require_http_methods(["GET", "POST"])
 @transaction.non_atomic_requests
 @login_required

@@ -494,6 +494,16 @@ laboratory's categories under **Setup** > **Amendment categories** before the fi
 Keep these migrations applied once the laboratory has amendment categories, drafts, releases or
 contact history. If you need to restore, use the [recovery procedure](#recover-production).
 
+### Upgrade for previous-case links
+
+Take a database backup and run `python manage.py migrate --noinput` before starting the
+updated application. The `signout.0006_previous_case_relation` migration adds an empty
+table and database guards for append-only link and withdrawal history. Existing cases,
+patient links and signed reports keep their recorded values. Reversing the migration
+requires the absence of link records and their audit and access entries. Once the feature
+has recorded history, keep the migration applied and use the [recovery
+procedure](#recover-production) if a restore is needed.
+
 ## Scheduled jobs
 
 Run `python manage.py run_scheduled_jobs` every five minutes from the host's scheduler, with the
@@ -550,6 +560,14 @@ grype sbom:build/pathology-lims.cdx.json --config .grype.yaml
 
 The project's checks cover its source and image, not your host, configuration or network.
 
+## Text snippet migrations
+
+Apply `snippets.0001_initial` and `snippets.0002_editorial_history` with the normal deployment
+migration command. The first creates the snippet and revision tables. The second adds the
+PostgreSQL rules that protect identities and editorial history. Both refuse reversal when a
+snippet, snippet revision or snippet audit event exists, including after retirement. Keep the
+migrations applied once the laboratory has used snippets.
+
 ## Public demonstration
 
 Use a dedicated deployment with synthetic data: the seed creates "Example Pathology Laboratory",
@@ -574,6 +592,9 @@ DEMO-REQ-001 at the demo grossing bench. Rerunning the seed preserves visitor ch
 existing locations and custody. On a fresh seed, **Processing runs** shows the ended run for
 Demo processor A and the open run for Demo processor B. Rerunning the seed preserves the
 processing and embedding records.
+
+The seed adds invented text snippets only to a sealed demonstration database. A regular
+laboratory adds its own wording under **Setup**, **Text snippets**.
 
 For a scheduled reset, set `ALLOW_DEMO_RESET=true` **only on the demonstration reset job**.
 The reset (`reset_demo --noinput --announce-accounts`) erases application records, including

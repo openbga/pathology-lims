@@ -398,9 +398,11 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from processing.models import Run
     from signout.models import Diagnosis
     from signout.services import assign_case
+    from snippets.models import Snippet, Target
     from stain_runs.selectors import to_repeat
     from stain_runs.tests import helpers as stain_run
 
+    snippet = Snippet.objects.get(owner__isnull=True, target=Target.COMMENT, code="DEMO-NOTE")
     admin = User.objects.get(username="demo_admin")
     admin.groups.add(Group.objects.get(name="pathologist"))
     open_case = Case.objects.get(submitter_reference="DEMO-REQ-012", is_demonstration=True)
@@ -492,6 +494,9 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "stain_runs:start": reverse("stain_runs:start"),
         "stain_runs:end": reverse("stain_runs:end", args=[run_to_end]),
         "stain_runs:abandon": reverse("stain_runs:abandon", args=[run_to_abandon]),
+        "snippets:create": reverse("snippets:create"),
+        "snippets:edit": reverse("snippets:edit", args=[snippet.pk]),
+        "snippets:retire": reverse("snippets:retire", args=[snippet.pk]),
     }
     # Starting emergency access is for an account that may use it: the demonstration's billing
     # account, on a demonstration case (after the administrator's loop below).

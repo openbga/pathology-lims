@@ -16,7 +16,7 @@ from signout.models import Diagnosis, DiagnosisRevision
 from signout.services import assign_case
 from signout.tests.conftest import *  # noqa: F403 - ordinary synthetic case and staff fixtures
 from signout.tests.diagnosis_helpers import *  # noqa: F403 - synthetic fixtures
-from signout.tests.diagnosis_helpers import change, draft, remove
+from signout.tests.diagnosis_helpers import change, draft, post_diagnosis, remove
 
 pytestmark = pytest.mark.django_db
 
@@ -113,7 +113,7 @@ def test_edit_post_after_removal_returns_entered_text_without_reviving_draft(
         client.post(url("diagnosis-remove", mine, saved), {"revision": version}).status_code == 302
     )
     data = post_fields(ids[:1], version)
-    response = client.post(edit, data)
+    response = post_diagnosis(client, edit, data)
     saved.refresh_from_db()
     assert saved.removed_at is not None and DiagnosisRevision.objects.count() == 2
     # The same pathologist still has the case and may read their own submitted typing.
@@ -127,7 +127,9 @@ def test_edit_post_after_removal_returns_entered_text_without_reviving_draft(
 def test_ordinary_validation_does_not_say_another_save_happened(client, pathologist, mine, ids):
     saved = draft(pathologist, mine, ids[:1])
     client.force_login(pathologist)
-    response = client.post(url("diagnosis-edit", mine, saved), post_fields(ids[:1], 1, text=""))
+    response = post_diagnosis(
+        client, url("diagnosis-edit", mine, saved), post_fields(ids[:1], 1, text="")
+    )
     form_errors = [
         content(node)
         for node in descendants(main(response), "ul")
@@ -154,7 +156,7 @@ def test_browser_line_endings_at_the_published_character_limit(
     # Textarea values use LF in the browser and CRLF in a form POST.
     posted = typed.replace("\n", "\r\n")
     data = post_fields(ids, 0, **{field: posted})
-    response = client.post(url("diagnosis-new", mine), data)
+    response = post_diagnosis(client, url("diagnosis-new", mine), data)
     assert response.status_code == 302, response.context["form"].errors.as_text()
     assert getattr(Diagnosis.objects.get(), field) == typed
 
@@ -282,7 +284,7 @@ def test_removed_when_covered_elsewhere_an_edit_still_preserves_the_available_ch
     edit = url("diagnosis-edit", mine, owned)
     assert client.get(edit).status_code == 200
     draft(pathologist, mine, ids[1:], "Draft in second tab for B.")
-    response = client.post(edit, post_fields(ids, 1))
+    response = post_diagnosis(client, edit, post_fields(ids, 1))
     assert response.status_code == 200
     boxes = [
         dict(node.attributes)

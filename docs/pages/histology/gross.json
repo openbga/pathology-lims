@@ -16,6 +16,14 @@
       ]
     },
     {
+      "title": "Insert a text snippet",
+      "steps": [
+        "Type a slash and the short code in the [[Gross description]]. Put your cursor in or just after it, or select the whole code.",
+        "Press Alt+Enter or select [[Insert snippet]]. Review or edit the wording and use the page's normal Save action.",
+        "If scripting is unavailable, open [[Available snippets]] and copy the wording into the field."
+      ]
+    },
+    {
       "title": "Record a part as not submitted",
       "steps": [
         "Choose [[Not submitted (gross examination only)]] under [[Submitted]].",
@@ -25,9 +33,9 @@
   ],
   "good_to_know": [
     "A hold can apply to one part or the whole case. Resolve it on the case page before grossing an affected part.",
-    "Blocks take their numbers in order within the part: A1, A2 and so on. A number is never renumbered or reused.",
-    "A part that was not submitted has no blocks, and any other choice needs at least one. The form says so when you save.",
+    "Blocks take numbers in order (A1, A2 and so on) and keep them. Numbers are never reused. A part recorded as Not submitted has no blocks. Other choices require at least one.",
     "If someone grossed the part while you typed, nothing is saved and your typing is kept; the message names who and when.",
+    "If the procedure changes, review the current procedure and any inserted wording before you select [[Save grossing]] again.",
     "Do not repeat the patient's name or identifiers in the description or notes. They are kept as written in the history."
   ],
   "sections": [
@@ -106,6 +114,35 @@
           "description": "Returns to the case without saving."
         }
       ]
+    },
+    {
+      "title": "Text snippets",
+      "items": [
+        {
+          "label": "Procedure changed",
+          "description": "If someone changes the part's procedure while this form is open, the page shows the current procedure and available snippets. Your entries stay as typed. Review the procedure and any inserted wording before you select Save grossing again."
+        },
+        {
+          "label": "Insert snippet",
+          "description": "Type a slash followed by the code, such as /CODE. Use letters, digits or hyphens, starting with a letter. Capitalization does not matter. Start the code on its own, after a space or just inside opening punctuation. Insert snippet or Alt+Enter replaces just the code; the surrounding text stays as typed."
+        },
+        {
+          "label": "Available snippets",
+          "description": "Shows the wording for the codes available in Gross description for this part. Your personal snippet takes priority if you are a pathologist. A matching procedure takes priority over shared gross text for any procedure."
+        },
+        {
+          "label": "Unavailable code",
+          "description": "A code that is unavailable or would make the field exceed its character limit stays as typed. If no snippets match the field, the page says so."
+        },
+        {
+          "label": "Changes to wording",
+          "description": "The editor offers the snippets as they were when the page was drawn. Open the editor again to get the latest entries. Insertion changes only the text in the form. Saving records that wording with the rest of the narrative. Later snippet changes never rewrite saved wording."
+        },
+        {
+          "label": "Patient information",
+          "description": "Keep patient names, identifiers and case details out of reusable text."
+        }
+      ]
     }
   ],
   "sources": [
@@ -117,6 +154,9 @@
     "histology/forms.py",
     "histology/templates/histology/gross_form.html",
     "histology/templates/histology/_block_rows.html",
-    "histology/templates/histology/_part_summary.html"
+    "histology/templates/histology/_part_summary.html",
+    "snippets/selectors.py",
+    "snippets/templates/snippets/_editor_field.html",
+    "static/js/text-snippets.js"
   ]
 }

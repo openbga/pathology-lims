@@ -46,6 +46,11 @@ STAFF = [
     "/lab/record-retention/",
     "/lab/scheduled-jobs/",
     "/whats-new/",
+    "/text-snippets/",
+    "/text-snippets/new/",
+    "/text-snippets/{snippet}/",
+    "/text-snippets/{snippet}/edit/",
+    "/text-snippets/{snippet}/retire/",
     "/accounts/password/change/",
     "/accounts/email/",
     "/accounts/2fa/",
@@ -99,7 +104,9 @@ def check(page: Page, where: str, problems: list):
 @pytest.mark.parametrize("phone", PHONES, ids=lambda size: f"{size['width']}px")
 def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone):
     from clients.models import Client
+    from snippets.models import Snippet, Target
 
+    snippet = Snippet.objects.get(owner__isnull=True, target=Target.COMMENT, code="DEMO-NOTE").pk
     organization = Client.objects.get(account_number="EXDERM").pk
     page.set_viewport_size(phone)
     problems = []
@@ -109,7 +116,7 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
     sign_in(page, "demo_admin", demo.password)
     for url in STAFF:
-        page.goto(url.format(organization=organization))
+        page.goto(url.format(organization=organization, snippet=snippet))
         check(page, url, problems)
 
     # Surfaces that open over a page: the navigation drawer, page help and a form dialog.
@@ -156,6 +163,7 @@ LISTS = [
     "/processing/",
     "/stain-runs/",
     "/stain-runs/repeat/",
+    "/text-snippets/",
     "/lab/announcements/",
     *(
         f"/reference-data/{prefix}/"

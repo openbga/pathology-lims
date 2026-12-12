@@ -47,11 +47,12 @@ from contextlib import contextmanager
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, connection, transaction
-from django.db.models import Max
+from django.db.models import Max, OuterRef, Subquery
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare, salted_hmac
 
 from accounts.acting import hold_actors, scope
-from cases.models import MAX_PARTS, Case, Part
+from cases.models import MAX_PARTS, Case, CaseCorrection, CorrectionKind, Part
 from cases.services import CANCELLED, closed_stage, lock_case_parts
 from cases.status import CANCELLED as CANCELLED_STAGE
 from core.audit import record_event
@@ -162,6 +163,31 @@ def _hold(actor):
     if current is None:
         raise PermissionDenied(NOT_ALLOWED)
     return current, readings
+
+
+def patient_context(actor_id, case_id, diagnosis_id):
+    """An opaque claim to the patient assignment and its latest move, including a merge move."""
+    last_move = CaseCorrection.objects.filter(
+        case_id=OuterRef("pk"), kind=CorrectionKind.MOVE
+    ).order_by("-sequence")
+    patient_id, move_id = (
+        Case.objects.filter(pk=case_id)
+        .annotate(last_move=Subquery(last_move.values("pk")[:1]))
+        .values_list("patient_id", "last_move")
+        .get()
+    )
+    state = (actor_id, case_id, diagnosis_id, patient_id, move_id)
+    return salted_hmac(
+        "signout.diagnosis.patient_context", repr(state), algorithm="sha256"
+    ).hexdigest()
+
+
+def matches_patient_context(expected, actor_id, case_id, diagnosis_id):
+    return (
+        isinstance(expected, str)
+        and len(expected) == 64
+        and constant_time_compare(expected, patient_context(actor_id, case_id, diagnosis_id))
+    )
 
 
 def _lock(current, case_id, part_ids):
@@ -348,10 +374,12 @@ def save_diagnosis(
     comment="",
     diagnosis_id=None,
     expected_revision=None,
+    expected_patient_context=None,
 ):
     """Draft a new diagnosis of case `case_id` for `parts` (ids of its parts), or, with
     `diagnosis_id` and the `expected_revision` the page showed, change a draft: its parts and
-    texts. Returns the draft."""
+    texts. Browser submissions also carry an opaque patient context from the editor.
+    Returns the draft."""
     case_id = _pk(case_id, Case, "case")
     if diagnosis_id is not None:
         diagnosis_id = _pk(diagnosis_id, Diagnosis, "diagnosis")
@@ -367,6 +395,12 @@ def save_diagnosis(
         if not is_pathologist(hold_group_names(current.pk, mode="key share")):
             raise PermissionDenied(NOT_ALLOWED)
         case, case_parts, drafts, links = _lock(current, case_id, part_ids)
+        if expected_patient_context is not None and not matches_patient_context(
+            expected_patient_context, current.pk, case_id, diagnosis_id
+        ):
+            raise ValidationError(
+                "Review the current case before drafting.", code="patient_context_changed"
+            )
         draft = None
         if diagnosis_id is not None:
             draft = drafts.get(diagnosis_id)

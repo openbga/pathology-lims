@@ -489,7 +489,9 @@ numbers, so the cassettes can be checked first. **Withdraw** removes a block mad
 a reason, while no slide has been cut from it; it keeps its number, which is never given again.
 **Correct gross description** changes the description with a reason; who grossed the part and when
 stay as recorded. Gross photographs are added to a grossed part as files, and only holders of
-**Can view patient information** open them.
+**Can view patient information** open them. Staff can use
+[text snippets](#text-snippets-for-gross-and-diagnosis) in **Gross description** when grossing a
+part or correcting its description.
 
 Write no patient name or identifier in the description, a block's note or a reason: they are kept
 as written in the history.
@@ -954,11 +956,12 @@ assigned to them, and the case is then reassigned to the pathologist who signs. 
 pathologists' assistants and supervisors read drafts; other staff see that a diagnosis is being
 drafted, and their pages read nothing of its wording.
 
-A refused save keeps what you typed. If the draft was saved from another page after you opened
-it, nothing is saved: the page shows the draft as saved now, under **Saved meanwhile**, and saving
-again saves over it. If it was removed meanwhile, it stays removed, and what you typed can be saved
-as a new diagnosis of the parts that are free. If the case was reassigned, passed review or was
-cancelled meanwhile, nothing can be saved, and the page shows what you typed so you can copy it.
+If the draft was saved from another page after you opened it, the editor keeps what you typed
+and shows the saved draft under **Saved meanwhile**. Saving again replaces that draft. If it
+was removed meanwhile, you can save what you typed as a new diagnosis of the parts that are free.
+If the case was reassigned, signed out or cancelled, you can copy your input while the patient
+context is current and you still have access to drafts. If a move or merge changes that context,
+the editor clears the input from the earlier reading and asks you to reopen the case or editor.
 
 Write no patient name or identifier in a diagnosis, description or comment: they are kept as
 written in the history.
@@ -1154,6 +1157,101 @@ authorized report recipients will see the printed names and what was communicate
 If the log or placement changes after review, review again before signing. Each issue
 keeps the section it carried at signing. To correct an already printed conversation,
 correct the case history first and [amend the signed report](#amend-a-signed-report).
+
+## Review and link previous cases
+
+While drafting a diagnosis, the assigned pathologist can open **Previous cases**. It lists
+earlier cases you can read for this patient at the same laboratory, newest receipt first.
+For cases received at the same time, the one accessioned first counts as earlier. It includes
+cases on former patient records linked by a local [merge](#duplicate-patients-and-merging).
+A cancelled case stays outside this list. Select a case number to open the ordinary case
+review in a new tab under its usual case and draft permissions. Your current editor stays open.
+If the link is out of date, reopen the editor to check the pair again.
+
+With **Can view patient information**, read **Signed diagnosis** by part group and any
+**Supplemental findings** with their signed version numbers. If asked, choose **Confirm to
+read signed diagnoses** and reopen the editor when ready. The diagnosis uses the original
+signed report until an amendment is issued, then the latest signed amendment. Surviving
+addenda and their preserved findings appear separately. An earlier unsigned case shows
+**No signed report**. The editor limits earlier-case content to the case number, report status
+and the signed findings it can verify. Earlier draft wording, gross descriptions and identifying
+details stay outside the editor. The system records each case shown and each version whose
+signed content it returns against the patient recorded on that earlier case at the read.
+
+To mark a case as relevant, select **Link previous case**. Both cases must be readable and
+belong to the same patient. Eligible case types are surgical pathology, gynecologic cytology
+and non-gynecologic cytology. The current case must still be open and assigned to you, and
+you need **Can view patient information**. Check the case numbers, enter a **Reason** without
+patient names or identifiers and select **Save link**.
+The reason stays in private history. If the cases or the link changed meanwhile, review the
+current pair before entering the reason again.
+
+To correct a link while the current case is open, select **Review or withdraw link**, enter a
+reason and select **Withdraw link**. To link a different case, start from its row in the editor.
+An existing link can still be withdrawn if either case type changes. Moving either case to a
+different patient ends the link for that patient assignment. The link and withdrawal each
+keep their staff account, time and reason. Signed reports and PDFs keep their issued wording.
+
+The assigned pathologist with the same capability can open **Previous-case link history** on
+the current case's **Pathologist** page, including after sign-out. It shows recorded pairs
+still in scope for the same patient assignment, with both linked and withdrawn entries.
+Confirmation applies when the laboratory requires it. Each entry shown is recorded as a
+history read. Sign-out closes the case to further link changes.
+
+## Text snippets for gross and diagnosis
+
+Pathologists, pathologists' assistants, laboratory supervisors and administrators can insert
+snippets in **Gross description** when recording or correcting grossing. The assigned pathologist
+can use them in **Diagnosis**, **Microscopic description** and **Comment** when drafting or
+changing a diagnosis.
+
+### Set up a snippet
+
+Open **Text snippets** under **Setup** and select **New snippet**. Accounts assigned the
+**Pathologist** role manage their own **Personal** snippets. Laboratory supervisors and
+administrators manage **Shared** snippets. An account with both kinds of access can manage
+shared entries and its own personal entries. Personal snippets and their history are private
+to their owner.
+
+| Field | What to enter |
+| --- | --- |
+| **Scope** | Choose **Personal** for your own use or **Shared** for staff who can edit the selected field. |
+| **Narrative field** | Choose **Gross description**, **Diagnosis**, **Microscopic description** or **Comment**. |
+| **Code** | Enter 1 to 24 characters. Start with a letter A–Z, then use letters, digits or hyphens. Leave off the slash. Codes match regardless of capitalization. |
+| **Procedure** | For a shared gross snippet, choose an active procedure or **Any procedure**. Leave this blank for other snippets if the form shows it. A matching snippet can still serve parts recorded under a procedure that has since been retired. |
+| **Snippet text** | Enter up to 2,000 characters of reusable plain text. Leave out patient names, identifiers and case details. |
+
+Select **Create snippet**. The code, scope, field and procedure are fixed once created. To revise
+the wording, open the code, select **Edit snippet**, enter the new wording and **Reason for
+change**, then select **Save changes**. To take the wording out of use, select **Retire snippet**,
+give a **Reason for retirement** and confirm with **Retire snippet**. **History** keeps the text,
+who recorded it, when and the reasons. Leave patient information out of those reasons. A retired
+entry keeps its code reserved for the same scope, owner, field and procedure. Retirement is
+permanent. If the snippet changes while you edit it, the page keeps your input. Copy the text you
+want to keep, then reload to review the current version before saving.
+
+### Insert wording in a case
+
+1. In an editable field, open **Available snippets** to see the codes and wording. If there are no
+   choices, the field says **No snippets are available for this field.** If several entries share
+   a code, your active personal snippet comes first. In **Gross description**, active shared
+   wording for this part's procedure comes before active shared wording for **Any procedure**.
+2. Type a code with its slash, such as `/DEMO-NOTE`. Put the cursor inside or just after the code,
+   or select the whole code including the slash. Press **Alt+Enter** or tap **Insert snippet** on
+   a phone. This replaces just the code and puts the cursor after the inserted wording. If
+   scripting is unavailable, copy the wording from **Available snippets** into the field.
+3. If the code is unavailable, the selection covers other text or the wording would put the field
+   over its character limit, your text stays as typed. Review and edit inserted wording, then save
+   the grossing or draft when ready.
+
+The editor offers the choices it had when it was drawn. Reopen it to see changes to snippet wording
+or retirement. If someone changes the part's procedure while a grossing form is open, the save is
+refused and the form shows the current procedure and matching snippets with your typing preserved.
+Review the procedure and any wording you inserted before saving again.
+
+Insertion copies plain text into the field. Saving records the wording you reviewed. Later
+edits and retirements leave saved case narratives, draft history and signed reports as recorded.
+The roadmap covers [structured report templates](roadmap.md#structured-report-templates).
 
 ## Sign out a case and issue the report
 
@@ -1609,6 +1707,17 @@ select the count under **All first sign-outs** for the signing month. On a fresh
 **Delayed cases** in the **In histology** row opens a case past the demo's 20-day limit.
 This limit is an example.
 
+To try [previous-case review](#review-and-link-previous-cases), start with a fresh demo. Sign in as
+`demo_pathologist` and find `DEMO-REQ-016` in **Cases**. On its **Pathologist** page,
+select **Take this case**, add a diagnosis for part A using invented wording, then
+select **Sign out** and confirm with the shared password. Find `DEMO-REQ-001` next.
+Take that case and select **Add a diagnosis**.
+Under **Previous cases**, find the signed diagnosis from the earlier case. Select its case
+number to check the report version in a new tab. In the editor, choose **Link previous case**
+beside the earlier case, enter a synthetic reason and save. Reopen the diagnosis editor to
+see **Review or withdraw link**. Record a withdrawal and check **Previous-case link
+history** on the current case's **Pathologist** page.
+
 To try requisition follow-up, sign in as `demo_client_services` and open **Deficiencies**.
 `DEMO-REQ-004` has a part hold, a prior decision and a contact attempt. `DEMO-REQ-005` has a
 whole-case hold. **Oral requests** includes a recent request and an older one past the
@@ -1666,6 +1775,12 @@ for **Demo processor A**. Back on the open run, check the missing cassette or op
   **Open amendment**, check **Correct printed call log** and select **Save changes**.
   Review and sign the amendment. Download both PDFs to compare the earlier wording
   and the correction.
+
+To try a snippet in a freshly seeded sealed demo, sign in as `demo_pathologist`. In **Cases**,
+search for `DEMO-REQ-003`, open the case and select **Pathologist**. Open **Change** for the
+diagnosis of part A. At the end of **Comment**, start a new line and type `/DEMO-NOTE`. Press
+**Alt+Enter** or tap **Insert snippet** to see it become “Demonstration comment.” Select **Cancel**
+to leave the example draft as it was. [Set up and use text snippets](#text-snippets-for-gross-and-diagnosis)
 
 ### Try further work in the demonstration
 

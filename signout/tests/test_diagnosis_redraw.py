@@ -25,7 +25,7 @@ from signout.models import Diagnosis, DiagnosisRevision
 from signout.selectors import pathologist_label
 from signout.services import assign_case
 from signout.tests.diagnosis_helpers import *  # noqa: F403 - assigned case and its parts
-from signout.tests.diagnosis_helpers import change, draft, remove
+from signout.tests.diagnosis_helpers import change, draft, post_diagnosis, remove
 from signout.tests.test_review_diagnosis_verify_redraw import (
     checked_parts,
     draft_form,
@@ -113,7 +113,9 @@ def test_two_saves_meanwhile_say_only_the_latest_revision(
         during=lambda: change(pathologist, fresh(saved), ids[:1], "Second."),
         before_redraw=lambda: change(pathologist, fresh(saved), ids, "Third."),
     )
-    response = client.post(edit_url(saved), {"revision": 1, "parts": ids[:1], "text": TYPED})
+    response = post_diagnosis(
+        client, edit_url(saved), {"revision": 1, "parts": ids[:1], "text": TYPED}
+    )
     assert said(response) == {"__all__": [moved(saved)]}
     assert "revision 3" in moved(saved)
     assert response.context["saved_now"].revision == 3
@@ -133,7 +135,9 @@ def test_an_unchanged_form_after_a_save_and_its_reversal_is_compared_not_called_
         during=lambda: change(pathologist, fresh(saved), ids[:1], "Other."),
         before_redraw=lambda: change(pathologist, fresh(saved), ids[:1], "Original."),
     )
-    response = client.post(edit_url(saved), {"revision": 1, "parts": ids[:1], "text": "Original."})
+    response = post_diagnosis(
+        client, edit_url(saved), {"revision": 1, "parts": ids[:1], "text": "Original."}
+    )
     assert said(response) == {"__all__": [moved(saved)]}
     assert NO_CHANGE not in str(said(response))
     assert response.context["saved_now"].revision == 3
@@ -146,7 +150,8 @@ def test_an_unchanged_form_on_the_current_revision_says_nothing_was_changed(
 ):
     saved = draft(pathologist, mine, ids[:1], "Original.", comment="Note.")
     client.force_login(pathologist)
-    response = client.post(
+    response = post_diagnosis(
+        client,
         edit_url(saved),
         {"revision": 1, "parts": ids[:1], "text": "Original.", "comment": "Note.\r\n"},
     )
@@ -168,7 +173,7 @@ def test_a_removal_then_a_new_draft_of_one_part_names_the_part_taken(
         during=lambda: remove(pathologist, fresh(saved)),
         before_redraw=lambda: draft(pathologist, mine, ids[:1], "Part A elsewhere."),
     )
-    response = client.post(edit_url(saved), {"revision": 1, "parts": ids, "text": TYPED})
+    response = post_diagnosis(client, edit_url(saved), {"revision": 1, "parts": ids, "text": TYPED})
     gone = fresh(saved)
     removal = REMOVED_MEANWHILE.format(
         person=pathologist_label(gone.removed_by), time=_when(gone.removed_at)
@@ -193,7 +198,7 @@ def test_a_removal_then_a_new_draft_of_every_part_names_them_with_nothing_to_sav
         during=lambda: remove(pathologist, fresh(saved)),
         before_redraw=lambda: draft(pathologist, mine, ids, "Both elsewhere."),
     )
-    response = client.post(edit_url(saved), {"revision": 1, "parts": ids, "text": TYPED})
+    response = post_diagnosis(client, edit_url(saved), {"revision": 1, "parts": ids, "text": TYPED})
     gone = fresh(saved)
     # No part is free: the recovery is to copy the text (round 2, D06), not a new diagnosis.
     removal = REMOVED_NONE_FREE.format(
@@ -221,7 +226,7 @@ def test_a_reassignment_then_another_says_only_the_current_pathologist(
         during=lambda: handover(supervisor, mine, pathologist_two),
         before_redraw=lambda: handover(supervisor, mine, pathologist if then == "back" else third),
     )
-    response = client.post(edit_url(saved), {"revision": 1, "parts": ids, "text": TYPED})
+    response = post_diagnosis(client, edit_url(saved), {"revision": 1, "parts": ids, "text": TYPED})
     if then == "back":
         assert said(response) == {"__all__": [CHANGED_BACK]}
         assert not response.context["no_submit"]
@@ -253,8 +258,8 @@ def test_a_send_back_and_ready_again_leave_only_the_forms_own_error(
         mark_ready_again(actor=histotechnologist, case_id=mine.pk, send_back_id=sent.pk)
 
     between(monkeypatch, before_redraw=sent_back_and_ready_again)
-    response = client.post(
-        new_url(mine), {"revision": 0, "parts": ids, "text": "", "comment": TYPED}
+    response = post_diagnosis(
+        client, new_url(mine), {"revision": 0, "parts": ids, "text": "", "comment": TYPED}
     )
     assert said(response) == {"text": [REQUIRED]}
     assert response.context["ready"]
@@ -279,7 +284,7 @@ def test_a_send_back_and_another_save_say_the_save_and_show_the_stage_now(
         change(pathologist, fresh(saved), ids, "Saved in another tab.")
 
     between(monkeypatch, during=sent_back_and_saved)
-    response = client.post(edit_url(saved), {"revision": 1, "parts": ids, "text": TYPED})
+    response = post_diagnosis(client, edit_url(saved), {"revision": 1, "parts": ids, "text": TYPED})
     assert said(response) == {"__all__": [moved(saved)]}
     assert not response.context["ready"]
     kept_and_unsaved(response)
@@ -298,7 +303,7 @@ def test_a_part_taken_and_freed_again_is_checked_without_an_error(
         during=lambda: other.append(draft(pathologist, mine, ids[:1], "A for a moment.")),
         before_redraw=lambda: remove(pathologist, other[0]),
     )
-    response = client.post(new_url(mine), {"revision": 0, "parts": ids, "text": TYPED})
+    response = post_diagnosis(client, new_url(mine), {"revision": 0, "parts": ids, "text": TYPED})
     assert said(response) == {"__all__": [CHANGED_BACK]}
     form = draft_form(response)
     assert checked_parts(form) == set(ids) and save_available(form)
@@ -312,7 +317,7 @@ def test_a_part_taken_before_the_post_and_freed_again_is_checked_without_an_erro
     assert client.get(new_url(mine)).status_code == 200  # offers parts A and B
     other = draft(pathologist, mine, ids[:1], "A for a moment.")
     between(monkeypatch, before_redraw=lambda: remove(pathologist, other))
-    response = client.post(new_url(mine), {"revision": 0, "parts": ids, "text": TYPED})
+    response = post_diagnosis(client, new_url(mine), {"revision": 0, "parts": ids, "text": TYPED})
     assert said(response) == {"__all__": [CHANGED_BACK]}
     assert checked_parts(draft_form(response)) == set(ids)
     kept_and_unsaved(response)
@@ -333,7 +338,7 @@ def test_a_part_freed_and_another_taken_names_only_the_part_taken_now(
         during=lambda: other.append(draft(pathologist, mine, ids[:1], "A for a moment.")),
         before_redraw=freed_and_other_taken,
     )
-    response = client.post(new_url(mine), {"revision": 0, "parts": ids, "text": TYPED})
+    response = post_diagnosis(client, new_url(mine), {"revision": 0, "parts": ids, "text": TYPED})
     part_b = mine.parts.get(pk=ids[1])
     assert said(response) == {"parts": [_taken_message([part_b])]}
     form = draft_form(response)
@@ -351,7 +356,9 @@ def test_the_only_selected_part_taken_is_named_instead_of_asking_for_a_part(
         during=lambda: other.append(draft(pathologist, mine, ids[:1], "A elsewhere.")),
         before_redraw=lambda: change(pathologist, fresh(other[0]), ids[:1], "A, saved again."),
     )
-    response = client.post(new_url(mine), {"revision": 0, "parts": ids[:1], "text": TYPED})
+    response = post_diagnosis(
+        client, new_url(mine), {"revision": 0, "parts": ids[:1], "text": TYPED}
+    )
     part_a = mine.parts.get(pk=ids[0])
     assert said(response) == {"parts": [_taken_message([part_a])]}
     form = draft_form(response)
@@ -379,7 +386,7 @@ def test_a_role_taken_and_given_back_names_no_lost_role(
     else:  # a supervisor still reads drafts, so the post is drawn again rather than refused
         pathologist.groups.set([Group.objects.get_or_create(name="supervisor")[0]])
         between(monkeypatch, before_redraw=lambda: pathologist.groups.set([group]))
-    response = client.post(edit_url(saved), {"revision": 1, "parts": ids, "text": TYPED})
+    response = post_diagnosis(client, edit_url(saved), {"revision": 1, "parts": ids, "text": TYPED})
     assert said(response) == {"__all__": [CHANGED_BACK]}
     assert "Pathologist role" not in str(said(response))
     assert not response.context["no_submit"]

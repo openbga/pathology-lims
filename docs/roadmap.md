@@ -39,6 +39,7 @@ authorization for an existing oral request can continue after sign-out.
 | [Stain runs with control slides](workflows.md#record-stain-runs-and-controls) | Histotechnologists, laboratory supervisors and administrators review a roster for one stain revision, count matching slides, record the control result and open the repeat queue. Missing or unacceptable required controls block checking. Case readers can see the result and history on each slide. Stainer interfaces and control material inventory stay with the laboratory. [Reagent and antibody lot tracking](#reagent-and-antibody-lots-on-stain-runs) is planned. Control documentation basis (42 CFR §493.1273(a) and (f), United States). |
 | [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) | Staff see each item's last recorded location and handler on the case. A station match records handling and can confirm a location. Staff who can gross or cut can record moves, handovers and reasoned corrections. Accessioning staff can do the same for parts. Supervisors set up locations and can retire them while keeping their codes and history. |
 | [Diagnosis by specimen part](workflows.md#draft-the-diagnosis-by-part) | The assigned pathologist can draft a separate diagnosis for each part or cover parts A and B together. Each part belongs to one draft at a time. The pathologist can add a microscopic description and comment alongside the clinical history, gross descriptions, blocks and slides. The preview shows which parts still need a diagnosis. Each save or removal stays in the draft history. Pathologists, pathologists' assistants and supervisors can read drafts. The laboratory chooses the wording (42 CFR §493.1273(e), United States). |
+| [Text snippets for gross and diagnosis](workflows.md#text-snippets-for-gross-and-diagnosis) | Authorized editors can insert reusable wording in gross descriptions, diagnoses, microscopic descriptions and comments. Pathologists keep personal snippets. Supervisors and administrators maintain shared snippets, including gross text for a procedure. Editors save the wording they review as part of the case narrative. |
 | [Sign-out and PDF reports](workflows.md#sign-out-a-case-and-issue-the-report) | Only the assigned pathologist with **Can sign out cases** can sign. If another pathologist will sign, staff first reassign the case. The signer enters their password again and a code if they use an authenticator. Sign-out closes the case and creates the first report version, for example `S26-000123-R1`. The content and PDF stay as signed, each with a SHA-256 checksum. Staff with **Can view patient information** can read and download the report. The system records each read and download. Other staff see the version number, signer and time. |
 | [Pathologist assignment and worklists](workflows.md#assign-a-case-to-a-pathologist) | Supervisors and pathologists' assistants assign cases. Pathologists can take an unassigned case or take over a colleague's with a reason. The history keeps each assignment, who made it, when and why it changed. Worklists show cases ready for review first, then those still in histology, ordered by priority and receipt. Each row shows the case type, client, parts, days since receipt, patient number, sex and age range. Staff with permission can reveal a name one row at a time. The Unassigned cases list also flags a case when its pathologist loses the role or has an inactive account. |
 | [Case corrections and cancellations](workflows.md#correct-move-or-cancel-a-case) | Before sign-out, accessioning staff and supervisors can correct case and part details or cancel a case. Each change needs a reason and preserves the original entry. A cancelled case keeps its number and leaves the work queues. Only a supervisor or administrator can move a case to another patient. Both patient histories record the move by number. Corrections to a signed report use [amendments](#amended-reports). |
@@ -140,6 +141,20 @@ is the default. The signer reviews the section before issuing a report, addendum
 - **Leaves out:** which findings are significant, which is the laboratory's policy, along with
   paging alerts, text alerts and deadlines for calls.
 
+### Previous cases of the patient
+
+The assigned pathologist can [review earlier cases while drafting](workflows.md#review-and-link-previous-cases).
+The list covers earlier cases at this laboratory, including cases on locally merged patient
+records. Each case number opens the regular case review. With **Can view patient information**
+and any required confirmation, the editor shows the current signed diagnosis and any surviving
+supplemental findings. Case and signed version reads leave access records.
+
+The assigned pathologist with that permission can link an eligible earlier surgical pathology
+or cytology case to the open case and withdraw a link with a reason. Link history remains
+available within the same patient and staff scope after sign-out. [Correlation and the
+five-year look-back](#correlation-with-histology-and-the-five-year-look-back) are planned
+separately.
+
 ### Further work ordered from the microscope
 
 The assigned pathologist can [order a new output](workflows.md#order-and-complete-further-work)
@@ -176,16 +191,18 @@ Reviewed 2026-12-08.
 
 ## Next
 
-### Previous cases of the patient
+### Immunohistochemistry and in situ hybridization
 
-Show the patient's earlier cases at this laboratory and their signed diagnoses on the diagnosis
-page. Open an earlier case in one step. Link previous or related cytology or histology cases with
-a reason.
+Record marker results on the diagnosis page and print them in the report or an addendum. Use the
+laboratory's result list and free text, plus intensity and proportion where it uses them. Keep the
+clone, supplier as text and protocol note in the stain catalog. Let staff order panels of markers
+together.
 
-- **Depends on:** Diagnosis by part (built).
-- **Patient information:** the list follows rule 1; opening an earlier case is an access record.
-- **Leaves out:** cases from other laboratories; correlation records (Correlation with histology
-  and the five-year look-back).
+- **Depends on:** [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) (built).
+- **Patient information:** as for diagnoses (rule 4).
+- **Leaves out:** image analysis and automated scoring,
+  [reagent lots](#reagent-and-antibody-lots-on-stain-runs) and predictive marker reporting
+  templates (Structured report templates).
 
 ## Later
 
@@ -208,30 +225,6 @@ records](#remote-review-records), [regional formats](#languages-and-regional-for
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Text snippets for gross and diagnosis
-
-Insert snippets into gross descriptions, diagnoses, microscopic descriptions or comments by typing
-a short code. Pathologists keep personal snippets and supervisors maintain shared snippets,
-including gross descriptions by procedure.
-
-- **Depends on:** Diagnosis by part (built).
-- **Patient information:** none; help says snippets must not hold patient details.
-- **Leaves out:** fields inside snippets that fill from the case; structured templates (Structured
-  report templates).
-
-### Immunohistochemistry and in situ hybridization
-
-Record marker results on the diagnosis page and print them in the report or an addendum. Use the
-laboratory's result list and free text, plus intensity and proportion where it uses them. Keep the
-clone, supplier as text and protocol note in the stain catalog. Let staff order panels of markers
-together.
-
-- **Depends on:** [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) (built).
-- **Patient information:** as for diagnoses (rule 4).
-- **Leaves out:** image analysis and automated scoring,
-  [reagent lots](#reagent-and-antibody-lots-on-stain-runs) and predictive marker reporting
-  templates (Structured report templates).
 
 ### Send-out tests to another laboratory
 
@@ -370,7 +363,8 @@ dashboard](#cytotechnologists-dashboard).
 
 - **Basis:** 42 CFR §493.1274(c)(2) and (3) (comparison with histology; review of the previous 5
   years of negative specimens; notify and amend; United States).
-- **Depends on:** Rescreening of negative gynecologic cases; Previous cases of the patient.
+- **Depends on:** Rescreening of negative gynecologic cases and
+  [Previous cases of the patient](#previous-cases-of-the-patient) (built).
 - **Patient information:** the lists show case numbers; identity by reveal (rule 1).
 - **Leaves out:** cases from other laboratories.
 

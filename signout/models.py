@@ -278,3 +278,55 @@ class DiagnosisRevision(models.Model):
                 condition=Q(case_sequence__gte=1), name="diagnosis_revision_case_sequence"
             ),
         ]
+
+
+class RelationAction(models.TextChoices):
+    LINK = "link", "Linked"
+    WITHDRAW = "withdraw", "Withdrawn"
+
+
+class PreviousCaseRelation(models.Model):
+    """An attributed link or withdrawal. The patient keys belong to the event's own reading."""
+
+    Action = RelationAction
+
+    case = models.ForeignKey("cases.Case", on_delete=models.PROTECT, related_name="+")
+    prior = models.ForeignKey("cases.Case", on_delete=models.PROTECT, related_name="+")
+    case_patient = models.ForeignKey("patients.Patient", on_delete=models.PROTECT, related_name="+")
+    prior_patient = models.ForeignKey(
+        "patients.Patient", on_delete=models.PROTECT, related_name="+"
+    )
+    case_move = models.ForeignKey(
+        "cases.CaseCorrection", on_delete=models.PROTECT, related_name="+", null=True
+    )
+    prior_move = models.ForeignKey(
+        "cases.CaseCorrection", on_delete=models.PROTECT, related_name="+", null=True
+    )
+    previous = models.OneToOneField(
+        "self", on_delete=models.PROTECT, related_name="successor", null=True
+    )
+    action = models.CharField(max_length=8, choices=RelationAction.choices)
+    reason = models.TextField(max_length=MAX_REASON)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    recorded_at = models.DateTimeField()
+    request_ref = models.CharField(max_length=32, blank=True)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                fields=["case", "prior"],
+                condition=Q(previous__isnull=True),
+                name="previous_case_relation_first",
+            ),
+            models.CheckConstraint(condition=~Q(case=F("prior")), name="previous_case_distinct"),
+            models.CheckConstraint(
+                condition=Q(action__in=RelationAction.values), name="previous_case_relation_action"
+            ),
+            models.CheckConstraint(
+                condition=Q(reason__regex=r"\S"),
+                name="previous_case_relation_reason",
+            ),
+        ]

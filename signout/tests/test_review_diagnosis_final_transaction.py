@@ -15,7 +15,7 @@ from clients.models import Client, ClientSite
 from signout import diagnosis
 from signout.models import Diagnosis, DiagnosisRevision
 from signout.tests.diagnosis_helpers import *  # noqa: F403 - synthetic case fixtures
-from signout.tests.diagnosis_helpers import draft, events
+from signout.tests.diagnosis_helpers import draft, events, post_diagnosis
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -107,7 +107,7 @@ def test_refused_transaction_keeps_all_entered_fields_and_the_prior_records(
         "comment": "Synthetic comment.",
     }
     with caplog.at_level(logging.WARNING, logger="signout.diagnosis"):
-        response = client.post(url, {"revision": claim, "parts": selected, **typed})
+        response = post_diagnosis(client, url, {"revision": claim, "parts": selected, **typed})
     assert response.status_code == 200
     form = response.context["form"]
     assert list(form.non_field_errors()) == [diagnosis.REFUSED]

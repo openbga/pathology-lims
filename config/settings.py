@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "stain_runs",
     "further_work",
     "signout",
+    "snippets",
     "emergency",
     "access_review",
     "reports",

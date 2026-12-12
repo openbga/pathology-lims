@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}One snippet with its authorized, attributed text history, oldest first.{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs section="Text snippets" section_url=list_url current=page_title %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if current.retired %}{% status label="Retired" tone="neutral" plain=True %}{% else %}{% status label="Active" tone="success" plain=True %}{% endif %}</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+{% if not current.retired %}
+  <a class="btn btn-outline-secondary" href="{% url 'snippets:retire' snippet.pk %}">Retire snippet</a>
+  <a class="btn btn-primary" href="{% url 'snippets:edit' snippet.pk %}">Edit snippet</a>
+{% endif %}
+{% endblock %}
+{% block content %}
+{% if current.retired %}
+{% notice tone="neutral" label="Retired" %}This snippet stays in the list and can no longer be inserted.{% endnotice %}
+{% endif %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="Snippet" class="h-100" %}
+    <dl class="vr-facts">
+      {% fact label="Narrative field" value=snippet.get_target_display %}
+      {% fact label="Scope" value=snippet.scope.label %}
+      {% if snippet.procedure_label %}{% fact label="Procedure" value=snippet.procedure_label %}{% endif %}
+    </dl>
+    <div>
+      <h3 class="h6">Snippet text</h3>
+      <p class="vr-verbatim">{{ current.text }}</p>
+    </div>
+  {% endpanel %}
+  {% endfill %}
+  {% history_panel events=history %}
+    {% for entry in history %}
+      {% history_item title=entry.title at=entry.revision.recorded_at actor=entry.revision.recorded_by reason=entry.revision.reason extra="snippets/_history_text.html" %}
+    {% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=page_title %}{% endblock %}

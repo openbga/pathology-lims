@@ -77,6 +77,9 @@ FORM_SURFACES = {
     "custody:correct": "lg",
     "custody:location-create": "lg",
     "custody:location-edit": "lg",
+    "snippets:create": "lg",
+    "snippets:edit": "lg",
+    "snippets:retire": "lg",
 }
 
 

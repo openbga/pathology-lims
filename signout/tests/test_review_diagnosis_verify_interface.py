@@ -9,7 +9,7 @@ from django.urls import reverse
 from signout import diagnosis_views
 from signout.tests.conftest import *  # noqa: F403 - synthetic accounts and cases
 from signout.tests.diagnosis_helpers import *  # noqa: F403 - synthetic fixtures
-from signout.tests.diagnosis_helpers import draft, remove
+from signout.tests.diagnosis_helpers import draft, post_diagnosis, remove
 
 pytestmark = pytest.mark.django_db
 DIALOG = {"X-VR-Form": "1"}
@@ -102,7 +102,7 @@ def test_part_validation_describes_the_choices_returned_with_a_refused_dialog(
         return redraw(*args, **kwargs)
 
     monkeypatch.setattr(diagnosis_views, "_redraw", change_coverage_before_refresh)
-    response = client.post(new, submitted(ids, 0, text=""), headers=DIALOG)
+    response = post_diagnosis(client, new, submitted(ids, 0, text=""), headers=DIALOG)
     form = form_on(visit(response))
     controls = browser_values(form)
     assert controls["comment"] == "Synthetic interpretation."

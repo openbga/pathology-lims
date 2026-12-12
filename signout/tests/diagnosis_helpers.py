@@ -3,14 +3,17 @@ drafts. Synthetic data only."""
 
 import bisect
 from contextlib import contextmanager
+from urllib.parse import urlsplit
 
 import pytest
+from django.contrib.auth import SESSION_KEY
 from django.core.exceptions import ValidationError
 from django.db.models import Q
+from django.urls import resolve
 
 from cases import status
 from core.models import AuditEvent
-from signout.diagnosis import remove_diagnosis, save_diagnosis
+from signout.diagnosis import patient_context, remove_diagnosis, save_diagnosis
 from signout.models import DiagnosisPart, DiagnosisRevision
 from signout.services import assign_case
 
@@ -107,3 +110,19 @@ def events(*actions):
     if actions:
         found = found.filter(action__in=actions)
     return found
+
+
+def post_diagnosis(client, url, data=None, **kwargs):
+    """Supply the identity claim for tests of the editor's other, independent checks.
+
+    Tests of stale patient evidence post the token captured from the original editor instead.
+    """
+    route = resolve(urlsplit(url).path)
+    if route.view_name in {"signout:diagnosis-new", "signout:diagnosis-edit"}:
+        user_id = client.session.get(SESSION_KEY)
+        data = data.copy() if data is not None else {}
+        if user_id is not None and "patient_context" not in data:
+            data["patient_context"] = patient_context(
+                int(user_id), route.kwargs["pk"], route.kwargs.get("draft_pk")
+            )
+    return client.post(url, data, **kwargs)

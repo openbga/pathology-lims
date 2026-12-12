@@ -51,7 +51,8 @@ hold protected health information under the [safeguards](safeguards.md).
 | `stations` | Lookup by full identifier, identity checks against selected bench work, and a case assembly inventory with attributed scan history. |
 | `processing` | Cassette processing runs with a fixed expected roster, scan attempts, first matches and attributed closure, and explicit embedding records by block. |
 | `custody` | Laboratory locations and their revisions, and the current location, last handler and append-only event history for each part, block and slide. |
-| `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions and the report preview |
+| `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions, previous case review and link history, and the report preview |
+| `snippets` | Personal and shared plain text by narrative field, procedure scope for shared gross text, and attributed revisions for edits and retirement |
 | `reports` | Sign-out, signed addenda and amendments, amendment drafts and client contact history, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, duplicate review and patient merges, and the starter patient identifier schemes |
 | `access_review` | Staff review of access records, emergency uses and changes, patient and person activity, review visits and signed findings |
@@ -506,6 +507,12 @@ using the state of each entry just before the same period cutoff. It measures ti
 recording for the communication that still counts, using the retained first recording time
 through corrections. The application stores no monthly totals.
 
+Grossing and diagnosis editors read eligible snippet choices with the same snapshot as the case.
+Insertion copies the chosen wording locally in the browser. Saved narratives store the resulting
+text independently of the snippet. The grossing service checks the procedure shown by the editor
+against the part under lock, so a save based on an earlier procedure is refused and the redrawn
+form can show the current procedure and its choices.
+
 ## Patient information
 
 The frame holds what a record of patients needs around it, so that each record that holds patient
@@ -911,6 +918,24 @@ An amendment can replace the printed conversations or remove the section when it
 proposal differs from the version it replaces. The newest amendment becomes the source of
 shared findings even if it corrected only the call log. Each version still uses its own
 call log at issue.
+
+### Previous cases in the diagnosis editor
+
+The editor starts from the open case assigned to the pathologist. It intersects the local
+merge history with readable earlier cases, ordered by receipt and accession. The case link
+rechecks the reviewed patient and case state before opening the ordinary case review. That
+destination applies its own case and draft permissions. The editor projects only part groups,
+diagnosis wording and surviving additions from checksummed signed versions, behind the
+patient-information capability and reveal confirmation. A changed patient context refuses a
+draft save and requires a fresh review.
+
+A link or withdrawal records the pair's patient assignment, actor, time and private reason in
+append-only history. It commits with an audit event carrying the two case keys. A manual
+move of either case ends the association for that assignment. A local patient merge preserves
+the link when the pair remains eligible. Closing the case ends writes. The assigned pathologist
+with the grant and any required confirmation can still read eligible entries on the case review.
+Case and version reads carry the patient key on the earlier case at the read. A link-history
+read carries the current case's patient key as recorded when the entry was made.
 
 ## Sign-offs
 

@@ -301,6 +301,11 @@ def test_new_patient_consumers_and_modules_require_review():
         # (test_first_name_reveal_requires_confirmation_and_records_only_the_answer): the
         # preview's reveal button only for holders of the capability, from the page's reading.
         ("signout/diagnosis_views.py", "patients.permissions"): {"reading_may_see"},
+        # signout/tests/test_previous_cases.py exercises the diagnosis panel, the held
+        # link update, and the response-bound attribution after a patient merge or move.
+        ("signout/previous_cases.py", "patients.merging"): {"linked_patient_ids"},
+        ("signout/case_relations.py", "patients.merging"): {"linked_patient_ids"},
+        ("signout/case_relations.py", "patients.models"): {"Patient"},
         # reports/tests/test_pages.py, test_the_sign_page_shows_the_report_to_sign_and_asks_for_
         # the_password and test_a_holder_reveals_the_name_through_the_existing_reveal: the sign
         # page's Reveal buttons only for holders, from the page's reading; the page itself shows

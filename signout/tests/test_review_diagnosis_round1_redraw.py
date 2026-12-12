@@ -7,7 +7,7 @@ from django.urls import reverse
 
 from signout import diagnosis_views
 from signout.tests.diagnosis_helpers import *  # noqa: F403 - synthetic case and part fixtures
-from signout.tests.diagnosis_helpers import change, draft
+from signout.tests.diagnosis_helpers import change, draft, post_diagnosis
 
 pytestmark = pytest.mark.django_db
 
@@ -45,7 +45,9 @@ def test_stale_message_and_redrawn_claim_describe_one_saved_revision(
             raise
 
     monkeypatch.setattr(diagnosis_views, "save_diagnosis", submit)
-    response = client.post(url, {"revision": opened, "parts": ids, "text": "Still typing."})
+    response = post_diagnosis(
+        client, url, {"revision": opened, "parts": ids, "text": "Still typing."}
+    )
     assert response.status_code == 200
     original.refresh_from_db()
     form = response.context["form"]
@@ -63,9 +65,9 @@ def test_saved_comparison_distinguishes_microscopy_from_comment(client, patholog
     words = "Observation for comparison."
     changed = change(pathologist, original, ids, "Second.", microscopic=words)
     posted = {"revision": 1, "parts": ids, "text": "Still typing."}
-    microscopic = str(status_notice(client.post(url, posted))).lower()
+    microscopic = str(status_notice(post_diagnosis(client, url, posted))).lower()
     change(pathologist, changed, ids, "Second.", comment=words)
-    comment = str(status_notice(client.post(url, posted))).lower()
+    comment = str(status_notice(post_diagnosis(client, url, posted))).lower()
     assert words.lower() in microscopic and words.lower() in comment
     assert "microscopic description" in microscopic and "comment" in comment, (
         "The saved comparison shows the same words without identifying their field."

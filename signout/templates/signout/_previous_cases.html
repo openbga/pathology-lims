@@ -1,0 +1,34 @@
+{% load ui %}
+{% panel title="Previous cases" %}
+  {% if previous_cases %}
+    <p>Opening a case, managing a link or confirming your identity uses a new tab so you can keep working here.</p>
+    {% if previous_confirm %}<p><a class="btn btn-link" href="{{ previous_confirm }}" target="_blank" rel="noopener">Confirm to read signed diagnoses<span class="visually-hidden"> (opens in a new tab)</span></a></p>{% endif %}
+    {% if previous_state == "restricted" %}<p>Reading signed diagnoses requires Can view patient information.</p>{% endif %}
+    {% for item in previous_cases %}
+      {% panel_section rule=True %}
+        <h3><a class="btn btn-link" href="{{ item.url }}" target="_blank" rel="noopener">{{ item.number }}<span class="visually-hidden"> (opens in a new tab)</span></a></h3>
+        {% if item.signed %}
+          {% if item.findings.damaged %}
+            <p>Signed wording unavailable for this case.</p>
+          {% elif item.findings %}
+            <div data-vr-forget-content data-vr-forget-text="Signed findings hidden after leaving the page. Reopen the diagnosis editor to read them.">
+            <h4 class="h6">Signed diagnosis · {{ item.findings.diagnosis_number }}</h4>
+            {% for finding in item.findings.diagnoses %}<p class="text-break"><strong>Part{{ finding.parts|length|pluralize }} {{ finding.parts|join:", " }}</strong><br>{{ finding.wording|linebreaksbr }}</p>{% empty %}<p>No diagnosis in the signed report.</p>{% endfor %}
+            {% for addition in item.findings.additions %}
+              <h4 class="h6">Supplemental findings · {{ addition.signed_number }}</h4>
+              <p class="text-break">{{ addition.wording|linebreaksbr }}</p>
+              {% if addition.results %}<p class="text-break"><strong>Further-work results</strong><br>{{ addition.results|linebreaksbr }}</p>{% endif %}
+            {% endfor %}
+            </div>
+          {% elif previous_state == "shown" %}<p>Signed wording changed. Reopen the diagnosis page to read it.</p>
+          {% else %}<p>Signed report</p>{% endif %}
+        {% else %}<p>No signed report</p>{% endif %}
+        {% if item.relation_url %}
+          <a class="btn btn-outline-secondary" href="{{ item.relation_url }}" target="_blank" rel="noopener">
+            {% if item.relation_action == "withdraw" %}Review or withdraw link{% else %}Link previous case{% endif %}<span class="visually-hidden"> {{ item.number }} (opens in a new tab)</span>
+          </a>
+        {% endif %}
+      {% endpanel_section %}
+    {% endfor %}
+  {% else %}<p>No earlier cases at this laboratory.</p>{% endif %}
+{% endpanel %}

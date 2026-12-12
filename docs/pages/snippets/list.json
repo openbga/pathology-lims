@@ -1,0 +1,106 @@
+{
+  "id": "snippets-list",
+  "routes": [
+    "snippets:list"
+  ],
+  "title": "Text snippets",
+  "purpose": "Find and manage plain text you reuse in narrative fields.",
+  "summary": "Keep personal or shared text snippets for gross descriptions, diagnoses, microscopic descriptions and comments.",
+  "tasks": [
+    {
+      "title": "Find a snippet",
+      "steps": [
+        "Type all or part of its code in [[Search]], or select a [[Narrative field]] or [[Status]].",
+        "Select [[Apply]], then open the code in the result."
+      ]
+    },
+    {
+      "title": "Add a snippet",
+      "steps": [
+        "Select [[New snippet]], enter its details and select [[Create snippet]]."
+      ]
+    },
+    {
+      "title": "See a retired snippet",
+      "steps": [
+        "Choose Retired under [[Status]], select [[Apply]] and open the code."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Pathologists manage their own personal snippets. Laboratory supervisors and administrators manage shared snippets.",
+    "If you have both kinds of access, your own personal entries and the shared entries appear together. Your colleagues' personal entries are private.",
+    "Retirement keeps the existing history and reserves the code for that scope, field and procedure."
+  ],
+  "sections": [
+    {
+      "title": "Find and open",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of a code, ignoring capitalization. Type the code without the slash for an exact code to match. The search checks codes only."
+        },
+        {
+          "label": "Narrative field",
+          "description": "Show snippets for one of the four fields."
+        },
+        {
+          "label": "Status",
+          "description": "All statuses shows active and retired entries. Active or Retired shows that status alone."
+        },
+        {
+          "label": "Apply",
+          "description": "Applies the search and filters to the whole list and returns to its first page. Correct an invalid filter to see results."
+        },
+        {
+          "label": "Clear all",
+          "description": "Returns to the unfiltered list. Remove a filter chip to clear just that criterion."
+        },
+        {
+          "label": "New snippet",
+          "description": "Opens the form to create a snippet. Also offered if the list is empty."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Code",
+          "description": "The short code, with its slash shown. Select it to open the snippet. The default sort is by code."
+        },
+        {
+          "label": "Narrative field",
+          "description": "Gross description, Diagnosis, Microscopic description or Comment."
+        },
+        {
+          "label": "Scope",
+          "description": "Personal for your own use, or Shared for use by eligible staff."
+        },
+        {
+          "label": "Procedure",
+          "description": "Shows the procedure name and code for shared gross text. Any procedure identifies shared gross text available for every procedure. Use this column to tell apart shared gross snippets with the same code."
+        },
+        {
+          "label": "Status",
+          "description": "Active snippets can be inserted. Retired snippets stay in the list and history."
+        },
+        {
+          "label": "Columns and pages",
+          "description": "Sort by a linked heading. Use Columns to show, hide or reorder optional columns. Rows per page offers 25, 50 or 100. Pagination keeps the selected filters and sort."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "snippets/urls.py",
+    "snippets/views.py",
+    "snippets/models.py",
+    "snippets/permissions.py",
+    "snippets/selectors.py",
+    "snippets/forms.py",
+    "snippets/templates/snippets/list.html",
+    "core/templatetags/navigation.py",
+    "core/lists.py"
+  ]
+}

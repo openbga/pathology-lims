@@ -9,6 +9,8 @@ from histology.models import Block, Grossing, Slide
 from histology.tests.test_pages import gross_post
 from histology.tests.test_staining_services import cut, reject, stain
 from requisitions.tests.helpers import decided, gross, raised
+from snippets.models import Scope, Target
+from snippets.services import create_snippet
 
 pytestmark = pytest.mark.django_db
 
@@ -18,6 +20,25 @@ def reason(supervisor):
     return create_reason(actor=supervisor, code="BENCH-HOLD", name="Container issue")
 
 
+@pytest.fixture
+def shared_gross_snippet(supervisor):
+    return create_snippet(
+        supervisor,
+        scope=Scope.SHARED,
+        target=Target.GROSS,
+        code="BENCH-NOTE",
+        text="Reusable bench wording.",
+    )
+
+
+def _assert_no_snippet_controls(response):
+    assert response.context["gross_snippets"] == {}
+    assert b"data-snippet-insert" not in response.content
+    assert b"data-snippet-code" not in response.content
+    assert b"Reusable bench wording." not in response.content
+
+
+@pytest.mark.usefixtures("shared_gross_snippet")
 def test_grossing_hold_applies_to_its_own_part_and_reopens_after_decision(
     client, assistant, accessioner, case, parts, reason
 ):
@@ -37,26 +58,35 @@ def test_grossing_hold_applies_to_its_own_part_and_reopens_after_decision(
     assert f'href="{blocks_url}"'.encode() in bench.content
     assert b"#requisition-deficiencies" in bench.content
     assert b"Internal intake note" not in bench.content
-    assert client.get(gross_url).context["blocked"]
-    refused = client.post(gross_url, gross_post("Example section"))
+    direct = client.get(gross_url)
+    assert direct.context["blocked"]
+    _assert_no_snippet_controls(direct)
+    refused = client.post(gross_url, gross_post(held, "Example section"))
     assert refused.context["blocked"]
+    _assert_no_snippet_controls(refused)
     assert refused.context["formset"].forms[0]["content_note"].value() == "Example section"
     assert not Grossing.objects.filter(part=held).exists()
 
     case_hold = raised(accessioner, case, reason)
     bench = client.get(address)
     assert f'href="{blocks_url}"'.encode() not in bench.content
-    refused = client.post(blocks_url, gross_post("Example block") | {"first_number": "2"})
+    refused = client.post(blocks_url, gross_post(other, "Example block", first_number="2"))
     assert refused.context["blocked"]
     assert Block.objects.filter(part=other).count() == 1
+    correction = client.get(reverse("histology:correct", args=[case.pk, other.pk]))
+    assert not correction.context["blocked"]
+    assert correction.context["gross_snippets"] == {"BENCH-NOTE": "Reusable bench wording."}
     decided(accessioner, case_hold)
     assert not client.get(blocks_url).context["blocked"]
     assert client.get(gross_url).context["blocked"]
     decided(accessioner, issue)
-    assert client.post(gross_url, gross_post("Example section")).status_code == 302
+    reopened = client.get(gross_url)
+    assert reopened.context["gross_snippets"] == {"BENCH-NOTE": "Reusable bench wording."}
+    assert client.post(gross_url, gross_post(held, "Example section")).status_code == 302
     assert Grossing.objects.filter(part=held).exists()
 
 
+@pytest.mark.usefixtures("shared_gross_snippet")
 def test_rejected_part_keeps_histology_facts_and_refuses_direct_work(
     client, assistant, accessioner, histotechnologist, case, parts, grossed, reason, he
 ):
@@ -144,8 +174,27 @@ def test_rejected_part_keeps_histology_facts_and_refuses_direct_work(
         ("photographs", first),
     ):
         address = url(name, target.pk)
-        assert client.get(address).context["blocked"], name
-        assert client.post(address, {}).context["blocked"], name
+        direct = client.get(address)
+        assert direct.context["blocked"], name
+        refused = client.post(address, {})
+        assert refused.context["blocked"], name
+        if name == "correct":
+            _assert_no_snippet_controls(direct)
+            _assert_no_snippet_controls(refused)
+
+    typed = gross_post(
+        first,
+        description="Example wording kept for review.",
+        expected_revision=grossed.revision,
+        reason="Example correction.",
+    )
+    refused = client.post(url("correct", first.pk), typed)
+    assert refused.context["blocked"]
+    assert refused.context["form"]["description"].value() == typed["description"]
+    assert refused.context["form"]["reason"].value() == typed["reason"]
+    _assert_no_snippet_controls(refused)
+    grossed.refresh_from_db()
+    assert grossed.revision == 1
     bench = client.get(url("case"))
     assert b"Bisected" in bench.content
     assert f'href="{url("withdraw", a2.pk)}"'.encode() not in bench.content
@@ -158,6 +207,7 @@ def test_rejected_part_keeps_histology_facts_and_refuses_direct_work(
     assert client.get(url("prepare", first.pk)).status_code == 403
 
 
+@pytest.mark.usefixtures("shared_gross_snippet")
 def test_rejection_before_grossing_leaves_only_a_remaining_part_in_the_queue(
     client, assistant, accessioner, case, parts, reason
 ):
@@ -181,6 +231,8 @@ def test_rejection_before_grossing_leaves_only_a_remaining_part_in_the_queue(
         main = direct.content.partition(b"<main")[2].partition(b"</main>")[0]
         assert b"Work unavailable" in main and b"#requisition-deficiencies" in main
         assert b'class="vr-form' not in main, action
+        if action in {"gross", "correct"}:
+            _assert_no_snippet_controls(direct)
     review = client.get(reverse("signout:case", args=[case.pk]))
     assert review.context["uncovered"] == [review.context["work_parts"][1]["part"]]
     main = review.content.partition(b"<main")[2].partition(b"</main>")[0]

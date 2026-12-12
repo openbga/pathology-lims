@@ -86,6 +86,16 @@ moving a case to another patient is recorded in the case's and both patients' hi
 numbers, never a name, and the move's page shows each patient's identity only through that
 patient's own reveals.
 
+[Previous cases](workflows.md#review-and-link-previous-cases) limits the diagnosis
+editor's view of earlier cases to case numbers, report status and authorized signed findings.
+The assigned pathologist needs **Can view patient information** and any required confirmation
+to read that signed wording or private link history. Ordinary case review keeps its existing
+permissions. The system records each displayed case and signed version against the earlier
+case's patient at the read, including former records linked by a merge. Each link-history
+entry shown is recorded against the patient on the current case at the time of that entry.
+Link reasons stay in private history. Access review shows the activity and the recorded
+patient attribution without the reason.
+
 [Printed specimen labels](workflows.md#print-specimen-labels) use the item's full laboratory
 identifier. The barcode contains just that identifier. The layout starts with the patient's name
 omitted. If a supervisor or administrator enables names, printing requires **Can view patient
@@ -160,6 +170,7 @@ which of its staff should hold the capability.
 | Safeguard | What the application does today | Stays with the laboratory and its host |
 | --- | --- | --- |
 | Change history | Each change to the laboratory profile, client organizations, sites, contacts, portal access, reference lists, accounts, roles and settings is recorded as an attributed change event: who, when, which record, why where the page asks, and the request that made it. The database refuses to change or delete one. Corrections are new entries. | Retention and review of the history. |
+| Text snippet history | Pathologists read the editorial history of their own personal snippets. Supervisors and administrators read the history of shared snippets. The database protects both histories from changes and deletion. General audit events record the action and attribution and omit the code, wording and reason. | Leave patient details out of reusable wording and reasons. |
 | Access records | See the patient information table above. Each file download and patient read listed there leaves a record. New case and patient-linked attachment records can include the internal patient key from the read. Feature pages add the reads they must trace. Access review visits are also recorded. HEAD requests and individual rows of ordinary lists that show no patient information are excluded. | Who reviews recorded activity, how often to do so, and how long to keep access records. The application keeps them with no retention period. |
 | Integrity (Addressable, §164.312(c)) | Database triggers refuse changes and deletions of history, sign-offs, sign-in history, deactivation records, logos and file bytes, and the change of a reference list record's code or its deletion. Files are stored with a SHA-256 checksum. A sign-off keeps what was signed, the signer and their roles as they stood, and a checksum that its page checks again. Someone who controls the database can disable the triggers, so this is not tamper evidence. | Restricting database administration and keeping protected backups. |
 | Record retention | The application never deletes records by itself. The laboratory records its own retention statement, which every staff member reads; changing it needs a reason and is recorded. The statement schedules nothing. | The retention policy, and deleting or archiving anything. |
