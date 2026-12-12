@@ -147,9 +147,35 @@ def test_roadmap_summary_names_each_stage_and_counts_the_rest():
     board = page.split('aria-label="Roadmap at a glance">')[1].split("</nav>")[0]
     assert "<li>Clients</li>" in board  # a stage without items lists its table's first column
     assert '<li><a href="#item-5">Item 5</a></li>' in board and "Item 6" not in board
-    assert '<li class="more">and 3 more</li>' in board
+    assert '<li class="more"><a href="#next">See all 9 planned items</a></li>' in board
     # A stage with neither shows its opening sentence.
     assert "<p>Not ready to build.</p>" in builder.render_roadmap(FRAME, ITEMS)
+
+
+def test_roadmap_summary_preserves_workflow_links_and_labels_direct_links_to_plans():
+    items = ITEMS.replace("| Clients |", "| [Client & site records](workflows.md) |")
+    items += "\n## Later\n\n### File slides\n\nKeep the location of each slide.\n"
+    page = builder.render_roadmap(FRAME, items)
+    board = page.split('aria-label="Roadmap at a glance">')[1].split("</nav>")[0]
+    assert f'<a href="{builder.SOURCE_URL}docs/workflows.md">Client &amp; site records</a>' in board
+    for slug, stage, label in (
+        ("patients", "next", "Planned next"),
+        ("file-slides", "later", "Planned for later"),
+    ):
+        card = page.split(f'<li id="{slug}">')[1].split("</li>")[0]
+        assert f'<a class="status" href="#{stage}">{label}</a>' in card
+
+
+def test_roadmap_has_its_own_search_and_sharing_metadata(site):
+    page = (site / "roadmap" / "index.html").read_text()
+    title = re.search(r"<title>(.+?)</title>", page)[1]
+    description = re.search(r'<meta name="description" content="([^"]+)">', page)[1]
+    url = SITE_URL + "roadmap/"
+    assert f'<link rel="canonical" href="{url}">' in page
+    assert f'<meta property="og:url" content="{url}">' in page
+    assert f'<meta property="og:title" content="{title}">' in page
+    assert f'<meta property="og:description" content="{description}">' in page
+    assert title not in OVERVIEW and description not in OVERVIEW
 
 
 @pytest.mark.parametrize(

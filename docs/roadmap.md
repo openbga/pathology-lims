@@ -1,217 +1,80 @@
 # OpenBGA Pathology LIMS roadmap
 
-Staff can take an anatomic pathology case from accessioning through slide checks, assign it to a
-pathologist, draft its diagnosis, sign it out and issue its report. Next adds reports in the client
-portal.
+A histotechnologist can trace a slide to its tissue block and see who checked it.
+Once the case is ready for review and every part has a diagnosis, the assigned pathologist
+with sign-out permission can [issue a signed report](workflows.md#sign-out-a-case-and-issue-the-report).
 
-Later lists work in order. Exploring items need evidence or a decision. Priorities can change
-with laboratory feedback. No release dates are committed. Reviewed 2026-12-08.
+Referring practices can already [check their sites and contacts](workflows.md#what-a-portal-account-sees).
+[Reading signed reports in the client portal](#reports-in-the-client-portal) is next.
 
-See [product scope](product.md) for current and planned capabilities and [workflows](workflows.md)
-for the steps staff and clients follow.
-
-## What the planned work claims
-
-OpenBGA Pathology LIMS records staff actions and blocks steps taken out of order. The pathologist
-interprets slides, images and results and makes the diagnosis. Diagnosis release requires the
-pathologist's signature. The
-software provides no interpretation or suggested diagnosis. The laboratory is responsible for
-its accreditation, compliance, certification and validation. The project makes no medical-device
-claim. References identify the records the software supports and distinguish proposals and rules
-that are still to take effect.
-
-The laboratory sets its retention periods, turnaround targets, workload limits, interpretation
-categories, reportable lists, charge codes and prices. The software ships no defaults for these
-settings. Demo values are marked. Laboratories enter or load any licensed content they use
-under their own licences. The software ships no licensed procedure codes, clinical terminologies,
-staging manuals, cancer reporting protocols or report templates.
-
-## Patient information in every item
-
-These rules apply wherever an item stores or shows protected health information. Each item's
-**Patient information** note gives any details specific to that work. The repository, demo, tests
-and screenshots use synthetic data only.
-
-1. Mark patient names, dates of birth, identifiers, addresses and phone numbers with
-   `core.patient_information.mark`. Staff need **Can view patient information**
-   (`view_patient_information`) to reveal one value at a time through
-   `core.reveal_confirmation.may_reveal`. Each reveal writes an access record
-   (`core.access.note`). All authorized readers can see the case number, patient number, sex
-   and an age range that stays the same across a birthday. Showing a clinical age requires a
-   reveal under the same rules. Use `patients.ages` for both.
-2. Portal accounts can see patient information only for their own organization's cases. Opening
-   a case page or report records access in the client capacity.
-3. Keep marked values out of audit payloads, logs, saved form entries and email notices. An email
-   notice identifies the case only by number. Keep clinician names and contact details out of
-   audit payloads, logs and notices too.
-4. Audit clinical histories, gross descriptions, diagnoses, comments and reasons as written.
-   Field help tells staff to leave patient names and identifiers out of those fields.
-5. Only staff with the capability see patient names in lists and search results. Identifier
-   searches match the exact value.
-6. The demo uses invented patients and marks them as demonstration records wherever they appear.
-
-## Dashboards
-
-Each staff role and the client portal has its own start page. An item's table defines each figure
-and names the work that adds it. As workflows go live, add their figures to the relevant pages.
-
-1. Show Work, then At risk, then Performance for roles that manage the laboratory's work. Omit
-   sections with no defined figures. Group queues by area as on the current dashboard. Aim for
-   about seven figures per page and give roles that need more a separate page.
-2. Open the page for the first role the person holds that has a dashboard, in
-   `accounts.roles.ROLES` order. Staff with several roles can switch between their own pages.
-   Save the choice in `core.preferences`. It grants no additional access.
-3. Count the rows of the linked list using the same selector and filter. Add any missing filter,
-   and test that every link opens a list with the same count. Beside each work count, show how
-   many have a priority ahead of the laboratory's default and how long the oldest has waited,
-   using the time named in the figure's definition.
-4. Count only records the person can open. Use `cases.selectors.readable_cases` and selectors
-   built on it, or `clients.portal.client_scope` and `current_access` for the portal. A role sees
-   the queues it works on. Lists authorize every request.
-5. Show only counts, case numbers, part, block and slide identifiers and times. Keep patient
-   names, birth dates, numbers, identifiers and narrative fields off dashboards. Do not break
-   counts down by sex, age or diagnosis. Show small counts as recorded because they cover
-   records the reader can already open and stay in the application. Define a small-count rule
-   first for any later figure that leaves the application or counts records the reader cannot open.
-6. Calculate figures from recorded events such as receipt, grossing, creation, cutting,
-   staining, checking, rejection, return to histology, assignment and sign-out. A figure that
-   needs a timestamp the system does not record waits for the workflow that records it.
-7. Use dates in the laboratory's time zone (`cases.days`). Show hours and calendar days until
-   Turnaround targets and overdue cases adds working days and holidays. The laboratory sets
-   thresholds such as time in fixative and days before a delay. There are no defaults. Hide a
-   figure until its threshold is configured, and mark demo values.
-8. For performance figures, state the numerator, denominator, clock, calendar and period.
-   Show the previous period beside the current one. Exclude cancelled cases and exclude demo
-   records outside a sealed demo database (`core.demo`). Include and mark demo records on Work
-   and At risk as the lists do. The laboratory interprets the figures. They make no compliance claim.
-9. Calculate each page on request and show when it was calculated. Use `no-store` for
-   signed-in responses and keep figures out of server caches. Use one aggregate query per
-   figure and test that each role's page runs the same number of queries with 1 case and 40.
-   Calculate period figures over indexed stored times. Store monthly counts later only if tests
-   show a need.
-10. Render pages on the server. Say when there is no work waiting. If a query fails, show an
-    error for that section, render the others and log the failure without record content.
-    Hide sections that need an unbuilt workflow or an unset threshold.
-11. Follow the [interface standards](ui-standards.md) for phone and desktop, both themes and
-    keyboard access. Use text with status colors and define each figure in Queue definitions.
-    Show trends only in small tables, with the previous period beside each period.
-12. Dashboard exclusions are a dashboard builder, per-person layouts, real-time push or
-    automatic refresh, business-intelligence export, comparisons between laboratories and forecasts.
-13. Meet the criteria under [How work is taken](#how-work-is-taken-from-this-list). Seed the demo
-    so every affected section has data. Pass the count and query tests, run a browser journey
-    through each role's page and one link from each section, and define every figure in
-    `docs/pages/core/dashboard.json`.
-
-Later items add these figures to the dashboard pages that are built:
-
-| Figure | Page and section | What it counts | Opens | Added by |
-| --- | --- | --- | --- | --- |
-| My cases waiting for further work | Pathologist: Work | My cases with an open further-work order; the oldest by ordered time | Worklist, further work | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
-| My amendments not signed | Pathologist: Work | Amendments I opened and have not signed; the oldest by opened time | Worklist, amendments | [Amended reports](#amended-reports) |
-| My significant findings without a call | Pathologist: At risk | My cases flagged with a significant finding and no call recorded; the oldest by flag time | The call log's list, mine | [Significant findings and the call log](#significant-findings-and-the-call-log) |
-| Overdue and due today | Pathologist: Columns of my work figures | My cases past their due date, and due today | Worklist, with that due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
-| Cytology supervision | Pathologist: Work, for holders of Can supervise cytology | As on the [Cytotechnologist's dashboard](#cytotechnologists-dashboard) | As there | [Gynecologic screening and release](#gynecologic-screening-and-release) and the items after it |
-| Further work to cut and stain | Histotechnologist: Work | Open further-work orders by kind (levels and recuts, special stains, immunohistochemistry and in situ hybridization); the oldest by its ordered time | The further-work queue, by kind | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
-| Slides to stain again after a control | Histotechnologist: At risk | Patient slides on a stain run whose control was not acceptable or missing and that are not yet on a new run; the oldest by the run's end | Stain runs, Control not acceptable | [Stain runs with control slides](#stain-runs-with-control-slides) |
-| Retrieval requests and overdue loans | Histotechnologist: Work | Open retrieval requests, the oldest by the date asked for; loans past their due date, the oldest by due date | Loans and retrievals, with that filter | [Loans and retrievals](#loans-and-retrievals) |
-| Requisition holds | Laboratory supervisor: At risk | Cases with an open deficiency that holds the case or a part; the oldest by when the deficiency was raised | Deficiencies, open and holding | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
-| Delayed cases | Laboratory supervisor: Work in progress by stage, a column | Open cases received more than the laboratory's delayed-case days ago, by stage | Cases, with that status, received before that day | [Quality indicators for supervisors](#quality-indicators-for-supervisors) |
-| Significant findings without a call | Laboratory supervisor: At risk | Cases flagged with a significant finding and no call recorded; the oldest by flag time | The call log's list of flagged cases | [Significant findings and the call log](#significant-findings-and-the-call-log) |
-| Overdue and due today | Laboratory supervisor: Work in progress by stage, columns | Cases past their due date, and due today, by stage | Cases, with that status and due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
-| Turnaround within target | Laboratory supervisor: Performance | The last complete month and the one before, as on [Quality indicators for supervisors](#quality-indicators-for-supervisors) | Quality indicators | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
-| Open deficiencies | Accessioning and client services: Work | Deficiencies not resolved, how many hold a case or part; the oldest by when raised | Deficiencies, open | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
-| Oral requests past the laboratory's limit | Accessioning and client services: At risk | Cases from an oral request without the written authorization attached, older than the laboratory's limit; the oldest by received time | The item's list of oral requests | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
-| Report versions not delivered | Accessioning and client services: Work | Signed versions with a print or fax recipient and no delivery record; the oldest by signed time | Versions not yet delivered by hand | [Copy-to clinicians and report delivery records](#copy-to-clinicians-and-report-delivery-records) |
-| Amended reports without a client notice | Accessioning and client services: At risk | Amended versions with no record of who at the client was told; the oldest by signed time | Amended reports, client not told | [Amended reports](#amended-reports) |
-| Outbound messages that failed | Administrator: At risk | Outbox messages in a failed state; the oldest by first attempt | The outbox page, failed | [Outbound message outbox and resend](#outbound-message-outbox-and-resend) |
-
-## How work is taken from this list
-
-Take the first ready item in Next, then in Later. An item is ready when its dependencies are
-built and it has no Skip until condition. Leave Exploring items for consideration. Skip until
-marks work waiting for a policy decision, laboratory input, a licence, spending or access.
-Follow the default for any [open decision](#open-decisions).
-
-Each item covers a workflow and lists its scope, dependencies and exclusions. A Basis note
-identifies the rule, standard or recommendation and its jurisdiction. [Sources](#sources)
-records where and when the project read it. Check the cited text before building. An explicit
-instruction to read it again means the project saw only part of the text or a secondary account.
-If an item names code to port, read it at the sibling project's Git ref and adapt the mechanism
-to this laboratory's terms and rules.
-
-An item is done when the workflow runs on the public demo with synthetic data, at phone and
-desktop widths and in both themes. The server checks permission for each step and records each
-change in the audit history. Include tests, a browser journey, page help, a changelog entry and
-demo records. Bench and sign-out pages are mainly desktop workflows. On phones they need 44 px
-targets and the main action in the thumb bar, without horizontal scrolling.
-
-When an item ships, move it to Built and update [product scope](product.md) and
-[workflows](workflows.md) where they mark it planned.
+Laboratory feedback can change the order of the work. There are no promised release dates.
 
 ## Built
 
-| Area | What is in place |
+When is a case ready for the pathologist? Staff must finish grossing every part and record a slide
+for every active block. They must check or reject each slide that requires staining and complete
+any requested recuts. Slides set aside unstained do not hold up the case.
+
+The case then moves to **Ready for review**. If someone sends it back to histology with a reason,
+bench staff must mark it ready again once the work is complete. Sign-out requires a diagnosis for
+every part. Signed-out and cancelled cases leave the open queues and no longer accept changes to
+slides, assignments, drafts or attached files.
+
+| Area | What staff and clients can do today |
 | --- | --- |
-| Application shell | Use role-based work queues, sidebar navigation and lists with filters, saved layouts and page sizes. Forms and dialogs support light and dark themes. At phone widths, the main actions sit in a thumb bar with 44 px targets. |
+| [Case accessioning](workflows.md#accession-a-case-with-its-specimen-parts) | Staff register the requisition for a new or existing patient and the organization that sent it. The system assigns a case number and a permanent letter to each specimen part. Staff can attach a scan and find the case by number, the sender's reference or receipt details. The case keeps the patient's sex and age at collection. |
+| [Grossing and tissue blocks](workflows.md#gross-description-and-blocks-submitted) | The grossing queue puts higher priorities first, then the oldest receipts. For each part, staff record the gross description, how they submitted it and whether they kept tissue. They can also record inking, decalcification and photographs. The record names who grossed it and when. Blocks A1 and A2 belong to part A. Each block keeps its contents, creator and time. Staff can add blocks without renumbering earlier ones. Withdrawing an unused block requires a reason and leaves its number reserved. |
+| [Slide cutting and stains](workflows.md#cut-slides-and-order-stains-on-them) | The microtomy queue lists blocks waiting for slides by priority and receipt time. Staff can record slides for one block or the first slides for a whole case. Slides `A1-1` and `A1-2` come from block A1. A touch preparation or smear made directly from part A starts at `A-1`. Each record keeps the slide type, who cut it and when, and the stain revision in use. The laboratory's default stain is preselected. A block with slides cannot be withdrawn. |
+| [Slide checks and recuts](workflows.md#record-stained-slides-and-mark-the-case-ready) | Staff record staining and checks against the block, in groups or one slide at a time. They can type or scan a slide identifier. The queue follows priority and receipt time. Each step records who did it and when. If a section folds, staff can reject the slide with a reason and request a recut. The replacement gets its own number and stays linked to the rejected slide. |
+| [Diagnosis by specimen part](workflows.md#draft-the-diagnosis-by-part) | The assigned pathologist can draft a separate diagnosis for each part or cover parts A and B together. Each part belongs to one draft at a time. The pathologist can add a microscopic description and comment alongside the clinical history, gross descriptions, blocks and slides. The preview shows which parts still need a diagnosis. Each save or removal stays in the draft history. Pathologists, pathologists' assistants and supervisors can read drafts. The laboratory chooses the wording (42 CFR §493.1273(e), United States). |
+| [Sign-out and PDF reports](workflows.md#sign-out-a-case-and-issue-the-report) | Only the assigned pathologist with **Can sign out cases** can sign. If another pathologist will sign, staff first reassign the case. The signer enters their password again and a code if they use an authenticator. Sign-out closes the case and creates the first report version, for example `S26-000123-R1`. The content and PDF stay as signed, each with a SHA-256 checksum. Staff with **Can view patient information** can read and download the report. The system records each read and download. Other staff see the version number, signer and time. |
+| [Pathologist assignment and worklists](workflows.md#assign-a-case-to-a-pathologist) | Supervisors and pathologists' assistants assign cases. Pathologists can take an unassigned case or take over a colleague's with a reason. The history keeps each assignment, who made it, when and why it changed. Worklists show cases ready for review first, then those still in histology, ordered by priority and receipt. Each row shows the case type, client, parts, days since receipt, patient number, sex and age range. Staff with permission can reveal a name one row at a time. The Unassigned cases list also flags a case when its pathologist loses the role or has an inactive account. |
+| [Case corrections and cancellations](workflows.md#correct-move-or-cancel-a-case) | Before sign-out, accessioning staff and supervisors can correct case and part details or cancel a case. Each change needs a reason and preserves the original entry. A cancelled case keeps its number and leaves the work queues. Only a supervisor or administrator can move a case to another patient. Both patient histories record the move by number. Corrections after sign-out require [amendments](#amended-reports), which are planned. |
+| [Client portal](workflows.md#what-a-portal-account-sees) | A referring practice can check the sites and contacts on file and find the laboratory's contact details. Each account belongs to one organization. Staff can limit access to selected sites or set an end date. [Case and report access](#reports-in-the-client-portal) is planned. |
+| [Dashboards by role](workflows.md#the-dashboard) | Staff can switch between dashboards for their roles. Each count in Work or At risk opens the matching records. It shows how long the oldest has waited and how many have a priority above the laboratory default. Histotechnologists see blocks to cut, slides to stain, check or cut again, and cases sent back to histology. Pathologists and their assistants see cases to gross. An administrator sets a time limit for specimens in fixative. The dashboard flags any that exceed it before grossing. |
+| Staff dashboards | Supervisors see work by stage and cases sent back to histology. They can compare the share of slides rejected in the last 28 laboratory days with the preceding 28 days. Supervisors and histotechnologists can look up rejected slides by date. Accessioning staff see open cases missing a requisition file or ordering clinician, clinicians missing an urgent contact, organizations without active contacts and new clients. The case list can show only open cases and filter for missing files or ordering clinicians. Administrators see emergency access reviews, scheduled jobs and email notices needing attention, accounts missing a required second factor and certificates due for renewal. |
+| Pathologist's dashboard | Pathologists can check which of their cases are ready for review and which are still in histology. They also see how many cases are ready but unassigned. Pathologists' assistants and supervisors see that count too. Staff can filter both worklists and unassigned cases by priorities above the laboratory default. |
+| [Client organizations](workflows.md#client-organizations-and-portal-access) | Record a client's specialty, parent organization, account numbers, sites and each contact's responsibilities. The organization record includes a timeline. Clients can include practices, clinics, surgery centers, hospitals, health systems, referring laboratories, research institutions, public health agencies and internal departments. |
+| [Ordering clinicians](workflows.md#ordering-clinicians) | Accessioning staff and supervisors record credentials, phone, fax, email and a preferred contact for urgent findings. They can find a clinician by name or exact identifier, or open the organization's Clinicians panel. Ending or restoring a link to a site or organization preserves its history. The system keeps identifiers as entered. Staff confirm duplicates within a scheme. Supervisors maintain the schemes from a starter list. The audit history records changes to names and contact details without copying the values. |
+| [Patient records](workflows.md#patients) | Accessioning staff and supervisors can find a patient by permanent number, such as `PT-000123`, or by exact identifier. They record names, date of birth (estimated if staff enter age), sex from the laboratory's list, contact details and identifiers. Each identifier can have an issuer. Staff confirm duplicates within a scheme. Searching by name and date of birth requires **Can view patient information**. Staff give a reason for corrections. Deactivating a patient keeps the record. |
+| [Patient information](safeguards.md) | Staff see a patient number, sex and age range. Each identifying detail opens separately and leaves an access record that the database protects from changes and deletion. No staff role grants **Can view patient information** automatically. The laboratory can require a second factor and confirmation before the first reveal in a session. The Security settings page lists the protections in effect. The software tells browsers to discard signed-in pages after use. Marked values stay out of saved form entries, email, logs and audit data. |
+| Emergency access | Staff who lack routine access can receive the separate **Can use emergency access** permission. They must choose a reason, explain the need and confirm their identity. Access covers one case for the time the laboratory sets. It excludes signed reports and PDFs. Without a time limit, emergency access stays off. The system records each reveal. Notices identify the case only by number. Administrators review each use and cannot review their own. [Emergency access workflow](workflows.md#emergency-access-to-a-cases-patient-information) |
+| Audit and access records | The append-only change history records who made a change and its request ID. Access records track what readers opened. Sign-offs keep the exact signed content and a checksum. |
+| Reference data | Supervisors maintain case types and number prefixes, procedures, fixatives, ordered priorities with a default, and patient sex values including unknown. Keep codes fixed and retire entries while retaining them. The audit records each change and its reason. `setup_lab` loads a small starter list for each. |
+| Stain and procedure catalog | Keep routine and special stains, immunohistochemistry, in situ hybridization and other procedures. Record whether each needs a control slide and add a staff note. Choose one default stain for new blocks. Changes to name, kind, required control and note create permanent numbered revisions with checksums. Slides and orders keep the revision they used. Retire entries while retaining them. |
 | Laboratory profile | An administrator keeps the laboratory's name, address, contacts, logo, certificates, director, security and privacy contacts, and retention statement. |
 | Accounts and sign-in | Administrators create staff and portal accounts. Require an authenticator with recovery codes if needed. The system enforces password and failed sign-in limits, warns before session limits, and lists sessions and sign-in history. Administrators can mark a password as compromised and deactivate an account, keeping a record of its access at deactivation. |
 | Roles and capabilities | The server checks eight staff roles: Administrator, Laboratory supervisor, Accessioning and client services, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist and Billing. Grant the explicit Can view patient information capability to a person or group. A grant can have an end date. |
-| Patient-information safeguards | Every reveal requires Can view patient information, and no staff role implies it. The laboratory can require a second factor and confirmation before the first reveal in a session. Security settings lists patient-information facts. The database protects access records from changes and deletions. Signed-in responses carry browser no-store instructions. Marked values stay out of saved form entries, email, logs and audit payloads. See [safeguards](safeguards.md). |
-| Emergency access | Holders of Can use emergency access, without Can view patient information, open one case's patient information for the laboratory's time limit with a reason from its list, their own words and Confirm it is you. Each reveal is an access record marked as emergency access, a notice names the case number only, and an administrator other than the person reviews each use. No time limit set means it cannot be started. [Emergency access workflow](workflows.md#emergency-access-to-a-cases-patient-information) |
-| Client organizations | Record client specialty, parent organizations, account numbers, sites and contacts with responsibilities. The organization record includes a timeline. Types include practices, clinics, surgery centers, hospitals and health systems, referring laboratories, research institutions, public health agencies and internal departments. |
-| Ordering clinicians | Accessioning and client services staff or supervisors record clinician credentials, phone, fax, email and preferred contact for urgent findings. Link clinicians to their organizations and sites, and end or restore those links while keeping history. Store identifiers exactly as entered and confirm duplicates within their scheme. Search by name or exact identifier, or open an organization's Clinicians panel. The audit history records that names and contacts were entered or changed without their values. Supervisors maintain schemes, and setup loads a starter list. |
-| Patients | Accessioning and client services staff or supervisors record patients with permanent numbers such as `PT-000123`. Keep names, date of birth (estimated if staff enter age), sex from the laboratory's list, contact details and identifiers under the laboratory's schemes. Each identifier can have an issuer. Staff confirm duplicates within a scheme. Find patients by patient number or exact identifier. Only holders of Can view patient information can search by name and date of birth. Staff see the number, sex and age range. Each identifying detail is revealed one at a time and records access. Give a reason for corrections. Deactivate patients while keeping their records. See [safeguards](safeguards.md). |
-| Cases and specimen parts | Accession a requisition for an existing or new patient and a client organization. Issue the case number and lettered parts, attach the scan and find the case by number, submitter's reference or receipt details. The case keeps the patient's sex and age at collection. [Accessioning workflow](workflows.md#accession-a-case-with-its-specimen-parts) |
-| Corrections, moves and cancellation | Accessioning and client services staff and supervisors correct a case's accessioning details or a part's details with a reason, and cancel a case with a reason; it keeps its number and leaves every work queue. A supervisor moves a case to another patient with a reason, recorded in both patients' histories by number. Each correction keeps what it replaced. Signed-out cases will need an amendment. [Corrections workflow](workflows.md#correct-move-or-cancel-a-case) |
-| Grossing and blocks | Work from a queue sorted by priority and receipt. For each part, record the gross description, how it was submitted, whether tissue was kept, inking, decalcification, photographs, and who grossed it and when. Number blocks in order within the part (`A1`, `A2`) and record their contents, creator and time. Add more blocks without renumbering. Withdraw with a reason and keep every number from reuse. [Grossing workflow](workflows.md#gross-description-and-blocks-submitted) |
-| Slides and their stains | The microtomy queue lists blocks without slides by priority and receipt. Number slides from a block (`A1-1`, `A1-2`) or directly from a part for touch and smear preparations (`A-1`). Keep the slide kind, stain and catalog revision, who cut it and when. The system fills in the default stain. Cut slides for a block or the first slides for the whole case. A block with slides cannot be withdrawn. [Microtomy workflow](workflows.md#cut-slides-and-order-stains-on-them) |
-| Staining and checking | The queue sorts by priority and receipt. Staff mark slides stained and checked against their block in bulk or one at a time by typing or scanning an identifier. Each step records who and when once. Reject with a reason and request a recut from the same block if needed. Ready for review applies once every part is grossed, every block has a slide and every stained slide is checked. The case leaves the histology queues. Staff can send it back with a reason and mark it ready again. [Staining and checking workflow](workflows.md#record-stained-slides-and-mark-the-case-ready) |
-| Dashboards by role | Each staff role has its own start page with Work and At risk sections, and staff with several roles switch between their own pages. Pathologists' assistants and pathologists see cases to gross and specimens in fixative too long. Histotechnologists see blocks to cut, cases with slides to stain, check or cut again, and cases sent back. Each figure shows how many are ahead of the default priority and how long the oldest has waited, and it opens its list filtered to the same count. Administrators set the longest time in fixative before grossing on the laboratory profile. |
-| Staff dashboards | The Laboratory supervisor sees work in progress by stage, cases sent back to histology and the share of slides rejected over the last 28 laboratory days beside the 28 days before. Accessioning and client services sees open cases without a requisition file or an ordering clinician, clinicians without an urgent-findings contact, organizations without an active contact and recently added organizations. The Administrator sees emergency access uses awaiting review, scheduled jobs and email notices that need attention, accounts without a required second factor and certificates to renew. Supervisors and histotechnologists list rejected slides by date, and the case list has an Open choice and filters for cases without files or an ordering clinician. |
-| Pathologist's dashboard | The Pathologist sees their own cases ready for review and still in histology, and unassigned cases ready for review, with the grossing figures. Pathologists' assistants and supervisors see unassigned cases ready for review too. Each count opens the worklist or the unassigned list with the same cases, and the worklist and unassigned list filter to priorities ahead of the default. |
-| Pathologist assignment and worklist | Supervisors and pathologists' assistants assign a case to a pathologist; pathologists take a case, or take over a colleague's with a reason. Each assignment keeps who, by whom and when; a reassignment gives a reason and keeps the earlier ones. Each pathologist's worklist shows cases ready for review before those still in histology, by priority and receipt, with case type, client, parts and days since receipt. Unassigned cases lists open cases with no pathologist, or whose pathologist is inactive or no longer holds the role. Rows show the patient number, sex and age range; holders of Can view patient information reveal the name one row at a time. [Assignment workflow](workflows.md#assign-a-case-to-a-pathologist) |
-| Diagnosis by part | The case's pathologist drafts a diagnosis for each part, or one covering several parts, with an optional microscopic description and comment, beside the clinical history, gross descriptions, blocks and slides. A part is covered by one draft at a time. Drafts can be changed and removed until sign-out; each save is kept as a revision in the draft history. Preview the report as it would read. A pathologist who will not sign prepares the drafts of a case assigned to them, which is then reassigned to the signer. Pathologists, pathologists' assistants and supervisors read drafts. The wording is the laboratory's (42 CFR §493.1273(e), United States). [Diagnosis workflow](workflows.md#draft-the-diagnosis-by-part) |
-| Sign-out and the report | The case's pathologist, holding Can sign out cases, signs out a case that is Ready for review with every part diagnosed, entering their password again (and the authenticator code where the account has one). Signing issues the first report version (`S26-000123-R1`) at once: its content and PDF are frozen with SHA-256 checksums, the sign-off is recorded as Signed out, and the case closes as Signed out. A closed case, signed out or cancelled, takes no histology, assignment, draft or file change (one refusal in the case lock), and every queue, list and figure of open work leaves it out. A version never changes. Staff with Can view patient information read and download it, and each download is an access record; other staff see the number, signer and time. The case's pages list its versions. Addenda and amendments come later. [Sign-out workflow](workflows.md#sign-out-a-case-and-issue-the-report) |
-| Client portal | Each account belongs to one organization. Give it access to the organization or listed sites, with an optional end date. |
-| Reference data | Supervisors maintain case types and number prefixes, procedures, fixatives, ordered priorities with a default, and patient sex values including unknown. Keep codes fixed and retire entries while retaining them. The audit records each change and its reason. `setup_lab` loads a small starter list for each. |
-| Stain and procedure catalog | Keep routine and special stains, immunohistochemistry, in situ hybridization and other procedures. Record whether each needs a control slide and add a staff note. Choose one default stain for new blocks. Changes to name, kind, required control and note create permanent numbered revisions with checksums. Slides and orders keep the revision they used. Retire entries while retaining them. |
-| Audit and access records | The append-only change history records who made a change and its request ID. Access records track what readers opened. Sign-offs keep the exact signed content and a checksum. |
+| Work queues and navigation | Use role-based work queues, sidebar navigation and lists with filters, saved layouts and page sizes. Forms and dialogs support light and dark themes. At phone widths, the main actions sit in a thumb bar with 44 px targets. |
 | Platform | The application has help on each page, announcements, What's new and a changelog. Attachments get format checks and a checksum. One command runs scheduled jobs, including email retries. The demo resets its invented records. |
 | Release checks | Pull requests run linting, formatting, unit and browser tests, migration and deployment checks, page-help coverage, static analysis, dependency auditing and a secrets scan. |
 
 ## Why this order
 
-Next completes a surgical pathology workflow in the demo. The earlier steps already cover
-clients, ordering clinicians, patients, accessioning, grossing, blocks, slides, diagnosis drafts,
-sign-out and the first report version. The next items add portal access and email
-notices for newly signed reports.
+The laboratory can already issue a signed surgical pathology report. The next step is to let
+the referring practice retrieve it. The portal needs to check which cases each person can open
+before it can count unread reports or send notices.
 
-The first [dashboards](#dashboards) cover work the laboratory can already do, including
-grossing, microtomy, staining and checking, accessioning and installation upkeep. Each figure
-that needs a new workflow follows that workflow. The dashboard tables show where the figures
-go and which item adds them.
+[Dashboards](#dashboards) follow each workflow. For example, the laboratory can count rejected
+slides today. Counting cases held for incomplete requisitions depends on
+[recording the hold](#requisition-deficiencies-and-acceptance).
 
-Later starts with safeguards for real patient records, then specimen tracking and controls,
-follow-up after a report, further work from the microscope, cytology and consultations.
-Structured reporting, storage and retention follow. Charge lines and their export completes
-the first version.
-
-The remaining work covers exchange with other systems, remote review records, needs in other
-markets, and clinical pathology in that order. Registry and clinician messages wait for testing
-partners.
+See the [product scope](product.md) for the boundaries of the first version and the
+[workflow guide](workflows.md) for steps staff and clients can try now. The project reviews
+[dependencies and open decisions](#how-work-is-taken-from-this-list) before starting each item.
+Reviewed 2026-12-08.
 
 ## Next
 
 ### Reports in the client portal
 
-Let client portal accounts find their organization's cases and read and download signed report
-versions. Scope access to the ordering organization and to the account's sites when its grant is
-limited. Mark the current report version and show only signed versions. Treat another
-organization's case as missing.
+A referring practice could look up a case by its number, the practice's reference or the patient's
+name. Each result would show the case number, patient name, reference, collection
+date and status (received, in progress or signed out).
 
-Show the case number, patient name, submitter's reference, collected date and status (received, in
-progress, signed out). Allow search by case number, reference or patient name. Stack rows on
-phones and open a report in one tap.
+Only signed reports would be available to read or download, with the current version marked.
+On a phone, results would stack vertically and a tap would open the report. A person with access
+to one clinic would see only its cases. A case from another organization would appear missing.
 
 - **Basis:** 42 CFR §493.1291(f) (results released only to authorized persons; United States).
 - **Depends on:** Sign out a case and issue the report (built).
@@ -224,9 +87,9 @@ phones and open a report in one tap.
 
 ### Client portal home with its cases and reports
 
-Show new reports and cases in progress above the client's sites and contacts. Follow the
-[dashboard rules](#dashboards) and add filters for the linked counts to the portal case list. Show
-figures only for accounts with an active portal grant.
+A client with active access could open a list of reports they have not yet read, or check which
+cases are still in progress. Each count would lead to the matching cases. These counts would
+appear above the practice's sites and contacts, following the [dashboard rules](#dashboards).
 
 - **Depends on:** Reports in the client portal.
 - **Port from:** the built `clients/portal.py` (`client_scope`, `current_access`); the built access
@@ -245,10 +108,11 @@ figures only for accounts with an active portal grant.
 
 ### Report-ready notices
 
-When a report version is signed, queue an email to ordering-organization portal accounts that can
-see the case and have kept notices on. Also notify contacts with the Results and reports
-responsibility and an email address. Give the laboratory name, case number and portal link. The
-demo keeps email off and marks these notices as not sent.
+After sign-out, the laboratory could email a notice with its name, the case number and a portal
+link. The report would stay in the portal. The notice would go to portal users at the ordering
+organization who have access to the case and have left notices on. Contacts with an email
+address and the Results and reports responsibility would also receive it. The demo would keep
+email off and mark these notices as unsent.
 
 - **Depends on:** Reports in the client portal.
 - **Port from:** the built outbox (`jobs/outbox.py`, `jobs/registry.py` `NOTICE_TOPICS`).
@@ -258,6 +122,28 @@ demo keeps email off and marks these notices as not sent.
   messages; fax.
 
 ## Later
+
+The project plans to add these workflows before completing the first version with
+[charge capture and export](#charge-lines-and-their-export).
+
+- At receipt, staff could [hold a case for a mismatched label](#requisition-deficiencies-and-acceptance)
+  and record how the laboratory resolved it with the sender.
+- At the histology bench, [barcode checks](#scanning-at-the-stations) would match a cassette to its
+  specimen part. [Custody records](#locations-and-custody-of-parts-blocks-and-slides) would show
+  where a block or slide went and who handled it.
+- After sign-out, an [addendum](#addenda) would record new findings. An
+  [amendment](#amended-reports) would correct an earlier report and keep the original readable.
+- Pathologists could [request deeper sections or special stains](#further-work-ordered-from-the-microscope)
+  and use [structured report templates](#structured-report-templates) the laboratory creates.
+- Cytology plans cover [screening](#gynecologic-screening-and-release) and
+  [workload records](#screening-workload-limits-and-records). The archive would track
+  [storage locations](#storage-locations-and-filing) and [loans](#loans-and-retrievals).
+
+After the first version, the plans include exchange with other systems, [remote review
+records](#remote-review-records), [regional formats](#languages-and-regional-formats) and
+[clinical pathology](#clinical-sections-and-tests-with-result-components).
+[HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
+[registry messages](#registry-pathology-messages) each need a testing partner.
 
 ### Requisition deficiencies and acceptance
 
@@ -1051,7 +937,8 @@ print it in the case report.
 
 ## Exploring
 
-These ideas wait for a laboratory need or a decision before the project schedules work.
+Preliminary reports and orders from the client portal are under consideration.
+The project has not scheduled these ideas. Some need a decision. Others need a laboratory to describe the problem.
 
 - Preliminary reports before sign-out.
 - Second review and intradepartmental consultation records.
@@ -1073,15 +960,153 @@ These ideas wait for a laboratory need or a decision before the project schedule
 | Left out | Why |
 | --- | --- |
 | Interpreting slides, images or results, suggested diagnoses, automated scoring, automatic release of diagnoses | The product stores and presents what people record; a pathologist makes and signs every diagnosis |
-| Whole-slide image viewing, storage and analysis | Image systems do this; the product links to them |
-| Claims, payments, denials and collections | They belong in the laboratory's billing system; the product exports charge lines |
+| Whole-slide image viewing, storage and analysis | A separate image system handles these tasks. [Links to slide images](#identifiers-and-links-from-other-systems) are planned |
+| Claims, payments, denials and collections | The laboratory handles these in its billing system. [Charge export](#charge-lines-and-their-export) is planned |
 | Blood bank and transfusion | Out of scope for this product |
 | Dictation and speech recognition | Other tools do this |
 | Document control, training, competency, proficiency testing, internal audits and corrective action | OpenBGA Lab Ops keeps quality records for a laboratory |
-| A patient portal | Reports go to authorized clients; patients' requests follow the laboratory's own process |
+| A patient portal | The planned portal reports are for authorized clients. The laboratory handles patients' requests through its own process |
 | AI features | Not asked for by evidence, and they would add a data processor |
 | Several laboratories in one installation | One laboratory per installation |
 | Hosting, backups, network controls and physical safeguards | They belong to whoever deploys. See [operations](operations.md) |
+
+## What the planned work claims
+
+OpenBGA Pathology LIMS records staff actions and blocks steps taken out of order. The pathologist
+interprets slides, images and results and makes the diagnosis. Diagnosis release requires the
+pathologist's signature. The software provides no interpretation or suggested diagnosis. The laboratory is responsible for
+its accreditation, compliance, certification and validation. The project makes no medical-device
+claim. References identify the records the software supports and distinguish proposals and rules
+that are still to take effect.
+
+The laboratory sets its retention periods, turnaround targets, workload limits, interpretation
+categories, reportable lists, charge codes and prices. The software ships no defaults for these
+settings. Demo values are marked. Laboratories enter or load any licensed content they use
+under their own licences. The software ships no licensed procedure codes, clinical terminologies,
+staging manuals, cancer reporting protocols or report templates.
+
+## Patient information in every item
+
+These rules apply wherever an item stores or shows protected health information. Each item's
+**Patient information** note gives any details specific to that work. The repository, demo, tests
+and screenshots use synthetic data only.
+
+1. Mark patient names, dates of birth, identifiers, addresses and phone numbers with
+   `core.patient_information.mark`. Staff need **Can view patient information**
+   (`view_patient_information`) to reveal one value at a time through
+   `core.reveal_confirmation.may_reveal`. Each reveal writes an access record
+   (`core.access.note`). All authorized readers can see the case number, patient number, sex
+   and an age range that stays the same across a birthday. Showing a clinical age requires a
+   reveal under the same rules. Use `patients.ages` for both.
+2. The [planned portal reports](#reports-in-the-client-portal) must limit patient information to
+   the account's own organization and permitted sites. Each case page and report download must
+   record access by the client account.
+3. Keep marked values out of audit payloads, logs, saved form entries and email notices. An email
+   notice identifies the case only by number. Keep clinician names and contact details out of
+   audit payloads, logs and notices too.
+4. Audit clinical histories, gross descriptions, diagnoses, comments and reasons as written.
+   Field help tells staff to leave patient names and identifiers out of those fields.
+5. Only staff with the capability see patient names in lists and search results. Identifier
+   searches match the exact value.
+6. The demo uses invented patients and marks them as demonstration records wherever they appear.
+
+## Dashboards
+
+Each staff role and the client portal has its own start page. An item's table defines each figure
+and names the work that adds it. As workflows go live, add their figures to the relevant pages.
+
+1. Show Work, then At risk, then Performance for roles that manage the laboratory's work. Omit
+   sections with no defined figures. Group queues by area as on the current dashboard. Aim for
+   about seven figures per page and give roles that need more a separate page.
+2. Open the page for the first role the person holds that has a dashboard, in
+   `accounts.roles.ROLES` order. Staff with several roles can switch between their own pages.
+   Save the choice in `core.preferences`. It grants no additional access.
+3. Count the rows of the linked list using the same selector and filter. Add any missing filter,
+   and test that every link opens a list with the same count. Beside each work count, show how
+   many have a priority ahead of the laboratory's default and how long the oldest has waited,
+   using the time named in the figure's definition.
+4. Count only records the person can open. Use `cases.selectors.readable_cases` and selectors
+   built on it, or `clients.portal.client_scope` and `current_access` for the portal. A role sees
+   the queues it works on. Lists authorize every request.
+5. Show only counts, case numbers, part, block and slide identifiers and times. Keep patient
+   names, birth dates, numbers, identifiers and narrative fields off dashboards. Do not break
+   counts down by sex, age or diagnosis. Show small counts as recorded because they cover
+   records the reader can already open and stay in the application. Define a small-count rule
+   first for any later figure that leaves the application or counts records the reader cannot open.
+6. Calculate figures from recorded events such as receipt, grossing, creation, cutting,
+   staining, checking, rejection, return to histology, assignment and sign-out. A figure that
+   needs a timestamp the system does not record waits for the workflow that records it.
+7. Use dates in the laboratory's time zone (`cases.days`). Show hours and calendar days until
+   Turnaround targets and overdue cases adds working days and holidays. The laboratory sets
+   thresholds such as time in fixative and days before a delay. There are no defaults. Hide a
+   figure until its threshold is configured, and mark demo values.
+8. For performance figures, state the numerator, denominator, clock, calendar and period.
+   Show the previous period beside the current one. Exclude cancelled cases and exclude demo
+   records outside a sealed demo database (`core.demo`). Include and mark demo records on Work
+   and At risk as the lists do. The laboratory interprets the figures. They make no compliance claim.
+9. Calculate each page on request and show when it was calculated. Use `no-store` for
+   signed-in responses and keep figures out of server caches. Use one aggregate query per
+   figure and test that each role's page runs the same number of queries with 1 case and 40.
+   Calculate period figures over indexed stored times. Store monthly counts later only if tests
+   show a need.
+10. Render pages on the server. Say when there is no work waiting. If a query fails, show an
+    error for that section, render the others and log the failure without record content.
+    Hide sections that need an unbuilt workflow or an unset threshold.
+11. Follow the [interface standards](ui-standards.md) for phone and desktop, both themes and
+    keyboard access. Use text with status colors and define each figure in Queue definitions.
+    Show trends only in small tables, with the previous period beside each period.
+12. Dashboard exclusions are a dashboard builder, per-person layouts, real-time push or
+    automatic refresh, business-intelligence export, comparisons between laboratories and forecasts.
+13. Meet the criteria under [How work is taken](#how-work-is-taken-from-this-list). Seed the demo
+    so every affected section has data. Pass the count and query tests, run a browser journey
+    through each role's page and one link from each section, and define every figure in
+    `docs/pages/core/dashboard.json`.
+
+Later items add these figures to the dashboard pages that are built:
+
+| Figure | Page and section | What it counts | Opens | Added by |
+| --- | --- | --- | --- | --- |
+| My cases waiting for further work | Pathologist: Work | My cases with an open further-work order; the oldest by ordered time | Worklist, further work | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
+| My amendments not signed | Pathologist: Work | Amendments I opened and have not signed; the oldest by opened time | Worklist, amendments | [Amended reports](#amended-reports) |
+| My significant findings without a call | Pathologist: At risk | My cases flagged with a significant finding and no call recorded; the oldest by flag time | The call log's list, mine | [Significant findings and the call log](#significant-findings-and-the-call-log) |
+| Overdue and due today | Pathologist: Columns of my work figures | My cases past their due date, and due today | Worklist, with that due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
+| Cytology supervision | Pathologist: Work, for holders of Can supervise cytology | As on the [Cytotechnologist's dashboard](#cytotechnologists-dashboard) | As there | [Gynecologic screening and release](#gynecologic-screening-and-release) and the items after it |
+| Further work to cut and stain | Histotechnologist: Work | Open further-work orders by kind (levels and recuts, special stains, immunohistochemistry and in situ hybridization); the oldest by its ordered time | The further-work queue, by kind | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
+| Slides to stain again after a control | Histotechnologist: At risk | Patient slides on a stain run whose control was not acceptable or missing and that are not yet on a new run; the oldest by the run's end | Stain runs, Control not acceptable | [Stain runs with control slides](#stain-runs-with-control-slides) |
+| Retrieval requests and overdue loans | Histotechnologist: Work | Open retrieval requests, the oldest by the date asked for; loans past their due date, the oldest by due date | Loans and retrievals, with that filter | [Loans and retrievals](#loans-and-retrievals) |
+| Requisition holds | Laboratory supervisor: At risk | Cases with an open deficiency that holds the case or a part; the oldest by when the deficiency was raised | Deficiencies, open and holding | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
+| Delayed cases | Laboratory supervisor: Work in progress by stage, a column | Open cases received more than the laboratory's delayed-case days ago, by stage | Cases, with that status, received before that day | [Quality indicators for supervisors](#quality-indicators-for-supervisors) |
+| Significant findings without a call | Laboratory supervisor: At risk | Cases flagged with a significant finding and no call recorded; the oldest by flag time | The call log's list of flagged cases | [Significant findings and the call log](#significant-findings-and-the-call-log) |
+| Overdue and due today | Laboratory supervisor: Work in progress by stage, columns | Cases past their due date, and due today, by stage | Cases, with that status and due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
+| Turnaround within target | Laboratory supervisor: Performance | The last complete month and the one before, as on [Quality indicators for supervisors](#quality-indicators-for-supervisors) | Quality indicators | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
+| Open deficiencies | Accessioning and client services: Work | Deficiencies not resolved, how many hold a case or part; the oldest by when raised | Deficiencies, open | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
+| Oral requests past the laboratory's limit | Accessioning and client services: At risk | Cases from an oral request without the written authorization attached, older than the laboratory's limit; the oldest by received time | The item's list of oral requests | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
+| Report versions not delivered | Accessioning and client services: Work | Signed versions with a print or fax recipient and no delivery record; the oldest by signed time | Versions not yet delivered by hand | [Copy-to clinicians and report delivery records](#copy-to-clinicians-and-report-delivery-records) |
+| Amended reports without a client notice | Accessioning and client services: At risk | Amended versions with no record of who at the client was told; the oldest by signed time | Amended reports, client not told | [Amended reports](#amended-reports) |
+| Outbound messages that failed | Administrator: At risk | Outbox messages in a failed state; the oldest by first attempt | The outbox page, failed | [Outbound message outbox and resend](#outbound-message-outbox-and-resend) |
+
+## How work is taken from this list
+
+Take the first ready item in Next, then in Later. An item is ready when its dependencies are
+built and it has no Skip until condition. Leave Exploring items for consideration. Skip until
+marks work waiting for a policy decision, laboratory input, a licence, spending or access.
+Follow the default for any [open decision](#open-decisions).
+
+Each item covers a workflow and lists its scope, dependencies and exclusions. A Basis note
+identifies the rule, standard or recommendation and its jurisdiction. [Sources](#sources)
+records where and when the project read it. Check the cited text before building. An explicit
+instruction to read it again means the project saw only part of the text or a secondary account.
+If an item names code to port, read it at the sibling project's Git ref and adapt the mechanism
+to this laboratory's terms and rules.
+
+An item is done when the workflow runs on the public demo with synthetic data, at phone and
+desktop widths and in both themes. The server checks permission for each step and records each
+change in the audit history. Include tests, a browser journey, page help, a changelog entry and
+demo records. Bench and sign-out pages are mainly desktop workflows. On phones they need 44 px
+targets and the main action in the thumb bar, without horizontal scrolling.
+
+When an item ships, move it to Built and update [product scope](product.md) and
+[workflows](workflows.md) where they mark it planned.
 
 ## Open decisions
 

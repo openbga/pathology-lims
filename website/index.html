@@ -109,8 +109,9 @@
       <div class="wrap standing">
         <h2 id="status-title">Histology block and slide tracking</h2>
         <div class="prose">
-          <p>In the <a href="https://openbga-pathology-lims.onrender.com/">public demo</a>, follow a case from accessioning to sign-out. Each specimen part has a letter and each block has a permanent number. They record who cut, stained and checked each slide. If a slide fails its check, staff can request a recut.</p>
-          <p>Only staff with permission to view patient information can read the signed report. <a href="roadmap/#reports-in-the-client-portal">Reports in the client portal</a> are planned.</p>
+          <p>What happens if a tissue section folds? In the <a href="https://openbga-pathology-lims.onrender.com/">public demo</a>, sign in as <code>demo_pathologist</code> and search Cases for <code>DEMO-REQ-003</code>. Open the case and choose Pathologist.</p>
+          <p>Look for two slides from block A1. The histotechnologist rejected slide A1-1 and cut a replacement, A1-2. Both stay on record. Once the replacement passed its check, the case was ready for the pathologist to review.</p>
+          <p>After sign-out, only staff with permission to view patient information can read the report. <a href="roadmap/#reports-in-the-client-portal">Report access for referring practices</a> is planned.</p>
           <p>The software records staff actions and blocks steps taken out of order. Slide interpretation and diagnosis stay with the pathologist. The laboratory remains responsible for its accreditation, compliance, certification and validation. The project makes no medical-device claim.</p>
         </div>
       </div>
@@ -119,101 +120,104 @@
     <section class="section band" id="capabilities" aria-labelledby="capabilities-title">
       <div class="wrap">
         <div class="section-intro">
-          <h2 id="capabilities-title">Current and planned capabilities</h2>
+          <h2 id="capabilities-title">Anatomic pathology features</h2>
+          <p>Follow a case from accessioning to sign-out. The <a href="roadmap/#built">workflow guides</a> cover features you can try now. Planned features link to their place on the roadmap.</p>
         </div>
         <ul class="capabilities">
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
-            <h3>Accounts, roles and sign-in</h3>
-            <p>Assign staff roles for work such as accessioning, grossing and billing. The server checks role permissions. Administrators can set session limits and require an authenticator app as a second factor.</p>
-          </li>
-          <li>
-            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
-            <h3>Clients, clinicians and portal access</h3>
-            <p>Keep sites and contacts for referring organizations. Record ordering clinicians under the laboratory's own identifier schemes. Grant portal access to an entire client organization or selected sites, with an optional end date.</p>
-          </li>
-          <li>
-            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
-            <h3>Reference lists and stain catalog</h3>
-            <p>Set your own case types and number prefixes, procedures, fixatives, priorities, patient sex values and stains. Codes stay fixed. Staff retire entries and record a reason for changes. Slides and orders keep the numbered stain revision they used, including its control slide requirement.</p>
-          </li>
-          <li>
-            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
-            <h3>Patient records and access</h3>
-            <p>Patient records have a patient number and can carry identifiers from the laboratory's own schemes. Staff see the patient number, sex and age range. To reveal a name, date of birth or identifier, staff need the explicit Can view patient information permission. The laboratory can require a second factor, and each individual reveal leaves a permanent access record.</p>
-            <p>Marked patient details stay out of email, logs, saved form entries and change histories. Signed-in pages tell browsers to discard their copies.</p>
-            <p>In an emergency, staff the laboratory names can open one case's patient information for a time limit the laboratory sets, with a reason. Each reveal is recorded and an administrator reviews each use.</p>
-          </li>
-          <li>
-            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Case accession and specimen parts</h3>
-            <p>Record the requisition and receipt, link the patient and assign a permanent letter to each specimen part under the case number.</p>
-            <p>Correct what was recorded with a reason and keep what it replaced. Cancel a case, which keeps its number, or move it to another patient.</p>
+            <p>Record the requisition, who sent it and when the specimens arrived. Each part gets a permanent letter under the case number.</p>
+            <p>Until sign-out, staff can correct receipt details or cancel a case with a reason. A supervisor can move a case to the right patient. The original entries stay in the history.</p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Grossing and blocks</h3>
-            <p>Record each part's gross description and who grossed it. The system gives each block a permanent number in sequence.</p>
+            <p>Record the gross description of each part and who examined it. The first two blocks from part A are A1 and A2. Withdrawing an unused block leaves its number in the record.</p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Slides, staining and checking</h3>
-            <p>Record who cut, stained and checked each slide. Each slide keeps its identifier and stain revision. Staff can request a recut when they reject a slide. The case record shows when histology is complete and review can start.</p>
-          </li>
-          <li>
-            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
-            <h3>Dashboards by role</h3>
-            <p>Each role opens its own start page. The histology bench sees the work waiting and what is at risk, such as specimens in fixative longer than the laboratory's limit. Supervisors see work by stage and the share of slides rejected. Accessioning sees cases missing a requisition file or clinician. Administrators see jobs, notices, second factors and certificates. Pathologists see their cases ready for review and still in histology, and the cases ready for review that need a pathologist: unassigned, or assigned to one who can no longer take cases. Each count opens its list with the same records. Patient names and identifiers stay off dashboards.</p>
+            <p>Each slide identifies the block or part it came from and the stain revision used. Staff can type or scan its identifier to record a check. The history shows who cut, stained and checked the slide.</p>
+            <p>A requested recut keeps the case in histology until staff complete the replacement.</p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Assignment and worklists</h3>
-            <p>Assign each case to a pathologist, or let pathologists take cases. Each worklist puts cases ready for review first. Every assignment and reassignment keeps who, when and why.</p>
+            <p>A supervisor or pathologists' assistant can assign a case, or a pathologist can take it. Each worklist puts cases ready for review first. Reassignment requires a reason and preserves the previous assignment.</p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Diagnosis drafts by part</h3>
-            <p>Draft a diagnosis for each specimen part, or one for several parts, beside the gross descriptions and slides. Every save is kept, and the report can be previewed before sign-out.</p>
-          </li>
-          <li>
-            <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
-            <h3>Labels and scanning at each station</h3>
-            <p>Print labels at the bench and check that a scanned item matches the one expected. The barcode contains only the item identifier.</p>
-            <p class="more"><a href="roadmap/#labels-for-containers-cassettes-and-slides">Labels</a> · <a href="roadmap/#scanning-at-the-stations">Scanning</a></p>
+            <p>The assigned pathologist can write one diagnosis for several parts or a separate diagnosis for each. The preview shows which parts still need a diagnosis. Each saved draft stays in the history.</p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Sign-out and reports</h3>
-            <p>The case's pathologist signs out with their password entered again, and the report is issued as a PDF with checksums. A signed report never changes. Staff who may view patient information read and download it; each download is recorded.</p>
+            <p>The assigned pathologist needs sign-out permission and a diagnosis for every part. Signing closes the case and issues a PDF that stays as signed. The system checks the file against its checksum and records each download.</p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Dashboards by role</h3>
+            <p>A histotechnologist can open the list of cases that need recuts. A pathologist can see cases ready for review, including those that still need a pathologist. Supervisors see work by stage and the share of slides rejected.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#the-dashboard">What each staff dashboard shows</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Clients, clinicians and portal access</h3>
+            <p>Keep the referring practice's sites, contacts and ordering clinicians on file. A portal account can cover the whole practice or selected sites. The laboratory can set an end date.</p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Patient records and access</h3>
+            <p>Staff see a patient number, sex and age range. Revealing a name, date of birth or identifier normally requires the Can view patient information permission. The laboratory can require a second factor. The system records each reveal.</p>
+            <p>Emergency access requires a separate grant and a reason. It covers one case for a limited time and excludes signed reports. An administrator reviews each use and cannot review their own.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/safeguards.md">How the software handles patient information</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Accounts, roles and sign-in</h3>
+            <p>Assign staff roles for work such as accessioning or grossing. Administrators can set session limits and require an authenticator app as a second factor.</p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Reference lists and stain catalog</h3>
+            <p>Set case types and number prefixes, procedures, fixatives, priorities, patient sex values and stains. Staff can retire an entry while keeping its code. If a stain's control requirement changes, earlier slides keep the revision used at the bench.</p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
             <h3>Reports in the client portal</h3>
-            <p>Clients read and download the signed reports of their own organization's cases, and are notified when a report is ready.</p>
+            <p>A referring practice could retrieve signed reports for its cases. Someone with access to one clinic would see only that clinic's cases.</p>
             <p class="more"><a href="roadmap/#reports-in-the-client-portal">Portal reports</a> · <a href="roadmap/#report-ready-notices">Notices</a></p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
+            <h3>Labels and scanning at each station</h3>
+            <p>The plan adds printed barcode labels for containers, cassettes and slides. Scanning at each station would flag a mismatch between a block and its slides.</p>
+            <p class="more"><a href="roadmap/#labels-for-containers-cassettes-and-slides">Labels</a> · <a href="roadmap/#scanning-at-the-stations">Scanning</a></p>
+          </li>
+          <li>
+            <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
             <h3>Addenda and amendments</h3>
-            <p>Add later findings or correct a report. Clients and staff can still read earlier versions.</p>
+            <p>An addendum would add a later finding. An amendment would correct an issued report and explain why. In both cases the original would remain readable.</p>
             <p class="more"><a href="roadmap/#addenda">Addenda</a> · <a href="roadmap/#amended-reports">Amendments</a></p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
             <h3>Cytology screening records</h3>
-            <p>Keep screening, workload and rescreening records. The laboratory sets limits and interpretation categories.</p>
+            <p>Cytotechnologists could record each screening. A separate permission would cover rescreening. The laboratory would set workload limits and define its interpretation categories.</p>
             <p class="more"><a href="roadmap/#gynecologic-screening-and-release">Screening</a> · <a href="roadmap/#screening-workload-limits-and-records">Workload</a> · <a href="roadmap/#rescreening-of-negative-gynecologic-cases">Rescreening</a></p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
             <h3>Structured reports and archive</h3>
-            <p>Build your own report templates. File, lend and dispose of blocks and slides using the laboratory's retention rules. The software ships without licensed protocol content.</p>
+            <p>The laboratory could create its own report templates. Archive staff could track where blocks and slides are stored, who borrowed them and when the laboratory permits disposal. The software ships without licensed protocol content.</p>
             <p class="more"><a href="roadmap/#structured-report-templates">Templates</a> · <a href="roadmap/#storage-locations-and-filing">Filing</a> · <a href="roadmap/#retention-rules-and-retain-until-dates">Retention</a></p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
             <h3>Cytology dashboards and quality indicators</h3>
-            <p>See screening work and rescreens for cytotechnologists, and monthly quality indicators for supervisors. Counts link to their records.</p>
+            <p>Cytotechnologists could check which cases need rescreening. Supervisors could open the records behind each monthly quality indicator.</p>
             <p class="more"><a href="roadmap/#dashboards">Dashboards</a> · <a href="roadmap/#cytotechnologists-dashboard">Cytology</a> · <a href="roadmap/#quality-indicators-for-supervisors">Indicators</a></p>
           </li>
         </ul>
@@ -224,10 +228,10 @@
       <div class="wrap">
         <div class="section-intro">
           <h2 id="next-title">Next on the roadmap</h2>
-          <p>The first priority is a signed report the client can read in the portal.</p>
+          <p>Today a referring practice can check its sites and contacts. The next step is to let the practice retrieve signed reports for its cases.</p>
         </div>
         <!-- roadmap:next -->
-        <p class="journey-note">These steps will let you try the full surgical pathology workflow with invented records. <a href="roadmap/#next">Read the next steps in detail</a></p>
+        <p class="journey-note">The planned email would link to the portal and identify the case by number. It would contain no patient details or report attachment. <a href="roadmap/#next">Read the client portal plans</a></p>
       </div>
     </section>
 
