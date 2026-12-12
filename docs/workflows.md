@@ -19,10 +19,10 @@ more roles. Client portal accounts belong to one organization and hold no role.
 
 | Role | Group name | What it does today |
 | --- | --- | --- |
-| Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and does the work of every other role |
-| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, sets label layouts, and assigns cases to pathologists. Maintains deficiency reasons, handles requisition follow-up and reviews monthly quality indicators |
-| Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, accessions cases with their parts, and records deficiencies, decisions, client contacts and oral requests. Selects copy recipients and records print and fax delivery |
-| Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and, with Can sign out cases, signs out the cases assigned to them, and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and can do routine work across roles. Signing reports requires direct Pathologist membership and the sign-out capability |
+| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, sets label layouts, and assigns cases to pathologists. Maintains deficiency reasons and amendment categories, handles requisition follow-up and reviews monthly quality indicators |
+| Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, accessions cases with their parts, and records deficiencies, decisions, client contacts and oral requests. Selects copy recipients, records print and fax delivery and records who was told about a report error |
+| Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and sends a case ready for review back to histology. With Can sign out cases, signs out assigned cases and signs addenda and amendments on accessible signed cases. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records them stained and checked, rejects a slide and cuts it again; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
@@ -42,7 +42,8 @@ a patient's identifying details one at a time; without it a page shows the patie
 age. **Can use emergency access** lets a person without it open one case's patient information for
 a limited time ([Emergency access](#emergency-access-to-a-cases-patient-information)).
 **Can review access records** lets staff open [Access review](#review-access-and-sign-findings).
-**Can sign out cases** lets the case's pathologist sign it out and issue its report. Staff and
+**Can sign out cases** lets a pathologist issue the first report for their assigned case, or sign
+an addendum or amendment on a signed case they can access. Staff and
 Superuser status open only the admin console, which is deployment-owner work, and give no role.
 
 ## Signing in and accounts
@@ -80,11 +81,11 @@ patient details: counts and times only.
 
 | Role | Work | At risk |
 | --- | --- | --- |
-| Pathologist | My cases ready for review; My cases in histology; Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, as for the Pathologists' assistant |
+| Pathologist | My cases ready for review; My cases in histology; Unassigned cases ready for review; Cases to gross; My amendments not signed, with Can sign out cases | Specimens in fixative too long, as for the Pathologists' assistant |
 | Pathologists' assistant | Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
 | Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check | Cases with slides to cut again; Cases sent back to histology |
 | Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review | Cases sent back to histology and requisition holds |
-| Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Oral requests past the laboratory's limit, once an administrator sets it |
+| Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Amended reports without a client notice; Oral requests past the laboratory's limit, once an administrator sets it |
 | Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
 
 Under **Work in progress by stage**, select a stage to open all cases at that stage. Once
@@ -125,6 +126,7 @@ Use **Quality indicators** above the list to return to the table for a new calcu
 | Open cases | Check how many cases were past the limit among all cases open at month end or at calculation time. A case must have been entered and received before that cutoff and still unsigned just before it. A case on an earlier list may since have signed out. |
 | Requisition deficiencies | For each reason, compare issues raised in the month with cases received that month. One case can have several issues or arrive in an earlier month, so a rate can exceed 100 per 100 cases. The list preserves the reason as recorded, even after a rename. |
 | Slides rejected | Compare slides rejected in the month with all slides checked or rejected that month. A slide checked and rejected in one month counts once in the total. If the rejection comes in a later month, it counts in that month's total too. Unstained slides are excluded. A recut needs its own check or rejection. |
+| Amended reports | For each category, count amended versions signed that month per 1,000 cases whose first report was signed that month. Each amendment counts, including repeat corrections and corrections to cases first signed earlier. Select the counts to open exact amended versions or first reports. Earlier lists show category wording as it was signed, even after a rename or retirement. |
 
 A zero opens an empty list. If there is nothing to divide by, the rate is **Unavailable**.
 Rates round to one decimal place. The figures use recorded events. Deficiencies start when
@@ -134,8 +136,8 @@ Demonstration cases count here only in the demonstration laboratory.
 **First reports signed** and **Open cases** appear only when an administrator sets
 **Days before a case counts as delayed** in **Laboratory profile**. Count calendar days from
 the receipt date to first signing or the date shown for open cases. Receipt is day zero.
-A case exactly at the limit is still within it. The laboratory sets its own objectives and
-interprets these figures.
+A case exactly at the limit is still within it. **Amended reports** is available with or without
+a delay limit. The laboratory sets its own objectives and interprets these figures.
 
 Every visit checks access and records again. Correcting a receipt or changing the limit can
 change earlier figures. The current limit applies to every month. If an old link no longer
@@ -624,7 +626,9 @@ portal. No staff role grants this permission automatically.
    links when known. An older read with an unknown patient can still appear by person or
    record. To see the patient's current name on their report, select **Reveal**. This also
    requires **Can view patient information**, and the laboratory's reveal confirmation applies.
-   Each reveal leaves an access record.
+   Each reveal leaves an access record. Amendment draft and report activity follows the
+   patient linked to the signed case, including after a merge. Draft opening, saves and signing
+   can be traced by the report version involved.
 3. For emergency access, expand the use number to check its end, read count and administrator
    review status. An administrator other than the user records the outcome separately under
    [Emergency access](#emergency-access-to-a-cases-patient-information) in **Setup**.
@@ -735,20 +739,21 @@ prints those fields as written.
 ## Sign an addendum
 
 An active staff account with the Pathologist role and **Can sign out cases** can sign an addendum
-to a report version on a signed-out case they can access. A qualified colleague can sign under
-their own name. The case stays signed out, its earlier findings stay current and earlier PDFs
-stay exactly as issued. [Amendments](roadmap.md#amended-reports) to correct earlier findings or
-replace a version are planned.
+to an unreplaced report version on a signed-out case they can access. A qualified colleague can
+sign under their own name. An addendum adds information to the signed case. To correct a
+printed detail, [amend the report](#amend-a-signed-report).
 
 1. In **Report versions**, open the exact version to supplement and select **Add addendum**.
-   The original or an earlier addendum can be supplemented more than once.
+   An original, addendum or amendment can be supplemented more than once while it remains
+   unreplaced. For a replaced version, follow **Replaced by**.
 2. Enter **Addendum text** and any **Further-work results**. Leave patient names and identifiers
    out of both fields. Select **Review addendum** and check the target, proposed version number,
    signer, wording and copy recipients. Use **Edit text** to make changes and review again.
 3. Enter **Your password** and an **Authenticator or recovery code** if the account has an
    authenticator. Select **Sign addendum**. The newly signed version opens immediately. Under
-   **Addendum to** it shows the new information and signature separately from the original
-   findings and their signature.
+   **Addendum to** it shows the new information and signature separately from the shared
+   findings and their attribution. Those findings come from the original until an amendment
+   is signed, then from the latest amendment, even when you supplement an older version.
 
 If another version is signed or a copy recipient is withdrawn before you sign, review the current
 proposal again. The form keeps your text while you still have access. Enter the password and any
@@ -757,9 +762,84 @@ keeps a new version only when the entire signature and release succeed.
 
 The case's **Pathologist** page keeps the original sign-out and shows the latest version
 separately. Versions link to the one they supplement and to any addenda that supplement them.
-When an addendum supplements an earlier addendum, follow its link to read the earlier addition.
+Earlier PDFs stay as issued. When an addendum supplements an earlier addendum, follow its
+link to read the earlier addition.
 Staff still need **Can view patient information** and any required first-reveal confirmation
 to open the signed content or download its PDF. The addendum review itself omits patient identity.
+
+## Amend a signed report
+
+You need an active staff account with direct **Pathologist** membership and **Can sign out cases**.
+You can correct an unreplaced original, addendum or amendment on a signed-out case you can
+access, including one a colleague signed. Only the person who opens a draft can edit, review
+or sign it. **Can view patient information** and any required confirmation are needed to
+see or edit identifying fields, review or sign an identification correction, read signed
+content or download a signed PDF. Emergency access does not provide this permission.
+
+### Set amendment categories for your laboratory
+
+Laboratory supervisors and administrators use **Setup** > **Amendment categories** > **New
+amendment category**. Give each category a permanent **Code** and a **Name** suitable for clients.
+The software supplies categories only in the demonstration. Use **Edit** to rename or retire a
+category with a reason. Signed reports keep the wording they used. If a category changed while
+a draft was open, choose a current category, save and review again.
+
+### Open, save and sign the amendment
+
+1. Open the exact version under **Report versions** and select **Amend report**. Check
+   **Replaces** and **Source report**. The source is the original until the first amendment, then
+   the highest-numbered amendment. It supplies the shared printed details even if you are
+   replacing an older version. An amendment of an addendum, or of its replacement, carries
+   forward that addition's text, results and original attribution. Read other addenda separately.
+2. Choose a **Category**, enter a **Reason** and select **Open amendment**. Use wording clients
+   can read and keep identifying details out of the reason and narrative fields. The draft is
+   private and releases nothing. Resume it from **Amend report** on the same version or from
+   **Worklist** > **Amendments**. **My amendments not signed** on the Pathologist dashboard
+   opens the same work. A draft with a saved identification correction appears only while
+   you have **Can view patient information**. If the grant returns, the draft can reappear.
+3. Enter replacements for the printed diagnosis or comment by part group, site by part, or
+   collection date, collection time or clinical history. Use the appropriate **Clear** box to
+   remove optional wording. To correct a printed name or identifier, select **Edit patient
+   identification** before typing other changes. Confirm it is you if asked. Enter identifying
+   details only in those fields. Select **Save changes**. A collection date change keeps the age
+   printed on the signed report. A correction with a collection time uses the laboratory's
+   time zone at save through signing.
+4. Select **Review amendment**. Check the version it replaces, the shared source, the new number,
+   category, reason, changed fields, signer and recipients. Enter **Your password** and an
+   **Authenticator or recovery code** if the account has an authenticator. Select **Sign
+   amendment** to issue the PDF and open the signed replacement. The previous reports and PDFs
+   stay as issued, with **Replaces** and **Replaced by** links on the version pages. Use
+   **Latest shared findings** in **Report versions** to find the corrected shared report.
+   The case stays signed out and keeps its existing patient link, diagnosis drafts and assignment.
+
+Leaving the editor discards unsaved entries. If the shared source changes, check the new source,
+adjust your corrections, confirm the source and save again. If a new version or recipient change
+makes the review stale, review again before signing. If someone replaces your target first,
+your draft leaves the queue. Follow **Replaced by** and decide which version now needs a
+correction. Proposed changes stay with the earlier draft.
+
+### Record who was told about an amendment
+
+Accessioning and client services staff, laboratory supervisors and administrators can record
+human contact for an amended version on a case they can access. On the Accessioning and client
+services dashboard, **Amended reports without a client notice** opens **Amended reports** with
+**Client not told** selected. Each amended version with no current contact counts once, including
+a replaced amendment. The oldest is measured from signing.
+
+On the signed amendment, open **Amendment contacts** and select **Record client contact**.
+Check the ordering organization and site. In **Told by**, select the staff member who made the
+contact. For **Client contact**, select an active directory contact serving the site or the
+whole ordering organization. Choose the **Method**. Enter the actual **Contact time**
+in laboratory time, from original sign-out through now. Someone may have been told about the
+error before the amendment was signed. Record each person separately. One current contact clears
+the version from the queue. Follow your laboratory's policy for any other people who need to
+be told.
+
+Use **Correct client contact** or **Void client contact** with a reason to correct the history.
+A void puts the version back in the queue if no current contact remains. If the form is out of
+date, reopen the history before saving. Contacts stay private to staff with access. Automated
+email notices, portal access and recorded deliveries have their own records. The contact entry
+records who was actually told and sends nothing.
 
 ## Correct, move or cancel a case
 
@@ -795,9 +875,9 @@ showed you, which the server checks when you save: for you, for that case or par
 priority and receiver, a part's procedure and fixative, the priorities, procedures and fixatives
 offered, and on a move each patient's sex): one renamed before you save, or a list offered that
 changed, is shown as it reads now before anything is saved.
-A case that is closed, cancelled or signed out, takes no correction, move or cancellation; a
-signed-out case will be corrected by an amendment, which is planned. Write no patient name or
-identifier in a reason: it is kept as written.
+Case corrections, patient moves and cancellation apply to open cases. To correct a printed
+detail after sign-out, [amend the signed report](#amend-a-signed-report). Leave patient names
+and identifiers out of reasons.
 
 ## Copy-to clinicians and report delivery records
 
@@ -812,9 +892,10 @@ may receive a copy.
    organization**, and select **Portal**, **Print** or **Fax**. The original order stays separate.
 2. Select **Review recipient** and check the clinician, organization, site and method together.
    For **Portal**, confirm **Share this case now**. Eligible accounts can immediately see the
-   case, patient name and progress, including while the case is in progress. Once issued, the
-   signed PDF identifies the patient and shows the ordering organization, site and clinician
-   when recorded. Print and Fax create manual work at sign-out.
+   case, patient name and progress, including while the case is in progress. With current access,
+   they can download its signed reports, including later addenda and amendments. A replacement
+   PDF can contain corrected patient identification. Each PDF shows the patient details and ordering information signed
+   for that version. Print and Fax create manual work at sign-out.
 3. Select **Add copy recipient**. If the case or recipient details have changed, review the
    current case and destination before confirming again. **Sign out** shows the copy destinations
    separately from the report. An unavailable selection must be withdrawn before signing.
@@ -824,8 +905,8 @@ Use **Withdraw copy recipient** with a reason to end any selection before sign-o
 sign-out, only a Portal copy can be withdrawn. Withdrawal ends that route immediately and
 stops pending notices that rely on it. The ordering route and other eligible Portal copies can
 still give access. After signing, the saved organization and site govern the copy, subject to
-current portal grants. An addendum uses the original signed destinations except withdrawn
-recipients. Withdrawal ends that Portal path for all versions, including notices on retry.
+current portal grants. Addenda and amendments use the original signed destinations except
+withdrawn recipients. Withdrawal ends that Portal path for all versions, including notices on retry.
 A directory change cannot redirect a signed destination. If the system clock moves back,
 a withdrawal can show the same time as the selection or latest signature and still takes
 effect immediately. Cancelling an open case or moving it to another patient ends existing selections.
@@ -836,9 +917,9 @@ Moving the case back requires fresh selections.
 From the signed version, open **Report delivery**. Under **Destinations**, match the version,
 clinician, organization, site and method. Deliver the copy outside the application. Staff who
 need the PDF must have **Can view patient information** and confirm their identity when the
-laboratory requires it. Sign-out, addendum signing, portal release and downloads leave print
-and fax delivery pending. A recorded delivery for an earlier version does not deliver its
-addendum.
+laboratory requires it. Signing starts separate print and fax delivery work for each version.
+Record delivery of each signed version even if you delivered earlier issues to the same
+destination.
 
 Select **Record delivery** on the destination's row. **Sent by** defaults to you. Select another
 active staff member if they sent it. Enter the actual **Sent at** in laboratory time, from that
@@ -886,16 +967,18 @@ The portal keeps staff notes and site instructions private.
    current grant also gives you access through the order.
 2. Select the case number to open **Signed reports**. The case page shows each version you
    can access, with its signer and signing time as issued. **Latest** marks the newest visible
-   version. Earlier versions are **Current for its findings**. **Addendum to** and
-   **Supplemented by** link available versions. Before sign-out the page shows
-   **No signed report yet**.
+   version. Follow **Replaced by** and **Replaces** when both versions are available. After
+   an amendment, read **Current shared findings** with each version marked **Added findings
+   still apply**. **Addendum to** and **Supplemented by** link available versions. Before
+   sign-out the page shows **No signed report yet**.
 3. Select **Download PDF** on the case page or next to a signed report in the list. If the
    laboratory cannot verify the PDF, contact it for a copy. A case or PDF outside your scope
    appears missing, even from an older link.
 
-The original signed PDF stays as issued. The portal records the patient names shown, cases and
-versions opened, and PDF downloads as access by the client account. Search terms stay out of
-page addresses and saved preferences.
+Each signed PDF keeps the printed identity and findings as issued. **Case details** uses the
+current patient record, so it can differ from the PDF. The portal records the patient names
+shown, cases and versions opened, and PDF downloads as access by the client account. Search
+terms stay out of page addresses and saved preferences.
 
 ### Check work on portal Home
 
@@ -910,10 +993,10 @@ a version until this account opens the case page showing it or downloads that ve
 Browsing **Cases**, opening an email or another account opening the report leaves the count
 as it was. The oldest version is measured from signing.
 
-**Addenda and amended reports** opens **Addendum or amended**. It counts recent addenda you
-can access in the same window, including ones you already opened. Each version counts once
-and the oldest is measured from signing. An unopened addendum also appears in **New reports**.
-Select **Queue definitions** for details.
+**Addenda and amended reports** opens **Addendum or amended**. It counts recent addenda and
+amendments you can access in the same window, including ones you already opened. Each version
+counts once and the oldest is measured from signing. An unopened version also appears in
+**New reports**. Select **Queue definitions** for details.
 
 ### Check a requisition hold in the portal
 
@@ -929,10 +1012,10 @@ private.
 
 ### Report-ready notices
 
-Signing a report or addendum can send an email with the laboratory name, case number and a
-link to the portal. The subject includes **Addendum ready** for an addendum. Recipients can qualify
-through the order or a current Portal copy for that version. They include active portal
-accounts with notices on and a grant that covers the destination. Active **Results and reports**
+Signing a report can send an email with the laboratory name, case number and a link to the
+portal. The subject includes **Addendum ready** or **Report amended** for those versions.
+Recipients can qualify through the order or a current Portal copy for that version. They
+include active portal accounts with notices on and a grant that covers the destination. Active **Results and reports**
 contacts with a valid email address also qualify if they serve the destination's active site
 or the whole organization. A directory contact needs their own portal account and grant to
 open a report.
@@ -1014,6 +1097,15 @@ Select **Add addendum**, enter synthetic text, review it and sign with the share
 As `demo_client`, open **Addenda and amended reports** on **Home** and follow the version links
 on the case page.
 
+As `demo_pathologist`, open the original version again and select **Amend report**. Choose the
+demo category **Other information relevant to care corrected** and correct a printed part site
+with invented wording. Save, leave the page and resume from **My amendments not signed**.
+Review and sign, then check the replacement link from the original. As `demo_client`, open
+**Addenda and amended reports** and download the amendment. As `demo_client_services`, use
+**Amended reports without a client notice** to record a simulated contact for that exact version.
+As `demo_supervisor`, open the signing month under **Amended reports** in **Quality indicators**
+and check the amendment activity in **Access review**.
+
 The same synthetic case has a Print copy for Example-Moreno at the Northside office and a Fax copy
 for Example-Hale at the whole organization. After sign-out, sign in as `demo_client_services`
 and select **Report versions not delivered**. Open the signed version and record one simulated
@@ -1044,6 +1136,6 @@ submitter’s reference DEMO-REQ-001. Open the result, then select **Grossing** 
 ## Planned work
 
 Planned journeys include setting up the laboratory's stains, embedding,
-staining slides, screening, and amendments to signed reports. The [product scope](product.md)
+staining slides and screening. The [product scope](product.md)
 describes them and the [roadmap](roadmap.md) lists them in order; this guide will describe each
 one when it is built.

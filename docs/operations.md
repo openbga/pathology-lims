@@ -61,7 +61,9 @@ involved. Review the starter deficiency reasons and decide whether the laborator
 an oral authorization limit. See the [requisition follow-up workflow](workflows.md#record-requisition-deficiencies-and-oral-requests).
 Decide separately whether to set a case delay limit in calendar days from receipt.
 The [monthly figures](workflows.md#review-monthly-quality-indicators) use the laboratory's
-time zone and current limit for every month.
+time zone. The delay figures apply the current limit to every month. Set up your own
+[amendment categories](workflows.md#set-amendment-categories-for-your-laboratory) and decide
+who records contact with the ordering client about an amended report.
 Write the laboratory's record retention statement (Setup > Record retention). The application
 never deletes records by itself, and the statement schedules nothing.
 
@@ -240,7 +242,8 @@ The workspace also keeps a record of review visits. If the database refuses to w
 record, the page is not sent and the request
 fails with a server error, logged by `pathology_lims.request` with its request ID. A portal case
 page records the case and each signed version shown. Patient names shown and PDF downloads also
-leave records in the client capacity. Change events (`core_auditevent.request_ref`) keep the same
+leave records in the client capacity. Amendment draft and report reads follow the signed case's
+patient link in Access review, including after a merge. Change events (`core_auditevent.request_ref`) keep the same
 request ID.
 
 This release sends no Django error report: `config/logging.py` replaces Django's handlers,
@@ -305,7 +308,8 @@ origin. Correct the setting in the web service and scheduler before the next ret
 Security notices give the laboratory name, username, sign-in factor change and time. They
 carry no code or secret. A [report-ready notice](workflows.md#report-ready-notices) gives the
 laboratory name, case number and portal link. Reports and patient details stay in the application. Eligible recipients are
-recorded when the original or an addendum is signed. On each attempt, the mailer checks the queued recipient's current address,
+recorded when a report version is signed. A notice for an amendment says the report was amended.
+On each attempt, the mailer checks the queued recipient's current address,
 eligibility in their original organization and the mailbox opt-out. A recipient who no longer
 qualifies is marked as not sent. Signing and portal release are complete before delivery.
 Administrators can see notices waiting to retry or failed under **Scheduled jobs**. Report-ready
@@ -366,6 +370,21 @@ so readers and notice workers recognize the new version and signature meanings.
 Existing signed content, PDFs and deliveries stay as issued. The upgrade queues no notices
 retroactively. Once an addendum is signed, the migrations that add the version and signature
 meanings must remain applied.
+
+### Upgrade for amended reports
+
+Take a database backup. Pause report signing and stop all older application processes and
+notice workers, including scheduled jobs that send notices. Run
+`python manage.py migrate --noinput` to apply `core.0013_amendment_signed` and reports migrations
+`0009_amendments` through `0011_amendment_contacts`. Start the updated application and
+notice workers before resuming signing. All readers and workers need the new report kind and
+signature meaning before the first amendment issues.
+
+Earlier signed reports, PDFs and delivery records remain available as issued. Existing releases
+get no retrospective notices or client contact entries. A supervisor or administrator enters the
+laboratory's categories under **Setup** > **Amendment categories** before the first amendment.
+Keep these migrations applied once the laboratory has amendment categories, drafts, releases or
+contact history. If you need to restore, use the [recovery procedure](#recover-production).
 
 ## Scheduled jobs
 
@@ -431,9 +450,10 @@ invented patients marked as demonstration records; every staff account but `demo
 Can view patient information. Never put a real
 patient record or a real pathology report on a demonstration. The demo starts with no signed
 reports. On the first seed it adds example case and part holds, administrative follow-up,
-oral requests and two manual copy destinations for the ready-to-sign case. The sealed
-demonstration marks two example limits, one day for oral
-authorization and 20 days for case delays. One case in histology starts past the case delay
+oral requests and two manual copy destinations for the ready-to-sign case. The sealed demo also
+seeds example amendment categories. Use the [demo workflow](workflows.md#the-public-demonstration)
+to sign and amend the existing sample case. The demonstration marks two example limits, one
+day for oral authorization and 20 days for case delays. One case in histology starts past the case delay
 limit. The demo records any eligible report-ready notices as unsent. To display shared sign-in credentials,
 run `seed_demo --announce-accounts` with a public `DEMO_PASSWORD` and a different,
 private `DEMO_ADMIN_PASSWORD`. The seed checks that announced accounts have the expected
