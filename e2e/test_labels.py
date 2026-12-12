@@ -6,7 +6,7 @@ import pytest
 from django.urls import reverse
 from helpers import field, pick, sign_in
 from playwright.sync_api import expect
-from test_phone_layout import check
+from test_phone_layout import PHONES, check
 
 from cases.models import Case
 from labels.models import LabelIssue
@@ -24,6 +24,38 @@ def issue(page, path):
     assert response.headers["content-type"] == "application/pdf"
     assert response.headers["content-disposition"].startswith("inline;")
     assert "no-store" in response.headers["cache-control"]
+
+
+def print_button(page):
+    button = page.get_by_role("button", name="Open label PDF", exact=True)
+    expect(button).to_have_count(1)
+    expect(button).to_have_attribute("form", "label-print-form")
+    assert button.evaluate(
+        "(el) => el.parentElement.matches('.vr-page-actions') && el.form?.method === 'post'"
+    )
+    return button
+
+
+def check_phone_print_controls(page, view, problems):
+    button = print_button(page)
+    thumbbar = page.get_by_role("navigation", name="Quick actions")
+    for size in (*PHONES, view.viewport):
+        page.set_viewport_size(size)
+        width = size["width"]
+        expect(button).to_have_css("position", "fixed")
+        action = button.bounding_box()
+        bar = thumbbar.bounding_box()
+        find = thumbbar.get_by_role("link", name="Find").bounding_box()
+        assert action and bar and find
+        assert action["height"] >= 44
+        assert bar["y"] <= action["y"] < action["y"] + action["height"] <= size["height"]
+        assert find["x"] + find["width"] <= action["x"] < action["x"] + action["width"] <= width
+        labels = page.locator('label[for^="label-item-"]').all()
+        assert labels
+        for label in labels:
+            box = label.bounding_box()
+            assert box and box["height"] >= 44 and box["width"] >= 44, (width, box)
+        check(page, f"Label selection at {width}px", problems)
 
 
 def test_label_layout_print_and_reprint_at_both_benches(page, demo, view):
@@ -66,8 +98,9 @@ def test_label_layout_print_and_reprint_at_both_benches(page, demo, view):
     expect(page.get_by_text(re.compile("60 × 32 mm · Code 128 · Revision 2"))).to_be_visible()
     expect(page.get_by_text("Demonstration record", exact=True)).to_be_visible()
     selected = page.get_by_role("checkbox", name=f"Select {part.label}", exact=True)
+    print_button(page)
     if view.phone:
-        check(page, "Container labels", problems)
+        check_phone_print_controls(page, view, problems)
     selected.focus()
     page.keyboard.press("Space")
     expect(selected).to_be_checked()
@@ -93,13 +126,21 @@ def test_label_layout_print_and_reprint_at_both_benches(page, demo, view):
     ).to_be_visible()
     page.get_by_role("link", name="Container labels", exact=True).click()
     expect(page.get_by_text(f"First issue · {part.label}")).to_be_visible()
-    selected.check()
-    page.get_by_role("button", name="Open label PDF", exact=True).click()
+    if view.phone:
+        checkbox_id = selected.get_attribute("id")
+        page.locator(f'label[for="{checkbox_id}"]').click(position={"x": 5, "y": 36})
+        expect(selected).to_be_checked()
+    else:
+        selected.check()
+    print_button(page).click()
     reprint_reason = field(page, "Reprint reason")
     expect(reprint_reason).to_be_focused()
     expect(page.get_by_text("Give a reason.", exact=True)).to_be_visible()
     expect(selected).to_be_checked()
     assert LabelIssue.objects.filter(part=part).count() == 1
+    print_button(page)
+    if view.phone:
+        check_phone_print_controls(page, view, problems)
 
     reprint_reason.fill(reason)
     issue(page, container_url)

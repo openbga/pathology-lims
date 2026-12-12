@@ -1,5 +1,5 @@
 {% load ui %}
-{% form_page form=form action=post_url submit_label=submit_label no_required_note=True %}
+{% form_page form=form id="label-print-form" action=post_url no_required_note=True no_submit=True %}
   {{ form.expected_revision }}
   {% include "labels/_items.html" %}
   <fieldset class="vr-form-section mb-0">
