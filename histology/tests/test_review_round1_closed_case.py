@@ -349,6 +349,7 @@ def test_a_form_opened_before_sign_out_is_refused_as_out_of_date(
         url,
         {
             "expected_revision": form["expected_revision"].value(),
+            "seen_controls": form["seen_controls"].value(),
             "reason": "A fold was found during the example check.",
             "to_cut_again": "yes",
         },
@@ -368,7 +369,7 @@ def test_a_case_closed_while_the_post_was_saved_is_said_closed(
     case, slide = slide_case
     client.force_login(histotechnologist)
     url = reverse("histology:reject", args=[case.pk, slide.pk])
-    revision = client.get(url).context["form"]["expected_revision"].value()
+    form = client.get(url).context["form"]
     real = staining_views.reject_slide
 
     def signed_meanwhile(**kwargs):
@@ -378,7 +379,12 @@ def test_a_case_closed_while_the_post_was_saved_is_said_closed(
     monkeypatch.setattr(staining_views, "reject_slide", signed_meanwhile)
     response = client.post(
         url,
-        {"expected_revision": revision, "reason": "Synthetic.", "to_cut_again": "yes"},
+        {
+            "expected_revision": form["expected_revision"].value(),
+            "seen_controls": form["seen_controls"].value(),
+            "reason": "Synthetic.",
+            "to_cut_again": "yes",
+        },
     )
     assert response.status_code == 302
     assert said(response) == [f"{CLOSED_POST.format(status='Signed out')} Case {case.number}."]

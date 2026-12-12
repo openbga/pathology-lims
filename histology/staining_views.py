@@ -47,11 +47,13 @@ from core.models import AccessKind
 from requisitions.selectors import part_statuses
 
 from .checking import (
+    CONTROLS_CHANGED,
     histology_work,
     mark_ready_again,
     record_checked,
     record_stained,
     reject_slide,
+    rejection_token,
     send_back,
 )
 from .forms import (
@@ -347,12 +349,20 @@ def _rejected_by(slide):
     ).strftime("%Y-%m-%d %H:%M")
 
 
+def _rejection_claims(reader, case_id, slide):
+    history = slide.control.history if slide.control else ()
+    return {
+        "expected_revision": str(slide.revision),
+        "seen_controls": rejection_token(reader, case_id, slide, history),
+    }
+
+
 @require_http_methods(["GET", "POST"])
 @login_required
 @refuses_closed
 def reject(request, pk, slide_pk):
     """Reject a slide. A form posted and not saved is drawn again from one reading taken after the
-    attempt (histology.redraw): the slide as it is then and its revision on the form; once the
+    attempt (histology.redraw): the slide and its control history as they are then. Once the
     slide is rejected, by this save or someone else's, the form is drawn retired, the reason as
     typed."""
     with one_reading():
@@ -371,6 +381,7 @@ def reject(request, pk, slide_pk):
                     case_id=pk,
                     slide_id=slide.pk,
                     expected_revision=form.cleaned_data["expected_revision"],
+                    seen_controls=form.cleaned_data["seen_controls"],
                     reason=form.cleaned_data["reason"],
                     to_cut_again=form.cleaned_data["to_cut_again"] == "yes",
                 )
@@ -384,13 +395,16 @@ def reject(request, pk, slide_pk):
         with one_reading():
             reader, facts, slide, _slides, links = _slide(request, pk, slide_pk)
             require_cutter(reader)
-        posted = request.POST.get("expected_revision")
-        if posted != str(slide.revision):
+        claims = _rejection_claims(reader, pk, slide)
+        incomplete_claim = any(name in form.errors for name in claims)
+        if incomplete_claim or any(
+            request.POST.get(name) != value for name, value in claims.items()
+        ):
             data = request.POST.copy()
-            data["expected_revision"] = str(slide.revision)
+            for name, value in claims.items():
+                data[name] = value
             form = RejectForm(data)
             form.is_valid()
-        form.errors.pop("expected_revision", None)  # the page's claim, not an entry
         # A retired form takes no step: the refusal's account of the entries no longer applies.
         retired = slide.rejected or slide.part_rejected
         state = refused is not None and not retired and input_errors(form, refused)
@@ -399,18 +413,20 @@ def reject(request, pk, slide_pk):
             form.add_error(None, REJECTED_PART)
         elif slide.rejected:
             form.add_error(None, f"{_rejected_by(slide)}: it has no further step.")
-        elif not claim_given(RejectForm.base_fields["expected_revision"], posted):
+        elif incomplete_claim:
             form.add_error(None, incomplete("the slide"))
-        elif posted != str(slide.revision):
+        elif request.POST["expected_revision"] != claims["expected_revision"]:
             form.add_error(
                 None,
                 f"Slide {slide.code} was changed by someone else meanwhile: it is now "
                 f"{slide.step.lower()}. Check it before you reject it.",
             )
+        elif request.POST["seen_controls"] != claims["seen_controls"]:
+            form.add_error(None, CONTROLS_CHANGED)
         elif state:
             form.add_error(None, changed_while_saving("the slide"))
     else:
-        form = RejectForm(initial={"expected_revision": slide.revision})
+        form = RejectForm(initial=_rejection_claims(reader, pk, slide))
         if slide.part_rejected:
             form = retire_drawn(form, REJECTED_PART)
     title = f"Reject slide {slide.code}"

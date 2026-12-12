@@ -3,12 +3,12 @@
   "routes": ["histology:reject"],
   "title": "Reject a slide",
   "purpose": "Reject a slide that is not fit to use, with a reason, and say whether it is to be cut again.",
-  "summary": "Reject one slide with a reason, and say whether it is cut again. Only histotechnologists and supervisors can use it.",
+  "summary": "Reject one slide with a reason and say whether to cut it again. Histotechnologists, laboratory supervisors and administrators can use this form.",
   "tasks": [
     {
       "title": "Reject a slide to cut it again",
       "steps": [
-        "Check the slide's number and step in the panel at the top.",
+        "Check the slide's number, step and any control results in the panel at the top.",
         "Write the [[Reason for rejecting]] and leave [[Cut it again]] on Yes.",
         "Select [[Reject slide]]."
       ]
@@ -25,7 +25,8 @@
     "A rejected slide keeps its number and its steps. Rejecting cannot be undone, and it has no further step.",
     "A slide to cut again holds the case in histology, and its block returns to the Microtomy queue, until it is cut again.",
     "Choose no when the slide is not to be replaced, for example when the block is exhausted, and say why in the reason.",
-    "The reason is kept as written in the history. Do not put the patient's name or identifiers in it."
+    "The reason is kept as written in the history. Do not put the patient's name or identifiers in it.",
+    "If a run counts the slide or records a result while the form is open, your reason stays on the form. Review the updated slide before selecting [[Reject slide]] again."
   ],
   "sections": [
     {
@@ -33,7 +34,7 @@
       "items": [
         {"label": "Step", "description": "Where the slide stands now."},
         {"label": "Stain", "description": "The slide's stain (None for unstained) and kind."},
-        {"label": "Control", "description": "The recorded result, control slide reference and applicable reaction statuses stay with the slide. Other runs shows earlier and abandoned runs and their reasons. A run number opens its roster when readable."},
+        {"label": "Control", "description": "Review the latest run that counted the slide and was not abandoned. It shows the control slide reference and applicable reactions when recorded. Open Other runs for earlier results and reasons for abandonment. A run number opens its roster when readable."},
         {"label": "Cut, Stained, Checked", "description": "Who and when, shown for the steps recorded."}
       ]
     },
@@ -56,11 +57,12 @@
       "items": [
         {"label": "Part rejected", "description": "The part takes no further work. Open Requisition deficiencies on the case page to review its status. The page has no save action."},
         {"label": "Already rejected", "description": "Opening the page for a rejected slide returns to the case with a note. Rejecting one that someone rejected meanwhile is refused, naming who and when."},
-        {"label": "Changed by someone else", "description": "If the slide was stained, checked or changed since the page was drawn, nothing is saved. The page shows the slide as it is now with your reason kept; save again to reject it."},
+        {"label": "Changed by someone else", "description": "If the slide was stained, checked or changed while the form was open, nothing is saved. Review the current slide and your reason before submitting again."},
+        {"label": "Stain runs", "description": "A new count, result or abandonment for this slide stops the rejection, even if the latest control has the same status as before. Review the updated results and your reason. Select Reject slide again only if you still want to reject it."},
         {"label": "Reason", "description": "A missing reason is refused (Give the reason)."},
-        {"label": "Role", "description": "Other staff roles are refused. A slide of another case is not found."},
+        {"label": "Role", "description": "Only histotechnologists, laboratory supervisors and administrators may reject a slide. A slide from another case is not found."},
         {"label": "Rejected meanwhile", "description": "When someone else rejected the slide after you opened the form, the page says who and when, keeps your reason and no longer offers the button: the slide has no further step."},
-        {"label": "Incomplete form", "description": "A form missing the slide's revision the page wrote in it is not saved: This form is incomplete or out of date."},
+        {"label": "Incomplete form", "description": "A form with missing or conflicting slide or control information cannot reject the slide. Review the refreshed form before submitting again."},
         {"label": "No number left", "description": "A slide whose block or part has no slide number left (32767, less those kept for slides already waiting) cannot be cut again: reject it without cutting it again."}
       ]
     }
@@ -71,6 +73,8 @@
     "histology/urls.py",
     "histology/staining_views.py",
     "histology/checking.py",
+    "histology/selectors.py",
+    "stain_runs/eligibility.py",
     "histology/forms.py",
     "histology/permissions.py",
     "histology/templates/histology/reject_form.html"
