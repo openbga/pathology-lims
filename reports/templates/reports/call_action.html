@@ -10,14 +10,12 @@
     {% fact label="Case received" %}{% include "reports/_call_time.html" with instant=case.received_at only %}{% endfact %}
   </dl>
   {% if prior %}
-    {% panel_section rule=True %}
-      <h3>Current entry</h3>
-      {% include "reports/_call_details.html" with entry=prior only %}
-      {% if action == "correct" %}
-        <p>The original receipt, flag and first recording times bound the corrected communication time. Its link stays attached to the same finding or ordinary communication. To change the link, void this entry and record it again.</p>
-        <div>Original receipt at {% include "reports/_call_time.html" with instant=prior.first_received_at only %}</div>
-      {% endif %}
-    {% endpanel_section %}
+    <h3>Current entry</h3>
+    {% include "reports/_call_details.html" with entry=prior only %}
+    {% if action == "correct" %}
+      <p>The original receipt, flag and first recording times bound the corrected communication time. Its link stays attached to the same finding or ordinary communication. To change the link, void this entry and record it again.</p>
+      <div>Original receipt at {% include "reports/_call_time.html" with instant=prior.first_received_at only %}</div>
+    {% endif %}
   {% endif %}
   {% if action == "raise" %}
     <p>Flag one finding at a time. Follow your laboratory’s policy for deciding which findings to flag. A flag sends no message and places no hold on sign-out.</p>

@@ -109,7 +109,7 @@
         },
         {
           "label": "Entry",
-          "description": "The case's sequence number. Replaces entry and Replaced by entry link the numbers of related revisions in the history."
+          "description": "The case's sequence number. Replaces entry and Replaced by entry identify the related revisions by number."
         },
         {
           "label": "Recorded by and Recorded at",

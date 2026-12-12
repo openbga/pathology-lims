@@ -182,6 +182,10 @@ class CommunicationForm(ChangeReasonForm):
         ):
             self.add_error("affiliation_id", "Choose one clinician or one client contact.")
         if self.prior:
+            if "finding_id" in self.data:
+                self.add_error(
+                    None, "To change the linked finding, void this entry and record it again."
+                )
             data["finding_id"] = self.prior["finding_id"]
             flag_time = self.prior["finding_time"]
         else:

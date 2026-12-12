@@ -353,6 +353,23 @@ def _delivery_paths(admin, open_case):
     }
 
 
+def _call_paths(admin, case):
+    from reports import calls
+    from reports.call_selectors import available_contacts
+    from reports.tests.test_call_history import raising, recording
+
+    contact = available_contacts(admin, case.pk).first()
+    flag = calls.raise_finding(**raising(admin, case))
+    entry = calls.record_call(**recording(admin, case, contact, flag=flag))
+    return {
+        "reports:finding_raise": reverse("reports:finding_raise", args=[case.pk]),
+        "reports:finding_retract": reverse("reports:finding_retract", args=[case.pk, flag.pk]),
+        "reports:call_record": reverse("reports:call_record", args=[case.pk]),
+        "reports:call_correct": reverse("reports:call_correct", args=[case.pk, entry.pk]),
+        "reports:call_void": reverse("reports:call_void", args=[case.pk, entry.pk]),
+    }
+
+
 def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, sign_in_as, demo):
     from accounts.models import User
     from clients.models import Client, ClientContact
@@ -391,6 +408,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     )
     paths = {
         **_delivery_paths(admin, open_case),
+        **_call_paths(admin, drafted.case),
         "catalog:amendment-category-create": reverse("catalog:amendment-category-create"),
         "catalog:amendment-category-edit": reverse(
             "catalog:amendment-category-edit",
