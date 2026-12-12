@@ -14,6 +14,8 @@ dependencies = [
   "pillow>=13,<14",
   "dj-database-url>=3,<4",
   "weasyprint>=70,<71",
+  "qrcode>=8.2,<9",
+  "python-barcode==0.16.1",
 ]
 
 [project.urls]
@@ -45,6 +47,7 @@ testpaths = [
     "patients/tests",
     "cases/tests",
     "histology/tests",
+    "labels/tests",
     "signout/tests",
     "emergency/tests",
     "reports/tests",

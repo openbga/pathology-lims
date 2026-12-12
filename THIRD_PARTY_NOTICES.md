@@ -10,7 +10,8 @@ files in the image. Do not strip those files or the notices in bundled browser a
 | Django | BSD-3-Clause; https://github.com/django/django/blob/main/LICENSE |
 | django-allauth | MIT; https://github.com/pennersr/django-allauth/blob/main/LICENSE |
 | fido2 (via django-allauth[mfa]) | BSD-2-Clause OR Apache-2.0 OR MPL-2.0 (Yubico); retain COPYING, COPYING.APLv2, COPYING.MPLv2 |
-| qrcode (via django-allauth[mfa]) | BSD-3-Clause (Lincoln Loop), including code under the MIT license (Kazuhiko Arase); "QR Code" is a registered trademark of DENSO WAVE INCORPORATED |
+| qrcode (labels and django-allauth[mfa]) | BSD-3-Clause (Lincoln Loop), including code under the MIT license (Kazuhiko Arase); "QR Code" is a registered trademark of DENSO WAVE INCORPORATED |
+| python-barcode (Code 128 labels) | MIT (Hugo Osvaldo Barrera et al., Thorsten Weimann); retain LICENCE and the Bitstream Vera notice embedded in the bundled DejaVu Sans Mono 2.30 (copyright 2003 Bitstream, Inc.; DejaVu changes public domain) |
 | cryptography | Apache-2.0 OR BSD-3-Clause; retain LICENSE, LICENSE.APACHE, LICENSE.BSD (wheels bundle OpenSSL, Apache-2.0) |
 | Psycopg / psycopg-binary | LGPL-3.0-only; https://github.com/psycopg/psycopg/blob/master/LICENSE.txt |
 | Gunicorn | MIT; https://github.com/benoitc/gunicorn/blob/master/LICENSE |
