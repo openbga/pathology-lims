@@ -171,16 +171,18 @@ def test_rejection_before_grossing_leaves_only_a_remaining_part_in_the_queue(
     assert b"1 of 1" in queue.content
     gross(assistant, second)
     page = client.get(reverse("histology:case", args=[case.pk]))
-    assert b"Part rejected" in page.content
-    assert b"No remaining parts to gross" in page.content
-    assert b"Not grossed" not in page.content
+    main = page.content.partition(b"<main")[2].partition(b"</main>")[0]
+    assert b"Part rejected" in main
+    assert b"No remaining parts to gross" in main
+    assert b"Not grossed" not in main
     for action in ("gross", "blocks", "correct", "photographs"):
         direct = client.get(reverse(f"histology:{action}", args=[case.pk, first.pk]))
         assert direct.context["blocked"], action
-        assert b"#requisition-deficiencies" in direct.content
-        assert (
-            b'class="vr-form' not in direct.content.partition(b"<main")[2].partition(b"</main>")[0]
-        ), action
+        main = direct.content.partition(b"<main")[2].partition(b"</main>")[0]
+        assert b"Work unavailable" in main and b"#requisition-deficiencies" in main
+        assert b'class="vr-form' not in main, action
     review = client.get(reverse("signout:case", args=[case.pk]))
     assert review.context["uncovered"] == [review.context["work_parts"][1]["part"]]
-    assert b"Not grossed yet" not in review.content
+    main = review.content.partition(b"<main")[2].partition(b"</main>")[0]
+    assert f"{case.number}-A".encode() in main and b"Part rejected" in main
+    assert b"Not grossed yet" not in main
