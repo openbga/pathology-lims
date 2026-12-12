@@ -401,6 +401,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   Laboratory supervisors can maintain the client-visible categories used on amended reports. Signed reports keep their original category wording.
 
+- **Added:** Review calls about significant findings (2026-12-12, Quality indicators)
+
+  Supervisors can see which flags had a call recorded by month end and the median hours to the first recording.
+
 - **Added:** Review monthly report amendments (2026-12-12, Quality indicators)
 
   Review amendment counts and rates by reason, then open the exact amended versions and first reports behind each count.
