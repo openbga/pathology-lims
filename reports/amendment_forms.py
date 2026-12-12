@@ -1,5 +1,7 @@
 """Enter replacements for exact fields. A blank entry leaves the source field alone."""
 
+from itertools import batched
+
 from django import forms
 from django.views.decorators.debug import sensitive_variables
 
@@ -9,10 +11,11 @@ from signout.forms import NarrativeField
 from .amendment_fields import BAD_SELECTION, IDENTITY_KEYS
 from .amendments import CATEGORY_CHANGED
 from .forms import ADDENDUM_HELP, SignForm, errors_of
-from .marker_fields import CHOICE_CHANGED
+from .marker_fields import ATTRIBUTES, CHOICE_CHANGED
 from .models import AMENDMENT_REASON_MAX
 
 CORRECT_PRINTED_CALL_LOG = "Correct printed call log"
+OUTPUTS_PER_GROUP = 10
 
 
 def selected_category(pk, revision):
@@ -105,11 +108,14 @@ class AmendmentForm(StyledForm, forms.Form):
     )
 
     @sensitive_variables()
-    def __init__(self, data=None, *, categories, editor=None):
+    def __init__(self, data=None, *, categories, editor=None, group="1"):
         super().__init__(data)
         self.fields["category"].choices = [("", "Choose a category"), *categories]
         self.editor = editor
         self.sections = {}
+        self.marker_group = None
+        self._saved_groups = {}
+        self.conflicts = {}
         if editor is None:
             return
         self.fields["correct_call_log"] = forms.BooleanField(
@@ -120,10 +126,13 @@ class AmendmentForm(StyledForm, forms.Form):
             help_text="Select this if the printed conversations need to change.",
         )
         self.initial["reason"] = editor.reason
+        switching = self.data.get("step") == "outputs"
         if not editor.category_changed:
             self.initial["category"] = selected_category(
                 editor.category_id, editor.category_revision
             )
+        elif switching:
+            self.fields["category"].required = False
         for name, value in (
             ("draft", editor.draft_id),
             ("revision", editor.revision),
@@ -133,12 +142,17 @@ class AmendmentForm(StyledForm, forms.Form):
         if editor.source_changed:
             self.fields["reapply"] = forms.BooleanField(
                 label=f"I checked {editor.source_number} and want to apply these changes to it.",
+                required=not switching,
                 widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
                 error_messages={"required": "Check the new source report before saving."},
             )
-        for field in editor.fields:
+        for field in self._visible_fields(group):
             key = field.key
             self.fields[key] = _entry(field)
+            if editor.source_changed and field.marker_conflict:
+                self.fields[key].help_text = (
+                    "Check this saved edit against the new source. " + self.fields[key].help_text
+                )
             self.initial[key] = editor.values.get(key, "")
             clear = None
             if not field.required:
@@ -153,15 +167,85 @@ class AmendmentForm(StyledForm, forms.Form):
             self.sections.setdefault(_section(field), []).append((self[key], clear))
 
     @sensitive_variables()
+    def _visible_fields(self, group):
+        """Keep an output's six fields together. Only the visible group posts controls."""
+        markers = (field for field in self.editor.fields if field.marker_attribute)
+        groups = list(batched(markers, OUTPUTS_PER_GROUP * len(ATTRIBUTES), strict=False))
+        if len(groups) <= 1:
+            return self.editor.fields
+        choices = {}
+        for number, fields in enumerate(groups, 1):
+            first, last = (field.key.split(":")[1] for field in (fields[0], fields[-1]))
+            label = first if first == last else f"{first} to {last}"
+            if any(field.key in self.editor.values for field in fields):
+                label += (
+                    " (needs review)"
+                    if any(field.marker_conflict for field in fields)
+                    else " (saved changes)"
+                )
+                self._saved_groups.update({field.key: (number, field.label) for field in fields})
+            choices[str(number)] = f"{number}. {label}"
+        self.marker_group = group if group in choices else "1"
+        self.fields["current_group"] = forms.IntegerField(
+            widget=forms.HiddenInput, initial=int(self.marker_group)
+        )
+        self.fields["output_group"] = forms.ChoiceField(
+            label="Output group",
+            choices=choices,
+            initial=self.marker_group,
+            widget=forms.Select(attrs={"autocomplete": "off"}),
+            error_messages={"invalid_choice": "Choose one of the listed output groups."},
+        )
+        self.group_count = len(groups)
+        visible = groups[int(self.marker_group) - 1]
+        if self.editor.source_changed and any(field.marker_conflict for field in visible):
+            for field in self.editor.fields:
+                if field.marker_conflict and field not in visible:
+                    number, label = self._saved_groups[field.key]
+                    self.conflicts[field.key] = (
+                        f"Group {number} · {label}",
+                        replacement_label(field, self.editor.values[field.key]),
+                    )
+            if self.conflicts:
+                self.fields["leave_conflicts"] = forms.BooleanField(
+                    label="Leave the listed changes in the previous draft revision",
+                    required=False,
+                    widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+                    help_text=(
+                        "Saving will omit only these conflicting edits from other groups. "
+                        "Reenter any you still need after saving."
+                    ),
+                )
+        regular = tuple(field for field in self.editor.fields if not field.marker_attribute)
+        return regular + visible
+
+    @sensitive_variables()
     def clean(self):
         data = super().clean()
         if self.data.keys() - self.fields.keys() - {"csrfmiddlewaretoken", "step"}:
             self.add_error(None, BAD_SELECTION)
         if self.editor is None:
             return data
+        if data.get("leave_conflicts") and self.data.get("step") != "save":
+            self.add_error("leave_conflicts", "Use this option only when saving changes.")
+        if self.data.get("step") == "outputs":
+            if not self.marker_group:
+                self.add_error(None, BAD_SELECTION)
+            elif any(key.startswith(("marker:", "clear_marker:")) for key in self.changed_data):
+                self.add_error("output_group", "Save your marker changes before switching groups.")
         changes = []
         for field in self.editor.fields:
             key = field.key
+            if field.marker_attribute and key not in self.fields:
+                # Restore only this revision's saved proposals, including an explicit Clear.
+                if data.get("reapply") and data.get("leave_conflicts") and key in self.conflicts:
+                    continue
+                if key in self.editor.values:
+                    changes.append((key, self.editor.values[key]))
+                continue
+            if self.marker_group and field.marker_attribute and key not in self.data:
+                self.add_error(key, BAD_SELECTION)
+                continue
             value = data.get(key)
             if data.get(f"clear_{key}"):
                 if value:
@@ -171,6 +255,18 @@ class AmendmentForm(StyledForm, forms.Form):
                 changes.append((key, value))
         data["values"] = changes
         return data
+
+    @sensitive_variables()
+    def switch_outputs(self, categories):
+        """Only marker controls change. Keep edits to fields still on the page."""
+        form = AmendmentForm(
+            categories=categories, editor=self.editor, group=self.cleaned_data["output_group"]
+        )
+        form.switched_outputs = True
+        for name in self.changed_data:
+            if name != "output_group":
+                form.initial[name] = self.cleaned_data[name]
+        return form
 
     def selection(self):
         # ChoiceField has checked the whole pair against the current, active choices.
@@ -194,6 +290,13 @@ class AmendmentForm(StyledForm, forms.Form):
 
     def refused(self, refusal):
         for name, errors in errors_of(refusal):
+            # A new source may invalidate a proposal in a different group.
+            if name not in self.fields and name in self._saved_groups:
+                number, label = self._saved_groups[name]
+                self.add_error(
+                    "output_group", f"Check {label} in group {number}. {' '.join(errors)}"
+                )
+                continue
             for error in errors:
                 if error not in self.errors.get(name or "__all__", ()):
                     self.add_error(name if name in self.fields else None, error)

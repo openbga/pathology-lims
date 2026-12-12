@@ -115,6 +115,21 @@
             <legend>{{ section }}</legend>
             {% if section == "Patient identification" %}<p>Enter only the printed details to correct. The patient record and case links stay unchanged.</p>{% endif %}
             {% if section == "Marker results" %}
+              {% if form.marker_group %}
+                {{ form.current_group }}
+                <p id="shown-outputs">Showing group {{ form.marker_group }} of {{ form.group_count }}. Save marker changes before switching groups. Your saved changes in other groups stay in the draft.</p>
+                {% field field=form.output_group %}
+                <p><button class="btn btn-outline-secondary" type="submit" name="step" value="outputs" aria-describedby="shown-outputs"{% if form.switched_outputs %} autofocus{% endif %}>Show outputs</button></p>
+                {% if form.leave_conflicts %}
+                  {% notice tone="warning" label="Saved marker changes conflict with the new source" %}
+                    <p>Correct this group below. These edits in other groups also need attention before you can save.</p>
+                    <dl class="vr-facts">{% for label, value in form.conflicts.values %}
+                      {% fact label=label value=value empty="Clear" wide=True class="vr-verbatim" %}
+                    {% endfor %}</dl>
+                    {% field field=form.leave_conflicts %}
+                  {% endnotice %}
+                {% endif %}
+              {% endif %}
               <p>Match each change to the output in parentheses. Keep a result from the list, result text or both for each output. A unit needs a value. To remove both, select Clear for each field.</p>
               {% if addition %}<p>A correction to an addendum marker appears separately with your name and signing time. The original result stays with the addendum.</p>{% endif %}
             {% endif %}

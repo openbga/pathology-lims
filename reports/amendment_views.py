@@ -231,19 +231,21 @@ def _confirm(request, page, editor):
 @sensitive_variables()
 def _edit(request, page, editor, step, refusal=None):
     post = request.POST
-    data = post if step in {"save", "identity", "preview"} else None
-    form = AmendmentForm(data, categories=page.categories, editor=editor)
+    data = post if step in {"save", "identity", "preview", "outputs"} else None
+    group = post.get("current_group") if data is not None else request.GET.get("outputs")
+    form = AmendmentForm(data, categories=page.categories, editor=editor, group=group)
     if data is not None and (
         post.get("draft") != str(editor.draft_id)
         or post.get("revision") != str(editor.revision)
         or post.get("source") != str(editor.source_id)
+        or post.get("current_group") != form.marker_group
     ):
         # Do not put stale entries on a fresh revision. Keep only visible, authorized
         # replacement fields for comparison and never return posted hidden values.
         unsaved = [
             (field.label, replacement_label(field, post.get(field.key, "")) or "Clear")
             for field in editor.fields
-            if post.get(field.key) or post.get(f"clear_{field.key}")
+            if field.key in form.fields and (post.get(field.key) or post.get(f"clear_{field.key}"))
         ]
         if post.get("reason"):
             unsaved.insert(0, ("Reason", post["reason"]))
@@ -256,7 +258,7 @@ def _edit(request, page, editor, step, refusal=None):
             editor=editor,
             problem=STALE,
             unsaved=unsaved,
-            form=AmendmentForm(categories=page.categories, editor=editor),
+            form=AmendmentForm(categories=page.categories, editor=editor, group=form.marker_group),
         )
     if refusal is not None:
         if data is not None:
@@ -265,8 +267,10 @@ def _edit(request, page, editor, step, refusal=None):
         return _show(request, page, editor=editor, form=form, problem=" ".join(refusal.messages))
     if step == "confirm":
         return _confirm(request, page, editor)
-    if step in {"save", "preview"} and form.is_valid():
-        if step == "preview":
+    if step in {"save", "preview", "outputs"} and form.is_valid():
+        if step == "outputs":
+            form = form.switch_outputs(page.categories)
+        elif step == "preview":
             if form.matches_save():
                 return _review(request, page, editor)
             form.add_error(None, "Save your changes before reviewing this amendment.")
@@ -283,9 +287,21 @@ def _edit(request, page, editor, step, refusal=None):
             )
             page.note(request)
             messages.success(request, f"Draft revision {revision.revision} saved.")
+            if form.marker_group:
+                return redirect(
+                    reverse(
+                        "reports:amend",
+                        args=[page.target.number],
+                        query={"outputs": form.marker_group},
+                    )
+                )
             return redirect(page.context["amend_url"])
-    if data is not None and form.errors and any(field.identity for field in editor.fields):
-        # Local form errors did not pass through save_amendment. Recheck the held
+    if (
+        data is not None
+        and (form.errors or step == "outputs")
+        and any(field.identity for field in editor.fields)
+    ):
+        # Local errors and group switches did not pass through save_amendment. Recheck the held
         # grant and confirmation before giving any protected input back to the browser.
         if _editor(request, page, identity=True) != editor:
             raise ValidationError(amendments.CHANGED, code="changed")
@@ -334,7 +350,7 @@ def amend(request, number):
         return _show(request, page)
     step = request.POST.get("step") if request.method == "POST" else None
     if request.method == "POST" and (
-        step not in {"open", "save", "identity", "preview", "confirm"}
+        step not in {"open", "save", "identity", "preview", "confirm", "outputs"}
         or any(len(values) != 1 for _, values in request.POST.lists())
     ):
         return _show(request, page, problem=BAD_SELECTION)

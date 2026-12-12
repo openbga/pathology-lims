@@ -38,6 +38,7 @@ class Field:
     identity: bool = False
     marker_attribute: str = ""
     choices: tuple[tuple[str, str], ...] = ()
+    marker_conflict: bool = False
 
 
 _CASE = (
@@ -102,8 +103,16 @@ def _entries(source):
 def fields(source, *, identity, target=None, saved=None):
     regular = tuple(field for field, _, _ in _entries(source) if identity or not field.identity)
     markers = tuple(
-        Field(key, label, limit, False, marker_attribute=leaf, choices=choices)
-        for key, label, limit, leaf, choices in marker_fields.fields(
+        Field(
+            key,
+            label,
+            limit,
+            False,
+            marker_attribute=leaf,
+            choices=choices,
+            marker_conflict=conflict,
+        )
+        for key, label, limit, leaf, choices, conflict in marker_fields.fields(
             source, target or source, saved or {}
         )
     )

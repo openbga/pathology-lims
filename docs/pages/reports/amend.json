@@ -17,7 +17,7 @@
       "title": "Save changes to the printed report",
       "steps": [
         "Enter each replacement in full. Leave a field blank to keep the signed value.",
-        "For [[Marker results]], match the output in parentheses. Keep a list result, result text or both.",
+        "For [[Marker results]], match the output in parentheses. For a long list, choose an [[Output group]] and select [[Show outputs]]. Save marker edits before switching groups.",
         "To remove a printed detail, leave its field blank and select the matching Clear box.",
         "Select [[Save changes]]. You can return to your draft from [[Amend report]] on the same version."
       ]
@@ -100,6 +100,9 @@
     {
       "title": "Marker results",
       "items": [
+        {"label": "Output group", "description": "If there are more than 10 outputs, the form shows up to 10 at a time in report order. Each numbered group lists its first and last output or a single output. A group with saved edits says “saved changes” or “needs review” if the source changed and an edit no longer fits."},
+        {"label": "Show outputs", "description": "Opens the selected group without saving. Your other entries stay on the form. Save marker edits before switching groups. The draft keeps saved edits and removals in other groups. If a new source makes an edit invalid, check the group named in the error. Review amendment shows changes from every group."},
+        {"label": "Leave the listed changes in the previous draft revision", "description": "Appears in an affected group when a new source conflicts with saved edits in more than one group. Correct this group, check the new source and select this box to omit only the listed edits in other groups when saving. The earlier revision keeps those entries. Check the saved draft and reenter any changes still needed before review."},
         {"label": "Output in parentheses", "description": "Each group of fields refers to one reported output. Shared results come from the Source report. You can also correct a marker from the addendum under Replaces or its previous replacement. A result from a separate addendum needs its own amendment."},
         {"label": "Marker result", "description": "Choose a replacement by name, code and revision or use Leave unchanged. Select Clear to remove the list result while keeping text. A saved choice stays available for its own output after retirement. A new selection must be current and active. If no active results are available, you can still enter text."},
         {"label": "Marker text", "description": "Enter up to 4,000 characters. Keep a list result, text or both for this output. Leave patient names and identifiers out of all marker fields."},
@@ -147,6 +150,7 @@
     "signout/marker_values.py",
     "reports/tests/test_marker_issuance.py",
     "reports/tests/test_marker_documents.py",
+    "reports/tests/test_marker_amendment_size.py",
     "reports/forms.py",
     "reports/models.py",
     "reports/services.py",

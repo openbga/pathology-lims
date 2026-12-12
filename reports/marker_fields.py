@@ -155,6 +155,34 @@ def _entries(row):
 
 
 @sensitive_variables()
+def _conflicts(row, saved):
+    """Check each independent pair against the new source without returning its values.
+
+    An already validated pair can conflict only when one leaf was left to the source.
+    Keep both leaves together so a proposed value can still support a proposed unit.
+    """
+    conflicts = set()
+    for pair in (
+        ("choice", "narrative"),
+        ("intensity", "intensity_unit"),
+        ("proportion", "proportion_unit"),
+    ):
+        edits = {
+            leaf: saved[key] for leaf in pair if (key := f"marker:{row['output']}:{leaf}") in saved
+        }
+        if len(edits) != 1:
+            continue
+        if "choice" in edits:
+            # Only the presence of a list result affects the wording requirement.
+            edits["choice"] = edits["choice"] or None
+        try:
+            _validate(row | edits)
+        except ValidationError:
+            conflicts.update(edits)
+    return conflicts
+
+
+@sensitive_variables()
 def fields(source, target, saved):
     """Offer an existing saved proposal only on its own output after retirement."""
     rows = [*source.get("markers", []), *_additional(target)]
@@ -163,6 +191,7 @@ def fields(source, target, saved):
     offered = tuple(_option(row) for row in offered_marker_choices())
     previous = _choice_list(saved)
     for row in rows:
+        conflicts = _conflicts(row, saved) if saved else ()
         for key, label, limit, leaf in _entries(row):
             choices = ()
             if leaf == "choice":
@@ -170,7 +199,7 @@ def fields(source, target, saved):
                 prior = previous.get(saved.get(key))
                 if prior and _option(prior) not in offered:
                     choices = (*offered, _option(prior))
-            yield key, label, limit, leaf, choices
+            yield key, label, limit, leaf, choices, leaf in conflicts
 
 
 @sensitive_variables()
