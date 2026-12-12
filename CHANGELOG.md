@@ -342,6 +342,14 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Changed:** Keep custody history after part rejection (2026-12-12)
+
+  Rejecting a part stops handling for it and its blocks and slides. Access review links custody events to the case identified.
+
+- **Changed:** Keep processing history after part rejection (2026-12-12, Processing runs)
+
+  Rejecting a part preserves cassette counts and embedding history. Access review links processing attempts to the expected cassette's case.
+
 - **Changed:** Keep rejected parts off new labels (2026-12-12)
 
   You can print during a hold. Rejecting a part stops new labels for its containers, cassettes
@@ -354,6 +362,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Changed:** Keep stain history after part rejection (2026-12-12, Stain runs)
+
+  Part rejection stops new slide counts and checks. Access review shows one result entry for each counted case.
+
+  <details><summary>Technical notes</summary>
+
+  Apply `stain_runs.0003_rejected_parts` after `stain_runs.0002_checking_gate` and `requisitions.0003_report_guard`. It preserves earlier checks and results. Reversal is blocked once a stain run exists.
+
+  </details>
+
 - **Added:** See work on portal Home (2026-12-12, Client portal)
 
   Open unread signed reports and cases still in progress directly from the counts on portal Home.
@@ -363,6 +381,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   The migration adds an index on report signing time. Existing reports and access records stay as recorded.
 
   </details>
+
+- **Changed:** Track station checks across case changes (2026-12-12, Scan)
+
+  Station checks and assembly counts exclude rejected parts. Access review links scans and inventory starts to their case when known.
 
 - **Changed:** The application can render PDF documents (2026-12-10)
 
