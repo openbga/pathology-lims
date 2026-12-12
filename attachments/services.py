@@ -11,6 +11,7 @@ selector, attachments.owners) and used by the download view.
 
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.db import connection
+from django.db.models import BigIntegerField, Subquery, Value
 from django.utils import timezone
 
 from accounts.acting import acting_change
@@ -216,7 +217,23 @@ def _readable(user, attachment_id, *, download, locked):
 
 def file_bytes(attachment):
     """The bytes of one attachment the caller has already authorized."""
+    return file_read(attachment)[0]
+
+
+def file_read(attachment):
+    """Authorized bytes and, for a case file, the patient key in that same statement. A move
+    may commit between statements even in the transaction deciding a protected download."""
+    from django.apps import apps
+
+    path = {
+        "cases.case": "patient_id",
+        "histology.grossing": "part__case__patient_id",
+    }.get(attachment.owner_type)
+    patient = Value(None, output_field=BigIntegerField())
+    if path:
+        owner = apps.get_model(attachment.owner_type)
+        patient = Subquery(owner.objects.filter(pk=attachment.owner_id).values(path))
     try:
-        return AttachmentBlob.objects.values_list("data", flat=True).get(attachment=attachment)
+        return AttachmentBlob.objects.values_list("data", patient).get(attachment=attachment)
     except ObjectDoesNotExist as error:
         raise Attachment.DoesNotExist from error

@@ -29,6 +29,7 @@ from .owners import kind_of
 from .services import (
     downloadable_attachment,
     file_bytes,
+    file_read,
     may_withdraw,
     readable_attachment,
     withdraw_attachment,
@@ -48,6 +49,7 @@ def download(request, pk):
             protected = kind_of(attachment.owner_type).patient_information
             if not protected:
                 data = file_bytes(attachment)
+                patient_id = None
         if protected:
             # Decide from current grants and the reveal rule under their locks before reading bytes
             # (an emergency access use is held and read again under its lock).
@@ -58,18 +60,22 @@ def download(request, pk):
                 attachment, grant = downloadable_attachment(current, pk, locked=True)
                 if not reveal_confirmation.may_reveal(request):
                     return reveal_confirmation_views.ask(request)
-                data = file_bytes(attachment)
+                data, patient_id = file_read(attachment)
                 if getattr(grant, "pk", None) is not None:
                     # A download a use gave is recorded while the use is held, dated by its
                     # decision, and answered in the same transaction: a failure producing the
                     # answer rolls the record back (core.access.record_now).
                     access.note_read(
-                        request, AccessKind.FILE, target=attachment, emergency_use=grant
+                        request,
+                        AccessKind.FILE,
+                        target=attachment,
+                        emergency_use=grant,
+                        patient_id=patient_id,
                     )
                     return _answer(attachment, data)
     except ObjectDoesNotExist as error:
         raise Http404 from error
-    access.note(request, AccessKind.FILE, target=attachment)
+    access.note(request, AccessKind.FILE, target=attachment, patient_id=patient_id)
     return _answer(attachment, data)
 
 
