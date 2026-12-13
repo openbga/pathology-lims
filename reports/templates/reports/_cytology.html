@@ -1,0 +1,37 @@
+{% comment %}
+The reviewed preparations and adequacy in the staff document and its PDF.
+Pass only cytology from reports.render.presentation. An unsigned original has no review.
+{% endcomment %}{% load ui %}
+{% panel title="Cytology preparations" heading_id="report-cytology-heading" class="report-cytology" flush=True %}
+  {% if cytology.review %}
+  {% panel_section class="review" %}
+    <h3>Original review</h3>
+    <dl class="vr-facts">
+      {% fact label="Report version" value=cytology.review.version class="vr-id vr-id-wrap" %}
+      {% fact label="Reviewed by" value=cytology.review.signer class="vr-verbatim" %}
+      {% fact label="Reviewed at" wide=True %}<time datetime="{{ cytology.review.signed_datetime }}" data-vr-exact-instant="{{ cytology.review.signed_at }}">{{ cytology.review.signed_display }}</time>{% endfact %}
+    </dl>
+  {% endpanel_section %}
+  {% endif %}
+  {% for part in cytology.parts %}
+  {% panel_section rule=cytology.review|default:forloop.counter0 %}
+    <h3 class="vr-verbatim">{{ part.heading }}</h3>
+    {% for item in part.preparations %}
+    <dl class="vr-facts">
+      {% fact label="Preparation" class="vr-verbatim" %}{{ item.code }} · {{ item.kind }}{% endfact %}
+      {% if item.slides %}{% fact label="Checked slides" value=item.slides wide=True %}{% endif %}
+    </dl>
+    {% endfor %}
+    <dl class="vr-facts">
+      {% fact label="Adequacy" value=part.adequacy wide=True class="vr-verbatim" %}
+    </dl>
+    {% if part.corrected_in %}
+    <dl class="vr-facts correction">
+      {% fact label="Corrected in" value=part.corrected_in class="vr-id vr-id-wrap" %}
+      {% fact label="Corrected by" value=part.recorder class="vr-verbatim" %}
+      {% fact label="Corrected at" wide=True %}<time datetime="{{ part.recorded_datetime }}" data-vr-exact-instant="{{ part.recorded_at }}">{{ part.recorded_display }}</time>{% endfact %}
+    </dl>
+    {% endif %}
+  {% endpanel_section %}
+  {% endfor %}
+{% endpanel %}

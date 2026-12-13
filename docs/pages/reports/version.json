@@ -10,7 +10,7 @@
       "steps": [
         "Read [[Signed by]] and [[Signed]] under [[Report version]]. Check [[Replaced by]] and [[Latest shared findings]] for later corrections.",
         "Open each version under [[Separate added findings]]. An amended report can still carry an addendum even when its shared findings are older.",
-        "Read the panels as signed. Check [[Marker results]] and any [[Corrected addendum marker results]]. Under [[Case]], select the case number for all versions.",
+        "Check [[Cytology preparations]] and [[Marker results]] when present, including any [[Corrected addendum marker results]]. Under [[Case]], select the case number for all versions.",
         "If the page asks you to confirm it is you first, select [[Confirm it is you]] and return."
       ]
     },
@@ -111,7 +111,12 @@
         {"label": "Intensity and Proportion", "description": "When entered, these values retain their signs, decimal places and any units as issued. The PDF shows the same details."},
         {"label": "Recorded by and Recorded at", "description": "The person who recorded an unchanged marker result and the exact recording time in UTC. The signature for the report or addendum appears separately."},
         {"label": "Corrected in, Corrected by and Corrected at", "description": "The report number, signer and exact UTC time of the amendment that last changed this result. Later amendments to other details keep that attribution."},
-        {"label": "Diagnosis", "description": "Each diagnosis with the parts it covers, then Microscopic description, Gross description and Clinical history, as signed."},
+        {"label": "Diagnosis", "description": "Each diagnosis names the parts it covers. Match the letters and sources to the descriptions, preparations and any specimen conditions and dispositions below."},
+        {"label": "Cytology preparations", "description": "On non-gynecologic cytology reports with a preparation review, each part shows its source, preparations and adequacy. A rejected part appears under Specimen condition and disposition. Volume and private screening notes stay off the report and PDF."},
+        {"label": "Original review", "description": "Report version, Reviewed by and Reviewed at identify the original report, the pathologist who reviewed the preparations and the laboratory time of signing. Later addenda and amendments keep that review, even when another pathologist signs them."},
+        {"label": "Preparation and Checked slides", "description": "Each preparation shows its code and kind. A-1 is a slide made directly from part A. A1 is a cell block from part A. Its checked slides have their own codes, such as A1-1."},
+        {"label": "Adequacy", "description": "The assessment for this part as issued. After a correction, Corrected in, Corrected by and Corrected at identify the amendment that last changed this assessment, its signer and the exact time in UTC. A later correction to another field keeps those details."},
+        {"label": "Microscopic description, Gross description and Clinical history", "description": "The descriptions and history as signed. A report with Cytology preparations includes a gross description only for parts with one recorded."},
         {"label": "Call log", "description": "When included, the signed conversations appear After diagnoses or Before signature. Each shows the time and offset, method, professional names, what was communicated and whether it was read back. If the speaker had no name on file, the report shows Laboratory staff member. Names containing @ appear as Laboratory staff member or Client representative. The PDF contains the same section. Later changes to the directory, case log or print setting leave this version and its PDF as signed. Use Amend report if a printed conversation needs correction."},
         {"label": "As signed", "description": "Says the report is as signed, not the case as it stands now. Opening the page is an access record of the version, and showing the content another, of revealed patient information."},
         {"label": "Confirm it is you", "description": "Where the laboratory asks for confirmation before the first reveal of patient information in a session, the report is not shown until you confirm."},
@@ -144,6 +149,8 @@
     "reports/templates/reports/_replaced.html",
     "reports/render.py",
     "reports/content.py",
+    "reports/cytology.py",
+    "reports/templates/reports/_cytology.html",
     "reports/templates/reports/_marker_results.html",
     "reports/templates/reports/report.html",
     "reports/tests/test_marker_documents.py",

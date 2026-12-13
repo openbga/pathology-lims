@@ -99,6 +99,14 @@ table.facts { table-layout: fixed; }
 .report-markers dd { display: inline; white-space: pre-wrap; overflow-wrap: anywhere; }
 .report-markers .vr-fact-wide dt { display: block; break-after: avoid; }
 .report-markers .vr-fact-wide dd { display: block; }
+{% endif %}{% if cytology %}.report-cytology dl { margin: 0 0 1mm; }
+.report-cytology dt { display: inline; font-weight: 600; margin-right: 2mm; }
+.report-cytology dd { display: inline; margin: 0; }
+.report-cytology .vr-verbatim { white-space: pre-wrap; overflow-wrap: anywhere; }
+.report-cytology .vr-fact-wide dt { display: block; break-after: avoid; }
+.report-cytology .vr-fact-wide dd { display: block; }
+.report-cytology .review, .report-cytology .correction { break-inside: avoid; }
+.report-cytology .correction { break-before: avoid; }
 {% endif %}{% if addition.referral or amendment.referral %}.report-referral { margin: 0 0 2mm; }
 .report-referral > div { margin-bottom: 2mm; }
 .report-referral dt { font-weight: 600; break-after: avoid; }
@@ -198,7 +206,7 @@ table.facts { table-layout: fixed; }
 {% endfor %}
 {% endif %}
 
-<h2>Gross description</h2>
+{% if cytology %}{% include "reports/_cytology.html" with cytology=cytology only %}{% endif %}{% if gross_parts or not cytology_workflow %}<h2>Gross description</h2>
 {% for part in gross_parts %}
 <div class="entry">
   <h3>{{ part.heading }}</h3>
@@ -206,7 +214,7 @@ table.facts { table-layout: fixed; }
 </div>
 {% endfor %}
 
-{% if affected_parts %}<h2>Specimen condition and disposition</h2>
+{% endif %}{% if affected_parts %}<h2>Specimen condition and disposition</h2>
 {% for part in affected_parts %}
 <h3>{{ part.heading }}</h3>
 {% for entry in part.dispositions %}

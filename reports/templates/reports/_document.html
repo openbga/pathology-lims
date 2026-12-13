@@ -1,6 +1,6 @@
 {% comment %}
 A report's content on a page: any amendment, the report's facts, any addendum with its own signature, the
-diagnoses, marker results, the microscopic and gross descriptions, any specimen conditions and dispositions,
+diagnoses, marker results, microscopic descriptions, cytology preparations, gross descriptions, dispositions,
 the clinical history and any call log. Parameters (include ... with ... only):
   doc        reports.render.presentation of the content
   revealed   truthy when the content holds the patient's names, identifier value and age (a
@@ -102,11 +102,12 @@ the clinical history and any call log. Parameters (include ... with ... only):
   {% panel_section rule=forloop.counter0 %}<h3 class="vr-verbatim">{{ entry.heading }}</h3><p class="mb-0">{{ entry.microscopic|linebreaksbr }}</p>{% endpanel_section %}
   {% endfor %}
 {% endpanel %}{% endif %}
-{% panel title="Gross description" heading_id="report-gross-heading" %}
+{% if doc.cytology %}{% include "reports/_cytology.html" with cytology=doc.cytology only %}{% endif %}
+{% if doc.gross_parts or not doc.cytology_workflow %}{% panel title="Gross description" heading_id="report-gross-heading" %}
   {% for part in doc.gross_parts %}
   {% panel_section rule=forloop.counter0 %}<h3 class="vr-verbatim">{{ part.heading }}</h3><p class="mb-0">{% if part.gross %}{{ part.gross|linebreaksbr }}{% else %}Not recorded{% endif %}</p>{% endpanel_section %}
   {% endfor %}
-{% endpanel %}
+{% endpanel %}{% endif %}
 {% if doc.affected_parts %}{% panel title="Specimen condition and disposition" heading_id="report-disposition-heading" %}
   {% for part in doc.affected_parts %}
   {% panel_section rule=forloop.counter0 %}

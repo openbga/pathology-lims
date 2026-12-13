@@ -95,6 +95,44 @@ def display_markers(rows):
 
 
 @sensitive_variables()
+def _cytology(section):
+    """Only report-facing values. The initial review and each signed correction
+    keep their own attribution, even on an issue signed by someone else."""
+    parts = []
+    for part in section["parts"]:
+        row = {
+            "designator": part["designator"],
+            "preparations": [
+                {
+                    "code": item["code"],
+                    "kind": item["kind"],
+                    "slides": ", ".join(item["slides"]),
+                }
+                for item in part["preparations"]
+            ],
+            "adequacy": part["adequacy"],
+        }
+        if "corrected_in" in part:
+            row.update(
+                corrected_in=part["corrected_in"],
+                recorder=part["recorder"],
+                **_recorded_time(part["recorded_at"]),
+            )
+        parts.append(row)
+    shown = {"parts": parts}
+    if review := section.get("review"):
+        at = review["signed_at"]
+        shown["review"] = {
+            "version": review["version"],
+            "signer": review["signer"]["name"],
+            "signed_at": at,
+            "signed_datetime": call_log_html_time(datetime.fromisoformat(at)),
+            "signed_display": laboratory_display(at),
+        }
+    return shown
+
+
+@sensitive_variables()
 def _referral(referral):
     return {
         "test": referral["test"],
@@ -131,9 +169,10 @@ def _addition(addition, signature, heading):
 
 
 @sensitive_variables()
-def presentation(content):
+def presentation(content, *, cytology_workflow=False):
     """The template's context: the content's values as the report shows them. A body not yet
-    signed (the sign page's preview) has no signer or signing time."""
+    signed (the sign page's preview) has no signer or signing time. An incomplete
+    cytology preview can lack the section, so the sign page supplies its route."""
     case, patient = content["case"], content["patient"]
     signature = content.get("signature")
     by_letter = {part["designator"]: part for part in content["parts"]}
@@ -154,6 +193,7 @@ def presentation(content):
         {**part, "heading": _parts_heading([part["designator"]], by_letter)}
         for part in content["parts"]
     ]
+    cytology_workflow = cytology_workflow or "cytology" in content
     kind = VersionKind(content["version"]["kind"])
     shown = {
         "number": content["version"]["number"],
@@ -175,11 +215,20 @@ def presentation(content):
         "markers": display_markers(content.get("markers", ())),
         "microscopic": [entry for entry in diagnoses if entry["microscopic"]],
         "parts": parts,
-        "gross_parts": [part for part in parts if part["gross"] or not part.get("rejected")],
+        "cytology_workflow": cytology_workflow,
+        "gross_parts": [
+            part
+            for part in parts
+            if part["gross"] or not (cytology_workflow or part.get("rejected"))
+        ],
         "affected_parts": [part for part in parts if part.get("dispositions")],
         "call_log": display_call_log(content.get("call_log")),
         **(_signature(signature) if signature else {"signer": "", "signed_at": ""}),
     }
+    if "cytology" in content:
+        shown["cytology"] = _cytology(content["cytology"])
+        for part in shown["cytology"]["parts"]:
+            part["heading"] = _parts_heading([part["designator"]], by_letter)
     if kind == VersionKind.ADDENDUM:
         addition = content["addition"]
         original = addition["original"]
@@ -259,6 +308,26 @@ def _marker_fields(section):
         yield "the correcting report number", row["corrected_in"]
         yield "the marker recorder's name", row["recorder"]
         yield "the marker recording time", row["recorded_display"]
+
+
+@sensitive_variables()
+def _cytology_fields(section):
+    shown = _cytology(section)
+    if review := shown.get("review"):
+        yield "the original cytology report number", review["version"]
+        yield "the cytology reviewer's name", review["signer"]
+        yield "the cytology review time", review["signed_display"]
+    for part in shown["parts"]:
+        yield "the cytology part", part["designator"]
+        for item in part["preparations"]:
+            yield "the preparation code", item["code"]
+            yield "the preparation kind", item["kind"]
+            yield "the checked slides", item["slides"]
+        yield f"part {part['designator']}'s adequacy", part["adequacy"]
+        if "corrected_in" in part:
+            yield "the correcting report number", part["corrected_in"]
+            yield "the adequacy corrector's name", part["recorder"]
+            yield "the adequacy correction time", part["recorded_display"]
 
 
 @sensitive_variables()
@@ -380,6 +449,8 @@ def printed_fields(content):
     for entry in content["diagnoses"]:
         parts = _parts_label(entry["parts"])
         fields.append((f"the microscopic description of {parts}", entry["microscopic"]))
+    if "cytology" in content:
+        fields += _cytology_fields(content["cytology"])
     for part in content["parts"]:
         label = _parts_label([part["designator"]])
         fields += [
