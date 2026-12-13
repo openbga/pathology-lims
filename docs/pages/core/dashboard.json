@@ -123,7 +123,7 @@
         },
         {
           "label": "Cases to gross",
-          "description": "Counts cases with a part that has no grossing record. Seen by Pathologists' assistants and Pathologists, who also see the review figures above. The oldest is by when the case was received. Opens the Grossing queue."
+          "description": "Counts cases with a remaining part that needs grossing. Cases on the non-gynecologic cytology workflow do not require grossing. Older cases that follow the original workflow can still appear. Seen by Pathologists' assistants and Pathologists. The oldest is by when the case was received. Opens the Grossing queue."
         },
         {
           "label": "Blocks to cut",
@@ -176,7 +176,7 @@
       "items": [
         {
           "label": "Specimens in fixative too long",
-          "description": "Counts cases with a part not grossed yet that was placed in fixative longer ago than the laboratory's longest time in fixative before grossing. A part without a recorded time placed in fixative is not counted. Seen by Pathologists' assistants and Pathologists. The oldest is by the earliest time placed in fixative. Opens the Grossing queue with Time in fixative set to In fixative longer than the limit. Not shown, not even as zero, until an administrator sets Longest time in fixative before grossing on the laboratory profile; Queue definitions then says it is not shown."
+          "description": "Counts cases with a part still to gross that was placed in fixative longer ago than the laboratory's longest time in fixative before grossing. Cases on the non-gynecologic cytology workflow are excluded, while older cases on the original workflow can still appear. The figure uses recorded placement times only. Seen by Pathologists' assistants and Pathologists. The oldest is by the earliest time placed in fixative. Opens the Grossing queue with Time in fixative set to In fixative longer than the limit. The figure appears when an administrator sets Longest time in fixative before grossing on the laboratory profile. Until then, Queue definitions explains why the figure is absent."
         },
         {
           "label": "Cases with slides to cut again",
