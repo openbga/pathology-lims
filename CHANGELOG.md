@@ -299,6 +299,18 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Sign and correct send-out summaries (2026-12-12)
+
+  Pathologists can sign a local summary with the test and every performing laboratory’s name and address. Amendments preserve earlier signatures.
+
+  <details><summary>Technical notes</summary>
+
+  Stop earlier report writers and run `python manage.py migrate` before signing summaries.
+  Migration `reports.0017` requires `referrals.0004`. It leaves earlier reports and PDFs intact
+  and refuses reversal once a signed summary or a saved correction exists.
+
+  </details>
+
 - **Added:** Track requisition holds and oral requests (2026-12-12, Deficiencies)
 
   Record case or part holds, client contacts and decisions. Follow up on oral requests and let authorized
