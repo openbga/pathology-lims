@@ -78,7 +78,7 @@ from signout.models import Diagnosis, DiagnosisPart
 
 from . import call_selectors, copies
 from .call_models import CallMethod
-from .models import VersionKind, version_number
+from .models import REFERRAL_SUMMARY, VersionKind, version_number
 
 FORMAT = "pl.report/1"
 ISSUE_FIELDS = frozenset({"version", "signature", "addition", "amendment", "call_log"})
@@ -644,7 +644,9 @@ def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL, calls=None, markers
 
 
 @sensitive_variables()
-def addendum(target, *, sequence, text, results="", source=None, call_log=None, markers=None):
+def addendum(
+    target, *, sequence, text, results="", source=None, call_log=None, markers=None, referral=None
+):
     """Supplement the checked target. Older callers use the context already on that target."""
     if source is None:
         source = target
@@ -652,7 +654,7 @@ def addendum(target, *, sequence, text, results="", source=None, call_log=None, 
         original = source["addition"]["original"]
     else:
         original = {"version": source["version"], "signature": source["signature"]}
-    changes = ["Addendum text"]
+    changes = [REFERRAL_SUMMARY if referral else "Addendum text"]
     if results:
         changes.append("Further-work results")
     if markers:
@@ -667,6 +669,7 @@ def addendum(target, *, sequence, text, results="", source=None, call_log=None, 
             "text": text,
             "results": results,
             **({"markers": markers} if markers else {}),
+            **({"referral": referral} if referral else {}),
             "changes": changes,
         },
     }
@@ -685,10 +688,14 @@ def amendment(target, *, source, sequence, corrected, category, reason, changes,
             "text": addition["text"],
             "results": addition["results"],
             **({"markers": addition["markers"]} if "markers" in addition else {}),
+            **({"referral": addition["referral"]} if "referral" in addition else {}),
         }
     elif target["version"]["kind"] == VersionKind.AMENDMENT:
         preserved = target["amendment"]["preserved"]
     corrections = corrected.get("amendment", {}).get("markers")
+    referral = corrected.get("amendment", {}).get("referral") or target.get("amendment", {}).get(
+        "referral"
+    )
     return {
         **shared_fields(corrected),
         **({"call_log": call_log} if call_log else {}),
@@ -701,6 +708,7 @@ def amendment(target, *, source, sequence, corrected, category, reason, changes,
             "changes": changes,
             "preserved": preserved,
             **({"markers": corrections} if corrections else {}),
+            **({"referral": referral} if referral else {}),
         },
     }
 
@@ -709,24 +717,23 @@ def amendment(target, *, source, sequence, corrected, category, reason, changes,
 def signed(body, *, signer_id, signer_name, signed_at):
     """The body with this version's signature, as its sign-off records it."""
     if body["version"]["kind"] == VersionKind.AMENDMENT:
-        # A marker corrected in this revision has no recorder until its author signs.
-        # Unchanged corrections retain the signature of the amendment that made them.
+        # Each new correction gets its own signer. Unchanged corrections keep theirs.
+        attribution = {
+            "recorder": signer_name,
+            "recorded_at": iso_instant(signed_at),
+            "corrected_in": body["version"]["number"],
+        }
+
         @sensitive_variables()
         def attributed(section):
+            if "referral" in section and "recorder" not in section["referral"]:
+                section = {**section, "referral": section["referral"] | attribution}
             if "markers" not in section:
                 return section
             return {
                 **section,
                 "markers": [
-                    row
-                    if "recorder" in row
-                    else {
-                        **row,
-                        "recorder": signer_name,
-                        "recorded_at": iso_instant(signed_at),
-                        "corrected_in": body["version"]["number"],
-                    }
-                    for row in section["markers"]
+                    row if "recorder" in row else row | attribution for row in section["markers"]
                 ],
             }
 

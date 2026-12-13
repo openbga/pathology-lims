@@ -4,13 +4,13 @@ import json
 from copy import deepcopy
 
 import pytest
-from django.db import DatabaseError, IntegrityError, transaction
+from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.utils import timezone
 
 from catalog import services as setup
 from core import signoffs
 from core.models import AuditEvent, SignOff
-from reports import amendment_fields, amendments, calls, content, selectors
+from reports import amendment_fields, amendments, calls, content, selectors, services
 from reports.models import PRINTED_CALL_LOG, AmendmentRevision, ReportFile, ReportVersion
 from reports.tests.addenda import addendum
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
@@ -38,7 +38,13 @@ from reports.tests.test_marker_issuance import ready as ready
 from reports.tests.test_marker_issuance import stain as stain
 from reports.tests.test_report_call_log import AFTER
 from reports.tests.test_report_call_log import place as place
-from reports.tests.test_review_round1_storage import applied, archive, migrate, restore_release
+from reports.tests.test_review_round1_storage import (
+    applied,
+    archive,
+    historical_archive,
+    migrate,
+    restore_release,
+)
 from signout import markers
 from signout.models import MarkerResultRevision
 
@@ -358,18 +364,48 @@ def test_legacy_versions_keep_their_bytes_and_the_old_rules_are_restored_then_up
     first = sign(signer, case)
     addition = addendum(signer, case, first)
     correction = amendment(signer, case, addition)
+    draft = amendments.open_amendment(**opening(signer, case, first))
     latest = applied()
     before = archive(ReportVersion, ReportFile, AmendmentRevision, SignOff, AuditEvent)
+    historical = historical_archive(PRIOR, *before)
     old = selectors.version_content(viewer_signer, correction.number)
     pdf = selectors.version_pdf(viewer_signer, correction.number)
     with restore_release():
         migrate(PRIOR)
         assert MIGRATION not in applied()
-        assert archive(*before) == before
-        # A fresh amendment uses the restored 0013 procedures.
-        other = amendment(signer, case, first, values=[("site:A", "Another example site")])
-        legacy = archive(*before)
-    assert latest == applied() and archive(*before) == legacy
+        assert archive(*historical) == historical
+        with connection.cursor() as cursor:
+            for table in (ReportVersion, AmendmentRevision):
+                columns = connection.introspection.get_table_description(
+                    cursor, table._meta.db_table
+                )
+                assert not any(column.name.startswith("referral_") for column in columns)
+        # Save and sign using the restored 0013 procedures. A current model would
+        # ask 0014 for columns added by 0017, so use the actual historical schema.
+        model = next(m for m in historical if m._meta.model_name == "amendmentrevision")
+        with transaction.atomic():
+            row = model.objects.values().get(draft_id=draft.pk)
+            assert "referral_source_id" not in row
+            row.update(
+                id=None,
+                revision=2,
+                saved_at=services._database_clock(),
+                amendment_values={"site:A": "Another example site"},
+                changes=["Site (A)"],
+            )
+            head = model.objects.create(**row)
+            key = raw_issue(head, signer)
+            insert_file(key)
+            at_commit()
+        legacy = archive(*historical)
+    assert latest == applied() and archive(*historical) == legacy
+    for model, rows in before.items():
+        assert archive(model)[model][: len(rows)] == rows
+    other = ReportVersion.objects.get(pk=key)
+    assert other.referral_source_id is None
+    assert selectors.version_content(viewer_signer, other.number)["parts"][0]["site"] == (
+        "Another example site"
+    )
     assert selectors.version_content(viewer_signer, correction.number) == old
     assert selectors.version_pdf(viewer_signer, correction.number) == pdf
     completion = completed(signer, histotechnologist, case, other, stain)

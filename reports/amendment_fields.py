@@ -18,9 +18,9 @@ from cases.days import wall_time
 from clients.models import identifier_key
 from signout.models import COMMENT_MAX, DIAGNOSIS_MAX
 
-from . import marker_fields
+from . import marker_fields, referrals
 from .content import shared_fields
-from .models import PRINTED_CALL_LOG
+from .models import ADDENDUM_TEXT_MAX, PRINTED_CALL_LOG, REFERRAL_SUMMARY
 from .rules import checked_text
 
 NO_CHANGES = "Change at least one printed detail before reviewing this amendment."
@@ -100,7 +100,7 @@ def _entries(source):
 
 
 @sensitive_variables()
-def fields(source, *, identity, target=None, saved=None):
+def fields(source, *, identity, target=None, saved=None, referral=False):
     regular = tuple(field for field, _, _ in _entries(source) if identity or not field.identity)
     markers = tuple(
         Field(
@@ -116,6 +116,12 @@ def fields(source, *, identity, target=None, saved=None):
             source, target or source, saved or {}
         )
     )
+    if referral:
+        return (
+            regular
+            + markers
+            + (Field(referrals.SUMMARY, REFERRAL_SUMMARY, ADDENDUM_TEXT_MAX, True),)
+        )
     return regular + markers
 
 
@@ -177,7 +183,16 @@ def _identity(patient):
 
 
 @sensitive_variables()
-def _apply(source, values, *, target=None, saved=None, correct_call_log=False):
+def _apply(
+    source,
+    values,
+    *,
+    target=None,
+    saved=None,
+    correct_call_log=False,
+    referral=None,
+    referral_required=False,
+):
     """Apply the specified replacements to a copy. A correction to collection
     does not recalculate the separately signed age from a live birth date."""
     corrected = deepcopy(shared_fields(source))
@@ -206,10 +221,28 @@ def _apply(source, values, *, target=None, saved=None, correct_call_log=False):
     marker_values, marker_labels = marker_fields.apply(
         corrected, target or source, remaining, saved or {}
     )
-    if remaining:
-        raise ValidationError({"values": BAD_SELECTION})
     proposed.update(marker_values)
     changes.extend(marker_labels)
+    if referral:
+        previous = target.get("amendment", {})
+        addition = previous.get("preserved") or target.get("addition", {})
+        if "referral" not in addition:
+            raise ValidationError({"values": BAD_SELECTION})
+        summary = checked_text(
+            remaining.pop(referrals.SUMMARY, None), referrals.SUMMARY, ADDENDUM_TEXT_MAX
+        )
+        earlier = previous.get("referral", {}).get("summary", addition["text"])
+        if summary == earlier and not referral_required:
+            raise ValidationError({referrals.SUMMARY: "Enter a different local summary."})
+        proposed[referrals.SUMMARY] = summary
+        changes.append(REFERRAL_SUMMARY)
+        corrected.setdefault("amendment", {})["referral"] = {
+            **referral.projection,
+            "summary": summary,
+            "withdrawn": referral.withdrawn,
+        }
+    if remaining:
+        raise ValidationError({"values": BAD_SELECTION})
     if correct_call_log:
         changes.append(PRINTED_CALL_LOG)
     if not changes:
@@ -223,22 +256,41 @@ def _apply(source, values, *, target=None, saved=None, correct_call_log=False):
 
 
 @sensitive_variables()
-def revision_values(source, values, *, target=None, saved=None, correct_call_log=False):
+def revision_values(
+    source,
+    values,
+    *,
+    target=None,
+    saved=None,
+    correct_call_log=False,
+    referral=None,
+    referral_required=False,
+):
     """Resolve new clock readings once, in the deployment zone at the time of the edit."""
     corrected, proposed, changes = _apply(
-        source, values, target=target, saved=saved, correct_call_log=correct_call_log
+        source,
+        values,
+        target=target,
+        saved=saved,
+        correct_call_log=correct_call_log,
+        referral=referral,
+        referral_required=referral_required,
     )
     return proposed, changes, _collection(corrected["case"], proposed)
 
 
 @sensitive_variables()
-def correction(source, values, *, revision=None, target=None):
+def correction(
+    source, values, *, revision=None, target=None, referral=None, referral_required=False
+):
     corrected, proposed, changes = _apply(
         source,
         values,
         target=target,
         saved=revision.amendment_values if revision is not None else None,
         correct_call_log=revision is not None and revision.correct_call_log,
+        referral=referral,
+        referral_required=referral_required,
     )
     _collection(corrected["case"], proposed, revision=revision)
     return corrected, proposed, changes

@@ -92,7 +92,8 @@ Lock order (cases.services), each held until the signing commits:
    change of a case's slides, send-backs, assignments and drafts takes the case row first, so what
    the sign-out reads of them under it is what is committed; then the gross photographs of its
    parts FOR SHARE by id (histology.checking.histology_work: their withdrawal takes no case row).
-   An addendum reporting further work holds its order here, before the report;
+   An addendum reporting further work holds its order here. A send-out summary holds its
+   dispatch, original and file here, before the report;
 4. the case's assignments by sequence, its diagnosis drafts by id, then their part links in force
    by id, FOR SHARE;
 5. the case's report row, FOR UPDATE, when it has one (none until it is signed out).
@@ -129,7 +130,12 @@ from django.views.decorators.debug import sensitive_variables
 from accounts import confirmation
 from accounts.acting import hold_actors, scope
 from accounts.models import User
-from accounts.roles import SIGN_OUT_CAPABILITY, has_capability
+from accounts.roles import (
+    PATIENT_CAPABILITY,
+    SIGN_OUT_CAPABILITY,
+    has_capability,
+    require_capability,
+)
 from cases.models import DESIGNATOR_PATTERN, Case
 from cases.selectors import readable_cases
 from cases.services import lock_case_parts
@@ -150,7 +156,7 @@ from signout.models import Assignment, Diagnosis, DiagnosisPart, DiagnosisRevisi
 from signout.permissions import is_pathologist, own_roles
 
 from . import content as document
-from . import copies, marker_fields
+from . import copies, marker_fields, referrals
 from . import seen as claims
 from .models import (
     ADDENDUM_RESULTS_MAX,
@@ -589,6 +595,7 @@ def _write(
     report=None,
     supplements_id=None,
     completion=None,
+    referral=None,
     replaces_id=None,
     amendment_revision=None,
 ):
@@ -609,6 +616,11 @@ def _write(
     if completion is not None and signed_at < completion.recorded_at:
         raise ValidationError(
             "The clock precedes the completion of this order. Nothing was signed. Try again later.",
+            code="clock",
+        )
+    if referral is not None and signed_at < referral.recorded_at:
+        raise ValidationError(
+            "The clock precedes the latest send-out change. Nothing was signed. Try again later.",
             code="clock",
         )
     content = document.signed(
@@ -656,6 +668,7 @@ def _write(
             kind=body["version"]["kind"],
             supplements_id=supplements_id,
             further_completion_id=completion.pk if completion else None,
+            **(referral.fields() if referral else {}),
             replaces_id=replaces_id,
             amendment_revision=amendment_revision,
             content=text,
@@ -673,6 +686,8 @@ def _write(
             links = {"supplements": supplements_id}
             if completion is not None:
                 links["further_completion"] = completion.pk
+            if referral is not None:
+                links["referral_source"] = referral.pk
         if amendment_revision is not None:
             action = AMENDMENT_ACTION
             links = {
@@ -682,6 +697,8 @@ def _write(
                 "amendment_revision": amendment_revision.pk,
                 "category": amendment_revision.category_id,
             }
+            if amendment_revision.referral_source_id:
+                links["referral_source"] = amendment_revision.referral_source_id
         # No checksum or size: who reads an audit history need not hold Can view patient
         # information (the module docstring).
         record_event(
@@ -744,6 +761,7 @@ class AddendumPreview:
     ordering_organization: str
     ordering_site: str | None
     call_log: dict | None
+    referral: referrals.Choice | None = None
 
 
 def can_add_addendum(user):
@@ -893,13 +911,30 @@ def _completion(current, case_id, completion_id, *, lock=False):
     return selected
 
 
+def _referral(current, case_id, source_id, completion_id, *, lock=False):
+    if source_id is None:
+        return None
+    if completion_id is not None:
+        raise _changed_addendum()
+    selected = referrals.for_addendum(current, case_id, source_id, lock=lock)
+    if selected is None:
+        raise _changed_addendum()
+    return selected
+
+
 @sensitive_variables()
-def _proposal(current, case, report, target_id, text, results, *, completion, verified=None):
+def _proposal(
+    current, case, report, target_id, text, results, *, completion, referral=None, verified=None
+):
     """Construct the private body and the limited review from one reading or under the locks."""
     if case.status != SIGNED_OUT or report is None:
         raise _changed_addendum()
     entered_results = results
     projection = None
+    if referral is not None:
+        require_capability(current, PATIENT_CAPABILITY)
+        if target_id != referral.current_target_id or completion is not None or results:
+            raise _changed_addendum()
     if completion is not None:
         if target_id != completion.current_target_id:
             raise _changed_addendum()
@@ -920,6 +955,7 @@ def _proposal(current, case, report, target_id, text, results, *, completion, ve
         text=text,
         results=results,
         markers=projection.markers if projection else None,
+        referral=referral.projection if referral else None,
         call_log=calls.section,
     )
     signer = signoffs.name_of(current)
@@ -953,6 +989,8 @@ def _proposal(current, case, report, target_id, text, results, *, completion, ve
             "recorded_at": document.iso_instant(completion.recorded_at),
             **({"marker_revision": projection.revision} if projection.revision else {}),
         }
+    if referral:
+        evidence["referral"] = referral.token
     seen = salted_hmac("reports.addendum.seen", document.canonical(evidence), algorithm="sha256")
     preview = AddendumPreview(
         number=body["version"]["number"],
@@ -964,6 +1002,7 @@ def _proposal(current, case, report, target_id, text, results, *, completion, ve
         results=results,
         entered_results=entered_results,
         markers=body["addition"].get("markers", []),
+        referral=referral,
         destinations=destinations,
         asks_code=factors.app,
         seen=seen.hexdigest(),
@@ -976,7 +1015,9 @@ def _proposal(current, case, report, target_id, text, results, *, completion, ve
 
 @one_reading()
 @sensitive_variables()
-def preview_addendum(actor, case_id, target_id, *, text, results="", completion_id=None):
+def preview_addendum(
+    actor, case_id, target_id, *, text, results="", completion_id=None, referral_source_id=None
+):
     """Review the proposed addition to a particular signed version. No patient reveal."""
     if not isinstance(actor, User) or type(actor.pk) is not int:
         raise PermissionDenied(NOT_ALLOWED)
@@ -1002,6 +1043,7 @@ def preview_addendum(actor, case_id, target_id, *, text, results="", completion_
         target_id,
         checked_text(text, "text", ADDENDUM_TEXT_MAX),
         checked_text(results, "results", ADDENDUM_RESULTS_MAX, required=False),
+        referral=_referral(current, case.pk, referral_source_id, completion_id),
         completion=_completion(current, case.pk, completion_id),
     )
     return preview
@@ -1009,7 +1051,17 @@ def preview_addendum(actor, case_id, target_id, *, text, results="", completion_
 
 @sensitive_variables()
 def sign_addendum(
-    *, actor, case_id, target_id, text, results="", completion_id=None, password, otp=None, seen
+    *,
+    actor,
+    case_id,
+    target_id,
+    text,
+    results="",
+    completion_id=None,
+    referral_source_id=None,
+    password,
+    otp=None,
+    seen,
 ):
     """Confirm and issue the addition exactly as reviewed, without changing the case or R1."""
     request = _signer(actor)
@@ -1027,10 +1079,13 @@ def sign_addendum(
     with transaction.atomic(durable=True), _held_signer(actor, verified) as current:
         if not has_capability(current, SIGN_OUT_CAPABILITY):
             raise PermissionDenied(NO_CAPABILITY)
+        if referral_source_id is not None:
+            require_capability(current, PATIENT_CAPABILITY)
         held = document.hold_sources(case_id)
         if held is None:
             raise _changed_addendum()
         case, _ = lock_case_parts(actor=current, case_id=case_id, open_only=False)
+        referral = _referral(current, case.pk, referral_source_id, completion_id, lock=True)
         completion = _completion(current, case.pk, completion_id, lock=True)
         report = (
             Report.objects.select_for_update()
@@ -1051,6 +1106,7 @@ def sign_addendum(
             text,
             results,
             completion=completion,
+            referral=referral,
             verified=verified,
         )
         if not hmac.compare_digest(seen, preview.seen):
@@ -1066,4 +1122,5 @@ def sign_addendum(
             report=report,
             supplements_id=target_id,
             completion=completion,
+            referral=referral,
         )

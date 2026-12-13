@@ -51,6 +51,7 @@ ADDENDUM_TEXT_MAX = 10000
 ADDENDUM_RESULTS_MAX = 10000
 AMENDMENT_REASON_MAX = 2000
 PRINTED_CALL_LOG = "Printed call log"
+REFERRAL_SUMMARY = "Send-out summary"
 
 
 def version_number(case_number, sequence):
@@ -120,6 +121,22 @@ class ReportVersion(models.Model):
         "further_work.Event",
         on_delete=models.PROTECT,
         related_name="issued_version",
+        null=True,
+        editable=False,
+    )
+    # The initial summary claims this original once. Its performing locations
+    # belong to the original. The reported test belongs to the reviewed dispatch.
+    referral_source = models.OneToOneField(
+        "referrals.Source",
+        on_delete=models.PROTECT,
+        related_name="issued_version",
+        null=True,
+        editable=False,
+    )
+    referral_dispatch_revision = models.ForeignKey(
+        "referrals.DispatchRevision",
+        on_delete=models.PROTECT,
+        related_name="+",
         null=True,
         editable=False,
     )
@@ -298,6 +315,25 @@ class AmendmentRevision(models.Model):
     amendment_values = models.JSONField(editable=False)
     changes = models.JSONField(editable=False)
     has_identity = models.BooleanField(editable=False)
+    # Only an explicit change to a local summary names its reviewed evidence.
+    # Unrelated revisions leave the existing attribution on the replaced version.
+    referral_source = models.ForeignKey(
+        "referrals.Source", on_delete=models.PROTECT, related_name="+", null=True, editable=False
+    )
+    referral_dispatch_revision = models.ForeignKey(
+        "referrals.DispatchRevision",
+        on_delete=models.PROTECT,
+        related_name="+",
+        null=True,
+        editable=False,
+    )
+    referral_withdrawal = models.ForeignKey(
+        "referrals.SourceWithdrawal",
+        on_delete=models.PROTECT,
+        related_name="+",
+        null=True,
+        editable=False,
+    )
     # A corrected clock reading keeps the zone used on save and its first occurrence.
     collection_zone = models.CharField(max_length=64, null=True, editable=False)
     collection_instant = models.DateTimeField(null=True, editable=False)

@@ -36,7 +36,7 @@ from core.concurrency import at_read_committed, one_reading
 from core.models import SignOffMeaning
 from jobs.locks import share_lock
 
-from . import amendment_fields, copies, marker_fields, services
+from . import amendment_fields, copies, marker_fields, referrals, services
 from . import content as document
 from .models import (
     AMENDMENT_REASON_MAX,
@@ -72,6 +72,7 @@ class _State:
     versions: services._FrozenVersions
     draft: AmendmentDraft | None
     head: AmendmentRevision | None
+    send_out: referrals.Review
 
 
 @dataclass(frozen=True, repr=False)
@@ -99,6 +100,10 @@ class Editor(_Saved):
     source_changed: bool
     category_changed: bool
     fields: tuple[amendment_fields.Field, ...]
+    referral: referrals.Choice | None
+    referral_required: bool
+    referral_selected: bool
+    referral_changed: bool
 
 
 @dataclass(frozen=True, repr=False)
@@ -113,6 +118,7 @@ class Preview(_Saved):
     target_has_call_log: bool
     call_log: dict | None
     seen: str
+    referral: referrals.Choice | None
 
 
 def can_amend(user):
@@ -226,6 +232,11 @@ def _locked(
             marker_fields.hold_choices(values)
         share_lock(AmendmentCategory, [category_id])
         case, _ = lock_case_parts(actor=current, case_id=case_id, open_only=False)
+        send_out = (
+            referrals.Review()
+            if opening
+            else referrals.amendment_review(current, case.pk, target_id, lock=True)
+        )
         report = (
             Report.objects.select_for_update()
             .filter(case_id=case.pk, case_id__in=readable_cases(current))
@@ -243,8 +254,10 @@ def _locked(
                 raise _changed()
             if head.has_identity and not identity:
                 _require_identity(current)
+            if head.referral_source_id:
+                require_capability(current, PATIENT_CAPABILITY)
         versions = services._frozen_versions(report, target_id, changed=_changed)
-        yield _State(current, case, report, versions, draft, head)
+        yield _State(current, case, report, versions, draft, head, send_out)
 
 
 @contextmanager
@@ -266,8 +279,11 @@ def _reading(actor, case_id, target_id, *, expected_revision=None, identity=Fals
             draft = _draft(current, report, target_id)
             head = _head(draft, expected_revision)
             if not head.has_identity:
+                if head.referral_source_id:
+                    require_capability(current, PATIENT_CAPABILITY)
                 versions = services._frozen_versions(report, target_id, changed=_changed)
-                yield _State(current, case, report, versions, draft, head)
+                send_out = referrals.amendment_review(current, case.pk, target_id)
+                yield _State(current, case, report, versions, draft, head, send_out)
                 return
             expected_revision = head.revision
     # Re-read under the access gate before returning even the author's own identity entries.
@@ -281,7 +297,9 @@ def _reading(actor, case_id, target_id, *, expected_revision=None, identity=Fals
 
 
 @sensitive_variables()
-def _append(state, category, reason, *, values, changes, collection=None, calls=None):
+def _append(
+    state, category, reason, *, values, changes, collection=None, calls=None, referral=None
+):
     head = state.head
     saved_at = services._database_clock()
     if head is not None and saved_at < head.saved_at:
@@ -289,6 +307,10 @@ def _append(state, category, reason, *, values, changes, collection=None, calls=
     if calls and calls.recorded_at and saved_at < calls.recorded_at:
         raise ValidationError(
             "The clock precedes the latest call log entry. Try again later.", code="clock"
+        )
+    if referral and saved_at < referral.recorded_at:
+        raise ValidationError(
+            "The clock precedes the latest send-out change. Try again later.", code="clock"
         )
     with services._checked(("reports_amendment_has_revision",)):
         draft = state.draft or AmendmentDraft.objects.create(
@@ -310,6 +332,7 @@ def _append(state, category, reason, *, values, changes, collection=None, calls=
             has_identity=bool(values.keys() & amendment_fields.IDENTITY_KEYS),
             collection_zone=collection.tzinfo.key if collection else None,
             collection_instant=collection,
+            **(referral.fields(correction=True) if referral else {}),
         )
         record_event(
             actor=state.current,
@@ -323,6 +346,7 @@ def _append(state, category, reason, *, values, changes, collection=None, calls=
                 "category": category.pk,
                 "category_revision": category.revision,
                 "saved_at": document.iso_instant(saved_at),
+                **({"referral_source": referral.pk} if referral else {}),
             },
         )
     return revision
@@ -380,16 +404,23 @@ def amendment_editor(actor, case_id, target_id, *, identity=False):
         raise _changed()
     with _reading(actor, case_id, target_id, identity=identity) as state:
         head = state.head
+        choice = state.send_out.choice
+        selected = bool(choice and choice.matches(head))
         return Editor(
             **_saved(state),
             saved_source_number=head.source.number,
             source_changed=head.source_id != state.versions.source.pk,
             category_changed=_category_changed(head),
+            referral=choice,
+            referral_required=state.send_out.required,
+            referral_selected=selected,
+            referral_changed=bool(head.referral_source_id and not selected),
             fields=amendment_fields.fields(
                 state.versions.source_content,
                 identity=identity or head.has_identity,
                 target=state.versions.target_content,
                 saved=head.amendment_values,
+                referral=bool(choice or head.referral_source_id),
             ),
         )
 
@@ -431,6 +462,7 @@ def save_amendment(
     reason,
     values,
     correct_call_log=False,
+    referral_token="",
 ):
     """Save the whole proposed correction against the specific shared fields reviewed."""
     case_id, target_id = _ids(case_id, target_id)
@@ -453,6 +485,7 @@ def save_amendment(
         head = state.head
         if not head.has_identity and values.keys() & amendment_fields.IDENTITY_KEYS:
             _require_identity(state.current)
+        referral = state.send_out.select(state.current, values, referral_token)
         category = _selection(category_id, category_revision)
         reason = checked_text(reason, "reason", AMENDMENT_REASON_MAX)
         calls = services._review_calls(case_id) if correct_call_log else None
@@ -464,6 +497,8 @@ def save_amendment(
             target=state.versions.target_content,
             saved=head.amendment_values,
             correct_call_log=correct_call_log,
+            referral=referral,
+            referral_required=state.send_out.required,
         )
         if (
             head.source_id == source_id
@@ -472,6 +507,7 @@ def save_amendment(
             and head.reason == reason
             and head.amendment_values == proposed
             and head.correct_call_log == correct_call_log
+            and (referral.matches(head) if referral else head.referral_source_id is None)
         ):
             raise ValidationError("These changes are already saved.", code="no_changes")
         return _append(
@@ -482,6 +518,7 @@ def save_amendment(
             changes=changes,
             collection=collection,
             calls=calls,
+            referral=referral,
         )
 
 
@@ -490,12 +527,18 @@ def _proposal(state, *, verified=None):
     current, versions, head = state.current, state.versions, state.head
     if head.source_id != versions.source.pk or _category_changed(head):
         raise _changed()
+    referral = state.send_out.saved(head)
     saved = _saved(state)
     calls = services._review_calls(state.case.pk)
     if head.correct_call_log:
         _require_different_calls(versions, calls, signing=verified is not None)
     corrected, values, changes = amendment_fields.correction(
-        versions.source_content, saved["values"], revision=head, target=versions.target_content
+        versions.source_content,
+        saved["values"],
+        revision=head,
+        target=versions.target_content,
+        referral=referral,
+        referral_required=state.send_out.required,
     )
     if values != saved["values"] or changes != head.changes:
         raise ValidationError(services.DAMAGED_TARGET, code="damaged")
@@ -535,6 +578,7 @@ def _proposal(state, *, verified=None):
         "head": [head.pk, head.revision],
         "content": document.seen_claim(body),
         "copies": document.sources_claim({"copies": copies.revisions(state.case.pk)}, destinations),
+        **({"referral": referral.token} if referral else {}),
     }
     seen = salted_hmac("reports.amendment.seen", document.canonical(evidence), algorithm="sha256")
     preview = Preview(
@@ -548,6 +592,7 @@ def _proposal(state, *, verified=None):
         ordering_site=body["client"]["site"],
         target_has_call_log=bool(versions.target_content.get("call_log")),
         call_log=document.display_call_log(calls.section),
+        referral=referral,
         seen=seen.hexdigest(),
     )
     return preview, body, calls.recorded_at
