@@ -15,7 +15,7 @@ from catalog.models import CaseType, Fixative, Priority, Procedure
 from clients.models import ClinicianAffiliation
 
 from .days import laboratory_date
-from .services import accession_case
+from .services import accession_receipt
 
 
 @dataclass(frozen=True)
@@ -42,6 +42,9 @@ class DemoCase:
     clinical_diagnosis: str = ""
     clinician_slot: int = 0
 
+
+DEMO_NONGYN_CASE = "DEMO-REQ-018"
+DEMO_NONGYN_SOURCE = "Pleural fluid, left"
 
 # Twenty synthetic cases covering the five active client organizations, five active case types,
 # four priorities, eight procedures, five fixatives and four arrival methods. The first three keep
@@ -257,7 +260,7 @@ DEMO_CASES = (
         case_type="NONGYN",
         priority="RUSH",
         hours_ago=64,
-        parts=(DemoPart("Pleural fluid, left", "FNA", "LBC", "left"),),
+        parts=(DemoPart(DEMO_NONGYN_SOURCE, "FNA", "LBC", "left"),),
         received_via="internal",
         clinical_history="Demonstration requisition. Recurrent unilateral pleural effusion.",
         clinical_diagnosis="Pleural effusion",
@@ -354,6 +357,7 @@ def seed_records(ctx):
         return
     affiliations = {}
     for index, spec in enumerate(DEMO_CASES, start=1):
+        key = demo_key(index)
         if spec.patient_index >= len(patients):
             continue
         client = organizations.get(spec.account)
@@ -387,7 +391,7 @@ def seed_records(ctx):
                 }
                 for number, part in enumerate(spec.parts, start=1)
             ]
-            accession_case(
+            case, created = accession_receipt(
                 actor=actor,
                 patient=patients[spec.patient_index],
                 client=client,
@@ -395,8 +399,8 @@ def seed_records(ctx):
                 ordering_clinician=link.clinician_id if link else None,
                 case_type=case_type,
                 priority=priority,
-                submitter_reference=demo_key(index),
-                submission_id=demo_submission(demo_key(index)),
+                submitter_reference=key,
+                submission_id=demo_submission(key),
                 clinical_history=spec.clinical_history,
                 clinical_diagnosis=spec.clinical_diagnosis,
                 collected_on=laboratory_date(received),
@@ -405,6 +409,8 @@ def seed_records(ctx):
                 demonstration=True,
                 parts=parts,
             )
+            if created:
+                ctx.created.setdefault("cases", {})[key] = case
         except (
             CaseType.DoesNotExist,
             Fixative.DoesNotExist,

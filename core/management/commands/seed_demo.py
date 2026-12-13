@@ -108,8 +108,8 @@ ANNOUNCED_ACCOUNTS = (
     ),
     (
         "demo_cytotechnologist",
-        "cytotechnologist: reads client organizations, clinicians and patients, sees patient "
-        "information",
+        "cytotechnologist: records non-gynecologic cytology screening, reads client "
+        "organizations, clinicians and patients, sees patient information",
     ),
     (
         "demo_billing",

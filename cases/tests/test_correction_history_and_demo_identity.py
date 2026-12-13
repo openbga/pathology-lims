@@ -90,14 +90,14 @@ def test_reseed_follows_original_accessioned_examples_after_reference_edits(lega
     if legacy:
         # The main seed never supplied submission_id. Accession generated a UUID4 and wrote the
         # original submitter reference to its immutable accession event. It seeded no corrections.
-        accession = case_seed.accession_case
+        accession = case_seed.accession_receipt
 
         def legacy_accession(**values):
             values.pop("submission_id", None)
             return accession(**values)
 
         with monkeypatch.context() as previous:
-            previous.setattr(case_seed, "accession_case", legacy_accession)
+            previous.setattr(case_seed, "accession_receipt", legacy_accession)
             previous.setattr(case_seed, "_seed_corrections", lambda ctx, actor: None)
             seed()
     else:

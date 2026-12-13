@@ -26,6 +26,8 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
 from accounts.models import User
+from cases.seed import DEMO_NONGYN_CASE, DEMO_NONGYN_SOURCE, demo_cases
+from cytology.workflow import has_workflow
 
 from .models import Grossing
 from .services import gross_part
@@ -162,7 +164,7 @@ DEMO_GROSSING = {
             "blocks": ["Two longer lung cores", "Two shorter lung cores"],
         },
     ),
-    "DEMO-REQ-018": (
+    DEMO_NONGYN_CASE: (
         {
             "description": "Demonstration description. Received in liquid preservative, 45 mL of "
             "straw-colored fluid with small fibrin pellet. Smear made and pellet submitted as one "
@@ -288,7 +290,7 @@ DEMO_SLIDES = {
             ),
         },
     },
-    "DEMO-REQ-018": {
+    DEMO_NONGYN_CASE: {
         "preparations": {
             1: (("smear", "DEFAULT", 1),),
         },
@@ -317,12 +319,16 @@ def seed_records(ctx):
     actor = User.objects.filter(username="demo_pathologists_assistant", is_active=True).first()
     if actor is None:
         return
-    from cases.seed import demo_cases
-
     # By each example's own identity, never by a reference a visitor may have corrected.
     cases = demo_cases(DEMO_GROSSING)
     if not cases:
         return
+    new_cytology = False
+    cytology = cases.get(DEMO_NONGYN_CASE)
+    if cytology is not None and has_workflow(cytology.pk):
+        new_cytology = _fresh_cytology_example(ctx, cytology)
+        if not new_cytology:
+            cases.pop(DEMO_NONGYN_CASE)
     # Take stock before creating anything. These examples need histology made by this seed.
     untouched = {
         ref
@@ -362,6 +368,8 @@ def seed_records(ctx):
             f"Skipped {skipped} demonstration grossing records: the setup refused them."
         )
     cut_now = _seed_slides(ctx, cases)
+    if new_cytology and DEMO_NONGYN_CASE in grossed_now and DEMO_NONGYN_CASE in cut_now:
+        ctx.created["cytology_slides"] = tuple(cut_now[DEMO_NONGYN_CASE])
     if (to_cut_again := cases.get("DEMO-REQ-019")) is not None:
         _seed_slide_to_cut_again(ctx, to_cut_again)
     fresh_histology = untouched & grossed_now & cut_now.keys()
@@ -375,6 +383,15 @@ def seed_records(ctx):
     if first is not None:
         _seed_staining(ctx, first)
     _seed_ready_case(ctx)
+
+
+def _fresh_cytology_example(ctx, case):
+    new = ctx.created.get("cases", {}).get(DEMO_NONGYN_CASE)
+    if new is None or new.pk != case.pk or case.revision != 1 or not _without_histology(case):
+        return False
+    return list(case.parts.values_list("sequence", "site_text", "revision")) == [
+        (1, DEMO_NONGYN_SOURCE, 1)
+    ]
 
 
 def _without_histology(case):

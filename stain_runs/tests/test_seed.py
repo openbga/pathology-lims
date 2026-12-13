@@ -11,7 +11,7 @@ from django.db import connection
 
 from accounts.models import User
 from cases.models import Case
-from cases.seed import demo_cases
+from cases.seed import DEMO_NONGYN_CASE, demo_cases
 from cases.status import with_status
 from catalog.models import Stain
 from catalog.revisions import frozen, latest_revision
@@ -83,15 +83,18 @@ def test_fresh_demo_records_passing_controls_and_one_outstanding_repeat():
     }
     assert not ReportVersion.objects.exists()
 
-    cases = demo_cases([READY, REPEAT, FURTHER_WORK_CASE])
+    cases = demo_cases([READY, REPEAT, FURTHER_WORK_CASE, DEMO_NONGYN_CASE])
+    cytology = cases[DEMO_NONGYN_CASE]
     checked = Slide.objects.filter(checked_at__isnull=False)
-    assert checked.exclude(part__case=cases[FURTHER_WORK_CASE]).count() == 6
+    assert checked.exclude(part__case__in=(cases[FURTHER_WORK_CASE], cytology)).count() == 6
     assert checked.filter(part__case=cases[FURTHER_WORK_CASE]).count() == 6
+    assert checked.filter(part__case=cytology).count() == 3 and checked.count() == 15
     repeat = _repeat_slide(cases[REPEAT])
     members = Member.objects.select_related(
         "expected__run__stain_revision", "expected__run__result", "attempt__scan__custody", "slide"
     )
-    assert members.count() == Attempt.objects.count() == Expected.objects.count() == 8
+    assert members.exclude(expected__case=cytology).count() == 8
+    assert members.count() == Attempt.objects.count() == Expected.objects.count() == 9
     history = {}
     for member in members:
         run = member.expected.run
@@ -113,15 +116,13 @@ def test_fresh_demo_records_passing_controls_and_one_outstanding_repeat():
         assert (reading.case_id, reading.source_id) == (member.expected.case_id, slide.pk)
         assert (reading.custody.action, reading.custody.item_id) == (Action.VERIFIED, slide.pk)
         assert run.result.control_reference == f"DEMO-CTRL-{stain.code}-01"
-        history[stain.code] = run.result.outcome
+        history[member.expected.case_id, stain.code] = run.result.outcome
         if slide.pk == repeat.pk:
             assert run.stainer == "Demo stainer B" and run.fluorescent is None
             assert run.result.reaction == ""
             assert run.result.positive == Reaction.UNACCEPTABLE
             assert run.result.negative == Reaction.ACCEPTABLE and slide.checked_at is None
         else:
-            ref = FURTHER_WORK_CASE if stain.code in FURTHER_WORK_STAINS else READY
-            assert member.expected.case_id == cases[ref].pk
             assert run.stainer == "Demo stainer A"
             if stain.code in {"CK7", "CK20"}:
                 assert run.fluorescent is None and run.result.reaction == ""
@@ -131,15 +132,20 @@ def test_fresh_demo_records_passing_controls_and_one_outstanding_repeat():
                 assert run.result.positive == run.result.negative == ""
             assert run.result.ended_at <= slide.checked_at and slide.checked_by_id == actor.pk
     assert history == {
-        **dict.fromkeys(PASSING_STAINS | FURTHER_WORK_STAINS, Outcome.ACCEPTABLE),
-        "KI67": Outcome.UNACCEPTABLE,
+        **dict.fromkeys(((cases[READY].pk, code) for code in PASSING_STAINS), Outcome.ACCEPTABLE),
+        **dict.fromkeys(
+            ((cases[FURTHER_WORK_CASE].pk, code) for code in FURTHER_WORK_STAINS),
+            Outcome.ACCEPTABLE,
+        ),
+        (cytology.pk, "CK7"): Outcome.ACCEPTABLE,
+        (cases[REPEAT].pk, "KI67"): Outcome.UNACCEPTABLE,
     }
     assert Counter(
         AuditEvent.objects.filter(actor=actor, action__startswith="stain_runs.").values_list(
             "action", flat=True
         )
     ) == {
-        action: 8
+        action: 9
         for action in (services.STARTED, services.ATTEMPTED, services.COUNTED, services.ENDED)
     }
     (row,) = selectors.to_repeat(actor)
@@ -194,7 +200,13 @@ def test_reseed_preserves_a_visitor_repeat_and_check_then_reset_restores_the_exa
     case = demo_cases([REPEAT])[REPEAT]
     (row,) = selectors.to_repeat(new_cutter)
     assert row["pk"] == _repeat_slide(case).pk and row["control_reference"] == "DEMO-CTRL-KI67-01"
-    assert Result.objects.count() == 8
+    assert Result.objects.count() == 9
+    assert (
+        Result.objects.filter(
+            run__roster__case=demo_cases((DEMO_NONGYN_CASE,))[DEMO_NONGYN_CASE]
+        ).count()
+        == 1
+    )
     assert not Result.objects.filter(control_reference="DEMO-VISITOR-CONTROL").exists()
     assert _statuses()[READY] == "ready_for_review"
 
@@ -260,4 +272,4 @@ def test_clock_refusal_leaves_no_partial_ready_run_and_keeps_the_separate_repeat
     assert not Slide.objects.filter(part__case=case, stained_at__isnull=False).exists()
     assert _statuses()[READY] == "in_histology"
     assert "Skipped" not in seed_demo()
-    assert Run.objects.count() == 5 and _statuses()[READY] == "in_histology"
+    assert Run.objects.count() == 6 and _statuses()[READY] == "in_histology"
