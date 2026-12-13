@@ -131,6 +131,7 @@ class _State(NamedTuple):
     part_record_id: int | None
     part_rejected: bool
     active: bool
+    has_source: bool
     has_adequacy: bool
     unchecked: bool
     replacement_due: bool
@@ -144,7 +145,7 @@ def _states(case_id):
         cursor.execute(
             """
             SELECT part_id, slide_id, block_id, preparation_revision, part_revision,
-                   move_sequence, part_record_id, part_rejected, active, has_adequacy,
+                   move_sequence, part_record_id, part_rejected, active, has_source, has_adequacy,
                    unchecked, replacement_due, checked, head_id, covered
             FROM cytology_screen_preparations(%s)
             """,
@@ -193,6 +194,8 @@ def _reasons(item, is_closed, away):
     elif is_closed:
         return ("The case is closed.",)
     else:
+        if not item.has_source:
+            reasons.append("Correct the part source on the case first.")
         if not item.has_adequacy:
             reasons.append("Record the part's adequacy first.")
         if item.unchecked:

@@ -13,12 +13,13 @@ CREATE FUNCTION cytology_screen_preparations(subject bigint)
 RETURNS TABLE (
     part_id bigint, slide_id bigint, block_id bigint, preparation_revision integer,
     part_revision integer, move_sequence integer, part_record_id bigint,
-    part_rejected boolean, active boolean, has_adequacy boolean,
+    part_rejected boolean, active boolean, has_source boolean, has_adequacy boolean,
     unchecked boolean, replacement_due boolean, checked bigint[],
     last_checked timestamptz, head_id bigint, covered boolean
 ) LANGUAGE sql STABLE AS $$
     WITH parts AS (
         SELECT p.id, p.revision, c.patient_id, j.part_id IS NOT NULL AS rejected,
+            normalize(p.site_text, NFKC) ~ '\S' AS has_source,
             a.id AS details, coalesce(a.adequacy <> '', false) AS has_adequacy,
             coalesce((SELECT max(sequence) FROM cases_casecorrection
                       WHERE case_id = subject AND kind = 'move'), 0) AS last_move
@@ -37,7 +38,9 @@ RETURNS TABLE (
                    SELECT FROM histology_slide n WHERE n.replaces_id = s.id
                ) AS owed
         FROM parts p JOIN histology_slide s ON s.part_id = p.id
-        WHERE s.kind <> 'unstained'
+        -- An unstained slide is never reviewed. A requested replacement
+        -- still counts as outstanding work on its block until it is recorded.
+        WHERE s.kind <> 'unstained' OR s.to_cut_again
     ), items AS (
         SELECT s.part_id, s.id AS slide_id, NULL::bigint AS block_id,
             s.revision, s.rejected_at IS NULL AS retained,
@@ -56,10 +59,10 @@ RETURNS TABLE (
         LEFT JOIN material s ON s.block_id = b.id GROUP BY b.id
     )
     SELECT i.part_id, i.slide_id, i.block_id, i.revision, p.revision, p.last_move, p.details,
-           p.rejected, i.retained AND NOT p.rejected, p.has_adequacy,
+           p.rejected, i.retained AND NOT p.rejected, p.has_source, p.has_adequacy,
            i.unchecked, i.owed, i.checked, i.last_checked, h.id,
            coalesce(
-               i.retained AND NOT p.rejected AND p.has_adequacy
+               i.retained AND NOT p.rejected AND p.has_source AND p.has_adequacy
                AND NOT i.unchecked AND NOT i.owed
                AND h.action <> 'void' AND h.preparation_revision = i.revision
                AND h.patient_id = p.patient_id AND h.move_sequence = p.last_move
@@ -94,7 +97,7 @@ RETURNS boolean LANGUAGE sql STABLE AS $$
             SELECT count(*) FROM cases_part p WHERE p.case_id = subject
             AND NOT EXISTS (SELECT FROM requisitions_rejectedpart j WHERE j.part_id = p.id)
         )
-        AND bool_and(part_rejected OR NOT replacement_due)
+        AND bool_and(part_rejected OR (block_id IS NOT NULL AND NOT active) OR NOT replacement_due)
         AND bool_and(NOT active OR (checked IS NOT NULL AND NOT unchecked
                                     AND (NOT screened OR covered))), false)
     FROM cytology_screen_preparations(subject);
@@ -139,7 +142,7 @@ BEGIN
     SELECT * INTO item FROM cytology_screen_preparations(NEW.case_id) p
         WHERE p.part_id = NEW.part_id AND p.slide_id IS NOT DISTINCT FROM NEW.slide_id
           AND p.block_id IS NOT DISTINCT FROM NEW.block_id;
-    IF NOT FOUND OR NOT item.active OR NOT item.has_adequacy
+    IF NOT FOUND OR NOT item.active OR NOT item.has_source OR NOT item.has_adequacy
        OR item.unchecked OR item.replacement_due OR item.checked IS NULL
        OR (NEW.part_revision, NEW.move_sequence, NEW.part_record_id, NEW.preparation_revision)
           IS DISTINCT FROM
