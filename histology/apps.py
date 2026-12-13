@@ -16,7 +16,7 @@ class HistologyConfig(AppConfig):
         # A block with a slide cut from it is in use: it cannot be withdrawn.
         register_block_use(_blocks_with_slides)
 
-        # At grossing, In histology once every part has its grossing record, then Ready for review.
+        # The shared At grossing, In histology and Ready for review stages.
         status.register()
 
         # The histology bench's figures on the dashboards of the roles that work it.
@@ -26,14 +26,15 @@ class HistologyConfig(AppConfig):
 
         # Links from a case's page to its histology pages, for every staff role that reads the
         # case (each page checks its own permissions): Grossing always, Slides and Staining and
-        # checking once a part is grossed. A pathologist reaches a ready case's Send back to
+        # checking once a part is grossed or immediately on the cytology route.
+        # A pathologist reaches a ready case's Send back to
         # histology from there.
         from cases.actions import register_case_action
 
         register_case_action("histology:case", "Grossing", visible_to=_always)
-        register_case_action("histology:slides", "Slides", visible_to=_grossed)
+        register_case_action("histology:slides", "Slides", visible_to=_show_bench)
         register_case_action(
-            "histology:staining-case", "Staining and checking", visible_to=_grossed
+            "histology:staining-case", "Staining and checking", visible_to=_show_bench
         )
 
         # Gross photographs: on a part's grossing record. A photograph may show a container's
@@ -52,8 +53,10 @@ def _always(user, facts):
     return True
 
 
-def _grossed(user, facts):
-    return facts.status != "accessioned"
+def _show_bench(user, facts):
+    from cases.status import ACCESSIONED
+
+    return facts.status != ACCESSIONED or facts.cytology_workflow
 
 
 def _changeable(grossing_id):

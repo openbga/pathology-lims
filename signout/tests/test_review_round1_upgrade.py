@@ -11,6 +11,7 @@ from django.core.management.base import CommandError
 from django.db import DatabaseError, connection
 from django.db.migrations.executor import MigrationExecutor
 from django.db.migrations.loader import MigrationLoader
+from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
@@ -25,10 +26,13 @@ from catalog.models import CaseType, Fixative, Priority, Procedure, SexValue, St
 from clients.models import Client
 from core import demo, seeding
 from core.models import AccessKind, AccessRecord, AuditEvent, Lab
+from cytology import coverage
+from cytology.models import Screening, Workflow
 from emergency import services as emergency
 from further_work import links
 from further_work.models import Order
 from further_work.status import FURTHER_WORK
+from histology import status as histology_status
 from histology.microtomy import Cut, cut_slides
 from histology.models import Block, Grossing, Slide
 from patients.models import Patient
@@ -98,15 +102,26 @@ def schema_at(target):
 def historical_case_stages(*excluded):
     """Django keeps its current stage registrations in memory across schema rollback."""
     stage_tables = {FURTHER_WORK: Order._meta.db_table, SIGNED_OUT: Report._meta.db_table}
-    assert not {stage_tables[code] for code in excluded}.intersection(
-        connection.introspection.table_names()
-    )
+    tables = connection.introspection.table_names()
+    assert not {stage_tables[code] for code in excluded}.intersection(tables)
+    assert Screening._meta.db_table not in tables
+    assert Workflow._meta.db_table not in tables or not Workflow.objects.exists()
+
+    # Neither historical schema can have a case on the cytology route. Rebuild
+    # the registered predicates with the original grossing and slide rules only.
+    def no_cytology():
+        return Q(pk__in=[])
+
     current = case_status.STAGES
     for code in excluded:
         assert [stage.code for stage in current].count(code) == 1
-    with patch.object(
-        case_status, "STAGES", [stage for stage in current if stage.code not in excluded]
+    with (
+        patch.object(case_status, "STAGES", [s for s in current if s.code not in excluded]),
+        patch.multiple(
+            coverage, workflow=no_cytology, in_histology=no_cytology, ready_for_review=no_cytology
+        ),
     ):
+        histology_status.register()
         yield
     assert case_status.STAGES is current
 

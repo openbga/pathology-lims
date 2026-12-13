@@ -23,7 +23,7 @@
   ],
   "good_to_know": [
     "A rejected slide keeps its number and its steps. Rejecting cannot be undone, and it has no further step.",
-    "A pending replacement keeps the case from becoming ready and puts its block back in the Microtomy queue.",
+    "A pending replacement keeps the case from becoming ready. Replace a direct preparation from Staining and checking. A slide from a block also puts that block back in Microtomy.",
     "Rejecting an ordered slide can reopen completed work. If there will be no replacement, the responsible pathologist must cancel the order.",
     "The reason is kept as written in the history. Do not put the patient's name or identifiers in it.",
     "If a run counts the slide or records a result while the form is open, your reason stays on the form. Review the updated slide before selecting [[Reject slide]] again."
@@ -60,6 +60,7 @@
       "title": "Actions",
       "items": [
         {"label": "Reject slide", "description": "Records who rejected the slide, when and why, then returns to the case's Staining and checking page."},
+        {"label": "Non-gynecologic cytology", "description": "A rejected direct preparation leaves screening and stays in history. Each remaining part still needs an active preparation. A cell block needs another slide for review if its last usable slide is rejected. Changing the checked slides a screening covered can require a new screening."},
         {"label": "Cancel", "description": "Returns to the case and rejects nothing."}
       ]
     },
@@ -80,6 +81,8 @@
     }
   ],
   "sources": [
+    "cytology/coverage.py",
+    "histology/tests/test_cytology_readiness.py",
     "histology/redraw.py",
     "further_work/history.py",
     "further_work/links.py",

@@ -549,7 +549,7 @@ class ScanForm(StyledForm, forms.Form):
             attrs={"autocomplete": "off", "autocapitalize": "characters", "spellcheck": "false"}
         ),
         help_text="Type or scan the slide's label, for example S26-000123-A1-1 or A1-1, then "
-        "press Enter. The slide is recorded checked against its block.",
+        "press Enter. The slide is recorded checked against its part or block.",
     )
 
 

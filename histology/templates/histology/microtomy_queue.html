@@ -3,7 +3,7 @@
 {% block content %}
 {% panel title="Microtomy queue" table=True hidden_title=True %}
   {% grid_toolbar label="Filter the microtomy queue" grid="histology.microtomy" invalid=filter_form.errors chips=active_filters sort=sort %}
-  {% list_results items=page_obj noun="blocks" filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_title="No matching blocks" empty_title="No blocks to cut" empty_body="Blocks appear here when they are submitted at grossing, until a slide is cut from them, and again when one of their slides is rejected to be cut again." %}
+  {% list_results items=page_obj noun="blocks" filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_title="No matching blocks" empty_title="No blocks to cut" empty_body="Blocks, including cell blocks, appear here until the first slide is cut and again when a rejected slide needs a replacement." %}
     <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="histology.microtomy" data-vr-grid-version="1" aria-label="Microtomy queue">
       <thead><tr>
         <th scope="col" data-vr-col="block" data-vr-col-label="Block" data-vr-col-locked>Block</th>

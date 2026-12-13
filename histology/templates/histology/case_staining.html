@@ -6,17 +6,24 @@
   <li>{% if case.status == "ready_for_review" %}{% status label=case.status_label tone="success" plain=True %}{% else %}{% status label=case.status_label tone="info" plain=True %}{% endif %}</li><li>{{ case.priority }}</li><li>{{ checked_count }} of {{ expected|length }} slide{{ expected|length|pluralize }} checked</li>
   {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
 {% endpage_meta %}{% endblock %}
-{% block page_actions %}{% if can_check %}<a class="btn btn-outline-secondary" href="{% url 'stations:check' case.pk 'assembly' 'case' case.pk %}">Case assembly</a>{% endif %}{% if can_send_back %}<a class="btn btn-outline-secondary" href="{% url 'histology:send-back' case.pk %}">Send back to histology</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'histology:slides' case.pk %}">Slides page</a>{% endblock %}
+{% block page_actions %}
+  {% if can_check %}<a class="btn btn-outline-secondary" href="{% url 'stations:check' case.pk 'assembly' 'case' case.pk %}">Case assembly</a>{% endif %}
+  {% if can_send_back %}<a class="btn btn-outline-secondary" href="{% url 'histology:send-back' case.pk %}">Send back to histology</a>{% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'histology:slides' case.pk %}">Slides page</a>
+  {% if can_ready_again %}{% url 'histology:ready-again' case.pk as ready_url %}{% post_button action=ready_url label="Mark ready again" variant="primary" fields=ready_again_form %}{% endif %}
+{% endblock %}
 {% block content %}
 {% if closed %}
 {% notice tone="neutral" label="Closed" %}This case is closed: it is {{ case.status_label }}, so it takes no more work.{% endnotice %}
 {% elif open_send_back %}
 {% notice tone="hold" label="Sent back" %}
   <p class="mb-1">Sent back to histology by {{ open_send_back.sent_by }} at <time datetime="{{ open_send_back.sent_at|date:'c' }}">{{ open_send_back.sent_at|date:"Y-m-d H:i" }}</time>: {{ open_send_back.reason }}</p>
-  {% if can_ready_again %}{% url 'histology:ready-again' case.pk as ready_url %}{% post_button action=ready_url label="Mark ready again" variant="primary" fields=ready_again_form %}{% elif can_check %}<p class="mb-0">The case stays in histology until it is marked ready again. Stain, check or cut again the slides listed below first.</p>{% else %}<p class="mb-0">The case stays in histology until histology marks it ready again.</p>{% endif %}
+  {% if can_ready_again and screening_pending %}<p class="mb-0">You can resolve this send-back now. The case still needs screening before review.</p>
+  {% elif not complete %}<p class="mb-0">The send-back stays open until the remaining preparation and slide work is complete and histology resolves it.</p>
+  {% elif not can_ready_again %}<p class="mb-0">The case stays in histology until histology marks it ready again.</p>{% endif %}
 {% endnotice %}
 {% elif case.status == "ready_for_review" %}
-{% notice tone="success" label="Ready for review" %}Every expected slide of this case is checked. The case has left the histology queues.{% endnotice %}
+{% notice tone="success" label="Ready for review" %}Every expected slide of this case is checked.{% if case.cytology_workflow %} Every active preparation has a current screening.{% endif %} The case has left the histology queues.{% endnotice %}
 {% endif %}
 {% if case.status == "further_work" %}
 {% notice tone="info" label="Further work" %}The case has open orders. Checking an ordered slide completes its order if the source is still available.{% if open_send_back %} Mark ready again leaves open orders in place.{% endif %}{% endnotice %}
@@ -26,7 +33,27 @@
   Slides from rejected parts are kept in the slide history and have no further work.
   {% include "histology/_requisition_link.html" with case_pk=case.pk only %}
 {% endnotice %}{% endif %}
-{% if uncut %}
+{% if case.cytology_workflow and not closed %}
+  {% if no_remaining_parts %}
+    {% notice tone="hold" label="No remaining parts" %}All specimen parts were rejected. This case cannot become ready for review.{% endnotice %}
+  {% elif to_prepare %}
+    {% notice tone="info" label="To prepare" %}
+      Part{{ to_prepare|length|pluralize }} {{ to_prepare|join:", " }} need{{ to_prepare|length|pluralize:"s," }} a direct preparation or cell block. Grossing is optional.
+      {% if can_review_cytology %}Open Cytology from the <a href="{% url 'cases:detail' case.pk %}">case page</a>.{% endif %}
+    {% endnotice %}
+  {% endif %}
+  {% if uncut %}
+    {% notice tone="info" label="To cut" %}
+      Cell block{{ uncut|length|pluralize }} {% for block in uncut %}<span class="vr-id">{{ block.code }}</span>{% if block.out %} (out on a send-out){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %} need{{ uncut|length|pluralize:"s," }} a slide for review. Rejected slides and slides set aside unstained do not count. See the <a href="{% url 'histology:slides' case.pk %}">Slides page</a>.
+    {% endnotice %}
+  {% endif %}
+  {% if screening_pending %}
+    {% notice tone="info" label="Screening pending" %}
+      A cytotechnologist must record a current screening for each active preparation.
+      {% if can_review_cytology and not to_prepare %}Open Cytology from the <a href="{% url 'cases:detail' case.pk %}">case page</a>.{% endif %}
+    {% endnotice %}
+  {% endif %}
+{% elif uncut %}
 {% notice tone="info" label="To cut" %}Block{{ uncut|length|pluralize }} without slides: {% for block in uncut %}<span class="vr-id">{{ block.code }}</span>{% if block.out %} ({% status label="Out on a send-out" tone="warning" plain=True %}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}. See the <a href="{% url 'histology:slides' case.pk %}">Slides page</a> for available blocks.{% endnotice %}
 {% endif %}
 
@@ -62,7 +89,7 @@
   {% if to_check %}
   {% if can_check and checkable %}{% panel_section rule=True %}
     {# form: bulk-selection #}
-    <form id="checked-form" method="post" action="{% url 'histology:checked' case.pk %}" class="d-flex flex-wrap align-items-center gap-2">{% csrf_token %}<p class="mb-0 me-auto">Tick the slides you checked against their block, then record them checked.</p><label class="form-check-label d-inline-flex align-items-center gap-2">{% select_all name="checked-slides" label="Select every available slide to check" %}Select every available slide to check</label><span data-vr-select-count="checked-slides"></span><button class="btn btn-primary" type="submit">Record checked</button></form>
+    <form id="checked-form" method="post" action="{% url 'histology:checked' case.pk %}" class="d-flex flex-wrap align-items-center gap-2">{% csrf_token %}<p class="mb-0 me-auto">Tick the slides you checked against their part or block, then record them checked.</p><label class="form-check-label d-inline-flex align-items-center gap-2">{% select_all name="checked-slides" label="Select every available slide to check" %}Select every available slide to check</label><span data-vr-select-count="checked-slides"></span><button class="btn btn-primary" type="submit">Record checked</button></form>
   {% endpanel_section %}{% elif can_check %}{% panel_section rule=show_scan %}<p class="mb-0">No slides are available to check. See the status of each slide below.</p>{% endpanel_section %}{% endif %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="to-check-heading">
     <thead><tr>{% if can_check and checkable %}<th scope="col"><span class="visually-hidden">Selection</span></th>{% endif %}<th scope="col">Slide</th><th scope="col">Stain</th><th scope="col">Stained</th><th scope="col">Control</th></tr></thead>

@@ -97,16 +97,15 @@ HANDOFF_MOVED = (
     "the case, then send it back again if it still needs it."
 )
 WORK_MOVED = (
-    "This case's grossing, gross photographs, blocks, slides, cytology or further work changed after "
-    "this page was drawn. "
-    "Nothing was saved: check the case, then send it back again if it still needs it."
+    "This case's grossing, gross photographs, blocks, slides, cytology or further work "
+    "changed after this page was drawn. Nothing was saved. Check the case before you send it back."
 )
 ALREADY_SENT_BACK = "This case was sent back to histology already, by {person} at {time}."
 NOT_SENT_BACK = "This case is not sent back to histology."
 ALREADY_READY = "This case was marked ready again already, by {person} at {time}."
 NOT_COMPLETE = (
-    "The slides of this case are not complete: stain, check or cut again every slide listed, "
-    "and cut slides from every block, before marking it ready again."
+    "The slides of this case are not complete. Review the remaining parts, blocks and slide "
+    "work before marking it ready again."
 )
 
 

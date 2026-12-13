@@ -45,6 +45,8 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind
+from cytology import coverage
+from cytology.permissions import can_review
 from further_work.links import pinned_revision
 from further_work.status import FURTHER_WORK
 from referrals.guards import RETURN_FIRST
@@ -52,6 +54,7 @@ from requisitions.selectors import part_statuses
 
 from .checking import (
     CONTROLS_CHANGED,
+    WORK_MOVED,
     histology_work,
     mark_ready_again,
     record_checked,
@@ -96,7 +99,7 @@ from .selectors import (
     uncut_blocks,
 )
 from .selectors import staining_queue as queue_rows
-from .status import IN_HISTOLOGY, READY_FOR_REVIEW
+from .status import READY_FOR_REVIEW, slides_complete
 
 QUEUE_COLUMNS = {
     "priority": "queue_rank",
@@ -163,9 +166,8 @@ def _reading(request, pk):
     )
 
 
-def _summary(facts, blocks, slides, send_backs):
+def _summary(reader, facts, blocks, slides, send_backs, statuses):
     """What the page says of the case's slides, from one reading."""
-    uncut = uncut_blocks(blocks, slides)
     expected = [
         slide for slide in slides if not (slide.unstained or slide.rejected or slide.part_rejected)
     ]
@@ -174,13 +176,29 @@ def _summary(facts, blocks, slides, send_backs):
     checkable = any(slide.can_check for slide in to_check)
     to_cut_again = [slide for slide in slides if slide.awaiting_cut_again]
     open_send_back = next((row for row in send_backs if row.is_open), None)
-    complete = (
-        facts.status in (IN_HISTOLOGY, READY_FOR_REVIEW, FURTHER_WORK)
-        and not uncut
-        and not to_stain
-        and not to_check
-        and not to_cut_again
+    # Use exactly the predicate that will be checked under lock. Counting
+    # outstanding steps alone misses parts with no preparation and cell blocks
+    # with only rejected or set-aside slides.
+    progress = (
+        readable_cases(reader)
+        .filter(pk=facts.pk)
+        .values(complete=slides_complete(), screening_pending=coverage.pending_screening())
+        .get()
     )
+    if facts.cytology_workflow:
+        progress["can_review_cytology"] = can_review(reader)
+        # Name missing work from the same projected rows. A requested recut
+        # already has its own action and must not be replaced by an ordinary cut.
+        active = [b for b in blocks if not b.withdrawn and not b.part_rejected]
+        remaining = {pk: row.designator for pk, row in statuses.items() if not row.rejected}
+        planned = expected + [slide for slide in to_cut_again if not slide.unstained]
+        prepared = {b.part_pk for b in active} | {slide.part_pk for slide in planned}
+        supplied = {slide.block_pk for slide in planned}
+        progress["no_remaining_parts"] = not remaining
+        progress["to_prepare"] = [label for pk, label in remaining.items() if pk not in prepared]
+        uncut = [block for block in active if block.pk not in supplied]
+    else:
+        uncut = uncut_blocks(blocks, slides)
     return {
         "uncut": uncut,
         "expected": expected,
@@ -191,15 +209,15 @@ def _summary(facts, blocks, slides, send_backs):
         "checkable": checkable,
         "to_cut_again": to_cut_again,
         "open_send_back": open_send_back,
-        "complete": complete,
+        **progress,
     }
 
 
 def _context(request, reader, facts, blocks, slides, send_backs, **forms):
     roles = menu_reading(request, reader)
     held = roles["user_roles"]
-    summary = _summary(facts, blocks, slides, send_backs)
     statuses = part_statuses(reader, facts.pk)
+    summary = _summary(reader, facts, blocks, slides, send_backs, statuses)
     # A closed case takes no work (cases.services): its page offers none.
     closed = is_closed(facts.status)
     can_check = bool(held.intersection(CUT_ROLES)) and not closed
@@ -772,11 +790,7 @@ def send_back_case(request, pk):
                 f"{handoff_text(send_backs)}. Check the case before you send it back.",
             )
         elif posted["seen_work"] != now["seen_work"]:
-            form.add_error(
-                None,
-                "This case's grossing, gross photographs, blocks, slides or further work changed "
-                "after this page was drawn. Check the case before you send it back.",
-            )
+            form.add_error(None, WORK_MOVED)
         elif state:
             form.add_error(
                 None,

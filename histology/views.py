@@ -39,7 +39,6 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import limit_text, menu_reading
 from core.lists import list_response
 from core.models import AccessKind, AuditEvent, Lab
-from cytology.workflow import has_workflow
 from labels.permissions import can_print
 from referrals.guards import RETURN_FIRST
 from requisitions.selectors import part_statuses
@@ -221,7 +220,7 @@ def case_grossing(request, pk):
             "list_url": reverse("histology:queue"),
             "case": facts,
             "rows": rows,
-            "cytology": has_workflow(pk),
+            "cytology": facts.cytology_workflow,
             "to_gross": sum(not row.grossed and not row.rejected for row in statuses.values()),
             "remaining_parts": sum(not row.rejected for row in statuses.values()),
             "holding": any(row.holding for row in statuses.values()),

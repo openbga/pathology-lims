@@ -12,7 +12,7 @@ adds to them, so it gives the same rows before and after the page shapes them.
 from datetime import timedelta
 from functools import partial
 
-from django.db.models import Exists, Q
+from django.db.models import Q
 
 from catalog.selectors import ahead_of_default
 
@@ -29,15 +29,18 @@ from .forms import (
     StainingFilter,
 )
 from .selectors import sent_back, slides_of_case, with_slides_to_cut_again, without_slides
-from .status import waiting_for_check, waiting_for_staining, waiting_to_be_cut_again
+from .status import (
+    awaiting_grossing,
+    waiting_for_check,
+    waiting_for_staining,
+    waiting_to_be_cut_again,
+)
 
 
 def in_fixative_since_before(moment):
-    """On Case: a part not grossed yet whose recorded time placed in fixative is before `moment`.
+    """On Case: a part to gross whose recorded time placed in fixative is before `moment`.
     A part without that time is never counted."""
-    from .status import not_grossed_parts
-
-    return Exists(not_grossed_parts().filter(fixed_at__lt=moment))
+    return awaiting_grossing(fixed_at__lt=moment)
 
 
 def fixative_cutoff(limit_hours, now):

@@ -25,7 +25,7 @@
   "good_to_know": [
     "A block leaves this list as soon as one slide is cut from it, even if more slides are still needed, unless one of its slides is waiting to be cut again. Find it again on the case's Slides page.",
     "A block with a rejected slide to be cut again returns to this list marked Slide to cut again, until the slide is cut again on its Cut again page.",
-    "A withdrawn block is never listed.",
+    "Cell blocks can appear here before grossing. A withdrawn block is never listed.",
     "The list shows no patient information, only the case number, priority, receipt and what each block holds.",
     "Only histotechnologists and laboratory supervisors see the cutting buttons on the Slides page. Other staff roles can read."
   ],
@@ -64,7 +64,7 @@
         },
         {
           "label": "Empty list",
-          "description": "No blocks to cut: blocks appear here when they are submitted at grossing, until a slide is cut from them, and again when one of their slides is rejected to be cut again."
+          "description": "No blocks to cut means no first slides or replacements are due on active blocks. A newly recorded cell block appears even without a gross description. Once it has a slide, use Staining and checking on the case to see whether the block still needs a slide for review."
         }
       ]
     },
@@ -85,7 +85,7 @@
         },
         {
           "label": "What it holds",
-          "description": "The note recorded for the block at grossing."
+          "description": "The note entered when the block was recorded."
         }
       ]
     },
@@ -110,6 +110,8 @@
     "histology/forms.py",
     "histology/permissions.py",
     "histology/templates/histology/microtomy_queue.html",
+    "histology/cytology.py",
+    "histology/tests/test_cytology_readiness.py",
     "docs/workflows.md",
     "histology/staining_views.py",
     "histology/checking.py",

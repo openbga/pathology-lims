@@ -11,6 +11,8 @@ from django.db.migrations.executor import MigrationExecutor
 from django.utils import timezone
 
 from cases.days import laboratory_date
+from cases.selectors import case_facts
+from cases.status import ACCESSIONED, status_of
 from cases.tests.issued import cancel_case
 from catalog.selectors import current_revision
 from core.models import AuditEvent
@@ -22,9 +24,12 @@ from histology.checking import reject_slide
 from histology.cytology import preparation_options, record_cell_block, record_direct
 from histology.microtomy import prepare_from_part
 from histology.models import CYTOLOGY_ONLY, Block, Grossing, Slide
+from histology.selectors import grossing_cases
 from histology.services import gross_part
+from histology.status import READY_FOR_REVIEW
 from histology.tests.helpers import accession_case
 from histology.tests.test_cytology import block_args, direct_args
+from histology.tests.test_staining_services import done, gross
 from reports.tests.test_review_round1_handoffs import WAIT, backend_pid, submit, wait_for_block
 from requisitions.tests.conftest import reason as reason
 from requisitions.tests.helpers import decided, raised
@@ -140,7 +145,7 @@ def test_database_rechecks_case_hold_rejection_and_closure(
 
 @pytest.mark.django_db(transaction=True)
 def test_migration_respects_the_cutover_even_for_an_earlier_receipt(
-    accessioner, accession_args, nongyn, histotechnologist, screener, he
+    accessioner, accession_args, nongyn, histotechnologist, screener, he, assistant
 ):
     executor = MigrationExecutor(connection)
     heads = executor.loader.graph.leaf_nodes()
@@ -155,6 +160,8 @@ def test_migration_respects_the_cutover_even_for_an_earlier_receipt(
         MigrationExecutor(connection).migrate(heads)
         assert list(Slide.objects.values()) == history
         assert not has_workflow(legacy.pk) and not preparation_options(screener, legacy.pk)
+        assert not case_facts(assistant, legacy.pk).cytology_workflow
+        assert grossing_cases(assistant).get() == legacy
         with (
             pytest.raises(IntegrityError, match="requires the cytology workflow"),
             transaction.atomic(),
@@ -170,6 +177,10 @@ def test_migration_respects_the_cutover_even_for_an_earlier_receipt(
             stain=he,
         )
         assert regular[0].number == 2
+        done(histotechnologist, legacy, *Slide.objects.filter(part=before))
+        assert status_of(assistant, legacy) == ACCESSIONED
+        gross(assistant, legacy, before, [], submission="none")
+        assert status_of(assistant, legacy) == READY_FOR_REVIEW
         earlier = timezone.now() - timedelta(days=7)
         case = accession_case(
             actor=accessioner,
@@ -177,6 +188,8 @@ def test_migration_respects_the_cutover_even_for_an_earlier_receipt(
         )
         part = case.parts.get()
         assert has_workflow(case.pk) and case.received_at < legacy.received_at
+        assert case_facts(assistant, case.pk).cytology_workflow
+        assert not grossing_cases(assistant).exists()
         for action, kwargs in (
             (record_direct, direct_args(screener, part, he)),
             (record_cell_block, block_args(screener, part)),

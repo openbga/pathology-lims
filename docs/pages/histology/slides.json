@@ -38,7 +38,7 @@
   "good_to_know": [
     "Slide numbers follow their block (A1-1, A1-2) and are never renumbered. Preparations made from a part are numbered apart, among the part's own (A-1).",
     "A slide keeps the stain as the catalog held it when the slide was cut. Changing the stain later does not change the slide.",
-    "A block with slides cut from it can no longer be withdrawn.",
+    "On the non-gynecologic cytology workflow, you can open Slides before grossing. Each cell block needs a slide for review, even if it has slides set aside unstained.",
     "A rejected slide waiting to be cut again shows a Cut again button, to cutters only. Cutting it on the block's Cut slides form does not replace it.",
     "Only histotechnologists and supervisors see the cutting buttons; others read the page and the server refuses them. A signed-out case still shows recorded control history and does not take new work."
   ],
@@ -61,7 +61,8 @@
           "description": "Staff who can gross or cut can open the case's slide labels, choose any label type and print a PDF on the configured stock. Available for open cases."
         },
         {"label": "Status and priority", "description": "The case's current status and priority. Further work means at least one order remains open. Record a new ordered slide from its order. A separate slide recorded here cannot complete that order."},
-        {"label": "Blocks without slides", "description": "Counts blocks awaiting first slides. Withdrawn blocks and blocks from rejected parts are excluded. When none are waiting, the header says Every block has slides or, after a part rejection, No blocks awaiting first slides. A rejected slide can still need Cut again."},
+        {"label": "Blocks without slides", "description": "Counts blocks awaiting first slides. Withdrawn blocks and blocks from rejected parts are excluded. When none are waiting, the header says Every block has slides or, after a part rejection or on the cytology workflow, No blocks awaiting first slides. A rejected slide can still need Cut again."},
+        {"label": "Non-gynecologic cytology", "description": "Slides is available from accession on this workflow. Grossing is optional. Each remaining part needs a direct preparation or cell block. Each active cell block needs at least one checked slide for review. Rejected slides and slides set aside unstained cannot meet that requirement. Open Staining and checking to see outstanding work."},
         {"label": "Demonstration record", "description": "Shown for demonstration cases."},
         {"label": "Grossing page", "description": "Opens the case's grossing page. The breadcrumb Microtomy returns to the queue."},
         {"label": "Cut first slides", "description": "Shown to histotechnologists and supervisors only while at least one block has no slide. Opens the form for the whole case."},
@@ -76,7 +77,7 @@
         {"label": "Scan at microtomy", "description": "On an active block, staff who can cut can verify its cassette, then scan slides from it. The check creates no slides. Rejection stops checks on the part’s blocks. Scan still opens each slide at its entry here."},
         {"label": "Make preparations", "description": "Opens the form for touch preparations and smears made from the part directly. Cutters only. Rejected parts have no preparation action."},
         {"label": "From the part", "description": "The part's own preparations, numbered A-1, A-2. Shown only once there are some."},
-        {"label": "Block", "description": "The block's number (A1) and what it holds. With no blocks and no preparations the part says No blocks."},
+        {"label": "Block", "description": "The block's number (A1) and what it holds. A block with a slide can no longer be withdrawn. An empty part says No blocks or, on the cytology workflow or after rejection, No blocks or slides recorded."},
         {"label": "Slides", "description": "Each slide with its number (A1-1), kind, stain (none for an unstained slide), who cut it and when. A block with none says No slides yet; a withdrawn block says Withdrawn. Once a slide is stained, checked or rejected, its step is shown after the time, such as Checked or Rejected, to cut again."},
         {"label": "Control result", "description": "For stained slide kinds and direct preparations, shows the current counted run result, control slide reference and applicable reaction statuses, or that evidence is missing or not required. If a control blocks checking, the row explains why. Earlier and abandoned runs appear under Other runs."},
         {"label": "Run number and Start new run", "description": "The bench can open a run whose entire roster is readable. Start new run offers this exact slide on the review form when it is eligible and needs its first run or a repeat."},
@@ -88,13 +89,17 @@
     {
       "title": "Rules",
       "items": [
-        {"label": "Kinds", "description": "On a block: Initial, Level, Deeper, Recut, Unstained. On a part: Touch preparation, Smear."},
+        {"label": "Kinds", "description": "Cutters can record Initial, Level, Deeper, Recut or Unstained slides from a block and Touch preparation or Smear from a part. On the non-gynecologic cytology workflow, the part also lists any Smear, Cytospin or Liquid-based preparation recorded by a cytotechnologist. These preparations share the part's slide numbers."},
         {"label": "Who and when", "description": "Every slide records who cut it and when; neither is changed later. Slides are never deleted."},
         {"label": "Access note", "description": "Each visit to the page is noted as an access to the case. The page shows no patient information."}
       ]
     }
   ],
   "sources": [
+    "histology/apps.py",
+    "histology/cytology.py",
+    "histology/tests/test_cytology_readiness_pages.py",
+    "cytology/coverage.py",
     "histology/templates/histology/_slide_availability.html",
     "further_work/status.py",
     "further_work/links.py",

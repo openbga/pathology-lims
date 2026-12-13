@@ -24,6 +24,7 @@
   "good_to_know": [
     "The new slide is recorded in place of the rejected one and is a recut when cut from a block. A rejected slide is cut again once.",
     "An unstained slide stays unstained. Recording its replacement completes an open order if its source is still available.",
+    "On the non-gynecologic cytology workflow, a replacement direct preparation needs its own check and screening.",
     "If someone records slides on the block before you save, nothing is saved and the page shows the new number.",
     "An open order keeps its original stain revision, even after the laboratory changes or retires that stain. Other replacements use the current catalog."
   ],
@@ -57,6 +58,7 @@
       "title": "Actions",
       "items": [
         {"label": "Record the slide", "description": "Records the replacement, who recorded it and when. Returns to Staining and checking. An open order follows this replacement while its source remains available. It completes on checking the replacement, or on recording an unstained replacement."},
+        {"label": "Non-gynecologic cytology", "description": "A direct replacement keeps the preparation kind, gets a new number and needs a new screening after checking. Replacing a checked slide from a cell block changes the slides to screen for that block. A replacement set aside unstained does not count as a slide for review."},
         {"label": "Cancel", "description": "Returns to the case and records nothing."}
       ]
     },
@@ -77,6 +79,8 @@
     }
   ],
   "sources": [
+    "cytology/coverage.py",
+    "histology/tests/test_cytology_readiness.py",
     "histology/selectors.py",
     "histology/redraw.py",
     "further_work/links.py",

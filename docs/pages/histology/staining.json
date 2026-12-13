@@ -30,7 +30,7 @@
     }
   ],
   "good_to_know": [
-    "The list tracks pending slide steps and send-backs. A case can leave this list while a further work order is still open.",
+    "The list tracks pending slide steps and send-backs. A case can leave this list while a further work order is still open or a cytology preparation still needs screening.",
     "A case sent back stays listed, even with no slide left to stain or check, until histology marks it ready again.",
     "A stained slide stays in To check while its control blocks checking. Open the case to see the control status and next step.",
     "The list shows no patient information, only the case number, priority, receipt and the counts of slides.",
@@ -71,7 +71,7 @@
         },
         {
           "label": "Waiting for",
-          "description": "Staining keeps cases with a slide cut but neither stained nor rejected. Checking keeps cases with a stained slide neither checked nor rejected, including slides blocked by a control. Cutting again keeps cases with a slide rejected to be cut again and not cut again yet. Sent back keeps cases sent back to histology and not marked ready again. Any step keeps every case in the queue. Unstained slides are never counted."
+          "description": "Staining keeps cases with a slide cut but neither stained nor rejected. Checking keeps cases with a stained slide neither checked nor rejected, including slides blocked by a control. Cutting again keeps cases with a replacement due, including a slide set aside unstained. Sent back keeps cases sent back to histology and not marked ready again. Any step keeps every case in the queue."
         }
       ]
     },
@@ -88,7 +88,7 @@
         },
         {
           "label": "Empty list",
-          "description": "No slides to stain or check means no pending slide steps or send-backs. Ordered slides join this queue once recorded if a step is due. Orders still waiting for their first slide stay in Further work."
+          "description": "No slides to stain or check means no pending slide steps or send-backs. Ordered slides join this queue once recorded if a step is due. Orders still waiting for their first slide stay in Further work. Screening alone does not keep a cytology case here."
         }
       ]
     },
@@ -140,6 +140,8 @@
     }
   ],
   "sources": [
+    "histology/tests/test_cytology_readiness.py",
+    "histology/tests/test_cytology_readiness_pages.py",
     "further_work/status.py",
     "histology/tests/test_further_work.py",
     "histology/urls.py",

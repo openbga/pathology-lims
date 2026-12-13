@@ -6,7 +6,7 @@ patient.
 
 For a caller in another app (the microtomy queue of "Cut slides and order stains on them"):
 
-- grossing_queue(user) -> the cases `user` may read that have a part not grossed yet;
+- grossing_queue(user) -> the cases `user` may read that still require grossing;
 - part_grossings(user, case_id) -> {part id: GrossingRow} for the case's grossed parts;
 - case_blocks(user, case_id) -> BlockRow list in part letter and number order, withdrawn ones too;
 - readable_blocks(user) -> the Block queryset `user` may read (withdrawn ones too; filter
@@ -35,7 +35,7 @@ from stain_runs.permissions import can_stain
 
 from .models import Block, Grossing, Submission, block_code, block_label
 from .permissions import can_check
-from .status import not_grossed_parts
+from .status import awaiting_grossing
 
 
 def _person(first, last, username):
@@ -46,16 +46,16 @@ def _person(first, last, username):
 
 
 def grossing_cases(user):
-    """The open cases `user` may read (cases.selectors.open_cases) that have a part not grossed:
+    """The open cases `user` may read (cases.selectors.open_cases) with a part to gross:
     the grossing queue's records, as Case rows (the dashboard counts these through the queue's own
     filters)."""
     from cases.models import Case
 
-    return Case.objects.filter(pk__in=open_cases(user)).filter(Exists(not_grossed_parts()))
+    return Case.objects.filter(pk__in=open_cases(user)).filter(awaiting_grossing())
 
 
 def grossing_queue(user):
-    """Cases with at least one part not grossed, as queue rows: dicts with the case's number,
+    """Cases requiring grossing, as queue rows: dicts with the case's number,
     type, organization, priority, receipt and its parts to gross. `queue_rank` orders them by
     priority (the laboratory's order of its priorities) and then by when they were received,
     oldest first."""
