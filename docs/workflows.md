@@ -4,7 +4,8 @@ This guide describes what the application does today: signing in, the dashboard,
 laboratory, client organizations and their ordering clinicians, the client portal, announcements,
 account administration and the public demonstration. Staff accession cases with their specimen
 parts, follow up on requisition problems, work cases through histology, track custody and send-outs,
-draft the diagnosis and sign the case out. Staff also flag significant findings and record completed communications.
+record non-gynecologic cytology preparations and screening, draft the diagnosis and sign the
+case out. Staff also flag significant findings and record completed communications.
 The [planned work](#planned-work) section covers subsequent steps. The Help drawer on each
 staff and portal page lists its fields, actions, permissions and messages. A demonstration
 installation uses synthetic accounts and records.
@@ -26,13 +27,14 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and sends a case ready for review back to histology. With Can sign out cases, signs out assigned cases and signs addenda and amendments on accessible signed cases. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records staining, stain runs and controls, checks or rejects slides and cuts replacements; reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Cytotechnologist | `cytotechnologist` | Records part details, direct slides, cell blocks and screening for non-gynecologic cytology. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Billing | `billing` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 
 Pathologists, pathologists' assistants and supervisors gross; histotechnologists and supervisors
 cut, stain and check slides. Supervisors and pathologists' assistants assign cases to
-pathologists; pathologists take cases, draft their diagnoses and, holding Can sign out cases, sign
-them out. The other clinical work (screening) is planned.
+pathologists. Pathologists take cases, draft diagnoses and, holding **Can sign out cases**, sign
+them out. On the non-gynecologic cytology workflow, the assigned Pathologist also needs that grant
+to add, change or remove a draft.
 
 Capabilities are explicit permissions for steps that need a named person rather than a role. They
 can be given to a person (with a last day) or to a role group in the admin console, and no role
@@ -239,7 +241,9 @@ it with **Edit** on its page, giving a reason that the record's history keeps wi
   use it and is no longer offered for new ones; it can be made active again.
 - Names are unique, ignoring capitals, among the active records of a list.
 - A case type's prefix is unique among all case types, retired ones included, and never changes
-  once a case uses it.
+  once a case uses it. After a case uses a type, its kind cannot change into or out of
+  **Non-gynecologic cytology**. Set up a new case type with a distinct prefix for future accessions
+  when the route needs to change.
 - Marking a priority as **Default for new cases**, a sex value as **Means unknown** or a stain as
   **Default for new blocks** moves the mark from the record that had it, which records the change in its own history. The marked record
   cannot lose the mark any other way and cannot be retired, so a patient whose sex was not stated
@@ -1153,8 +1157,9 @@ rejected slide's stain offered. Choose not to cut it again when the block is exh
 in the reason. If the control result changes while you have the rejection form open, review
 the current result before confirming the rejection again.
 
-The case becomes **Ready for review** when every part is grossed, every block has a slide, every
-slide but an unstained one is checked or rejected, and every slide rejected to be cut again has
+On the Grossing and Slides workflow, the case becomes **Ready for review** when every part is
+grossed, every block has a slide, every slide but an unstained one is checked or rejected, and
+every slide rejected to be cut again has
 been cut again, with no outstanding [further-work orders](#order-and-complete-further-work).
 Nobody sets the status: it leaves the histology queues by itself. A pathologist, a
 pathologists' assistant or a supervisor can **Send back to histology** a case that is ready, with a
@@ -1162,6 +1167,82 @@ reason; it stays in histology, whatever its slides, until a histotechnologist or
 selects **Mark ready again**, which is refused while its slides are incomplete.
 
 Write no patient name or identifier in a reason: it is kept as written in the history.
+
+## Record and review non-gynecologic cytology
+
+New cases accessioned with any **Non-gynecologic cytology** case type enter the Cytology
+workflow. Earlier cases of the same kind follow their original Grossing and Slides workflow.
+Those cases show a notice and keep their prior material, history and any signed reports.
+
+In **Cases**, open the case and select **Cytology**. Cytotechnologists and administrators can
+record work. Pathologists, pathologists' assistants and laboratory supervisors can review it.
+The case opens before any preparation is recorded. Cancelled cases offer **Cytology history**
+to the same readers. Closed cases retain their entries for review.
+
+| On Cytology | What to record or review |
+| --- | --- |
+| **Parts** | Open the part letter. **Source** comes from accession. An authorized accessioning editor can correct it with a reason. Select **Record part details** or **Correct part details** to record **Volume (mL)** and **Adequacy**. Volume is optional. Enter a nonnegative decimal, with up to 12 digits before the decimal point and six after it. The application keeps the entered precision, including trailing zeroes. Blank means unknown. Enter the laboratory's adequacy wording before screening. A first entry needs a value. Changes preserve the earlier entry and require a reason. |
+| **Record direct preparation** | Choose **Smear**, **Cytospin** or **Liquid-based preparation** under **Preparation type** and choose a current **Stain revision**. A direct slide is one preparation and gets the next part slide number, such as `A-1`. Existing bench slide actions keep their usual permissions. |
+| **Record cell block** | Fill in **What the block holds**. The block gets the next block number, such as `A1`. Bench staff record and check its slides separately as `A1-1`, `A1-2` and so on. A block recorded in Grossing also counts as a preparation. |
+| **Preparations** | Open the direct slide or cell block code to see its current checked slides, screening status and history. Follow **Slides** or **Staining and checking** when more bench work is needed. Use **Send-outs** to see material still away. |
+
+These cases stay out of the routine grossing and fixative queues. When grossing is needed,
+open **Grossing** from the case. The [usual grossing roles](#gross-description-and-blocks-submitted)
+apply. An existing gross-only submission must be corrected before adding a cell block. Rejected parts take no new work. A requisition hold stops affected grossing and block
+work and prevents sign-out. Screening can continue on otherwise eligible preparations.
+
+### Record screening against checked material
+
+A direct slide must be checked. A cell block needs at least one checked, reportable slide and
+no outstanding slide work, including requested replacements. Usual stain control checks apply.
+Rejected slides, withdrawn blocks and slides set aside unstained are excluded from current screening
+coverage. Use the usual reasoned withdrawal for an unused block or rejection and replacement for
+a slide. Earlier materials keep their numbers and history. A slide of a different kind needs a new
+preparation record.
+
+Select **Record screening** on an eligible preparation. Check its part source, current part details
+and checked slides. Fill in **Screening notes** if needed. Select **I reviewed the checked slides
+listed above**, then **Record screening**. The entry records your name, time,
+part facts and slides as reviewed. **Correct screening notes** and **Void screening** are
+available to the author of the current entry when eligible and require a reason. Before voiding,
+check the entry number and notes under **Screening to void**. A void makes the preparation pending.
+Another screener records their own work under their own name. Every new entry after an earlier
+screening requires a reason, and earlier entries stay under **Screening history**.
+
+A change to the source, part details, patient link or preparation roster can make screening out
+of date. Review the current facts and record fresh screening when offered. Material away can
+block an entry until it returns. When a form reports changed work, reopen the action and review
+the current record before entering your changes again. Private screening notes and reasons stay
+in staff history. Keep patient names and identifiers out of narrative fields. Cytology reads
+leave access records. Access review keeps the patient context of each recorded action,
+including entries made before a patient move or merge.
+
+### Review and issue the cytology report
+
+The case enters **In histology** when its first active preparation is recorded. To reach
+**Ready for review**, each remaining part needs an active preparation, physical work and replacements
+must be complete and every active preparation needs current screening. After **Send back to
+histology**, authorized bench staff select **Mark ready again** when physical work is complete.
+Any outstanding screening still needs to be recorded before the case becomes ready for review.
+
+The assigned staff member must hold the Pathologist role directly and have **Can sign out
+cases** to add, change or remove a diagnosis or sign out. In **Pathologist**, check **Cytology
+screening** while reviewing or drafting the diagnosis. When facts or assignment change while a
+draft form is open, reopen it and review current work. Screening access gives no diagnosis
+draft access. The laboratory chooses who carries out and reviews screening.
+
+On **Sign out**, compare **Cytology screening** with the **Cytology preparations** in the report
+preview and check the recipients before confirming. Signing records your review of the listed
+preparations. The signed report and PDF show the part source and adequacy, preparation codes and
+kinds, checked reportable slide codes for cell blocks, and the signer, time and version under
+**Original review**. Gross descriptions appear as recorded where present. Structured volume,
+private screening notes, screening reasons, screening history and cell block notes stay with
+staff. Ordinary report access and [case-number-only notices](#report-ready-notices) apply.
+
+To correct printed adequacy, [amend the signed report](#amend-a-signed-report). Under **Cytology
+adequacy**, enter the complete corrected wording for the affected part. The new issue shows the
+correction with its own attribution and retains **Original review**. Earlier signed versions and
+their PDFs remain available within the reader's grant.
 
 ## Assign a case to a pathologist
 
@@ -1709,12 +1790,13 @@ The roadmap covers [structured report templates](roadmap.md#structured-report-te
 
 The case's pathologist signs a case out from its **Pathologist** page. **Sign out** is the main
 action only when the case may be signed out now; otherwise the page shows **Not ready to sign out**
-with each reason: the case is not Ready for review (every slide checked, not sent back to
-histology), a remaining part has no diagnosis, there is an open requisition hold, the case is
+with each reason: the case is not [Ready for review](#record-stained-slides-and-mark-the-case-ready),
+a remaining part has no diagnosis, there is an open requisition hold, the case is
 assigned to someone else or to nobody, or the signer lacks the role or the capability. Signing needs the Pathologist role together with **Can
 sign out cases**, which no role implies, and the case must be assigned to the person signing:
 nobody signs for another account. A pathologist who will not sign has the case reassigned to the
-one who does.
+one who does. The [cytology review](#review-and-issue-the-cytology-report) also checks current
+screening for every active preparation.
 
 **Sign out** opens the sign page with the report laid out as it will be in the PDF and
 its version number (`S26-000123-R1`). If a [call log prints](#choose-whether-the-call-log-prints),
@@ -1845,7 +1927,8 @@ a draft was open, choose a current category, save and review again.
    make any case log correction there first. Back on the amendment, select
    **Correct printed call log** and **Save changes**. This can be the only correction.
    The printed conversations must differ from the version under **Replaces**. A placement
-   change alone is insufficient.
+   change alone is insufficient. The **Cytology adequacy** section is available on
+   [non-gynecologic cytology reports with recorded preparation review](#review-and-issue-the-cytology-report).
 4. Select **Review amendment**. Check the version it replaces, the shared source, the new number,
    category, reason, changed fields, signer and recipients. Every amendment uses the
    current [call log setting and conversations](#choose-whether-the-call-log-prints).
@@ -2356,8 +2439,27 @@ Use invented wording and the displayed case number and full item labels througho
    sign the explanation on the current summary as `-R4`. Compare its PDF with the earlier
    issues.
 
+### Try non-gynecologic cytology in the demonstration
+
+On a fresh demonstration, find `DEMO-REQ-018` in **Cases** as `demo_cytotechnologist` and
+open **Cytology**. Part A already has volume and adequacy. Smear `A-1` has current screening.
+Cell block `A1` has checked slides `A1-1` and `A1-2` and is waiting for screening.
+
+1. Open `A1`. Review **Current checked slides** and select **Record screening**. On the form,
+   select **I reviewed the checked slides listed above** and **Record screening**. Use only
+   synthetic wording if you add a note. The case becomes **Ready for review**.
+2. Sign in as `demo_pathologist` and find the same case. Open **Pathologist** and select
+   **Take this case**. Select **Add a diagnosis**, review **Cytology screening** and enter
+   an invented draft for part A. Save the diagnosis.
+3. Select **Sign out**. Check the preparations and part A's adequacy, enter the demo password
+   and confirm **Sign out**. Open the issued version under **Report versions** and check
+   **Original review**.
+4. To try a correction, select **Amend report** on the issued version. Choose a demonstration
+   category, enter a synthetic reason and select **Open amendment**. Under **Cytology adequacy**,
+   replace **Adequacy (A)** and select **Save changes**, then **Review amendment**. Enter the demo
+   password and select **Sign amendment**. Compare the earlier report with the corrected version.
+
 ## Planned work
 
-Planned journeys include screening. The [product scope](product.md)
-describes them and the [roadmap](roadmap.md) lists them in order; this guide will describe each
-one when it is built.
+The [product scope](product.md) describes planned journeys, including gynecologic screening.
+The [roadmap](roadmap.md) lists the order of the remaining work.

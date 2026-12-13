@@ -45,6 +45,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
 | `requisitions` | Laboratory deficiency reasons, case and part holds, attributed contacts and decisions, specimen disposition, oral requests and written authorization, and staff follow-up queues |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
+| `cytology` | Accession-time routing for new non-gynecologic cases, exact part volume and adequacy revisions, preparation rosters and attributed screening history |
 | `further_work` | Orders tied to source material and frozen stain revisions, attributed output history before and after sign-out, the Further work case stage, and the scoped queues for waiting orders and completed orders awaiting an addendum |
 | `stain_runs` | Reviewed stain runs against frozen stain revisions, expected slides and scan attempts, counted slides, control results and the repeat queue shared with the histotechnologist dashboard |
 | `labels` | Label layouts by type with saved revisions, and an issuance history by item. Renders stock-sized PDFs for open cases with QR or Code 128. |
@@ -491,6 +492,20 @@ them) and a case's draft history by `DiagnosisRevision.case_sequence`. The servi
 deferred rules before a change returns, so a refusal is an ordinary message, not a server error.
 Draft wording is read only by `DRAFT_READERS` (`signout.selectors.case_drafts`, `draft_history`);
 other readers get `draft_coverage`, which reads no wording.
+
+### Non-gynecologic cytology
+
+Accession fixes the route on the case in the same transaction. Existing cases keep their original
+route. The accession trigger and case-type kind guard coordinate with catalog writes so custom
+non-gynecologic types work the same as the starter type. Histology retains block and slide
+identities. A direct slide and a cell block each define one preparation.
+
+Screening appends the reviewed part facts, source revision and contributing checked slide
+revisions with its recorder and time. PostgreSQL protects the append-only part and screening
+histories and ties each change to its audit event. The readiness predicate separates physical
+completion, current screenings and an open send-back. Diagnosis and issue evidence also cover
+changes to the assignment, case, material and screening. See [the workflow](workflows.md#record-and-review-non-gynecologic-cytology)
+and [cutover instructions](operations.md#upgrade-for-non-gynecologic-cytology).
 
 ### Further work
 
@@ -973,6 +988,15 @@ corrections appear in the new shared findings. Corrections to an addition print 
 amendment signature while the issued addition retains its original values and signature.
 Corrected rows carry the correcting issue number, signer and time across subsequent
 replacements. Each earlier version stays immutable.
+
+### Signed cytology review
+
+For the accession-time cytology route, the original issue freezes the preparation identifiers,
+block slide identifiers, adequacy by part and the original signing attribution in an optional
+`cytology` section of `pl.report/1`. The issue transaction and PostgreSQL verify the current
+preparation review. Report reads and later issues use the verified shared signed section.
+An amendment can replace printed adequacy by part, recording its issue number, signer and time.
+Earlier versions and the original review attribution stay as issued.
 
 ### Signed send-out summaries
 

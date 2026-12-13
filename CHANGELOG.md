@@ -264,6 +264,21 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Screen and review non-gynecologic cytology (2026-12-12, Cases)
+
+  Record preparations and screening on new non-gynecologic cases, then issue a signed report
+  with the preparation review and each part's adequacy.
+
+  <details><summary>Technical notes</summary>
+
+  Pause all case writers and apply the full upgrade before accepting new accessions. Apply
+  `cytology.0001` through `0003`, `histology.0008` and `reports.0018` with their dependencies.
+  The route is fixed at accession and existing cases keep their original workflow. Readers
+  of `pl.report/1` must accept the optional `cytology` section. Keep the migrations applied
+  and roll forward after the first accession on the new workflow.
+
+  </details>
+
 - **Added:** Set up marker results and panels (2026-12-12, Reference data)
 
   Supervisors and administrators can enter marker details, define result choices and group markers into ordered panels.

@@ -443,6 +443,39 @@ collection time branch. Follow any additional guards for dependent migrations li
 plan. Once marker history exists, keep the migrations applied and roll forward. See
 [Recover production](#recover-production).
 
+## Upgrade for non-gynecologic cytology
+
+1. Pause requests, scheduled jobs, importers and the demo reset. Let active writes finish
+   and stop older application instances. [Back up PostgreSQL](#take-a-backup).
+2. Use PostgreSQL's **READ COMMITTED** isolation and run `python manage.py migrate --noinput`
+   with the updated release before restarting writers. Apply the whole migration plan.
+   `cytology.0001_initial` installs accession-time routing. `cytology.0002_part_records`
+   and `histology.0008_cytology_preparations` depend on it and both precede
+   `cytology.0003_screening`. The release guards in `reports.0018_cytology_review`
+   follow screening, `reports.0017_referral_summaries` and
+   `stain_runs.0004_material_guards`. Update readers of `pl.report/1` to accept the
+   optional `cytology` section before writers resume.
+3. Resume on the updated release. New accessions with any non-gynecologic cytology case type
+   enter **Cytology**. Previously accessioned cases keep the existing Grossing and Slides
+   workflow. Existing cases, slides and issued PDFs require no backfill. To route future
+   accessions differently after a case type has been used, create a new type for those cases
+   using its own case number prefix. Check the laboratory's assignments and
+   **Can sign out cases** grants. In an isolated fresh demonstration, try
+   [screening, sign-out and adequacy correction](workflows.md#try-non-gynecologic-cytology-in-the-demonstration).
+
+| Migration | When reversal is refused |
+| --- | --- |
+| `cytology.0001_initial` | A case uses the Cytology workflow, even before preparation work |
+| `cytology.0002_part_records` | Part records or their audit or access history exist |
+| `histology.0008_cytology_preparations` | A case on the workflow has a block or slide |
+| `cytology.0003_screening` | Screening records, linked slide history or screening audit or access history exist |
+| `reports.0018_cytology_review` | A signed version has a cytology review or an amendment revision has an adequacy correction |
+
+Before the first new accession on this workflow, preview reversal with writers stopped using
+`python manage.py migrate cytology zero --plan`. Review every dependent migration in the plan.
+Once a new accession enters Cytology, keep the migrations applied and roll forward.
+See [Recover production](#recover-production).
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
@@ -739,8 +772,9 @@ client organizations, staff accounts, two portal accounts, the reference lists, 
 invented patients marked as demonstration records; every staff account but `demo_billing` holds
 Can view patient information. Never put a real
 patient record or a real pathology report on a demonstration. The demo starts with no signed
-reports. On the first seed it adds example case and part holds, administrative follow-up,
-oral requests and two manual copy destinations for the ready-to-sign case. The sealed demo also
+reports. A fresh `DEMO-REQ-018` has [one screened preparation and one awaiting screening](workflows.md#try-non-gynecologic-cytology-in-the-demonstration).
+The first seed also adds example case and part holds, administrative follow-up, oral requests
+and two manual copy destinations for the ready-to-sign case. The sealed demo also
 seeds example amendment categories. Use the [demo workflow](workflows.md#the-public-demonstration)
 to sign and amend the existing sample case. The demonstration marks two example limits, one
 day for oral authorization and 20 days for case delays. One case in histology starts past the case delay

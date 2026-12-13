@@ -15,9 +15,12 @@ Laboratory feedback can change the order of the work. There are no promised rele
 
 ## Built
 
-When is a case ready for the pathologist? Staff must finish grossing every remaining part and
-record a slide for each of its active blocks. They must check or reject each slide that requires
+On the Grossing and Slides workflow, staff finish grossing every remaining part and
+record a slide for each active block. They check or reject each slide that requires
 staining and complete any requested recuts. Slides set aside unstained do not hold up the case.
+On the [non-gynecologic cytology workflow](#non-gynecologic-cytology-cases-and-preparations),
+each remaining part needs a preparation and every active preparation needs current screening.
+Grossing is optional on that route.
 
 The case then moves to **Ready for review**. If someone sends it back to histology with a reason,
 bench staff must mark it ready again once the work is complete. An open order placed before
@@ -224,6 +227,23 @@ summary and signature and records the correction with its own attribution.
   The signed summary follows the current signed report access rules.
 - **Leaves out:** electronic exchange with the referral laboratory; send-out fees.
 
+### Non-gynecologic cytology cases and preparations
+
+New cases accessioned with a non-gynecologic cytology case type use the Cytology workflow.
+Earlier cases keep their original Grossing and Slides workflow and history. Cytotechnologists
+[record part details and preparations](workflows.md#record-and-review-non-gynecologic-cytology)
+and screen each direct slide or cell block against its checked slides. Changes to part details
+or material can require fresh screening. The assigned Pathologist with **Can sign out cases**
+reviews the preparations, drafts the diagnoses and signs the report. The report keeps the reviewed
+preparation identifiers, each part's adequacy and the original review signature. A signed
+amendment can correct printed adequacy. Volume and private screening notes stay in staff history.
+
+- **Depends on:** [Sign out a case and issue the report](workflows.md#sign-out-a-case-and-issue-the-report) (built).
+- **Patient information:** case and report access rules apply. Cytology reads leave access records.
+  Keep patient names and identifiers out of notes and reasons.
+- **Leaves out:** [rapid on-site evaluation](#exploring) and
+  [workload records](#screening-workload-limits-and-records).
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -237,19 +257,6 @@ See the [product scope](product.md) for the boundaries of the first version and 
 Reviewed 2026-12-08.
 
 ## Next
-
-### Non-gynecologic cytology cases and preparations
-
-Record non-gynecologic cytology on its own case type, with each part's source, volume, adequacy
-and preparations (smear, cytospin, liquid-based preparation or cell block). Number slides from the
-part (`A-1`) and record cell blocks as blocks of the part. A cytotechnologist records screening
-and notes. A holder of Can sign out cases diagnoses and signs out through the same report
-workflow.
-
-- **Depends on:** Sign out a case and issue the report (built).
-- **Patient information:** as for surgical cases.
-- **Leaves out:** rapid on-site evaluation (Exploring); workload records (Screening workload limits
-  and records).
 
 ### Cytotechnologist's dashboard
 

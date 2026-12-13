@@ -225,10 +225,7 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
     journey = page.split('<ol class="journey"')[1].split("</ol>")[0]
     assert re.findall(r'href="roadmap/#([^"]+)"', journey) == [item.slug for item in upcoming.items]
     assert "<!-- roadmap:" not in page
-    assert [item.slug for item in upcoming.items[:2]] == [
-        "non-gynecologic-cytology-cases-and-preparations",
-        "cytotechnologists-dashboard",
-    ]
+    assert [item.slug for item in upcoming.items] == ["cytotechnologists-dashboard"]
     roadmap = (site / "roadmap" / "index.html").read_text()
     built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
     assert (
@@ -246,6 +243,17 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
     assert (
         '<li id="send-out-tests-to-another-laboratory">\n'
         "<h3>Send-out tests to another laboratory</h3>" in built
+    )
+    assert (
+        '<li id="non-gynecologic-cytology-cases-and-preparations">\n'
+        "<h3>Non-gynecologic cytology cases and preparations</h3>" in built
+    )
+    guide = f"{builder.SOURCE_URL}docs/workflows.md#record-and-review-non-gynecologic-cytology"
+    assert f'<a href="{guide}">Record and review non-gynecologic cytology</a>' in page
+    assert f'href="{guide}"' in built
+    assert (
+        "## Record and review non-gynecologic cytology"
+        in (ROOT / "docs/workflows.md").read_text().splitlines()
     )
     # Two columns; the line of the first column ends at the middle step.
     rows = (len(upcoming.items) + 1) // 2
@@ -268,6 +276,8 @@ def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_road
     assert status["Access review"] == "built"
     assert status["Reports in the client portal"] == "built"
     assert status["Quality indicators for supervisors"] == "built"
+    assert status["Non-gynecologic cytology"] == "built"
+    assert status["Gynecologic cytology screening records"] == "planned"
     assert status["Cytology dashboard"] == "planned"
     assert status["Specimen label printing"] == "built"
     assert status["Scanning at each station"] == "built"
