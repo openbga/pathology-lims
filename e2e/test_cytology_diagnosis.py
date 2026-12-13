@@ -88,12 +88,15 @@ def test_screening_is_read_only_and_a_change_needs_fresh_review(page, sign_in_as
     check_layout(page, view, "Cytology draft report preview")
 
     _press(page, "Back to the case")
-    remove = page.get_by_role("button", name="Remove the diagnosis of part A", exact=True)
+    remove = diagnosis_panel(page).get_by_role(
+        "button", name="Remove the diagnosis of part A", exact=True
+    )
     remove.press("Enter")
     confirm = page.get_by_role("dialog", name="Remove the diagnosis of part A?")
     expect(confirm).to_be_visible()
     check_layout(page, view, "Cytology removal")
     page.keyboard.press("Escape")
+    expect(confirm).to_be_hidden()
     expect(remove).to_be_focused()
     remove.press("Enter")
     _press(confirm, "Remove the diagnosis of part A", "button")
