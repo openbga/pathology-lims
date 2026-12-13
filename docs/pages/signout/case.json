@@ -359,7 +359,7 @@
         },
         {
           "label": "Gross description",
-          "description": "Submitted shows how the part was submitted once grossed. An empty gross description is omitted for rejected parts and on the non-gynecologic cytology workflow, where grossing is optional. Other parts show Not grossed yet until a description is recorded."
+          "description": "Submitted shows how the part was submitted once grossed. An empty gross description is omitted for rejected parts and on the non-gynecologic cytology workflow, where grossing is optional. Other parts show when grossing is still pending."
         },
         {
           "label": "Blocks",

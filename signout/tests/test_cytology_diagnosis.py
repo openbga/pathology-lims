@@ -40,11 +40,18 @@ REVISED = "Corrected internal observation."
 REASON = "Corrected the example entry."
 DRAFT = "Example draft finding."
 TYPED = "Entered while the case was open."
+PANEL = b'aria-labelledby="cytology-screening-heading"'
 
 
 def route(name, case, draft=None):
     args = [case.pk] if draft is None else [case.pk, draft.pk]
     return reverse(f"signout:{name}", args=args)
+
+
+def screening_panel(response):
+    """Read the actual status for this case, separate from the labels in Help."""
+    assert PANEL in response.content
+    return response.content.split(PANEL, 1)[1].split(b"</section>", 1)[0].decode()
 
 
 @pytest.fixture
@@ -89,6 +96,9 @@ def test_taking_a_case_does_not_grant_drafting_and_other_workflows_keep_their_ru
     cyto_case,
     cyto_parts,
     case,
+    screener,
+    histotechnologist,
+    he,
 ):
     actor = pathologist
     client.force_login(actor)
@@ -96,7 +106,8 @@ def test_taking_a_case_does_not_grant_drafting_and_other_workflows_keep_their_ru
         assert client.post(route("take-now", subject), {"seen": 0}).status_code == 302
     marked = client.get(route("case", cyto_case))
     assert marked.context["mine"] and not marked.context["can_draft"]
-    assert b"requires Can sign out cases" in marked.content
+    assert b"Not grossed yet" not in marked.content
+    assert b"this cytology case requires Can sign out cases" in marked.content
     assert route("diagnosis-new", cyto_case).encode() not in marked.content
     assert reverse("histology:slides", args=[cyto_case.pk]).encode() in marked.content
     assert client.get(route("diagnosis-new", cyto_case)).status_code == 302
@@ -104,9 +115,14 @@ def test_taking_a_case_does_not_grant_drafting_and_other_workflows_keep_their_ru
         review_evidence(actor, cyto_case.pk)
     with pytest.raises(PermissionDenied):
         write(actor, cyto_case, cyto_parts, None)
+    details(screener, cyto_parts[0])
+    done(histotechnologist, cyto_case, direct(screener, cyto_parts[0], he))
+    screen(screener, cyto_case, notes=NOTE)
+    assert NOTE in screening_panel(client.get(route("case", cyto_case)))
     plain = client.get(route("case", case))
     assert plain.context["can_draft"] and b"Not grossed yet" in plain.content
-    assert b"Cytology screening" not in plain.content
+    assert PANEL not in plain.content and plain.context["cytology_review"] is None
+    assert NOTE.encode() not in plain.content and b"Synthetic observation." not in plain.content
     assert b'name="review"' not in client.get(route("diagnosis-new", case)).content
     assert write(actor, case, list(case.parts.all()), None).pk
 
@@ -274,14 +290,14 @@ def test_screening_and_drafts_have_separate_read_boundaries(
         assert page.status_code == 200 and "no-store" in page["Cache-Control"]
         assert not page.context["can_draft"]
     assert (NOTE.encode() in page.content) == review
+    assert (PANEL in page.content) == review
     assert (DRAFT.encode() in page.content) == drafts
     assert patient.family_name.encode() not in page.content
     if not review:
         assert not any('"cytology_screening"."notes"' in query["sql"] for query in queries)
         assert not any('"cytology_partrecord"."adequacy"' in query["sql"] for query in queries)
     if review:
-        panel = page.content.decode().split('aria-labelledby="cytology-screening-heading"')[1]
-        panel = panel.split("</section>")[0]
+        panel = screening_panel(page)
         assert screened.recorder in panel
         instant = timezone.localtime(screened.recorded_at)
         assert f'<time datetime="{instant.isoformat()}">{instant:%Y-%m-%d %H:%M %Z}</time>' in panel
@@ -330,7 +346,7 @@ def test_revisions_void_rejection_replacement_and_a_removed_draft_stay_in_histor
     assert client.post(url, claim | {"review": form["review"].value()}).status_code == 302
     screen(screener, case, action="void", reason=REASON)
     voided = client.get(case_url)
-    assert b"Screening voided" in voided.content
+    assert "Screening voided" in screening_panel(voided)
     assert all(word.encode() not in voided.content for word in (NOTE, REVISED, REASON))
     screen(screener, case, notes=NOTE, reason=REASON)
     reject(histotechnologist, case, checked_direct)
@@ -341,7 +357,8 @@ def test_revisions_void_rejection_replacement_and_a_removed_draft_stay_in_histor
     )
     recut(histotechnologist, case, checked_direct)
     after = client.get(case_url)
-    assert b"Replaced by A-2" in after.content and b"Screening pending" in after.content
+    panel = screening_panel(after)
+    assert "Replaced by A-2" in panel and "Screening pending" in panel
     assert NOTE.encode() not in after.content
     with pytest.raises(ValidationError) as wrong_action:
         remove_diagnosis(
@@ -484,7 +501,7 @@ def test_a_change_undone_still_requires_a_fresh_review(
     else:
         sent = send_back(actor=author, case_id=case.pk, reason=REASON, seen_handoffs=0)
         client.force_login(author)
-        assert b"Sent back to histology" in client.get(route("case", case)).content
+        assert "Sent back to histology" in screening_panel(client.get(route("case", case)))
         mark_ready_again(actor=histotechnologist, case_id=case.pk, send_back_id=sent.pk)
     with pytest.raises(ValidationError) as error:
         write(author, case, cyto_parts, token)
@@ -492,7 +509,9 @@ def test_a_change_undone_still_requires_a_fresh_review(
     if change in ("source", "facts"):
         client.force_login(author)
         page = client.get(route("case", case))
-        assert b"Screening out of date" in page.content and NOTE.encode() not in page.content
+        assert (
+            "Screening out of date" in screening_panel(page) and NOTE.encode() not in page.content
+        )
     assert new_draft(author, case, cyto_parts).pk
 
 

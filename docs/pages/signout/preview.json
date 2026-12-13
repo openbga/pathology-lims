@@ -52,7 +52,7 @@
       "items": [
         {"label": "Sections", "description": "One section per diagnosis, headed by the part letters and each part's source: its site, its side where the requisition gives one, and its procedure, in part order. A diagnosis covering several parts appears once. Only remaining parts appear in the Diagnosis panel."},
         {"label": "Diagnosis, Microscopic description, Comment", "description": "The draft's texts. Microscopic description and Comment appear only when written."},
-        {"label": "Gross description", "description": "A grouped diagnosis labels each gross description with the part it belongs to. On the non-gynecologic cytology workflow grossing is optional, so the preview omits missing gross descriptions. Other workflows show Not grossed yet."},
+        {"label": "Gross description", "description": "A grouped diagnosis labels each gross description with the part it belongs to. On the non-gynecologic cytology workflow grossing is optional, so the preview omits missing gross descriptions. Other workflows show when grossing is still pending."},
         {"label": "No diagnosis drafted yet", "description": "Shown for a part no draft covers, and a line names the parts sign-out will need a diagnosis for. Rejected parts have a condition and disposition instead of a missing diagnosis."}
       ]
     },
