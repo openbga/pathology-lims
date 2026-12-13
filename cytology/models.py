@@ -1,6 +1,9 @@
 from django.db import models
 
 from .part_models import PartRecord as PartRecord
+from .screen_models import Screening as Screening
+from .screen_models import ScreeningAction as ScreeningAction
+from .screen_models import ScreeningSlide as ScreeningSlide
 
 
 class Workflow(models.Model):
