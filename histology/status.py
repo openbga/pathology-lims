@@ -1,16 +1,13 @@
-"""The case stages this app adds (cases.status), after Accessioned: At grossing once a part is
-grossed while others are not yet, In histology once every part has its grossing record (the blocks
-go on to have slides cut, stained and checked), and Ready for review once its slides are complete
-and it is not sent back.
+"""The case stages after accession (cases.status).
 
-Rejected parts and their earlier work stay in history and never advance or delay these
-stages. At least one remaining part must be grossed. A hold is separate from stage.
-A case's slides are complete when every remaining part is grossed, every active block has a
-slide, every slide but an unstained one is checked or rejected, and every slide rejected to be cut
-again has been cut again. An unstained slide is kept in histology and is not one of the slides
-the pathologist reviews; a case whose parts were all examined grossly only has no slide to wait
-for. A case sent back to histology (histology.models.SendBack) stays in histology, whatever its
-slides, until histology marks it ready again.
+Ordinarily a case reaches At grossing when partly grossed and In histology when fully grossed.
+Each active block then needs a slide. Slides must be checked, set aside unstained or rejected,
+with any requested replacements made. A gross examination alone can suffice.
+
+Cases marked for cytology at accession reach In histology with their first active preparation.
+Their material and screening requirements come from cytology.coverage. Grossing is optional.
+On either route rejected parts stay in history and holds are separate from stage. A send-back
+can be resolved as soon as material is complete, but an open one prevents Ready for review.
 
 Each condition is a Q on Case worked out from the rows themselves (Exists), so a list filters and
 sorts on the status without reading slides one by one. The helpers below give the same rows to the
@@ -18,6 +15,8 @@ queues and to histology.checking, which decides under the case lock from the sam
 """
 
 from django.db.models import Exists, OuterRef, Q
+
+from cytology import coverage
 
 AT_GROSSING = "at_grossing"
 AT_GROSSING_LABEL = "At grossing"
@@ -44,12 +43,21 @@ def grossed_parts():
     )
 
 
+def awaiting_grossing(**part_filters):
+    """On Case: at least one remaining part needs routine grossing."""
+    return ~coverage.workflow() & Q(Exists(not_grossed_parts().filter(**part_filters)))
+
+
 def at_grossing():
-    return Q(Exists(grossed_parts())) & Q(Exists(not_grossed_parts()))
+    return awaiting_grossing() & Q(Exists(grossed_parts()))
+
+
+def _fully_grossed():
+    return ~coverage.workflow() & Q(Exists(grossed_parts())) & ~Q(Exists(not_grossed_parts()))
 
 
 def in_histology():
-    return Q(Exists(grossed_parts())) & ~Q(Exists(not_grossed_parts()))
+    return _fully_grossed() | coverage.in_histology()
 
 
 # --- What a case's slides still wait for (on the outer case, OuterRef("pk") on Case) ---------
@@ -112,13 +120,18 @@ def open_send_backs(case=None):
     return SendBack.objects.filter(case_id=case, resolved_at__isnull=True)
 
 
+def _grossed_slides_complete():
+    return _fully_grossed() & ~Q(Exists(blocks_without_slides())) & ~Q(Exists(not_reviewable()))
+
+
 def slides_complete():
-    """On Case: every part grossed and the slides complete (the module docstring)."""
-    return in_histology() & ~Q(Exists(blocks_without_slides())) & ~Q(Exists(not_reviewable()))
+    """Physical completion for resolving a send-back, independent of screening."""
+    return _grossed_slides_complete() | coverage.material_complete()
 
 
 def ready_for_review():
-    return slides_complete() & ~Q(Exists(open_send_backs()))
+    ordinary = _grossed_slides_complete() & ~Q(Exists(open_send_backs()))
+    return ordinary | coverage.ready_for_review()
 
 
 def register():

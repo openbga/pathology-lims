@@ -45,6 +45,7 @@ from cases.selectors import readable_cases
 from cases.status import label_of
 from core.audit import record_event, snapshot
 from custody import events as custody
+from cytology.coverage import screening_work
 from further_work import links
 from further_work.status import outstanding, work_count
 from jobs.locks import share_lock
@@ -96,7 +97,7 @@ HANDOFF_MOVED = (
     "the case, then send it back again if it still needs it."
 )
 WORK_MOVED = (
-    "This case's grossing, gross photographs, blocks, slides or further work changed after "
+    "This case's grossing, gross photographs, blocks, slides, cytology or further work changed after "
     "this page was drawn. "
     "Nothing was saved: check the case, then send it back again if it still needs it."
 )
@@ -463,7 +464,8 @@ def histology_work(case_id, *, lock=False):
     """A number that grows with every change of the case's histology: each part grossed or its
     grossing corrected, each gross photograph added or withdrawn, each block added or withdrawn,
     each cassette counted in a run, each embedding, each slide cut, its steps and its stain run
-    memberships and results, and each further-work order and event. A send-back form carries
+    memberships and results, each cytology part record and screening revision, and each
+    further-work order and event. A send-back form carries
     this number. Every such change takes the case row first except a photograph's withdrawal.
     With `lock` (under the case lock) the photographs are held FOR SHARE before they are counted,
     so the number is what is committed."""
@@ -472,7 +474,7 @@ def histology_work(case_id, *, lock=False):
 
     # Only actual work changes this evidence. A planned row, a repeat scan and
     # sealing a run with missing cassettes make no new fact about a block.
-    total = work_count(case_id)
+    total = work_count(case_id) + screening_work(case_id)
     total += Member.objects.filter(expected__case_id=case_id).count()
     total += Embedding.objects.filter(case_id=case_id).count()
     visits = StainMember.objects.filter(expected__case_id=case_id).aggregate(
@@ -519,7 +521,7 @@ def send_back(*, actor, case_id, reason, seen_handoffs, seen_work=None):
     case's handoffs() when the form was drawn: a send-back or a ready again since then is a change
     the person did not see, and the change is refused. `seen_work` is the case's histology_work()
     when the form was drawn (a form always sends it; a direct caller may leave it out): a change of
-    the case's grossing, blocks or slides since then is refused too, even when the case is ready
+    the case's work since then is refused too, even when the case is ready
     for review again, so a page the person last saw in histology never sends it back."""
     case_id = _pk(case_id, Case, "case")
     reason = _text("reason", reason, required=True)
@@ -561,7 +563,7 @@ def send_back(*, actor, case_id, reason, seen_handoffs, seen_work=None):
 
 @transaction.atomic
 def mark_ready_again(*, actor, case_id, send_back_id):
-    """Mark a case sent back to histology ready for review again, once its slides are complete.
+    """Resolve a send-back once material is complete. Screening can still be pending.
     `send_back_id` is the send-back the page showed: one marked ready meanwhile is refused."""
     case_id = _pk(case_id, Case, "case")
     send_back_id = _pk(send_back_id, SendBack, "send_back")
