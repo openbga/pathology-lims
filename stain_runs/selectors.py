@@ -10,7 +10,7 @@ from datetime import datetime
 
 from django.contrib.postgres.aggregates import BoolOr
 from django.core.exceptions import ValidationError
-from django.db.models import CharField, Count, Exists, F, OuterRef, Subquery, Value
+from django.db.models import CharField, Count, Exists, F, OuterRef, Q, Subquery, Value
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Cast, Coalesce, Concat, NullIf, Trim
 
@@ -281,14 +281,11 @@ def controls_for_slides(user, slides):
         .select_related("stain_revision")
         .only("pk", "stain_revision__data", "stain_revision__sequence")
         .annotate(
-            active=Exists(
-                Slide.objects.filter(
-                    pk=OuterRef("pk"),
-                    part__case_id__in=open_cases(user),
-                    checked_at=None,
-                    rejected_at=None,
-                    block__withdrawn_at=None,
-                )
+            active=Q(
+                part__case_id__in=open_cases(user),
+                checked_at=None,
+                rejected_at=None,
+                block__withdrawn_at=None,
             )
         )
     )
