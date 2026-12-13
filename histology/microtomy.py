@@ -51,7 +51,16 @@ from jobs.locks import share_lock
 from referrals.guards import require_internal
 from requisitions.status import require_material
 
-from .models import BLOCK_KINDS, PART_KINDS, Block, Slide, SlideKind, block_code, slide_code
+from .models import (
+    BLOCK_KINDS,
+    CYTOLOGY_ONLY,
+    PART_KINDS,
+    Block,
+    Slide,
+    SlideKind,
+    block_code,
+    slide_code,
+)
 from .permissions import require_cutter
 
 MAX_SLIDES_AT_ONCE = 50
@@ -235,6 +244,7 @@ def _audited(slide, code):
     state.update(
         part=slide.part_id,
         block=slide.block_id,
+        kind=slide.kind,
         number=slide.number,
         slide=code,
         cut_at=slide.cut_at.isoformat(),
@@ -295,10 +305,15 @@ def _make(current, part, block, kind, revision, first, count, now, *, replaces=N
     return made
 
 
+def _next_number(part, block):
+    """The next slide for this source, including every rejected slide in the numbering."""
+    highest = Slide.objects.filter(part_id=part.pk, block=block).aggregate(highest=Max("number"))
+    return (highest["highest"] or 0) + 1
+
+
 def _check_first(part, block, first):
     """Check a single source's next number under the case lock."""
-    highest = Slide.objects.filter(part_id=part.pk, block=block).aggregate(highest=Max("number"))
-    following = (highest["highest"] or 0) + 1
+    following = _next_number(part, block)
     if following != first:
         source = block_code(part.designator, block.number) if block else part.designator
         label = f"block {source}" if block else f"part {source}"
@@ -477,6 +492,10 @@ def cut_again(*, actor, case_id, slide_id, first, stain=None, stain_seen=None, o
         _hold_stains([stain_id])
         _case, parts = _lock_case(current, case_id, [source["part_id"]])
         part = parts[0]
+        if kind in CYTOLOGY_ONLY:
+            from cytology.workflow import require_workflow
+
+            require_workflow(part.case_id)
         block = None
         if source["block_id"] is not None:
             share_lock(Block, [source["block_id"]])
