@@ -18,7 +18,7 @@
       "title": "Correct what was reported",
       "steps": [
         "If the page says [[Replaced]], follow [[Replaced by]] and check that version first.",
-        "Pathologists with Can sign out cases select [[Amend report]] to open or resume their draft for the selected version.",
+        "Pathologists with Can sign out cases select [[Amend report]] when offered to open or resume their draft for the selected version.",
         "For a send-out in [[Send-out review required]], check [[Original reports]] and select [[Amend send-out summary]] on its current version.",
         "On the amendment page, check [[Replaces]] and [[Source report]] before making corrections."
       ]
@@ -83,7 +83,7 @@
         {"label": "Further-work orders", "description": "Links to orders placed for this version or an earlier version it replaces, newest order first. Open an order to check its status and any signed addendum. A completed order awaiting an addendum needs its own linked signature. The system records a case history read when it shows order links."},
         {"label": "Results from order", "description": "Links to the order reported by this addendum. The link also appears on a replacement that keeps these results. Staff who can open the case can follow the order link. Reading signed results still requires Can view patient information and any required confirmation."},
         {"label": "Add addendum", "description": "Pathologists with Can sign out cases can supplement any unreplaced version, including a colleague's report. When your account has no PDF download action, Add addendum is the main action."},
-        {"label": "Amend report", "description": "Pathologists with Can sign out cases can open or resume their own correction of an unreplaced issue, including a colleague's report. When that version requires a send-out review, the action also requires Can view patient information. That capability is also needed to correct printed patient identification."},
+        {"label": "Amend report", "description": "Pathologists with Can sign out cases can open or resume their own correction of an unreplaced issue, including a colleague's report. If the version requires send-out review or your saved draft selects a send-out original, the action appears only while you hold Can view patient information. That capability is also needed to correct printed patient identification."},
         {"label": "Content SHA-256", "description": "The checksum of the report's frozen content. Shown only to staff with Can view patient information: a plain checksum of a document with a patient's name would let someone who knows the patient confirm a guess."},
         {"label": "PDF SHA-256", "description": "The checksum of the PDF. Shown to the same readers."},
         {"label": "PDF size", "description": "The size of the PDF. Shown to the same readers."},
@@ -133,6 +133,7 @@
     "reports/views.py",
     "reports/addendum_views.py",
     "reports/amendment_views.py",
+    "reports/amendment_queues.py",
     "reports/amendments.py",
     "reports/selectors.py",
     "further_work/links.py",

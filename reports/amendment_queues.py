@@ -32,23 +32,34 @@ DRAFT_PRIORITY = "target__" + PRIORITY
 CLIENT_NOT_TOLD = {"contact": "missing"}
 
 
-def my_amendments(reader):
-    """This reader's open drafts on signed cases, irrespective of R1 assignment."""
+def _open_drafts(reader):
     if not can_amend(reader):
         raise PermissionDenied
-    drafts = AmendmentDraft.objects.filter(
+    latest = AmendmentRevision.objects.filter(draft_id=OuterRef("pk")).order_by("-revision")
+    return AmendmentDraft.objects.filter(
         opened_by=reader,
         target__report__case_id__in=readable_cases(reader),
         target__replaced_by__isnull=True,
+    ).alias(
+        has_identity=Subquery(latest.values("has_identity")[:1]),
+        referral_selected=Subquery(latest.values("referral_source_id")[:1]),
     )
+
+
+def has_saved_send_out_correction(reader, version_id):
+    """A current correction on this exact version requires the opener's patient grant."""
+    return (
+        _open_drafts(reader).filter(target_id=version_id, referral_selected__isnull=False).exists()
+    )
+
+
+def my_amendments(reader):
+    """This reader's open drafts on signed cases, irrespective of R1 assignment."""
+    drafts = _open_drafts(reader)
     if has_capability(reader, PATIENT_CAPABILITY):
         return drafts
     # Check the latest revision's access gates without retrieving its proposed values.
-    latest = AmendmentRevision.objects.filter(draft_id=OuterRef("pk")).order_by("-revision")
-    drafts = drafts.alias(
-        has_identity=Subquery(latest.values("has_identity")[:1]),
-        referral_selected=Subquery(latest.values("referral_source_id")[:1]),
-    ).filter(has_identity=False, referral_selected__isnull=True)
+    drafts = drafts.filter(has_identity=False, referral_selected__isnull=True)
     targets = ReportVersion.objects.filter(pk__in=drafts.order_by().values("target_id"))
     return drafts.exclude(target_id__in=referrals.requiring_review(targets))
 

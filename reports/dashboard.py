@@ -54,8 +54,9 @@ MY_AMENDMENTS = Figure(
     area="review",
     icon="journal-text",
     unit="amendment",
-    definition="Your drafts on versions that have not been replaced. Drafts that change "
-    "patient identification require Can view patient information. "
+    definition="Your drafts on versions that have not been replaced. Can view patient "
+    "information is required if your draft changes patient identification, selects an original "
+    "for a send-out correction, or the version needs send-out review. "
     "The oldest is by when you opened the draft.",
     shown=lambda reading: can_amend(reading.reader),
     rows=lambda reading: filtered_rows(my_amendments(reading.reader), {}, **DRAFT_FILTERS),

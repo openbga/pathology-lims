@@ -16,7 +16,7 @@ from referrals import dispatch, sources
 from referrals.tests.test_dispatch import correction
 from referrals.tests.test_dispatch import outside as outside
 from referrals.tests.test_sources import NUMBER, SECOND, action, intake
-from reports import amendments
+from reports import amendments, referrals
 from reports.dashboard import MY_AMENDMENTS
 from reports.models import AmendmentDraft, AmendmentRevision
 from reports.tests import test_amendment_staff as amend_page
@@ -234,3 +234,41 @@ def test_queues_and_editing_follow_current_source_and_grant(
     restored = client.get(url)
     assert restored.context["editor"].values == send_out.amendment_values
     assert restored.context["editor"].referral_required
+
+
+def test_saved_send_out_choice_hides_only_its_openers_action_without_patient_grant(
+    client, linked, viewer_signer, signer
+):
+    case, first, source = linked
+    addition = issue(viewer_signer, case, first, source)
+    ordinary = addendum(signer, case, first)
+    draft = save(viewer_signer, case, addition)
+    assert draft.referral_source_id == source.pk and not draft.has_identity
+    assert not referrals.version_link(viewer_signer, case.pk, addition.pk).review_required
+    url = amend_page.address(addition)
+    ordinary_url = amend_page.address(ordinary)
+
+    def has_action(version, action_url):
+        response = client.get(report(version.number))
+        return f'href="{action_url}"' in str(amend_page.main(response))
+
+    client.force_login(viewer_signer)
+    assert has_action(addition, url)
+    assert client.get(url).context["editor"].values == draft.amendment_values
+    ended = expire(viewer_signer)
+    with CaptureQueriesContext(connection) as queries:
+        assert not has_action(addition, url)
+    assert not any('"amendment_values"' in query["sql"] for query in queries)
+    assert client.get(url).status_code == 403
+    assert has_action(ordinary, ordinary_url)
+    assert client.get(ordinary_url).status_code == 200
+
+    client.force_login(signer)
+    assert has_action(addition, url)
+    assert client.post(url, amend_page.opening()).status_code == 302
+    assert client.get(url).context["editor"].values == {}
+
+    ended.delete()
+    client.force_login(viewer_signer)
+    assert has_action(addition, url)
+    assert client.get(url).context["editor"].values == draft.amendment_values

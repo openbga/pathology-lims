@@ -88,6 +88,7 @@ from signout.permissions import LIST_ROLES, can_read_drafts
 
 from . import referrals
 from . import seen as claims
+from .amendment_queues import has_saved_send_out_correction
 from .amendments import can_amend
 from .call_selectors import can_log
 from .forms import FACTOR_FIELDS, SignForm
@@ -406,7 +407,11 @@ def version(request, number):
             not facts.replaced_by_number
             and can_amend(reader)
             and not (
-                referral_link and referral_link.review_required and not referral_link.can_amend
+                referral_link
+                and not holder
+                and (
+                    referral_link.review_required or has_saved_send_out_correction(reader, facts.pk)
+                )
             )
         )
         section = _section(reader)
