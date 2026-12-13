@@ -16,6 +16,7 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.lists import list_response, return_list_params
 from core.models import AccessKind
+from referrals.guards import OUT, RETURN_FIRST
 from stations.models import Kind
 
 from . import evidence, selectors, services
@@ -48,6 +49,7 @@ def _item_context(page):
     return {
         "number": page.number,
         "row": page.row,
+        "out": page.row.status == OUT,
         "closed": page.closed,
         "is_demonstration": page.is_demonstration,
         "case_url": reverse("cases:detail", args=[page.case_id]),
@@ -122,10 +124,16 @@ def record_handling(request, case_id, kind, item_id, *, correction=False):
         roles = menu_reading(request, reader)
     if page.closed:
         blocked = "This case is closed. Custody history is read-only."
+    elif page.row.status == OUT:
+        blocked = RETURN_FIRST
     elif page.row.status:
         blocked = "Handling cannot be recorded for this item."
     elif correction and not page.correction_token:
-        blocked = "There is no handling to correct."
+        blocked = (
+            "The last handling entry cannot be corrected here."
+            if page.row.action
+            else "There is no handling to correct."
+        )
     elif not correction and not page.locations:
         blocked = (
             "A supervisor needs to add or reactivate a location before you can record handling."

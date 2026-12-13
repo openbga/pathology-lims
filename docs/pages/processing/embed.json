@@ -15,6 +15,15 @@
   ],
   "sections": [
     {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "Record the cassette’s return before recording embedding. If embedding was recorded earlier, its operator and time remain visible."
+        }
+      ]
+    },
+    {
       "title": "Cassette and actions",
       "items": [
         {"label": "Cassette", "description": "Full identifier of the specific block, with a demonstration mark for a demonstration case."},

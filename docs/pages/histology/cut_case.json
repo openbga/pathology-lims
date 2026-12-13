@@ -2,8 +2,8 @@
   "id": "histology-cut-case",
   "routes": ["histology:cut-case"],
   "title": "Cut the first slides of every block of a case",
-  "purpose": "Record the first slides of every block of a case that has none, with one kind and stain.",
-  "summary": "Cut the first slides of all the case's blocks that have none, with one kind and stain for all. Only histotechnologists and laboratory supervisors can use it.",
+  "purpose": "Record the first slides of available blocks of a case that have none, with one kind and stain.",
+  "summary": "Cut the first slides of the case's available blocks that have none, with one kind and stain for all. Only histotechnologists and laboratory supervisors can use it.",
   "tasks": [
     {
       "title": "Cut the first slides of the whole case",
@@ -26,9 +26,18 @@
     "If anyone cuts one of these blocks before you save, the whole save is refused and nothing is recorded.",
     "A count of 0 leaves a block out, but its row is still checked: if it was cut or withdrawn meanwhile, nothing is saved. If every count is 0, nothing is saved.",
     "Each slide is recorded as cut by you, with the stain's catalog revision: record only the slides you cut.",
-    "Only blocks that are not withdrawn and have no slide are listed, at most 500 at a time: open the form again for the rest. With none, you return to the Slides page."
+    "The form lists up to 500 available blocks without slides. Open it again for the rest. Blocks that are out on a send-out stay in the Microtomy queue."
   ],
   "sections": [
+    {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "The form leaves out blocks that are out on a send-out and lists their identifiers above the available rows. If a block goes out before a submitted cut, the whole save is refused. The refreshed form keeps counts for available rows so you can review and save again."
+        }
+      ]
+    },
     {
       "title": "Fields",
       "items": [
@@ -62,6 +71,7 @@
     }
   ],
   "sources": [
+    "histology/selectors.py",
     "histology/urls.py",
     "histology/microtomy_views.py",
     "histology/microtomy.py",

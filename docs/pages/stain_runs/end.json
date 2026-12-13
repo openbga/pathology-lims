@@ -17,6 +17,15 @@
     "If a counted slide’s part is rejected, abandon the run. If only unscanned slides are affected, review the updated roster and end the run for the eligible counted slides."
   ],
   "sections": [
+    {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "An unscanned slide that is out stays on the reviewed list. Only counted slides receive the result when the run ends."
+        }
+      ]
+    },
     {"title": "Run review", "paragraphs": ["The details show the stainer, frozen stain revision and scan counts. Expected slides lists each full identifier, its scan status, related runs and any availability change. Ending requires at least one counted slide and all counted slides must still be eligible. A run closes in one action."]},
     {"title": "Control result", "items": [
       {"label": "Control slide reference", "description": "When a control is required, enter the laboratory’s reference, up to 120 characters. Leave it blank only if every applicable reaction is Missing. Exclude patient details."},
@@ -31,5 +40,6 @@
       {"label": "Cancel and Return to run", "description": "Leave the end review without recording a result. Return to run is offered when ending is unavailable."}
     ]}
   ],
-  "sources": ["stain_runs/views.py", "stain_runs/forms.py", "stain_runs/templates/stain_runs/terminal.html", "stain_runs/templates/stain_runs/_closing_roster.html", "stain_runs/evidence.py", "stain_runs/services.py", "requisitions/status.py", "stain_runs/tests/test_requisitions.py"]
+  "sources": [
+    "stain_runs/templates/stain_runs/_roster.html","stain_runs/views.py", "stain_runs/forms.py", "stain_runs/templates/stain_runs/terminal.html", "stain_runs/templates/stain_runs/_closing_roster.html", "stain_runs/evidence.py", "stain_runs/services.py", "requisitions/status.py", "stain_runs/tests/test_requisitions.py"]
 }

@@ -52,6 +52,15 @@
   ],
   "sections": [
     {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "Slides that are out stay in the counts and tables. Record a slide’s return before staining, checking, verifying its identifier or rejecting it. If only its source block is out, the slide can still be stained, verified, used in a stain run or rejected. Checking and recutting wait for the source block’s return. If rejecting an ordered output would reopen work on a source that is out, record the order source’s return first."
+        }
+      ]
+    },
+    {
       "title": "Header",
       "items": [
         {"label": "Status and priority", "description": "The case's current status label (Ready for review is shown in green) and its priority."},
@@ -79,7 +88,7 @@
       "items": [
         {"label": "Order number", "description": "The order number beside a slide in To stain or To check opens the further work order for that slide. The link follows the current replacement and disappears when the order is complete or cancelled."},
         {"label": "Table", "description": "Slides cut and neither stained nor rejected, with their stain, kind, cut time, cutter and control. Unstained slides are left aside. Without a slide it says No slides to stain. Slides from rejected parts are excluded."},
-        {"label": "Tick boxes", "description": "Shown to histotechnologists and supervisors only. The select-all box ticks every slide; the count of ticked slides is shown."},
+        {"label": "Select every available slide to stain", "description": "Shown to histotechnologists and supervisors only. Selects the slides currently available to stain. The count of selected slides is shown."},
         {"label": "Record stained", "description": "Records every ticked slide stained, with who and when, then lists them in a message. Choosing no slide is refused (Choose at least one slide); at most 200 slides at a time. This step alone cannot supply control evidence."}
       ]
     },
@@ -88,7 +97,7 @@
       "items": [
         {"label": "Slide identifier", "description": "Type or scan the slide's label, such as S26-000123-A1-1 or A1-1, then press Enter. Upper or lower case both work. A barcode scanner that types the label and presses Enter works too. Up to 60 characters."},
         {"label": "Check slide", "description": "Checks one slide against its block and records you as its last staff handler. The slide keeps its current location, even if unknown. The field takes focus for the next slide after a successful check when the case still offers the scanner. A label for another case or a slide you cannot check yet gives an error in the field. A slide from a rejected part is refused."},
-        {"label": "Table", "description": "Slides recorded stained and neither checked nor rejected, with who stained them, when and the control. When checking is blocked, the slide stays counted with its reason but has no checkbox. The scanner is hidden when a control blocks work and no slide is available to check. A submitted scan can still show its error. Slides from rejected parts are excluded."},
+        {"label": "Table", "description": "Slides recorded stained and neither checked nor rejected, with who stained them, when and the control. When checking is blocked, the slide stays counted with its reason but has no checkbox. The scanner is hidden when controls or send-outs leave no slide available to check. A submitted scan can still show its error. Slides from rejected parts are excluded."},
         {"label": "Select every available slide to check", "description": "Selects only the slides currently available to check. The case still shows and counts blocked work."},
         {"label": "Record checked", "description": "Records every ticked slide checked, all or none. This leaves the last handler and location unchanged even if you tick only one slide. A slide that is unstained, rejected, already checked, on another case or blocked by a control causes the entire batch to be refused. Eligible selections are kept."}
       ]
@@ -129,6 +138,7 @@
     }
   ],
   "sources": [
+    "histology/templates/histology/_slide_availability.html",
     "further_work/history.py",
     "further_work/tests/test_domain_clock.py",
     "further_work/urls.py",

@@ -13,7 +13,7 @@
               {% else %}
                 <span class="vr-id vr-id-wrap">{{ row.item.identifier }}</span>
               {% endif %}
-              {% if row.status %}<div>{{ row.status }}</div>{% endif %}
+              {% if row.status %}<div>{{ row.status }}{% if row.status == "Out on a send-out" %}<span class="vr-sub">Record its return before using it.</span>{% endif %}</div>{% endif %}
             </th>
             <td>{% include "processing/_visits.html" with visits=row.other_runs run_links=panel.run_links only %}</td>
             <td>

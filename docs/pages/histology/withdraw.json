@@ -32,6 +32,15 @@
   ],
   "sections": [
     {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "Record the block’s return before withdrawing it. The withdrawn and in-use rules still apply after the return."
+        }
+      ]
+    },
+    {
       "title": "Page",
       "items": [
         {
@@ -80,6 +89,7 @@
     }
   ],
   "sources": [
+    "histology/selectors.py",
     "histology/urls.py",
     "histology/views.py",
     "histology/permissions.py",

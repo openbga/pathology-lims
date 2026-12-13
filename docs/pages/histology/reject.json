@@ -30,6 +30,15 @@
   ],
   "sections": [
     {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "Record the slide’s return before rejecting it. If only the source block is out, you can still reject the slide when otherwise eligible. A recut waits for the source block’s return. If the slide is an output of a further work order, rejecting it can reopen even a completed order. Record the return of the order’s source first if it is out. A cancelled order no longer prevents rejection for this reason."
+        }
+      ]
+    },
+    {
       "title": "Slide panel",
       "items": [
         {"label": "Ordered slide", "description": "Rejecting the slide leaves the order open, even after completion. Cut again keeps the order's stain revision. Without a replacement, the responsible pathologist must cancel the order. The previous work stays in history."},

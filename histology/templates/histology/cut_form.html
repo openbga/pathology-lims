@@ -5,10 +5,15 @@
 {% block content %}
 {% if part_rejected %}<p>{% include "histology/_requisition_link.html" with case_pk=case.pk only %}</p>{% endif %}
 {% if awaiting %}{% notice tone="warning" label="To cut again" %}Rejected slide{{ awaiting|length|pluralize }} of this block {{ awaiting|length|pluralize:"is,are" }} waiting to be cut again: {% for slide in awaiting %}{% if slide.why %}<span class="vr-id">{{ slide.code }}</span>, which cannot be cut again now: {{ slide.why }}{% else %}<a href="{% url 'histology:cut-again' case.pk slide.pk %}">cut <span class="vr-id">{{ slide.code }}</span> again</a>{% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}. Slides cut on this form are not recorded in place of {{ awaiting|length|pluralize:"it,them" }}.{% endnotice %}{% endif %}
+{% if target.out %}
+  {% notice tone="warning" label="Out on a send-out" blocking=True %}Record the block’s return before cutting slides from it.{% endnotice %}
+  {% form_actions cancel_url=cancel_url no_submit=True %}{% endform_actions %}
+{% else %}
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=retired id="cut-form" note=note %}
   <fieldset class="vr-form-section">
     {{ form.first }}
     <div class="row g-3"><div class="col-md-4">{% field field=form.count %}</div><div class="col-md-8">{% field field=form.kind %}</div><div class="col-12">{% field field=form.stain %}</div></div>
   </fieldset>
 {% endform_page %}
+{% endif %}
 {% endblock %}

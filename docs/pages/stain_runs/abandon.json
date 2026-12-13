@@ -15,6 +15,15 @@
     "If a counted slide’s part was rejected, abandon the run to close it. The rejected part’s slides remain unavailable."
   ],
   "sections": [
+    {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "Slides that are out stay in the roster. Abandoning the run leaves their custody status and scan history as recorded."
+        }
+      ]
+    },
     {"title": "Run review", "paragraphs": ["Run details shows the stainer, the frozen stain revision and the counts. Expected slides shows every full identifier and which slides were counted. Abandonment is available when no slide was counted or a counted slide is now ineligible."]},
     {"title": "Reason and actions", "items": [
       {"label": "Reason", "description": "Required, up to 1,000 characters, counting each line break once. Explain why this run is abandoned. Exclude patient details."},
@@ -22,5 +31,6 @@
       {"label": "Cancel and Return to run", "description": "Leave the form and keep the run as it stands. Return to run appears when abandonment is unavailable."}
     ]}
   ],
-  "sources": ["stain_runs/views.py", "stain_runs/forms.py", "stain_runs/templates/stain_runs/terminal.html", "stain_runs/templates/stain_runs/_closing_roster.html", "stain_runs/services.py", "requisitions/status.py", "stain_runs/tests/test_requisitions.py"]
+  "sources": [
+    "stain_runs/templates/stain_runs/_roster.html","stain_runs/views.py", "stain_runs/forms.py", "stain_runs/templates/stain_runs/terminal.html", "stain_runs/templates/stain_runs/_closing_roster.html", "stain_runs/services.py", "requisitions/status.py", "stain_runs/tests/test_requisitions.py"]
 }

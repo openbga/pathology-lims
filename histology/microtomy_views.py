@@ -35,6 +35,7 @@ from core.lists import list_response
 from core.models import AccessKind
 from further_work.status import FURTHER_WORK
 from labels.permissions import can_print
+from referrals.guards import RETURN_FIRST
 from requisitions.selectors import part_statuses
 
 from .forms import (
@@ -160,6 +161,7 @@ def case_slides_page(request, pk):
             "case": facts,
             "rows": rows,
             "uncut": uncut,
+            "cuttable": any(not block.out for block in uncut),
             "holding": any(row.holding for row in statuses.values()),
             "has_rejection": any(row.rejected for row in statuses.values()),
             # A closed case takes no work (cases.services): its page offers none.
@@ -302,7 +304,7 @@ def cut_block(request, pk, block_pk):
         return redirect(_slides_url(pk))
     if request.method == "POST":
         refused = None
-        if not block.part_rejected and not block.withdrawn and room >= 1:
+        if not block.part_rejected and not block.withdrawn and not block.out and room >= 1:
             posted = CutForm(request.POST)
             if posted.is_valid():
                 try:
@@ -335,7 +337,7 @@ def cut_block(request, pk, block_pk):
             first = _next(slides, block=block.pk)
             room, kept = _room(slides, first, block=block.pk)
             stain_offered = bool(stain_choices())
-            retired = block.part_rejected or block.withdrawn or room < 1
+            retired = block.part_rejected or block.withdrawn or block.out or room < 1
             data = request.POST.copy()
             data["first"] = "" if retired else str(first)
             data, stain_said = stain_now(data, retired=retired)
@@ -348,6 +350,8 @@ def cut_block(request, pk, block_pk):
             by = block.withdrawn_by
             withdrawn = f"Block {block.code} was withdrawn by {by}: no slide is cut from it."
             _retire(form, stain_said, withdrawn)
+        elif block.out:
+            _retire(form, stain_said, RETURN_FIRST)
         elif room < 1:
             unavailable = _needing_stain(slides, stain_offered, block=block.pk)
             _retire(form, stain_said, _no_room(f"Block {block.code}", kept, first, unavailable))
@@ -355,7 +359,7 @@ def cut_block(request, pk, block_pk):
             state = refused is not None and input_errors(form, refused)
             posted_first = request.POST.get("first")
             _said(form, state, stain_said, posted_first, first, block.code, room=room, kept=kept)
-    retired = block.part_rejected or block.withdrawn or room < 1
+    retired = block.part_rejected or block.withdrawn or block.out or room < 1
     title = f"Cut slides from block {block.code}"
     # Rejected slides of this block waiting to be cut again: Cut again records the new slide in
     # place of each (histology.microtomy.cut_again), which this form does not. A cut again is
@@ -365,7 +369,9 @@ def cut_block(request, pk, block_pk):
     for slide in slides:
         if slide.block_pk == block.pk and slide.awaiting_cut_again:
             why = None
-            if first > MAX_SLIDE_NUMBER:
+            if block.out:
+                why = "the block is out on a send-out"
+            elif first > MAX_SLIDE_NUMBER:
                 why = "the block has no slide number left"
             elif not stain_offered and not slide.unstained and not slide.order:
                 why = "the stain catalog offers no stain"
@@ -683,7 +689,9 @@ def _case_redraw(request, pk, refused):
     with one_reading():
         reader, facts, _parts, blocks, slides = _reading(request, pk)
         require_cutter(reader)
-        uncut = uncut_blocks(blocks, slides)
+        waiting = uncut_blocks(blocks, slides)
+        uncut = [block for block in waiting if not block.out]
+        out = [block.code for block in waiting if block.out]
         codes = {block.pk: block.code for block in blocks}
         open_ids = {block.pk for block in uncut}
         listed = [block for block in uncut if block.pk in typed]
@@ -700,11 +708,12 @@ def _case_redraw(request, pk, refused):
         chosen = {block.pk for block in [*kept, *unlisted]}
         offered = [block for block in uncut if block.pk in chosen]
         rejected = {block.pk for block in blocks if block.part_rejected}
+        away = {block.pk for block in blocks if block.out}
         rejected_codes = sorted(codes[pk_] for pk_ in {*typed, *mentioned} & rejected)
         gone = sorted(
             codes[pk_]
             for pk_ in {*typed, *mentioned}
-            if pk_ in codes and pk_ not in open_ids and pk_ not in rejected
+            if pk_ in codes and pk_ not in open_ids and pk_ not in rejected and pk_ not in away
         )
         foreign = any(pk_ not in codes for pk_ in typed)
         data = request.POST.copy()
@@ -809,7 +818,7 @@ def _case_redraw(request, pk, refused):
             f"Not kept, as these rows did not name one block each, plainly: {given}. "
             f"{then}".strip(),
         )
-    if not offered:
+    if not offered and not out:
         message = (
             "No block from a remaining part is waiting for its first slides."
             if rejected
@@ -818,12 +827,20 @@ def _case_redraw(request, pk, refused):
         form.add_error(None, message)
     elif incomplete_rows:
         form.add_error(None, incomplete("the rows"))
-    elif state and not (foreign or gone or rejected_codes or left or added or stain_said):
+    elif state and not (
+        foreign
+        or gone
+        or rejected_codes
+        or left
+        or added
+        or stain_said
+        or (out and getattr(refused, "code", None) == "out")
+    ):
         form.add_error(None, changed_while_saving("the case's blocks or the stain catalog"))
     if offered:
         for error in counts.non_form_errors():
             form.add_error(None, error)
-    return facts, form, counts, codes, uncut
+    return facts, form, counts, codes, uncut, out
 
 
 @require_http_methods(["GET", "POST"])
@@ -836,11 +853,13 @@ def cut_case(request, pk):
     with one_reading():
         reader, facts, _parts, blocks, slides = _reading(request, pk)
         require_cutter(reader)
-        uncut = uncut_blocks(blocks, slides)
+        waiting = uncut_blocks(blocks, slides)
+        uncut = [block for block in waiting if not block.out]
+        out = [block.code for block in waiting if block.out]
         initial = [{"block": block.pk, "first": 1, "count": 1} for block in uncut[:MAX_ROWS]]
         form = CaseCutForm()
         counts = BlockCounts(initial=initial, prefix="cut")
-    if not uncut and request.method == "GET":
+    if not waiting and request.method == "GET":
         reason = (
             "No block from a remaining part is waiting for its first slides."
             if any(block.part_rejected for block in blocks)
@@ -871,7 +890,7 @@ def cut_case(request, pk):
                 label = case_label(facts.number, facts.is_demonstration)
                 messages.success(request, f"{count} slide{'s' * (count != 1)} cut for {label}.")
                 return redirect(_slides_url(pk))
-        facts, form, counts, codes, uncut = _case_redraw(request, pk, refused)
+        facts, form, counts, codes, uncut, out = _case_redraw(request, pk, refused)
     # Each row named by its block.
     for row in counts.forms:
         value = row["block"].value()
@@ -889,7 +908,8 @@ def cut_case(request, pk):
             "case": facts,
             "form": form,
             "counts": counts,
-            "note": _case_note(uncut),
+            "note": _case_note(uncut) if uncut else "",
+            "out": out,
             "retired": not uncut,
             "crumbs": _crumbs(facts, title),
             "cancel_url": _slides_url(pk),

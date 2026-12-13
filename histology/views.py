@@ -40,6 +40,7 @@ from core.lab_profile_views import limit_text, menu_reading
 from core.lists import list_response
 from core.models import AccessKind, AuditEvent, Lab
 from labels.permissions import can_print
+from referrals.guards import RETURN_FIRST
 from requisitions.selectors import part_statuses
 from snippets.models import Target
 from snippets.selectors import editor_snippets
@@ -605,9 +606,12 @@ def withdraw(request, pk, block_pk):
         block = next((row for row in case_blocks(reader, pk) if row.pk == block_pk), None)
         if block is None:
             raise Http404("No such block in this case.")
+    out = block.out
     blocked = (
         "This block is from a rejected part. It takes no further work."
         if block.part_rejected
+        else RETURN_FIRST
+        if out
         else ""
     )
     if not blocked and block.withdrawn and request.method == "GET":
@@ -628,7 +632,11 @@ def withdraw(request, pk, block_pk):
                 )
             except ValidationError as exc:
                 _errors(form, exc)
-                blocked = _refused_material(request, exc, pk, block.part_pk)
+                if getattr(exc, "code", None) == "out":
+                    out = True
+                    blocked = RETURN_FIRST
+                else:
+                    blocked = _refused_material(request, exc, pk, block.part_pk)
             else:
                 messages.success(request, f"Block {block.code} withdrawn.")
                 return redirect(_case_url(pk))
@@ -647,6 +655,7 @@ def withdraw(request, pk, block_pk):
             "crumbs": _crumbs(facts, title),
             "cancel_url": _case_url(pk),
             "submit_label": "Withdraw block",
+            "out": out,
             "blocked": blocked,
         },
     )

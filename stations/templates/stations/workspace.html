@@ -8,8 +8,13 @@
 {% block page_meta %}
   {% if page %}{% page_meta %}
     {% if assembly %}
-      <li>{{ assembly.scanned }} of {{ assembly.rows|length }} slides scanned</li>
-      <li>{{ assembly.missing }} missing</li>
+      {% if page.out %}
+        <li>{% status label="Inventory paused" tone="warning" plain=True %}</li>
+        <li>{{ assembly.rows|length }} expected slide{{ assembly.rows|length|pluralize }}</li>
+      {% else %}
+        <li>{{ assembly.scanned }} of {{ assembly.rows|length }} slides scanned</li>
+        <li>{{ assembly.missing }} missing</li>
+      {% endif %}
     {% else %}
       <li>{{ page.source.kind.label }} <span class="vr-id vr-id-wrap">{{ page.source.identifier }}</span></li>
       {% if page.origin %}<li>From {{ page.origin.kind.label|lower }} <span class="vr-id vr-id-wrap">{{ page.origin.identifier }}</span></li>{% endif %}
@@ -33,10 +38,21 @@
   {% endif %}
 {% endblock %}
 {% block content %}
+  {% if page.out %}
+    {% notice tone="warning" label="Out on a send-out" blocking=True %}
+      {% if assembly %}
+        Record the return of every slide marked out before starting an inventory or scanning for the count.
+      {% elif page.source in page.out %}
+        <span class="vr-id vr-id-wrap">{{ page.source.identifier }}</span> is out. Record its return before verifying it.
+      {% else %}
+        Record the return of each item marked out before verifying it.{% if form %} You can still verify the other listed items.{% endif %}
+      {% endif %}
+    {% endnotice %}
+  {% endif %}
   {% if assembly %}
-    {% if assembly.changed %}
+    {% if assembly.changed and not page.out %}
       {% notice tone="warning" label="Inventory changed" blocking=True %}The previous count no longer applies. Review the current list{% if assembly.rows %} and refresh the inventory to count from zero{% endif %}.{% endnotice %}
-    {% elif not assembly.inventory_id and assembly.rows %}
+    {% elif not assembly.inventory_id and assembly.rows and not page.out %}
       <p>Review the expected slides, then start an inventory to count them one at a time.</p>
     {% endif %}
     {% if assembly.uncut or assembly.recuts %}
@@ -48,15 +64,19 @@
   {% elif result.outcome == "mismatch" %}
     {% notice id="scan-result" tone="danger" label="Mismatch" blocking=True %}
       <div class="row g-2">
-        <div class="col-6"><strong>Expected</strong>
-          <div>{% include "stations/_expected.html" with items=page.expected only %}</div>
-        </div>
-        <div class="col-6"><strong>Scanned</strong>
+        {% if not mismatch_source_out %}
+          <div class="col-6"><strong>Expected</strong>
+            <div>{% include "stations/_expected.html" with items=page.expected only %}</div>
+          </div>
+        {% endif %}
+        <div class="{% if mismatch_source_out %}col-12{% else %}col-6{% endif %}"><strong>Scanned</strong>
           <div class="vr-id vr-id-wrap">{{ result.item.identifier }}</div>
           {% if result.item.is_demonstration %}Demonstration record{% endif %}
         </div>
       </div>
-      Check the label and scan again.
+      {% if mismatch_source_out %}This identifier differed from the items expected at the time. Record the source’s return before scanning again.
+      {% elif form %}Check the label and scan again.
+      {% else %}Check the label before scanning again.{% endif %}
     {% endnotice %}
   {% elif result.outcome == "matched" %}
     {% notice id="scan-result" tone="success" label="Match" %}
@@ -85,16 +105,18 @@
         {% include "includes/scan_camera.html" only %}
       </fieldset>
     {% endform_page %}
-  {% elif not assembly %}
+  {% elif not assembly and not page.out %}
     {% notice tone="info" %}{% if page.station == "grossing" %}No cassettes recorded for this part.{% else %}No slides recorded for this {{ page.source.kind.label|lower }}.{% endif %} Return to the {{ bench_label }} to see the work on this case.{% endnotice %}
   {% endif %}
   {% if assembly %}
     {% include "stations/_inventory.html" %}
-  {% elif page.expected|length > 1 %}
+  {% elif page.expected|length > 1 or page.out and page.source not in page.out %}
     {% panel id="expected-items" count=page.expected|length %}
       {% fill title %}{% if page.station == "grossing" %}Expected cassettes{% else %}Expected slides{% endif %}{% endfill %}
       <ul class="list-unstyled d-flex flex-wrap gap-3">
-        {% for item in page.expected %}<li class="vr-id vr-id-wrap">{{ item.identifier }}</li>{% endfor %}
+        {% for item in page.expected %}
+          <li><span class="vr-id vr-id-wrap">{{ item.identifier }}</span>{% if item in page.out %} · {% status label="Out on a send-out" tone="warning" plain=True %}{% endif %}</li>
+        {% endfor %}
       </ul>
     {% endpanel %}
   {% endif %}

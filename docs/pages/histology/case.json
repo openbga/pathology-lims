@@ -52,6 +52,15 @@
   ],
   "sections": [
     {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "A block that is out stays in its part’s block table. Record its return before verifying its identifier at embedding or withdrawing it. Other blocks on the part remain available for their usual actions."
+        }
+      ]
+    },
+    {
       "title": "Header and navigation",
       "items": [
         {

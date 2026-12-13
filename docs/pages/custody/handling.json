@@ -30,6 +30,15 @@
   ],
   "sections": [
     {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "Record the send-out return before recording other handling for this item. The item’s custody history remains available."
+        }
+      ]
+    },
+    {
       "title": "Form",
       "items": [
         {
@@ -60,6 +69,7 @@
     }
   ],
   "sources": [
+    "custody/selectors.py",
     "custody/urls.py",
     "custody/views.py",
     "custody/forms.py",

@@ -34,6 +34,15 @@
   ],
   "sections": [
     {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "Record the return of the cassette before verifying it here. You can still open its record through Scan. If custody changed after you chose a location, choose it again before verifying."
+        }
+      ]
+    },
+    {
       "title": "Case and actions",
       "items": [
         {
@@ -114,6 +123,7 @@
     }
   ],
   "sources": [
+    "stations/tests/test_referral_availability.py",
     "stations/urls.py",
     "stations/views.py",
     "stations/forms.py",

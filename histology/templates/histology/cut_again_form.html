@@ -12,7 +12,10 @@
     {% if not retired %}{% fact label="New slide" %}<span class="vr-id">{{ new_code }}</span> · {{ kind_label }}{% endfact %}{% endif %}
   </dl>
 {% endpanel %}
-{% if retired %}{% form_errors form=form formset=None %}{% form_actions cancel_url=cancel_url no_submit=True %}{% endform_actions %}{% else %}{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_required_note=form.order_claim note="The new slide is numbered "|add:new_code|add:" and recorded in place of the rejected slide. If someone records slides there before you save, nothing is saved and the page shows the new number." %}
+{% if target.block_out %}
+  {% notice tone="warning" label="Source block out on a send-out" blocking=True %}Record the block’s return before cutting again.{% endnotice %}
+  {% form_actions cancel_url=cancel_url no_submit=True %}{% endform_actions %}
+{% elif retired %}{% form_errors form=form formset=None %}{% form_actions cancel_url=cancel_url no_submit=True %}{% endform_actions %}{% else %}{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_required_note=form.order_claim note="The new slide is numbered "|add:new_code|add:" and recorded in place of the rejected slide. If someone records slides there before you save, nothing is saved and the page shows the new number." %}
   <fieldset class="vr-form-section">
     {{ form.first }}
     {% if form.order_claim %}

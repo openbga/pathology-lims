@@ -25,6 +25,7 @@ from core.models import AccessKind
 from core.patient_information import handles_patient_information
 from custody.material import valid_id
 from histology.forms import AHEAD
+from referrals.guards import OUT
 from stations.models import Outcome as ScanOutcome
 from stations.views import CAMERA_POLICY, UNKNOWN
 
@@ -91,7 +92,9 @@ def _repeat_rows(user, rows):
             "run_readable": row["run_id"] in run_ids,
             "status": _run_status(row["outcome"]),
             "reactions": _reaction_labels(row),
-            "proposal_url": reverse("stain_runs:start", query={"slide": row["pk"]}),
+            "proposal_url": ""
+            if row["out"]
+            else reverse("stain_runs:start", query={"slide": row["pk"]}),
         }
         for row in rows
     ]
@@ -199,13 +202,12 @@ def _repeat_priority(queryset, filters):
     return queryset
 
 
-def _reopen_selection(request, user, submitted):
+def _reopen_selection(user, submitted):
     previous = submitted.reviewed_selection()
     evidence.read(user, previous["token"], "start")
     keys = previous["slide_ids"]
     rows = selectors.reviewed_rows(user, keys)
     eligible = set(selectors.available(user).filter(pk__in=keys).values_list("pk", flat=True))
-    _note(request, [row.item for row in rows])
     return (
         {
             "stainer": previous["stainer"],
@@ -213,10 +215,11 @@ def _reopen_selection(request, user, submitted):
         },
         tuple(row for row in rows if row.item.pk not in eligible),
         len(rows) != len(keys),
+        rows,
     )
 
 
-def _entry_form(request, user, data, initial=None):
+def _entry_form(user, data, initial=None):
     form = StartReviewForm(user, data, initial=initial)
     if data is not None:
         selection = form.selection()
@@ -225,16 +228,6 @@ def _entry_form(request, user, data, initial=None):
                 return form, selectors.review(user, **selection)
             except ValidationError as exc:
                 _add_errors(form, exc)
-        # The widget redraws only options that are still selectable.
-        keys = [whole_number(value) for value in data.getlist("slide_ids")]
-        visible = selectors.available(user).filter(pk__in=[key for key in keys if valid_id(key)])
-        _note(
-            request,
-            [
-                row.item
-                for row in selectors.reviewed_rows(user, list(visible.values_list("pk", flat=True)))
-            ],
-        )
     return form, None
 
 
@@ -262,12 +255,13 @@ def start(request):
         user = reading_account(request)
         require_stainer(user)
         initial = None
+        reopened = None
         review = None
         unavailable = ()
         inaccessible = False
         if submitted is not None:
             try:
-                initial, unavailable, inaccessible = _reopen_selection(request, user, submitted)
+                initial, unavailable, inaccessible, reopened = _reopen_selection(user, submitted)
             except ValidationError:
                 problem = ValidationError(evidence.INVALID)
             if (
@@ -285,16 +279,26 @@ def start(request):
             key = whole_number(request.GET.get("slide"))
             if valid_id(key):
                 candidate = selectors.available(user).filter(pk=key).exists()
-                rows = selectors.reviewed_rows(user, [key]) if candidate else ()
-                if rows:
+                rows = selectors.reviewed_rows(user, [key])
+                if candidate and rows:
                     initial = {"slide_ids": [key]}
-                    _note(request, [rows[0].item])
-            if not initial:
+                    reopened = rows
+                elif rows and rows[0].status == OUT:
+                    unavailable = rows
+            if not initial and not unavailable:
                 problem = ValidationError(
                     "The proposed slide is no longer available. Choose slides to review."
                 )
         if review is None:
-            form, review = _entry_form(request, user, data if submitted is None else None, initial)
+            form, review = _entry_form(user, data if submitted is None else None, initial)
+        has_choices = bool(review) or form.fields["slide_ids"].queryset.exists()
+        if submitted is None and form.has_error("slide_ids", code="invalid_choice"):
+            keys = [whole_number(value) for value in data.getlist("slide_ids")]
+            unavailable = tuple(
+                row
+                for row in selectors.reviewed_rows(user, [key for key in keys if valid_id(key)])
+                if row.status == OUT
+            )
         if review is not None:
             values = {
                 "stainer": review.stainer,
@@ -315,7 +319,13 @@ def start(request):
                 form = StartConfirmationForm(
                     initial=values, asks_fluorescent=review.asks_fluorescent
                 )
-            _note(request, [row.item for row in review.rows])
+            displayed = review.rows
+        else:
+            displayed = reopened or ()
+            if reopened is None and has_choices and form.is_bound:
+                keys = [option.data["value"] for option in form["slide_ids"].subwidgets]
+                displayed = selectors.reviewed_rows(user, keys)
+        _note(request, [row.item for row in (*displayed, *unavailable)])
         return render(
             request,
             "stain_runs/start.html",
@@ -325,6 +335,7 @@ def start(request):
                 "review": _with_run_links(user, review) if review else None,
                 "unavailable": unavailable,
                 "inaccessible": inaccessible,
+                "has_choices": has_choices,
                 "problem": " ".join(problem.messages) if problem else "",
                 **menu_reading(request, user),
             },

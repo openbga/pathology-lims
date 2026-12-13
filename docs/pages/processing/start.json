@@ -15,6 +15,15 @@
   ],
   "sections": [
     {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "The picker leaves out cassettes that are out. A previously selected cassette can appear in Some cassettes are unavailable if it goes out before your review or confirmation. Eligible choices stay selected. Review them again before starting. If no eligible cassettes remain, the Processor and Program you entered stay visible and the page offers no run submission."
+        }
+      ]
+    },
+    {
       "title": "Fields and choices",
       "items": [
         {"label": "Processor and Program", "description": "Required laboratory-entered names, up to 120 characters each. Use the names your laboratory uses and omit patient details. A custody location is chosen separately at scan time."},

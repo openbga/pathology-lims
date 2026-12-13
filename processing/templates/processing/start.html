@@ -11,7 +11,7 @@
         </ul>
       {% endif %}
       {% if inaccessible %}<p>Some previously selected cassettes could not be opened.</p>{% endif %}
-      <p>Eligible choices are still selected. Review the updated list before starting the run.</p>
+      {% if has_choices %}<p>Review the updated list before starting the run.</p>{% endif %}
     {% endnotice %}
   {% endif %}
   {% url 'processing:runs' as cancel_url %}
@@ -33,6 +33,15 @@
       </fieldset>
       {% fill actions %}<button type="submit" class="btn btn-outline-secondary" name="action" value="edit">Change selection</button>{% endfill %}
     {% endform_page %}
+  {% elif not has_choices %}
+    {% notice tone="info" label="No eligible cassettes" blocking=True %}Choose cassettes once they are available for processing.{% endnotice %}
+    {% if form.processor.value or form.program.value %}
+      <dl class="vr-facts">
+        {% fact label="Processor" %}<span class="vr-break-anywhere">{{ form.processor.value|default_if_none:""|truncatechars:form.processor.field.max_length }}</span>{% endfact %}
+        {% fact label="Program" %}<span class="vr-break-anywhere">{{ form.program.value|default_if_none:""|truncatechars:form.program.field.max_length }}</span>{% endfact %}
+      </dl>
+    {% endif %}
+    {% form_actions cancel_url=cancel_url no_submit=True %}{% endform_actions %}
   {% else %}
     {% form_page form=form cancel_url=cancel_url submit_label="Review run" %}
       <fieldset class="vr-form-section">

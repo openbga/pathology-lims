@@ -174,6 +174,7 @@ def to_repeat(user):
         .values("pk")
         .annotate(
             run_id=F(visit + "pk"),
+            out=guards.is_out("slide"),
             case_id=F("part__case_id"),
             case_number=F("part__case__number"),
             identifier=_identifier(),

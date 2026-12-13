@@ -17,6 +17,15 @@
     "A requisition hold allows selection. Rejecting a part removes all its slides from the picker, including direct preparations."
   ],
   "sections": [
+    {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "The picker leaves out slides that are out. A stale selection or a direct proposal can show Some slides are unavailable. Record a slide’s return before selecting it again. Other eligible slides remain available for review. If no eligible slides remain, the Stainer you entered stays visible and the page offers no run submission."
+        }
+      ]
+    },
     {"title": "Select slides", "items": [
       {"label": "Stainer", "description": "Required. Enter the laboratory’s stainer name, up to 120 characters."},
       {"label": "Expected slides", "description": "Required. Search by full laboratory identifier and select each slide once. The picker offers eligible unchecked slides on open cases, including eligible repeat work."},

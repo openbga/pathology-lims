@@ -26,6 +26,15 @@
     "If the case is signed out or the reviewed choices change while you fill in the form, use [[Reload order form]] and review the current choices."
   ],
   "sections": [
+    {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "Source choices leave out blocks and slides that are themselves out on a send-out. Record the return before ordering from that source. If a slide’s source block is out, some later work can wait for the block’s return."
+        }
+      ]
+    },
     {"title": "Fields", "items": [
       {"label": "Source", "description": "Required. Select an active block or slide on this case by its full identifier. The original source stays on the order. A slide cut from a block uses that block for the new output."},
       {"label": "Kind of work", "description": "Required. Level, Deeper section and Recut need a block or a slide cut from a block, and a routine stain. Unstained slide also needs a block or a slide cut from a block. Special stain, Immunohistochemistry and In situ hybridization use the corresponding catalog kind."},

@@ -6,7 +6,7 @@
 {% if stale %}
   {% notice tone="warning" label="Review the case again" blocking=True %}{{ stale }} <a href="{{ refresh_url }}">Reload order form</a>.{% endnotice %}
 {% elif not has_sources %}
-  {% notice tone="warning" label="No available source" blocking=True %}This case has no active block or slide to order from. <a href="{{ cancel_url }}">Review the case</a>.{% endnotice %}
+  {% notice tone="warning" label="No available source" blocking=True %}This case has no available block or slide to order from. <a href="{{ cancel_url }}">Review the case</a>.{% endnotice %}
 {% elif signed and not has_targets %}
   {% notice tone="warning" label="No available report version" blocking=True %}A signed-case order needs a current report version. <a href="{{ cancel_url }}">Review the case</a>.{% endnotice %}
 {% else %}
@@ -26,7 +26,7 @@
       {{ form.token }}
       {% if signed %}{% field field=form.target_id %}{% endif %}
       {% field field=form.source %}
-      <p class="vr-muted">Direct slides are available for special stains, immunohistochemistry and in situ hybridization. The other kinds need a block or a slide cut from a block.</p>
+      <p class="vr-muted">Record the return of any source that is out on a send-out before ordering from it. Direct slides are available for special stains, immunohistochemistry and in situ hybridization. The other kinds need a block or a slide cut from a block.</p>
       {% field field=form.kind %}
       {% field field=form.revision_id %}
       {% if has_replacements %}{% field field=form.replaces_id %}{% endif %}

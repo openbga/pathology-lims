@@ -41,6 +41,15 @@
   ],
   "sections": [
     {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "Record the return of any item marked out before verifying it. You can still verify other listed items when the selected source is available. A prior source confirmation still applies to the same operator and unchanged identifiers. Reselect a location after custody changes."
+        }
+      ]
+    },
+    {
       "title": "Case and actions",
       "items": [
         {
@@ -107,7 +116,7 @@
         },
         {
           "label": "Mismatch",
-          "description": "Compare Expected with Scanned. A known identifier from the wrong source or case does not count. Check the item and scan again for the same selection."
+          "description": "Compare Expected with Scanned. A known identifier from the wrong source or case does not count. If the verified cassette is sent out before the page updates, the page keeps the mismatch and shows what was scanned. Record the cassette’s return before verifying it again."
         },
         {
           "label": "Work changed",

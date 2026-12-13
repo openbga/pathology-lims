@@ -18,6 +18,15 @@
   ],
   "sections": [
     {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "A cassette that is out stays on the expected list and in the counts. You can scan and record embedding for other eligible cassettes. Record the cassette’s return before selecting it for scanning or recording embedding."
+        }
+      ]
+    },
+    {
       "title": "Run details",
       "items": [
         {"label": "Open or Ended", "description": "An open run can take scans on eligible rows. An ended run is read-only."},

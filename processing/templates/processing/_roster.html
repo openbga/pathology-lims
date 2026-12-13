@@ -14,7 +14,7 @@
               {% url 'cases:detail' row.item.case_id as case_url %}
               <a class="vr-row-link vr-id vr-id-wrap" href="{{ case_url }}#processing-block-{{ row.item.pk }}">{{ row.item.identifier }}</a>
               {% if row.item.is_demonstration %}<div class="vr-muted">Demonstration record</div>{% endif %}
-              {% if row.status %}<div>{{ row.status }}</div>{% endif %}
+              {% if row.status %}<div>{{ row.status }}{% if row.status == "Out on a send-out" %}<span class="vr-sub">Record its return before using it.</span>{% endif %}</div>{% endif %}
             </th>
             <td>
               <div>

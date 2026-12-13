@@ -8,7 +8,10 @@
 {% endblock %}
 {% block content %}
   {% if problem %}{% notice tone="warning" label="Custody changed" %}{{ problem }}{% endnotice %}{% endif %}
-  {% if blocked %}{% notice tone="neutral" %}{{ blocked }}{% endnotice %}{% endif %}
+  {% if blocked %}
+    {% if out and not closed %}{% notice tone="warning" label=row.status blocking=True %}Record its return before recording or correcting handling here.{% endnotice %}
+    {% else %}{% notice tone="neutral" %}{{ blocked }}{% endnotice %}{% endif %}
+  {% endif %}
   {% include "custody/_current.html" with row=row only %}
   {% if form %}
     {% form_page form=form cancel_url=history_url submit_label=submit_label %}

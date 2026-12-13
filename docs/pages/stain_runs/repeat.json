@@ -17,6 +17,15 @@
     "A requisition hold keeps eligible slides in this list. Rejecting a part removes its slides from the list and dashboard. Their earlier results remain in the history."
   ],
   "sections": [
+    {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "A slide still needing a repeat stays in the list and count while it is out. Record its return before starting another run for it. Other eligible slides can still start new runs."
+        }
+      ]
+    },
     {"title": "Queue and filters", "items": [
       {"label": "All runs", "description": "Returns to open and ended runs, including abandoned runs."},
       {"label": "Search", "description": "Search by full or partial slide identifier, stain code or stainer. Apply filters the whole list. Clear all removes the search."},

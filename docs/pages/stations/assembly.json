@@ -42,6 +42,15 @@
   ],
   "sections": [
     {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "The list still includes every expected slide. Inventory paused replaces the scan and missing counts while any listed slide is out. An inventory cannot start or accept scans during this pause. When all listed slides return, an unchanged inventory resumes with its earlier matches and attribution. Start new inventory to count again from zero. Reselect any location chosen before custody changed."
+        }
+      ]
+    },
+    {
       "title": "Case and actions",
       "items": [
         {
@@ -142,6 +151,7 @@
     }
   ],
   "sources": [
+    "stations/tests/test_referral_availability.py",
     "stations/urls.py",
     "stations/views.py",
     "stations/forms.py",

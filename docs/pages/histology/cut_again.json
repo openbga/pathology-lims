@@ -29,6 +29,15 @@
   ],
   "sections": [
     {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "Record the source block’s return before cutting the slide again. This does not affect direct preparations, which have no source block."
+        }
+      ]
+    },
+    {
       "title": "Slide panel",
       "items": [
         {"label": "Rejected", "description": "Why the slide was rejected, who rejected it and when."},
@@ -68,6 +77,7 @@
     }
   ],
   "sources": [
+    "histology/selectors.py",
     "histology/redraw.py",
     "further_work/links.py",
     "further_work/history.py",

@@ -27,6 +27,15 @@
   ],
   "sections": [
     {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "A completion cannot be withdrawn to reopen work while its source is out. Record the source’s return, then review the order again. The completed history stays available."
+        }
+      ]
+    },
+    {
       "title": "Review and record",
       "items": [
         {
@@ -53,6 +62,7 @@
     }
   ],
   "sources": [
+    "further_work/selectors.py",
     "further_work/urls.py",
     "further_work/views.py",
     "further_work/actions.py",

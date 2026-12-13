@@ -36,7 +36,7 @@
     <dl class="vr-facts">
       {% fact label="Case" %}<a href="{{ case_url }}">{{ page.case_number }}</a>{% endfact %}
       {% if can_work_slides and page.outstanding and not page.signed and page.slide_id %}
-        {% if page.status == "Waiting for a recut" %}{% fact label="Slides" %}<a href="{% url 'histology:cut-again' page.case_id page.slide_id %}">Cut again</a>{% endfact %}
+        {% if page.can_recut %}{% fact label="Slides" %}<a href="{% url 'histology:cut-again' page.case_id page.slide_id %}">Cut again</a>{% endfact %}
         {% elif page.status == "Waiting for staining" or page.status == "Waiting for checking" %}{% fact label="Slides" %}<a href="{% url 'histology:staining-case' page.case_id %}">Staining and checking</a>{% endfact %}{% endif %}
       {% endif %}
       {% if page.target_number %}{% fact label="Requested for" %}<a href="{% url 'reports:version' page.target_number %}">{{ page.target_number }}</a>{% endfact %}{% endif %}

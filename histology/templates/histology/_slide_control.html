@@ -18,7 +18,7 @@
           <div class="vr-muted">Histology must complete another run with an acceptable control.</div>
         {% endif %}
       {% endif %}
-      {% if can_start_run and control.can_start %}
+      {% if can_start_run and control.can_start and not slide.out %}
         {% if not control.latest or control.blocked %}
           <div><a class="btn btn-sm btn-outline-secondary mt-1" href="{% url 'stain_runs:start' %}?slide={{ slide.pk }}">Start new run<span class="visually-hidden"> for slide {{ slide.code }}</span></a></div>
         {% endif %}

@@ -47,6 +47,7 @@ from core.lists import list_response
 from core.models import AccessKind
 from further_work.links import pinned_revision
 from further_work.status import FURTHER_WORK
+from referrals.guards import RETURN_FIRST
 from requisitions.selectors import part_statuses
 
 from .checking import (
@@ -152,7 +153,12 @@ def _reading(request, pk):
         reader,
         facts,
         case_blocks(reader, pk),
-        case_slides(reader, pk, with_orders=facts.status == FURTHER_WORK),
+        case_slides(
+            reader,
+            pk,
+            with_orders=facts.status == FURTHER_WORK,
+            with_rejection=not is_closed(facts.status),
+        ),
         case_send_backs(reader, pk),
     )
 
@@ -180,6 +186,7 @@ def _summary(facts, blocks, slides, send_backs):
         "expected": expected,
         "checked_count": sum(1 for slide in expected if slide.checked_at is not None),
         "to_stain": to_stain,
+        "stainable": any(not slide.out for slide in to_stain),
         "to_check": to_check,
         "checkable": checkable,
         "to_cut_again": to_cut_again,
@@ -200,7 +207,9 @@ def _context(request, reader, facts, blocks, slides, send_backs, **forms):
     open_send_back = summary["open_send_back"]
     selected = forms.pop("selected", {})
     scan_form = forms.get("scan_form") or ScanForm()
-    blocked = any(slide.control and slide.control.blocked for slide in slides)
+    blocked = any(slide.control and slide.control.blocked for slide in slides) or any(
+        slide.out or slide.block_out for slide in summary["to_check"]
+    )
     if forms.get("focus_scan"):
         # Back from checking a slide by its identifier: the field is ready for the next one.
         scan_form.fields["identifier"].widget.attrs["autofocus"] = True
@@ -380,7 +389,7 @@ def reject(request, pk, slide_pk):
     if request.method == "POST":
         form = RejectForm(request.POST)
         refused = None
-        if form.is_valid() and not slide.part_rejected:
+        if not (slide.part_rejected or slide.out or slide.order_source_out) and form.is_valid():
             try:
                 reject_slide(
                     actor=request.user,
@@ -413,11 +422,13 @@ def reject(request, pk, slide_pk):
             form = RejectForm(data)
             form.is_valid()
         # A retired form takes no step: the refusal's account of the entries no longer applies.
-        retired = slide.rejected or slide.part_rejected
+        retired = slide.rejected or slide.part_rejected or slide.out or slide.order_source_out
         state = refused is not None and not retired and input_errors(form, refused)
         if slide.part_rejected:
             clear_errors(form)
             form.add_error(None, REJECTED_PART)
+        elif slide.out or slide.order_source_out:
+            clear_errors(form)
         elif slide.rejected:
             form.add_error(None, f"{_rejected_by(slide)}: it has no further step.")
         elif incomplete_claim:
@@ -430,6 +441,10 @@ def reject(request, pk, slide_pk):
             )
         elif request.POST["seen_controls"] != claims["seen_controls"]:
             form.add_error(None, CONTROLS_CHANGED)
+        elif getattr(refused, "code", None) == "out":
+            form.add_error(
+                None, "A send-out prevented this rejection. Review the slide before saving again."
+            )
         elif state:
             form.add_error(None, changed_while_saving("the slide"))
     else:
@@ -448,7 +463,7 @@ def reject(request, pk, slide_pk):
             "form": form,
             "ordered_output": orders[0],
             "source_count": len(orders[1]),
-            "retired": slide.rejected or slide.part_rejected,
+            "retired": slide.rejected or slide.part_rejected or slide.out or slide.order_source_out,
             "crumbs": _crumbs(facts, title),
             "cancel_url": _page_url(pk),
             "submit_label": "Reject slide",
@@ -548,10 +563,11 @@ def cut_again_slide(request, pk, slide_pk):
         refused = None
         # A valid post not attempted because the first reading had no number or no stain to
         # offer: if the page can now take it, it says the records changed meanwhile.
-        skipped = posted.is_valid() and (full(first) or no_stain)
+        skipped = posted.is_valid() and (full(first) or no_stain or slide.block_out)
         if (
             posted.is_valid()
             and slide.awaiting_cut_again
+            and not slide.block_out
             and not full(first)
             and not no_stain
             and _order_matches(request.POST, posted)
@@ -579,7 +595,12 @@ def cut_again_slide(request, pk, slide_pk):
             options = _recut_options(reader, slide)
             current = RecutForm(initial={"first": first}, **options)
             no_stain = current.no_stain_offered
-            if slide.awaiting_cut_again and not full(first) and not no_stain:
+            if (
+                slide.awaiting_cut_again
+                and not slide.block_out
+                and not full(first)
+                and not no_stain
+            ):
                 data = request.POST.copy()
                 data["first"] = str(first)
                 if current.order_claim:
@@ -594,6 +615,8 @@ def cut_again_slide(request, pk, slide_pk):
                 form.is_valid()
         if not slide.awaiting_cut_again:
             form = _retired_form(_not_waiting(slide))
+        elif slide.block_out:
+            form = _retired_form(RETURN_FIRST)
         elif full(first):
             form = _retired_form(full_message(f"{_source_label(slide)} {where}"))
         elif no_stain:
@@ -619,11 +642,13 @@ def cut_again_slide(request, pk, slide_pk):
                 form.add_error(None, changed_while_saving("the slides or the stain catalog"))
     elif slide.part_rejected:
         form = _retired_form(REJECTED_PART)
+    elif slide.block_out:
+        form = _retired_form(RETURN_FIRST)
     elif full(first):
         form = _retired_form(full_message(f"{_source_label(slide)} {where}"))
     elif no_stain:
         form = _retired_form(NO_STAIN_OFFERED)
-    retired = not slide.awaiting_cut_again or full(first) or no_stain
+    retired = not slide.awaiting_cut_again or slide.block_out or full(first) or no_stain
     title = f"Cut slide {slide.code} again"
     access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(

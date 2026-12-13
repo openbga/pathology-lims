@@ -37,6 +37,15 @@
   ],
   "sections": [
     {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "Return the block before recording a cut. Opening the form directly still shows why work is unavailable."
+        }
+      ]
+    },
+    {
       "title": "Fields",
       "items": [
         {"label": "Slides", "description": "How many slides to cut, 1 to 50. They are numbered one after another from the first number in the note, such as A1-3, A1-4."},

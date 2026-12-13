@@ -34,6 +34,15 @@
   ],
   "sections": [
     {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "Record the slide’s return before verifying it here. A source block that is out leaves a slide in the lab available for identity verification. Reselect a location after custody changes."
+        }
+      ]
+    },
+    {
       "title": "Case and actions",
       "items": [
         {

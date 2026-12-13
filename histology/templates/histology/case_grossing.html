@@ -54,8 +54,8 @@
         <th scope="row" class="vr-id">{{ block.code }}</th>
         <td>{{ block.content_note }}</td>
         <td>{{ block.created_by }} · <time datetime="{{ block.created_at|date:'c' }}">{{ block.created_at|date:"Y-m-d H:i" }}</time></td>
-        {% if can_embed and not closed and not row.status.rejected %}<td>{% if not block.withdrawn %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'stations:check' case.pk 'embedding' 'block' block.pk %}">Scan at embedding<span class="visually-hidden"> for block {{ block.code }}</span></a>{% endif %}</td>{% endif %}
-        <td>{% if block.withdrawn %}{% status label="Withdrawn" tone="neutral" plain=True %}<span class="d-block vr-muted">{{ block.withdrawn_reason }}</span>{% elif can_gross and not row.status.rejected %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:withdraw' case.pk block.pk %}">Withdraw<span class="visually-hidden"> block {{ block.code }}</span></a>{% endif %}</td>
+        {% if can_embed and not closed and not row.status.rejected %}<td>{% if not block.withdrawn and not block.out %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'stations:check' case.pk 'embedding' 'block' block.pk %}">Scan at embedding<span class="visually-hidden"> for block {{ block.code }}</span></a>{% endif %}</td>{% endif %}
+        <td>{% if block.out %}{% status label="Out on a send-out" tone="warning" plain=True %}<span class="vr-sub">Record its return before withdrawing it or verifying its identifier.</span>{% elif block.withdrawn %}{% status label="Withdrawn" tone="neutral" plain=True %}<span class="d-block vr-muted">{{ block.withdrawn_reason }}</span>{% elif can_gross and not row.status.rejected %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:withdraw' case.pk block.pk %}">Withdraw<span class="visually-hidden"> block {{ block.code }}</span></a>{% endif %}</td>
       </tr>{% endfor %}</tbody>
     </table></div>
     {% elif grossing.submission == not_submitted %}<p>Not submitted: a gross examination only.</p>

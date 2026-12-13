@@ -27,7 +27,7 @@
                 {% else %}
                   {% status label="Unscanned" tone="warning" plain=True %}
                 {% endif %}
-                {% if row.status %}<div>{{ row.status }}</div>{% endif %}
+                {% if row.status %}<div>{{ row.status }}{% if row.status == "Out on a send-out" %}<span class="vr-sub">Record its return before using it.</span>{% endif %}</div>{% endif %}
               </div>
             </td>
             <td>

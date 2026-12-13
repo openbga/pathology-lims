@@ -22,7 +22,7 @@ For a caller in another app (the microtomy queue of "Cut slides and order stains
 
 from dataclasses import dataclass
 
-from django.db.models import Count, Exists, F, OuterRef, Q, Subquery, Window
+from django.db.models import Count, Exists, F, OuterRef, Q, Subquery, Value, Window
 from django.db.models.functions import Coalesce, RowNumber
 
 from attachments.models import Attachment
@@ -34,6 +34,7 @@ from stain_runs.eligibility import Control
 from stain_runs.permissions import can_stain
 
 from .models import Block, Grossing, Submission, block_code, block_label
+from .permissions import can_check
 from .status import not_grossed_parts
 
 
@@ -399,6 +400,7 @@ class SlideRow:
     order: SlideOrder | None = None
     out: bool = False
     block_out: bool = False
+    order_source_out: bool = False
 
     @property
     def can_check(self):
@@ -531,13 +533,26 @@ def _slide_orders(user, case_id):
     }
 
 
-def case_slides(user, case_id, *, with_orders=False):
+def _order_source_out():
+    """Match the output links that rejecting the slide would reopen, including completed work."""
+    from further_work.models import EventKind, Order
+
+    linked = Order.objects.filter(
+        case_id=OuterRef("part__case_id"),
+        events__kind=EventKind.OUTPUT,
+        events__slide_id=OuterRef("pk"),
+    ).exclude(events__kind=EventKind.CANCELLED)
+    return Exists(linked.filter(is_out("block", "block_id") | is_out("slide", "slide_id")))
+
+
+def case_slides(user, case_id, *, with_orders=False, with_rejection=False):
     """The slides of the case, with their steps: by part letter, the part's own preparations
     first, then by block number and slide number."""
     from stain_runs.selectors import case_controls
 
     from .models import Slide, SlideKind, slide_code, slide_label
 
+    order_source_out = _order_source_out() if with_rejection and can_check(user) else Value(False)
     found = list(
         Slide.objects.filter(part__case__in=readable_cases(user).filter(pk=case_id))
         .order_by("part__sequence", F("block__number").asc(nulls_first=True), "number")
@@ -574,6 +589,7 @@ def case_slides(user, case_id, *, with_orders=False):
             "revision",
             out=is_out("slide"),
             block_out=is_out("block", "block_id"),
+            order_source_out=order_source_out,
             part_rejected=Q(part__rejection__isnull=False),
         )
     )
@@ -595,6 +611,7 @@ def case_slides(user, case_id, *, with_orders=False):
                 block_pk=row["block_id"],
                 out=row["out"],
                 block_out=row["block_out"],
+                order_source_out=row["order_source_out"],
                 part_rejected=row["part_rejected"],
                 code=codes[row["pk"]],
                 label=slide_label(

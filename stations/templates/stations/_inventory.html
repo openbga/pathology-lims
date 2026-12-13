@@ -8,7 +8,7 @@
       <thead><tr><th scope="col">Slide</th><th scope="col">Status</th><th scope="col">Scanned by</th><th scope="col">Time</th></tr></thead>
       <tbody>{% for row in assembly.rows %}<tr>
         <th scope="row"><a class="vr-row-link vr-id vr-id-wrap" href="{% url 'histology:slides' page.case_id %}#slide-{{ row.item.pk }}">{{ row.item.identifier }}</a></th>
-        <td>{% if row.scanned_at %}{% status label="Scanned" tone="success" plain=True %}{% else %}{% status label="Missing" tone="warning" plain=True %}{% endif %}</td>
+        <td>{% if row.item in page.out %}{% status label="Out on a send-out" tone="warning" plain=True %}{% elif page.out %}{% status label="Inventory paused" tone="neutral" plain=True %}{% elif row.scanned_at %}{% status label="Scanned" tone="success" plain=True %}{% else %}{% status label="Missing" tone="warning" plain=True %}{% endif %}</td>
         <td>{{ row.scanned_by|default:"—" }}</td>
         <td>{% if row.scanned_at %}<time datetime="{{ row.scanned_at|date:'c' }}">{{ row.scanned_at|date:"Y-m-d H:i T" }}</time>{% else %}—{% endif %}</td>
       </tr>{% endfor %}</tbody>

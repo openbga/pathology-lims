@@ -44,6 +44,15 @@
   ],
   "sections": [
     {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "Blocks and slides stay listed while out. Record a block’s return before cutting it, verifying its identifier at microtomy or cutting one of its slides again. Direct preparations and work on other blocks stay available."
+        }
+      ]
+    },
+    {
       "title": "Header and navigation",
       "items": [
         {"label": "Requisition hold", "description": "An open hold blocks the case's sign-out. The notice links to Requisition deficiencies on the case page."},
@@ -86,6 +95,7 @@
     }
   ],
   "sources": [
+    "histology/templates/histology/_slide_availability.html",
     "further_work/status.py",
     "further_work/links.py",
     "histology/tests/test_further_work.py",

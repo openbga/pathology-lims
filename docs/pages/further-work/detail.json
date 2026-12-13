@@ -19,6 +19,15 @@
     "A panel groups requests. Each member's output, status, cancellation and any addendum belong to that order."
   ],
   "sections": [
+    {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "If the source block is out, cutting, recutting and checking an internal output can wait for its return. You can still cancel an eligible order. An unissued completion with an out source cannot be withdrawn to reopen the work until the source returns. Its completed history stays readable."
+        }
+      ]
+    },
     {"title": "Request and related records", "items": [
       {"label": "Status", "description": "The latest available step or outcome appears beside the case number, sign-out mode and demonstration flag. Waiting for output shows the exact next identifier. The notice explains stops such as a rejected source or missing control evidence."},
       {"label": "Source, Output and Next output", "description": "Source is the original block or slide chosen by the requester. Output is the current recorded identifier. Next output appears while creation is available and shows the proposed identifier."},

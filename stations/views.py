@@ -165,16 +165,27 @@ def _check(request, pk, shown, **scope):
     shown.append(page.source)
     # Even a result superseded before this redraw remains in the scan history.
     recorded = result is not None
+    mismatch_source_out = False
     if result:
         # A new count or a different set of material can commit after verification and
         # before this reading, even while the slide identifiers still look the same.
+        # A send-out can also suspend confirmation or an inventory. An observed
+        # mismatch stays useful through that pause.
+        mismatch = result.outcome == Outcome.MISMATCH
+        mismatch_source_out = (
+            mismatch and result.confirmed != page.confirmed and page.source in page.out
+        )
         if (
             result.outcome == Outcome.STALE
-            or result.confirmed != page.confirmed
+            or (result.outcome == Outcome.MATCHED and result.item in page.out)
+            or (result.confirmed != page.confirmed and not mismatch_source_out)
             or page.material != result.material
             or (
                 page.assembly
-                and (page.assembly.changed or page.assembly.inventory_id != result.inventory_id)
+                and (
+                    page.assembly.inventory_id != result.inventory_id
+                    or (page.assembly.changed and not (mismatch and page.out))
+                )
             )
         ):
             result = None
@@ -198,6 +209,7 @@ def _check(request, pk, shown, **scope):
         bench_url=reverse(route, args=[pk]),
         assembly=page.assembly,
         inventory_form=inventory_form,
+        mismatch_source_out=mismatch_source_out,
         **roles,
     )
     response.vr_case_post_saved = recorded

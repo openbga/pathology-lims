@@ -33,7 +33,10 @@
                 </div>
               </td>
               <td><time datetime="{{ row.ended_at|date:'c' }}">{{ row.ended_at|date:"Y-m-d H:i T" }}</time></td>
-              <td><a class="btn btn-sm btn-outline-secondary" href="{{ row.proposal_url }}">Start new run<span class="visually-hidden"> for {{ row.identifier }}</span></a></td>
+              <td>{% if row.out %}
+                {% status label="Out on a send-out" tone="warning" plain=True %}
+                <div>Record its return before starting a run for this slide.</div>
+              {% else %}<a class="btn btn-sm btn-outline-secondary" href="{{ row.proposal_url }}">Start new run<span class="visually-hidden"> for {{ row.identifier }}</span></a>{% endif %}</td>
             </tr>
           {% endfor %}</tbody>
         </table>

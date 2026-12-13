@@ -14,6 +14,8 @@
 {% block content %}
   {% if closed %}
     {% notice tone="neutral" label="Case closed" %}Custody history is read-only.{% endnotice %}
+  {% elif out %}
+    {% notice tone="warning" label=row.status %}Record its return before recording or correcting handling here.{% endnotice %}
   {% elif row.status %}
     {% notice tone="neutral" label=row.status %}Handling cannot be recorded for this item.{% endnotice %}
   {% elif may_record and not can_move %}

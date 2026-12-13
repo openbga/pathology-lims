@@ -19,6 +19,7 @@ from core.lists import list_response
 from core.models import AccessKind
 from core.patient_information import handles_patient_information
 from custody.material import valid_id
+from referrals.guards import OUT
 from stations.forms import EvidenceForm
 from stations.models import Outcome
 from stations.views import CAMERA_POLICY, UNKNOWN
@@ -113,11 +114,12 @@ def start(request):
     with one_reading():
         user = reading_account(request)
         initial = None
+        reopened = None
         unavailable = ()
         inaccessible = False
         if submitted:
             try:
-                initial, unavailable, inaccessible = _reviewed_selection(request, user, submitted)
+                initial, unavailable, inaccessible, reopened = _reviewed_selection(user, submitted)
             except ValidationError as exc:
                 problem = exc
         # An unavailable cassette changes the roster. The operator must review it again.
@@ -130,11 +132,25 @@ def start(request):
                 review = selectors.review(user, **selection)
             except ValidationError as exc:
                 _add_errors(entry, exc)
+        if not submitted and entry.has_error("block_ids", code="invalid_choice"):
+            keys = [whole_number(value) for value in data.getlist("block_ids")]
+            unavailable = tuple(
+                row
+                for row in selectors.reviewed_rows(user, [key for key in keys if valid_id(key)])
+                if row.status == OUT
+            )
+        has_choices = bool(review) or entry.fields["block_ids"].queryset.exists()
         if review:
             form = StartConfirmationForm(initial={**selection, "token": review.token})
-            _note(request, [row.item for row in review.rows])
+            displayed = review.rows
         else:
             form = entry
+            displayed = reopened or ()
+            if reopened is None and has_choices and entry.is_bound:
+                # Use the options the widget can display, even when another field is invalid.
+                keys = [option.data["value"] for option in entry["block_ids"].subwidgets]
+                displayed = selectors.reviewed_rows(user, keys)
+        _note(request, [row.item for row in (*displayed, *unavailable)])
         return render(
             request,
             "processing/start.html",
@@ -144,23 +160,24 @@ def start(request):
                 "review": review,
                 "unavailable": unavailable,
                 "inaccessible": inaccessible,
+                "has_choices": has_choices,
                 "problem": " ".join(problem.messages) if problem and not roster_changed else "",
                 **menu_reading(request, user),
             },
         )
 
 
-def _reviewed_selection(request, user, previous):
+def _reviewed_selection(user, previous):
     evidence.read(user, previous["token"], "start")
     keys = previous["block_ids"]
     rows = selectors.reviewed_rows(user, keys)
     eligible = set(selectors.eligible_blocks(user).filter(pk__in=keys).values_list("pk", flat=True))
-    _note(request, [row.item for row in rows])
     unavailable = tuple(row for row in rows if row.item.pk not in eligible)
     return (
         {**previous, "block_ids": [row.item.pk for row in rows if row.item.pk in eligible]},
         unavailable,
         len(rows) != len(set(keys)),
+        rows,
     )
 
 
@@ -343,6 +360,7 @@ def embed(request, case_id, block_id):
             {
                 "page_title": "Record embedding",
                 "row": row,
+                "out": row.status == OUT,
                 "form": form,
                 "problem": " ".join(problem.messages) if problem else "",
                 "return_label": return_label,

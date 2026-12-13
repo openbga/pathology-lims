@@ -383,7 +383,7 @@ def order_action(request, case_id, order_id, action):
         context = menu_reading(request, user)
         current_token = page.tokens.get(action)
     if not current_token:
-        stale = evidence.CHANGED
+        stale = page.blocked or evidence.CHANGED
 
     detail_url = reverse("further_work:detail", args=[case_id, order_id])
     if not stale:

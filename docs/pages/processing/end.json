@@ -15,6 +15,15 @@
   ],
   "sections": [
     {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "A cassette that is out stays in the reviewed roster and its count is still shown. You can end processing under the same rules as for other expected cassettes."
+        }
+      ]
+    },
+    {
       "title": "Review and confirm",
       "items": [
         {"label": "Counted, missing and counted in other runs", "description": "The distinct cassettes with a match here, those still without a match and those counted both here and in another run."},

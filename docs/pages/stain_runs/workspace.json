@@ -18,6 +18,15 @@
     "A requisition hold allows scanning. Part rejected means no new counts or checks for slides from that part. Earlier counts and results stay visible."
   ],
   "sections": [
+    {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "A slide that is out stays on the expected list and in the counts. You can scan other eligible slides. Record the slide’s return before selecting it for a scan."
+        }
+      ]
+    },
     {"title": "Run details", "paragraphs": ["The header shows the status, counted and expected totals, unscanned count, stainer and frozen stain code, name, revision and kind. Run details shows who started and ended the run and the server times, the applicable control and fluorescent declaration, the recorded reference and individual statuses, or the reason for abandonment. Demonstration material is marked."]},
     {"title": "Scan the selected slide", "items": [
       {"label": "Select for scan", "description": "Chooses the expected slide for the next scan. The first eligible unscanned slide is selected when opening the run. You can select an already counted row to record a repeat scan."},

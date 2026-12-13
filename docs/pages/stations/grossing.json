@@ -43,6 +43,15 @@
   ],
   "sections": [
     {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "An expected cassette that is out stays listed with its status. Record its return before verifying it. Other listed cassettes can still match. An earlier source confirmation still applies to the same operator and unchanged identifiers. Reselect a location after custody changes."
+        }
+      ]
+    },
+    {
       "title": "Case and actions",
       "items": [
         {

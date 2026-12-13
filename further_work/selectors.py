@@ -397,6 +397,7 @@ class Detail:
     output: str
     next_output: str
     slide_id: int | None
+    can_recut: bool
     target_id: int | None
     target_number: str
     completion_id: int | None
@@ -631,6 +632,7 @@ def _detail(user, case, order, *, checker, owner, issues, next_numbers, cancella
         identifier,
         proposed,
         slide and slide.pk,
+        status == "Waiting for a recut" and not order.parent_out,
         order.target_id,
         target.number if target else "",
         completion,
