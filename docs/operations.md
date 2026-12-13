@@ -322,6 +322,31 @@ Review available panels and their member revisions before resuming ordering. In 
 fresh demonstration, [place a synthetic panel](workflows.md#try-a-marker-panel-in-the-demonstration)
 and confirm that it creates one order for each member.
 
+### Enable marker results on reports and addenda
+
+1. [Back up PostgreSQL](#take-a-backup). Pause requests and jobs, let active writes finish,
+   and stop older application instances, importers and the demo reset. Use PostgreSQL's
+   **READ COMMITTED** isolation.
+2. Run `python manage.py migrate --noinput` before enabling result entry.
+   `signout.0007_marker_results` adds per-output result revisions.
+   `reports.0015_marker_results` follows it and `reports.0014_further_completion`, and
+   adds guards for the optional marker sections in reports, addenda and amendments.
+   Existing slides and issued PDFs need no backfill. Update readers of `pl.report/1`
+   that consume report content to accept the optional marker sections.
+3. Resume on the updated release. Check the laboratory's [marker setup](workflows.md#set-up-marker-reference-data)
+   and who holds **Can sign out cases**. In an isolated fresh demo, [try marker entry](workflows.md#try-marker-results-in-the-demonstration),
+   check exact values in the signed PDF, and verify that a later correction leaves the earlier
+   version as issued.
+
+| Migration | When reversal is refused |
+| --- | --- |
+| `reports.0015_marker_results` | When marker result revisions or their audit events, signed marker sections or saved marker corrections exist |
+| `signout.0007_marker_results` | When marker results or their audit or access records exist, or an issued report has a marker section |
+
+Reverse in dependency order, starting with `reports.0015_marker_results`, while writers are
+stopped. Once marker history exists, keep both migrations applied and roll forward. See
+[Recover production](#recover-production).
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them

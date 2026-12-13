@@ -185,6 +185,7 @@ Case --< Part --< Block --< Slide --< Stain (from the catalog)
 Part --< Slide (preparations made from the part, such as smears and touch preparations)
 Case --< Further-work order on a block or slide --< Order event
 Case --< Diagnosis (per part, or covering several parts), --< Structured findings
+Checked slide or further-work completion --< Marker result revision
 Case --< Report --< Report version (original, addendum, amendment) >-- Sign-off
 Part, Block, Slide --< Custody event >-- Location
 Processing run --< Expected cassette >-- Block
@@ -215,6 +216,7 @@ Case --< Charge line
 | Assignment (built) | Case, pathologist, assigned by and when, the assignment it replaces, reason for a reassignment | The case's pathologist is its latest assignment; each reassignment keeps the earlier ones and gives a reason; never changed or deleted |
 | Further-work order (built) | Case, part, source block or slide, kind, stain revision when applicable, orderer, time, reason, original assignment or signed target, and recorded output history | One new output per order. Before first sign-out, checks use the case's slide history. After sign-out, results for a completed output can be linked to an addendum. Cancellation and withdrawal of an unreported completion add attributed events with reasons |
 | Marker panel order (built) | One case, source, recorded part and procedure, panel revision, one reason and one unreplaced report target after sign-out | All members are placed together in the reviewed sequence. Each remains an individual further-work order |
+| Marker result (built) | Part, checked IHC or ISH output, stain and optional result choice revisions, text, exact intensity and proportion with optional units, recorder and time | Corrections and withdrawals keep earlier revisions and a reason. Signing freezes eligible results. Amendments keep the earlier report and attribute the correction. |
 | Diagnosis (drafts built) | Case, parts it covers, diagnosis text, microscopic description, comment, coded values the laboratory adds (planned) | A part is covered by one draft at a time; drafts change freely until sign-out and each save is kept as a revision; signed text changes only through an amendment |
 | Significant finding and communication (built) | Case, flag description, linking finding if any, speaker, recipient, method, actual time, message, read-back, recorder and recording time | Corrections, voids and retractions add attributed entries with reasons. Each communication keeps the patient and ordering site context in effect when recorded |
 | Report version (built) | Number, kind, exact supplemented or replaced version, frozen content, PDF, checksums of the content and PDF, signer and time | Each version stays as signed. Staff need Can view patient information to read or download the contents. Clients can download versions within their current grant |
@@ -311,12 +313,14 @@ results in an addendum. See [the further-work workflow and queues](workflows.md#
 Eligible pathologists can also [order a marker panel](workflows.md#order-a-marker-panel) from
 one source in either stage. The reviewed roster is saved as individual orders with the same
 reason and, after sign-out, the same original report target. Each member has its own completion,
-cancellation and addendum history. Structured marker result entry and reporting are planned.
+cancellation and addendum history.
 
 ### Diagnosis and sign-out
 
 The assigned pathologist records a diagnosis for each part, or one diagnosis covering several
-parts, with an optional microscopic description and a comment. Sign-out is refused while a remaining
+parts, with an optional microscopic description and a comment. The pathologist can also
+[record marker results](workflows.md#record-marker-results) for eligible checked slides. A linked
+addendum can report the result of its exact signed-case completion. Sign-out is refused while a remaining
 part has no diagnosis, work ordered on the case is unfinished or the case is held by a deficiency. Only a
 holder of Can sign out cases signs, only for a case assigned to them, with their own password
 entered again; nobody signs for another person. The sign-off keeps exactly what was signed with a
@@ -565,7 +569,7 @@ requirement below is built by exactly one roadmap item.
 | 28 | The patient's previous cases at review | [Built — review and link previous cases](workflows.md#review-and-link-previous-cases) |
 | 29 | Text snippets for gross descriptions and diagnoses | [Built — text snippets for gross and diagnosis](workflows.md#text-snippets-for-gross-and-diagnosis) |
 | 30 | Levels, recuts, deeper sections and special stains ordered from the microscope | [Further work ordered from the microscope](roadmap.md#further-work-ordered-from-the-microscope) |
-| 31 | Immunohistochemistry and in situ hybridization with results by marker | [Marker reference data](workflows.md#set-up-marker-reference-data) and [panel ordering](workflows.md#order-a-marker-panel) are built. [Structured marker result entry and reporting](roadmap.md#immunohistochemistry-and-in-situ-hybridization) are planned |
+| 31 | Immunohistochemistry and in situ hybridization with results by marker | [Marker reference data](workflows.md#set-up-marker-reference-data), [panel ordering](workflows.md#order-a-marker-panel) and [marker results and corrections](workflows.md#record-marker-results) are [built](roadmap.md#immunohistochemistry-and-in-situ-hybridization) |
 | 32 | Tests sent to another laboratory and their reports kept unchanged | [Send-out tests to another laboratory](roadmap.md#send-out-tests-to-another-laboratory) |
 | 33 | Non-gynecologic cytology cases and preparations | [Non-gynecologic cytology cases and preparations](roadmap.md#non-gynecologic-cytology-cases-and-preparations) |
 | 34 | Gynecologic cytology cases with their history | [Gynecologic cytology cases with their history](roadmap.md#gynecologic-cytology-cases-with-their-history) |

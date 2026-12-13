@@ -131,6 +131,19 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Record and correct marker results (2026-12-12, Worklist)
+
+  Pathologists can record an optional result for each checked IHC or ISH output. Corrections and withdrawals keep the earlier wording and the reason.
+
+  <details><summary>Technical notes</summary>
+
+  Apply `signout.0007_marker_results` and the accompanying report migrations before enabling entry.
+  Drain older writers first. Each revision keeps the entered decimal text alongside a generated
+  PostgreSQL numeric value. Existing slides and reports need no backfill. The migration refuses
+  reversal once result history has been recorded.
+
+  </details>
+
 - **Added:** Record cassette processing runs (2026-12-12, Processing runs)
 
   Review an expected cassette list, count matching scans, see missing and repeated cassettes, and record embedding separately.
@@ -250,6 +263,19 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   Run migrations before enabling addenda. Replace older application and notice workers before
   issuing the first addendum. The database prevents reversing these migrations once an
   addendum has been signed.
+
+  </details>
+
+- **Added:** Sign and correct marker results (2026-12-12)
+
+  Pathologists can review marker results on reports and addenda. Amendments identify who corrected a result and preserve the original signature.
+
+  <details><summary>Technical notes</summary>
+
+  Apply `reports.0015_marker_results` after `signout.0007_marker_results` and
+  `reports.0014_further_completion`. Stop old writers before enabling result entry.
+  The existing report format gains optional marker sections. Earlier reports and PDFs
+  remain unchanged. PostgreSQL refuses reversal once marker history is recorded.
 
   </details>
 
@@ -606,6 +632,19 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   Pathologists now open their own dashboard page. It shows their cases ready for review and their cases still in histology, the cases ready for review that need a pathologist (none is assigned, or the one assigned can no longer take cases), and the grossing figures. Pathologists' assistants and supervisors see the unassigned cases ready for review too. Each count opens the worklist or the unassigned list with the same cases, and both lists can be filtered to priorities ahead of the default. Waiting time is counted from receipt.
 
 ### Low impact
+
+- **Fixed:** Correct collection times in amended reports (2026-12-12)
+
+  Pathologists can save and sign collection time corrections when PostgreSQL lacks a time zone alias such as CET.
+
+  <details><summary>Technical notes</summary>
+
+  Run `reports.0012_named_collection_time` with the usual migrations. PostgreSQL uses its own
+  zone file first. For a missing alias, it uses the IANA link recorded from the installed
+  `tzdata` package at migration time. Existing drafts and signed reports keep their original
+  zone and instant.
+
+  </details>
 
 - **Fixed:** Keep editing returns to the same field (2026-12-12)
 

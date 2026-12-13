@@ -287,8 +287,7 @@ statuses before saving.
 **Revision history** keeps earlier choice wording and panel rosters, including who edited or
 retired an entry, when and why. Slides and orders keep their saved stain revisions, and signed
 reports stay as issued. Pathologists can [order an available panel](#order-a-marker-panel).
-[Structured marker results in diagnoses, reports and addenda](roadmap.md#immunohistochemistry-and-in-situ-hybridization)
-are planned.
+[Record, review and correct marker results](#record-marker-results) on eligible checked outputs.
 
 A fresh [synthetic demonstration](#the-public-demonstration) has result choices `DEMO-A` and
 `DEMO-B` and panel `DEMO-PAIR`, with an IHC stain followed by an ISH stain. A regular laboratory
@@ -1006,6 +1005,97 @@ the editor clears the input from the earlier reading and asks you to reopen the 
 Write no patient name or identifier in a diagnosis, description or comment: they are kept as
 written in the history.
 
+## Record marker results
+
+Use [the laboratory's IHC and ISH stains and result choices](#set-up-marker-reference-data).
+The bench prepares and [checks each output](#record-stained-slides-and-mark-the-case-ready),
+including any required stain control. Marker entry is optional. The laboratory supplies the
+result wording, units and interpretation.
+
+### Before first sign-out
+
+1. As the assigned pathologist, open **Pathologist** on an open case. Find the checked output
+   under **Marker results** and select **Record marker result**. Check the part, full output
+   identifier, marker and its revision.
+   Each checked slide has its own result, including a slide made for an individual or panel order.
+2. Choose a **Result from list**, enter **Result text**, or do both. New selections use the
+   laboratory's active choices. A saved choice can stay with its result even if the choice was
+   changed or retired. Use up to 4,000 characters for the result text. Leave patient names and
+   identifiers out of all marker fields and reasons.
+3. If measured, enter **Intensity** or **Proportion** as plain decimals, with up to 12 digits
+   before the decimal point and up to 6 after it. The report keeps the sign, zeros and decimal
+   places you enter, such as the synthetic values `+0.00` and `1.250`. Optional units need
+   their corresponding value and fit on one line. Select **Save marker result** to return to
+   **Pathologist**.
+4. Select **Preview the report** to check the current results. At first sign-out, review the
+   part, output, values and recorder in **Marker results** before signing.
+
+**Correct marker result** saves a new revision with a reason. To remove the current result from
+report review, select **Withdraw marker result**, check the output, enter a reason and select
+**Withdraw result**. Enter a reason if you record another result after withdrawal.
+Reasons can have up to 1,000 characters. Each line break in a result or reason counts as one
+character. **Marker history** keeps each revision, its recorder and time, and any reason.
+Leaving the editor page clears unsaved entries. Reopen the marker editor to return to the
+saved result or start a new entry.
+
+A cancelled case, rejected part, rejected slide or invalidated order output can leave a result
+in history without including it in a report. A replacement needs its own checked output and
+result. If the form becomes stale because the case, patient, assignment, output or result changed,
+the editor clears the submitted values. Reopen the available action and review the current
+record before entering them again. The application records reads under the case's staff access
+rules. Pathologists, pathologists' assistants and supervisors with case access may read draft
+results. Entry and signing have their own permissions.
+
+### For further work after sign-out
+
+1. As a pathologist with **Can sign out cases** and access to the signed case, open an eligible
+   IHC or ISH order in **Awaiting addendum** and select **Add addendum**. Check the completion's
+   output and current report target.
+2. Under **Addendum marker results**, select **Record marker result** or **Correct marker result**.
+   The editor opens in a new tab. Save or withdraw the result there, then return to the addendum
+   and select **Review addendum** to read the current result with the required
+   **Further-work results** and **Addendum text**.
+3. [Sign the linked addendum](#sign-an-addendum) when the intended completion, text and result
+   are ready. The result for that completion prints with the addition. The ordinary case
+   slide records and earlier signed reports stay as issued.
+
+If a completion is withdrawn, an eligible signer can find the earlier results under
+**Excluded marker results** on the order. A reported or invalidated completion offers no marker
+editor. If the output, report target or result changes before you save or sign,
+open the current eligible record and review again.
+
+### Correct a printed marker result
+
+Use [Amend report](#amend-a-signed-report) on the exact unreplaced version. In **Marker results**,
+match the output identifier in parentheses. Enter replacements or use the matching **Clear**
+boxes. Keep a list result, result text or both. Clear a unit when removing its value.
+Use **Save changes** to keep your edits in the draft. Leaving the page clears unsaved entries.
+
+When the form has more than ten marker outputs, it shows one numbered group at a time, with
+up to ten outputs per group. Select **Save changes** before switching groups, then choose an
+**Output group** and select **Show outputs**. **Review amendment** lists saved proposals from
+every group under **Changed fields**. Check them before signing.
+
+If a new **Source report** conflicts with saved changes in another group, check the new
+source and select the confirmation naming it. You can open the affected group and revise its
+edits. To save this group first, select **Leave the listed changes in the previous draft
+revision**, then select **Save changes**. Saving carries the other saved edits forward
+and leaves the listed edits in the previous revision. Reenter any you still want and review
+the full draft again before signing.
+
+Shared markers come from the **Source report**. A replacement can also correct an addendum
+marker belonging to the issue under **Replaces**. A correction to a shared marker prints
+the new value in **Marker results**. An addendum correction prints separately under
+**Corrected addendum marker results** with the correcting signer, time and report number.
+The issued addition keeps its original result and signature even when the amendment is
+replaced again. To correct a marker from a separate addendum, amend that addendum's current
+version. Every earlier PDF remains available to authorized readers.
+
+The same signed-report access rules apply to marker results. Staff need **Can view patient
+information** and any required confirmation to open the signed content or download its PDF.
+Portal users can download signed versions within their current organization and site grants.
+Report notices identify the case by number.
+
 ## Order and complete further work
 
 Use **Order further work** on the case's **Pathologist** page or from **Diagnosis** on a
@@ -1122,7 +1212,8 @@ From **Awaiting addendum**, select **Add addendum** on the order. Report one com
 per linked addendum. If the requested version has been replaced, explicitly review its
 unreplaced successor. The order still shows the original version under **Requested for**.
 Enter **Addendum text** and the required **Further-work results**, leaving out patient names
-and identifiers. The review adds the order and output identifiers to the results. Check the
+and identifiers. You can also [record a marker result](#for-further-work-after-sign-out)
+for a completed IHC or ISH order. The review adds the order and output identifiers to the results. Check the
 target and wording, then [review and sign the addendum](#sign-an-addendum). The order is
 **Reported** and links to the signed version under **Issued in**. The signed version links
 back to the order. An [amendment](#amend-a-signed-report) of a linked addendum preserves its
@@ -1865,11 +1956,10 @@ to leave the example draft as it was. [Set up and use text snippets](#text-snipp
 Use a fresh demonstration database. The seed adds the orders when it creates the example
 case. Existing visits and changes to the example remain until the demo resets.
 
-1. As `demo_pathologist`, open **My cases waiting for further work** or **Worklist > Further
-   work**. Select the case number for the example with submitter's reference `DEMO-REQ-017`
-   to open **Pathologist**. **Further work** shows order 1 completed and order 2
-   waiting for output. As `demo_supervisor`, **Work in progress by stage** shows one case
-   at **Further work**.
+1. As `demo_pathologist`, open **Cases**, enter `DEMO-REQ-017` in **Search** and select **Apply**.
+   Select the matching case number, then **Pathologist**. **Further work** shows order 1
+   completed and order 2 waiting for output. As `demo_supervisor`, **Work in progress by stage**
+   shows one case at **Further work**.
 2. As `demo_histotechnologist`, select **Levels and recuts** in the dashboard's
    **Further work to cut and stain** table. In the filtered list, select the number for
    order 2. Select **Record output** and confirm the identifier ending in `A2-2`.
@@ -1900,6 +1990,18 @@ Open **Pathologist** and select **Take this case**. In **Order further work**, s
 members in that order, choose the block whose identifier ends in `A1`, and order with a
 synthetic reason. The first order opens with a link to the second. The demo provides the
 panel definition and starts this case with no submitted panel orders.
+
+### Try marker results in the demonstration
+
+On a fresh demonstration, sign in as `demo_pathologist`. Open **Cases**, enter `DEMO-REQ-017` in
+**Search** and select **Apply**. Select the matching case number, then **Pathologist**. In
+**Marker results**, one checked output has **Demonstration result A** with `+0.00` and `1.250`.
+On the second checked output, select **Record marker result** and enter invented wording.
+Correct the result with a synthetic reason, then expand **Marker history** to see both entries.
+
+Follow the [further-work demonstration](#try-further-work-in-the-demonstration) to complete the
+outstanding order and return the case to **Ready for review**. Use **Preview the report** to check
+which results will print, then review and sign the case. The demo starts with no signed reports.
 
 ## Planned work
 

@@ -225,7 +225,7 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
     journey = page.split('<ol class="journey"')[1].split("</ol>")[0]
     assert re.findall(r'href="roadmap/#([^"]+)"', journey) == [item.slug for item in upcoming.items]
     assert "<!-- roadmap:" not in page
-    assert upcoming.items[0].slug == "immunohistochemistry-and-in-situ-hybridization"
+    assert upcoming.items[0].slug == "send-out-tests-to-another-laboratory"
     roadmap = (site / "roadmap" / "index.html").read_text()
     built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
     assert (
@@ -235,6 +235,10 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
     assert (
         '<li id="further-work-ordered-from-the-microscope">\n'
         "<h3>Further work ordered from the microscope</h3>" in built
+    )
+    assert (
+        '<li id="immunohistochemistry-and-in-situ-hybridization">\n'
+        "<h3>Immunohistochemistry and in situ hybridization</h3>" in built
     )
     # Two columns; the line of the first column ends at the middle step.
     rows = (len(upcoming.items) + 1) // 2
@@ -252,6 +256,7 @@ def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_road
     assert status["Significant findings and the call log"] == "built"
     assert status["Previous cases"] == "built"
     assert status["Further work ordered from the microscope"] == "built"
+    assert status["Immunohistochemistry and in situ hybridization"] == "built"
     assert status["Duplicate patients and merging"] == "built"
     assert status["Access review"] == "built"
     assert status["Reports in the client portal"] == "built"

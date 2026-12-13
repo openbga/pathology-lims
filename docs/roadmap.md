@@ -176,10 +176,28 @@ subset when a limit is set.
 - **Depends on:** [Addenda](#addenda) and [stain runs with control slides](workflows.md#record-stain-runs-and-controls) (built).
 - **Patient information:** further-work lists show case and order identifiers, request, priority,
   mode and order time. Patient details and narrative stay off those lists.
-- **Leaves out:** the initial release excluded panel orders, marker-level results and send-outs.
-  [Marker panel ordering](workflows.md#order-a-marker-panel) has since been added.
-  [Structured marker results](#immunohistochemistry-and-in-situ-hybridization) and
-  [send-outs](#send-out-tests-to-another-laboratory) remain planned.
+- **Leaves out:** [Send-outs](#send-out-tests-to-another-laboratory) are planned. See
+  [Immunohistochemistry and in situ hybridization](#immunohistochemistry-and-in-situ-hybridization)
+  for panel orders and marker results.
+
+### Immunohistochemistry and in situ hybridization
+
+Supervisors and administrators [set up marker reference data](workflows.md#set-up-marker-reference-data).
+Pathologists can [order a reviewed panel](workflows.md#order-a-marker-panel) from one source and
+follow its member orders before or after sign-out. Each order keeps the stain revision used.
+
+The assigned pathologist can [record a marker result](workflows.md#record-marker-results) for an
+eligible checked IHC or ISH slide on an open case. A pathologist with **Can sign out cases** can
+record one for an eligible completion awaiting an addendum on a signed case they can access.
+Reports and linked addenda freeze the reviewed results. Amendments can correct a printed result
+and keep earlier signed values and attribution.
+
+- **Depends on:** [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) (built).
+- **Patient information:** as for diagnoses ([rules 3 and 4](#patient-information-in-every-item)).
+  Staff reads follow case access and draft permissions. Signed content follows report access rules.
+- **Leaves out:** image analysis and automated scoring,
+  [reagent lots](#reagent-and-antibody-lots-on-stain-runs) and predictive marker reporting
+  templates ([Structured report templates](#structured-report-templates)).
 
 ## Why this order
 
@@ -195,22 +213,23 @@ Reviewed 2026-12-08.
 
 ## Next
 
-### Immunohistochemistry and in situ hybridization
+### Send-out tests to another laboratory
 
-[Marker reference setup](workflows.md#set-up-marker-reference-data) and
-[ordering a panel](workflows.md#order-a-marker-panel) are available. Pathologists can place the
-reviewed roster together from one source and follow each member as an individual further-work
-order before or after sign-out.
+Track a test sent to a referral laboratory. Keep the laboratory and address in a register and
+record the test as written, material sent, date, carrier and tracking number. Show each block or
+slide as out in its custody record and scan it back on return. Attach the referral report
+unchanged with its own number. Summarize its result in an addendum that names the laboratory that
+performed it.
 
-Next, record structured marker results on the diagnosis page and print them in the report or an
-addendum. Use the laboratory's result list and free text, plus intensity and proportion where it
-uses them.
-
-- **Depends on:** [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) (built).
-- **Patient information:** as for diagnoses (rule 4).
-- **Leaves out:** image analysis and automated scoring,
-  [reagent lots](#reagent-and-antibody-lots-on-stain-runs) and predictive marker reporting
-  templates (Structured report templates).
+- **Basis:** 42 CFR §493.1242(c) and §493.1291(i) (refer only to certified laboratories; do not
+  revise the testing laboratory's results; keep an exact duplicate; tell the orderer where testing
+  was done; United States).
+- **Depends on:** [Immunohistochemistry and in situ hybridization](#immunohistochemistry-and-in-situ-hybridization); [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) (built).
+- **Port from:** OpenBGA Environmental LIMS `receipt/subcontracts.py` and
+  `receipt/subcontract_models.py`.
+- **Patient information:** the attached report holds patient details and is read only by those who
+  may read the case, each download an access record.
+- **Leaves out:** electronic exchange with the referral laboratory; send-out fees.
 
 ## Later
 
@@ -233,24 +252,6 @@ records](#remote-review-records), [regional formats](#languages-and-regional-for
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Send-out tests to another laboratory
-
-Track a test sent to a referral laboratory. Keep the laboratory and address in a register and
-record the test as written, material sent, date, carrier and tracking number. Show each block or
-slide as out in its custody record and scan it back on return. Attach the referral report
-unchanged with its own number. Summarize its result in an addendum that names the laboratory that
-performed it.
-
-- **Basis:** 42 CFR §493.1242(c) and §493.1291(i) (refer only to certified laboratories; do not
-  revise the testing laboratory's results; keep an exact duplicate; tell the orderer where testing
-  was done; United States).
-- **Depends on:** Immunohistochemistry and in situ hybridization; [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) (built).
-- **Port from:** OpenBGA Environmental LIMS `receipt/subcontracts.py` and
-  `receipt/subcontract_models.py`.
-- **Patient information:** the attached report holds patient details and is read only by those who
-  may read the case, each download an access record.
-- **Leaves out:** electronic exchange with the referral laboratory; send-out fees.
 
 ### Non-gynecologic cytology cases and preparations
 

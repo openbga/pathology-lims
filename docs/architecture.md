@@ -51,7 +51,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `stations` | Lookup by full identifier, identity checks against selected bench work, and a case assembly inventory with attributed scan history. |
 | `processing` | Cassette processing runs with a fixed expected roster, scan attempts, first matches and attributed closure, and explicit embedding records by block. |
 | `custody` | Laboratory locations and their revisions, and the current location, last handler and append-only event history for each part, block and slide. |
-| `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions, previous case review and link history, and the report preview |
+| `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part and marker results by output with their revisions, previous case review and link history, and the report preview |
 | `snippets` | Personal and shared plain text by narrative field, procedure scope for shared gross text, and attributed revisions for edits and retirement |
 | `reports` | Sign-out, signed addenda and amendments, amendment drafts and client contact history, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, duplicate review and patient merges, and the starter patient identifier schemes |
@@ -483,6 +483,19 @@ and bench figures use the same scoped selectors as their linked lists. Order rea
 case access records. Order and event attribution preserves the patient link as recorded,
 including for activity review after moves and merges.
 
+### Marker result history
+
+A [marker result](workflows.md#record-marker-results) belongs to a checked slide or an exact
+signed-case completion and retains its stain and choice revisions. New results, corrections and
+withdrawals append attributed revisions and audit events in one transaction. PostgreSQL retains
+the entered decimal text alongside the generated numeric value. A save rechecks the acting
+pathologist, case and patient context, output, current result and assignment or report target
+under lock. A stale review cannot write or carry submitted values into a new context.
+
+Marker editor and history reads apply staff case and draft scope and are recorded against the
+case. Patient activity attributes earlier changes to the patient at recording. Narrative and
+reasons are audited as entered. Forms ask staff to keep identifying details out of those fields.
+
 ### Case communication history
 
 The [case call log](workflows.md#record-significant-findings-and-communications) keeps attributable
@@ -911,6 +924,20 @@ competing drafts. A new shared source requires the opener to review it and save 
 version, PDF, destinations, signature, audit event and notice records commit together. Client
 contacts are separate append-only events on an issued amendment. Effective contacts drive the
 work queue independently of manual delivery and the automated outbox.
+
+### Printed marker results
+
+The original report freezes current eligible marker results by part and output. A linked
+addendum freezes the result for just its reviewed completion alongside the addition. The signing
+evidence includes changes to result history, including withdrawals and exclusions. PostgreSQL
+checks the result projection and its timing at issue. Both sections are optional in
+`pl.report/1`. Signed reads use the verified frozen report, PDF and report access rules.
+
+An amendment can correct a shared marker or a marker in its targeted addition. Shared
+corrections appear in the new shared findings. Corrections to an addition print with the
+amendment signature while the issued addition retains its original values and signature.
+Corrected rows carry the correcting issue number, signer and time across subsequent
+replacements. Each earlier version stays immutable.
 
 ### Printed call logs
 
