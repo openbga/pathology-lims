@@ -124,11 +124,24 @@ WITH entries AS (
 # Prefer a sole candidate in the same transaction. Otherwise require a sole candidate
 # across transactions. In either case require exact facts and count incomplete candidates
 # too, since a logical restore can give the original and a later copy one transaction ID.
+# A number reveal and a file download refer to receipt of the original, regardless of
+# later reviews. The file changes once on withdrawal, so its current xmin can identify
+# the withdrawal audit but only the immutable source retains the upload's transaction.
 REFERRALS = """
     LEFT JOIN referrals_dispatchline shipment
       ON shipment.sent_id = CASE WHEN custody.action = 'sent' THEN custody.id
                                  WHEN custody.action IN ('corrected', 'returned')
                                  THEN custody.previous_id END
+    LEFT JOIN referrals_sourcereview confirmed
+      ON s.object_type = 'referrals.sourcereview' AND confirmed.id = s.target
+    LEFT JOIN referrals_sourcewithdrawal withdrawn
+      ON s.object_type = 'referrals.sourcewithdrawal' AND withdrawn.id = s.target
+    LEFT JOIN referrals_source original
+      ON original.id = coalesce(confirmed.source_id, withdrawn.source_id,
+           CASE WHEN s.object_type = 'referrals.source' THEN s.target
+                WHEN f.owner_type = 'referrals.source' THEN f.owner END)
+     AND (f.id IS NULL OR (f.uploaded_by_id = original.actor_id
+                           AND f.uploaded_at = original.recorded_at))
     LEFT JOIN LATERAL (
         SELECT d.case_id, r.patient_id, r.actor_id, r.xmin AS written,
                'referrals.' || r.action AS action, '' AS reason,
@@ -161,20 +174,54 @@ REFERRALS = """
           ON t.line_id = shipment.id AND t.returned_id = custody.id
         WHERE d.id = shipment.dispatch_id AND d.case_id = custody.case_id
           AND coalesce(r.actor_id, t.actor_id) = custody.actor_id
-    ) referral ON s.source = 'change' AND referral.actor_id = s.person_id
-     AND referral.action = s.operation AND s.entry_id = (
-         SELECT CASE WHEN count(*) FILTER (WHERE same_write) = 1
-                     THEN min(exact_id) FILTER (WHERE same_write)
-                     WHEN count(*) = 1 THEN min(exact_id) END
-         FROM (
-             SELECT a.xmin = referral.written AS same_write,
-                    CASE WHEN a.reason = referral.reason AND a.after = referral.facts
-                          AND a.before = '{}'::jsonb THEN a.id::text END AS exact_id
-             FROM core_auditevent a
-             WHERE a.object_type = s.object_type AND a.object_id = s.object_id
-               AND a.actor_id = s.person_id AND a.action = s.operation
-         ) candidates
-     )
+        UNION ALL
+        SELECT d.case_id, coalesce(confirmed.patient_id, withdrawn.patient_id, original.patient_id),
+               coalesce(confirmed.actor_id, withdrawn.actor_id, original.actor_id),
+               coalesce(confirmed.xmin, withdrawn.xmin, original.xmin),
+               CASE WHEN confirmed.id IS NOT NULL THEN 'referrals.source_review'
+                    WHEN withdrawn.id IS NOT NULL THEN 'referrals.source_withdrawal'
+                    ELSE 'referrals.source' END, '',
+               jsonb_build_object('case', d.case_id, 'dispatch', d.id,
+                   'source', original.id, 'sequence', original.sequence)
+        FROM referrals_dispatch d
+        WHERE d.id = original.dispatch_id AND f.id IS NULL
+        UNION ALL
+        SELECT d.case_id, original.patient_id, original.actor_id, original.xmin,
+               'attachment.added', '',
+               jsonb_build_object('owner_type', f.owner_type, 'owner_id', original.id::text)
+        FROM referrals_dispatch d
+        WHERE d.id = original.dispatch_id AND f.owner_type = 'referrals.source'
+        UNION ALL
+        SELECT d.case_id, w.patient_id, w.actor_id, f.written, 'attachment.withdrawn', '',
+               jsonb_build_object('owner_type', f.owner_type, 'owner_id', original.id::text,
+                   'withdrawn', true)
+        FROM referrals_dispatch d
+        JOIN referrals_sourcewithdrawal w ON w.source_id = original.id
+        WHERE d.id = original.dispatch_id AND f.owner_type = 'referrals.source'
+          AND w.actor_id = f.withdrawn_by_id AND w.recorded_at = f.withdrawn_at
+    ) referral ON (
+        s.source = 'read' AND s.capacity = 'laboratory' AND s.marked_use IS NULL
+        AND s.recorded_patient = referral.patient_id
+        AND ((s.operation = 'revealed' AND referral.action = 'referrals.source')
+          OR (s.operation = 'file' AND referral.action = 'attachment.added'))
+    ) OR (
+        s.source = 'change' AND referral.actor_id = s.person_id
+        AND referral.action = s.operation AND s.entry_id = (
+            SELECT CASE WHEN count(*) FILTER (WHERE same_write) = 1
+                        THEN min(exact_id) FILTER (WHERE same_write)
+                        WHEN count(*) = 1 THEN min(exact_id) END
+            FROM (
+                SELECT a.xmin = referral.written AS same_write,
+                       CASE WHEN a.reason = referral.reason AND a.after = referral.facts
+                             AND a.before = CASE WHEN s.operation = 'attachment.withdrawn'
+                                   THEN '{"withdrawn": false}'::jsonb ELSE '{}'::jsonb END
+                            THEN a.id::text END AS exact_id
+                FROM core_auditevent a
+                WHERE a.object_type = s.object_type AND a.object_id = s.object_id
+                  AND a.actor_id = s.person_id AND a.action = s.operation
+            ) candidates
+        )
+    )
 """
 
 # Walk only a target's immutable relationships to its case. Follow each attachment through
@@ -197,7 +244,8 @@ REFERRALS = """
 # exist. After a logical restore, which can replace xmin, a sole exact match still binds.
 LINKS = f"""
 , files AS (
-    SELECT id, owner_type, {_id("owner_id")} AS owner
+    SELECT id, owner_type, {_id("owner_id")} AS owner, uploaded_by_id, uploaded_at,
+           withdrawn_by_id, withdrawn_at, xmin AS written
     FROM attachments_attachment
 ), linked AS (
     SELECT s.*, u.id AS use_id,
@@ -216,7 +264,7 @@ LINKS = f"""
                 ELSE coalesce(transfer.merged_id, nullif(rel.prior_patient_id, rel.case_patient_id))
            END AS counterpart_id,
            rel.prior_id AS prior_case_id,
-           coalesce(s.recorded_patient,
+           coalesce(ordinary.recorded_patient,
                     CASE WHEN s.object_type = 'patients.patient' THEN s.target END,
                     u.patient_at_start_id, p.patient_id, rel.case_patient_id,
                     work_step.patient_id, work_order.patient_id, marker.patient_id,
@@ -252,12 +300,19 @@ LINKS = f"""
     ) first_move ON TRUE
     LEFT JOIN {_table(PatientCorrection)} p
       ON s.object_type = 'patients.patientcorrection' AND p.id = s.target
-    LEFT JOIN emergency_emergencyuse u
-      ON u.id = CASE WHEN s.object_type = 'emergency.emergencyuse' THEN s.target
-                     ELSE s.marked_use END
-     AND (s.source <> 'read' OR u.user_id = s.person_id)
     LEFT JOIN files f
       ON s.object_type = 'attachments.attachment' AND f.id = s.target
+    -- A known original requires a matching receipt and cannot use emergency access.
+    -- An older file read still has its own evidence even if its file no longer resolves.
+    LEFT JOIN LATERAL (
+        SELECT s.recorded_patient, s.marked_use
+        WHERE NOT starts_with(s.object_type, 'referrals.')
+          AND f.owner_type IS DISTINCT FROM 'referrals.source'
+    ) ordinary ON TRUE
+    LEFT JOIN emergency_emergencyuse u
+      ON u.id = CASE WHEN s.object_type = 'emergency.emergencyuse' THEN s.target
+                     ELSE ordinary.marked_use END
+     AND (s.source <> 'read' OR u.user_id = s.person_id)
     LEFT JOIN requisitions_contact contact
       ON s.object_type = 'requisitions.contact' AND contact.id = s.target
     LEFT JOIN requisitions_decision decision
