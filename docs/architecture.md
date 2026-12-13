@@ -433,8 +433,8 @@ work. Signed reports and the dispatch record have separate histories.
 [Original send-out reports](workflows.md#receive-original-send-out-reports) keep an immutable
 receipt on the dispatch. Each receipt binds the reviewed dispatch revision, the patient at
 receipt, any signed version current at receipt and an ordered list of performing laboratory
-revisions. The protected attachment registry binds one PDF to each receipt. PostgreSQL checks
-their relationship and the audit events at commit. Downloads check the retained size and
+revisions. The protected attachment registry applies the receipt's access rules. PostgreSQL
+requires one PDF per receipt and checks the linked audit events at commit. Downloads check the retained size and
 checksum. Revealing the marked report number is a separate protected read from opening the
 bytes. Both check the held account, the ordinary patient grant and any required confirmation.
 The attachment owner has no portal or emergency access path.
