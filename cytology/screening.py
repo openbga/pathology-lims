@@ -202,9 +202,7 @@ def _reasons(item, is_closed, away):
             reasons.append("Slide checks are still outstanding.")
         elif not item.checked:
             reasons.append("The block has no checked slide for review.")
-        if (Kind.BLOCK, item.block_id) in away or any(
-            (Kind.SLIDE, pk) in away for pk, _ in item.checked or ()
-        ):
+        if away:
             reasons.append(RETURN_FIRST)
     if item.replacement_due:
         reasons.append("A replacement slide is still due.")
@@ -219,6 +217,7 @@ def _allowed(item, actor, head):
     return (ScreeningAction.CORRECT, ScreeningAction.VOID)
 
 
+@sensitive_variables()
 def _history(case_id, slides):
     grouped = defaultdict(list)
     records = (
@@ -284,7 +283,10 @@ def preparations(user, case_id):
         return _rows(actor, case, states)
 
 
+@sensitive_variables()
 def _rows(actor, case, states):
+    out = set(outstanding().filter(dispatch__case_id=case.pk).values_list("kind", "item_id"))
+    away = {(None, pk) for kind, pk in out if kind == Kind.BLOCK}
     slides = {}
     items = {}
     for slide in Slide.objects.filter(part__case_id=case.pk).values_list(
@@ -297,8 +299,17 @@ def _rows(actor, case, states):
         "block__number",
         "kind",
         "stain_revision_id",
+        "rejected_at",
         named=True,
     ):
+        # A slide can be out before it is checked. Show both blockers, but
+        # never wait on a set-aside slide that does not contribute to review.
+        if (
+            (Kind.SLIDE, slide.pk) in out
+            and slide.rejected_at is None
+            and slide.kind != SlideKind.UNSTAINED
+        ):
+            away.add((None, slide.block_id) if slide.block_id else (slide.pk, None))
         code = slide_code(slide.part__designator, slide.block__number, slide.number)
         label = SlideKind(slide.kind).label
         slides[slide.pk] = CoveredSlide(
@@ -325,7 +336,6 @@ def _rows(actor, case, states):
             note,
         )
     history = _history(case.pk, slides)
-    away = set(outstanding().filter(dispatch__case_id=case.pk).values_list("kind", "item_id"))
     context = _context(actor, case) if can_screen(actor) and not case.is_closed else None
     result = []
     for item in sorted(states, key=lambda s: items[s.slide_id, s.block_id][0]):
@@ -333,7 +343,7 @@ def _rows(actor, case, states):
         _, letter, code, kind, label, note = items[key]
         past = tuple(history[key])
         head = past[0] if past else None
-        reasons = _reasons(item, case.is_closed, away)
+        reasons = _reasons(item, case.is_closed, key in away)
         evidence = {}
         if context and not reasons:
             evidence = {
@@ -433,7 +443,7 @@ def record_screening(
         blocks=[block_id] if block_id else (), slides=[pk for pk, _ in item.checked or ()]
     )
     prior = Screening.objects.get(pk=item.head_id) if item.head_id else None
-    if _reasons(item, case.is_closed, set()) or action not in _allowed(item, current, prior):
+    if _reasons(item, case.is_closed, False) or action not in _allowed(item, current, prior):
         raise ValidationError(STALE, code="stale")
     notes = _text("notes", notes, NOTES_MAX)
     reason = _text("reason", reason, REASON_MAX)

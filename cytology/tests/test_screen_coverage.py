@@ -373,3 +373,31 @@ def test_a_release_trigger_sees_work_appended_earlier_in_the_same_statement(
             [case.pk, supervisor.pk],
         )
         assert cursor.fetchone() == (False,)
+
+
+@pytest.mark.parametrize("direct_slide", [True, False])
+def test_the_pending_reasons_include_material_away_even_before_its_check(
+    screener,
+    cyto_case,
+    cyto_parts,
+    he,
+    histotechnologist,
+    supervisor,
+    outside,
+    inside,
+    direct_slide,
+):
+    user, case, part = screener, cyto_case, cyto_parts[0]
+    details(user, part)
+    if direct_slide:
+        item = direct(user, part, he)
+        code = "A-1"
+    else:
+        item = cut(histotechnologist, case, block(user, part))[0]
+        code = "A1"
+    request = dispatch.send(**sending(supervisor, case, outside, item))
+    row = rows(user, case)[code]
+    assert row.blocked and row.pending and not row.evidence
+    assert len(row.reasons) == 2 and "checks" in row.reasons[0] and "return" in row.reasons[1]
+    returns.scan(**scanning(supervisor, request, inside))
+    assert rows(user, case)[code].reasons == row.reasons[:1]
