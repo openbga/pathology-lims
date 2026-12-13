@@ -23,6 +23,7 @@ from histology.checking import handoffs
 from histology.models import Block, Slide, block_label, slide_label
 from histology.permissions import can_check
 from histology.status import READY_FOR_REVIEW
+from referrals import guards
 from reports.models import ReportVersion
 from reports.stage import SIGNED_OUT
 from signout.models import Assignment
@@ -121,7 +122,7 @@ class Options:
     panels: tuple[Panel, ...]
 
 
-def _sources(case):
+def _sources(case, *, include_out=False):
     procedure = (
         "part__procedure_id",
         "part__procedure__code",
@@ -152,6 +153,9 @@ def _sources(case):
             *procedure,
         )
     )
+    if not include_out:
+        blocks = blocks.exclude(guards.is_out("block"))
+        slides = slides.exclude(guards.is_out("slide"))
     for pk, part, letter, number, part_revision, revision, *details in blocks:
         label = block_label(case.number, letter, number)
         source = Source(f"block:{pk}", label, part, pk, None, letter, part_revision, *details)
@@ -570,9 +574,23 @@ def _detail(user, case, order, *, checker, owner, issues, next_numbers, cancella
             else:
                 completion = head.pk
                 status = "Awaiting addendum"
-                actions = ["invalidate"]
+                if order.source_out:
+                    blocked = guards.RETURN_FIRST
+                else:
+                    actions = ["invalidate"]
     else:
         status, blocked, actions = _steps(order, state, stain, latest)
+        if (
+            not signed
+            and order.parent_out
+            and ("produce" in actions or (slide and slide.to_cut_again))
+        ):
+            blocked = "The source block is out on a send-out. Record its return before cutting."
+            actions = ["cancel"]
+        elif (
+            not signed and order.parent_out and slide and slide.stained_at and not slide.is_rejected
+        ):
+            blocked = "Record the return of the source block before checking its slide."
         waiting = True
     block_id = order.block_id or order.slide.block_id
     first = next_numbers.get((order.part_id, block_id), 0) + 1
@@ -665,7 +683,10 @@ def _readings(user, case, order_id=None):
         )
         .order_by("sequence")
     )
-    orders = Order.objects.filter(case_id=case.pk)
+    orders = Order.objects.filter(case_id=case.pk).annotate(
+        source_out=guards.is_out("block", "block_id") | guards.is_out("slide", "slide_id"),
+        parent_out=guards.is_out("block", "slide__block_id"),
+    )
     if order_id is not None:
         orders = orders.filter(pk=order_id)
     orders = list(

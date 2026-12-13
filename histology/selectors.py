@@ -28,6 +28,7 @@ from django.db.models.functions import Coalesce, RowNumber
 from attachments.models import Attachment
 from cases.models import Part
 from cases.selectors import open_cases, readable_cases
+from referrals.guards import is_out
 from requisitions.status import holds
 from stain_runs.eligibility import Control
 from stain_runs.permissions import can_stain
@@ -124,6 +125,7 @@ class BlockRow:
     withdrawn_reason: str
     revision: int
     part_rejected: bool = False
+    out: bool = False
 
 
 def _photographs(grossing_ids):
@@ -220,6 +222,7 @@ def case_blocks(user, case_id):
             "withdrawn_by__username",
             "withdrawn_reason",
             "revision",
+            out=is_out("block"),
             part_rejected=Q(part__rejection__isnull=False),
         )
     ):
@@ -240,6 +243,7 @@ def case_blocks(user, case_id):
                     row["created_by__username"],
                 ),
                 withdrawn=row["withdrawn_at"] is not None,
+                out=row["out"],
                 withdrawn_at=row["withdrawn_at"],
                 withdrawn_by=_person(
                     row["withdrawn_by__first_name"],
@@ -393,11 +397,18 @@ class SlideRow:
     part_rejected: bool = False
     control: Control | None = None
     order: SlideOrder | None = None
+    out: bool = False
+    block_out: bool = False
 
     @property
     def can_check(self):
         """Actionable now. The outstanding count still includes blocked slides."""
-        return self.to_check and not (self.control and self.control.blocked)
+        return (
+            self.to_check
+            and not self.out
+            and not self.block_out
+            and not (self.control and self.control.blocked)
+        )
 
     @property
     def unstained(self):
@@ -561,6 +572,8 @@ def case_slides(user, case_id, *, with_orders=False):
             "to_cut_again",
             "replaces_id",
             "revision",
+            out=is_out("slide"),
+            block_out=is_out("block", "block_id"),
             part_rejected=Q(part__rejection__isnull=False),
         )
     )
@@ -580,6 +593,8 @@ def case_slides(user, case_id, *, with_orders=False):
                 order=orders.get(row["pk"]),
                 part_pk=row["part_id"],
                 block_pk=row["block_id"],
+                out=row["out"],
+                block_out=row["block_out"],
                 part_rejected=row["part_rejected"],
                 code=codes[row["pk"]],
                 label=slide_label(

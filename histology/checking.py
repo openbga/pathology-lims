@@ -48,6 +48,7 @@ from custody import events as custody
 from further_work import links
 from further_work.status import outstanding, work_count
 from jobs.locks import share_lock
+from referrals.guards import require_internal
 from requisitions.status import require_material
 from stain_runs.eligibility import checking_reasons, histories
 
@@ -161,7 +162,7 @@ def _when(moment):
     return timezone.localtime(moment).strftime("%Y-%m-%d %H:%M")
 
 
-def _lock_slides(current, case_id, slide_ids):
+def _lock_slides(current, case_id, slide_ids, *, against_blocks=False):
     """Lock the case and its parts, then the slides by id; each must be a slide of the case.
     Returns {slide id: (Slide, code)} read under the locks."""
     case, _parts = _lock_case(current, case_id, None)
@@ -174,6 +175,8 @@ def _lock_slides(current, case_id, slide_ids):
     if len(locked) != len(slide_ids):
         raise ValidationError({"slides": SLIDE_NOT_IN_CASE})
     require_material(case.pk, {slide.part_id for slide in locked})
+    blocks = {slide.block_id for slide in locked if slide.block_id} if against_blocks else ()
+    require_internal(slides=slide_ids, blocks=blocks)
     sources = dict(Slide.objects.filter(pk__in=slide_ids).values_list("pk", "part__designator"))
     numbers = dict(Slide.objects.filter(pk__in=slide_ids).values_list("pk", "block__number"))
     return case, {
@@ -260,7 +263,7 @@ def record_checked(*, actor, case_id, slides, by_scan=False):
         raise ValidationError("Scan one slide at a time.")
     current, readings = _hold(actor)
     with scope(readings):
-        _case, locked = _lock_slides(current, case_id, slide_ids)
+        _case, locked = _lock_slides(current, case_id, slide_ids, against_blocks=True)
         for slide, code in locked.values():
             _refuse_rejected(slide, code)
             if slide.kind == SlideKind.UNSTAINED:

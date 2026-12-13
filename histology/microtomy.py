@@ -48,6 +48,7 @@ from catalog.selectors import current_revision, stain_as_frozen
 from core.audit import record_event, snapshot
 from core.concurrency import at_read_committed
 from jobs.locks import share_lock
+from referrals.guards import require_internal
 from requisitions.status import require_material
 
 from .models import BLOCK_KINDS, PART_KINDS, Block, Slide, SlideKind, block_code, slide_code
@@ -321,6 +322,8 @@ def cut_ordered_locked(*, actor, part, block, kind, revision, first):
         raise ValidationError(
             BLOCK_WITHDRAWN.format(block=block_code(part.designator, block.number))
         )
+    if block:
+        require_internal(blocks=[block.pk])
     _check_first(part, block, first)
     _keep_room(part.pk, block.pk if block else None, first, 1)
     return _make(actor, part, block, kind, revision, first, 1, timezone.now())[0]
@@ -363,6 +366,7 @@ def cut_slides(*, actor, case_id, cuts, kind, stain=None, stain_seen=None):
         }
         if len(blocks) != len(block_ids):
             raise ValidationError(BLOCK_NOT_IN_CASE)
+        require_internal(blocks=[cut.block for cut in cuts if cut.count])
         for block in blocks.values():
             if block.withdrawn_at is not None:
                 part = parts[block.part_id]
@@ -477,6 +481,7 @@ def cut_again(*, actor, case_id, slide_id, first, stain=None, stain_seen=None, o
         if source["block_id"] is not None:
             share_lock(Block, [source["block_id"]])
             block = Block.objects.get(pk=source["block_id"])
+            require_internal(blocks=[block.pk])
             if block.withdrawn_at is not None:
                 raise ValidationError(
                     BLOCK_WITHDRAWN.format(block=block_code(part.designator, block.number))

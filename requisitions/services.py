@@ -33,6 +33,7 @@ from core.pdf import UnprintableText, check_printable
 from core.signoffs import name_of
 from histology.models import Grossing
 from jobs.locks import share_lock
+from referrals.guards import require_returns
 
 from .models import (
     NOTE_LIMIT,
@@ -425,6 +426,7 @@ def _confirmation(actor, case, parts, issue, confirmation_id):
 
 
 def _check_rejection(issue, affected, terminal, reviewed_material, cancel):
+    require_returns(issue.case_id, part_ids=affected)
     if any(part.diagnosed for part in affected.values()):
         raise ValidationError(
             "Ask the assigned pathologist to revise or remove the diagnosis covering this material."

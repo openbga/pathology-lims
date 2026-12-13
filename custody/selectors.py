@@ -5,6 +5,7 @@ from datetime import datetime
 
 from cases.status import is_closed
 from core.signoffs import name_of
+from referrals import guards
 from stations.identifiers import Item
 from stations.models import Kind, Outcome, Scan, Station
 
@@ -37,7 +38,7 @@ def _person_fields(*roles):
 
 def _latest(case_id):
     return (
-        evidence.heads(case_id)
+        guards.custody_heads(evidence.heads(case_id))
         .select_related("destination__location", "handler")
         .only(
             "item_id",
@@ -55,14 +56,15 @@ def _latest(case_id):
 
 
 def _row(record, latest, allowed):
+    status = guards.OUT if latest and latest.out else record.status
     return Row(
         record.item,
-        record.status,
+        status,
         latest.destination.location if latest and latest.destination_id else None,
         name_of(latest.handler) if latest else "",
         latest and latest.handled_at,
         latest.get_action_display() if latest else "",
-        allowed and not record.status,
+        allowed and not status,
     )
 
 
@@ -217,7 +219,7 @@ def history(user, *, case_id, kind, item_id):
     if row.can_move:
         places = evidence.offered()
         token = evidence.issue(user, record, latest, places)
-        if latest:
+        if latest and not latest.resolved:
             correction = evidence.issue(user, record, latest, places, correction=True)
     return History(
         case.pk,

@@ -23,6 +23,7 @@ from custody import evidence as custody_evidence
 from custody.material import valid_id
 from custody.models import Location
 from histology.models import Slide
+from referrals import guards
 from stations.identifiers import Item, item_for
 from stations.models import Outcome as ScanOutcome
 
@@ -142,6 +143,7 @@ def available(user):
     return (
         _active(user)
         .exclude(Exists(busy))
+        .exclude(guards.is_out("slide"))
         .annotate(identifier=_identifier(), is_demonstration=F("part__case__is_demonstration"))
         .select_related("stain_revision")
         .only(
@@ -293,6 +295,7 @@ def controls_for_slides(user, slides):
             active=Exists(
                 Slide.objects.filter(
                     ~part_rejected(),
+                    ~guards.is_out("slide"),
                     pk=OuterRef("pk"),
                     part__case_id__in=open_cases(user),
                     checked_at=None,
@@ -314,7 +317,7 @@ def _rows(user, slides, *, run_id=None):
     scope = case_records(user)
     selected = list(
         slides.filter(part__case_id__in=scope)
-        .annotate(part_rejected=part_rejected())
+        .annotate(part_rejected=part_rejected(), out=guards.is_out("slide"))
         .select_related("part", "block", "stain_revision")
         .only(
             "number",
@@ -368,6 +371,8 @@ def _rows(user, slides, *, run_id=None):
             status = "Checked"
         if slide.part_rejected:
             status = f"{status} · Part rejected" if status else "Part rejected"
+        if slide.out:
+            status = status or guards.OUT
         revision = slide.stain_revision
         stain = frozen(revision)
         current = control(stain, history[slide.pk], active=not status)

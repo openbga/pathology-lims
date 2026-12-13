@@ -6,6 +6,14 @@ from django.db.models import Q
 
 from catalog.models import CODE_HELP, CODE_MAX, CODE_PATTERN, code_format
 
+from .dispatch_models import Dispatch as Dispatch
+from .dispatch_models import DispatchAction as DispatchAction
+from .dispatch_models import DispatchLine as DispatchLine
+from .dispatch_models import DispatchRevision as DispatchRevision
+from .dispatch_models import ReturnAttempt as ReturnAttempt
+from .dispatch_models import ReturnOutcome as ReturnOutcome
+from .dispatch_models import dispatch_number as dispatch_number
+
 
 class Laboratory(models.Model):
     code = models.CharField(

@@ -20,6 +20,8 @@ from histology import checking
 from histology.models import Slide
 from processing.models import Embedding
 from processing.tests import helpers as processing
+from referrals import guards
+from referrals.models import DispatchLine
 from requisitions.models import RejectedPart
 from requisitions.services import decide
 from requisitions.tests.conftest import reason as reason
@@ -139,9 +141,11 @@ def test_direct_count_rechecks_a_different_counted_case(
 
 @contextmanager
 def before_material_guards():
-    """Current service imports survive a rollback to a schema without further work."""
+    """Current service imports survive a rollback before further work and send-outs."""
+    assert DispatchLine._meta.db_table not in connection.introspection.table_names()
     with (
         historical_case_stages(FURTHER_WORK),
+        patch.object(guards, "outstanding", DispatchLine.objects.none),
         patch.object(checking, "work_count", return_value=0),
         patch.object(links, "checked_locked", return_value=None),
     ):

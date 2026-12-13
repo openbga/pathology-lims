@@ -156,15 +156,17 @@ def _placement(
         raise
     if (locked.status == SIGNED_OUT) != signed:
         _changed()
+    # A completed or cancelled order can have since released its source.
+    # Its exact retry still rechecks authority and the immutable selection.
     if proposed is None:
-        proposed = _selected(selectors._sources(subject), source)
+        proposed = _selected(selectors._sources(subject, include_out=bool(saved)), source)
     share_lock(Block, [proposed.block_id])
     share_lock(Slide, [proposed.slide_id])
     if replaces_id:
         Order.objects.filter(case_id=case_id, pk=replaces_id).select_for_update().first()
     case = _authority(current, case_id, signed)
     _require_owner(current, case)
-    sources = tuple(selectors._sources(case))
+    sources = tuple(selectors._sources(case, include_out=bool(saved)))
     selected = _selected(sources, source)
     if selected != proposed:
         _changed()

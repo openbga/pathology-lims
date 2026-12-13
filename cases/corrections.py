@@ -69,6 +69,7 @@ from patients.services import (
     hold_patients_for_move,
     record_case_move,
 )
+from referrals.guards import require_returns
 
 from .models import Case, CaseCorrection, CorrectionKind, Laterality, Part
 from .permissions import require_accessioner
@@ -1004,6 +1005,7 @@ def cancel_case(*, actor, case_id, shown, reason):
             raise _changed(PATIENT_MOVED_MEANWHILE)
         if case.revision != claim["revision"]:
             raise _changed(CHANGED_MEANWHILE)
+        require_returns(case.pk)
         expected_revision = case.revision
         # What leaves with the case is locked now; then the one time of the cancellation, its
         # correction and the ends it causes, read after every lock (an end never before it).

@@ -309,6 +309,18 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Track send-outs and individual returns (2026-12-12)
+
+  Record the test and material sent to a referral laboratory and see which items still await a return scan.
+
+  <details><summary>Technical notes</summary>
+
+  Drain older writers before enabling send-outs. Apply the referral migrations together, including
+  the checks on internal work. Existing custody entries stay unchanged. The send-out migration can
+  be reversed only before the first send-out.
+
+  </details>
+
 - **Added:** Track significant findings and calls (2026-12-12, Cases)
 
   Pathologists can flag separate findings. Staff can record who spoke, what was communicated and whether the recipient read it back.

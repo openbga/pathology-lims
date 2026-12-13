@@ -18,6 +18,7 @@ from catalog.services import normalise_code
 from core.audit import record_event, snapshot
 from core.concurrency import at_read_committed
 from jobs.locks import share_lock
+from referrals import guards
 from requisitions.status import require_material
 
 from . import events, evidence, material
@@ -278,6 +279,16 @@ def handover(
         or claim.locations != evidence.options(places)
     ):
         raise ValidationError(evidence.STALE)
+    if seen.previous_id:
+        out, resolved = (
+            guards.custody_heads(CustodyEvent.objects)
+            .values_list("out", "resolved")
+            .get(pk=seen.previous_id)
+        )
+        if out:
+            raise ValidationError(guards.RETURN_FIRST, code="out")
+        if correction and resolved:
+            raise ValidationError("A recorded send-out return or void cannot be corrected.")
     destination = None
     if correction and destination_id is not None and destination_id == seen.location_id:
         # The source is locked and still at the signed revision, even if retired.

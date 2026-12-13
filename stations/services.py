@@ -170,6 +170,8 @@ def _outcome(user, target, submission, item, *, placing=False):
         return Outcome.UNKNOWN
     if item not in work.expected:
         return Outcome.MISMATCH
+    if item in work.out:
+        return Outcome.STALE
     if selectors.inventory_matches(work).filter(scanned_id=item.pk).exists():
         return Outcome.ALREADY
     if placing and submission.heads != evidence.station_heads(work.expected):
@@ -224,6 +226,7 @@ def start_inventory(*, actor, case_id, token):
         return previous.pk
     if (
         previous
+        or work.out
         or not work.expected
         or submission.material != work.material
         or submission.inventory != work.inventory_id

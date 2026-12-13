@@ -9,6 +9,7 @@ from django.db.models import F
 from cases.selectors import case_records, readable_cases
 from custody.material import valid_id
 from histology.permissions import can_check
+from referrals.guards import require_internal
 from reports.models import ReportVersion
 from requisitions.status import require_material
 
@@ -61,7 +62,13 @@ def checked_locked(*, actor, slides):
 
 
 def rejected_locked(*, actor, slide):
-    for order in _orders(actor, [slide.pk]):
+    # Rejection can reopen completed work on a different item.
+    orders = list(_orders(actor, [slide.pk]))
+    require_internal(
+        blocks=[o.block_id for o in orders if o.block_id],
+        slides=[o.slide_id for o in orders if o.slide_id],
+    )
+    for order in orders:
         require_material(order.case_id, [order.part_id])
         history.append(
             actor,

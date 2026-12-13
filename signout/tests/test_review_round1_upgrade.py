@@ -33,6 +33,8 @@ from histology.microtomy import Cut, cut_slides
 from histology.models import Block, Grossing, Slide
 from patients.models import Patient
 from patients.services import create_patient
+from referrals import guards
+from referrals.models import DispatchLine
 from reports import delivery
 from reports.models import CopyRecipient, Report
 from reports.stage import SIGNED_OUT
@@ -246,7 +248,9 @@ def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkey
     with schema_at(None):
         assert CopyRecipient._meta.db_table not in connection.introspection.table_names()
         assert Order._meta.db_table not in connection.introspection.table_names()
+        assert DispatchLine._meta.db_table not in connection.introspection.table_names()
         with historical_case_stages(FURTHER_WORK), monkeypatch.context() as previous:
+            previous.setattr(guards, "outstanding", DispatchLine.objects.none)
             previous.setattr(seeding, "SEED_APPS", OLD_SEED_APPS)
             # Run the historical seed on the historical schema. Rollback leaves startup
             # registrations and the current histology-to-order links in memory.

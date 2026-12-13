@@ -16,6 +16,7 @@ from custody import evidence as custody_evidence
 from custody.models import Location
 from histology.models import Block, Slide, SlideKind
 from histology.status import blocks_without_slides, waiting_to_be_cut_again
+from referrals.guards import is_out
 
 from . import submissions
 from .identifiers import Item, case_keys, item_for
@@ -66,6 +67,7 @@ class Workspace:
     assembly: Assembly | None
     material: str
     locations: tuple[Location, ...]
+    out: tuple[Item, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -77,6 +79,7 @@ class Expectation:
     expected: tuple[Item, ...]
     confirmed: int | None = None
     inventory: Inventory | None = None
+    out: tuple[Item, ...] = ()
 
     @property
     def inventory_id(self):
@@ -85,7 +88,8 @@ class Expectation:
     @property
     def changed(self):
         return self.inventory is not None and (
-            self.inventory.material != self.material
+            bool(self.out)
+            or self.inventory.material != self.material
             or self.inventory.slide_ids != [item.pk for item in self.expected]
         )
 
@@ -114,8 +118,8 @@ def _parts(target):
 
 def _material(target, parts, *, lock):
     """Restrict both levels to the selected source. Direct slides have no block."""
-    blocks = Block.objects.filter(part_id__in=parts)
-    slides = Slide.objects.filter(part_id__in=parts)
+    blocks = Block.objects.filter(part_id__in=parts).annotate(out=is_out(Kind.BLOCK))
+    slides = Slide.objects.filter(part_id__in=parts).annotate(out=is_out(Kind.SLIDE))
     if target.kind == Kind.BLOCK:
         blocks = blocks.filter(pk=target.item_id)
         slides = slides.filter(block_id=target.item_id)
@@ -215,10 +219,18 @@ def expectation(user, target, confirmed=None, *, lock=False):
     slides = [
         s for s in slides if not s.is_rejected and (s.block_id is None or s.block_id in blocks)
     ]
+    out = {(Kind.BLOCK, b.pk) for b in blocks.values() if b.out}
+    out.update((Kind.SLIDE, s.pk) for s in slides if s.out)
     if target.station == Station.ASSEMBLY:
         expected = _review_slides(case, parts, blocks, slides)
         return Expectation(
-            case.number, item_for(case), None, material, expected, inventory=_latest(case.pk)
+            case.number,
+            item_for(case),
+            None,
+            material,
+            expected,
+            inventory=_latest(case.pk),
+            out=tuple(item for item in expected if (item.kind, item.pk) in out),
         )
     if not parts:
         raise Case.DoesNotExist
@@ -237,6 +249,8 @@ def expectation(user, target, confirmed=None, *, lock=False):
         block = blocks.get(slide.block_id)
         origin = item_for(case, part, block)
         source = item_for(case, part, block, slide)
+    if (source.kind, source.pk) in out:
+        return Expectation(case.number, source, origin, material, (source,), out=(source,))
     confirmed = _confirmed(user, target, material, confirmed)
     if confirmed is None:
         expected = (source,)
@@ -244,7 +258,15 @@ def expectation(user, target, confirmed=None, *, lock=False):
         expected = tuple(item_for(case, part, block) for block in blocks.values())
     else:
         expected = tuple(item_for(case, part, blocks.get(s.block_id), s) for s in slides)
-    return Expectation(case.number, source, origin, material, expected, confirmed)
+    return Expectation(
+        case.number,
+        source,
+        origin,
+        material,
+        expected,
+        confirmed,
+        out=tuple(item for item in expected if (item.kind, item.pk) in out),
+    )
 
 
 def inventory_matches(work):
@@ -281,7 +303,7 @@ def _assembly(user, target, work):
         submissions.issue(
             user, target, work.material, inventory=work.inventory_id, scanned=len(scans)
         )
-        if rows
+        if rows and not work.out
         else ""
     )
     return Assembly(
@@ -304,7 +326,9 @@ def workspace(user, *, case_id, station, kind, item_id, confirmed=None):
     assembly = _assembly(user, target, work) if station == Station.ASSEMBLY else None
     token = ""
     locations = ()
-    if work.expected and (assembly is None or (work.inventory and not work.changed)):
+    if len(work.expected) > len(work.out) and (
+        assembly is None or (work.inventory and not work.changed)
+    ):
         locations = custody_evidence.offered(internal=True)
         token = submissions.issue(
             user,
@@ -329,4 +353,5 @@ def workspace(user, *, case_id, station, kind, item_id, confirmed=None):
         assembly,
         work.material,
         locations,
+        work.out,
     )
