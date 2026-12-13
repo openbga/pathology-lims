@@ -5,8 +5,8 @@
     "catalog:case-type-edit"
   ],
   "title": "Case type form",
-  "purpose": "Add a case type or change its name, kind, prefix, or retire it. Editing needs a reason.",
-  "summary": "Add a case type to the laboratory's list or change one. Editing needs a reason, and a case type is retired rather than deleted.",
+  "purpose": "Add, edit or retire a case type. Editing needs a reason.",
+  "summary": "Supervisors and administrators can add, edit or retire case types. Check the kind and case number prefix before the first case uses a type.",
   "tasks": [
     {
       "title": "Add a case type",
@@ -32,9 +32,9 @@
   ],
   "good_to_know": [
     "Only Laboratory supervisors and Administrators can open this form. Other staff can read the lists.",
-    "The code never changes once saved, and the case number prefix is unique across all case types, retired ones included, and is fixed once a case uses it.",
-    "A case type is retired, not deleted: it stays on the records that use it. Reactivate it by ticking [[Active]].",
-    "A change needs a reason, and at least one detail must differ; both go in the record's history.",
+    "A code stays fixed once saved. Each type has its own case number prefix, which stays fixed after the first case.",
+    "Once a case uses this type, create a new type to switch to or from Non-gynecologic cytology. You can still change between the other kinds.",
+    "Retiring a case type keeps it on existing cases. Select [[Active]] to offer it again.",
     "If someone else changed the record after you opened the form, saving is refused and your typing stays. Reload and review first."
   ],
   "sections": [
@@ -54,7 +54,7 @@
         },
         {
           "label": "Kind",
-          "description": "Required. Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. The kind of work its cases are; it decides the steps a case follows. The laboratory names its own case types of each kind."
+          "description": "Required. Choose Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. New cases of the Non-gynecologic cytology kind follow the cytology workflow regardless of the code. Cases accessioned before that workflow became available keep their original workflow, including open cases."
         },
         {
           "label": "Case number prefix",
@@ -78,6 +78,10 @@
           "description": "Create case type is on the new form and opens the new case type's page with the message that it was added; Save changes is on the edit form and opens the case type's page with Changes recorded with their reason. Each addition and change is recorded with the person, the time and, for a change, the values before and after."
         },
         {
+          "label": "Change of kind",
+          "description": "Once any case uses this type, saving a change to or from Non-gynecologic cytology is refused. This includes cases accessioned while the form was open. Create a new type with an unused code and prefix for future cases. You can still change between the other kinds, rename the type or retire it."
+        },
+        {
           "label": "No change",
           "description": "A save that changes nothing is refused with Change at least one detail before saving."
         },
@@ -94,7 +98,7 @@
           "description": "Opening the form or saving needs the Laboratory supervisor or Administrator role, checked again when the change is saved; if the role is taken away meanwhile the save is refused."
         },
         {
-          "label": "Retired notice",
+          "label": "Inactive",
           "description": "While the stored case type is retired, the edit form shows a notice that it stays on the records that use it and is not offered for new ones."
         },
         {
@@ -115,6 +119,9 @@
     "templates/core/record_form.html",
     "templates/includes/grouped_fields.html",
     "core/forms.py",
-    "catalog/usage.py"
+    "catalog/usage.py",
+    "cytology/migrations/0001_initial.py",
+    "cytology/tests/test_workflow.py",
+    "cytology/tests/test_workflow_storage.py"
   ]
 }
