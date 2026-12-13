@@ -10,6 +10,7 @@ from django.urls import reverse
 
 from accounts.models import User
 from accounts.setup import setup_lab
+from cases.days import laboratory_date
 from cases.seed import DEMO_NONGYN_CASE, DEMO_NONGYN_SOURCE, demo_cases, demo_submission
 from cases.selectors import open_cases
 from cases.services import accession_case
@@ -207,7 +208,7 @@ def test_a_case_with_the_same_reference_receives_no_demonstration_work():
 
 @pytest.mark.django_db(transaction=True)
 def test_reseed_leaves_demonstration_material_on_the_legacy_route(
-    accessioner, accession_args, nongyn
+    accessioner, other_clinic, patient, nongyn, routine, punch, formalin, received
 ):
     executor = MigrationExecutor(connection)
     heads = executor.loader.graph.leaf_nodes()
@@ -215,9 +216,17 @@ def test_reseed_leaves_demonstration_material_on_the_legacy_route(
         executor.migrate([("cytology", None)])
         old = accession_case(
             actor=accessioner,
+            client=other_clinic,
+            patient=patient,
+            case_type=nongyn,
+            priority=routine,
+            collected_on=laboratory_date(received),
+            received_at=received,
+            received_via="courier",
             demonstration=True,
             submission_id=demo_submission(DEMO_NONGYN_CASE),
-            **accession_args(case_type=nongyn, submitter_reference=DEMO_NONGYN_CASE),
+            submitter_reference=DEMO_NONGYN_CASE,
+            parts=[{"site_text": DEMO_NONGYN_SOURCE, "procedure": punch, "fixative": formalin}],
         )
     finally:
         MigrationExecutor(connection).migrate(heads)
