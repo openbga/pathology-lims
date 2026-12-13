@@ -455,6 +455,19 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### Low impact
 
+- **Fixed:** Correct collection times in amended reports (2026-12-12)
+
+  Pathologists can save and sign collection time corrections when PostgreSQL lacks a time zone alias such as CET.
+
+  <details><summary>Technical notes</summary>
+
+  Run `reports.0012_named_collection_time` with the usual migrations. PostgreSQL uses its own
+  zone file first. For a missing alias, it uses the IANA link recorded from the installed
+  `tzdata` package at migration time. Existing drafts and signed reports keep their original
+  zone and instant.
+
+  </details>
+
 - **Fixed:** Keep editing returns to the same field (2026-12-12)
 
   If you press Escape in a form dialog and choose Keep editing, focus returns to the field you were editing.
