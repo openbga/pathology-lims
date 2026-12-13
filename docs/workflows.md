@@ -987,6 +987,87 @@ for those changes and the separate protected reads.
 See [Upgrade for original send-out reports](operations.md#upgrade-for-original-send-out-reports)
 or [open the synthetic original in the demonstration](#try-an-original-send-out-report-in-the-demonstration).
 
+## Sign a local send-out summary
+
+On a signed-out case they can access, an active Pathologist with **Can sign out cases** and
+**Can view patient information** can sign one local addendum for each send-out. Receipt and
+material returns have their own histories. A return can still be outstanding when the summary
+is signed.
+
+1. On the case, open **Send-outs**, the numbered send-out and **Original reports**. Under
+   **Send-out summary**, **Awaiting signed report** means the assigned pathologist must
+   [issue the first report](#sign-out-a-case-and-issue-the-report) first. With a current eligible
+   original and **Awaiting send-out summary**, select **Add addendum** here. The action opens
+   the exact report version recorded at receipt, or the first signed report for an original
+   received before sign-out. If that version was replaced, it uses the current replacement
+   of that version.
+2. Check **Supplements**, the numbered **Original report**, **Test as written** and the
+   **Performing locations**. Select **Download original PDF** to read the original in another
+   tab. If asked, complete **Confirm it is you**, then choose the download again. Enter up to
+   10,000 characters in **Send-out summary** in your laboratory's own words. Preserve the
+   performing laboratory's results and interpretation as issued, and leave out the outside
+   report number, patient names and identifiers.
+3. Select **Review addendum**. Check the numbered original, test, full names and addresses in
+   their recorded order, local wording and proposed version. Check the copy recipients and any
+   [printed call log](#choose-whether-the-call-log-prints). Enter **Your password** and, when
+   asked, an **Authenticator or recovery code**, then select **Sign addendum**.
+4. On the signed version and its **Download PDF**, find **Test**, each **Performing laboratory**
+   with its address, **Local send-out summary** and the addendum signature. **Original reports**
+   marks the summary **Issued** and links its signed version. **First summarized in** on a
+   receipt identifies the first signed version that used that receipt.
+
+If the original, target, test or other reviewed details change, return to **Original reports**
+and review the current action before signing again. A first summary requires the latest original
+to be present, verified and available for use. Earlier receipts stay in history. If the patient
+changed before sign-out, authorized intake staff may need to
+[review the original after the move](#receive-original-send-out-reports).
+
+The outside PDF stays unchanged in protected staff history. Its number and PDF each open
+through a separate protected read. Clients with current report access see the laboratory's
+signed version, with the local summary, test, performing locations and signature. The original
+and its private receipt or withdrawal details stay in the staff workspace. Follow the
+laboratory's process for telling the authorized orderer the name and address of each performing
+location. Issuing a report, making its PDF available and sending a case-number notice leave
+separate records from that conversation.
+
+### Correct a signed send-out summary
+
+A replacement original, a withdrawal or a change to the printed test wording puts the signed
+summary in **Review required**. Transport-only corrections leave the existing summary current.
+If the signed local wording itself needs a correction, open its current unreplaced version.
+Use the same two grants as for the addendum.
+
+1. From **Original reports**, select **Amend report** beside the current version when review is
+   required, or use **Amend send-out summary** from the signed version's notice. To correct local
+   wording when there is no notice, open that summary's current version and select **Amend
+   report**. Check **Replaces** before choosing a **Category**, entering a client-readable
+   **Reason** without patient details and selecting **Open amendment**.
+2. Check the original offered for correction, the test and all performing names and addresses.
+   Read the authorized original PDF when available. If the page says **Original withdrawn**,
+   enter a local explanation for report recipients. The private withdrawal reason stays in
+   receipt history. Only a supervisor or administrator with **Can view patient information**
+   can open the withdrawn number or PDF there. Enter the complete replacement **Send-out
+   summary**, select **I reviewed this original and want to use it for the correction.** and select
+   **Save changes**.
+3. Select **Review amendment** and check **Review send-out correction**, the version you are
+   replacing, the reason, copy recipients and any printed call log. Follow the usual
+   [amendment signing steps](#open-save-and-sign-the-amendment). A change to the original or
+   withdrawal makes a saved selection stale. Check and explicitly select the current original
+   or withdrawal, save and review again. If another version replaced your target, follow
+   **Replaced by**. A lost patient-information grant prevents further work on a draft that
+   includes a send-out selection or needs send-out review.
+
+The signed replacement and its PDF show **Corrected send-out summary** with the replacement
+wording, test, locations and **Corrected in**, **Corrected by** and **Corrected at**. A signed
+withdrawal explanation also shows **Outside report** as **Withdrawn**. The first local wording
+and its signature appear under **Historical addendum**. Later replacements of this same summary
+carry the signed correction and its attribution. Other addenda remain separate. Earlier signed
+versions and PDFs stay as issued. Follow the usual [copy and delivery steps](#record-a-print-or-fax-delivery)
+and [record any amendment contact](#record-who-was-told-about-an-amendment) on the issued version.
+
+See [Try a signed send-out summary in the demonstration](#try-a-signed-send-out-summary-in-the-demonstration)
+and [Upgrade for signed send-out summaries](operations.md#upgrade-for-signed-send-out-summaries).
+
 ## Record stain runs and controls
 
 Histotechnologists, laboratory supervisors and administrators use **Stain runs** for special
@@ -1540,8 +1621,11 @@ With **Can view patient information**, read **Signed diagnosis** by part group a
 **Supplemental findings** with their signed version numbers. If asked, choose **Confirm to
 read signed diagnoses** and reopen the editor when ready. The diagnosis uses the original
 signed report until an amendment is issued, then the latest signed amendment. Surviving
-addenda and their preserved findings appear separately. An earlier unsigned case shows
-**No signed report**. The editor limits earlier-case content to the case number, report status
+addenda and their preserved findings appear separately. **Local send-out summary** shows the
+current signed wording and the version that signed it, including any signed withdrawal
+explanation. Open the earlier case to read the full signed report, including the test and
+performing locations. An earlier unsigned case shows **No signed report**. The editor limits
+earlier-case content to the case number, report status
 and the signed findings it can verify. Earlier draft wording, gross descriptions and identifying
 details stay outside the editor. The system records each case shown and each version whose
 signed content it returns against the patient recorded on that earlier case at the read.
@@ -1687,8 +1771,9 @@ prints those fields as written.
 An active staff account with the Pathologist role and **Can sign out cases** can sign an addendum
 to an unreplaced report version on a signed-out case they can access. A qualified colleague can
 sign under their own name. An addendum adds information to the signed case. For results from a completed
-further-work order, start with [Add addendum on the order](#after-sign-out). To correct a
-printed detail, [amend the report](#amend-a-signed-report).
+further-work order, start with [Add addendum on the order](#after-sign-out). To issue a
+[local send-out summary](#sign-a-local-send-out-summary), start from **Original reports** on the
+numbered send-out. To correct a printed detail, [amend the report](#amend-a-signed-report).
 
 1. In **Report versions**, open the exact version to supplement and select **Add addendum**.
    An original, addendum or amendment can be supplemented more than once while it remains
@@ -1725,6 +1810,9 @@ or sign it. **Can view patient information** and any required confirmation are n
 see or edit identifying fields, review or sign an identification correction, read signed
 content or download a signed PDF. Emergency access does not provide this permission.
 
+To replace local wording for an outside report, follow
+[Correct a signed send-out summary](#correct-a-signed-send-out-summary).
+
 ### Set amendment categories for your laboratory
 
 Laboratory supervisors and administrators use **Setup** > **Amendment categories** > **New
@@ -1744,8 +1832,9 @@ a draft was open, choose a current category, save and review again.
    can read and keep identifying details out of the reason and narrative fields. The draft is
    private and releases nothing. Resume it from **Amend report** on the same version or from
    **Worklist** > **Amendments**. **My amendments not signed** on the Pathologist dashboard
-   opens the same work. A draft with a saved identification correction appears only while
-   you have **Can view patient information**. If the grant returns, the draft can reappear.
+   opens the same work. A draft with a saved identification correction, a saved send-out
+   selection or a required send-out review appears only while you have **Can view patient
+   information**. If the grant returns, the draft can reappear.
 3. Enter replacements for the printed diagnosis or comment by part group, site by part, or
    collection date, collection time or clinical history. Use the appropriate **Clear** box to
    remove optional wording. To correct a printed name or identifier, select **Edit patient
@@ -1925,8 +2014,10 @@ The portal keeps staff notes and site instructions private.
    can access, with its signer and signing time as issued. **Latest** marks the newest visible
    version. Follow **Replaced by** and **Replaces** when both versions are available. After
    an amendment, read **Current shared findings** with each version marked **Added findings
-   still apply**. **Addendum to** and **Supplemented by** link available versions. Before
-   sign-out the page shows **No signed report yet**.
+   still apply**. **Withdrawal explanation** marks a version with a signed explanation of
+   an outside report withdrawal. Read that wording in its PDF. **Addendum to** and
+   **Supplemented by** link available versions. Before sign-out the page shows **No signed
+   report yet**.
 3. Select **Download PDF** on the case page or next to a signed report in the list. If the
    laboratory cannot verify the PDF, contact it for a copy. A case or PDF outside your scope
    appears missing, even from an older link.
@@ -2236,6 +2327,34 @@ location is Demo Kestrel Quay Reference Laboratory as reviewed at dispatch.
 Choose **Reveal report number**. Return to **Original reports** and choose **Download original
 PDF**. Complete **Confirm it is you** if asked. The synthetic PDF says only “Demonstration
 document.” You can follow the same case number for [the partial return](#try-a-send-out-return-in-the-demonstration).
+
+### Try a signed send-out summary in the demonstration
+
+Begin with a fresh or reset demonstration. The case starts unsigned, with one original already recorded.
+Use invented wording and the displayed case number and full item labels throughout.
+
+1. As `demo_histotechnologist`, search **Cases** for `DEMO-REQ-020`. Follow the
+   [return walkthrough](#try-a-send-out-return-in-the-demonstration) to return A1 to an
+   active internal location. A1-1 has already returned. [Cut one initial slide each](#cut-slides-and-order-stains-on-them)
+   for A2 and B1. [Record staining and checks](#record-stained-slides-and-mark-the-case-ready)
+   for all four slides (A1-1, A1-2, A2-1 and B1-1) to bring the case to **Ready for review**.
+2. As `demo_pathologist`, find the same case, open its **Pathologist** page and select **Take
+   this case**. [Draft a synthetic diagnosis for each part](#draft-the-diagnosis-by-part) and
+   [sign out](#sign-out-a-case-and-issue-the-report) with the demo password. The case's first
+   version ends in `-R1`.
+3. Follow [Sign a local send-out summary](#sign-a-local-send-out-summary) from **Original
+   reports** on the send-out ending in `-SEND-1`. Review **Original 1** and download its
+   placeholder PDF. Enter a synthetic summary such as “Demonstration local summary.” Review
+   and sign. Check `-R2` and its PDF for the test, Demo Kestrel Quay Reference Laboratory's
+   full address, your wording and the signature.
+4. To try a correction, as `demo_client_services` record a replacement original using the
+   same synthetic placeholder PDF, a different invented report number and a replacement
+   reason. As `demo_pathologist`, follow **Review required** on **Original reports** and
+   [amend the issued summary](#correct-a-signed-send-out-summary) with synthetic wording.
+   Review **Original 2**, check the selection and sign `-R3`. Then as `demo_supervisor`
+   withdraw the latest original with an invented reason. Return as `demo_pathologist` to
+   sign the explanation on the current summary as `-R4`. Compare its PDF with the earlier
+   issues.
 
 ## Planned work
 

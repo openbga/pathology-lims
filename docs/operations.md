@@ -317,6 +317,30 @@ or related receipt, review or withdrawal audit record exists. A withdrawn origin
 counts. After use, keep the migration applied and roll forward. See
 [Recover production](#recover-production).
 
+## Upgrade for signed send-out summaries
+
+1. [Back up PostgreSQL](#take-a-backup). Pause requests and scheduled jobs, drain active writes
+   and stop all older instances and workers that can write reports. Keep the older writers
+   stopped during the upgrade.
+2. Run `python manage.py migrate --noinput` at PostgreSQL's **READ COMMITTED** isolation level
+   before allowing staff to issue send-out summaries. `reports.0017_referral_summaries` depends
+   on `referrals.0004_sources` and `reports.0016_join_marker_results_and_named_collection_times`.
+   Existing signed originals, addenda, amendments and PDFs need no backfill. Earlier report
+   branches retain their signed content and links.
+3. In an isolated synthetic installation, check that the Pathologist has **Can sign out cases**
+   and **Can view patient information** and can open the case. Follow the
+   [demonstration journey](workflows.md#try-a-signed-send-out-summary-in-the-demonstration).
+   Check the issued test, every performing laboratory name and address, and the attribution in
+   both the signed report and PDF. Record a replacement or a withdrawal and sign the new wording
+   on the current summary. Check that earlier PDFs remain readable and that a portal account
+   sees only its authorized signed versions.
+
+With writers stopped, `python manage.py migrate reports 0016_join_marker_results_and_named_collection_times --plan`
+previews reversal. The tested reversal keeps earlier signed reports and their PDFs with no
+signed send-out summary or saved send-out correction. PostgreSQL refuses reversal once either
+exists, including a historical summary after replacement or withdrawal. After use, keep the
+migration applied and roll forward. See [Recover production](#recover-production).
+
 ## Set up processing runs
 
 Apply the `stations.0003_processing` and `processing.0001_initial` migrations before serving

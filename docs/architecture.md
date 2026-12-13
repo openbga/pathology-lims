@@ -974,6 +974,24 @@ amendment signature while the issued addition retains its original values and si
 Corrected rows carry the correcting issue number, signer and time across subsequent
 replacements. Each earlier version stays immutable.
 
+### Signed send-out summaries
+
+A [local send-out summary](workflows.md#sign-a-local-send-out-summary) is an addendum tied to
+one numbered original receipt on the case. For a case already signed out, the receipt records
+the report version current at receipt. A receipt recorded before sign-out uses the first report.
+The signing path follows that target's replacements and rechecks the staff grants, verified
+receipt, patient, test and performing locations under lock. PostgreSQL checks the relationship
+and release evidence and permits one initial summary per send-out.
+
+Only the reviewed test, ordered performing names and addresses, and local wording are frozen
+with the addendum signature. The outside report number and file stay in protected receipt
+history. A correction explicitly selects the current eligible original or withdrawal on the
+same summary's unreplaced issue. The database checks the source, authorization, chronology and
+printed correction at save or issue. An unrelated amendment leaves the summary on its own
+version. Later replacements of this summary keep its original addition and signature and the
+last correcting issue, signer and time. Signed document reads use their own checksums and
+access checks after a receipt is replaced or withdrawn.
+
 ### Printed call logs
 
 Original reports, addenda and amendments each build their own optional call log from current
@@ -995,8 +1013,10 @@ merge history with readable earlier cases, ordered by receipt and accession. The
 rechecks the reviewed patient and case state before opening the ordinary case review. That
 destination applies its own case and draft permissions. The editor projects only part groups,
 diagnosis wording and surviving additions from checksummed signed versions, behind the
-patient-information capability and reveal confirmation. A changed patient context refuses a
-draft save and requires a fresh review.
+patient-information capability and reveal confirmation. A send-out projects its current local
+wording and signed version, with any signed withdrawal indicator. Its receipt, performing
+locations and original identifiers stay outside that projection. A changed patient context
+refuses a draft save and requires a fresh review.
 
 A link or withdrawal records the pair's patient assignment, actor, time and private reason in
 append-only history. It commits with an audit event carrying the two case keys. A manual

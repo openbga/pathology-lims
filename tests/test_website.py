@@ -225,7 +225,10 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
     journey = page.split('<ol class="journey"')[1].split("</ol>")[0]
     assert re.findall(r'href="roadmap/#([^"]+)"', journey) == [item.slug for item in upcoming.items]
     assert "<!-- roadmap:" not in page
-    assert upcoming.items[0].slug == "send-out-tests-to-another-laboratory"
+    assert [item.slug for item in upcoming.items[:2]] == [
+        "non-gynecologic-cytology-cases-and-preparations",
+        "cytotechnologists-dashboard",
+    ]
     roadmap = (site / "roadmap" / "index.html").read_text()
     built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
     assert (
@@ -239,6 +242,10 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
     assert (
         '<li id="immunohistochemistry-and-in-situ-hybridization">\n'
         "<h3>Immunohistochemistry and in situ hybridization</h3>" in built
+    )
+    assert (
+        '<li id="send-out-tests-to-another-laboratory">\n'
+        "<h3>Send-out tests to another laboratory</h3>" in built
     )
     # Two columns; the line of the first column ends at the middle step.
     rows = (len(upcoming.items) + 1) // 2

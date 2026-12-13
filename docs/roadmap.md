@@ -201,6 +201,29 @@ and keep earlier signed values and attribution.
   [reagent lots](#reagent-and-antibody-lots-on-stain-runs) and predictive marker reporting
   templates ([Structured report templates](#structured-report-templates)).
 
+### Send-out tests to another laboratory
+
+Staff can [set up referral laboratories](workflows.md#set-up-referral-laboratories),
+[track dispatches and individual returns](workflows.md#track-send-outs-and-returns) and
+[receive the original report unchanged](workflows.md#receive-original-send-out-reports).
+A Pathologist with **Can sign out cases** and **Can view patient information** can
+[sign a local summary](workflows.md#sign-a-local-send-out-summary) naming the test and every
+performing location with its address. A replacement original, withdrawal or changed test
+wording flags the current summary for review. A signed amendment preserves the earlier
+summary and signature and records the correction with its own attribution.
+
+- **Basis:** 42 CFR §493.1242(c) (referral to a CLIA-certified laboratory or one meeting
+  requirements CMS determines equivalent) and §493.1291(i) (preserve the testing laboratory's
+  results, keep an exact duplicate and tell the orderer where testing was done). United States,
+  eCFR texts as of 2026-12-10 and 2026-12-01 respectively. See [Sources](#sources).
+- **Depends on:** [Immunohistochemistry and in situ hybridization](#immunohistochemistry-and-in-situ-hybridization); [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) (built).
+- **Port from:** OpenBGA Environmental LIMS `receipt/subcontracts.py` and
+  `receipt/subcontract_models.py`.
+- **Patient information:** the original's number and PDF stay in the staff workspace. Each
+  protected read requires Can view patient information and leaves its own access record.
+  The signed summary follows the current signed report access rules.
+- **Leaves out:** electronic exchange with the referral laboratory; send-out fees.
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -214,48 +237,6 @@ See the [product scope](product.md) for the boundaries of the first version and 
 Reviewed 2026-12-08.
 
 ## Next
-
-### Send-out tests to another laboratory
-
-Staff can [set up referral laboratories](workflows.md#set-up-referral-laboratories),
-[track dispatches and individual returns](workflows.md#track-send-outs-and-returns) and
-[receive the original report unchanged](workflows.md#receive-original-send-out-reports) today.
-Next, issue a signed local summary in an addendum that names each performing location and its
-address, linked to the reviewed original.
-
-- **Basis:** 42 CFR §493.1242(c) (referral to a CLIA-certified laboratory or one meeting
-  requirements CMS determines equivalent) and §493.1291(i) (preserve the testing laboratory's
-  results, keep an exact duplicate and tell the orderer where testing was done). United States,
-  eCFR texts as of 2026-12-10 and 2026-12-01 respectively. See [Sources](#sources).
-- **Depends on:** [Immunohistochemistry and in situ hybridization](#immunohistochemistry-and-in-situ-hybridization); [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) (built).
-- **Port from:** OpenBGA Environmental LIMS `receipt/subcontracts.py` and
-  `receipt/subcontract_models.py`.
-- **Patient information:** the original's number and PDF stay in the staff workspace. Each
-  protected read requires Can view patient information and leaves its own access record.
-  Plan access to the issued summary through the signed report workflow.
-- **Leaves out:** electronic exchange with the referral laboratory; send-out fees.
-
-## Later
-
-The project plans to add these workflows before completing the first version with
-[charge capture and export](#charge-lines-and-their-export).
-
-- Pathologists could use [structured report templates](#structured-report-templates) the laboratory creates.
-- Cytology plans cover [screening](#gynecologic-screening-and-release) and
-  [workload records](#screening-workload-limits-and-records). The archive would track
-  [storage locations](#storage-locations-and-filing) and [loans](#loans-and-retrievals).
-
-After the first version, [second review](#second-review-before-sign-out) comes first because
-the pathologist's worklist, draft history and sign-out are already in place. Referring practices
-could then [submit an order](#surgical-pathology-orders-in-the-client-portal) before specimens
-arrive. Staff could [trace a reagent lot to slides](#reagent-and-antibody-lots-on-stain-runs)
-and [match paper receipts to cases after an outage](#paper-receipts-after-an-outage).
-
-Further plans include exchange with other systems, [remote review
-records](#remote-review-records), [regional formats](#languages-and-regional-formats) and
-[clinical pathology](#clinical-sections-and-tests-with-result-components).
-[HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
-[registry messages](#registry-pathology-messages) each need a testing partner.
 
 ### Non-gynecologic cytology cases and preparations
 
@@ -297,6 +278,28 @@ list where the figures link to it.
 | Workload limits due for reassessment | Cytology supervision | Screeners whose limit was set longer ago than the laboratory's reassessment period, or is due within 14 days | Workload limits, due | [Screening workload limits and records](#screening-workload-limits-and-records) |
 | Rescreens that changed the category | Cytology supervision | Rescreened cases whose category changed and that a holder has not yet decided; the oldest by rescreen time | Rescreening, changed | [Rescreening of negative gynecologic cases](#rescreening-of-negative-gynecologic-cases) |
 | Correlations and look-back reviews open | Cytology supervision | Correlation records and look-back reviews not yet recorded; the oldest by the signing of the case that opened them | Correlation, open | [Correlation with histology and the five-year look-back](#correlation-with-histology-and-the-five-year-look-back) |
+
+## Later
+
+The project plans to add these workflows before completing the first version with
+[charge capture and export](#charge-lines-and-their-export).
+
+- Pathologists could use [structured report templates](#structured-report-templates) the laboratory creates.
+- Cytology plans cover [screening](#gynecologic-screening-and-release) and
+  [workload records](#screening-workload-limits-and-records). The archive would track
+  [storage locations](#storage-locations-and-filing) and [loans](#loans-and-retrievals).
+
+After the first version, [second review](#second-review-before-sign-out) comes first because
+the pathologist's worklist, draft history and sign-out are already in place. Referring practices
+could then [submit an order](#surgical-pathology-orders-in-the-client-portal) before specimens
+arrive. Staff could [trace a reagent lot to slides](#reagent-and-antibody-lots-on-stain-runs)
+and [match paper receipts to cases after an outage](#paper-receipts-after-an-outage).
+
+Further plans include exchange with other systems, [remote review
+records](#remote-review-records), [regional formats](#languages-and-regional-formats) and
+[clinical pathology](#clinical-sections-and-tests-with-result-components).
+[HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
+[registry messages](#registry-pathology-messages) each need a testing partner.
 
 ### Gynecologic cytology cases with their history
 

@@ -224,6 +224,7 @@ Case --< Charge line
 | [Referral laboratory register](workflows.md#set-up-referral-laboratories) (built) | Permanent local code, site name and address, one outside custody location, its reviewed revision and active or retired status | Staff read the register. Supervisors and administrators maintain it. Edits append attributed revisions with reasons. The laboratory determines eligibility. |
 | [Send-out and return](workflows.md#track-send-outs-and-returns) (built) | Case-local send-out number, original referral laboratory and location revisions, exact blocks or slides, test wording, sent date, carrier and tracking number, and per-item return attempts | Staff read the dispatch and custody histories. Authorized roles record handovers and returns before or after signing. Corrections, cancellations and voids append attributed decisions. The outstanding count follows the recorded material. |
 | [Original send-out report receipt](workflows.md#receive-original-send-out-reports) (built) | Numbered receipt on the send-out, unchanged PDF, exact report number, ordered performing location revisions, recorder, time and patient at receipt | Staff with case access read receipt history. The two protected reads require **Can view patient information** and record the patient at receipt. Authorized staff add reasoned replacements, reviews after a patient move or withdrawals. Earlier receipts and PDFs are retained. |
+| [Signed send-out summary](workflows.md#sign-a-local-send-out-summary) (built) | Local wording, the test, performing laboratory names and addresses, linked original receipt, signed version and attribution | A Pathologist with both grants issues one summary per send-out. Corrections and explanations of withdrawal use the current signed summary's replacement history. The original report and receipt stay in the staff workspace. |
 | Custody event (built) | Item, action or scan outcome, from and to location as recorded, recorder and times, and any recorded handler or handover parties | Append-only. Corrections to the last handling entry require a reason and preserve the original event and handling time. |
 | Processing run (built) | Processor and program names, expected cassettes, scan attempts and first matches, and who started and ended the run and when | The roster is fixed at start. Each cassette counts once per run. Ending preserves the roster, scans and counts, including any missing cassettes. |
 | Embedding (built) | Block, staff member and time | One explicit record per block. The block can be recorded without a processing run. |
@@ -365,6 +366,13 @@ earlier reports and PDFs stay as issued.
 The laboratory supplies its own amendment categories. Staff record contact with the ordering
 client separately from issuing the report, delivering a copy or sending an automatic notice.
 Clients can follow the replacement and supplementation links their current access allows.
+
+For a send-out, a Pathologist with **Can sign out cases** and **Can view patient information**
+can [sign a local summary](workflows.md#sign-a-local-send-out-summary) linked to the current
+eligible original on a signed case. The signed document carries the test and every performing
+laboratory's name and address with the local wording and signature. A later amendment can
+correct the summary or explain a withdrawal. It preserves the earlier addition and signature.
+The outside PDF and report number stay in protected staff history.
 
 ### Significant findings and the call log
 
@@ -574,7 +582,7 @@ requirement below is built by exactly one roadmap item.
 | 29 | Text snippets for gross descriptions and diagnoses | [Built — text snippets for gross and diagnosis](workflows.md#text-snippets-for-gross-and-diagnosis) |
 | 30 | Levels, recuts, deeper sections and special stains ordered from the microscope | [Further work ordered from the microscope](roadmap.md#further-work-ordered-from-the-microscope) |
 | 31 | Immunohistochemistry and in situ hybridization with results by marker | [Marker reference data](workflows.md#set-up-marker-reference-data), [panel ordering](workflows.md#order-a-marker-panel) and [marker results and corrections](workflows.md#record-marker-results) are [built](roadmap.md#immunohistochemistry-and-in-situ-hybridization) |
-| 32 | Tests sent to another laboratory and their reports kept unchanged | [Referral laboratory setup](workflows.md#set-up-referral-laboratories), [send-out tracking and returns](workflows.md#track-send-outs-and-returns) and [original report receipt](workflows.md#receive-original-send-out-reports) are built. [Signed summaries](roadmap.md#send-out-tests-to-another-laboratory) are planned. |
+| 32 | Tests sent to another laboratory and their reports kept unchanged | [Referral laboratory setup](workflows.md#set-up-referral-laboratories), [send-out tracking and returns](workflows.md#track-send-outs-and-returns), [original report receipt](workflows.md#receive-original-send-out-reports) and [signed local summaries](workflows.md#sign-a-local-send-out-summary) are built. See [Send-out tests to another laboratory](roadmap.md#send-out-tests-to-another-laboratory). |
 | 33 | Non-gynecologic cytology cases and preparations | [Non-gynecologic cytology cases and preparations](roadmap.md#non-gynecologic-cytology-cases-and-preparations) |
 | 34 | Gynecologic cytology cases with their history | [Gynecologic cytology cases with their history](roadmap.md#gynecologic-cytology-cases-with-their-history) |
 | 35 | Gynecologic screening, interpretation and release | [Gynecologic screening and release](roadmap.md#gynecologic-screening-and-release) |
