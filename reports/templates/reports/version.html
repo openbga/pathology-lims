@@ -17,7 +17,7 @@
   {% url 'referrals:source-history' version.case_pk referral_link.dispatch_id as history_url %}
   {% notice tone="warning" label="Send-out review required" %}
     The original, its withdrawal status or the test wording changed after this summary was signed. Check <a href="{{ history_url }}">Original reports</a>.
-    {% if referral_link.can_amend %}<a href="{% url 'reports:amend' version.number %}">Amend send-out summary</a>{% endif %}
+    {% if may_amend %}<a href="{% url 'reports:amend' version.number %}">Amend send-out summary</a>{% endif %}
   {% endnotice %}
 {% endif %}
 {% record_layout %}

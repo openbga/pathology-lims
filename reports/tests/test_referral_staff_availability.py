@@ -11,14 +11,15 @@ from django.utils import timezone
 
 from accounts.models import CapabilityEnd
 from accounts.roles import PATIENT_CAPABILITY
-from core.models import AuditEvent
+from core.models import AuditEvent, RevealConfirmationRule
 from referrals import dispatch, sources
 from referrals.tests.test_dispatch import correction
 from referrals.tests.test_dispatch import outside as outside
 from referrals.tests.test_sources import NUMBER, SECOND, action, intake
-from reports import amendments, referrals
+from reports import amendments, referrals, views
 from reports.dashboard import MY_AMENDMENTS
 from reports.models import AmendmentDraft, AmendmentRevision
+from reports.selectors import RECORDED_SIGNED_AT
 from reports.tests import test_amendment_staff as amend_page
 from reports.tests.addenda import addendum
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
@@ -30,6 +31,7 @@ from reports.tests.test_marker_amendment_size import submitted
 from reports.tests.test_referral_release import REVISED, correct, issue, save
 from reports.tests.test_referral_release import linked as linked
 from reports.tests.test_referral_release import sent as sent
+from reports.tests.test_referral_staff import assert_history_read, history
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("synthetic_pdf")]
 BLOCKED = "Reviewing this send-out requires Can view patient information."
@@ -272,3 +274,46 @@ def test_saved_send_out_choice_hides_only_its_openers_action_without_patient_gra
     client.force_login(viewer_signer)
     assert has_action(addition, url)
     assert client.get(url).context["editor"].values == draft.amendment_values
+
+
+@pytest.mark.confirmation
+@pytest.mark.parametrize("changed_source", [False, True], ids=["same-original", "new-original"])
+def test_version_amendment_actions_follow_the_held_patient_grant(
+    client, linked, sent, viewer_signer, supervisor, changed_source, monkeypatch
+):
+    case, first, source = linked
+    addition = issue(viewer_signer, case, first, source)
+    save(viewer_signer, case, addition)
+    if changed_source:
+        sources.upload(**intake(supervisor, sent, SECOND))
+    RevealConfirmationRule.objects.create(pk=1, first_reveal=True, revision=1)
+    client.force_login(viewer_signer)
+    version_url = report(addition.number)
+    amend_link = f'href="{amend_page.address(addition)}"'
+
+    pending = client.get(version_url)
+    assert pending.context["confirm_url"] and pending.context["doc"] is None
+    assert str(amend_page.main(pending)).count(amend_link) == (2 if changed_source else 1)
+
+    holding = views.holding
+
+    def end_grant_then_hold(user):
+        expire(user)
+        return holding(user)
+
+    monkeypatch.setattr(views, "holding", end_grant_then_hold)
+    with CaptureQueriesContext(connection) as captured:
+        response = client.get(version_url)
+
+    assert response.status_code == 200 and not response.context["reader"]
+    assert response.context["confirm_url"] is None and response.context["doc"] is None
+    body = str(amend_page.main(response))
+    assert amend_link not in body
+    assert ("Send-out review required" in body) is changed_source
+    assert f'href="{history(sent)}#original-{source.pk}"' in body
+    assert_history_read(response, viewer_signer, case)
+    assert not any(
+        field in row["sql"].replace(RECORDED_SIGNED_AT.sql, "")
+        for row in captured
+        for field in ('"amendment_values"', '"content"', '"pdf"')
+    )

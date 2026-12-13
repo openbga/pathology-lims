@@ -371,6 +371,19 @@ def _confirm_url(request):
     return reverse("account-confirm-reveal") + "?" + urlencode({"next": request.path})
 
 
+def _may_amend_version(reader, facts, referral_link, *, holder):
+    return (
+        reader is not None
+        and not facts.replaced_by_number
+        and can_amend(reader)
+        and not (
+            referral_link
+            and not holder
+            and (referral_link.review_required or has_saved_send_out_correction(reader, facts.pk))
+        )
+    )
+
+
 @handles_patient_information
 @require_GET
 @transaction.non_atomic_requests  # one_reading opens its own transaction
@@ -403,17 +416,10 @@ def version(request, number):
             .filter(pk=facts.case_pk, case_type__kind=CaseKind.SURGICAL)
             .exists()
         )
-        may_amend = (
-            not facts.replaced_by_number
-            and can_amend(reader)
-            and not (
-                referral_link
-                and not holder
-                and (
-                    referral_link.review_required or has_saved_send_out_correction(reader, facts.pk)
-                )
-            )
-        )
+        # A send-out amendment follows the held authorization when the grant is rechecked below.
+        may_amend = False
+        if referral_link is None or not holder:
+            may_amend = _may_amend_version(reader, facts, referral_link, holder=holder)
         section = _section(reader)
     content = None
     confirm_url = None
@@ -436,6 +442,8 @@ def version(request, number):
             except Damaged:
                 logger.error("report version %s: the content does not match its checksum", number)
                 damaged = True
+            if referral_link:
+                may_amend = _may_amend_version(current, facts, referral_link, holder=holder)
     if not holder:
         facts = facts.restricted()
     target = ReportVersion(pk=facts.pk)
