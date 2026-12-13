@@ -24,7 +24,7 @@
   ],
   "good_to_know": [
     "A cancellation ends reporting. Material remains in its recorded custody until each return is recorded.",
-    "The request can be cancelled before a report is on record.",
+    "You can cancel an open request even after some or all of its items have returned.",
     "The cancellation and its reason stay in Dispatch history. Leave patient identifiers out of the reason."
   ],
   "sections": [

@@ -23,7 +23,7 @@
     }
   ],
   "good_to_know": [
-    "You can void while every item is still out in its original dispatch custody and no report is on record.",
+    "You can void an open request while every item is still out in its original dispatch custody.",
     "The correction restores an item's previous active location or records Unknown. Voiding ends reporting on this send-out.",
     "A real dispatch that no longer needs reporting uses [[Cancel report request]]. Its items still need recorded returns."
   ],

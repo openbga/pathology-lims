@@ -82,11 +82,11 @@
         },
         {
           "label": "Cancel report request",
-          "description": "Ends reporting before a report is on record. The remaining return actions stay available."
+          "description": "Cancels an open report request. The remaining return actions stay available."
         },
         {
           "label": "Void mistaken send-out",
-          "description": "Corrects a mistaken dispatch while all its linked items are still out and no report is on record."
+          "description": "Corrects a mistaken dispatch while the request is open and all its linked items are still out in the original dispatch custody."
         },
         {
           "label": "Record return",
