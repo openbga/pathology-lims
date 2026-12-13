@@ -611,6 +611,7 @@ def test_a_draft_change_the_service_let_through_is_refused_as_its_own_refusal(
     from django.db.models import Q
 
     from cases import status
+    from reports.stage import SIGNED_OUT
     from signout.diagnosis import NOT_OPEN, REFUSED
 
     draft = Diagnosis.objects.filter(case=drafted).order_by("pk").first()
@@ -629,9 +630,14 @@ def test_a_draft_change_the_service_let_through_is_refused_as_its_own_refusal(
     with pytest.raises(ValidationError) as ordinary:
         change()
     assert ordinary.value.messages == [NOT_OPEN]
-    # Both service checks missed on purpose: the database's rule refuses.
-    monkeypatch.setattr(status, "closed", lambda: Q(pk__in=[]))
-    monkeypatch.setattr(diagnosis, "READY_FOR_REVIEW", "signed_out")
+    # Bypass only the case lock's closed check for this case. Diagnosis still refuses it.
+    closed_cases = status.closed()
+    monkeypatch.setattr(status, "closed", lambda: closed_cases & ~Q(pk=drafted.pk))
+    with pytest.raises(ValidationError) as past_review:
+        change()
+    assert past_review.value.messages == [NOT_OPEN]
+    # Let the signed-out stage through diagnosis too, so the database's rule refuses the write.
+    monkeypatch.setattr(diagnosis, "review_stages", lambda: (SIGNED_OUT,))
     with pytest.raises(ValidationError) as caught:
         change()
     assert caught.value.messages == [REFUSED]
