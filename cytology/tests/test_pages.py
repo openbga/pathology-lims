@@ -424,14 +424,20 @@ def test_void_from_an_older_tab_identifies_the_latest_screening(
     corrected = screen(
         screener, case, action="correct", notes="Revised\n  wording.", reason="Fixed wording."
     )
+    before = case_access(case, screener).count()
+    stale = client.post(void, {"evidence": old_token, "reason": "Discard this reason."})
+    assert stale.status_code == 409 and stale.context["form"] is None
+    assert b"Discard this reason." not in stale.content and b"Revised" not in stale.content
+    assert case_access(case, screener).count() == before + 1
+    assert Screening.objects.count() == 2
+
     screener.first_name = "Updated"
     screener.save(update_fields=["first_name"])
-    before = case_access(case, screener).count()
     page = client.get(void, headers={"X-VR-Form": "1"})
     assert page.status_code == 200 and "no-store" in page["Cache-Control"]
-    assert case_access(case, screener).count() == before + 1
+    assert case_access(case, screener).count() == before + 2
     assert case_access(case, screener).latest("pk").patient_at_read_id == case.patient_id
-    assert b"Screening to void" in page.content and b"2 \xc2\xb7 Notes corrected" in page.content
+    assert b"Screening to void" in page.content and "2 · Notes corrected".encode() in page.content
     assert f"<dt>Recorded by</dt><dd>{corrected.recorder}</dd>".encode() in page.content
     assert localtime(corrected.recorded_at).isoformat().encode() in page.content
     assert b"The void will be recorded as Updated." in page.content
@@ -439,12 +445,6 @@ def test_void_from_an_older_tab_identifies_the_latest_screening(
     assert b'<dd class="vr-verbatim">Revised\n  wording.</dd>' in page.content
     assert b"Earlier wording." not in page.content and b"data-vr-keep" not in page.content
     assert page.context["form"]["evidence"].value() != old_token
-
-    stale = client.post(void, {"evidence": old_token, "reason": "Discard this reason."})
-    assert stale.status_code == 409 and stale.context["form"] is None
-    assert b"Discard this reason." not in stale.content and b"Revised" not in stale.content
-    assert case_access(case, screener).count() == before + 2
-    assert Screening.objects.count() == 2
 
     other = make_user("other-screener", "cytotechnologist")
     client.force_login(other)
