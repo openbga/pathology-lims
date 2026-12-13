@@ -24,7 +24,7 @@
   ],
   "good_to_know": [
     "A cancellation ends reporting. Material remains in its recorded custody until each return is recorded.",
-    "The request can be cancelled before a report is on record.",
+    "Any recorded original blocks cancellation, including after withdrawal. Check the receipt history under [[Original reports]] on the send-out.",
     "The cancellation and its reason stay in Dispatch history. Leave patient identifiers out of the reason."
   ],
   "sections": [
@@ -41,7 +41,7 @@
         },
         {
           "label": "Cancel report request",
-          "description": "Records a permanent end to reporting on the send-out."
+          "description": "Ends an open report request permanently before any original has been recorded. The material remains in its recorded custody until each return is recorded."
         },
         {
           "label": "Cancel",
@@ -57,6 +57,9 @@
     "referrals/tests/test_dispatch_pages.py",
     "referrals/dispatch_forms.py",
     "referrals/dispatch.py",
-    "referrals/templates/referrals/dispatch_change.html"
+    "referrals/templates/referrals/dispatch_change.html",
+    "referrals/templates/referrals/dispatch_detail.html",
+    "referrals/migrations/0004_sources.py",
+    "referrals/tests/test_sources.py"
   ]
 }

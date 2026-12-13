@@ -41,6 +41,7 @@ the [roadmap](docs/roadmap.md) and the
 | Stain runs | Bench staff review the slides for one stain revision, count matching labels, and record the control result. A required control must be acceptable before a slide can be checked. [Record stain runs and controls](docs/workflows.md#record-stain-runs-and-controls) |
 | Material custody | Staff see the recorded location, last handler and history for each part, block and slide. Authorized staff record placements, handovers and corrections. Supervisors maintain the laboratory's locations. [Track material custody](docs/workflows.md#track-material-custody) |
 | Send-out tracking and returns | Authorized staff record a dispatch to a registered referral laboratory and scan each block or slide back. The case shows what is still out, with separate request status and custody history. [Track send-outs and returns](docs/workflows.md#track-send-outs-and-returns) |
+| [Original send-out reports](docs/workflows.md#receive-original-send-out-reports) | Authorized staff record the outside lab's unchanged PDF, exact report number and ordered performing locations. Receipt and corrections stay in staff history. Opening the number or PDF requires **Can view patient information** and records each read separately. |
 | [Further work ordered from the microscope](docs/workflows.md#order-and-complete-further-work) | Pathologists order one new output from a block or slide. Histology completes open orders before first sign-out. After sign-out, bench staff record separate outputs and authorized pathologists report the results in an addendum. The dashboard figures link to waiting cases, open orders by request and cases at Further work. |
 | [Marker panel ordering](docs/workflows.md#order-a-marker-panel) | Supervisors and administrators set up ordered IHC and ISH panels. Pathologists can order a panel from one source before or after sign-out and follow each member through its own order. |
 | [Marker results](docs/workflows.md#record-marker-results) | Pathologists record optional results by checked IHC or ISH output and review them for first sign-out or a linked addendum. Corrections retain earlier values and attribution. |
@@ -76,7 +77,7 @@ from the dashboard. Try completing an order on `DEMO-REQ-017` and reporting resu
 after sign-out on `DEMO-REQ-003`. [Further-work demonstration](docs/workflows.md#try-further-work-in-the-demonstration). On a fresh demo,
 [order a marker panel](docs/workflows.md#try-a-marker-panel-in-the-demonstration) on `DEMO-REQ-016`,
 [record a marker result](docs/workflows.md#try-marker-results-in-the-demonstration) on `DEMO-REQ-017`
-or [try a send-out return](docs/workflows.md#try-a-send-out-return-in-the-demonstration) on `DEMO-REQ-020`.
+or use the submitter reference `DEMO-REQ-020` to [try a send-out return](docs/workflows.md#try-a-send-out-return-in-the-demonstration) and [open an original report](docs/workflows.md#try-an-original-send-out-report-in-the-demonstration).
 The demo resets daily.
 [Open the demo](https://openbga-pathology-lims.onrender.com/) or follow the [snippet demo journey](docs/workflows.md#the-public-demonstration).
 

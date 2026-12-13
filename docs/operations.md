@@ -294,6 +294,29 @@ has an audit record. Voided or cancelled dispatches still count. After use, keep
 applied and roll forward. See [Recover production](#recover-production) if the release needs
 recovery.
 
+## Upgrade for original send-out reports
+
+1. [Back up PostgreSQL](#take-a-backup), pause requests and scheduled jobs, let active writes
+   finish and stop instances and workers running the older release.
+2. Run `python manage.py migrate --noinput` at PostgreSQL's **READ COMMITTED** isolation
+   level before serving the updated release. `referrals.0004_sources` follows
+   `referrals.0003_internal_work` and depends on `attachments.0002_database_rules`. It adds
+   receipt, review and withdrawal history and checks linking each receipt to its protected
+   PDF and audit evidence. Earlier dispatches, files and signed reports need no backfill.
+   Start intake from the numbered send-out for an eligible existing or new request.
+3. Check the active performing sites and reviewed locations in the
+   [referral laboratory register](workflows.md#set-up-referral-laboratories). Check the
+   staff roles and explicit **Can view patient information** grants. In an isolated synthetic
+   installation, verify receipt, number reveal and PDF download with the laboratory's
+   confirmation setting. Check the two access records and the effect of withdrawal.
+   See [Receive original send-out reports](workflows.md#receive-original-send-out-reports).
+
+With writers stopped, `python manage.py migrate referrals 0003_internal_work --plan`
+previews reversal. PostgreSQL refuses reversal if an original receipt, protected attachment
+or related receipt, review or withdrawal audit record exists. A withdrawn original still
+counts. After use, keep the migration applied and roll forward. See
+[Recover production](#recover-production).
+
 ## Set up processing runs
 
 Apply the `stations.0003_processing` and `processing.0001_initial` migrations before serving
@@ -466,6 +489,9 @@ Send-out changes and linked custody events retain the patient context at the tim
 action. The activity view uses that recorded context after a patient move. Return mismatches
 record the expected item, outcome, staff member and time. The submitted mismatch text is
 discarded. See [Track send-outs and returns](workflows.md#record-each-return).
+An original report's number reveal and PDF download each record staff access for the patient
+on the receipt. Receipt, review and withdrawal audit events, including the file changes,
+are attributed to the patient on the case when that action was recorded.
 
 This release sends no Django error report: `config/logging.py` replaces Django's handlers,
 including the one that mails `ADMINS`, and with `DEBUG` off the error page shows nothing of the

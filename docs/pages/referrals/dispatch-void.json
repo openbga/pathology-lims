@@ -23,9 +23,9 @@
     }
   ],
   "good_to_know": [
-    "You can void while every item is still out in its original dispatch custody and no report is on record.",
+    "Voiding requires an open request and all items still out in their original dispatch custody. Any recorded original, even after withdrawal, blocks it.",
     "The correction restores an item's previous active location or records Unknown. Voiding ends reporting on this send-out.",
-    "A real dispatch that no longer needs reporting uses [[Cancel report request]]. Its items still need recorded returns."
+    "For a real dispatch with an open request and no receipts, use [[Cancel report request]] to end reporting. Its items still need recorded returns."
   ],
   "sections": [
     {
@@ -41,7 +41,7 @@
         },
         {
           "label": "Void send-out",
-          "description": "Appends the void and all linked custody corrections together. The original dispatch stays in history."
+          "description": "Appends the void and all linked custody corrections together. A return or any original receipt blocks voiding, including a withdrawn receipt. The original dispatch stays in history."
         },
         {
           "label": "Cancel",
@@ -57,6 +57,9 @@
     "referrals/tests/test_dispatch_pages.py",
     "referrals/dispatch_forms.py",
     "referrals/dispatch.py",
-    "referrals/templates/referrals/dispatch_change.html"
+    "referrals/templates/referrals/dispatch_change.html",
+    "referrals/templates/referrals/dispatch_detail.html",
+    "referrals/migrations/0004_sources.py",
+    "referrals/tests/test_sources.py"
   ]
 }

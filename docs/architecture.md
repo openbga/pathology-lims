@@ -51,7 +51,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `stations` | Lookup by full identifier, identity checks against selected bench work, and a case assembly inventory with attributed scan history. |
 | `processing` | Cassette processing runs with a fixed expected roster, scan attempts, first matches and attributed closure, and explicit embedding records by block. |
 | `custody` | Laboratory locations and their revisions, and the current location, last handler and append-only event history for each part, block and slide. |
-| `referrals` | Staff referral laboratory register with reviewed outside location revisions, case dispatches with immutable rosters, and per-item custody and return evidence |
+| `referrals` | Staff referral laboratory register with reviewed outside location revisions, case dispatches with immutable rosters, per-item custody and return evidence, and protected original report receipts |
 | `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part and marker results by output with their revisions, previous case review and link history, and the report preview |
 | `snippets` | Personal and shared plain text by narrative field, procedure scope for shared gross text, and attributed revisions for edits and retirement |
 | `reports` | Sign-out, signed addenda and amendments, amendment drafts and client contact history, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
@@ -430,6 +430,21 @@ The application rechecks authority and review evidence under lock. PostgreSQL ch
 dispatch, custody and audit evidence at commit and guards concurrent changes to affected internal
 work. Signed reports and the dispatch record have separate histories.
 
+[Original send-out reports](workflows.md#receive-original-send-out-reports) keep an immutable
+receipt on the dispatch. Each receipt binds the reviewed dispatch revision, the patient at
+receipt, any signed version current at receipt and an ordered list of performing laboratory
+revisions. The protected attachment registry binds one PDF to each receipt. PostgreSQL checks
+their relationship and the audit events at commit. Downloads check the retained size and
+checksum. Revealing the marked report number is a separate protected read from opening the
+bytes. Both check the held account, the ordinary patient grant and any required confirmation.
+The attachment owner has no portal or emergency access path.
+
+A report request stays open on receipt. The existence of any receipt blocks cancellation
+and voiding, including after withdrawal. Replacement appends a receipt. A review after a
+patient move and a withdrawal each append a decision. The change rechecks the patient,
+signature, dispatch and receipt state under lock. All original bytes and patient links are
+retained through the decisions. Issued case PDFs use their own signed history.
+
 Processing runs use the station recorder. A scan commits its attempt, any first match, custody
 event and audit events together. PostgreSQL protects the roster, scans, counts, closure and
 embedding records from mutation and checks that the first match corresponds to its expected
@@ -667,6 +682,9 @@ by person or record. Revealing a patient's name also requires `view_patient_info
 the laboratory's reveal confirmation. The reveal and review visits are recorded. Signed findings use the same staff grant.
 Send-out revisions, return attempts and linked transfers supply their own action-time patient
 context. Activity matches each audit entry to its transition before associating it with a patient.
+Original report number reveals and PDF downloads keep the receipt's patient and the staff reader.
+Receipts, reviews and withdrawals keep the patient and actor at the time of each change, including
+for the linked attachment audit events.
 
 Page navigation uses upper bounds on the activity sources to exclude the reviewer's new
 visits. An earlier entry can still appear if its transaction commits later. When the reviewer

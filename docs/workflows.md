@@ -829,9 +829,10 @@ or [try the register in the demonstration](#try-the-referral-laboratory-register
 Open **Send-outs** on the case to see each dispatch and its **Material** count and **Request
 status**. The send-out number opens the original destination, the item roster, return attempts
 and **Dispatch history**. The count of items still out and the report request status are tracked
-separately. Use the count to follow up on outstanding returns. This release tracks dispatch and
-return in the staff workspace. Original referral reports and signed summaries are
-[planned](roadmap.md#send-out-tests-to-another-laboratory).
+separately. Use the count to follow up on outstanding returns. **Report request open** can
+appear before and after a receipt. Open **Original reports** under **Report receipt** to see
+whether an original is on file. [Signed summaries](roadmap.md#send-out-tests-to-another-laboratory)
+remain planned.
 
 | Action | Who can do it |
 | --- | --- |
@@ -889,8 +890,12 @@ must wait until the affected material is accounted for.
 | Action | When to use it | What the record shows |
 | --- | --- | --- |
 | **Correct send-out details** | Change the test wording, date sent, carrier or tracking number on an open request. Enter a reason and save the correction. | A new attributed revision. The earlier details, destination and roster are kept. |
-| **Cancel report request** | End the request for a real dispatch. Enter a reason. | **Report request cancelled**. Prior dispatch details and custody stay recorded. Continue to record each outstanding return. |
-| **Void mistaken send-out** | Correct a dispatch recorded in error, such as a wrong destination or roster, while the request is open and every item is still out in the original dispatch custody. Enter a reason and select **Void send-out**. | **Send-out voided** and linked custody corrections restore each prior active location or show **Unknown**. All earlier entries stay readable. Use a new send-out to record the correct dispatch if needed. |
+| **Cancel report request** | End an open request for a real dispatch before any original has been recorded. Enter a reason. | **Report request cancelled**. Prior dispatch details and custody stay recorded. Continue to record each outstanding return. |
+| **Void mistaken send-out** | Correct a dispatch recorded in error, such as a wrong destination or roster. The request must be open, every item still in its original dispatch custody and the receipt history empty. Enter a reason and select **Void send-out**. | **Send-out voided** and linked custody corrections restore each prior active location or show **Unknown**. All earlier entries stay readable. Use a new send-out to record the correct dispatch if needed. |
+
+Once any original has been recorded, cancellation and voiding stay unavailable, even if all
+receipts have been withdrawn. **Correct send-out details** remains available on an open request.
+Use **Original reports** to correct a receipt or record its withdrawal.
 
 The return and void each resolve the original send entry permanently. **Dispatch history** and
 the item custody histories keep the actions with their attribution. A subsequent ordinary
@@ -913,6 +918,74 @@ report request keeps the recorded date and any remaining returns can still be re
 
 See [Upgrade for send-outs and returns](operations.md#upgrade-for-send-outs-and-returns) or
 [try a partial return in the demonstration](#try-a-send-out-return-in-the-demonstration).
+
+## Receive original send-out reports
+
+In the staff workspace, open the case, then **Send-outs**, the numbered send-out and **Original
+reports**. Receipt history shows the latest entry first, with who recorded it, when, and the
+performing laboratory names and addresses in the order entered. Each send-out numbers its
+receipts separately from the performing laboratory's report number.
+
+| Action | Who can do it within current staff case access |
+| --- | --- |
+| Read receipt history | All active laboratory staff, including on a cancelled case |
+| **Receive original report** or **Review original after patient move** | Accessioning and client services staff, laboratory supervisors and administrators with **Can view patient information** |
+| **Reveal report number** or **Download original PDF** | Staff with **Can view patient information**. For a withdrawn receipt, only laboratory supervisors and administrators with that grant |
+| **Withdraw original** | Laboratory supervisors and administrators with **Can view patient information** |
+
+### Record the receipt
+
+1. Select **Receive original report** on an open report request. You can receive the report
+   before or after signing and while material is still out. If the required locations are missing
+   from **Active performing laboratories**, ask a supervisor to
+   [review the register](#set-up-referral-laboratories).
+2. Enter **Report number** exactly as printed, including leading zeroes and spaces, up to 160
+   characters. Select one complete **Original PDF** with a `.pdf` extension. The default file
+   limit is 10 MiB. The application checks size and basic PDF structure. Check your copy
+   before recording it.
+3. Under **Performing laboratory codes**, enter one code per line in the order listed on the
+   original. Enter each location once. Check the names and addresses under **Active performing laboratories**.
+   The receipt keeps those exact location details even if the register changes later.
+4. If prompted, compare the original with the patient now on the case and check the confirmation
+   box. Leave **Replacement reason** blank for the first receipt. Select **Receive original
+   report** to add the numbered entry. Receipt keeps the report request open for report handling.
+   It records a separate history from returns, case signatures and issued PDFs.
+
+On earlier send-outs, **No original reports received** appears until staff record a receipt here.
+If the case, signed version, send-out, available laboratories or receipt history changed, select
+**Reload this form** and check the current details. After a form error, enter the number again and
+reselect the PDF. Keep patient details and the report number out of reasons.
+
+### Open the number or PDF
+
+From the receipt, use **Reveal report number** to see the exact number or **Download original PDF**
+to save the original bytes. These are two protected reads with separate access records. If
+**Confirm it is you** opens, finish the laboratory's confirmation and choose the action again
+when you return to **Original reports**.
+
+The actions and their links are staff-only. The application never sends the number, PDF or
+either link to a client. Emergency access gives neither read. The upload name is discarded, and
+a download has a generated name such as `attachment-123.pdf`. The application checks the saved
+size and checksum before sending the PDF. Each successful read is recorded in the staff capacity
+against the patient on the original receipt, even after a patient move.
+
+### Replace, review or withdraw an original
+
+| Situation | What to do |
+| --- | --- |
+| A corrected PDF or receipt detail arrives | Use **Receive original report** with the corrected information and a **Replacement reason**. This appends a new receipt and keeps the earlier one. The same PDF can correct the report number or set of performing locations. Re-entering the same current active PDF with the same number and set of locations is refused, including when only their order changes. |
+| The case moved and history shows **Review needed after patient move** | Use **Review original after patient move** on the latest unwithdrawn original. Open the case to check the patient now on it and download the PDF for comparison. Select the confirmation and give a **Reason** only after comparing them. The review records only your comparison and reason for that patient move. The receipt and its protected reads retain the original patient association. |
+| A receipt should be withdrawn | On an open request, select **Withdraw original** on the affected unwithdrawn receipt, including an earlier one, and enter a **Reason**. The history keeps the receipt, unchanged PDF and withdrawal decision. When the latest is withdrawn, there is no current original and earlier receipts do not take its place. |
+| The original PDF needs to be restored after withdrawal | If the most recent receipt of those bytes on this send-out was withdrawn, a supervisor or administrator with **Can view patient information** can receive the file again with a replacement reason. This appends a new entry. The withdrawal stays in history. |
+
+Authorized staff can still open superseded originals under the same protected-read rules.
+A cancelled case keeps its receipt and access history available to eligible staff and closes
+intake, review and withdrawal. Each receipt, review and withdrawal records who acted, when and
+which patient was on the case at that action. See [Access review](#review-access-and-sign-findings)
+for those changes and the separate protected reads.
+
+See [Upgrade for original send-out reports](operations.md#upgrade-for-original-send-out-reports)
+or [open the synthetic original in the demonstration](#try-an-original-send-out-report-in-the-demonstration).
 
 ## Record stain runs and controls
 
@@ -2151,6 +2224,18 @@ and bench pages. The A1 slides cannot be checked until the block is back. Eligib
 are still available to cut. In the send-out, select **Record return** for A1 and choose an active
 internal location. Enter the full identifier displayed for A1, including the case number. Confirm
 the remaining count is zero and follow the block's link to see its return in custody history.
+
+### Try an original send-out report in the demonstration
+
+In a fresh or reset demonstration, sign in as `demo_client_services`. In **Cases**, search by
+submitter reference `DEMO-REQ-020` and open the displayed case number. Under **Send-outs**, open
+that case's send-out ending in `-SEND-1`. **Report request open** is still shown. Under **Report
+receipt**, select **Original reports** and find **Original 1**. Its performing
+location is Demo Kestrel Quay Reference Laboratory as reviewed at dispatch.
+
+Choose **Reveal report number**. Return to **Original reports** and choose **Download original
+PDF**. Complete **Confirm it is you** if asked. The synthetic PDF says only “Demonstration
+document.” You can follow the same case number for [the partial return](#try-a-send-out-return-in-the-demonstration).
 
 ## Planned work
 
