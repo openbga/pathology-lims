@@ -58,12 +58,16 @@ REASON = "Corrected the example wording."
 
 
 def diagnose(case, author, supervisor, parts=None):
+    from cytology.workflow import has_workflow
+    from signout.diagnosis import review_evidence
+
     assign_case(actor=supervisor, case_id=case.pk, pathologist=author.pk, seen=None)
     save_diagnosis(
         actor=author,
         case_id=case.pk,
         parts=parts or part_ids(case),
         text="Example grouped finding.",
+        expected_review=review_evidence(author, case.pk) if has_workflow(case.pk) else None,
     )
 
 

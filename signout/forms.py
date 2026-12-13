@@ -220,8 +220,12 @@ class DiagnosisForm(StyledForm, forms.Form):
         help_text=f"Optional. {DRAFT_HELP}",
     )
 
-    def __init__(self, *args, part_choices=(), **kwargs):
+    def __init__(self, *args, part_choices=(), cytology=False, **kwargs):
         super().__init__(*args, **kwargs)
+        if cytology:
+            self.fields["review"] = forms.CharField(
+                widget=forms.HiddenInput, min_length=64, max_length=64, strip=False
+            )
         self.fields["parts"].choices = list(part_choices)
         self.fields["parts"].widget.attrs.pop("class", None)
         self.fields["parts"].widget.attrs["class"] = "form-check-input"
@@ -231,4 +235,5 @@ class RemoveConfirmForm(StyledForm, forms.Form):
     """The confirmation page of a draft's removal (where the dialog cannot open): it carries the
     revision the page showed, which signout.diagnosis compares under the case lock."""
 
-    revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+    # A cytology confirmation carries both the revision and the opaque review token.
+    revision = forms.CharField(widget=forms.HiddenInput)

@@ -26,7 +26,7 @@
     <h3>{% for row in section.parts %}{{ row.part.designator }}{% if not forloop.last %}, {% endif %}{% endfor %}: {% for row in section.parts %}{{ row.site }}{% if row.part.procedure %} ({{ row.part.procedure }}){% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</h3>
     <dl class="vr-facts">
       {% if section.draft %}{% fact label="Diagnosis" %}{{ section.draft.text|linebreaksbr }}{% endfact %}{% else %}{% fact label="Diagnosis" %}No diagnosis drafted yet{% endfact %}{% endif %}
-      {% for row in section.parts %}{% fact label=row.gross_label %}{% if row.grossing %}{{ row.grossing.description|linebreaksbr }}{% else %}Not grossed yet{% endif %}{% endfact %}{% endfor %}
+      {% for row in section.parts %}{% if row.grossing or not case.cytology_workflow %}{% fact label=row.gross_label %}{% if row.grossing %}{{ row.grossing.description|linebreaksbr }}{% else %}Not grossed yet{% endif %}{% endfact %}{% endif %}{% endfor %}
       {% if section.draft.microscopic %}{% fact label="Microscopic description" %}{{ section.draft.microscopic|linebreaksbr }}{% endfact %}{% endif %}
       {% if section.draft.comment %}{% fact label="Comment" %}{{ section.draft.comment|linebreaksbr }}{% endfact %}{% endif %}
     </dl>
@@ -34,6 +34,27 @@
   {% endfor %}
   {% if missing %}<p class="mb-0">Sign-out will need a diagnosis for part{{ missing|length|pluralize }} {% for part in missing %}{{ part.designator }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
 {% endpanel %}
+{% if case.cytology_workflow %}
+{% panel title="Cytology" flush=True %}
+  {% for part in cytology.parts %}
+    {% panel_section rule=forloop.counter0 %}
+      <h3>Part {{ part.designator }}</h3>
+      <dl class="vr-facts">
+        {% fact label="Adequacy" value=part.adequacy class="vr-verbatim" wide=True %}
+        {% fact label="Preparations" wide=True %}
+          <ul class="list-unstyled mb-0">
+            {% for row in part.preparations %}
+              <li>{{ row.code }} · {{ row.kind }}{% if row.slides %} · Slides {{ row.slides|join:", " }}{% endif %}</li>
+            {% endfor %}
+          </ul>
+        {% endfact %}
+      </dl>
+    {% endpanel_section %}
+  {% empty %}
+    {% panel_section %}<p>The preparation list and adequacy appear here when all remaining parts have prepared material and current screening. Check the case review for pending work.</p>{% endpanel_section %}
+  {% endfor %}
+{% endpanel %}
+{% endif %}
 {% if marker_rows %}{% include "signout/_marker_results.html" with rows=marker_rows preview=True only %}{% endif %}
 {% if dispositions %}
 {% panel title="Specimen condition and disposition" %}

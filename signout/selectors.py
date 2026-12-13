@@ -67,8 +67,12 @@ from accounts.roles import require_role
 from cases.days import laboratory_date
 from cases.selectors import case_records, open_cases, readable_cases
 from cases.status import STAGES, label_of, status_expression
+from cytology.parts import part_records
+from cytology.permissions import can_review
+from cytology.screening import preparations
 from further_work.status import FURTHER_WORK, FURTHER_WORK_LABEL
-from histology.status import READY_FOR_REVIEW
+from histology.selectors import case_slides
+from histology.status import READY_FOR_REVIEW, open_send_backs
 from patients.ages import age_range
 from requisitions.status import holds
 
@@ -392,6 +396,63 @@ def worklist_pathologists():
 
 
 # --- Diagnosis drafts ---------------------------------------------------------------------------
+
+
+def cytology_review(reader, facts, *, slides=None):
+    """Staff-only context for the scoped case, within the caller's single, noted reading.
+
+    Keep screening history, reasons for changes and action tokens off these pages. A preparation
+    can have an attributed current screening only while the reviewed roster still matches.
+    """
+    if not facts.cytology_workflow or not can_review(reader):
+        return None
+    parts = {
+        part.part_id: {
+            "designator": part.designator,
+            "source": part.site_text,
+            "adequacy": part.current.adequacy if part.current else "",
+            "preparations": [],
+        }
+        for part in part_records(reader, facts.pk)
+        if not part.rejected
+    }
+    rows = preparations(reader, facts.pk)
+    if slides is None:
+        slides = case_slides(reader, facts.pk)
+    replaced = {slide.pk: slide.replaced_by for slide in slides if slide.replaced_by}
+    excluded = []
+    for row in rows:
+        if not row.active:
+            excluded.append(
+                {
+                    "code": row.code,
+                    "status": row.status,
+                    "replacement": replaced.get(row.slide_id),
+                    "reasons": row.reasons,
+                }
+            )
+            continue
+        current = row.current
+        parts[row.part_id]["preparations"].append(
+            {
+                "code": row.code,
+                "kind": row.kind_label,
+                "slides": row.slides if row.block_id else (),
+                "status": row.status,
+                "pending": row.pending,
+                "reasons": row.reasons if row.pending else (),
+                "current": current is not None,
+                "recorder": current.recorder if current else "",
+                "recorded_at": current.recorded_at if current else None,
+                "notes": current.notes if current else "",
+            }
+        )
+    return {
+        "parts": tuple(parts.values()),
+        "excluded": excluded,
+        "pending": sum(row.pending for row in rows),
+        "sent_back": open_send_backs(facts.pk).exists(),
+    }
 
 
 @dataclass(frozen=True)

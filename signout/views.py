@@ -49,6 +49,7 @@ from requisitions.selectors import part_statuses
 
 from . import marker_selectors
 from .case_relations import recorded_link_index
+from .diagnosis import removal_confirmations
 from .forms import (
     AssignForm,
     OwnWorklistFilter,
@@ -62,6 +63,7 @@ from .permissions import (
     LIST_ROLES,
     can_read_drafts,
     is_pathologist,
+    may_diagnose,
     own_roles,
 )
 from .permissions import (
@@ -76,6 +78,7 @@ from .selectors import (
     assignment_history,
     case_drafts,
     current_of,
+    cytology_review,
     draft_coverage,
     draft_history,
     is_open,
@@ -303,7 +306,7 @@ def case_page(request, pk):
             **work,
             **signing,
             **review_history(
-                request, reader, facts, may_order=work["can_draft"] or signing["may_add"]
+                request, reader, facts, may_order=work["assigned_to_reader"] or signing["may_add"]
             ),
             **roles,
         }
@@ -357,7 +360,7 @@ def _header(context):
     if context["read_drafts"] and not context.get("signed_version"):
         secondary.append(("Preview the report", reverse("signout:preview", args=[pk])))
     secondary.append(("Case", reverse("cases:detail", args=[pk])))
-    if context["case"].status != "accessioned":
+    if context["case"].cytology_workflow or context["case"].status != "accessioned":
         secondary.append(("Slides", reverse("histology:slides", args=[pk])))
     if context["can_read_calls"]:
         secondary.append(("Call log", reverse("reports:call_log", args=[pk])))
@@ -383,15 +386,19 @@ def _work(reader, facts, roles, open_case, current, can_take):
     readers = can_read_drafts(roles["user_roles"])
     drafts = case_drafts(reader, pk) if readers else draft_coverage(reader, pk)
     covered = {part_pk for draft in drafts for part_pk in draft.part_pks}
-    may_draft = (
+    assigned_to_reader = (
         open_case and can_take and current is not None and current.pathologist_pk == reader.pk
     )
+    may_draft = assigned_to_reader and may_diagnose(facts, roles["user_capabilities"])
     marker_rows = (
-        marker_selectors.review_outputs(facts, roles=roles["user_roles"], may_edit=may_draft)
+        marker_selectors.review_outputs(
+            facts, roles=roles["user_roles"], may_edit=assigned_to_reader
+        )
         if slides
         else ()
     )
     return {
+        "cytology_review": cytology_review(reader, facts, slides=slides),
         "work_parts": [
             {
                 "part": part,
@@ -409,7 +416,9 @@ def _work(reader, facts, roles, open_case, current, can_take):
         "drafts": drafts if readers else [],
         "draft_count": len(drafts),
         "draft_history": draft_history(reader, pk) if readers else [],
+        "assigned_to_reader": assigned_to_reader,
         "can_draft": may_draft,
+        "removals": removal_confirmations(reader, facts, drafts) if may_draft else (),
         "uncovered": [
             part for part in parts if part.pk not in covered and not statuses[part.pk].rejected
         ],

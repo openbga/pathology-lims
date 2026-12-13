@@ -14,7 +14,7 @@ these; the services check again on the account as they hold it (signout.services
 - Every staff role reads a case's review page, as it reads the case.
 """
 
-from accounts.roles import has_role, require_role
+from accounts.roles import SIGN_OUT_CAPABILITY, has_role, require_role
 
 ASSIGN_ROLES = ("supervisor", "pathologists_assistant")
 TAKE_ROLE = "pathologist"
@@ -62,3 +62,8 @@ DRAFT_READERS = LIST_ROLES
 def can_read_drafts(roles):
     """From the roles of one reading (accounts.roles.roles_and_capabilities)."""
     return bool(set(roles).intersection(DRAFT_READERS))
+
+
+def may_diagnose(facts, capabilities):
+    """Additional grant for the assigned pathologist on the accession-time cytology route."""
+    return not facts.cytology_workflow or SIGN_OUT_CAPABILITY in capabilities
