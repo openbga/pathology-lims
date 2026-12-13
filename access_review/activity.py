@@ -121,9 +121,9 @@ WITH entries AS (
 # A send-out can span patient moves. Match each change to the record made at that
 # step, including a linked handover. A void preserves the original handler and time,
 # but belongs to the patient at the void. Observations keep the ordinary custody rules.
-# Prefer a unique exact audit in the same transaction. After a logical restore
-# replaces transaction IDs, the sole candidate must be exact. Count even incomplete
-# candidates so a later copy cannot take the place of a malformed original.
+# Prefer a sole candidate in the same transaction. Otherwise require a sole candidate
+# across transactions. In either case require exact facts and count incomplete candidates
+# too, since a logical restore can give the original and a later copy one transaction ID.
 REFERRALS = """
     LEFT JOIN referrals_dispatchline shipment
       ON shipment.sent_id = CASE WHEN custody.action = 'sent' THEN custody.id
@@ -163,7 +163,7 @@ REFERRALS = """
           AND coalesce(r.actor_id, t.actor_id) = custody.actor_id
     ) referral ON s.source = 'change' AND referral.actor_id = s.person_id
      AND referral.action = s.operation AND s.entry_id = (
-         SELECT CASE WHEN count(exact_id) FILTER (WHERE same_write) = 1
+         SELECT CASE WHEN count(*) FILTER (WHERE same_write) = 1
                      THEN min(exact_id) FILTER (WHERE same_write)
                      WHEN count(*) = 1 THEN min(exact_id) END
          FROM (

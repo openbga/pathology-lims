@@ -18,6 +18,7 @@ from .test_merges import entries
 pytestmark = pytest.mark.django_db
 
 
+@pytest.mark.parametrize("same_write", [False, True], ids=["later-transaction", "same-transaction"])
 def test_later_complete_copy_cannot_replace_an_incomplete_original(
     reader,
     supervisor,
@@ -28,14 +29,20 @@ def test_later_complete_copy_cannot_replace_an_incomplete_original(
     patient,
     other_patient,
     monkeypatch,
+    same_write,
 ):
     exact = []
     kept = set()
+    later = set()
 
     def incomplete(**values):
-        exact.append(values)
         event = record_event(**(values | {"after": {"case": case.pk}}))
         kept.add(("change", str(event.pk)))
+        if same_write:
+            # A restore in one transaction gives both rows the same transaction ID.
+            later.add(("change", str(record_event(**values).pk)))
+        else:
+            exact.append(values)
 
     with monkeypatch.context() as patch:
         for module in (dispatch, returns, events):
@@ -46,8 +53,9 @@ def test_later_complete_copy_cannot_replace_an_incomplete_original(
     immediate()
     assert len(kept) == 4
     move(supervisor, case.pk, other_patient)
-    with transaction.atomic():
-        later = {("change", str(record_event(**values).pk)) for values in exact}
+    if not same_write:
+        with transaction.atomic():
+            later = {("change", str(record_event(**values).pk)) for values in exact}
     assert len(later) == 4
     for person in (patient, other_patient):
         assert (kept | later).isdisjoint(entries(reader, patient=person.pk))
