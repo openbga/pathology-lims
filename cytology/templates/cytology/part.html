@@ -24,8 +24,7 @@
         {% endif %}
       {% endpanel %}
     {% endfill %}
-    {% if can_screen %}
-      {% fill aside %}
+    {% fill aside %}{% if can_screen %}
         {% panel title="Record a preparation" %}
           <div>
             {% if direct_block %}
@@ -46,8 +45,7 @@
             {% endif %}
           </div>
         {% endpanel %}
-      {% endfill %}
-    {% endif %}
+    {% endif %}{% endfill %}
     {% panel title="Part details history" count=history.paginator.count table=True %}
       {% list_results items=history paginate=False empty_title="No part details recorded" %}
         <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="part-details-history-heading">

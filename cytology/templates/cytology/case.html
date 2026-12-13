@@ -37,7 +37,7 @@
       {% endpanel %}
     {% endfill %}
     {% panel title="Preparations" count=material.paginator.count table=True %}
-      {% if pending %}{% fill footer %}{{ pending }} active preparation{{ pending|pluralize }} without current screening.{% endfill %}{% endif %}
+      {% fill footer %}{% if pending %}{{ pending }} active preparation{{ pending|pluralize }} without current screening.{% endif %}{% endfill %}
       {% list_results items=material paginate=False empty_title="No preparations recorded" empty_body="Open a part to see its details and available actions." %}
         <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="preparations-heading">
           <thead><tr><th scope="col">Preparation</th><th scope="col">Type</th><th scope="col">Checked slides</th><th scope="col">Screening</th></tr></thead>
