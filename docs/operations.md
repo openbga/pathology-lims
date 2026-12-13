@@ -327,12 +327,15 @@ and confirm that it creates one order for each member.
 1. [Back up PostgreSQL](#take-a-backup). Pause requests and jobs, let active writes finish,
    and stop older application instances, importers and the demo reset. Use PostgreSQL's
    **READ COMMITTED** isolation.
-2. Run `python manage.py migrate --noinput` before enabling result entry.
-   `signout.0007_marker_results` adds per-output result revisions.
-   `reports.0015_marker_results` follows it and `reports.0014_further_completion`, and
-   adds guards for the optional marker sections in reports, addenda and amendments.
-   Existing slides and issued PDFs need no backfill. Update readers of `pl.report/1`
-   that consume report content to accept the optional marker sections.
+2. Run `python manage.py migrate --noinput` before enabling result entry. The report
+   migrations must reach `reports.0016_join_marker_results_and_named_collection_times`.
+   It joins `reports.0015_marker_results` and
+   `reports.0015_join_further_work_and_named_collection_times` without changing records.
+   The marker branch adds per-output revisions in `signout.0007_marker_results` and
+   report guards in `reports.0015_marker_results`. The other branch brings in
+   `reports.0012_named_collection_time`, which updates the named time zone check
+   for collection corrections. Existing slides and issued PDFs need no backfill.
+   Update readers of `pl.report/1` to accept the optional marker sections.
 3. Resume on the updated release. Check the laboratory's [marker setup](workflows.md#set-up-marker-reference-data)
    and who holds **Can sign out cases**. In an isolated fresh demo, [try marker entry](workflows.md#try-marker-results-in-the-demonstration),
    check exact values in the signed PDF, and verify that a later correction leaves the earlier
@@ -343,9 +346,12 @@ and confirm that it creates one order for each member.
 | `reports.0015_marker_results` | When marker result revisions or their audit events, signed marker sections or saved marker corrections exist |
 | `signout.0007_marker_results` | When marker results or their audit or access records exist, or an issued report has a marker section |
 
-Reverse in dependency order, starting with `reports.0015_marker_results`, while writers are
-stopped. Once marker history exists, keep both migrations applied and roll forward. See
-[Recover production](#recover-production).
+With writers stopped, preview a marker-only reversal using
+`python manage.py migrate signout 0006_previous_case_relation --plan`. The reversal removes
+`reports.0016_join_marker_results_and_named_collection_times` first, then
+`reports.0015_marker_results` and `signout.0007_marker_results`, keeping the named
+collection time branch. Once marker history exists, keep the migrations applied and
+roll forward. See [Recover production](#recover-production).
 
 ## Security settings
 
