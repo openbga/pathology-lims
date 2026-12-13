@@ -5,10 +5,12 @@
 {% block content %}
 {% include "histology/_material_block.html" with case_pk=case.pk blocked=blocked only %}
 {% include "histology/_part_summary.html" with case=case part=part only %}
+{% if first > 1 and not blocked %}{% notice tone="neutral" label="Existing blocks" %}Active cell blocks count toward submission. Enter only additional blocks below. Withdrawn blocks keep their numbers.{% endnotice %}{% endif %}
 {% if not blocked or form.is_bound %}{% form_page form=form formset=formset formset_label="Block" cancel_url=cancel_url submit_label=submit_label no_submit=blocked id="grossing-form" %}
   <fieldset class="vr-form-section">
     <legend>Gross description</legend>
     {{ form.expected_procedure_id }}
+    {{ form.first_number }}
     {% include "snippets/_editor_field.html" with field=form.description choices=gross_snippets editable=snippets_editable only %}
     {% field field=form.submission %}
     {% field field=form.tissue_kept %}

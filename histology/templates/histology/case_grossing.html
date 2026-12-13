@@ -2,12 +2,13 @@
 {% load ui stations %}
 {% block breadcrumbs %}{% breadcrumbs section="Grossing" section_url=list_url current=case.number %}{% endblock %}
 {% block page_meta %}{% page_meta %}
-  <li>{% status label=case.status_label tone="info" plain=True %}</li><li>{{ case.priority }}</li><li>{% if to_gross %}{{ to_gross }} of {{ remaining_parts }} part{{ remaining_parts|pluralize }} to gross{% elif remaining_parts == rows|length %}Every part grossed{% else %}No remaining parts to gross{% endif %}</li>
+  <li>{% status label=case.status_label tone="info" plain=True %}</li><li>{{ case.priority }}</li><li>{% if cytology %}Non-gynecologic cytology{% elif to_gross %}{{ to_gross }} of {{ remaining_parts }} part{{ remaining_parts|pluralize }} to gross{% elif remaining_parts == rows|length %}Every part grossed{% else %}No remaining parts to gross{% endif %}</li>
   {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'histology:slides' case.pk %}">Slides</a><a class="btn btn-outline-secondary" href="{% url 'cases:detail' case.pk %}">Case page</a>{% if can_print_labels %}<a class="btn btn-outline-secondary" href="{% url 'labels:print' case.pk 'container' %}">Print labels</a>{% endif %}{% endblock %}
 {% block content %}
 {% can_scan user "embedding" as can_embed %}
+{% if cytology %}{% notice tone="neutral" label="Cell blocks" %}Cytotechnologists can record cell blocks on the case’s Cytology page without a gross description. Each block keeps its number if you record grossing later.{% endnotice %}{% endif %}
 {% if closed %}{% notice tone="neutral" label="Closed" %}This case is closed: it is {{ case.status_label }}, so it takes no more work.{% endnotice %}{% endif %}
 {% if holding %}{% notice tone="hold" label="Requisition hold" blocking=True %}
   Parts on hold cannot be grossed or have blocks added. {% include "histology/_requisition_link.html" with case_pk=case.pk only %}
@@ -46,6 +47,8 @@
       {% fact label="Grossed by" value=grossing.grossed_by %}{% fact label="Grossed" %}<time datetime="{{ grossing.grossed_at|date:'c' }}">{{ grossing.grossed_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
       {% if grossing.photographs %}{% fact label="Gross photographs" wide=True %}<ul class="list-unstyled mb-0">{% for file in grossing.photographs %}<li>{% if viewer and not file.withdrawn or viewer and can_withdraw_files %}<a href="{% url 'attachments:download' file.pk %}">Download {{ file.label|lower }}</a>{% else %}{{ file.label }}{% endif %} · {{ file.content_type }} · {{ file.size|filesizeformat }}{% if file.withdrawn %} · Withdrawn{% endif %}</li>{% endfor %}</ul>{% endfact %}{% endif %}
     </dl>
+    {% endif %}
+    {% if grossing or row.blocks %}
     <h3 class="h6 mt-3">Blocks</h3>
     {% if row.blocks %}
     <div class="vr-table-wrap"><table class="table vr-table" aria-label="Blocks of part {{ part.designator }}">

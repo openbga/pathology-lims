@@ -39,6 +39,7 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import limit_text, menu_reading
 from core.lists import list_response
 from core.models import AccessKind, AuditEvent, Lab
+from cytology.workflow import has_workflow
 from labels.permissions import can_print
 from referrals.guards import RETURN_FIRST
 from requisitions.selectors import part_statuses
@@ -220,6 +221,7 @@ def case_grossing(request, pk):
             "list_url": reverse("histology:queue"),
             "case": facts,
             "rows": rows,
+            "cytology": has_workflow(pk),
             "to_gross": sum(not row.grossed and not row.rejected for row in statuses.values()),
             "remaining_parts": sum(not row.rejected for row in statuses.values()),
             "holding": any(row.holding for row in statuses.values()),
@@ -279,7 +281,7 @@ def _refused_material(request, exc, pk, part_pk, *, new_gross_work=False):
 def _gross_editor(request, case_id, part_id, *, include_snippets, new_gross_work=False):
     """Read the part, its work restrictions and its eligible text together."""
     with one_reading():
-        facts, part, grossing, _first, status = _part_context(request, case_id, part_id)
+        facts, part, grossing, first, status = _part_context(request, case_id, part_id)
         blocked = _material_block(status, new_gross_work=new_gross_work)
         procedure_id, choices = None, {}
         if include_snippets and not blocked:
@@ -291,7 +293,18 @@ def _gross_editor(request, case_id, part_id, *, include_snippets, new_gross_work
             choices = editor_snippets(request.user, (Target.GROSS,), procedure_id=procedure_id).get(
                 Target.GROSS, {}
             )
-    return facts, part, grossing, blocked, procedure_id, choices
+    return facts, part, grossing, blocked, procedure_id, choices, first
+
+
+def _refresh_first_number(form, first):
+    """Keep each row's note with its refreshed label, including on Add block."""
+    field = "first_number"
+    shown = form[field].value() or "1"
+    form.data = form.data.copy()
+    form.data[field] = str(first)
+    invalid = form.errors.pop(field, None)
+    if invalid or (shown != str(first) and not form.has_error(NON_FIELD_ERRORS, "blocks_changed")):
+        form.add_error(None, "Check the current block numbers below before saving again.")
 
 
 def _refresh_procedure(form, procedure_id):
@@ -342,7 +355,7 @@ def _render_form(request, template, facts, part, title, context, *, blocked=""):
 @login_required
 @refuses_closed
 def gross(request, pk, part_pk):
-    facts, part, grossing, blocked, procedure_id, choices = _gross_editor(
+    facts, part, grossing, blocked, procedure_id, choices, first = _gross_editor(
         request, pk, part_pk, include_snippets=request.method == "GET", new_gross_work=True
     )
     if not blocked and grossing is not None and request.method == "GET":
@@ -368,6 +381,7 @@ def gross(request, pk, part_pk):
                         case_id=pk,
                         part_id=part_pk,
                         expected_procedure_id=form.cleaned_data["expected_procedure_id"],
+                        first_number=form.cleaned_data["first_number"] or 1,
                         blocks=formset.notes(),
                         **form.details(),
                     )
@@ -382,14 +396,15 @@ def gross(request, pk, part_pk):
                     )
                     return redirect(_case_url(pk))
     else:
-        form = GrossingForm(initial={"expected_procedure_id": procedure_id})
+        form = GrossingForm(initial={"expected_procedure_id": procedure_id, "first_number": first})
         formset = blocks_formset(rows=1)
     if request.method == "POST":
-        facts, part, grossing, blocked, procedure_id, choices = _gross_editor(
+        facts, part, grossing, blocked, procedure_id, choices, first = _gross_editor(
             request, pk, part_pk, include_snippets=True, new_gross_work=True
         )
         if not blocked:
             _refresh_procedure(form, procedure_id)
+            _refresh_first_number(form, first)
     return _render_form(
         request,
         "histology/gross_form.html",
@@ -399,7 +414,7 @@ def gross(request, pk, part_pk):
         {
             "form": form,
             "formset": formset,
-            "first": 1,
+            "first": first,
             "submit_label": "Save grossing",
             "gross_snippets": choices,
             "snippets_editable": not blocked,
@@ -493,7 +508,7 @@ def blocks(request, pk, part_pk):
 @login_required
 @refuses_closed
 def correct(request, pk, part_pk):
-    facts, part, grossing, blocked, procedure_id, choices = _gross_editor(
+    facts, part, grossing, blocked, procedure_id, choices, _first = _gross_editor(
         request, pk, part_pk, include_snippets=request.method == "GET"
     )
     if grossing is None and not blocked:
@@ -533,7 +548,7 @@ def correct(request, pk, part_pk):
             }
         )
     if request.method == "POST":
-        facts, part, grossing, blocked, procedure_id, choices = _gross_editor(
+        facts, part, grossing, blocked, procedure_id, choices, _first = _gross_editor(
             request, pk, part_pk, include_snippets=True
         )
         if not blocked:

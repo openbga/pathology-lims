@@ -14,7 +14,7 @@ from core.forms import REASON_HELP, SearchFilter, StyledForm
 from core.ids import whole_number
 
 from .models import Block, Grossing, Submission
-from .services import MAX_BLOCKS_AT_ONCE
+from .services import MAX_BLOCK_NUMBER, MAX_BLOCKS_AT_ONCE
 
 BLOCKS_PREFIX = "block"
 TISSUE_KEPT = (("yes", "Yes, tissue is kept"), ("no", "No, none is kept"))
@@ -24,6 +24,10 @@ class GrossingForm(StyledForm, forms.Form):
     """What a part's grossing record says (gross a part; correct it with a reason)."""
 
     expected_procedure_id = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+    # Older forms always started at 1. A part can now have cell blocks before grossing.
+    first_number = forms.IntegerField(
+        widget=forms.HiddenInput, required=False, min_value=1, max_value=MAX_BLOCK_NUMBER + 1
+    )
     description = forms.CharField(
         label="Gross description",
         max_length=10000,
@@ -66,6 +70,7 @@ class GrossingForm(StyledForm, forms.Form):
 
 
 class CorrectionForm(GrossingForm):
+    first_number = None
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
     reason = forms.CharField(
         label="Reason for the correction",
