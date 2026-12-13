@@ -113,6 +113,40 @@ $$;
 """
 
 CREATE += r"""
+-- A screening and an open form identify the source by its part revision.
+-- The case correction trigger still requires a correction naming site_text.
+-- Even a second change in that transaction must advance the revision.
+CREATE FUNCTION cytology_screen_source() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF EXISTS (SELECT FROM cytology_workflow WHERE case_id = OLD.case_id) THEN
+        RAISE EXCEPTION 'Keep the part revision in order and advance it when the source changes.'
+            USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER cytology_screen_source BEFORE UPDATE OF site_text, revision ON cases_part
+    FOR EACH ROW WHEN (NEW.revision < OLD.revision OR
+        (NEW.revision = OLD.revision AND NEW.site_text IS DISTINCT FROM OLD.site_text))
+    EXECUTE FUNCTION cytology_screen_source();
+
+-- A cell block can be withdrawn, but its recorded contents stay with it.
+CREATE FUNCTION cytology_screen_block() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF EXISTS (
+        SELECT FROM cases_part p JOIN cytology_workflow w ON w.case_id = p.case_id
+        WHERE p.id = OLD.part_id
+    ) THEN
+        RAISE EXCEPTION 'Keep the cell block contents as recorded and its revisions in order.'
+            USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER cytology_screen_block BEFORE UPDATE OF content_note, revision ON histology_block
+    FOR EACH ROW WHEN (NEW.content_note IS DISTINCT FROM OLD.content_note OR NEW.revision < OLD.revision)
+    EXECUTE FUNCTION cytology_screen_block();
+
 CREATE TRIGGER cytology_screen_kept BEFORE UPDATE OR DELETE ON cytology_screening
     FOR EACH ROW EXECUTE FUNCTION prevent_record_mutation();
 CREATE TRIGGER cytology_screen_slides_kept BEFORE UPDATE OR DELETE ON cytology_screeningslide
@@ -263,6 +297,10 @@ DROP TRIGGER cytology_screen_valid ON cytology_screening;
 DROP FUNCTION cytology_screen_valid();
 DROP TRIGGER cytology_screen_slides_kept ON cytology_screeningslide;
 DROP TRIGGER cytology_screen_kept ON cytology_screening;
+DROP TRIGGER cytology_screen_block ON histology_block;
+DROP FUNCTION cytology_screen_block();
+DROP TRIGGER cytology_screen_source ON cases_part;
+DROP FUNCTION cytology_screen_source();
 DROP FUNCTION cytology_screen_ready(bigint);
 DROP FUNCTION cytology_screen_current(bigint);
 DROP FUNCTION cytology_screen_complete(bigint, boolean);

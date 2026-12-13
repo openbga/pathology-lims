@@ -3,6 +3,7 @@
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import connection
+from django.db.models import F
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
@@ -328,7 +329,7 @@ def test_correcting_a_source_to_blank_cannot_be_followed_by_screening(
     claim = form(user, case)
     # A direct writer in the correction's transaction might leave a blank
     # source that the normal correction service would never accept.
-    Part.objects.filter(pk=part.pk).update(site_text=" \u00a0 ")
+    Part.objects.filter(pk=part.pk).update(site_text=" \u00a0 ", revision=F("revision") + 1)
     row = rows(user, case)["A-1"]
     assert row.pending and row.blocked and not row.evidence and "source" in row.reasons[0]
     with pytest.raises(ValidationError) as refused:
