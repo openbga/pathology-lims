@@ -18,7 +18,7 @@ from cases.days import wall_time
 from clients.models import identifier_key
 from signout.models import COMMENT_MAX, DIAGNOSIS_MAX
 
-from . import marker_fields, referrals
+from . import cytology, marker_fields, referrals
 from .content import shared_fields
 from .models import ADDENDUM_TEXT_MAX, PRINTED_CALL_LOG, REFERRAL_SUMMARY
 from .rules import checked_text
@@ -90,6 +90,13 @@ def _entries(source):
     for row in source["parts"]:
         letter = row["designator"]
         yield Field(f"site:{letter}", f"Site ({letter})", 200, True), row, "site"
+    for row in source.get("cytology", {}).get("parts", ()):
+        letter = row["designator"]
+        yield (
+            Field(f"adequacy:{letter}", f"Adequacy ({letter})", cytology.ADEQUACY_MAX, True),
+            row,
+            "adequacy",
+        )
     for field in _CASE:
         yield field, source["case"], field.key
     patient = source["patient"]
@@ -209,7 +216,7 @@ def _apply(
         value = checked_text(remaining.pop(key), key, field.limit, required=field.required)
         if (
             "\n" in value
-            and not key.startswith(("comment:", "diagnosis:"))
+            and not key.startswith(("comment:", "diagnosis:", "adequacy:"))
             and key != "clinical_history"
         ):
             raise ValidationError({key: "Enter this detail on one line."})
@@ -217,6 +224,9 @@ def _apply(
         if stored != owner[leaf]:
             proposed[key] = value
             owner[leaf] = stored
+            if leaf == "adequacy":
+                for stamp in cytology.CORRECTION:
+                    owner.pop(stamp, None)
             changes.append(field.label)
     marker_values, marker_labels = marker_fields.apply(
         corrected, target or source, remaining, saved or {}

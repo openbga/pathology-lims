@@ -90,8 +90,9 @@ Lock order (cases.services), each held until the signing commits:
    sites, clinicians and affiliations by id, then the laboratory;
 3. the case row FOR UPDATE, then its parts in letter order (cases.services.lock_case_parts): every
    change of a case's slides, send-backs, assignments and drafts takes the case row first, so what
-   the sign-out reads of them under it is what is committed; then the gross photographs of its
-   parts FOR SHARE by id (histology.checking.histology_work: their withdrawal takes no case row).
+   the sign-out reads of them under it is what is committed. On the cytology workflow it
+   holds the blocks, slides, current part records and screenings in that order, then the gross
+   photographs as on any case, FOR SHARE by id (histology.checking.histology_work).
    An addendum reporting further work holds its order here. A send-out summary holds its
    dispatch, original and file here, before the report;
 4. the case's assignments by sequence, its diagnosis drafts by id, then their part links in force
@@ -156,7 +157,7 @@ from signout.models import Assignment, Diagnosis, DiagnosisPart, DiagnosisRevisi
 from signout.permissions import is_pathologist, own_roles
 
 from . import content as document
-from . import copies, marker_fields, referrals
+from . import copies, cytology, marker_fields, referrals
 from . import seen as claims
 from .models import (
     ADDENDUM_RESULTS_MAX,
@@ -398,11 +399,16 @@ def _database_clock():
         return cursor.fetchone()[0]
 
 
-def _moment(case_id, *, revision=None, call_recorded_at=None):
+def _moment(case_id, *, revision=None, call_recorded_at=None, cytology_recorded_at=None):
     """The one time of a sign-out of case `case_id`, read once under its locks: the database's
     clock, or the latest time of the case's history (its draft revisions, its report's versions)
     where the clock reads earlier: a tie."""
     now = _database_clock()
+    if cytology_recorded_at is not None and now < cytology_recorded_at:
+        raise ValidationError(
+            "The clock precedes the latest cytology work. Nothing was signed. Try again later.",
+            code="clock",
+        )
     if call_recorded_at is not None and now < call_recorded_at:
         raise ValidationError(
             "The clock precedes the latest call log entry. Nothing was signed. Try again later.",
@@ -512,6 +518,7 @@ def _sign(actor, case_id, seen, verified):
         issues = issue_sequence(case.pk)
         holding = holds(case.pk).exists()
         rejected = set(rejected_parts(case.pk))
+        workflow = cytology.hold_material(case.pk)
         work = histology_work(case.pk, lock=True)
         assignment, covered = _hold_tree(case)
         report = Report.objects.filter(case_id=case.pk).select_for_update().first()
@@ -548,6 +555,8 @@ def _sign(actor, case_id, seen, verified):
             body = document.build(case.pk, calls=calls, markers=markers)
         except Lab.DoesNotExist as exc:
             raise ValidationError(NO_LABORATORY, code="no_laboratory") from exc
+        if workflow != ("cytology" in body):
+            raise ValidationError(CHANGED, code="changed")
         signer_name = signoffs.name_of(current)
         destinations = copies.for_signing(case.pk)
         # What the page showed, against the same facts read under the locks (reports.seen).
@@ -579,6 +588,7 @@ def _sign(actor, case_id, seen, verified):
             destinations,
             call_recorded_at=calls.recorded_at,
             marker_recorded_at=markers.recorded_at,
+            cytology_recorded_at=cytology.recorded_at(case.pk) if workflow else None,
         )
 
 
@@ -592,6 +602,7 @@ def _write(
     *,
     call_recorded_at,
     marker_recorded_at=None,
+    cytology_recorded_at=None,
     report=None,
     supplements_id=None,
     completion=None,
@@ -603,8 +614,13 @@ def _write(
     time, render it, and write the report, the sign-off, the version, its file and the audit
     event."""
     signed_at = (
-        _moment(case_pk, revision=amendment_revision, call_recorded_at=call_recorded_at)
-        if amendment_revision is not None or call_recorded_at is not None
+        _moment(
+            case_pk,
+            revision=amendment_revision,
+            call_recorded_at=call_recorded_at,
+            cytology_recorded_at=cytology_recorded_at,
+        )
+        if any((amendment_revision, call_recorded_at, cytology_recorded_at))
         else _moment(case_pk)
     )
     if marker_recorded_at is not None and signed_at < marker_recorded_at:
@@ -793,7 +809,7 @@ def _check_part_groups(frozen):
 
 
 @sensitive_variables()
-def _target_content(target):
+def _target_content(target, *, workflow):
     """Verify the target internally, including any row written before the release triggers.
 
     A legacy document without its own findings and attributable signature cannot
@@ -842,6 +858,7 @@ def _target_content(target):
         # the report. Early versions could omit fields the PDF needs to reproduce.
         _check_part_groups(frozen)
         marker_fields.check_document(frozen)
+        cytology.check_document(frozen, target, workflow=workflow)
         presentation(frozen)
         if any(not isinstance(value, str) for _, value in printed_fields(frozen)):
             raise Damaged
@@ -880,7 +897,8 @@ def _frozen_versions(report, target_id, *, changed):
     target = versions.filter(pk=target_id, replaced_by__isnull=True).first()
     if target is None:
         raise changed()
-    target_content = _target_content(target)
+    workflow = cytology.has_workflow(report.case_id)
+    target_content = _target_content(target, workflow=workflow)
     latest = report.versions.order_by("-sequence").values("pk", "sequence").first()
     source = (
         versions.filter(kind__in=[VersionKind.ORIGINAL, VersionKind.AMENDMENT])
@@ -889,7 +907,9 @@ def _frozen_versions(report, target_id, *, changed):
     )
     if source is None:
         raise ValidationError(DAMAGED_TARGET, code="damaged")
-    source_content = target_content if source.pk == target.pk else _target_content(source)
+    source_content = (
+        target_content if source.pk == target.pk else _target_content(source, workflow=workflow)
+    )
     return _FrozenVersions(target, source, target_content, source_content, latest)
 
 

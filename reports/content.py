@@ -38,7 +38,10 @@ records the local time its PDF prints and the instant both. `laboratory_display`
 as recorded, with no format of one country: a frozen version reads the same whatever the zone is
 when it is shown again. `signed` adds the signature (the signer and the signing time):
 the body is the document without it, and `seen_claim`, a keyed digest of the body, is the claim
-the sign page carries and the sign-out compares (`seen`).
+the sign page carries and the sign-out compares (`seen`). On the cytology workflow, the body
+also includes the screened preparation roster and adequacy of each active part. The original
+signature records the review of that roster. Each later issue keeps that review and any
+explicitly signed corrections to adequacy.
 
 Later versions name the exact target but take shared fields from the original or the latest
 amendment. An addendum attributes those fields to their source and signs its own addition.
@@ -76,7 +79,7 @@ from requisitions.models import Decision, Outcome
 from signout import marker_projection
 from signout.models import Diagnosis, DiagnosisPart
 
-from . import call_selectors, copies
+from . import call_selectors, copies, cytology
 from .call_models import CallMethod
 from .models import REFERRAL_SUMMARY, VersionKind, version_number
 
@@ -252,6 +255,7 @@ def directory_revisions(case_id, *, calls=None, markers=None):
         **({"marker_revision": markers.revision} if markers.revision else {}),
         **({"call_log": calls.evidence} if calls is not None else {}),
         "copies": copies.revisions(case_id),
+        **cytology.material_history(case_id),
     }
 
 
@@ -411,6 +415,16 @@ def seen_claim(document):
     holds the patient's name, identifier and age, and a plain SHA-256 of it lets someone who
     already knows a patient confirm a guess; without the key nobody can."""
     body = {key: value for key, value in document.items() if key != "signature"}
+    if (
+        "signature" in document
+        and "cytology" in body
+        and body["version"]["kind"] == VersionKind.ORIGINAL
+    ):
+        # Original review is part of this signature. A later preview includes
+        # that already signed review in the body its signer confirms.
+        section = body["cytology"].copy()
+        section.pop("review", None)
+        body["cytology"] = section
     return salted_hmac(SEEN_SALT, canonical(body), algorithm="sha256").hexdigest()
 
 
@@ -619,6 +633,7 @@ def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL, calls=None, markers
         else None
     )
     parts, diagnoses = _parts_and_diagnoses(case.pk)
+    review = cytology.project(case.pk)
     return {
         "format": FORMAT,
         "version": _version(case.number, sequence, kind),
@@ -638,6 +653,7 @@ def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL, calls=None, markers
         "clinician": clinician.display_name if clinician is not None else None,
         "parts": parts,
         "diagnoses": diagnoses,
+        **({"cytology": review} if review else {}),
         **({"markers": markers.markers} if markers.markers else {}),
         **({"call_log": calls.section} if calls.section else {}),
     }
@@ -716,7 +732,16 @@ def amendment(target, *, source, sequence, corrected, category, reason, changes,
 @sensitive_variables()
 def signed(body, *, signer_id, signer_name, signed_at):
     """The body with this version's signature, as its sign-off records it."""
-    if body["version"]["kind"] == VersionKind.AMENDMENT:
+    kind = body["version"]["kind"]
+    signature = {
+        "meaning": SIGNATURE_MEANINGS[kind].label,
+        "signer": {"id": signer_id, "name": signer_name},
+        "signed_at": local_instant(signed_at),
+    }
+    if kind == VersionKind.ORIGINAL and "cytology" in body:
+        review = cytology.review(body["version"]["number"], signature)
+        body = {**body, "cytology": body["cytology"] | {"review": review}}
+    if kind == VersionKind.AMENDMENT:
         # Each new correction gets its own signer. Unchanged corrections keep theirs.
         attribution = {
             "recorder": signer_name,
@@ -738,14 +763,11 @@ def signed(body, *, signer_id, signer_name, signed_at):
             }
 
         body = {**attributed(body), "amendment": attributed(body["amendment"])}
-    return {
-        **body,
-        "signature": {
-            "meaning": SIGNATURE_MEANINGS[body["version"]["kind"]].label,
-            "signer": {"id": signer_id, "name": signer_name},
-            "signed_at": local_instant(signed_at),
-        },
-    }
+        if "cytology" in body:
+            body["cytology"] = cytology.attribute(
+                body["cytology"], body["amendment"]["changes"], attribution
+            )
+    return {**body, "signature": signature}
 
 
 @sensitive_variables()
