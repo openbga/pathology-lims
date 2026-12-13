@@ -39,6 +39,7 @@ from requisitions.models import DeficiencyReason
 
 from .models import (
     MARKER_FIELDS,
+    CaseKind,
     CaseType,
     Fixative,
     MarkerChoice,
@@ -126,6 +127,10 @@ CHANGED = {
 NO_CHANGE = "Change at least one detail before saving."
 CODE_FIXED = "A code never changes once saved."
 PREFIX_FIXED = "This prefix is on cases already, so it never changes now."
+CYTOLOGY_FIXED = (
+    "Cases already use this type. Create a new case type to switch to or from "
+    "non-gynecologic cytology."
+)
 CHANGED_MEANWHILE = "Another change was saved meanwhile. Review the record and save again."
 
 
@@ -449,16 +454,20 @@ def create_case_type(*, actor, code, name, kind, prefix, reason=""):
 
 @transaction.atomic
 def update_case_type(*, actor, case_type_id, expected_revision, reason, **data):
-    """Change a case type's name, kind, prefix or status. Its code never changes; its prefix
-    never changes once a case uses it (catalog.usage)."""
+    """A used type keeps its prefix and cannot switch to or from non-gynecologic cytology."""
     require_catalog_keeper(actor)  # who asks, before the reason and before anything is locked
     reason = _reason(reason)
     actor = _held_keeper(actor)
     data = _typed(CaseType, data)
 
     def check(case_type, before):
-        if case_type.prefix != before["prefix"] and prefix_in_use(case_type.pk):
-            raise ValidationError({"prefix": PREFIX_FIXED})
+        changes_prefix = case_type.prefix != before["prefix"]
+        nongyn = CaseKind.NONGYN_CYTOLOGY
+        changes_route = (case_type.kind == nongyn) != (before["kind"] == nongyn)
+        if (changes_prefix or changes_route) and prefix_in_use(case_type.pk):
+            if changes_prefix:
+                raise ValidationError({"prefix": PREFIX_FIXED})
+            raise ValidationError({"kind": CYTOLOGY_FIXED})
 
     return _update(CaseType, actor, case_type_id, expected_revision, data, reason, check)
 

@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "cases",
     "requisitions",
     "histology",
+    "cytology",
     "labels",
     "stations",
     "custody",
