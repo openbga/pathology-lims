@@ -20,7 +20,11 @@ from cytology.workflow import has_workflow
 from histology.models import Block, Slide
 from histology.tests.helpers import accession_case
 from histology.tests.test_staining_services import cut, done, reject
-from reports import content, cytology, selectors
+from referrals import dispatch, returns
+from referrals.tests.test_dispatch import inside as inside
+from referrals.tests.test_dispatch import outside as outside
+from referrals.tests.test_dispatch import scanning, sending
+from reports import content, cytology, selectors, services
 from reports.models import AmendmentRevision, ReportFile, ReportVersion
 from reports.tests.addenda import addendum
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
@@ -35,7 +39,7 @@ from reports.tests.test_cytology_release import ready as ready
 from reports.tests.test_database import at_commit, guard, insert_file, insert_version, run
 from reports.tests.test_review_round1_storage import applied, archive, migrate, restore_release
 from requisitions.tests.conftest import reason as reason
-from requisitions.tests.helpers import raised
+from requisitions.tests.helpers import decided, raised
 from signout.services import assign_case
 from signout.tests.conftest import gross_all
 
@@ -223,6 +227,39 @@ def test_original_rechecks_live_scope_material_and_chronology(
         else "reports_reportversion_reviewed_cytology"
     )
     assert nothing_signed()
+
+
+def test_original_cannot_predate_material_dispatch_return_or_a_resolved_hold(
+    ready, signer, supervisor, outside, inside, accessioner, reason, monkeypatch
+):
+    def refused(at):
+        document = original_body(ready, signer, at)
+        with pytest.raises(IntegrityError) as failure, transaction.atomic():
+            key, _ = insert_version(ready, signer, at=at, document=document)
+            insert_file(key)
+            at_commit()
+        assert (
+            failure.value.__cause__.diag.constraint_name
+            == "reports_reportversion_reviewed_cytology"
+        )
+
+    before = timezone.now()
+    request = dispatch.send(**sending(supervisor, ready, outside, Block.objects.get()))
+    refused(before)
+    before = timezone.now()
+    returns.scan(**scanning(supervisor, request, inside))
+    refused(before)
+    issue = raised(accessioner, ready, reason)
+    before = timezone.now()
+    decided(accessioner, issue)
+    refused(before)
+    with monkeypatch.context() as patch:
+        patch.setattr(services, "_database_clock", lambda: before)
+        with pytest.raises(ValidationError) as failure:
+            sign(signer, ready)
+        assert failure.value.code == "clock"
+    assert nothing_signed()
+    assert sign(signer, ready).sequence == 1
 
 
 def test_corrections_validate_the_exact_selector_value_label_and_author(

@@ -38,7 +38,17 @@ RETURNS timestamptz LANGUAGE sql STABLE AS $$
         (SELECT max(recorded_at) FROM cases_casecorrection WHERE case_id = subject),
         (SELECT max(assigned_at) FROM signout_assignment WHERE case_id = subject),
         (SELECT max(greatest(sent_at, resolved_at)) FROM histology_sendback WHERE case_id = subject),
-        (SELECT max(greatest(s.cut_at, s.checked_at, s.rejected_at))
+        (SELECT max(greatest(i.raised_at, d.decided_at))
+            FROM requisitions_deficiency i LEFT JOIN requisitions_decision d ON d.deficiency_id = i.id
+            WHERE i.case_id = subject),
+        (SELECT max(r.recorded_at) FROM referrals_dispatchrevision r
+            JOIN referrals_dispatch d ON d.id = r.dispatch_id WHERE d.case_id = subject),
+        (SELECT max(t.recorded_at) FROM referrals_returnattempt t
+            JOIN referrals_dispatchline l ON l.id = t.line_id
+            JOIN referrals_dispatch d ON d.id = l.dispatch_id WHERE d.case_id = subject),
+        (SELECT max(g.grossed_at) FROM histology_grossing g
+            JOIN cases_part p ON p.id = g.part_id WHERE p.case_id = subject),
+        (SELECT max(greatest(s.cut_at, s.stained_at, s.checked_at, s.rejected_at))
             FROM histology_slide s JOIN cases_part p ON p.id = s.part_id WHERE p.case_id = subject),
         (SELECT max(greatest(b.created_at, b.withdrawn_at))
             FROM histology_block b JOIN cases_part p ON p.id = b.part_id WHERE p.case_id = subject)
