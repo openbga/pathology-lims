@@ -1,0 +1,15 @@
+{% comment %}
+Send-out facts in the workspace document and its PDF. Include inside a dl with the frozen
+referral from reports.render.presentation and the local summary as summary.
+{% endcomment %}{% load ui %}
+{% fact label="Test" value=referral.test wide=True class="vr-verbatim" %}
+{% for place in referral.locations %}
+  {% fact label="Performing laboratory" wide=True class="vr-verbatim" %}{{ place.name }}<br>{{ place.address }}{% endfact %}
+{% endfor %}
+{% if referral.withdrawn %}{% fact label="Outside report" value="Withdrawn" wide=True %}{% endif %}
+{% fact label="Local send-out summary" value=summary wide=True class="vr-verbatim" %}
+{% if referral.corrected_in %}
+  {% fact label="Corrected in" value=referral.corrected_in class="vr-id vr-id-wrap" %}
+  {% fact label="Corrected by" value=referral.recorder class="vr-verbatim" %}
+  {% fact label="Corrected at" wide=True %}<time datetime="{{ referral.recorded_datetime }}" data-vr-exact-instant="{{ referral.recorded_at }}">{{ referral.recorded_display }}</time>{% endfact %}
+{% endif %}

@@ -7,7 +7,7 @@ from django.db import transaction
 from django.db.models import Case as DatabaseCase
 from django.db.models import CharField, Exists, F, Func, JSONField, OuterRef, Q, Subquery, When
 from django.db.models.fields.json import KeyTextTransform
-from django.db.models.functions import Cast
+from django.db.models.functions import Cast, Coalesce
 from django.http import Http404
 from django.urls import reverse
 from django.utils.crypto import constant_time_compare, salted_hmac
@@ -87,6 +87,8 @@ class SupplementalFinding:
     signed_number: str
     wording: str
     results: str
+    is_referral: bool
+    referral_withdrawn: bool
 
 
 @dataclass(frozen=True)
@@ -326,20 +328,34 @@ def _findings(reader, history):
             )
         )
         .annotate(
-            addition=KeyTextTransform.from_lookup("document__addition__text"),
-            preserved=KeyTextTransform.from_lookup("document__amendment__preserved__text"),
-        )
-        .annotate(
             diagnoses=DatabaseCase(
                 When(pk=F("current_source"), then=_OnlyDiagnoses(F("document"))),
                 output_field=JSONField(),
             ),
-            results=KeyTextTransform.from_lookup("document__addition__results"),
-            preserved_results=KeyTextTransform.from_lookup(
-                "document__amendment__preserved__results"
+            wording=Coalesce(
+                KeyTextTransform.from_lookup("document__amendment__referral__summary"),
+                KeyTextTransform.from_lookup("document__addition__text"),
+                KeyTextTransform.from_lookup("document__amendment__preserved__text"),
             ),
-            preserved_number=KeyTextTransform.from_lookup(
-                "document__amendment__preserved__version__number"
+            results=Coalesce(
+                KeyTextTransform.from_lookup("document__addition__results"),
+                KeyTextTransform.from_lookup("document__amendment__preserved__results"),
+            ),
+            signed_number=Coalesce(
+                KeyTextTransform.from_lookup("document__amendment__referral__corrected_in"),
+                KeyTextTransform.from_lookup("document__amendment__preserved__version__number"),
+            ),
+            is_referral=DatabaseCase(
+                When(
+                    Q(document__addition__has_key="referral")
+                    | Q(document__amendment__preserved__has_key="referral"),
+                    then=True,
+                ),
+                default=False,
+            ),
+            referral_withdrawn=DatabaseCase(
+                When(document__amendment__referral__withdrawn=True, then=True),
+                default=False,
             ),
         )
         .order_by("report__case_id", "sequence")
@@ -350,11 +366,11 @@ def _findings(reader, history):
             "current_source",
             "damaged",
             "diagnoses",
-            "addition",
+            "wording",
             "results",
-            "preserved",
-            "preserved_results",
-            "preserved_number",
+            "signed_number",
+            "is_referral",
+            "referral_withdrawn",
         )
     )
     findings = {}
@@ -366,11 +382,11 @@ def _findings(reader, history):
         source,
         damaged,
         groups,
-        text,
+        wording,
         results,
-        kept,
-        kept_results,
-        kept_number,
+        signed_number,
+        is_referral,
+        referral_withdrawn,
     ) in editions:
         if damaged:
             damaged_cases.add(case_id)
@@ -384,15 +400,17 @@ def _findings(reader, history):
                     DiagnosisFinding(tuple(parts), wording) for parts, wording in groups or ()
                 ),
             )
-        if text or kept:
+        if wording:
             item = replace(
                 item,
                 additions=(
                     *item.additions,
                     SupplementalFinding(
-                        kept_number or number,
-                        text or kept,
-                        results or kept_results or "",
+                        signed_number or number,
+                        wording,
+                        results or "",
+                        is_referral,
+                        referral_withdrawn,
                     ),
                 ),
             )

@@ -41,11 +41,20 @@ the clinical history and any call log. Parameters (include ... with ... only):
     {% fact label="Collected" value=doc.collected class="vr-nowrap" %}{% fact label="Received" value=doc.received wide=True %}
   </dl>
 {% endpanel %}
+{% if doc.amendment.referral %}
+{% panel title="Corrected send-out summary" heading_id="report-referral-heading" %}
+  <dl class="vr-facts report-referral">
+    {% include "reports/_referral_facts.html" with referral=doc.amendment.referral summary=doc.amendment.referral.summary only %}
+  </dl>
+{% endpanel %}
+{% endif %}
 {% if doc.addition %}
 {% panel title=doc.addition.heading heading_id="report-addendum-heading" %}
-  <dl class="vr-facts">
+  <dl class="vr-facts{% if doc.addition.referral %} report-referral{% endif %}">
     {% if doc.amendment %}{% fact label="Supplements" value=doc.addition.target %}{% endif %}
-    {% fact label="Addendum text" value=doc.addition.text wide=True class="vr-verbatim" %}
+    {% if doc.addition.referral %}
+      {% include "reports/_referral_facts.html" with referral=doc.addition.referral summary=doc.addition.text only %}
+    {% else %}{% fact label="Addendum text" value=doc.addition.text wide=True class="vr-verbatim" %}{% endif %}
     {% if doc.addition.results %}{% fact label="Further-work results" value=doc.addition.results wide=True class="vr-verbatim" %}{% endif %}
     {% if not doc.addition.separate_signature %}{% fact label="Meaning" value=doc.addition.meaning %}
     {% fact label="Signed by" value=doc.addition.signer %}

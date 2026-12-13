@@ -60,6 +60,15 @@ def _revision(entry):
     return f"{entry['name']} ({entry['code']}, revision {entry['revision']})"
 
 
+def _recorded_time(recorded_at):
+    at = datetime.fromisoformat(recorded_at)
+    return {
+        "recorded_at": recorded_at,
+        "recorded_datetime": call_log_html_time(at),
+        "recorded_display": f"{at:%Y-%m-%d %H:%M:%S.%f} (UTC+00:00)",
+    }
+
+
 @sensitive_variables()
 def display_markers(rows):
     """The same frozen details for review, the signed document and the printing check.
@@ -69,7 +78,6 @@ def display_markers(rows):
     """
     shown = []
     for row in rows:
-        at = datetime.fromisoformat(row["recorded_at"])
         shown.append(
             {
                 "heading": f"Part {row['part']} · {row['kind'].upper()} · Output {row['output']}",
@@ -80,12 +88,32 @@ def display_markers(rows):
                 "proportion": _joined(row["proportion"], row["proportion_unit"]),
                 "corrected_in": row.get("corrected_in", ""),
                 "recorder": row["recorder"],
-                "recorded_at": row["recorded_at"],
-                "recorded_datetime": call_log_html_time(at),
-                "recorded_display": f"{at:%Y-%m-%d %H:%M:%S.%f} (UTC+00:00)",
+                **_recorded_time(row["recorded_at"]),
             }
         )
     return shown
+
+
+@sensitive_variables()
+def _referral(referral):
+    return {
+        "test": referral["test"],
+        "locations": [
+            {"name": place["name"], "address": place["address"]} for place in referral["locations"]
+        ],
+    }
+
+
+@sensitive_variables()
+def _corrected_referral(referral):
+    return {
+        **_referral(referral),
+        "summary": referral["summary"],
+        "withdrawn": referral["withdrawn"],
+        "corrected_in": referral["corrected_in"],
+        "recorder": referral["recorder"],
+        **_recorded_time(referral["recorded_at"]),
+    }
 
 
 @sensitive_variables()
@@ -97,6 +125,7 @@ def _addition(addition, signature, heading):
         "text": addition["text"],
         "results": addition["results"],
         "markers": display_markers(addition.get("markers", ())),
+        **({"referral": _referral(addition["referral"])} if "referral" in addition else {}),
         **_signature(signature),
     }
 
@@ -173,12 +202,14 @@ def presentation(content):
             "changes": amendment["changes"],
             "markers": display_markers(amendment.get("markers", ())),
         }
+        replacement = amendment.get("referral")
+        if replacement:
+            shown["amendment"]["referral"] = _corrected_referral(replacement)
         preserved = amendment["preserved"]
         if preserved:
+            heading = "Historical addendum" if replacement else "Unchanged addendum"
             shown["addition"] = _addition(
-                preserved,
-                preserved["signature"],
-                f"Unchanged addendum {preserved['version']['number']}",
+                preserved, preserved["signature"], f"{heading} {preserved['version']['number']}"
             )
     # In the staff document, keep each signature below any sections it covers.
     placement = (shown["call_log"] or {}).get("placement")
@@ -188,7 +219,9 @@ def presentation(content):
             kind == VersionKind.ADDENDUM and before_signature
         )
     shown["closing_signature"] = kind != VersionKind.ADDENDUM and (
-        before_signature or bool(shown.get("amendment", {}).get("markers"))
+        before_signature
+        or bool(shown.get("amendment", {}).get("markers"))
+        or bool(shown.get("amendment", {}).get("referral"))
     )
     return shown
 
@@ -229,11 +262,36 @@ def _marker_fields(section):
 
 
 @sensitive_variables()
+def _referral_fields(referral, summary):
+    yield "the send-out test", referral["test"]
+    for place in referral["locations"]:
+        yield "the performing laboratory's name", place["name"]
+        yield "the performing laboratory's address", place["address"]
+    yield "the local send-out summary", summary
+
+
+@sensitive_variables()
+def _corrected_referral_fields(referral):
+    shown = _corrected_referral(referral)
+    return [
+        *_referral_fields(shown, shown["summary"]),
+        ("the correcting report number", shown["corrected_in"]),
+        ("the send-out summary corrector's name", shown["recorder"]),
+        ("the send-out summary correction time", shown["recorded_display"]),
+    ]
+
+
+@sensitive_variables()
 def _addition_fields(number, addition, signature, *, before_signature=()):
+    words = (
+        list(_referral_fields(addition["referral"], addition["text"]))
+        if "referral" in addition
+        else [("the addendum text", addition["text"])]
+    )
     return [
         ("the addendum number", number),
         ("the supplemented report number", addition["target"]),
-        ("the addendum text", addition["text"]),
+        *words,
         ("the further-work results", addition["results"]),
         *_marker_fields(addition),
         *before_signature,
@@ -303,6 +361,8 @@ def printed_fields(content):
             ("the amendment reason", amendment["reason"]),
             ("the changed fields", " ".join(amendment["changes"])),
         ]
+        if referral := amendment.get("referral"):
+            fields += _corrected_referral_fields(referral)
         preserved = amendment["preserved"]
         if preserved:
             fields += _addition_fields(

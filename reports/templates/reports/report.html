@@ -99,6 +99,10 @@ table.facts { table-layout: fixed; }
 .report-markers dd { display: inline; white-space: pre-wrap; overflow-wrap: anywhere; }
 .report-markers .vr-fact-wide dt { display: block; break-after: avoid; }
 .report-markers .vr-fact-wide dd { display: block; }
+{% endif %}{% if addition.referral or amendment.referral %}.report-referral { margin: 0 0 2mm; }
+.report-referral > div { margin-bottom: 2mm; }
+.report-referral dt { font-weight: 600; break-after: avoid; }
+.report-referral dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 {% endif %}/* The signature and the end line are one block: the end line never stands on a page alone. */
 .closing { break-inside: avoid; }
 .signature { margin-top: 6mm; }
@@ -149,11 +153,22 @@ table.facts { table-layout: fixed; }
   <ul class="changes">{% for field in amendment.changes %}<li>{{ field }}</li>{% endfor %}</ul>
 </section>
 
+{% endif %}{% if amendment.referral %}<section aria-labelledby="referral-heading">
+  <h2 id="referral-heading">Corrected send-out summary</h2>
+  <dl class="vr-facts report-referral">
+    {% include "reports/_referral_facts.html" with referral=amendment.referral summary=amendment.referral.summary only %}
+  </dl>
+</section>
+
 {% endif %}{% if addition %}<section aria-labelledby="addendum-heading">
   <h2 class="addendum-heading" id="addendum-heading">{{ addition.heading }}</h2>
   {% if amendment %}<p>Supplements {{ addition.target }}</p>{% endif %}
-  <h3>Addendum text</h3>
-  <p class="text addendum-text">{{ addition.text }}</p>
+  {% if addition.referral %}
+    <dl class="vr-facts report-referral">
+      {% include "reports/_referral_facts.html" with referral=addition.referral summary=addition.text only %}
+    </dl>
+  {% else %}<h3>Addendum text</h3>
+  <p class="text addendum-text">{{ addition.text }}</p>{% endif %}
   {% if addition.results %}
   <h3>Further-work results</h3>
   <p class="text addendum-text">{{ addition.results }}</p>

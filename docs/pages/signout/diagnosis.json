@@ -39,7 +39,7 @@
       "title": "Review an earlier case",
       "steps": [
         "Find the case under [[Previous cases]]. The newest earlier receipt appears first.",
-        "Read [[Signed diagnosis]] and any [[Supplemental findings]]. If asked, choose [[Confirm to read signed diagnoses]].",
+        "Read [[Signed diagnosis]], [[Supplemental findings]] or [[Local send-out summary]]. If asked, choose [[Confirm to read signed diagnoses]].",
         "Select the case number to open the case while keeping your diagnosis draft open.",
         "Select [[Link previous case]] or [[Review or withdraw link]] to manage the association."
       ]
@@ -83,6 +83,8 @@
         {"label": "Previous cases", "description": "Lists the patient's earlier noncancelled cases at this laboratory, including cases of locally merged patient records. Cases with the same receipt time are ordered by accession, most recent first. The current case, later cases and cases of other patients are excluded."},
         {"label": "Signed diagnosis", "description": "Shows the signed diagnosis by part or group from the original report or latest signed amendment. It requires Can view patient information and any confirmation your laboratory asks for."},
         {"label": "Supplemental findings", "description": "Shows the signed text and any further-work results of current supplements, each identified by the version that signed the addition."},
+        {"label": "Local send-out summary", "description": "Shows the laboratory’s current signed summary and the version that signed it. After a correction, the panel shows the corrected wording and version."},
+        {"label": "Outside report withdrawn", "description": "The current signed wording records a withdrawal and gives the laboratory’s signed explanation."},
         {"label": "Signed wording unavailable for this case", "description": "The selected report or supplement could not be verified. The panel withholds the signed wording for that case."},
         {"label": "No signed report", "description": "The earlier case has no issued report. The panel does not show its draft."},
         {"label": "Case number", "description": "Opens the earlier case in a new tab. Reopen the editor if the earlier case link is out of date. Opening an earlier case leaves an access record."},
