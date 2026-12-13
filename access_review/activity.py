@@ -121,8 +121,9 @@ WITH entries AS (
 # A send-out can span patient moves. Match each change to the record made at that
 # step, including a linked handover. A void preserves the original handler and time,
 # but belongs to the patient at the void. Observations keep the ordinary custody rules.
-# Only an exact audit binds. As for markers, prefer a unique transaction match and
-# allow a sole exact match after a logical restore has replaced the transaction IDs.
+# Prefer a unique exact audit in the same transaction. After a logical restore
+# replaces transaction IDs, the sole candidate must be exact. Count even incomplete
+# candidates so a later copy cannot take the place of a malformed original.
 REFERRALS = """
     LEFT JOIN referrals_dispatchline shipment
       ON shipment.sent_id = CASE WHEN custody.action = 'sent' THEN custody.id
@@ -162,13 +163,17 @@ REFERRALS = """
           AND coalesce(r.actor_id, t.actor_id) = custody.actor_id
     ) referral ON s.source = 'change' AND referral.actor_id = s.person_id
      AND referral.action = s.operation AND s.entry_id = (
-         SELECT CASE WHEN count(*) FILTER (WHERE a.xmin = referral.written) = 1
-                     THEN min(a.id::text) FILTER (WHERE a.xmin = referral.written)
-                     WHEN count(*) = 1 THEN min(a.id::text) END
-         FROM core_auditevent a
-         WHERE a.object_type = s.object_type AND a.object_id = s.object_id
-           AND a.actor_id = s.person_id AND a.action = s.operation AND a.reason = referral.reason
-           AND a.before = '{}'::jsonb AND a.after = referral.facts
+         SELECT CASE WHEN count(exact_id) FILTER (WHERE same_write) = 1
+                     THEN min(exact_id) FILTER (WHERE same_write)
+                     WHEN count(*) = 1 THEN min(exact_id) END
+         FROM (
+             SELECT a.xmin = referral.written AS same_write,
+                    CASE WHEN a.reason = referral.reason AND a.after = referral.facts
+                          AND a.before = '{}'::jsonb THEN a.id::text END AS exact_id
+             FROM core_auditevent a
+             WHERE a.object_type = s.object_type AND a.object_id = s.object_id
+               AND a.actor_id = s.person_id AND a.action = s.operation
+         ) candidates
      )
 """
 
