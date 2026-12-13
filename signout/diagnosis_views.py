@@ -650,6 +650,7 @@ def diagnosis_edit(request, pk, draft_pk):
     return _draft_page(request, pk, draft_pk)
 
 
+@handles_patient_information
 @require_http_methods(["GET", "POST"])
 @transaction.non_atomic_requests
 @login_required
@@ -664,6 +665,7 @@ def diagnosis_remove(request, pk, draft_pk):
         shown = next((row for row in seen.drafts if row.pk == draft_pk), None)
         if shown and request.method == "GET":
             [(_, confirmation)] = removal_confirmations(seen.reader, facts, [shown])
+            review = cytology_review(seen.reader, facts)
     if shown is None:
         messages.error(request, f"This diagnosis is no longer a draft of the case. {_note(facts)}")
         return redirect(_page_url(pk))
@@ -678,6 +680,7 @@ def diagnosis_remove(request, pk, draft_pk):
                 "crumbs": _crumbs(facts, "Remove the diagnosis"),
                 "case": facts,
                 "draft": shown,
+                "cytology_review": review,
                 "form": RemoveConfirmForm(initial={"revision": confirmation}),
                 "action": reverse("signout:diagnosis-remove", args=[pk, draft_pk]),
                 "cancel_url": _page_url(pk),

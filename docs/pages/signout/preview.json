@@ -8,7 +8,8 @@
     {
       "title": "Check the drafts as a report",
       "steps": [
-        "Read the [[Report]] and [[Diagnosis]] panels: each part, or group of parts, shows its diagnosis, and each part its own gross description.",
+        "Read the [[Report]] and [[Diagnosis]] panels. Check each diagnosis against the parts it covers and any gross descriptions.",
+        "On a case with [[Cytology]], check each part’s [[Adequacy]] and [[Preparations]]. Return to the case for any pending screening.",
         "Check [[Marker results]] for current results from checked IHC or ISH slides, grouped by part.",
         "Select [[Back to the case]] to return to the review page and change a draft."
       ]
@@ -30,7 +31,7 @@
   "good_to_know": [
     "An open requisition hold on any part or the whole case blocks sign-out. The preview still shows the drafts.",
     "The status reads Draft, not signed. The sign-out page shows whether a call log will print on the report.",
-    "It reflects the drafts as they are now, so it changes whenever a draft is saved or removed.",
+    "The preview follows the current drafts. Internal screening notes stay on the case review and out of the report.",
     "Other staff roles cannot open it, and it reads no draft for them. They only see on the case page that a draft exists.",
     "The patient's name appears only through Reveal, one reveal at a time, and each reveal is recorded."
   ],
@@ -51,8 +52,15 @@
       "items": [
         {"label": "Sections", "description": "One section per diagnosis, headed by the part letters and each part's source: its site, its side where the requisition gives one, and its procedure, in part order. A diagnosis covering several parts appears once. Only remaining parts appear in the Diagnosis panel."},
         {"label": "Diagnosis, Microscopic description, Comment", "description": "The draft's texts. Microscopic description and Comment appear only when written."},
-        {"label": "Gross description", "description": "Each part's own gross description (Not grossed yet where none). In a section covering several parts each is labelled with its part, for example Gross description, part A, so one part's description never runs into another's."},
+        {"label": "Gross description", "description": "A grouped diagnosis labels each gross description with the part it belongs to. On the non-gynecologic cytology workflow grossing is optional, so the preview omits missing gross descriptions. Other workflows show Not grossed yet."},
         {"label": "No diagnosis drafted yet", "description": "Shown for a part no draft covers, and a line names the parts sign-out will need a diagnosis for. Rejected parts have a condition and disposition instead of a missing diagnosis."}
+      ]
+    },
+    {
+      "title": "Cytology",
+      "items": [
+        {"label": "Adequacy", "description": "The laboratory's wording for each remaining part on the non-gynecologic cytology workflow. The preview shows this section's values once preparation work and screening are complete. Until then, return to the case review for the outstanding work."},
+        {"label": "Preparations", "description": "Each active direct slide or cell block appears under its own part, even when several parts share a diagnosis. A cell block lists its checked slides. Rejected material, withdrawn blocks, volume and internal notes stay out of this list."}
       ]
     },
     {
@@ -68,6 +76,8 @@
     "signout/permissions.py",
     "signout/selectors.py",
     "signout/templates/signout/preview.html",
+    "reports/cytology.py",
+    "signout/tests/test_cytology_diagnosis.py",
     "signout/templates/signout/_marker_results.html",
     "signout/marker_selectors.py",
     "reports/templates/reports/sign.html",

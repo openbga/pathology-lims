@@ -17,6 +17,7 @@
     {
       "title": "Draft a diagnosis and preview the report",
       "steps": [
+        "For a case on the non-gynecologic cytology workflow, check each preparation under [[Cytology screening]]. Look for pending checks and screening.",
         "As the case's pathologist, select [[Add a diagnosis]] and choose the parts it covers. Select [[Change]] beside a draft to revise it, or [[Remove]] and confirm to remove it.",
         "For a checked IHC or ISH slide, use [[Record marker result]] or [[Correct marker result]] under [[Marker results]].",
         "Select [[Preview the report]] to see the drafts laid out as a report. It is not signed or sent."
@@ -46,7 +47,7 @@
     }
   ],
   "good_to_know": [
-    "The assigned pathologist signs out the case with Can sign out cases. A pathologist with this permission can supplement or correct a colleague's report.",
+    "The assigned pathologist needs Can sign out cases to sign. On the non-gynecologic cytology workflow, the same permission is required to add, change or remove a diagnosis.",
     "Only pathologists, pathologists' assistants and supervisors read draft text. Other roles see that a draft is being prepared.",
     "Once signed out, the case is closed: its diagnosis and assignment no longer change and Preview the report is gone. The report version never changes.",
     "The page shows the patient's number. Holders of Can view patient information reveal the name with [[Reveal]]; each reveal is recorded. Do not put names or identifiers in drafts or reasons.",
@@ -86,7 +87,7 @@
         },
         {
           "label": "Slides",
-          "description": "Opens the case's Slides page. Hidden while the case is only Accessioned."
+          "description": "Opens the case's Slides page. On the non-gynecologic cytology workflow this is available from accession. Other cases need to have passed the Accessioned stage."
         },
         {
           "label": "Missing buttons",
@@ -102,7 +103,7 @@
         },
         {
           "label": "Add a diagnosis",
-          "description": "Shown to the case's pathologist while some part has no diagnosis. Opens the diagnosis draft form in the form dialog."
+          "description": "Opens the diagnosis editor while a remaining part has no diagnosis. The assigned pathologist can draft before the case is ready. A case on the non-gynecologic cytology workflow also requires Can sign out cases."
         },
         {
           "label": "Preview the report",
@@ -114,7 +115,7 @@
         },
         {
           "label": "Remove",
-          "description": "Beside each draft, for the case's pathologist; its name says which draft (Remove the diagnosis of parts A, B). It asks for confirmation first, then removes the draft at the revision shown and frees its parts; if it was saved again meanwhile, it is refused and you reopen the page. The removed draft stays in Draft history."
+          "description": "Confirm the named draft to free its parts. The removed revision stays in Draft history. If the draft changed, reopen the page. On the cytology workflow, a change to the case, material, screening or assignment requires fresh review. If confirmation opens on a separate page, review Cytology screening there before confirming."
         },
         {
           "label": "More",
@@ -201,6 +202,35 @@
       ]
     },
     {
+      "title": "Cytology screening",
+      "items": [
+        {
+          "label": "Who sees screening",
+          "description": "Cytotechnologists and staff who can read drafts see this panel on the non-gynecologic cytology workflow. Screeners need a separate role to read drafts. Older cases that follow the original workflow have no screening panel."
+        },
+        {
+          "label": "Source, Adequacy and Checked slides",
+          "description": "Each remaining part shows its source and recorded adequacy. Each preparation has its own code and type. A direct slide uses a code such as A-1. A cell block uses a code such as A1 and lists its checked slides with their revisions. Every remaining part needs an active preparation."
+        },
+        {
+          "label": "Screened",
+          "description": "Recorded by, Recorded at and Screening notes come from the current screening of that preparation. The notes are internal. They never populate a draft or appear on the report. Open the case again to read them after leaving this page."
+        },
+        {
+          "label": "Screening pending, Screening voided and Screening out of date",
+          "description": "The panel counts preparations without current screening. Check each one for missing part details, incomplete slide checks, a replacement due or material away. Changed part details or material can require fresh screening. A void leaves screening pending. Earlier notes stay in Cytology history."
+        },
+        {
+          "label": "Excluded preparations",
+          "description": "Rejected slides, withdrawn blocks and preparations from rejected parts are kept separately. A rejected slide can still need a replacement. Replaced by gives the new code once recorded."
+        },
+        {
+          "label": "Sent back to histology",
+          "description": "An open send-back keeps the case from reaching Ready for review. Once histology marks the case ready again, any pending screening still needs to be completed."
+        }
+      ]
+    },
+    {
       "title": "Diagnosis",
       "items": [
         {
@@ -217,7 +247,7 @@
         },
         {
           "label": "Who drafts",
-          "description": "Only the case's pathologist, and only while the case is open. Others never see Add a diagnosis, Change or Remove."
+          "description": "Only the current assignee with the Pathologist role can add, change or remove a draft on an open case. A case on the non-gynecologic cytology workflow also requires Can sign out cases. Taking the case or assigning it to a pathologist leaves permissions unchanged."
         }
       ]
     },
@@ -329,7 +359,7 @@
         },
         {
           "label": "Gross description",
-          "description": "As grossed, or Not grossed yet. Submitted shows how the part was submitted once grossed. A rejected part with no recorded gross description has no required grossing step."
+          "description": "Submitted shows how the part was submitted once grossed. An empty gross description is omitted for rejected parts and on the non-gynecologic cytology workflow, where grossing is optional. Other parts show Not grossed yet until a description is recorded."
         },
         {
           "label": "Blocks",
@@ -398,6 +428,14 @@
     "signout/permissions.py",
     "signout/models.py",
     "signout/templates/signout/case.html",
+    "signout/templates/signout/_cytology_review.html",
+    "cytology/permissions.py",
+    "cytology/parts.py",
+    "cytology/screening.py",
+    "cytology/templates/cytology/_screening_status.html",
+    "cytology/templates/cytology/_roster.html",
+    "histology/status.py",
+    "signout/tests/test_cytology_diagnosis.py",
     "signout/templates/signout/_part_work.html",
     "signout/templates/signout/_recorded_case_links.html",
     "signout/case_relations.py",
@@ -407,6 +445,7 @@
     "histology/templates/histology/_control_visit.html",
     "stain_runs/eligibility.py",
     "signout/templates/signout/_draft_revision.html",
+    "signout/templates/signout/diagnosis_remove.html",
     "signout/diagnosis.py",
     "signout/diagnosis_views.py",
     "signout/forms.py",
