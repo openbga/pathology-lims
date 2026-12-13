@@ -87,6 +87,7 @@
         {"label": "Processing runs", "description": "Reviewing a roster records each case once for the patient at that visit. A scan attempt follows the expected cassette's case, even on a mismatch. Counts and embedding follow the block's case. These changes use the patient at the time of each entry. Starting or ending a run has no patient link."},
         {"label": "Stain runs", "description": "A roster review records each displayed case once for the patient at that visit. Scans and counts follow the expected slide’s case. Ending or abandoning a run records one change per counted case, even for several slides. Starting a run or abandoning it without a count has no patient link."},
         {"label": "Marker result changes", "description": "Entries, corrections and withdrawals use the patient number recorded with that result revision, even after a case move or patient merge. The activity shows the case and change. Result values and reasons stay in the clinical history."},
+        {"label": "Cytology activity", "description": "Each change to part details and each screening, correction or void keeps the patient number recorded at the time, even after a case move or patient merge. Opening Cytology records a case read for the patient at that visit. An unverified change stays outside patient reports. Adequacy wording, volume, screening notes and reasons stay out of the activity."},
         {"label": "Patient", "description": "The number when known. From case history and From identifier history mark links inferred from the sequence of moves. Unknown means the entry has no reliable link and stays outside patient reports. A dash means no patient link is available. Previous-case link entries keep the patient numbers recorded at the time."},
         {"label": "Already held on", "description": "The record kept already had this identifier. The duplicate was retired on the merged record and stayed there. This change appears under both numbers."},
         {"label": "References", "description": "Expand for the entry's key within its kind of activity, the account number and the request ID. Entries from one request share that ID. It can be missing for older records and work outside a browser request."}
@@ -150,6 +151,9 @@
     "access_review/tests/test_referral_source_activity.py",
     "access_review/tests/test_referral_activity.py",
     "access_review/tests/test_marker_activity.py",
+    "cytology/views.py",
+    "access_review/tests/test_cytology_activity.py",
+    "access_review/tests/test_cytology_activity_binding.py",
     "access_review/tests/test_stain_run_activity.py",
     "access_review/tests/test_processing_activity.py",
     "access_review/tests/test_custody_activity.py",

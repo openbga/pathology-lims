@@ -4,9 +4,9 @@ The sources have independent keys (including UUIDs) and generic targets. UNION A
 every event. Resolve its patient once for both the patient filter and the displayed evidence.
 From audit details read only explicit keys for a case correction, a copy recipient,
 a call log entry, a stain result's counted case, an identifier's recorded patient,
-or a transfer. The database checks marker and referral audit evidence without returning
-the payload. Never fetch the JSON, reason, explanation, filename, diagnosis, report content
-or a checksum.
+or a transfer. The database checks marker, referral and cytology audit evidence without
+returning the payload. Never fetch the JSON, reason, explanation, filename, diagnosis, report
+content or a checksum.
 """
 
 from datetime import date, timedelta
@@ -103,10 +103,12 @@ WITH entries AS (
       AND (%(patient)s::bigint IS NULL OR patient_at_start_id IS NULL
            OR patient_at_start_id = %(patient)s)
 ), filtered AS (
-    -- An unrelated record key cannot supply a case or patient for a send-out action.
-    SELECT entries.*, CASE WHEN NOT starts_with(operation, 'referrals.')
-                             OR starts_with(object_type, 'referrals.')
-                          THEN {_id("object_id")} END AS target
+    -- An unrelated record key cannot supply a case or patient for these changes.
+    SELECT entries.*, CASE
+        WHEN (NOT starts_with(operation, 'referrals.') OR starts_with(object_type, 'referrals.'))
+         AND (NOT starts_with(operation, 'cytology.')
+              OR object_type IN ('cytology.partrecord', 'cytology.screening'))
+        THEN {_id("object_id")} END AS target
     FROM entries
     WHERE (%(person)s::bigint IS NULL OR person_id = %(person)s)
       AND (%(source)s::text IS NULL OR source = %(source)s)
@@ -224,6 +226,62 @@ REFERRALS = """
     )
 """
 
+# Part and screening history keep the patient and author at each append. Match
+# the evidence required by the two cytology audit triggers inside the database.
+# Prefer a sole candidate in the same transaction. After a logical restore, a sole
+# candidate across transactions can still match. Count incomplete candidates too,
+# so a later copy cannot supply evidence missing from the original.
+CYTOLOGY = """
+    LEFT JOIN LATERAL (
+        SELECT p.case_id, p.patient_id
+        FROM (
+            SELECT part.case_id, part.patient_id, part.recorded_by_id, part.xmin AS written,
+                   CASE WHEN part.number = 1 THEN 'cytology.part_recorded'
+                        ELSE 'cytology.part_corrected' END AS action,
+                   part.reason, jsonb_build_object(
+                       'case', part.case_id, 'case_revision', part.case_revision,
+                       'part', part.part_id, 'part_revision', part.part_revision,
+                       'number', part.number, 'previous', part.previous_id,
+                       'volume', part.volume, 'adequacy', part.adequacy
+                   ) AS facts
+            FROM cytology_partrecord part
+            WHERE s.object_type = 'cytology.partrecord' AND part.id = s.target
+            UNION ALL
+            SELECT screening.case_id, screening.patient_id, screening.recorded_by_id,
+                   screening.xmin,
+                   CASE screening.action WHEN 'screen' THEN 'cytology.screened'
+                        WHEN 'correct' THEN 'cytology.screening_corrected'
+                        WHEN 'void' THEN 'cytology.screening_voided' END,
+                   '', jsonb_build_object(
+                       'case', screening.case_id, 'part', screening.part_id,
+                       'part_record', screening.part_record_id, 'slide', screening.slide_id,
+                       'block', screening.block_id, 'number', screening.number,
+                       'previous', screening.previous_id
+                   )
+            FROM cytology_screening screening
+            WHERE s.object_type = 'cytology.screening' AND screening.id = s.target
+        ) p
+        WHERE s.source = 'change' AND p.recorded_by_id = s.person_id AND p.action = s.operation
+          AND s.entry_id = (
+            SELECT CASE WHEN count(*) FILTER (WHERE same_write) = 1
+                        THEN min(exact_id) FILTER (WHERE same_write)
+                        WHEN count(*) = 1 THEN min(exact_id) END
+            FROM (
+                -- The part trigger compares JSON text, including numeric spelling.
+                SELECT a.xmin = p.written AS same_write,
+                       CASE WHEN a.reason = p.reason AND a.before = '{}'::jsonb
+                            AND CASE WHEN s.object_type = 'cytology.partrecord'
+                                THEN a.after::text = p.facts::text ELSE a.after = p.facts END
+                            THEN a.id::text END AS exact_id
+                FROM core_auditevent a
+                WHERE a.object_type = s.object_type AND a.object_id = s.object_id
+                  AND a.actor_id = s.person_id AND a.action = s.operation
+            ) candidates
+          )
+    ) cytology ON TRUE
+"""
+
+
 # Walk only a target's immutable relationships to its case. Follow each attachment through
 # its actual owner, a contact through its one subject and a label issue through its item.
 # A scan belongs to the selected case (the resolved case for a general lookup). A mismatch
@@ -268,7 +326,7 @@ LINKS = f"""
                     CASE WHEN s.object_type = 'patients.patient' THEN s.target END,
                     u.patient_at_start_id, p.patient_id, rel.case_patient_id,
                     work_step.patient_id, work_order.patient_id, marker.patient_id,
-                    referral.patient_id,
+                    referral.patient_id, cytology.patient_id,
                     CASE WHEN s.operation = 'patient_identifier.moved_by_merge'
                            THEN transfer.kept_id
                          WHEN s.operation = 'patient_identifier.retired_by_merge'
@@ -282,7 +340,7 @@ LINKS = f"""
                     CASE WHEN shipment.id IS NULL THEN custody.case_id END,
                     cassette.case_id, embedding.case_id, stain_slide.case_id,
                     CASE WHEN stain_result.id IS NOT NULL THEN s.result_case END,
-                    work_order.case_id, marker.case_id,
+                    work_order.case_id, marker.case_id, cytology.case_id,
                     back.case_id, a.case_id, d.case_id, rel.case_id, r.case_id,
                     CASE WHEN f.owner_type = 'cases.case' THEN f.owner END) AS case_id
     FROM selected s
@@ -304,9 +362,12 @@ LINKS = f"""
       ON s.object_type = 'attachments.attachment' AND f.id = s.target
     -- A known original requires a matching receipt and cannot use emergency access.
     -- An older file read still has its own evidence even if its file no longer resolves.
+    -- Cytology pages record reads against the case, never a part or screening revision.
     LEFT JOIN LATERAL (
         SELECT s.recorded_patient, s.marked_use
         WHERE NOT starts_with(s.object_type, 'referrals.')
+          AND NOT starts_with(s.object_type, 'cytology.')
+          AND NOT starts_with(s.operation, 'cytology.')
           AND f.owner_type IS DISTINCT FROM 'referrals.source'
     ) ordinary ON TRUE
     LEFT JOIN emergency_emergencyuse u
@@ -334,6 +395,7 @@ LINKS = f"""
     LEFT JOIN custody_custodyevent custody
       ON s.object_type = 'custody.custodyevent' AND custody.id = s.target
     {REFERRALS}
+    {CYTOLOGY}
     LEFT JOIN processing_attempt attempt
       ON s.object_type = 'processing.attempt' AND attempt.id = s.target
     LEFT JOIN processing_member member
