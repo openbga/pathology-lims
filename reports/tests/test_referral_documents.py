@@ -210,6 +210,33 @@ def test_pdf_keeps_the_test_address_and_summary_lines_and_spacing(renderer):
         assert six - one == pytest.approx(5 * (two - one), abs=0.25)
 
 
+def assert_pdf_correction_time(pdf, printed, instant):
+    label = f"Corrected at {instant}"
+    layout = " ".join(poppler(pdf, "-layout").decode().split())
+    assert f"{label} (UTC+00:00)" in layout
+    # Poppler's raw extraction can omit the space before the UTC offset.
+    assert f"{label} (UTC+00:00)" in printed or f"{label}(UTC+00:00)" in printed
+
+
+@pytest.mark.parametrize("micros", [0, 1, 10, 100, 1_000, 10_000, 100_000, 996_957, 999_999])
+def test_pdf_prints_the_corrector_source_and_exact_utc_instant(renderer, micros):
+    report = amended_document()
+    recorded_at = f"2026-12-13T02:29:48.{micros:06d}+00:00"
+    report["amendment"]["referral"]["recorded_at"] = recorded_at
+    instant = f"2026-12-13 02:29:48.{micros:06d}"
+
+    html = render.render_html(report)
+    assert f'data-vr-exact-instant="{recorded_at}"' in html
+    assert f"Corrected at {instant} (UTC+00:00)" in text_of(html)
+    pdf = render.render_pdf(report)
+    printed = " ".join(poppler(pdf, "-raw").decode().split())
+    assert f"Source report {report['amendment']['source']}" in printed
+    assert "Performing laboratory Replacement location" in printed
+    assert f"Corrected in {report['version']['number']}" in printed
+    assert "Corrected by Example Signer 3" in printed
+    assert_pdf_correction_time(pdf, printed, instant)
+
+
 @pytest.mark.django_db
 @pytest.mark.parametrize(
     "amend_before_correction", [False, True], ids=["corrected-in-r3", "unchanged-amendment-first"]
@@ -283,12 +310,13 @@ def test_issued_corrected_withdrawn_and_carried_documents_keep_their_attribution
         )[0]
         assert "<dt>Corrected in</dt>" not in addendum_panel
         raw_pdf = poppler(pdf, "-raw").decode()
+        printed = " ".join(raw_pdf.split())
         if not summary:
             assert "Corrected in" not in raw_pdf
         if version == corrected:
             assert response.context["version"].replaced_by_number == withdrawn.number
             assert pdf == corrected_pdf
-        for text in (html, " ".join(raw_pdf.split())):
+        for text in (html, printed):
             assert "Current send-out summary" not in text
             assert text.count(" ".join(SUMMARY.split())) == 1
             assert text.index(original_names[0]) < text.index(original_names[1])
@@ -309,10 +337,14 @@ def test_issued_corrected_withdrawn_and_carried_documents_keep_their_attribution
                 assert second_place.name in text
                 assert f"Corrected in {attributing.number}" in text
                 assert f"Corrected by {signoffs.name_of(corrector)}" in text
-                assert f"{attributing.signed_at:%Y-%m-%d %H:%M:%S.%f} (UTC+00:00)" in text
                 assert ("Outside report Withdrawn" in text) is (attributing == withdrawn)
             else:
                 assert "Corrected send-out summary" not in text
+
+        if summary:
+            instant = f"{attributing.signed_at:%Y-%m-%d %H:%M:%S.%f}"
+            assert f"Corrected at {instant} (UTC+00:00)" in html
+            assert_pdf_correction_time(pdf, printed, instant)
 
         for revision in (other_place, outside) + ((second_place,) if summary else ()):
             for line in revision.address.splitlines():
