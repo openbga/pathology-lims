@@ -1,5 +1,7 @@
 from django.db import models
 
+from .part_models import PartRecord as PartRecord
+
 
 class Workflow(models.Model):
     """A new non-gynecologic case, attributed and dated by the accession itself.

@@ -318,6 +318,10 @@ def test_new_patient_consumers_and_modules_require_review():
         ("cases/services.py", "patients.ages"): {"age_range"},
         # test_wrong_site_clinician_and_stale_patient: type of the supplied patient id only.
         ("cases/services.py", "patients.models"): {"Patient"},
+        # cytology/tests/test_parts.py: test_part_history_uses_the_recording_key_across_moves
+        # and test_a_waiting_entry_rechecks_the_patient_after_a_move. Hold only the key before
+        # the case lock, then recheck the link without exposing patient details.
+        ("cytology/parts.py", "patients.models"): {"Patient"},
         # test_receipt_rechecks_the_revision_in_patient_facts, and
         # test_requisition_lookup_distinguishes_number_and_number_shaped_identifier:
         # a posted selection's immutable id/revision and current number or identifier match.
