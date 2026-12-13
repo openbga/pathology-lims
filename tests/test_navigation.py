@@ -244,6 +244,12 @@ def test_staff_amendment_marks_worklist():
     assert ROUTE_ITEMS["reports:amend"] == "worklist"
 
 
+def test_cytology_case_pages_mark_cases():
+    routes = "case part part-record direct cell-block preparation screening-action".split()
+    for route in routes:
+        assert ROUTE_ITEMS[f"cytology:{route}"] == "cases", route
+
+
 def test_shared_routes_name_declared_routes_and_other_items():
     for route, alternatives in SHARED_ROUTES.items():
         assert route in ROUTE_ITEMS, route

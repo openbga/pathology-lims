@@ -301,7 +301,7 @@ def test_hold_rejection_withdrawal_and_cancellation_leave_history(
     preparation = client.get(url("preparation", case, "block", cell_block.pk))
     assert b"Block withdrawn" in preparation.content and b"Synthetic block." in preparation.content
     held = raised(accessioner, case, reason, part)
-    decided(accessioner, held, outcome="reject")
+    decided(accessioner, held, outcome="reject", reviewed_material=True)
     response = client.get(url("part", case, part.pk))
     assert b"Part rejected" in response.content
     assert response.context["direct_block"] and response.context["entry_block"]
@@ -323,13 +323,20 @@ def test_cytology_summary_paginates_with_constant_queries(
     client.force_login(screener)
     path = url("case", cyto_case)
     direct(screener, cyto_parts[0], he)
+    assert client.get(path).status_code == 200  # Warm the signed-in shell before measuring.
     with CaptureQueriesContext(connection) as first:
-        assert client.get(path).status_code == 200
+        initial = client.get(path)
+    assert initial.status_code == 200 and len(initial.context["material"]) == 1
+
     for _ in range(12):
         direct(screener, cyto_parts[0], he)
     with CaptureQueriesContext(connection) as later:
+        expanded = client.get(path)
+    assert expanded.status_code == 200 and len(expanded.context["material"]) == 12
+    with CaptureQueriesContext(connection) as second_page:
         page = client.get(path, {"preparations": 2, "notes": "Unsupported query value"})
-    assert len(first) == len(later)
+    assert len(first) == len(later) == len(second_page)
+    assert page.status_code == 200
     assert b"Unsupported+query+value" not in page.content
     assert page.context["material"].paginator.count == 13
     assert tuple(row.code for row, _ in page.context["material"]) == ("A-13",)
