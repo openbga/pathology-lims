@@ -1,0 +1,46 @@
+{
+  "id": "referrals-laboratory-list",
+  "routes": ["referrals:laboratory-list"],
+  "title": "Referral laboratories",
+  "purpose": "Find referral laboratory entries, their linked locations and their recorded status.",
+  "summary": "Find referral laboratories under Setup. Open an entry to see its address, linked location and revision history.",
+  "tasks": [
+    {"title": "Find a referral laboratory", "steps": [
+      "On a phone, select [[Filter and sort]].",
+      "Enter a name, code, address or location in [[Search]] and select [[Apply]].",
+      "Select the laboratory name to open its record."
+    ]},
+    {"title": "Find retired entries", "steps": [
+      "Set [[Status]] to [[Retired]] and select [[Apply]]."
+    ]},
+    {"title": "Add a referral laboratory", "steps": [
+      "In [[Locations]], set up an active location of the kind [[Outside the laboratory]].",
+      "Return to [[Referral laboratories]] and select [[New referral laboratory]]."
+    ]}
+  ],
+  "good_to_know": [
+    "All staff can read this register. Laboratory supervisors and administrators can add and change entries.",
+    "A retired entry keeps its code, location and history.",
+    "An active entry can still have a location that needs review or is unavailable."
+  ],
+  "sections": [
+    {"title": "Search and actions", "items": [
+      {"label": "Search", "description": "Find part of the laboratory name, code or address, or part of the current location name or code. Search ignores capitalization."},
+      {"label": "Status", "description": "Show all, active or retired register entries. This filter uses the laboratory's own status."},
+      {"label": "New referral laboratory", "description": "Opens the create form for Laboratory supervisors and Administrators. An active location of the kind Outside the laboratory must be available."},
+      {"label": "Apply", "description": "Apply the search and status filter from the first page. Remove a filter with its chip or clear the filters to return to the list."}
+    ]},
+    {"title": "Columns", "items": [
+      {"label": "Referral laboratory", "description": "Select the laboratory name to open its record. Names can repeat."},
+      {"label": "Code", "description": "The laboratory's unique, permanent local identifier."},
+      {"label": "Location", "description": "The current name of the permanent linked location. Location needs review marks a change to an active outside location. Location unavailable marks an inactive or internal place."},
+      {"label": "Status", "description": "Active or Retired for the laboratory entry."}
+    ]},
+    {"title": "Table controls", "paragraphs": [
+      "The list starts with all statuses, in order by laboratory name and code. Select a column heading to sort or reverse the order. Use Filter and sort on a phone.",
+      "Choose 25, 50 or 100 rows per page, and use the page links to move through the matches. The application saves the last chosen page size, sort and column layout for your account.",
+      "An invalid filter shows no rows until corrected. Clear filters if no entries match. A blank register means no referral laboratories have been added."
+    ]}
+  ],
+  "sources": ["referrals/urls.py", "referrals/directory_views.py", "referrals/directory.py", "referrals/models.py", "referrals/templates/referrals/directory_list.html", "catalog/forms.py", "core/lists.py", "core/grids.py", "core/templatetags/navigation.py", "referrals/tests/test_directory_pages.py"]
+}

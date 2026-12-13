@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_actions %}
+  {% if create_url %}<a class="btn btn-primary" href="{{ create_url }}">{% icon name="plus-lg" %}New referral laboratory</a>{% endif %}
+{% endblock %}
+{% block content %}
+  {% panel title=page_title table=True hidden_title=True %}
+    {% grid_toolbar label="Filter referral laboratories" grid="referrals.laboratories" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="referral laboratories" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see referral laboratories." no_results_title="No referral laboratories match these filters" empty_title="No referral laboratories yet" action_url=create_url action_label="New referral laboratory" %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="referrals.laboratories" data-vr-grid-version="1" aria-labelledby="referral-laboratories-heading">
+          <thead><tr>
+            {% sort_header label="Referral laboratory" asc="name" desc="-name" col="name" locked=True %}
+            {% sort_header label="Code" asc="code" desc="-code" col="code" %}
+            {% sort_header label="Location" asc="place" desc="-place" col="place" %}
+            {% sort_header label="Status" asc="is_active" desc="-is_active" col="is_active" %}
+          </tr></thead>
+          {% chosen_query_string as list_query %}
+          <tbody>
+          {% for laboratory in page_obj %}
+            <tr>
+              <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'referrals:laboratory-detail' laboratory.pk %}{% if list_query %}?list={{ list_query|urlencode:'' }}{% endif %}">{{ laboratory.name }}</a></th>
+              <td class="vr-id vr-id-wrap">{{ laboratory.code }}</td>
+              <td class="vr-break-anywhere">{{ laboratory.location.name }}
+                {% if not laboratory.location.is_active or laboratory.location.kind != "external" or not laboratory.current_location_revision_id %}
+                  {% status label="Location unavailable" tone="warning" plain=True %}
+                {% elif laboratory.needs_review %}
+                  {% status label="Location needs review" tone="warning" plain=True %}
+                {% endif %}
+              </td>
+              <td>{% include "referrals/directory_status.html" with active=laboratory.is_active only %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

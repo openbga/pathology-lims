@@ -171,6 +171,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Register referral laboratories by location (2026-12-12)
+
+  Supervisors and administrators can register each outside location separately. Staff can see the name and address recorded at each change.
+
+  <details><summary>Technical notes</summary>
+
+  Apply referrals.0001 before using the register. It adds the laboratory and revision tables. The migration can be reversed only before the first registration.
+
+  </details>
+
 - **Added:** Report further work in an addendum (2026-12-12)
 
   Pathologists can link a completed order to its signed results. Earlier reports and PDFs stay as issued.

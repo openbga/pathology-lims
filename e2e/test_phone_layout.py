@@ -160,6 +160,7 @@ LISTS = [
     "/reports/amendments/",
     "/clients/",
     "/custody/locations/",
+    "/referrals/laboratories/",
     "/processing/",
     "/stain-runs/",
     "/stain-runs/repeat/",
@@ -226,9 +227,21 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
     from accounts.models import User
     from catalog.selectors import offered_marker_stains
     from catalog.services import create_marker_choice, create_marker_panel
+    from custody.services import create_location
+    from referrals.directory import create_laboratory
 
     post_announcement()
     actor = User.objects.get(username="demo_admin")
+    location = create_location(
+        actor=actor, code="PHONE-OUT", name="Example phone outside", kind="external"
+    )
+    create_laboratory(
+        actor=actor,
+        code="PHONE-LAB",
+        name="Example phone laboratory",
+        address="Example District",
+        location_revision_id=location.revisions.get().pk,
+    )
     create_marker_choice(actor=actor, code="PHONE", name="Example phone result")
     create_marker_panel(
         actor=actor,

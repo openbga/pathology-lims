@@ -396,10 +396,12 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from catalog.selectors import offered_marker_stains
     from catalog.services import create_marker_choice, create_marker_panel
     from custody.models import Location
+    from custody.services import create_location
     from custody.tests.helpers import move
     from histology.microtomy import Cut, cut_slides
     from histology.models import Slide
     from processing.models import Run
+    from referrals.directory import create_laboratory
     from signout.models import Diagnosis
     from signout.services import assign_case
     from snippets.models import Snippet, Target
@@ -419,6 +421,19 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     open_case = Case.objects.get(submitter_reference="DEMO-REQ-012", is_demonstration=True)
     open_part = open_case.parts.get(sequence=1)
     bench = Location.objects.get(code="DEMO-GROSS")
+    outside = create_location(
+        actor=admin, code="DIALOG-OUT", name="Example dialog outside", kind="external"
+    )
+    laboratory = create_laboratory(
+        actor=admin,
+        code="DIALOG-LAB",
+        name="Example dialog laboratory",
+        address="Example Harbour\nExample Region",
+        location_revision_id=outside.revisions.get().pk,
+    )
+    create_location(
+        actor=admin, code="DIALOG-OPEN", name="Example dialog spare place", kind="external"
+    )
     # Correcting handling requires a prior placement on this open item.
     move(admin, open_case, open_part, bench)
     custody_item = [open_case.pk, "part", open_part.pk]
@@ -505,6 +520,8 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "custody:correct": reverse("custody:correct", args=custody_item),
         "custody:location-create": reverse("custody:location-create"),
         "custody:location-edit": reverse("custody:location-edit", args=[bench.pk]),
+        "referrals:laboratory-create": reverse("referrals:laboratory-create"),
+        "referrals:laboratory-edit": reverse("referrals:laboratory-edit", args=[laboratory.pk]),
         "processing:start": reverse("processing:start"),
         "processing:end": reverse("processing:end", args=[processing_run.pk]),
         "processing:embed": reverse("processing:embed", args=[open_case.pk, cassette.pk]),

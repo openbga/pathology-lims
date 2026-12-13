@@ -31,6 +31,7 @@
 !processing/**/*.py
 !stain_runs/**/*.py
 !further_work/**/*.py
+!referrals/**/*.py
 !snippets/**/*.py
 !changelog.d/*.md
 !docs/pages/**/*.json

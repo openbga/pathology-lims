@@ -400,6 +400,13 @@ STAFF_NAV = (
         "layers",
         ("custody:location-create", "custody:location-edit"),
     ),
+    NavItem(
+        "referral-laboratories",
+        "Referral laboratories",
+        "referrals:laboratory-list",
+        "building",
+        ("referrals:laboratory-detail", "referrals:laboratory-create", "referrals:laboratory-edit"),
+    ),
     NavItem("record-retention", "Record retention", "record-retention", "archive"),
     NavItem("scheduled-jobs", "Scheduled jobs", "jobs:overview", "arrow-counterclockwise"),
     NavItem(
@@ -459,6 +466,7 @@ STAFF_SECTIONS = (
             "identifier-schemes",
             "label-layouts",
             "locations",
+            "referral-laboratories",
             "record-retention",
             "scheduled-jobs",
             "announcements",
@@ -502,6 +510,7 @@ STAFF_MENU_ROLES = {
     "amendment-categories": ("supervisor",),
     "label-layouts": ("supervisor",),  # labels.permissions.MANAGE_ROLES
     "locations": ("supervisor", "admin"),  # custody.permissions
+    "referral-laboratories": ROLES,  # every staff role reads the register
     "record-retention": ("admin",),
     "scheduled-jobs": ("admin",),
     "announcements": ("admin",),

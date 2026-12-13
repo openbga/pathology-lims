@@ -55,6 +55,7 @@ testpaths = [
     "processing/tests",
     "stain_runs/tests",
     "further_work/tests",
+    "referrals/tests",
     "signout/tests",
     "snippets/tests",
     "emergency/tests",

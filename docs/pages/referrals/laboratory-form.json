@@ -1,0 +1,52 @@
+{
+  "id": "referrals-laboratory-form",
+  "routes": ["referrals:laboratory-create", "referrals:laboratory-edit"],
+  "title": "Add or change a referral laboratory",
+  "purpose": "Add a referral laboratory, review its linked location or update its details or status.",
+  "summary": "Laboratory supervisors and administrators maintain referral laboratory entries. Adding an entry requires its own active location of the kind Outside the laboratory.",
+  "tasks": [
+    {"title": "Add an entry", "steps": [
+      "Enter the laboratory's [[Name]], [[Code]] and [[Address]].",
+      "Choose its [[Outside location]].",
+      "Select [[Create referral laboratory]]."
+    ]},
+    {"title": "Record a change or review a location", "steps": [
+      "Check the [[Current location]] and update [[Name]] or [[Address]] if needed.",
+      "Enter a [[Reason for change]].",
+      "Select [[Save changes]]."
+    ]},
+    {"title": "Retire or restore an entry", "steps": [
+      "Clear [[Active]] to retire an entry, or select it to restore one.",
+      "Enter a [[Reason for change]].",
+      "Select [[Save changes]]. If the location is unavailable, the form offers [[Retire referral laboratory]] for an active entry."
+    ]}
+  ],
+  "good_to_know": [
+    "Set up the outside place in Locations before you add the laboratory.",
+    "Each outside place can have one register entry. A different site needs its own place and code.",
+    "Your laboratory decides whether a site is eligible. Activation records that decision without verifying credentials.",
+    "If a form is out of date, review the current record and reenter any changes you still need.",
+    "An inactive or internal place allows retirement only. Return it to active outside use before restoring its register entry."
+  ],
+  "sections": [
+    {"title": "Referral laboratory", "items": [
+      {"label": "Name", "description": "Required, up to 160 characters. Different locations can use the same laboratory name."},
+      {"label": "Code", "description": "Required when adding an entry, up to 20 characters. Enter a unique code using letters, digits, hyphens or underscores, starting with a letter or digit. The application saves letters in uppercase. The code stays fixed."},
+      {"label": "Address", "description": "Required, up to 1,000 characters. Enter the address as free text, with line breaks. Include the state, province or region where applicable, and the country."}
+    ]},
+    {"title": "Location and status", "items": [
+      {"label": "Outside location", "description": "Required when adding an entry. Choose an active Outside the laboratory location that has no register entry. Each option shows its code, name and revision. If no location is available, go to Locations."},
+      {"label": "Reviewed location and Current location", "description": "Check the previously saved revision against the current revision of the same location. Saving an edit records your review of the exact current revision shown. The linked location stays fixed."},
+      {"label": "Active", "description": "New entries start active. Clear to retire or select to restore when the linked place is active and outside. A newer location revision still needs review."},
+      {"label": "Reason for change", "description": "Required for a saved edit, location review, retirement or restoration. Enter up to 1,000 characters. The reason is kept in revision history with your name and the time."}
+    ]},
+    {"title": "Save and return", "items": [
+      {"label": "Create referral laboratory", "description": "Save the new entry and open its record. Each entry starts at revision 1."},
+      {"label": "Save changes", "description": "Save a new revision when an entry changes. Reviewing a new location revision counts as a change. A save without a change is refused."},
+      {"label": "Retire referral laboratory", "description": "When an active entry's location is inactive or internal, enter the reason and retire the entry. Its last outside location revision stays in its record."},
+      {"label": "Reload this form", "description": "If the laboratory or location changed since you opened the form, copy any text you need before reloading. Review the current details before trying again."},
+      {"label": "Cancel", "description": "Return without saving to the entry when editing or the register when adding."}
+    ]}
+  ],
+  "sources": ["referrals/urls.py", "referrals/directory_views.py", "referrals/directory_forms.py", "referrals/directory.py", "referrals/models.py", "referrals/permissions.py", "referrals/templates/referrals/directory_form.html", "referrals/templates/referrals/directory_location_facts.html", "catalog/models.py", "custody/models.py", "referrals/tests/test_directory_pages.py"]
+}

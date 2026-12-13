@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs section="Referral laboratories" section_url=list_url current=page_title %}{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    <li>{% include "referrals/directory_status.html" with active=laboratory.is_active only %}</li>
+    <li>Code <span class="vr-id vr-id-wrap">{{ laboratory.code }}</span></li>
+    <li>Revision {{ laboratory.revision }}</li>
+  {% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% if edit_url %}
+    {% if location_available %}
+      <a class="btn btn-primary" href="{{ edit_url }}">{% if laboratory.needs_review %}Review location{% else %}Edit referral laboratory{% endif %}</a>
+    {% else %}
+      <a class="btn btn-outline-danger" href="{{ edit_url }}">Retire referral laboratory</a>
+    {% endif %}
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% if not location_available %}
+    {% notice tone="warning" label="Location unavailable" blocking=True %}
+      The linked location must be active and Outside the laboratory before it can be reviewed.
+      {% if laboratory.is_active %}Only retirement is available while the location is unavailable.{% endif %}
+    {% endnotice %}
+  {% elif laboratory.needs_review %}
+    {% notice tone="warning" label="Location needs review" blocking=True %}
+      The linked location changed. A supervisor or administrator can review the current revision and save it here.
+    {% endnotice %}
+  {% endif %}
+  {% record_layout %}
+    {% fill lead %}
+      {% panel title="Referral laboratory" %}
+        <dl class="vr-facts">
+          {% fact label="Address" value=laboratory.address class="vr-verbatim vr-break-anywhere" wide=True %}
+        </dl>
+      {% endpanel %}
+      {% panel title="Location" %}
+        {% include "referrals/directory_location_facts.html" %}
+      {% endpanel %}
+    {% endfill %}
+    {% history_panel title="Revision history" events=history %}
+      {% for revision in history %}
+        {% with number=revision.revision|stringformat:"d" %}
+          {% history_item title="Revision "|add:number at=revision.recorded_at actor=revision.actor reason=revision.reason extra="referrals/directory_revision.html" %}
+        {% endwith %}
+      {% endfor %}
+    {% endhistory_panel %}
+  {% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=laboratory.code %}{% endblock %}
