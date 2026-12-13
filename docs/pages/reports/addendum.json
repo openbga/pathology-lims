@@ -38,10 +38,12 @@
       ]
     },
     {
-      "title": "Change the wording or review again",
+      "title": "Summarize a send-out",
       "steps": [
-        "Select [[Edit text]] to return to your entries.",
-        "If a version, marker result, destination, call log or print placement changed before signing, check your entries and select [[Review addendum]] again."
+        "Start [[Add addendum]] from the send-out's [[Original reports]] page.",
+        "Check the exact original and [[Performing locations]]. Use [[Download original PDF]] to read the original in another tab.",
+        "Enter your [[Send-out summary]]. Select [[Review addendum]] to check the test, names, addresses and wording together.",
+        "If the original is unavailable, return to [[Original reports]] for the latest status. If the summary was already issued, correct its current report version."
       ]
     }
   ],
@@ -81,6 +83,18 @@
         {"label": "Ordering organization and Ordering site", "description": "The ordering destination as recorded on the signed report. The site is shown when recorded. A later directory change does not change those names in the report."},
         {"label": "Edit text", "description": "Returns to the form with your entries. Review again before signing."},
         {"label": "Cancel", "description": "Returns to the version you selected and discards your entries."}
+      ]
+    },
+    {
+      "title": "Send-out summary",
+      "items": [
+        {"label": "Send-out and Original report", "description": "The send-out number and exact numbered original selected for this review. The original link opens its receipt in Original reports. The send-out details are shown only when you hold Can view patient information in addition to the signing permissions."},
+        {"label": "Test as written and Performing locations", "description": "Check the currently recorded test wording and the performing laboratory names and full addresses in the order recorded with this original. They appear on the signed version with your local summary."},
+        {"label": "Download original PDF", "description": "Opens the protected download in another tab. Any required confirmation and the access record apply to that download."},
+        {"label": "Send-out summary", "description": "Required in a send-out addendum, up to 10,000 characters. Enter local wording and preserve the performing laboratory's results and interpretation as issued. Leave out names and identifiers, including the original report number. This addendum has no Further-work results field."},
+        {"label": "Original unavailable for this addendum", "description": "An original must be current, verified, available for the current patient and linked to the exact unreplaced report. It must be awaiting its first signed summary. Nothing is signed if the original or target becomes unavailable. Return to Original reports for the current action."},
+        {"label": "Communication to the orderer", "description": "Follow your laboratory's process for telling the authorized orderer each performing location's name and address. Signing, delivery and a report-ready notice do not record that communication."},
+        {"label": "Changes during review", "description": "The signature covers the exact original, test, locations, target, shared findings and wording reviewed. A change requires a new review. Refused factors keep the same review only while those details and destinations still agree. Enter both factors again when asked."}
       ]
     },
     {
@@ -139,6 +153,9 @@
     "reports/tests/test_marker_issuance.py",
     "reports/templates/reports/_call_log.html",
     "reports/tests/test_staff_signing_call_log.py",
-    "reports/templates/reports/_sign_copies.html"
+    "reports/templates/reports/_sign_copies.html",
+    "reports/templates/reports/_referral_review.html",
+    "reports/referrals.py",
+    "referrals/source_selectors.py"
   ]
 }

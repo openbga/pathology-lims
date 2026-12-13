@@ -18,6 +18,7 @@ from cases.permissions import can_accession, require_accessioner
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.patient_information import handles_patient_information, may_view
+from reports import referrals as report_summaries
 
 from . import directory, dispatch_evidence, dispatch_selectors, sources
 from . import source_selectors as read
@@ -112,6 +113,17 @@ def _receipt_unavailable(cancelled, sent_action, history):
 def history(request, case_id, dispatch_id):
     with one_reading():
         reader, context = _page(request, {"case_id": case_id, "dispatch_id": dispatch_id})
+        status = report_summaries.status(reader, case_id, dispatch_id)
+        context.update(
+            summary_status=status,
+            originals=[(row, status.issued.get(row.pk)) for row in context["history"].rows],
+        )
+        if status.addendum:
+            context["summary_addendum_url"] = reverse(
+                "reports:add_addendum",
+                args=[status.addendum.current_target_number],
+                query={"referral": status.addendum.pk},
+            )
         dispatch_selectors.note(request, reader, case_id)
         return render(request, "referrals/source_history.html", context)
 

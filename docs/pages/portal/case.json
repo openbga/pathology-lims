@@ -72,6 +72,7 @@
         {"label": "Current shared findings", "description": "Marks the newest amended report you can open. A later addendum can be Latest while the amendment still supplies the shared findings."},
         {"label": "Earlier shared context", "description": "The version was signed before the available amendment that supplies the current shared findings. Replaced versions keep their original files."},
         {"label": "Added findings still apply", "description": "Within the available versions, the addendum or its amended replacement still supplies its own added findings. Use these findings with the current shared report."},
+        {"label": "Withdrawal explanation", "description": "This available version carries the signed explanation of a send-out withdrawal. Read the PDF for that wording. Follow an available replacement for any newer correction."},
         {"label": "Current for its findings", "description": "Appears on earlier versions when the available versions include no amendment. The table describes only the signed versions available to you."},
         {"label": "Signed by", "description": "The signer as named when that version was signed. A later change to that person's account leaves the signature unchanged."},
         {"label": "Signed", "description": "When the pathologist signed, with the laboratory's offset from UTC at signing, as printed in the report."},

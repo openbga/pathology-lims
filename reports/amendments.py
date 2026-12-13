@@ -34,6 +34,7 @@ from core import reveal_confirmation, signoffs
 from core.audit import record_event
 from core.concurrency import at_read_committed, one_reading
 from core.models import SignOffMeaning
+from core.patient_information import may_view
 from jobs.locks import share_lock
 
 from . import amendment_fields, copies, marker_fields, referrals, services
@@ -361,6 +362,15 @@ def open_amendment(*, actor, case_id, target_id, category_id, category_revision,
     with _locked(actor, case_id, target_id, category_id=category_id, opening=True) as state:
         if state.draft is not None:
             return state.draft
+        # The case lock serializes receipt, withdrawal and dispatch changes. Either the
+        # grant or the original can change after the page displayed the opening form.
+        if (
+            not may_view(state.current)
+            and referrals.amendment_review(
+                state.current, case_id, target_id, offer_choice=False
+            ).required
+        ):
+            require_capability(state.current, PATIENT_CAPABILITY)
         category = _selection(category_id, category_revision)
         reason = checked_text(reason, "reason", AMENDMENT_REASON_MAX)
         return _append(state, category, reason, values={}, changes=[]).draft

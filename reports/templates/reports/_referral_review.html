@@ -1,0 +1,23 @@
+{% load ui %}
+<dl class="vr-facts">
+  {% fact label="Send-out" value=choice.dispatch_number %}
+  {% fact label="Original report" %}
+    {% url 'referrals:source-history' case_id choice.dispatch_id as history_url %}
+    <a href="{{ history_url }}#original-{{ choice.pk }}">Original {{ choice.sequence }}</a>
+  {% endfact %}
+  {% fact label="Test as written" value=choice.test wide=True class="vr-verbatim vr-break-anywhere" %}
+  {% fact label="Performing locations" wide=True %}
+    <ol>
+      {% for place in choice.locations %}
+        <li><strong>{{ place.name }}</strong><div class="vr-verbatim vr-break-anywhere">{{ place.address }}</div></li>
+      {% endfor %}
+    </ol>
+  {% endfact %}
+</dl>
+{% if choice.withdrawn %}
+  {% notice tone="warning" label="Original withdrawn" %}
+    The performing laboratory's report is withdrawn from use here. Explain the withdrawal in the local summary for report recipients.
+  {% endnotice %}
+{% elif choice.attachment_id %}
+  <p><a class="btn btn-outline-secondary" href="{% url 'attachments:download' choice.attachment_id %}" target="_blank" rel="noopener">Download original PDF<span class="visually-hidden"> (opens in a new tab)</span></a></p>
+{% endif %}

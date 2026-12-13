@@ -126,6 +126,7 @@ class VersionFacts:
     latest_source_number: str | None = field(default=None, compare=False)
     # The full case history identifies an addendum even through repeated amendments.
     addition_number: str | None = field(default=None, compare=False)
+    addition_withdrawn: bool = field(default=False, compare=False)
 
     @property
     def earlier_findings(self):
@@ -197,7 +198,15 @@ RECORDED_SIGNED_AT = RawSQL(
 )
 
 
-def _rows(queryset):
+def with_signed_summary_flags(queryset):
+    """Relational facts of this issue's own correction, independent of the live original."""
+    return queryset.annotate(
+        summary_corrected=Q(amendment_revision__referral_source_id__isnull=False),
+        summary_withdrawn=Q(amendment_revision__referral_withdrawal_id__isnull=False),
+    )
+
+
+def _rows(queryset, *fields):
     siblings = ReportVersion.objects.filter(report_id=OuterRef("report_id"))
     # An addendum copies the shared findings in force when it was signed. An amendment
     # corrects those findings. Both name the exact version the pathologist chose separately.
@@ -213,7 +222,7 @@ def _rows(queryset):
         ),
         latest_number=Subquery(newest.values("number")[:1]),
         latest_source_number=Subquery(shared.values("number")[:1]),
-    ).values_list(*_COLUMNS)
+    ).values_list(*_COLUMNS, *fields)
 
 
 def _facts(row, shown):
@@ -259,15 +268,22 @@ def case_versions(user, case_id):
     """The versions of case `case_id` (one `user` may open), first first: VersionFacts. Raises
     Case.DoesNotExist for an id that names no case, PermissionDenied for an account that is not
     laboratory staff."""
-    rows = _versions(user).filter(report__case_id=_case_id(case_id)).order_by("sequence")
+    rows = with_signed_summary_flags(
+        _versions(user).filter(report__case_id=_case_id(case_id)).order_by("sequence")
+    )
     shown = may_read_content(user)
     versions = {}
-    for row in _rows(rows):
+    for *row, corrected, withdrawn in _rows(rows, "summary_corrected", "summary_withdrawn"):
         issue = _facts(row, shown)
         # An amendment keeps the addition from the issue it replaces. Its source
         # supplies only shared findings and may carry a different addition.
         if issue.replaces_number:
-            issue = replace(issue, addition_number=versions[issue.replaces_number].addition_number)
+            earlier = versions[issue.replaces_number]
+            issue = replace(
+                issue,
+                addition_number=earlier.addition_number,
+                addition_withdrawn=withdrawn if corrected else earlier.addition_withdrawn,
+            )
         elif issue.kind == VersionKind.ADDENDUM:
             issue = replace(issue, addition_number=issue.number)
         versions[issue.number] = issue
@@ -299,6 +315,34 @@ def version_additions(user, target):
         and issue.supplements_number != target.number
     )
     return kept, separate
+
+
+def version_summary_correction(user, target):
+    """Safe attribution for the last send-out correction on this exact replacement chain."""
+    versions = {
+        row.pk: row
+        for row in _versions(user)
+        .filter(report__case_id=target.case_pk, sequence__lte=target.sequence)
+        .values_list(
+            "pk",
+            "replaces_id",
+            "number",
+            "signoff__signer_name",
+            "amendment_revision__referral_source_id",
+            "amendment_revision__referral_withdrawal_id",
+            named=True,
+        )
+    }
+    row = versions.get(target.pk)
+    while row is not None:
+        if row.amendment_revision__referral_source_id:
+            return {
+                "number": row.number,
+                "signer": row.signoff__signer_name,
+                "withdrawn": row.amendment_revision__referral_withdrawal_id is not None,
+            }
+        row = versions.get(row.replaces_id)
+    return None
 
 
 def version_facts(user, number):

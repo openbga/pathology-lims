@@ -19,6 +19,7 @@
       "steps": [
         "If the page says [[Replaced]], follow [[Replaced by]] and check that version first.",
         "Pathologists with Can sign out cases select [[Amend report]] to open or resume their draft for the selected version.",
+        "For a send-out in [[Send-out review required]], check [[Original reports]] and select [[Amend send-out summary]] on its current version.",
         "On the amendment page, check [[Replaces]] and [[Source report]] before making corrections."
       ]
     },
@@ -70,14 +71,19 @@
         {"label": "Source report", "description": "The signed version that supplied the shared details for this addendum or amendment. It can differ from the version named under Supplements or Replaces."},
         {"label": "Latest shared findings", "description": "Links to the latest amendment, which supplies the current shared findings. Earlier shared findings marks a version issued before that amendment. The findings can stay the same when only the printed call log changes."},
         {"label": "Added findings still apply", "description": "This amendment keeps the findings of the named addendum. Read them here even if another amendment has since changed the shared findings."},
-        {"label": "Separate added findings", "description": "Other addenda or amended reports with additional findings that still apply. Read those versions separately. Direct addenda appear under Supplemented by."},
+        {"label": "Separate added findings", "description": "Other addenda or their latest replacements. Read those versions separately for the current addition, including any send-out withdrawal explanation. Direct addenda appear under Supplemented by."},
+        {"label": "Original addendum", "description": "On a send-out amendment, opens the addendum where the first local summary was signed."},
+        {"label": "Original report", "description": "Opens the numbered receipt associated with this exact signed version. A later issue may link to a different receipt. Only staff who can open the case can follow this link. The protected number and PDF have their own access checks."},
+        {"label": "Corrected send-out summary and Withdrawal explanation", "description": "Names the signer and version that last changed the local summary on this replacement chain. Follow its link if a later amendment kept that correction. The earlier signed summary stays in history."},
+        {"label": "Send-out review required", "description": "Shown on the current issue for this send-out when the original, withdrawal status or test wording changes. Read Original reports to check what changed. The warning leaves the exact issued report and its PDF in place."},
+        {"label": "Amend send-out summary", "description": "Opens the current version's draft for a pathologist with Can sign out cases and Can view patient information. Earlier versions stay available under Replaced by and cannot be corrected directly."},
         {"label": "Supplements", "description": "On an addendum, the link to the exact signed version it supplements."},
         {"label": "Supplemented by", "description": "Links to each addendum that directly supplements this version. Check each link for a replacement."},
         {"label": "Order further work", "description": "A pathologist with Can sign out cases can start an order from an unreplaced surgical case report. Check the selected version on the order. The case stays signed out. The original slides and signed files stay unchanged."},
         {"label": "Further-work orders", "description": "Links to orders placed for this version or an earlier version it replaces, newest order first. Open an order to check its status and any signed addendum. A completed order awaiting an addendum needs its own linked signature. The system records a case history read when it shows order links."},
         {"label": "Results from order", "description": "Links to the order reported by this addendum. The link also appears on a replacement that keeps these results. Staff who can open the case can follow the order link. Reading signed results still requires Can view patient information and any required confirmation."},
         {"label": "Add addendum", "description": "Pathologists with Can sign out cases can supplement any unreplaced version, including a colleague's report. When your account has no PDF download action, Add addendum is the main action."},
-        {"label": "Amend report", "description": "Pathologists with Can sign out cases can open or resume their own correction of an unreplaced issue, including a colleague's report. Correcting printed patient identification also requires Can view patient information."},
+        {"label": "Amend report", "description": "Pathologists with Can sign out cases can open or resume their own correction of an unreplaced issue, including a colleague's report. When that version requires a send-out review, the action also requires Can view patient information. That capability is also needed to correct printed patient identification."},
         {"label": "Content SHA-256", "description": "The checksum of the report's frozen content. Shown only to staff with Can view patient information: a plain checksum of a document with a patient's name would let someone who knows the patient confirm a guess."},
         {"label": "PDF SHA-256", "description": "The checksum of the PDF. Shown to the same readers."},
         {"label": "PDF size", "description": "The size of the PDF. Shown to the same readers."},
@@ -92,6 +98,7 @@
       "items": [
         {"label": "Report", "description": "The laboratory and the address where the work was done, the case, the version, the patient's number, name, identifier, sex and age, the client, the ordering clinician and the collection and receipt times."},
         {"label": "Addendum to the selected version", "description": "The addendum text, any further-work results and the addendum's signature. The shared findings appear with their own attribution, from the original or the source amendment."},
+        {"label": "Send-out summary", "description": "The signed local wording, test and full names and addresses of the performing locations. A corrected summary or withdrawal explanation has its own version, signer and time. The historical summary keeps its signature."},
         {"label": "Amended report", "description": "Names the exact version it replaces, the source of the shared details, the correction and the person who signed it. A change to collection date leaves age at collection as signed."},
         {"label": "Category", "description": "The laboratory's category name and code as selected for this correction. Later changes to the list do not change the report."},
         {"label": "Reason", "description": "The explanation the pathologist signed with the correction."},
@@ -149,6 +156,8 @@
     "reports/templates/reports/_document.html",
     "reports/templates/reports/_call_log.html",
     "clients/portal_case_views.py",
-    "clients/portal_cases.py"
+    "clients/portal_cases.py",
+    "reports/referrals.py",
+    "referrals/templates/referrals/source_history.html"
   ]
 }

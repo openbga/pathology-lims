@@ -57,7 +57,7 @@
                   {% if version.shared_current %} · Current shared findings{% endif %}
                   {% if not version.replacement_number %}
                     {% if has_amendments %}
-                      {% if version.has_added_findings %} · Added findings still apply{% endif %}
+                      {% if version.has_withdrawal_explanation %} · Withdrawal explanation{% elif version.has_added_findings %} · Added findings still apply{% endif %}
                       {% if version.shared_earlier %} · Earlier shared context{% endif %}
                     {% elif not version.latest %}
                       · Current for its findings

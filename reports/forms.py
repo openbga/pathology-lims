@@ -93,6 +93,7 @@ class SignForm(StyledForm, forms.Form):
 
 
 ADDENDUM_HELP = "Leave out patient names, identifiers and other identifying details."
+REFERRAL_HELP = f"{ADDENDUM_HELP} Leave out the original report number."
 
 
 class AddendumDraftForm(StyledForm, forms.Form):
@@ -113,8 +114,15 @@ class AddendumDraftForm(StyledForm, forms.Form):
         help_text=ADDENDUM_HELP,
     )
 
-    def __init__(self, *args, completion=None, **kwargs):
+    def __init__(self, *args, completion=None, referral=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if referral is not None:
+            self.fields["text"].label = "Send-out summary"
+            self.fields["text"].help_text = "Enter the local laboratory's summary. " + REFERRAL_HELP
+            del self.fields["results"]
+            self.fields["referral_source"] = forms.CharField(
+                widget=forms.HiddenInput, initial=referral.pk
+            )
         if completion is not None:
             limit = ADDENDUM_RESULTS_MAX - len(completion.prefix)
             results = self.fields["results"]
@@ -135,3 +143,4 @@ class AddendumReviewForm(SignForm):
     step = forms.CharField(widget=forms.HiddenInput, initial="confirm")
     text = forms.CharField(widget=forms.HiddenInput)
     results = forms.CharField(widget=forms.HiddenInput, required=False)
+    referral_source = forms.CharField(widget=forms.HiddenInput, required=False)

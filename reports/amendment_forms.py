@@ -10,12 +10,31 @@ from signout.forms import NarrativeField
 
 from .amendment_fields import BAD_SELECTION, IDENTITY_KEYS
 from .amendments import CATEGORY_CHANGED
-from .forms import ADDENDUM_HELP, SignForm, errors_of
+from .forms import ADDENDUM_HELP, REFERRAL_HELP, SignForm, errors_of
 from .marker_fields import ATTRIBUTES, CHOICE_CHANGED
 from .models import AMENDMENT_REASON_MAX
+from .referrals import CHANGED as REFERRAL_CHANGED
+from .referrals import SUMMARY
 
 CORRECT_PRINTED_CALL_LOG = "Correct printed call log"
 OUTPUTS_PER_GROUP = 10
+SELECT_ORIGINAL = "I reviewed this original and want to use it for the correction."
+
+
+class _OriginalCheckbox(forms.CheckboxInput):
+    """An unchecked box submits nothing. A checked box submits the exact review token."""
+
+    def __init__(self, token):
+        super().__init__(
+            attrs={"class": "form-check-input", "value": token, "autocomplete": "off"},
+            check_test=lambda value: value == token,
+        )
+
+    def format_value(self, value):
+        return None  # Always render the current token, including after a stale submission.
+
+    def value_from_datadict(self, data, files, name):
+        return data.get(name, "")
 
 
 def selected_category(pk, revision):
@@ -64,9 +83,9 @@ def _entry(field):
     elif key == "collected_time":
         widget = forms.TextInput(attrs={**options, "placeholder": "HH:MM"})
         help_text = "Use the laboratory's local time in 24-hour HH:MM format."
-    elif key.startswith(("diagnosis:", "comment:")) or key == "clinical_history":
+    elif key.startswith(("diagnosis:", "comment:")) or key in ("clinical_history", SUMMARY):
         widget = forms.Textarea(attrs={**options, "rows": 3})
-        help_text = ADDENDUM_HELP
+        help_text = REFERRAL_HELP if key == SUMMARY else ADDENDUM_HELP
     else:
         widget = forms.TextInput(attrs={**options, "spellcheck": "false"})
         if not field.identity:
@@ -81,6 +100,8 @@ def _entry(field):
 
 
 def _section(field):
+    if field.key == SUMMARY:
+        return "Send-out summary"
     if field.marker_attribute:
         return "Marker results"
     if field.identity:
@@ -146,9 +167,21 @@ class AmendmentForm(StyledForm, forms.Form):
                 widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
                 error_messages={"required": "Check the new source report before saving."},
             )
+        original = getattr(editor, "referral", None)
+        if original:
+            self.initial["referral_token"] = original.token if editor.referral_selected else ""
+            self.fields["referral_token"] = forms.ChoiceField(
+                label=SELECT_ORIGINAL,
+                choices=[(original.token, SELECT_ORIGINAL)],
+                widget=_OriginalCheckbox(original.token),
+                required=False,
+                error_messages={"invalid_choice": REFERRAL_CHANGED},
+            )
         for field in self._visible_fields(group):
             key = field.key
             self.fields[key] = _entry(field)
+            if key == SUMMARY and not original:
+                self.fields[key].disabled = True
             if editor.source_changed and field.marker_conflict:
                 self.fields[key].help_text = (
                     "Check this saved edit against the new source. " + self.fields[key].help_text
@@ -254,6 +287,20 @@ class AmendmentForm(StyledForm, forms.Form):
             elif value:
                 changes.append((key, value))
         data["values"] = changes
+        original = getattr(self.editor, "referral", None)
+        if original and self.data.get("step") in {"save", "preview"}:
+            if data.get("referral_token") and not data.get(SUMMARY) and SUMMARY not in self.errors:
+                self.add_error(SUMMARY, "Enter the local summary for this original.")
+            elif (
+                "referral_token" not in self.errors
+                and not data.get("referral_token")
+                and (
+                    data.get(SUMMARY)
+                    or self.editor.referral_required
+                    or self.editor.referral_changed
+                )
+            ):
+                self.add_error("referral_token", "Review and select the shown original.")
         return data
 
     @sensitive_variables()
@@ -286,6 +333,8 @@ class AmendmentForm(StyledForm, forms.Form):
             and self.cleaned_data["reason"] == self.editor.reason
             and dict(self.cleaned_data["values"]) == self.editor.values
             and self.cleaned_data["correct_call_log"] == self.editor.correct_call_log
+            and self.cleaned_data.get("referral_token", "")
+            == self.initial.get("referral_token", "")
         )
 
     def refused(self, refusal):

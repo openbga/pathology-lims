@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block form_surface_attributes %}{{ block.super }}{% if completion or preview.call_log %} data-vr-forget-content data-vr-forget-text="Addendum review hidden after leaving the page. Open Add addendum again to prepare the addendum."{% endif %}{% endblock %}
+{% block form_surface_attributes %}{{ block.super }}{% if completion or referral_id or preview.call_log %} data-vr-forget-content data-vr-forget-text="Addendum review hidden after leaving the page. Open Add addendum again to prepare the addendum."{% endif %}{% endblock %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% status label="Signed out" tone="success" plain=True %}</li>
@@ -12,7 +12,12 @@
   {% if form %}<button class="btn btn-primary" type="submit" form="addendum-form">{% if preview %}Sign addendum{% else %}Review addendum{% endif %}</button>{% endif %}
 {% endblock %}
 {% block content %}
-{% if unavailable %}
+{% if unavailable and referral_id %}
+  {% if target.replaced_by_number %}{% include "reports/_replaced.html" with version=target only %}{% endif %}
+  {% notice tone="warning" label="Original unavailable for this addendum" blocking=True %}
+    Nothing was signed here. Check <a href="{{ referral_history_url }}">Original reports</a> for the current original or its signed summary.
+  {% endnotice %}
+{% elif unavailable %}
   {% notice tone="warning" label="Completion unavailable" blocking=True %}
     This completion has been withdrawn or reported. Nothing was signed here. Check further work on <a href="{% url 'signout:case' target.case_pk %}">{{ target.case_number }}</a>.
   {% endnotice %}
@@ -52,9 +57,16 @@
         {% fact label="Ordering organization" value=preview.ordering_organization %}
         {% if preview.ordering_site %}{% fact label="Ordering site" value=preview.ordering_site %}{% endif %}
       </dl>
+      {% if preview.referral %}
+        {% include "reports/_referral_review.html" with choice=preview.referral case_id=target.case_pk only %}
+      {% endif %}
       <dl class="vr-facts">
+        {% if preview.referral %}
+          {% fact label="Send-out summary" value=preview.text wide=True class="vr-verbatim vr-break-anywhere" %}
+        {% else %}
         {% fact label="Addendum text" value=preview.text wide=True class="vr-verbatim" %}
         {% fact label="Further-work results" value=preview.results empty="None entered" wide=True class="vr-verbatim" %}
+        {% endif %}
       </dl>
     {% endpanel %}
     {% if markers %}{% include "reports/_marker_results.html" with title="Addendum marker results" markers=markers only %}{% endif %}
@@ -72,7 +84,7 @@
       <p>Signing issues {{ preview.number }} immediately as an addendum to {{ preview.target_number }}. To change the wording, select Edit text and review it again before signing.</p>
       {% form_page form=form id="addendum-form" action=linked_url cancel_url=cancel_url no_submit=True %}
         <fieldset class="vr-form-section">
-          {{ form.step }}{{ form.seen }}{{ form.text }}{{ form.results }}
+          {{ form.step }}{{ form.seen }}{{ form.text }}{% if preview.referral %}{{ form.referral_source }}{% else %}{{ form.results }}{% endif %}
           {% field field=form.password_field %}{% if form.code_field %}{% field field=form.code_field %}{% endif %}
         </fieldset>
         {% fill actions %}<button type="submit" name="edit" value="1" class="btn btn-outline-secondary">Edit text</button>{% endfill %}
@@ -99,7 +111,13 @@
       {% endpanel %}
     {% endif %}
     {% panel title="Enter addendum" %}
-      <p>Enter only the new information. The case stays signed out.</p>
+      {% if referral %}
+        {% include "reports/_referral_review.html" with choice=referral case_id=target.case_pk only %}
+        <p>Review this exact original before entering the local summary. Keep the performing laboratory's results and interpretation as issued.</p>
+        <p>Follow your laboratory's process for telling the authorized orderer the name and address of each performing location.</p>
+      {% else %}
+        <p>Enter only the new information. The case stays signed out.</p>
+      {% endif %}
       {% form_page form=form id="addendum-form" action=linked_url cancel_url=cancel_url no_submit=True %}{% endform_page %}
     {% endpanel %}
   {% endif %}

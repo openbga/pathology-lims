@@ -86,6 +86,7 @@ from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
 from signout.permissions import LIST_ROLES, can_read_drafts
 
+from . import referrals
 from . import seen as claims
 from .amendments import can_amend
 from .call_selectors import can_log
@@ -103,6 +104,7 @@ from .selectors import (
     version_facts,
     version_orders,
     version_pdf,
+    version_summary_correction,
 )
 from .services import CHANGED, can_add_addendum, sign_out
 
@@ -381,6 +383,10 @@ def version(request, number):
             facts = version_facts(reader, number)
             addition, separate_additions = version_additions(reader, facts)
             requested, reported = version_orders(reader, facts)
+            referral_link = referrals.version_link(reader, facts.case_pk, facts.pk)
+            referral_correction = (
+                version_summary_correction(reader, facts) if referral_link else None
+            )
             if requested or reported:
                 work.note(request, reader, facts.case_pk)
             patient_id = _patient_id(reader, facts)
@@ -396,7 +402,13 @@ def version(request, number):
             .filter(pk=facts.case_pk, case_type__kind=CaseKind.SURGICAL)
             .exists()
         )
-        may_amend = not facts.replaced_by_number and can_amend(reader)
+        may_amend = (
+            not facts.replaced_by_number
+            and can_amend(reader)
+            and not (
+                referral_link and referral_link.review_required and not referral_link.can_amend
+            )
+        )
         section = _section(reader)
     content = None
     confirm_url = None
@@ -423,6 +435,10 @@ def version(request, number):
         facts = facts.restricted()
     target = ReportVersion(pk=facts.pk)
     access.note(request, AccessKind.RECORD, target=target, patient_id=patient_id)
+    if referral_link:
+        access.note(
+            request, AccessKind.HISTORY, target=Case(pk=facts.case_pk), patient_id=patient_id
+        )
     if content is not None:
         access.note(request, AccessKind.REVEALED, target=target, patient_id=patient_id)
     return render(
@@ -444,6 +460,8 @@ def version(request, number):
             "may_order": may_order,
             "requested": requested,
             "reported": reported,
+            "referral_link": referral_link,
+            "referral_correction": referral_correction,
             "may_amend": may_amend,
             "doc": presentation(content) if content is not None else None,
             "confirm_url": confirm_url,

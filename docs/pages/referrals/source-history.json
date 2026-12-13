@@ -27,13 +27,22 @@
         "Select [[Receive original report]].",
         "Enter the replacement details and reason."
       ]
+    },
+    {
+      "title": "Prepare or correct a local summary",
+      "steps": [
+        "Check [[Send-out summary]] for the current reporting status.",
+        "If offered, select [[Add addendum]] to review the exact current original and enter the local wording.",
+        "To correct an issued summary marked [[Review required]], check the current version and select [[Amend report]]."
+      ]
     }
   ],
   "good_to_know": [
     "Receipt and returns are recorded independently.",
     "Withdrawing the latest original leaves earlier receipts in history. It does not restore an earlier original.",
     "After the case moves to another patient, the latest original may need a recorded review.",
-    "Laboratory staff can read the receipt history. Reading the number or PDF requires Can view patient information."
+    "Laboratory staff can read the receipt history. Reading the number or PDF requires Can view patient information.",
+    "Receipt and a signed summary are separate. An open request can still receive a replacement original after the local summary is issued."
   ],
   "sections": [
     {
@@ -42,6 +51,10 @@
         {
           "label": "Test as written",
           "description": "Read the test wording currently recorded on this send-out."
+        },
+        {
+          "label": "Report request open",
+          "description": "The send-out can still receive originals or later replacements, even after a local summary is signed. The summary and material returns have their own status."
         },
         {
           "label": "Original",
@@ -58,12 +71,28 @@
         {
           "label": "No original reports received",
           "description": "Nothing has been received for this send-out. A cancelled report request or a voided send-out is identified separately from a cancelled case."
+        },
+        {
+          "label": "Send-out summary",
+          "description": "Shows whether the send-out is closed, awaiting an original, awaiting a signed case report or awaiting its first signed local summary. A withdrawn latest original or one needing review blocks the addendum. Once issued, the version link opens the current signed summary. Review required means the original, withdrawal status or test wording changed."
+        },
+        {
+          "label": "First summarized in",
+          "description": "The first signed version that used this receipt. A later replacement can leave that version historical. Check Send-out summary for the current version."
         }
       ]
     },
     {
       "title": "Actions",
       "items": [
+        {
+          "label": "Add addendum",
+          "description": "A pathologist with Can sign out cases and Can view patient information can start a summary from an eligible current original on a signed case. The addendum opens for its exact unreplaced report target. Each send-out has one summary and its own replacements."
+        },
+        {
+          "label": "Amend report",
+          "description": "When the signed summary needs review, a pathologist with both capabilities can open a correction of its current unreplaced version. An earlier receipt or issue stays in history."
+        },
         {
           "label": "Receive original report",
           "description": "Opens the receipt form for accessioning and client services staff, laboratory supervisors or administrators with Can view patient information. An open report request and at least one active performing laboratory are required. Receipt is available before and after case signature."
@@ -98,6 +127,9 @@
     "referrals/tests/test_source_pages.py",
     "attachments/views.py",
     "referrals/source_files.py",
-    "referrals/templates/referrals/source_reveal.html"
+    "referrals/templates/referrals/source_reveal.html",
+    "reports/referrals.py",
+    "reports/addendum_views.py",
+    "reports/amendment_views.py"
   ]
 }

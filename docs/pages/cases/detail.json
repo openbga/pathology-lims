@@ -123,6 +123,10 @@
         {
           "label": "Added findings still apply",
           "description": "After a correction, read each addendum or amended report with this label for the additional findings it carries. They still apply even if the shared findings have changed."
+        },
+        {
+          "label": "Withdrawal explanation",
+          "description": "This version carries the signed explanation that an original send-out report was withdrawn. Later replacements can carry that explanation. Follow Replaced by when a newer version is available."
         }
       ]
     },

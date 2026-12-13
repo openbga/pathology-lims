@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Max
+from django.db.models import Exists, Max, OuterRef, Subquery
 from django.db.models.functions import Coalesce, Greatest
 from django.utils.crypto import salted_hmac
 from django.views.decorators.debug import sensitive_variables
@@ -106,30 +106,38 @@ class Link:
 class _Issued:
     number: str
     reference: _Reference
+    dispatch_id: int
+    test: str
 
 
-def _issues(case_id):
+def _issues(versions):
     """In report sequence, inherit only from what was replaced, never from shared findings."""
-    rows = (
-        ReportVersion.objects.filter(report__case_id=case_id)
-        .order_by("sequence")
-        .values_list(
-            "pk",
-            "number",
-            "replaces_id",
-            Coalesce("referral_source_id", "amendment_revision__referral_source_id"),
-            Coalesce(
-                "referral_dispatch_revision_id", "amendment_revision__referral_dispatch_revision_id"
-            ),
-            "amendment_revision__referral_withdrawal_id",
-        )
+    rows = versions.order_by("report_id", "sequence").values_list(
+        "pk",
+        "number",
+        "replaces_id",
+        Coalesce("referral_source_id", "amendment_revision__referral_source_id"),
+        Coalesce(
+            "referral_dispatch_revision_id", "amendment_revision__referral_dispatch_revision_id"
+        ),
+        "amendment_revision__referral_withdrawal_id",
+        Coalesce(
+            "referral_source__dispatch_id", "amendment_revision__referral_source__dispatch_id"
+        ),
+        Coalesce(
+            "referral_dispatch_revision__test",
+            "amendment_revision__referral_dispatch_revision__test",
+        ),
     )
     issues = {}
-    for pk, number, parent, source, revision, withdrawal in rows:
+    for pk, number, parent, source, revision, withdrawal, dispatch_id, test in rows:
         if source:
-            issues[pk] = _Issued(number, _Reference(source, revision, withdrawal))
+            issues[pk] = _Issued(
+                number, _Reference(source, revision, withdrawal), dispatch_id, test
+            )
         elif parent in issues:
-            issues[pk] = _Issued(number, issues[parent].reference)
+            earlier = issues[parent]
+            issues[pk] = _Issued(number, earlier.reference, earlier.dispatch_id, earlier.test)
     return issues
 
 
@@ -139,31 +147,45 @@ class _Current:
     withdrawal_id: int | None
     test: str
 
-    def changed(self, earlier):
+    def changed(self, issue):
         # A tracking or carrier correction alone does not change what was printed.
         return (
-            earlier.source_id != self.source_id
-            or earlier.withdrawal_id != self.withdrawal_id
-            or not DispatchRevision.objects.filter(pk=earlier.revision_id, test=self.test).exists()
+            issue.reference.source_id != self.source_id
+            or issue.reference.withdrawal_id != self.withdrawal_id
+            or issue.test != self.test
         )
 
 
+def _current_sources(dispatch_ids):
+    test = DispatchRevision.objects.filter(dispatch_id=OuterRef("dispatch_id")).order_by(
+        "-sequence"
+    )
+    rows = (
+        Source.objects.filter(dispatch_id__in=dispatch_ids)
+        .annotate(current_test=Subquery(test.values("test")[:1]))
+        .order_by("dispatch_id", "-sequence")
+        .distinct("dispatch_id")
+        .values_list("dispatch_id", "pk", "withdrawal__pk", "current_test")
+    )
+    return {dispatch_id: _Current(*facts) for dispatch_id, *facts in rows}
+
+
 def _current(dispatch_id):
-    source = (
-        Source.objects.filter(dispatch_id=dispatch_id)
-        .order_by("-sequence")
-        .values_list("pk", "withdrawal__pk")
-        .first()
+    return _current_sources([dispatch_id]).get(dispatch_id)
+
+
+def requiring_review(targets):
+    """Which scoped draft targets require a source review, without a protected document read."""
+    sent_out = ReportVersion.objects.filter(
+        report_id=OuterRef("report_id"), referral_source_id__isnull=False
     )
-    if source is None:
-        return None
-    test = (
-        DispatchRevision.objects.filter(dispatch_id=dispatch_id)
-        .order_by("-sequence")
-        .values_list("test", flat=True)
-        .first()
-    )
-    return _Current(*source, test)
+    versions = ReportVersion.objects.filter(
+        report_id__in=targets.order_by().values("report_id")
+    ).filter(Exists(sent_out))
+    issues = _issues(versions)
+    affected = {pk: issues[pk] for pk in targets.filter(pk__in=issues).values_list("pk", flat=True)}
+    current = _current_sources({issue.dispatch_id for issue in affected.values()})
+    return {pk for pk, issue in affected.items() if current[issue.dispatch_id].changed(issue)}
 
 
 def _qualified(user):
@@ -191,19 +213,19 @@ def status(user, case_id, dispatch_id):
     dispatch = Dispatch.objects.filter(case_id__in=case_records(user), case_id=case_id).get(
         pk=dispatch_id
     )
-    signed = ReportVersion.objects.filter(report__case_id=case_id).exists()
+    versions = ReportVersion.objects.filter(report__case_id=case_id)
+    signed = versions.exists()
     latest = _current(dispatch.pk)
     issued = {}
     current = choice = None
     required = allowed = False
     if signed and latest:
-        sources = set(dispatch.sources.values_list("pk", flat=True))
-        for issue in _issues(case_id).values():
-            if issue.reference.source_id in sources:
+        for issue in _issues(versions).values():
+            if issue.dispatch_id == dispatch.pk:
                 issued.setdefault(issue.reference.source_id, issue.number)
                 current = issue
         if current:
-            required = latest.changed(current.reference)
+            required = latest.changed(current)
             allowed = _qualified(user)
         elif latest.withdrawal_id is None and _qualified(user):
             choice = for_addendum(user, case_id, latest.source_id)
@@ -227,7 +249,7 @@ def version_link(user, case_id, version_id):
     case_number = case_records(user).filter(pk=case_id).values_list("number", flat=True).first()
     if not case_number:
         return None
-    issue = _issues(case_id).get(version_id)
+    issue = _issues(ReportVersion.objects.filter(report__case_id=case_id)).get(version_id)
     if not issue:
         return None
     source = (
@@ -241,7 +263,7 @@ def version_link(user, case_id, version_id):
         dispatch_number(case_number, source.dispatch__sequence),
         issue.reference.source_id,
         source.sequence,
-        current and _current(source.dispatch_id).changed(issue.reference),
+        current and _current(source.dispatch_id).changed(issue),
         current and _qualified(user),
     )
 
@@ -331,19 +353,17 @@ class Review:
         raise ValidationError(CHANGED, code="changed")
 
 
-def amendment_review(user, case_id, target_id, *, lock=False):
+def amendment_review(user, case_id, target_id, *, lock=False, offer_choice=True):
     """After the ordinary amendment gate. Lock the source before the report and draft."""
-    issue = _issues(case_id).get(target_id)
+    versions = ReportVersion.objects.filter(
+        report__case_id=case_id, report__case_id__in=readable_cases(user)
+    )
+    issue = _issues(versions).get(target_id)
     if not issue:
         return Review()
-    dispatch_id = (
-        Source.objects.filter(dispatch__case_id=case_id, dispatch__case_id__in=readable_cases(user))
-        .values_list("dispatch_id", flat=True)
-        .get(pk=issue.reference.source_id)
-    )
-    latest = _current(dispatch_id)
-    required = latest.changed(issue.reference)
-    if not may_view(user):
+    latest = _current(issue.dispatch_id)
+    required = latest.changed(issue)
+    if not offer_choice or not may_view(user):
         return Review(required)
     read = source_selectors.for_withdrawal if latest.withdrawal_id else source_selectors.for_release
     evidence = read(user, case_id, latest.source_id, lock=lock)

@@ -5,7 +5,7 @@ Never a checksum or content. Parameters (include ... with ... only): versions, a
 reports.selectors.VersionFacts, first first, and optional may_add.
 {% endcomment %}{% load ui %}
 {% with current=versions.0.latest_source_number original=versions.0.number %}
-{% if current != original %}{% notice tone="info" label="Latest shared findings" %}Read <a href="{% url 'reports:version' current %}">{{ current }}</a> for the current shared findings. Also read each addendum or amended report marked “Added findings still apply”.{% endnotice %}{% endif %}
+{% if current != original %}{% notice tone="info" label="Latest shared findings" %}Read <a href="{% url 'reports:version' current %}">{{ current }}</a> for the current shared findings. Read the versions marked “Added findings still apply” or “Withdrawal explanation” for their additions.{% endnotice %}{% endif %}
 {% panel title="Report versions" heading_id="report-versions-heading" count=versions|length table=True %}
   {% list_results items=versions empty_title="No report version yet" empty_body="The case's pathologist issues the report by signing it out." %}
     <div class="vr-table-wrap"><table class="table table-hover vr-table">
@@ -14,7 +14,7 @@ reports.selectors.VersionFacts, first first, and optional may_add.
         {% for version in versions %}
         <tr>
           <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'reports:version' version.number %}">{{ version.number }}</a></th>
-          <td>{{ version.kind_label }}{% if version.is_latest %} · Latest{% endif %}{% if version.addenda_numbers %} · Supplemented{% endif %}{% if version.replaced_by_number %} · Replaced{% elif current != original %}{% if version.earlier_findings %} · Earlier shared findings{% endif %}{% if version.addition_number %} · Added findings still apply{% endif %}{% endif %}</td>
+          <td>{{ version.kind_label }}{% if version.is_latest %} · Latest{% endif %}{% if version.addenda_numbers %} · Supplemented{% endif %}{% if version.replaced_by_number %} · Replaced{% elif current != original %}{% if version.earlier_findings %} · Earlier shared findings{% endif %}{% if version.addition_withdrawn %} · Withdrawal explanation{% elif version.addition_number %} · Added findings still apply{% endif %}{% endif %}</td>
           <td>{% if version.supplements_number %}<a href="{% url 'reports:version' version.supplements_number %}">{{ version.supplements_number }}</a>{% else %}—{% endif %}</td>
           {% if current != original %}
           <td>{% if version.replaces_number %}<a href="{% url 'reports:version' version.replaces_number %}">{{ version.replaces_number }}</a>{% else %}—{% endif %}</td>

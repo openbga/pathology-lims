@@ -31,18 +31,18 @@
       ]
     },
     {
-      "title": "Correct the printed call log",
+      "title": "Correct a send-out summary",
       "steps": [
-        "For a spelling error, have the name corrected on the staff account or in the client directory first.",
-        "Open [[Call log]] and correct the conversation.",
-        "Return to the draft, select [[Correct printed call log]] and select [[Save changes]].",
-        "Select [[Review amendment]] to check the replacement log or its removal."
+        "On [[Original reports]], use [[Amend report]] if review is required. You need Can view patient information as well as signing permissions.",
+        "Check the numbered original, [[Test as written]] and [[Performing locations]]. For [[Original withdrawn]], explain the withdrawal in your local wording.",
+        "Enter the replacement [[Send-out summary]] and select [[I reviewed this original and want to use it for the correction.]].",
+        "Select [[Save changes]], then [[Review amendment]]. Check the source and wording together under [[Review send-out correction]]."
       ]
     },
     {
       "title": "Review and issue the replacement",
       "steps": [
-        "Select [[Review amendment]] after saving. Check [[Replaces]], [[Source report]], [[Reason]] and [[Changed fields]].",
+        "Select [[Review amendment]] after saving. Check [[Replaces]], [[Source report]], [[Reason]] and the corrections shown.",
         "Check the ordering organization and [[Copy recipients]]. Select [[Edit draft]] if you need to revise your entries.",
         "Enter [[Your password]] and, if asked, an [[Authenticator or recovery code]].",
         "Select [[Sign amendment]] to release the amended report immediately."
@@ -66,7 +66,19 @@
         {"label": "Source report", "description": "The original report until the first amendment, then the most recent amended report. It supplies the shared printed details. A separate link appears when it differs from Replaces. Reading the signed content or PDF needs Can view patient information and any required confirmation."},
         {"label": "Latest report version", "description": "The highest version number, including any later addendum. It can differ from both the version being replaced and the source."},
         {"label": "Unchanged addendum", "description": "When replacing an addendum or a correction of one, the amended report keeps its text, results, link to the version it supplemented and original signature. Other addenda stay separate."},
+        {"label": "Original addendum and Original report on this version", "description": "On a send-out replacement, the earlier local summary and signature stay in report history. The original link opens the specific source for the version you are replacing. The editor may offer a different original."},
         {"label": "Replaced", "description": "Another report already replaced this version. No draft for the earlier version can be edited or signed. Follow the link to the replacement. No changes move to it automatically."}
+      ]
+    },
+    {
+      "title": "Send-out summary",
+      "items": [
+        {"label": "Send-out review required", "description": "A change to the original, withdrawal status or recorded test requires a correction on the current version of this summary. Can view patient information is required to open or edit a draft in this state. If your access ends, the page stops the edit and keeps the last saved revision. Return to the signed version for its history."},
+        {"label": "Send-out, Original report, Test as written and Performing locations", "description": "The exact source offered for this correction, with receipt number in sequence, the current test and the full names and addresses in recorded order. The original link opens its receipt history. Download original PDF opens the authorized file in another tab when available."},
+        {"label": "Original withdrawn", "description": "The latest outside report was withdrawn from use. Explain that in your local wording for recipients. The editor does not repeat the recorded private reason or offer a PDF of this withdrawn original."},
+        {"label": "Send-out summary", "description": "Enter the complete replacement local wording, up to 10,000 characters. Keep the performing laboratory's results and interpretation as issued and leave out patient names, identifying details and the outside report number."},
+        {"label": "I reviewed this original and want to use it for the correction.", "description": "Select this after reviewing the exact original or withdrawal and entering the local wording. Save both together. If an original changes, the earlier selection no longer applies. Check the new original before selecting it."},
+        {"label": "Review send-out correction", "description": "Check the saved source and local wording together before signing. The correction applies to this summary's replacement versions. An amendment to other details keeps the attribution of the last signed correction."}
       ]
     },
     {
@@ -167,6 +179,9 @@
     "reports/templates/reports/_replaced.html",
     "reports/tests/test_amendment_staff.py",
     "reports/tests/test_amendment_drafts.py",
-    "reports/tests/test_amendment_confirmation.py"
+    "reports/tests/test_amendment_confirmation.py",
+    "reports/referrals.py",
+    "reports/templates/reports/_referral_review.html",
+    "referrals/source_selectors.py"
   ]
 }

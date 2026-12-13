@@ -29,7 +29,7 @@ from core.lab_profile_views import menu_reading
 from core.models import AccessKind
 from core.patient_information import handles_patient_information, may_view
 
-from . import amendments
+from . import amendments, referrals
 from .amendment_fields import BAD_SELECTION
 from .amendment_forms import (
     CORRECT_PRINTED_CALL_LOG,
@@ -72,6 +72,8 @@ class _Page:
                 access.note(request, AccessKind.REVEALED, target=draft, patient_id=self.patient_id)
         for target in targets:
             access.note(request, AccessKind.RECORD, target=target, patient_id=self.patient_id)
+        if self.context["referral_link"]:
+            access.note(request, AccessKind.HISTORY, target=targets[0], patient_id=self.patient_id)
 
 
 @one_reading()
@@ -94,11 +96,17 @@ def _reading(request, number):
         )
     except (Case.DoesNotExist, ReportVersion.DoesNotExist) as exc:
         raise Http404("No such signed report version.") from exc
-    draft_id = (
-        AmendmentDraft.objects.filter(target_id=target.pk, opened_by=reader)
-        .values_list("pk", flat=True)
-        .first()
+    referral_link = referrals.version_link(reader, target.case_pk, target.pk)
+    referral_review_blocked = bool(
+        referral_link and referral_link.review_required and not referral_link.can_amend
     )
+    draft_id = None
+    if not referral_review_blocked:
+        draft_id = (
+            AmendmentDraft.objects.filter(target_id=target.pk, opened_by=reader)
+            .values_list("pk", flat=True)
+            .first()
+        )
     categories = [
         (selected_category(pk, revision), f"{name} ({code})")
         for pk, revision, name, code in AmendmentCategory.objects.filter(
@@ -118,6 +126,8 @@ def _reading(request, number):
         "amend_url": reverse("reports:amend", args=[number]),
         "call_log_url": _call_log_url(reader, target.case_pk),
         "may_identify": may_view(reader),
+        "referral_link": referral_link,
+        "referral_review_blocked": referral_review_blocked,
         **menu_reading(request, reader),
     }
     addition, _ = version_additions(reader, target)
@@ -138,7 +148,7 @@ def _show(request, page, *, form=None, editor=None, preview=None, problem="", un
         changes = [
             (field.label, replacement_label(field, preview.values[field.key]))
             for field in editor.fields
-            if field.key in preview.values
+            if field.key in preview.values and field.key != referrals.SUMMARY
         ]
         if preview.correct_call_log:
             summary = "Replacement shown below" if preview.call_log else "Removed from this issue"
@@ -161,9 +171,11 @@ def _show(request, page, *, form=None, editor=None, preview=None, problem="", un
             "showing_identity": showing_identity,
             "can_review": editor
             and editor.changes
-            and not (editor.category_changed or editor.source_changed),
+            and not (editor.category_changed or editor.source_changed or editor.referral_changed)
+            and (not editor.referral_required or editor.referral_selected),
             "problem": problem,
         },
+        status=403 if page.context["referral_review_blocked"] and request.method == "POST" else 200,
     )
 
 
@@ -181,6 +193,8 @@ def _open(request, page):
             )
         except ValidationError as refusal:
             page = _reading(request, page.target.number)
+            if page.target.replaced_by_number or page.context["referral_review_blocked"]:
+                return _show(request, page)
             form = AmendmentForm(request.POST, categories=page.categories)
             form.refused(refusal)
         else:
@@ -201,6 +215,10 @@ def _review(request, page, editor, refusal=None):
     preview = amendments.preview_amendment(
         request.user, page.target.case_pk, page.target.pk, expected_revision=editor.revision
     )
+    if preview.source_id != page.source.pk or (
+        preview.referral and preview.referral != editor.referral
+    ):
+        raise ValidationError(amendments.CHANGED, code="changed")
     if refusal is not None and not constant_time_compare(
         request.POST.get("seen", ""), preview.seen
     ):
@@ -283,6 +301,7 @@ def _edit(request, page, editor, step, refusal=None):
                 source_id=editor.source_id,
                 values=form.cleaned_data["values"],
                 correct_call_log=form.cleaned_data["correct_call_log"],
+                referral_token=form.cleaned_data.get("referral_token", ""),
                 **form.selection(),
             )
             page.note(request)
@@ -313,6 +332,10 @@ def _draft(request, page, step):
     identity = step == "identity" or identity_entries(request.POST)
     try:
         editor = _editor(request, page, identity=identity)
+        if editor.referral_required and not editor.referral:
+            page = _reading(request, page.target.number)
+            if page.target.replaced_by_number or page.context["referral_review_blocked"]:
+                return _show(request, page)
         if editor.source_id != page.source.pk:
             raise ValidationError(amendments.CHANGED, code="changed")
         return _edit(request, page, editor, step)
@@ -321,7 +344,7 @@ def _draft(request, page, step):
     # Read again after a refusal, including a protected read before redisplaying
     # identifying input. A replacement is final even if it landed during this POST.
     page = _reading(request, page.target.number)
-    if page.target.replaced_by_number:
+    if page.target.replaced_by_number or page.context["referral_review_blocked"]:
         return _show(request, page)
     try:
         editor = _editor(request, page, identity=identity)
@@ -346,7 +369,7 @@ def _draft(request, page, step):
 @login_required
 def amend(request, number):
     page = _reading(request, number)
-    if page.target.replaced_by_number:
+    if page.target.replaced_by_number or page.context["referral_review_blocked"]:
         return _show(request, page)
     step = request.POST.get("step") if request.method == "POST" else None
     if request.method == "POST" and (
@@ -354,11 +377,16 @@ def amend(request, number):
         or any(len(values) != 1 for _, values in request.POST.lists())
     ):
         return _show(request, page, problem=BAD_SELECTION)
-    if step == "open" or page.draft_id is None:
-        if step not in {None, "open"}:
-            raise PermissionDenied("Open your own amendment before editing or signing.")
-        return _open(request, page)
     try:
+        if step == "open" or page.draft_id is None:
+            if step not in {None, "open"}:
+                raise PermissionDenied("Open your own amendment before editing or signing.")
+            return _open(request, page)
         return _draft(request, page, step)
     except amendments.RevealRequired:
         return reveal_confirmation_views.ask(request)
+    except PermissionDenied:
+        page = _reading(request, number)
+        if page.context["referral_review_blocked"]:
+            return _show(request, page)
+        raise

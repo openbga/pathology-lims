@@ -17,9 +17,33 @@
   {% panel title="Send-out" class="mb-3" %}
     <dl class="vr-facts">
       {% fact label="Test as written" value=test wide=True class="vr-verbatim vr-break-anywhere" %}
+      {% fact label="Send-out summary" wide=True %}
+        {% if summary_status.current_number %}
+          <a href="{% url 'reports:version' summary_status.current_number %}">{{ summary_status.current_number }}</a>
+          {% if summary_status.review_required %}{% status label="Review required" tone="warning" %}{% else %}{% status label="Issued" tone="success" %}{% endif %}
+        {% elif cancelled or sent_action == 'cancelled' or sent_action == 'voided' %}
+          Closed
+        {% elif not summary_status.source_id %}
+          Awaiting original report
+        {% elif history.rows.0.withdrawn_at %}
+          No current original
+        {% elif history.rows.0.needs_review %}
+          Original needs review
+        {% elif not summary_status.signed %}
+          Awaiting signed report
+        {% else %}
+          Awaiting send-out summary
+        {% endif %}
+      {% endfact %}
     </dl>
+    {% if summary_status.review_required %}
+      <p>The original, its withdrawal status or the test wording changed after the local summary was signed.</p>
+      {% if summary_status.can_amend %}<p><a class="btn btn-outline-secondary" href="{% url 'reports:amend' summary_status.current_number %}">Amend report</a></p>{% endif %}
+    {% elif summary_addendum_url %}
+      <p><a class="btn btn-outline-secondary" href="{{ summary_addendum_url }}">Add addendum</a></p>
+    {% endif %}
   {% endpanel %}
-  {% for original in history.rows %}
+  {% for original, issued_version in originals %}
     {% with sequence=original.sequence|stringformat:"d" key=original.pk|stringformat:"d" %}
       {% panel title="Original "|add:sequence id="original-"|add:key class="mb-3" %}
         <dl class="vr-facts">
@@ -32,6 +56,7 @@
           {% endfact %}
           {% fact label="Received by" value=original.actor %}
           {% fact label="Recorded at" %}<time datetime="{{ original.recorded_at|date:'c' }}">{{ original.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+          {% if issued_version %}{% fact label="First summarized in" %}<a href="{% url 'reports:version' issued_version %}">{{ issued_version }}</a>{% endfact %}{% endif %}
           {% if original.reason %}{% fact label="Replacement reason" value=original.reason wide=True class="vr-verbatim vr-break-anywhere" %}{% endif %}
           {% fact label="Performing locations" wide=True %}
             {% include "referrals/source_locations.html" with locations=original.locations only %}

@@ -23,7 +23,7 @@ from core.models import AccessCapacity, AccessKind, AccessRecord
 from reports.content import laboratory_display
 from reports.delivery_selectors import open_portal_copies, signed_portal_copies
 from reports.models import ReportVersion, VersionKind
-from reports.selectors import RECORDED_SIGNED_AT
+from reports.selectors import RECORDED_SIGNED_AT, with_signed_summary_flags
 from reports.stage import SIGNED_OUT
 from requisitions.status import holds
 
@@ -263,7 +263,7 @@ def case_row(row):
 def signed_versions(user, case_id):
     """Visible versions newest first, with links confined to that same set."""
     versions = list(
-        portal_versions(user)
+        with_signed_summary_flags(portal_versions(user))
         .filter(report__case_id=case_id)
         .order_by("-sequence")
         .values(
@@ -273,6 +273,8 @@ def signed_versions(user, case_id):
             "sequence",
             "supplements_id",
             "replaces_id",
+            "summary_corrected",
+            "summary_withdrawn",
             recorded_signed_at=RECORDED_SIGNED_AT,
             signer=F("signoff__signer_name"),
         )
@@ -283,7 +285,6 @@ def signed_versions(user, case_id):
     latest_amendment = next(
         (version for version in versions if version["kind"] == VersionKind.AMENDMENT), None
     )
-    carries_addition = set()
     # Walk forward so a visible amendment can inherit its target's added findings.
     for version in reversed(versions):
         target = by_id.get(version.pop("supplements_id"))
@@ -292,10 +293,18 @@ def signed_versions(user, case_id):
             additions[target["pk"]].append(version["number"])
         if replaced is not None:
             replacements[replaced["pk"]] = version["number"]
-        if version["kind"] == VersionKind.ADDENDUM or (
-            replaced is not None and replaced["pk"] in carries_addition
-        ):
-            carries_addition.add(version["pk"])
+        corrected = version.pop("summary_corrected")
+        withdrawn = version.pop("summary_withdrawn")
+        if corrected:
+            version["has_withdrawal_explanation"] = withdrawn
+            version["has_added_findings"] = not withdrawn
+        else:
+            version["has_withdrawal_explanation"] = bool(
+                replaced and replaced["has_withdrawal_explanation"]
+            )
+            version["has_added_findings"] = version["kind"] == VersionKind.ADDENDUM or bool(
+                replaced and replaced["has_added_findings"]
+            )
         version["target_number"] = target["number"] if target is not None else None
         version["replaces_number"] = replaced["number"] if replaced is not None else None
 
@@ -310,5 +319,4 @@ def signed_versions(user, case_id):
         version["shared_earlier"] = (
             latest_amendment is not None and version["sequence"] < latest_amendment["sequence"]
         )
-        version["has_added_findings"] = pk in carries_addition
     return versions

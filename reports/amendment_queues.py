@@ -21,10 +21,11 @@ from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from signout.permissions import can_take
 
+from . import referrals
 from .amendments import can_amend
 from .contact_selectors import amended_versions
 from .delivery_queue import PRIORITY, DeliveryFilter
-from .models import AmendmentDraft, AmendmentRevision
+from .models import AmendmentDraft, AmendmentRevision, ReportVersion
 from .services import can_add_addendum
 
 DRAFT_PRIORITY = "target__" + PRIORITY
@@ -42,12 +43,14 @@ def my_amendments(reader):
     )
     if has_capability(reader, PATIENT_CAPABILITY):
         return drafts
-    # The editor requires the patient grant only for identity changes still in the
-    # latest revision. Test that flag without fetching any proposed values.
+    # Check the latest revision's access gates without retrieving its proposed values.
     latest = AmendmentRevision.objects.filter(draft_id=OuterRef("pk")).order_by("-revision")
-    return drafts.alias(has_identity=Subquery(latest.values("has_identity")[:1])).filter(
-        has_identity=False
-    )
+    drafts = drafts.alias(
+        has_identity=Subquery(latest.values("has_identity")[:1]),
+        referral_selected=Subquery(latest.values("referral_source_id")[:1]),
+    ).filter(has_identity=False, referral_selected__isnull=True)
+    targets = ReportVersion.objects.filter(pk__in=drafts.order_by().values("target_id"))
+    return drafts.exclude(target_id__in=referrals.requiring_review(targets))
 
 
 class ContactFilter(DeliveryFilter):
