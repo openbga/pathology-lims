@@ -10,7 +10,8 @@
     {
       "title": "Void a screening",
       "steps": [
-        "Check the preparation code in the form and give a [[Reason]].",
+        "Check the preparation code and [[Screening to void]]. The latest entry may differ from the one you saw on the preparation page.",
+        "Check the entry number, recorder, time, slides and notes. Give a [[Reason]].",
         "Select [[Void screening]]."
       ]
     },
@@ -35,12 +36,16 @@
           "description": "Shows the current case, part source and revision, part details and preparation identity for the screening being voided."
         },
         {
+          "label": "Screening to void",
+          "description": "Entry shows the latest screening number and action, including a correction. Recorded by and Recorded at identify who saved that entry and when. Checked slides at entry lists the slides and revisions it covers. Under Screening notes, check the saved wording or look for No screening notes."
+        },
+        {
           "label": "Reason",
           "description": "Enter why you are making the new entry, up to 1,000 characters. Keep patient names and identifiers out."
         },
         {
           "label": "Void screening",
-          "description": "Appends an attributed void and reason. The earlier screening remains in history, and the preparation becomes pending. Available only to its current author while the material and screening are eligible."
+          "description": "The name below the screening identifies who will record the void and reason. The earlier screening remains in history, and the preparation becomes pending. Available only to its current author while the material and screening are eligible."
         },
         {
           "label": "Cancel",
@@ -57,6 +62,7 @@
     "cytology/urls.py",
     "cytology/views.py",
     "cytology/templates/cytology/action.html",
+    "cytology/templates/cytology/_roster.html",
     "cytology/forms.py",
     "cytology/screening.py",
     "cytology/screen_models.py"

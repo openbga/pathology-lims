@@ -5,6 +5,7 @@ from django import forms
 from cases.models import NARRATIVE_HELP
 from core.forms import StyledForm
 from histology.models import CYTOLOGY_KINDS
+from signout.forms import NarrativeField
 
 from .part_models import ADEQUACY_MAX, VOLUME_MAX, VOLUME_PATTERN
 from .screen_models import INTERNAL_HELP, NOTES_MAX, REASON_MAX
@@ -23,20 +24,22 @@ class PartDetailsForm(EvidenceForm):
         max_length=VOLUME_MAX,
         widget=forms.NumberInput(attrs={"inputmode": "decimal", "unit": "mL"}),
         help_text=(
-            "Optional. Enter zero or more, with up to 12 digits before the point and 6 after."
+            "Optional. Enter zero or more, with up to 12 digits before the point and 6 after. "
+            "The signed report does not copy this volume."
         ),
         error_messages={"invalid": "Enter a volume in mL using digits and a decimal point."},
     )
-    adequacy = forms.CharField(
+    adequacy = NarrativeField(
         required=False,
         max_length=ADEQUACY_MAX,
         widget=forms.Textarea(attrs={"rows": 3, **PRIVATE_TEXT}),
         help_text=(
-            f"Enter the laboratory's wording. Adequacy is required before screening. "
+            "Enter the laboratory's wording. Adequacy is required before screening and "
+            "appears in the signed report. "
             f"{NARRATIVE_HELP}"
         ),
     )
-    reason = forms.CharField(
+    reason = NarrativeField(
         max_length=REASON_MAX,
         widget=forms.Textarea(attrs={"rows": 2, **PRIVATE_TEXT}),
         help_text=NARRATIVE_HELP,
@@ -64,7 +67,7 @@ class DirectForm(EvidenceForm):
 
 
 class CellBlockForm(EvidenceForm):
-    content_note = forms.CharField(
+    content_note = NarrativeField(
         label="What the block holds",
         max_length=200,
         widget=forms.Textarea(attrs={"rows": 2, **PRIVATE_TEXT}),
@@ -73,14 +76,14 @@ class CellBlockForm(EvidenceForm):
 
 
 class ScreeningForm(EvidenceForm):
-    notes = forms.CharField(
+    notes = NarrativeField(
         label="Screening notes",
         max_length=NOTES_MAX,
         required=False,
         widget=forms.Textarea(attrs={"rows": 4, **PRIVATE_TEXT}),
-        help_text=INTERNAL_HELP,
+        help_text=f"The signed report does not copy screening notes. {INTERNAL_HELP}",
     )
-    reason = forms.CharField(
+    reason = NarrativeField(
         max_length=REASON_MAX,
         widget=forms.Textarea(attrs={"rows": 2, **PRIVATE_TEXT}),
         help_text=INTERNAL_HELP,

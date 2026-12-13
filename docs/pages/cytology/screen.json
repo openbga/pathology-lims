@@ -23,7 +23,7 @@
     }
   ],
   "good_to_know": [
-    "Leave patient names and identifiers out of notes and reasons. Screening notes stay in staff screening history.",
+    "Leave patient names and identifiers out of notes and reasons. The signed report includes adequacy. It does not copy the volume or screening notes.",
     "A new screening starts with empty notes. The earlier screening stays under its original recorder.",
     "If work changed while the form was open, return to the record and reopen the action. The form discards what you typed against the earlier facts."
   ],
@@ -41,7 +41,7 @@
         },
         {
           "label": "Screening notes",
-          "description": "Optional internal notes, up to 4,000 characters. Keep patient names and identifiers out."
+          "description": "Optional internal notes, up to 4,000 characters. These stay in staff screening history and are not copied into the signed report. Keep patient names and identifiers out."
         },
         {
           "label": "I reviewed the checked slides listed above",
@@ -72,7 +72,8 @@
     "cytology/templates/cytology/action.html",
     "cytology/forms.py",
     "cytology/screening.py",
-    "cytology/screen_models.py"
+    "cytology/screen_models.py",
+    "reports/cytology.py"
   ],
   "match": {
     "action": "screen"

@@ -25,6 +25,7 @@
   "good_to_know": [
     "Blank volume means unrecorded. A volume of zero is a recorded value.",
     "Adequacy needs a recorded value before the preparation can be screened.",
+    "The signed report includes each remaining part’s adequacy. It does not copy the volume or screening notes.",
     "If work changed while the form was open, return to the record and reopen the action. The form discards what you typed against the earlier facts.",
     "Keep patient names and identifiers out of adequacy wording and reasons."
   ],
@@ -38,11 +39,11 @@
         },
         {
           "label": "Volume",
-          "description": "Optional exact nonnegative quantity in mL. Use up to 12 digits before the decimal point and 6 after. The spelling you enter is retained."
+          "description": "Optional exact nonnegative quantity in mL. Use up to 12 digits before the decimal point and 6 after. The spelling you enter is retained. This field stays out of the signed report."
         },
         {
           "label": "Adequacy",
-          "description": "The laboratory’s wording, up to 2,000 characters. An initial entry needs volume, adequacy or both. Clearing adequacy prevents screening until it is recorded again."
+          "description": "The laboratory’s wording, up to 2,000 characters. This text appears in the signed report for each remaining part. An initial entry needs volume, adequacy or both. Clearing adequacy prevents screening until it is recorded again."
         },
         {
           "label": "Reason",
@@ -69,6 +70,7 @@
     "cytology/templates/cytology/action.html",
     "cytology/forms.py",
     "cytology/parts.py",
-    "cytology/part_models.py"
+    "cytology/part_models.py",
+    "reports/cytology.py"
   ]
 }

@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils.timezone import localtime
 
 from cases.tests import issued
 from catalog.models import CaseType
@@ -406,3 +407,116 @@ def test_block_roster_excludes_other_slides_and_outstanding_send_out_needs_retur
     assert screening.block_id == cell.pk and screening.slide_id is None
     assert list(screening.slides.values_list("slide_id", flat=True)) == [checked.pk]
     assert checked_direct.pk != checked.pk
+
+
+def test_void_from_an_older_tab_identifies_the_latest_screening(
+    client, screener, cyto_case, checked_direct, make_user, pathologist
+):
+    case = cyto_case
+    screen(screener, case, notes="Earlier wording.")
+    client.force_login(screener)
+    void = action_url(case, checked_direct, "void")
+    older = client.get(url("preparation", case, "slide", checked_direct.pk))
+    assert void.encode() in older.content and b"Earlier wording." in older.content
+    old_token = token(client, void)
+
+    # Another tab corrects the notes before the old preparation's link opens.
+    corrected = screen(
+        screener, case, action="correct", notes="Revised\n  wording.", reason="Fixed wording."
+    )
+    screener.first_name = "Updated"
+    screener.save(update_fields=["first_name"])
+    before = case_access(case, screener).count()
+    page = client.get(void, headers={"X-VR-Form": "1"})
+    assert page.status_code == 200 and "no-store" in page["Cache-Control"]
+    assert case_access(case, screener).count() == before + 1
+    assert case_access(case, screener).latest("pk").patient_at_read_id == case.patient_id
+    assert b"Screening to void" in page.content and b"2 \xc2\xb7 Notes corrected" in page.content
+    assert f"<dt>Recorded by</dt><dd>{corrected.recorder}</dd>".encode() in page.content
+    assert localtime(corrected.recorded_at).isoformat().encode() in page.content
+    assert b"The void will be recorded as Updated." in page.content
+    assert b"Checked slides at entry" in page.content and b">A-1</span>" in page.content
+    assert b'<dd class="vr-verbatim">Revised\n  wording.</dd>' in page.content
+    assert b"Earlier wording." not in page.content and b"data-vr-keep" not in page.content
+    assert page.context["form"]["evidence"].value() != old_token
+
+    stale = client.post(void, {"evidence": old_token, "reason": "Discard this reason."})
+    assert stale.status_code == 409 and stale.context["form"] is None
+    assert b"Discard this reason." not in stale.content and b"Revised" not in stale.content
+    assert case_access(case, screener).count() == before + 2
+    assert Screening.objects.count() == 2
+
+    other = make_user("other-screener", "cytotechnologist")
+    client.force_login(other)
+    blocked = client.get(void)
+    assert blocked.context["form"] is None and b"Revised" not in blocked.content
+    client.force_login(pathologist)
+    assert client.get(void).status_code == 403
+    assert not case_access(case, pathologist).exists()
+
+
+def native_text(limit):
+    # Keep a blank line, indentation and spacing inside the text.
+    prefix = "Example  text\r\n\r\n  "
+    return prefix + "x" * (limit - len(prefix.replace("\r\n", "\n")))
+
+
+def test_native_part_and_block_text_counts_line_breaks_once(
+    client, screener, cyto_case, cyto_parts
+):
+    client.force_login(screener)
+    path = url("part-record", cyto_case, cyto_parts[0].pk)
+    adequacy = native_text(2000)
+    data = {"evidence": token(client, path), "adequacy": adequacy}
+    invalid = client.post(path, data | {"adequacy": adequacy + "x"})
+    assert invalid.context["form"].has_error("adequacy", "max_length")
+    assert client.post(path, data).status_code == 302
+    saved = PartRecord.objects.get()
+    assert saved.adequacy == adequacy.replace("\r\n", "\n")
+
+    reason = native_text(1000)
+    data.update(evidence=token(client, path), reason=reason)
+    unchanged = client.post(path, data)
+    assert unchanged.context["form"].has_error("__all__", "unchanged")
+    assert PartRecord.objects.count() == 1
+    data["volume"] = "1"
+    invalid = client.post(path, data | {"reason": reason + "x"})
+    assert invalid.context["form"].has_error("reason", "max_length")
+    assert client.post(path, data).status_code == 302
+    assert PartRecord.objects.get(number=2).reason == reason.replace("\r\n", "\n")
+
+    path = url("cell-block", cyto_case, cyto_parts[0].pk)
+    note = native_text(200)
+    data = {"evidence": token(client, path), "content_note": note}
+    invalid = client.post(path, data | {"content_note": note + "x"})
+    assert invalid.context["form"].has_error("content_note", "max_length")
+    assert client.post(path, data).status_code == 302
+    assert Block.objects.get().content_note == note.replace("\r\n", "\n")
+
+
+def test_native_screening_notes_and_reason_count_line_breaks_once(
+    client, screener, cyto_case, checked_direct
+):
+    client.force_login(screener)
+    path = action_url(cyto_case, checked_direct)
+    notes = native_text(4000)
+    data = {"evidence": token(client, path), "notes": notes, "reviewed": "on"}
+    invalid = client.post(path, data | {"notes": notes + "x"})
+    assert invalid.context["form"].has_error("notes", "max_length")
+    assert client.post(path, data).status_code == 302
+    assert Screening.objects.get().notes == notes.replace("\r\n", "\n")
+
+    path = action_url(cyto_case, checked_direct, "correct")
+    reason = native_text(1000)
+    data.update(evidence=token(client, path), reason=reason)
+    unchanged = client.post(path, data)
+    assert unchanged.context["form"].has_error("notes")
+    assert b"Change the notes before saving a correction." in unchanged.content
+    assert Screening.objects.count() == 1
+    data["notes"] = ""
+    invalid = client.post(path, data | {"reason": reason + "x"})
+    assert invalid.context["form"].has_error("reason", "max_length")
+    assert client.post(path, data).status_code == 302
+    assert Screening.objects.get(number=2).reason == reason.replace("\r\n", "\n")
+    void = client.get(action_url(cyto_case, checked_direct, "void"))
+    assert b"No screening notes" in void.content and b"Example  text" not in void.content

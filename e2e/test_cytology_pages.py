@@ -9,6 +9,7 @@ from helpers import field, native_select, pick
 from playwright.sync_api import expect
 from test_cytology_grossing import fresh_part
 from test_phone_layout import check
+from test_report_delivery import _help
 
 from accounts.models import User
 from cytology.models import PartRecord, Screening
@@ -41,6 +42,13 @@ def open_form(page, gesture, title):
     return dialog
 
 
+def check_adequacy(scope, text):
+    value = scope.locator("dd.vr-verbatim").filter(has_text="Synthetic observation.")
+    expect(value).to_be_visible()
+    expect(value).to_have_css("white-space", "break-spaces")
+    assert value.text_content() == text
+
+
 def test_recording_and_stale_screening_dialogs(page, sign_in_as, view, live_server):
     part = fresh_part()
     case = part.case
@@ -58,16 +66,24 @@ def test_recording_and_stale_screening_dialogs(page, sign_in_as, view, live_serv
 
     details = page.get_by_role("link", name="Record part details", exact=True)
     dialog = open_form(page, details, "Record part details")
+    _help(
+        page, "cytology-part-record", "It does not copy the volume or screening notes.", dialog=True
+    )
+    expect(dialog).to_contain_text("The signed report does not copy this volume.")
+    expect(dialog).to_contain_text("appears in the signed report.")
+    expect(dialog).to_contain_text("Do not repeat the patient's name or identifiers here.")
     volume = field(dialog, "Volume")
     volume.fill("005.100")
     expect(volume).to_have_attribute("type", "text")
     expect(volume).to_have_attribute("inputmode", "decimal")
     assert volume.evaluate("(input) => !input.validity.stepMismatch")
-    field(dialog, "Adequacy").fill("Synthetic observation.")
+    adequacy = "Synthetic observation.\n\n  Second line."
+    field(dialog, "Adequacy").fill(adequacy)
     if view.phone:
         check(page, "Part details dialog", problems)
     dialog.get_by_role("button", name="Record part details", exact=True).press("Enter")
     expect(page.get_by_text("Part details recorded.", exact=True)).to_be_visible()
+    check_adequacy(page, adequacy)
     entered = PartRecord.objects.get(part=part)
     assert entered.volume == "005.100" and entered.volume_value == Decimal("5.1")
 
@@ -108,6 +124,7 @@ def test_recording_and_stale_screening_dialogs(page, sign_in_as, view, live_serv
     expect(page.get_by_role("link", name="A1", exact=True)).to_be_visible()
     page.get_by_role("link", name="A-1", exact=True).press("Enter")
     expect(page.get_by_role("heading", name="Current checked slides")).to_be_visible()
+    check_adequacy(page, adequacy)
     if view.phone:
         page.set_viewport_size({"width": 430, "height": 844})
         check(page, "Preparation record", problems)
@@ -115,6 +132,10 @@ def test_recording_and_stale_screening_dialogs(page, sign_in_as, view, live_serv
     start = page.get_by_role("link", name="Record screening", exact=True)
     dialog = open_form(page, start, "Record screening")
     submit = dialog.get_by_role("button", name="Record screening", exact=True)
+    check_adequacy(dialog, adequacy)
+    _help(page, "cytology-screen", "The signed report includes adequacy.", dialog=True)
+    expect(dialog).to_contain_text("The signed report does not copy screening notes.")
+    expect(dialog).to_contain_text("Do not repeat the patient's name or identifiers here.")
     notes = field(dialog, "Screening notes")
     notes.fill("Unsubmitted screening wording.")
     submit.press("Enter")
@@ -167,10 +188,37 @@ def test_recording_and_stale_screening_dialogs(page, sign_in_as, view, live_serv
         expect(fallback.get_by_text("Screening recorded.", exact=True)).to_be_visible()
         expect(fallback.get_by_text("Current example screening.", exact=True)).to_be_visible()
 
-    page.reload()
-    expect(page.get_by_text("Current example screening.", exact=True)).to_be_visible()
-    assert Screening.objects.get(case=case).recorded_by_id == screener.pk
+        page.reload()
+        expect(page.get_by_text("Current example screening.", exact=True)).to_be_visible()
+        assert Screening.objects.get(case=case).recorded_by_id == screener.pk
+        if view.phone:
+            check(page, "Screening history", problems)
+
+        # Leave the preparation open in this tab while the other tab corrects the notes.
+        fallback.get_by_role("link", name="Correct screening notes").press("Enter")
+        field(fallback, "Screening notes").fill("Updated example.\n  Second line.")
+        reason = "Example.\n" + "x" * 991
+        field(fallback, "Reason").fill(reason)
+        fallback.get_by_label("I reviewed the checked slides listed above").check()
+        fallback.get_by_role("button", name="Correct screening notes").press("Enter")
+        expect(fallback.get_by_text("Screening notes corrected.", exact=True)).to_be_visible()
+        assert Screening.objects.get(case=case, number=2).reason == reason
+        fallback.get_by_role("link", name="Void screening").press("Enter")
+        expect(fallback.get_by_text("2 · Notes corrected", exact=True)).to_be_visible()
+        expect(fallback.get_by_text("Updated example. Second line.", exact=True)).to_be_visible()
+
+    void = page.get_by_role("link", name="Void screening", exact=True)
+    dialog = open_form(page, void, "Void screening")
+    _help(page, "cytology-screen-void", "The latest entry may differ", dialog=True)
+    expect(dialog.get_by_text("2 · Notes corrected", exact=True)).to_be_visible()
+    expect(dialog.get_by_text("Updated example. Second line.", exact=True)).to_be_visible()
+    expect(dialog.get_by_text("Current example screening.", exact=True)).to_have_count(0)
+    dialog.get_by_role("button", name="Void screening", exact=True).press("Enter")
+    expect(field(dialog, "Reason")).to_be_focused()
+    expect(dialog.get_by_text("Updated example. Second line.", exact=True)).to_be_visible()
     if view.phone:
-        check(page, "Screening history", problems)
+        check(page, "Void screening with validation", problems)
+    page.keyboard.press("Escape")
+    expect(void).to_be_focused()
     assert not problems, problems
     assert not [message for message in page.console_errors if "409" not in message]

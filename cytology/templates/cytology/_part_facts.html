@@ -4,7 +4,7 @@
   {% fact label="Source revision" value=part.part_revision %}
   {% if include_details %}
     {% fact label="Volume (mL)" value=part.current.volume empty="Not recorded" %}
-    {% fact label="Adequacy" value=part.current.adequacy empty="Not recorded" wide=True %}
+    {% fact label="Adequacy" value=part.current.adequacy empty="Not recorded" class="vr-verbatim" wide=True %}
     {% fact label="Part details entry" value=part.current.number empty="Not recorded" %}
   {% endif %}
 </dl>

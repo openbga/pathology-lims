@@ -26,7 +26,7 @@
           {% if preparation.current %}{% fact label="Current screener" value=preparation.current.recorder %}{% endif %}
           {% if preparation.block_id %}{% fact label="What the block holds" value=preparation.content_note wide=True %}{% endif %}
           {% fact label="Source" value=part.site_text wide=True %}
-          {% fact label="Adequacy" value=part.current.adequacy empty="Not recorded" wide=True %}
+          {% fact label="Adequacy" value=part.current.adequacy empty="Not recorded" class="vr-verbatim" wide=True %}
         </dl>
         {% if bench_links %}
           <div class="d-flex flex-wrap gap-2">
