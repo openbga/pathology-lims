@@ -1,6 +1,7 @@
-"""An invented laboratory and a partially returned synthetic send-out."""
+"""An invented laboratory, a partial return and a protected demonstration document."""
 
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
 from django.utils import timezone
 
@@ -12,7 +13,7 @@ from core.models import Lab
 from custody.models import LocationKind
 from custody.services import create_location
 
-from . import directory, dispatch, dispatch_selectors, returns
+from . import directory, dispatch, dispatch_selectors, returns, source_selectors, sources
 from .models import Dispatch
 
 DEMO_LABORATORY_CODE = "DEMO-REFERRAL"
@@ -20,6 +21,7 @@ DEMO_LOCATION_CODE = "DEMO-OUTSIDE"
 DEMO_SELECTABLE_LOCATION_CODE = "DEMO-REFERRAL-ALT"
 DEMO_RETURN_LOCATION_CODE = "DEMO-CABINET"
 DEMO_CASE = "DEMO-REQ-020"
+DEMO_REPORT_NUMBER = "DEMO-ORIGINAL-020"
 
 
 def seed_setup(ctx):
@@ -81,10 +83,12 @@ def seed_records(ctx):
 
     try:
         with transaction.atomic():
-            _seed_dispatch(actor, case, laboratory, cabinet)
+            sent = _seed_dispatch(actor, case, laboratory, cabinet)
     except ObjectDoesNotExist, PermissionDenied, ValidationError:
         if ctx.stdout:
             ctx.stdout.write("Skipped the demonstration send-out: the setup refused it.")
+        return
+    _seed_original(ctx, sent)
 
 
 def _seed_dispatch(actor, case, laboratory, cabinet):
@@ -136,3 +140,55 @@ def _seed_dispatch(actor, case, laboratory, cabinet):
         location_revision_id=location.pk,
     )
     return sent
+
+
+def _seed_original(ctx, sent):
+    actor = User.objects.filter(username="demo_client_services", is_active=True).first()
+    if actor is None:
+        return
+    try:
+        # A refused receipt leaves the send-out and return available for manual practice.
+        with transaction.atomic():
+            history = source_selectors.history(actor, sent.case_id, sent.pk)
+            place_id = sent.laboratory_revision_id
+            if not history.token or place_id not in {place.pk for place in history.laboratories}:
+                raise ValidationError("The demonstration original is unavailable.")
+            sources.upload(
+                actor=actor,
+                case_id=sent.case_id,
+                dispatch_id=sent.pk,
+                token=history.token,
+                report_number=DEMO_REPORT_NUMBER,
+                laboratory_revision_ids=[place_id],
+                upload=SimpleUploadedFile(
+                    "demonstration.pdf", _placeholder_pdf(), content_type="application/pdf"
+                ),
+            )
+    except ObjectDoesNotExist, PermissionDenied, ValidationError:
+        if ctx.stdout:
+            ctx.stdout.write("Skipped the demonstration original: the setup refused it.")
+
+
+def _placeholder_pdf():
+    """One page containing only the demonstration label. No rendering service is needed."""
+    content = b"BT /F1 12 Tf 16 28 Td (Demonstration document) Tj ET\n"
+    objects = (
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 240 56] "
+        b"/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        b"<< /Length %d >>\nstream\n%sendstream" % (len(content), content),
+    )
+    pdf = bytearray(b"%PDF-1.4\n")
+    offsets = []
+    for number, obj in enumerate(objects, 1):
+        offsets.append(len(pdf))
+        pdf.extend(b"%d 0 obj\n%s\nendobj\n" % (number, obj))
+    xref = len(pdf)
+    size = len(objects) + 1
+    pdf.extend(b"xref\n0 %d\n0000000000 65535 f \n" % size)
+    for offset in offsets:
+        pdf.extend(b"%010d 00000 n \n" % offset)
+    pdf.extend(b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (size, xref))
+    return bytes(pdf)
