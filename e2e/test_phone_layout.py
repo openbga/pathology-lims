@@ -152,6 +152,7 @@ LISTS = [
     "/cases/deficiencies/",
     "/cases/deficiencies/holds/",
     "/cases/oral-requests/",
+    "/cytology/screening/",
     "/quality-indicators/{month}/open/all/?days=20&at={at}",
     "/cases/delayed/in_histology/?days=20&received_before={before}",
     "/reports/undelivered/",
@@ -223,6 +224,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
     behind one "Filter and sort" button that opens a bottom sheet holding the whole toolbar and
     the sort links."""
     from test_amendment_contacts import amended_demo
+    from test_cytology_grossing import add_cell_block, fresh_part
 
     from accounts.models import User
     from catalog.selectors import offered_marker_stains
@@ -231,6 +233,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
     from referrals.directory import create_laboratory
 
     post_announcement()
+    add_cell_block(fresh_part(), "Synthetic phone specimen")
     actor = User.objects.get(username="demo_admin")
     location = create_location(
         actor=actor, code="PHONE-OUT", name="Example phone outside", kind="external"

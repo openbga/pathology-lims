@@ -8,6 +8,7 @@ import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
+from django.urls import reverse
 from django.utils import timezone
 
 from cases.days import laboratory_date
@@ -145,7 +146,7 @@ def test_database_rechecks_case_hold_rejection_and_closure(
 
 @pytest.mark.django_db(transaction=True)
 def test_migration_respects_the_cutover_even_for_an_earlier_receipt(
-    accessioner, accession_args, nongyn, histotechnologist, screener, he, assistant
+    client, accessioner, accession_args, nongyn, histotechnologist, screener, he, assistant
 ):
     executor = MigrationExecutor(connection)
     heads = executor.loader.graph.leaf_nodes()
@@ -162,6 +163,8 @@ def test_migration_respects_the_cutover_even_for_an_earlier_receipt(
         assert not has_workflow(legacy.pk) and not preparation_options(screener, legacy.pk)
         assert not case_facts(assistant, legacy.pk).cytology_workflow
         assert grossing_cases(assistant).get() == legacy
+        client.force_login(screener)
+        assert client.get(reverse("cytology:screening")).context["page_obj"].paginator.count == 0
         with (
             pytest.raises(IntegrityError, match="requires the cytology workflow"),
             transaction.atomic(),
@@ -198,6 +201,8 @@ def test_migration_respects_the_cutover_even_for_an_earlier_receipt(
                 action(**(kwargs | {"case_id": legacy.pk, "part_id": before.pk}))
             assert error.value.code == "workflow"
         record_direct(**direct_args(screener, part, he))
+        queue = client.get(reverse("cytology:screening")).context["page_obj"]
+        assert [row["number"] for row in queue] == [case.number]
         with pytest.raises(DatabaseError, match="Refusing to unapply histology.0008"):
             MigrationExecutor(connection).migrate([("histology", "0007_slide_period_indexes")])
         assert Slide.objects.filter(part=part, kind="cytospin").exists()

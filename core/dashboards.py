@@ -60,6 +60,7 @@ AREAS = (
     ("grossing", "Grossing", "records"),
     ("microtomy", "Microtomy", "records"),
     ("staining", "Staining and checking", "records"),
+    ("screening", "Screening", "records"),
     ("laboratory", "Laboratory profile", "setup"),
     ("security", "Security settings", "setup"),
     ("emergency", "Emergency access", "setup"),
@@ -156,8 +157,8 @@ def pages_for(roles):
 def default_page(pages):
     """The page that opens unless the person chose another: the first of their pages (ROLES
     order) that has a figure defined for it, shown or not (a figure absent while its threshold is
-    unset still counts), so a role whose dashboard is not built yet (Cytotechnologist, Billing)
-    does not open ahead of one that counts work. The first page when none has a figure."""
+    unset still counts), so a role without a dashboard figure does not open ahead of one that
+    counts work. The first page when none has a figure."""
     for role in pages:
         if figures_for(role):
             return role

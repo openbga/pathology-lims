@@ -10,7 +10,7 @@
     {
       "title": "Open the work waiting for you",
       "steps": [
-        "In [[Work]], select a figure, such as [[Cases to gross]]. The list opens already filtered, with the same count.",
+        "In [[Work]], select a figure, such as [[Cases to gross]] or [[Non-gynecologic cases to screen]]. The list opens with the same count.",
         "Read the line under the label for the oldest wait and how many cases are ahead of the default priority.",
         "Select the information button ([[Queue definitions]]) to read what each figure counts, or its ahead count (for example, 3 ahead of Routine) to list only those cases."
       ]
@@ -64,7 +64,7 @@
         },
         {
           "label": "Role menu",
-          "description": "Shown only to a person who holds more than one staff role, and to administrators. It lists the pages you may open. Choosing one opens that role's page and remembers the choice for your next visit. The choice changes only what is shown and gives no access. Until you choose, the page of your first role that has figures opens (Cytotechnologist and Billing have none yet, so another of your roles opens first). If a role you chose is later removed from you, that page opens instead, without an error. The administrator role also does the work of the other staff roles, so an administrator can open a page for each."
+          "description": "Shown only to a person who holds more than one staff role, and to administrators. It lists the pages you may open. Choosing one opens that role's page and remembers the choice for your next visit. The choice changes only what is shown and gives no access. The first role you hold with figures opens by default, or your first role when none has figures. If a role you chose is later removed from you, the dashboard returns to that default. The administrator role also does the work of the other staff roles, so an administrator can open a page for each."
         },
         {
           "label": "New organization",
@@ -79,7 +79,7 @@
     {
       "title": "Sections and figures",
       "paragraphs": [
-        "A page has the sections Work, At risk and Performance. A section with no figure for your role is left out. Figures are grouped by area under the section heading: Clients, Clinicians, Cases, Review, Grossing, Microtomy, Staining and checking, Laboratory profile, Security settings, Emergency access and Scheduled jobs.",
+        "A page has the sections Work, At risk and Performance. A section with no figure for your role is left out. Figures are grouped by area under the section heading. Areas include Clients, Clinicians, Cases, Review, Grossing, Microtomy, Staining and checking, Screening, Laboratory profile, Security settings, Emergency access and Scheduled jobs.",
         "Most figures are a link showing the label and a count. Under the label it shows its status (Waiting, Needs attention or Overdue), then Oldest followed by what the oldest is measured from and how long ago, then the number ahead of the laboratory's default priority (for example, 3 ahead of Routine; in Queue definitions the same count is a link that opens the list with only those cases), then the number of demonstration records. A figure at zero is neutral and says None waiting. Parts of that line are left out when they do not apply. Some figures have no oldest or ahead count; their entries below say so.",
         "Two figures are small tables instead: Work in progress by stage and Slides rejected. Their columns are described under Work and Performance.",
         "A figure and the list it opens count the same records with the same filters, among the records you may open. A record can be in more than one figure. Ahead of the default priority counts records whose priority is listed before the laboratory's default priority; it is left out when no priority is marked default or none is ahead. Demonstration counts demonstration records and is left out when there are none.",
@@ -124,6 +124,10 @@
         {
           "label": "Cases to gross",
           "description": "Counts cases with a remaining part that needs grossing. Cases on the non-gynecologic cytology workflow do not require grossing. Older cases that follow the original workflow can still appear. Seen by Pathologists' assistants and Pathologists. The oldest is by when the case was received. Opens the Grossing queue."
+        },
+        {
+          "label": "Non-gynecologic cases to screen",
+          "description": "On the Cytotechnologist page, counts open non-gynecologic cytology cases with an active preparation that needs screening, including blocked preparations. Each case counts once. The oldest is by when the case was received. Opens Screening. The ahead count opens the same list filtered to cases before the laboratory's default priority. Demonstration cases are included and marked."
         },
         {
           "label": "Blocks to cut",
@@ -306,6 +310,8 @@
     "clients/portal_work.py",
     "clients/portal_cases.py",
     "histology/dashboard.py",
+    "cytology/dashboard.py",
+    "cytology/queues.py",
     "clients/dashboard.py",
     "cases/dashboard.py",
     "core/admin_dashboard.py",

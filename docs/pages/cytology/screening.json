@@ -1,0 +1,117 @@
+{
+  "id": "cytology-screening",
+  "routes": [
+    "cytology:screening"
+  ],
+  "title": "Screening",
+  "purpose": "Find open non-gynecologic cytology cases with preparations that need screening.",
+  "summary": "Find non-gynecologic cytology cases with preparations that need screening. Cytotechnologists and administrators can open the queue and go to each case's Cytology page.",
+  "tasks": [
+    {
+      "title": "Open the next case to screen",
+      "steps": [
+        "Select a [[Case number]] to open its Cytology page.",
+        "Open a pending preparation to see what it needs before screening can be recorded."
+      ]
+    },
+    {
+      "title": "Find a case by number",
+      "steps": [
+        "Enter all or part of a case number, such as N26-000123, in [[Search]]. On a phone, open [[Filter and sort]] first.",
+        "Select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Find cases ahead of the default priority",
+      "steps": [
+        "Set [[Priority order]] to [[Ahead of the default priority]] and select [[Apply]].",
+        "Select [[Clear all]] to return to the full queue."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A case appears once even if it has several direct preparations, cell blocks or slides.",
+    "A case stays in the queue while an active preparation needs screening, even if checks or other work are still pending. Open the case to see what is blocking it.",
+    "Cases accessioned before the non-gynecologic cytology workflow began keep their original workflow.",
+    "The queue updates whenever you open or reload it. A voided screening or a change to material or record details can bring a case back."
+  ],
+  "sections": [
+    {
+      "title": "Cases in the queue",
+      "paragraphs": [
+        "The queue includes open cases on the non-gynecologic cytology workflow with at least one active preparation that lacks a current screening. Each direct slide is one preparation. A cell block is one preparation even if it has several slides.",
+        "A case with no active preparation does not appear. Rejected parts, withdrawn blocks, rejected slides and slides set aside unstained do not add active preparations. A replacement direct slide is a new preparation and appears as soon as it is recorded. A cell block can need screening again when its set of reviewed slides changes.",
+        "Current coverage follows the preparation, contributing slides, part details and case linkage. An accepted correction to screening notes retains coverage. A void, a correction that changes the part facts, or a case move can make an active preparation need screening again. Signed-out and cancelled cases leave the queue. Older cases stay on their original workflow."
+      ]
+    },
+    {
+      "title": "Search and filters",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches any part of the case number, regardless of letter case. Enter up to 200 characters."
+        },
+        {
+          "label": "Priority",
+          "description": "Shows cases with the selected laboratory priority. The choices include retired priorities that cases can still carry. Any priority applies no restriction."
+        },
+        {
+          "label": "Priority order",
+          "description": "Ahead of the default priority shows only cases whose priority comes before the laboratory's default. If no priority is marked as default, this choice finds no cases. The ahead count on the Cytotechnologist dashboard opens this filter. Any priority order applies no restriction."
+        },
+        {
+          "label": "Apply",
+          "description": "Applies all selected filters together and returns to the first page."
+        },
+        {
+          "label": "Clear all",
+          "description": "Removes the search text and every filter. The Clear filters link in an empty result or filter error does the same. On a phone, open Filter and sort to clear filters or to reach the sort controls."
+        },
+        {
+          "label": "Queue messages",
+          "description": "Nothing to screen means the full queue is empty. No matching cases means the current search or filters found none. These filters cannot be applied means a highlighted filter needs correction before any rows can appear."
+        }
+      ]
+    },
+    {
+      "title": "Columns and order",
+      "items": [
+        {
+          "label": "Case number",
+          "description": "Opens the case's Cytology page, where you can see its preparations and what is ready to screen. Demonstration cases are marked beside the number. Sorting by case number uses the prefix, year and issue sequence."
+        },
+        {
+          "label": "Priority",
+          "description": "The priority recorded on the case. The queue starts in laboratory priority order, with the earliest received case first within each priority. Cases with the same priority and receipt time keep a stable order."
+        },
+        {
+          "label": "Received",
+          "description": "The case's recorded receipt date and time in the laboratory's time zone. Sort this column to see the oldest or most recent cases first."
+        },
+        {
+          "label": "Columns",
+          "description": "Changes the visibility and order of columns for your account. Case number always stays visible."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100. Page links browse the matching cases. The queue remembers your sort and page size."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/queues.py",
+    "cytology/dashboard.py",
+    "cytology/coverage.py",
+    "cytology/migrations/0003_screening.py",
+    "cytology/templates/cytology/screening.html",
+    "cytology/permissions.py",
+    "cases/selectors.py",
+    "catalog/selectors.py",
+    "core/grids.py",
+    "core/preferences.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html"
+  ]
+}

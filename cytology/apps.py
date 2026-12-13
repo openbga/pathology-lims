@@ -9,8 +9,11 @@ class CytologyConfig(AppConfig):
     def ready(self):
         from cases.actions import register_case_action, register_case_panel
 
+        from .dashboard import register_figures
+
         register_case_action("cytology:case", "Cytology", visible_to=_cytology_case)
         register_case_panel("cytology/_case_panel.html", _case_panel)
+        register_figures()
 
 
 def _cytology_case(user, facts):

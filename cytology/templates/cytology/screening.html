@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load tz ui %}
+{% block content %}
+{% panel title="Screening" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter the screening queue" grid="cytology.screening" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="cases" filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_title="No matching cases" empty_title="Nothing to screen" empty_body="Non-gynecologic cytology cases appear here while an active preparation needs screening." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="cytology.screening" data-vr-grid-version="1" aria-label="Screening">
+      <thead><tr>
+        {% sort_header label="Case number" asc="number" desc="-number" col="number" locked=True %}
+        {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
+        {% sort_header label="Received" asc="received" desc="-received" col="received" %}
+      </tr></thead>
+      <tbody>{% for row in page_obj %}<tr>
+        <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'cytology:case' row.pk %}">{{ row.number }}</a>{% if row.is_demonstration %} (demonstration){% endif %}</th>
+        <td>{{ row.priority_name }}</td>
+        <td class="vr-nowrap">{% timezone laboratory_zone %}<time datetime="{{ row.received_at|date:'c' }}">{{ row.received_at|date:"Y-m-d H:i" }}</time>{% endtimezone %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

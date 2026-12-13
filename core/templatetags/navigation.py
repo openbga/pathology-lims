@@ -240,6 +240,12 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "screening",
+        "Screening",
+        "cytology:screening",
+        "search",
+    ),
+    NavItem(
         "stain-runs",
         "Stain runs",
         "stain_runs:runs",
@@ -463,6 +469,7 @@ STAFF_SECTIONS = (
             "processing",
             "microtomy",
             "staining",
+            "screening",
             "stain-runs",
             "worklist",
             "unassigned",
@@ -511,6 +518,8 @@ STAFF_MENU_ROLES = {
     # histology.permissions.CUT_ROLES stain and check; every staff role reads a case's page, and
     # SEND_BACK_ROLES send a ready case back from it.
     "staining": ("supervisor", "histotechnologist"),
+    # cytology.permissions.SCREEN_ROLES: only screeners open the Screening queue.
+    "screening": ("cytotechnologist",),
     "stain-runs": ("supervisor", "histotechnologist"),
     # signout.permissions.LIST_ROLES: those who assign cases and those who take them.
     "worklist": ("supervisor", "pathologists_assistant", "pathologist"),

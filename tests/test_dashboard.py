@@ -408,8 +408,8 @@ def test_times_are_written_in_the_laboratory_zone_whatever_zone_is_active(settin
 @pytest.mark.parametrize(
     ("roles", "opens"),
     [
-        # Cytotechnologist comes first in ROLES but has no figure yet: client services opens.
-        (("cytotechnologist", "client_services"), "client_services"),
+        # Cytotechnologist comes first in ROLES and now has a figure.
+        (("cytotechnologist", "client_services"), "cytotechnologist"),
         (("billing", "histotechnologist"), "histotechnologist"),
         # Nobody's page counts work: the first held role's page says so.
         (("billing",), "billing"),
@@ -428,8 +428,10 @@ def test_the_default_page_is_the_first_held_role_whose_page_has_a_figure(
     assert [item["role"] for item in response.context["pages"]] == [
         role for role in ROLES if role in roles
     ]
-    if opens in ("billing", "cytotechnologist"):
+    if opens == "billing":
         assert b"This page counts no work for the" in response.content
+    if opens == "cytotechnologist":
+        assert keys(response) == ["nongyn_to_screen"]
 
 
 def test_a_figure_absent_for_its_threshold_still_gives_its_role_a_page(client, staff, db):
@@ -443,5 +445,9 @@ def test_a_figure_absent_for_its_threshold_still_gives_its_role_a_page(client, s
 def test_a_saved_choice_wins_over_the_default_page(client, staff):
     user = staff("default-saved", "cytotechnologist")
     grant(user, "client_services")
+    assert page(client, user, role="client_services").context["role"] == "client_services"
+    assert page(client, user).context["role"] == "client_services"
     assert page(client, user, role="cytotechnologist").context["role"] == "cytotechnologist"
-    assert page(client, user).context["role"] == "cytotechnologist"
+    response = page(client, user)
+    assert response.context["role"] == "cytotechnologist"
+    assert keys(response) == ["nongyn_to_screen"]

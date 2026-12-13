@@ -248,6 +248,7 @@ def test_cytology_case_pages_mark_cases():
     routes = "case part part-record direct cell-block preparation screening-action".split()
     for route in routes:
         assert ROUTE_ITEMS[f"cytology:{route}"] == "cases", route
+    assert ROUTE_ITEMS["cytology:screening"] == "screening"
 
 
 def test_shared_routes_name_declared_routes_and_other_items():
@@ -295,6 +296,7 @@ ROLE_MENUS = {
         "text-snippets",
     },
     "histotechnologist": COMMON_MENU | {"processing", "microtomy", "staining", "stain-runs"},
+    "cytotechnologist": COMMON_MENU | {"screening"},
     "pathologist": COMMON_MENU | {"grossing", "worklist", "unassigned", "text-snippets"},
     "client_services": CLIENT_SERVICES_MENU,
     "billing": COMMON_MENU,
