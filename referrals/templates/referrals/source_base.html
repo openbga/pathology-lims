@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    {% if cancelled %}<li>{% status label="Case cancelled" tone="neutral" %}</li>{% endif %}
+    <li>{% if sent_action == "cancelled" or sent_action == "voided" %}
+      {% status label=sent_action.label tone="neutral" %}
+    {% elif not cancelled %}{% status label="Report request open" tone="info" %}
+    {% else %}Report history{% endif %}</li>
+    {% if not cancelled %}<li>{% if signed %}Signed case{% else %}Unsigned case{% endif %}</li>{% endif %}
+    <li><span class="vr-id vr-id-wrap">{{ number }}</span></li>
+  {% endpage_meta %}
+{% endblock %}

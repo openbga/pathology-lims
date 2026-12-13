@@ -403,7 +403,9 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from processing.models import Run
     from referrals.directory import create_laboratory
     from referrals.dispatch import send
+    from referrals.sources import upload as receive_original
     from referrals.tests.test_dispatch import sending
+    from referrals.tests.test_sources import intake
     from signout.models import Diagnosis
     from signout.services import assign_case
     from snippets.models import Snippet, Target
@@ -470,6 +472,17 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     send_case, blocks = new_material("E2E-REFERRAL-DIALOG")
     send_out = send(**sending(admin, send_case, laboratory.revisions.get(), blocks[0]))
     dispatch_scope = [send_case.pk, send_out.pk]
+    from emergency.tests.test_case_moves_and_cancellations import move as move_case
+
+    source_case, source_blocks = new_material("E2E-ORIGINAL-DIALOG")
+    original_send_out = send(
+        **sending(admin, source_case, laboratory.revisions.get(), source_blocks[0])
+    )
+    original = receive_original(**intake(admin, original_send_out))
+    from test_referral_originals import target_for_move
+
+    move_case(admin, source_case.pk, target_for_move(admin))
+    original_scope = [source_case.pk, original_send_out.pk, original.pk]
     paths = {
         **_delivery_paths(admin, open_case),
         **_call_paths(admin, drafted.case),
@@ -536,6 +549,9 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "referrals:dispatch-return": reverse(
             "referrals:dispatch-return", args=[*dispatch_scope, send_out.lines.get().pk]
         ),
+        "referrals:source-upload": reverse("referrals:source-upload", args=original_scope[:2]),
+        "referrals:source-review": reverse("referrals:source-review", args=original_scope),
+        "referrals:source-withdraw": reverse("referrals:source-withdraw", args=original_scope),
         "processing:start": reverse("processing:start"),
         "processing:end": reverse("processing:end", args=[processing_run.pk]),
         "processing:embed": reverse("processing:embed", args=[open_case.pk, cassette.pk]),

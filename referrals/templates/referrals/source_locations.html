@@ -1,0 +1,5 @@
+<ol>
+  {% for place in locations %}
+    <li><strong>{{ place.name }}</strong> <span class="vr-id vr-id-wrap">{{ place.code }}</span><div class="vr-verbatim vr-break-anywhere">{{ place.address }}</div></li>
+  {% endfor %}
+</ol>

@@ -147,6 +147,11 @@ STAFF_NAV = (
             "referrals:dispatch-cancel",
             "referrals:dispatch-void",
             "referrals:dispatch-return",
+            "referrals:source-history",
+            "referrals:source-upload",
+            "referrals:source-review",
+            "referrals:source-withdraw",
+            "referrals:source-reveal",
         ),
     ),
     NavItem(

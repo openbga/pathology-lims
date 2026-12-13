@@ -34,6 +34,9 @@
         {% endif %}
       {% endpanel %}
     {% endfill %}
+    {% panel title="Report receipt" %}
+      <a class="btn btn-outline-secondary" href="{% url 'referrals:source-history' dispatch.case_id dispatch.row.pk %}">Original reports</a>
+    {% endpanel %}
     {% panel title="Material sent" count=dispatch.lines|length table=True %}
       <div class="vr-table-wrap">
         <table class="table vr-table" aria-labelledby="material-sent-heading">

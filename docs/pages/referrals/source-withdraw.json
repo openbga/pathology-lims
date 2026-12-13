@@ -1,0 +1,72 @@
+{
+  "id": "referrals-source-withdraw",
+  "routes": [
+    "referrals:source-withdraw"
+  ],
+  "title": "Withdraw original",
+  "purpose": "Record why an original report on this send-out should be withdrawn. The original and the decision stay in history.",
+  "summary": "Record why an original report on this send-out should be withdrawn. The original and the decision stay in history.",
+  "tasks": [
+    {
+      "title": "Check the receipt",
+      "steps": [
+        "Check the sequence and [[Performing locations]] in [[Original to review]]."
+      ]
+    },
+    {
+      "title": "Record a withdrawal",
+      "steps": [
+        "Enter a [[Reason]] and select [[Withdraw original]].",
+        "Check the recorded decision in [[Original reports]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only a laboratory supervisor or administrator with Can view patient information can withdraw an original.",
+    "If you withdraw the latest original, earlier receipts remain historical.",
+    "Only a supervisor or administrator with Can view patient information can open the withdrawn number or PDF."
+  ],
+  "sections": [
+    {
+      "title": "Original to review",
+      "items": [
+        {
+          "label": "Receipt details",
+          "description": "Check the sequence, recorder, recorded time and performing locations for this exact receipt. The case, send-out and current test wording identify the request."
+        }
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 1,000 characters. It stays in the receipt history. Leave out patient identifiers and the report number."
+        },
+        {
+          "label": "Withdraw original",
+          "description": "Records withdrawal against this exact active receipt on the open report request. The PDF and receipt are retained. Earlier signed versions keep their issued contents."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Original reports without recording a withdrawal."
+        },
+        {
+          "label": "Reload this form",
+          "description": "If the case, signature, send-out or original history changed, reload and check the current state before trying again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "referrals/urls.py",
+    "referrals/source_views.py",
+    "referrals/source_forms.py",
+    "referrals/sources.py",
+    "referrals/source_selectors.py",
+    "referrals/templates/referrals/source_action.html",
+    "referrals/templates/referrals/source_locations.html",
+    "referrals/tests/test_source_pages.py",
+    "referrals/templates/referrals/source_subject.html"
+  ]
+}

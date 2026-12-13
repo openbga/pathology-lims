@@ -27,6 +27,12 @@
         "Select [[Correct send-out details]] for wording, date or transport details.",
         "Select [[Cancel report request]] to end reporting or [[Void mistaken send-out]] to correct an erroneous dispatch."
       ]
+    },
+    {
+      "title": "Find received reports",
+      "steps": [
+        "Select [[Original reports]] to read its receipt history or record an original."
+      ]
     }
   ],
   "good_to_know": [
@@ -82,15 +88,19 @@
         },
         {
           "label": "Cancel report request",
-          "description": "Cancels an open report request. The remaining return actions stay available."
+          "description": "Ends reporting before a report is on record. The remaining return actions stay available."
         },
         {
           "label": "Void mistaken send-out",
-          "description": "Corrects a mistaken dispatch while the request is open and all its linked items are still out in the original dispatch custody."
+          "description": "Corrects a mistaken dispatch while all its linked items are still out and no report is on record."
         },
         {
           "label": "Record return",
           "description": "Opens a return form for one item that is still out, with a choice of active internal locations."
+        },
+        {
+          "label": "Original reports",
+          "description": "Opens the receipt history for this send-out. Eligible staff can receive an original independently of whether its material has returned or the case has been signed."
         }
       ]
     }

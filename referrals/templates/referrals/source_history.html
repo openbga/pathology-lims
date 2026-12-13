@@ -1,0 +1,85 @@
+{% extends "referrals/source_base.html" %}
+{% load ui %}
+{% block page_actions %}
+  {% if history.token %}
+    <a class="btn btn-primary" href="{% url 'referrals:source-upload' case_id dispatch_id %}">Receive original report</a>
+  {% elif can_intake %}
+    <button type="button" class="btn btn-primary" disabled aria-describedby="receipt-unavailable">Receive original report</button>
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% if can_intake and not history.token %}
+    {% notice id="receipt-unavailable" tone="warning" label="Receipt unavailable" %}
+      {{ receipt_unavailable }}
+    {% endnotice %}
+  {% endif %}
+
+  {% panel title="Send-out" class="mb-3" %}
+    <dl class="vr-facts">
+      {% fact label="Test as written" value=test wide=True class="vr-verbatim vr-break-anywhere" %}
+    </dl>
+  {% endpanel %}
+  {% for original in history.rows %}
+    {% with sequence=original.sequence|stringformat:"d" key=original.pk|stringformat:"d" %}
+      {% panel title="Original "|add:sequence id="original-"|add:key class="mb-3" %}
+        <dl class="vr-facts">
+          {% fact label="Status" %}
+            {% if original.withdrawn_at %}{% status label="Withdrawn" tone="neutral" %}
+            {% elif original.needs_review %}{% status label="Review needed after patient move" tone="warning" %}
+            {% elif original.current and cancelled %}{% status label="Latest receipt" tone="neutral" %}
+            {% elif original.current %}{% status label="Current" tone="info" %}
+            {% else %}{% status label="Superseded" tone="neutral" %}{% endif %}
+          {% endfact %}
+          {% fact label="Received by" value=original.actor %}
+          {% fact label="Recorded at" %}<time datetime="{{ original.recorded_at|date:'c' }}">{{ original.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+          {% if original.reason %}{% fact label="Replacement reason" value=original.reason wide=True class="vr-verbatim vr-break-anywhere" %}{% endif %}
+          {% fact label="Performing locations" wide=True %}
+            {% include "referrals/source_locations.html" with locations=original.locations only %}
+          {% endfact %}
+        </dl>
+        {% for review in original.reviews %}
+          {% panel_section rule=True %}
+            <h3>Reviewed after patient move</h3>
+            <dl class="vr-facts">
+              {% fact label="Reviewed by" value=review.actor %}
+              {% fact label="Recorded at" %}<time datetime="{{ review.recorded_at|date:'c' }}">{{ review.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+              {% fact label="Reason" value=review.reason wide=True class="vr-verbatim vr-break-anywhere" %}
+            </dl>
+          {% endpanel_section %}
+        {% endfor %}
+        {% if original.withdrawn_at %}
+          {% panel_section rule=True %}
+            <h3>Withdrawal</h3>
+            <dl class="vr-facts">
+              {% fact label="Withdrawn by" value=original.withdrawn_by %}
+              {% fact label="Recorded at" %}<time datetime="{{ original.withdrawn_at|date:'c' }}">{{ original.withdrawn_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+              {% fact label="Reason" value=original.withdrawal_reason wide=True class="vr-verbatim vr-break-anywhere" %}
+            </dl>
+          {% endpanel_section %}
+        {% endif %}
+        {% if original.current and original.withdrawn_at %}
+          <p>The latest original was withdrawn. There is no current original.</p>
+        {% endif %}
+        {% if original.can_read or original.review_token or original.withdraw_token %}
+          <div class="d-flex flex-wrap gap-2">
+            {% if original.can_read %}
+              {% url 'referrals:source-reveal' case_id dispatch_id original.pk as reveal_url %}
+              {% post_button action=reveal_url label="Reveal report number" %}
+              <a class="btn btn-outline-secondary" href="{% url 'attachments:download' original.attachment_id %}">{% icon name="download" %} Download original PDF</a>
+            {% endif %}
+            {% if original.review_token %}
+              <a class="btn btn-outline-secondary" href="{% url 'referrals:source-review' case_id dispatch_id original.pk %}">Review original after patient move</a>
+            {% endif %}
+            {% if original.withdraw_token %}
+              <a class="btn btn-outline-danger" href="{% url 'referrals:source-withdraw' case_id dispatch_id original.pk %}">Withdraw original</a>
+            {% endif %}
+          </div>
+        {% endif %}
+      {% endpanel %}
+    {% endwith %}
+  {% empty %}
+    {% panel title="Receipt history" %}
+      {% empty_state kind="empty" title="No original reports received" %}
+    {% endpanel %}
+  {% endfor %}
+{% endblock %}
