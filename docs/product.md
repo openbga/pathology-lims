@@ -28,11 +28,9 @@ Pathology laboratories of small and medium size:
 - the pathology department of a small hospital, where wards and clinics are the clients;
 - histology laboratories inside a physician practice, with one client and few roles.
 
-The United States comes first. The product is built so that a laboratory elsewhere can run it:
-nothing hard-codes an identifier, payer, code set, date format, name format or retention period of
+Nothing hard-codes an identifier, payer, code set, date format, name format or retention period of
 one country, and patient and clinician identifiers are stored as a scheme and a value. The first
-version serves a surgical pathology and cytology laboratory in the United States from requisition
-to signed report, and leaves electronic exchange with health record systems and registries to
+version serves a surgical pathology and cytology laboratory from requisition to signed report, and leaves electronic exchange with health record systems and registries to
 later items, each waiting for a partner who will test it.
 
 ## Scope and non-goals
@@ -388,17 +386,17 @@ accreditation and contracts that apply to it. Read on the date given; the
 | Software for transferring, storing, converting formats or displaying laboratory data and results and a professional's findings is excluded from the device definition unless it is intended to interpret or analyze them | No interpretation, no suggested diagnosis, no automatic release of a diagnosis | 21 U.S.C. §360j(o)(1)(D) (United States), Cornell LII copy, 2026-12-08 |
 | Use of the cancer protocols in pathology information systems or as discrete data fields needs a written licence from their publisher | The product ships no protocol content; laboratories build their own structured templates | College of American Pathologists, cancer protocol templates page, terms read 2026-12-08 |
 
-## What differs outside the United States
+## What differs between countries
 
 | Topic | What the product does |
 | --- | --- |
 | Patient and clinician identifiers | Stored as a scheme and a value from the laboratory's list (medical record number, national health number, provincial health number, national identity number); none is required |
 | Retention periods | Settings by item type; the laboratory enters the periods that apply to it, which range from 2 years to 30 or more |
-| Audit trails | One append-only change history serves rules that name an audit trail explicitly outside the United States |
+| Audit trails | One append-only change history serves rules that name an audit trail explicitly |
 | Where data is stored | Self-hosted: the laboratory chooses where its installation and backups live |
 | Terms | Case types, priorities, procedures, fixatives, deficiency reasons and interpretation categories are the laboratory's lists, so "histopathology" and "surgical pathology" are both available |
 | Structured reporting | Laboratories build templates after their own national datasets; no dataset content ships |
-| Dates, times and names | Stored as dates and instants; shown in the laboratory's format; names as family and given parts with other names as text. Planned: languages and regional formats ([Languages and regional formats](roadmap.md#languages-and-regional-formats)) |
+| Dates, times and names | Stored as dates and instants; shown in the laboratory's format; names as family and given parts with other names as text. Planned: [multiple languages](roadmap.md#multiple-languages), with the laboratory's formats for dates, times and name order |
 | Payers | Coverage details are optional, entered as written, and never required |
 
 ## Assumptions
