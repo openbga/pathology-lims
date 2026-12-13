@@ -1,6 +1,7 @@
 """Resume a personal amendment and follow the independent client notice queue."""
 
 import re
+from datetime import timedelta
 
 import pytest
 from conftest import View
@@ -15,6 +16,7 @@ from test_panel_spacing import CHECK
 from test_requisition_queues import check_help, check_layout
 
 from accounts.models import User
+from cases.days import laboratory_zone
 from cases.seed import demo_cases
 from reports.amendments import open_amendment
 from reports.dashboard import CLIENT_NOTICE, MY_AMENDMENTS
@@ -95,8 +97,19 @@ def dialog_action(page, view, action, article, *, row=None):
     return dialog
 
 
-def test_resume_record_correct_and_void(page: Page, demo, view: View):
-    case, version = amended_demo(demo.password)
+def test_resume_record_correct_and_void(page: Page, view: View, request, monkeypatch):
+    # Give the synthetic report a past issue time so both contact times are already valid,
+    # even when the journey starts just after the minute changes. Noon avoids the DST fold.
+    lab_now = timezone.localtime(timezone.now(), laboratory_zone())
+    issued_at = lab_now.replace(hour=12, minute=0, second=0, microsecond=0) - timedelta(days=1)
+    with monkeypatch.context() as history:
+        history.setattr("signout.diagnosis._database_clock", lambda: issued_at)
+        history.setattr("reports.services._database_clock", lambda: issued_at)
+        demo = request.getfixturevalue("demo")
+        case, version = amended_demo(demo.password)
+    whole_minute = issued_at + timedelta(minutes=1)
+    with_seconds = whole_minute + timedelta(seconds=17)
+    assert version.signed_at < whole_minute < with_seconds <= timezone.now()
     sign_in(page, "demo_pathologist", demo.password)
     follow(page, view, MY_AMENDMENTS, "Worklist", "reports-amendment-worklist")
     expect(page.get_by_role("link", name="Assigned cases", exact=True)).to_be_visible()
@@ -117,14 +130,15 @@ def test_resume_record_correct_and_void(page: Page, demo, view: View):
     action = "Record client contact"
     dialog = dialog_action(page, view, action, "reports-contact-record")
     pick(field(dialog, "Method"), label="Phone")
-    given = timezone.localtime().strftime("%Y-%m-%d %H:%M:%S")
-    field(dialog, "Contact time").fill(given)
-    field(dialog, "Contact time").press("Tab")
+    contact_time = field(dialog, "Contact time")
+    given = with_seconds.strftime("%Y-%m-%d %H:%M:%S")
+    contact_time.fill(given)
+    contact_time.press("Tab")
     submit = dialog.get_by_role("button", name=action, exact=True)
     submit.press("Enter")
     expect(field(dialog, "Client contact")).to_be_focused()
     expect(native_select(field(dialog, "Method"))).to_have_value("phone")
-    expect(field(dialog, "Contact time")).to_have_value(given)
+    expect(contact_time).to_have_value(given)
     pick(field(dialog, "Client contact"), value=str(recipient.pk))
     submit.press("Enter")
     expect(dialog).to_be_hidden()
@@ -133,7 +147,9 @@ def test_resume_record_correct_and_void(page: Page, demo, view: View):
     expect(row).to_contain_text("Phone")
     check_layout(page, view, "Current contacts")
     check_tables(page)
-    assert AmendmentContact.objects.get().recorded_by == reader
+    recorded = AmendmentContact.objects.get()
+    assert recorded.recorded_by == reader
+    assert recorded.occurred_at == with_seconds
 
     follow(page, view, CLIENT_NOTICE, "Amended reports", "reports-amended-reports", 0)
     page.goto(reverse("reports:amended_reports"))
@@ -141,10 +157,24 @@ def test_resume_record_correct_and_void(page: Page, demo, view: View):
     action = "Correct client contact"
     dialog = dialog_action(page, view, action, "reports-contact-correct", row=row)
     pick(field(dialog, "Method"), label="In person")
-    field(dialog, "Reason").fill("Correct the method on the demonstration log.")
-    dialog.get_by_role("button", name=action, exact=True).press("Enter")
+    contact_time = field(dialog, "Contact time")
+    corrected_time = whole_minute.strftime("%Y-%m-%d %H:%M:%S")
+    contact_time.fill(corrected_time)
+    contact_time.press("Tab")
+    expect(contact_time).to_have_value(corrected_time)
+    submit = dialog.get_by_role("button", name=action, exact=True)
+    submit.press("Enter")
+    reason = field(dialog, "Reason")
+    expect(reason).to_be_focused()
+    expect(native_select(field(dialog, "Method"))).to_have_value("in_person")
+    # The rebound datetime-local control normalizes away zero seconds before the shared
+    # widget displays its value. The next submit still saves the exact whole minute.
+    expect(contact_time).to_have_value(whole_minute.strftime("%Y-%m-%d %H:%M"))
+    reason.fill("Correct the method on the demonstration log.")
+    submit.press("Enter")
     expect(dialog).to_be_hidden()
     expect(row).to_contain_text("In person")
+    assert AmendmentContact.objects.get(supersedes=recorded).occurred_at == whole_minute
     action = "Void client contact"
     dialog = dialog_action(page, view, action, "reports-contact-void", row=row)
     field(dialog, "Reason").fill("The conversation concerned a different issue.")
