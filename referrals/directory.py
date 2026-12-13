@@ -31,7 +31,7 @@ OUTSIDE = "Choose an active location outside the laboratory."
 def _reader(user):
     if not valid_id(getattr(user, "pk", None)):
         raise PermissionDenied
-    current = User.objects.filter(pk=user.pk).first()
+    current = User.objects.only("is_active", "client_id").filter(pk=user.pk).first()
     if current is None:
         raise PermissionDenied
     require_staff(current)

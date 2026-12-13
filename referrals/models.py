@@ -13,6 +13,10 @@ from .dispatch_models import DispatchRevision as DispatchRevision
 from .dispatch_models import ReturnAttempt as ReturnAttempt
 from .dispatch_models import ReturnOutcome as ReturnOutcome
 from .dispatch_models import dispatch_number as dispatch_number
+from .source_models import Source as Source
+from .source_models import SourceLocation as SourceLocation
+from .source_models import SourceReview as SourceReview
+from .source_models import SourceWithdrawal as SourceWithdrawal
 
 
 class Laboratory(models.Model):

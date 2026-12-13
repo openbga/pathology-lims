@@ -2,8 +2,8 @@
 changes them.
 
 A host feature stores the files of a change with `attach`, inside the transaction that saves the
-change, so the change and its files commit together or not at all. The audit payload of an
-attachment holds its id, owner, size, type and checksum: never its name or content.
+change, so the change and its files commit together or not at all. An attachment audit
+names the owner. Outside reports omit file details that could identify a patient.
 
 Who may read a file is decided here once (`readable_attachment`, from the owner's registered
 selector, attachments.owners) and used by the download view.
@@ -59,9 +59,11 @@ def check_batch(files):
 
 
 def _audit_payload(attachment):
+    owner = {"owner_type": attachment.owner_type, "owner_id": attachment.owner_id}
+    if kind_of(attachment.owner_type).private_read is not None:
+        return owner
     return {
-        "owner_type": attachment.owner_type,
-        "owner_id": attachment.owner_id,
+        **owner,
         "size": attachment.size,
         "content_type": attachment.content_type,
         "sha256": attachment.sha256,
@@ -157,6 +159,8 @@ def withdraw_attachment(*, actor, attachment_id, reason, shown=None):
         kind = kind_of(owned["owner_type"])
     except LookupError as error:
         raise Attachment.DoesNotExist from error
+    if kind.private_read is not None and not may_view(actor):
+        raise Attachment.DoesNotExist
     if kind.changeable is not None:
         kind.changeable(owned["owner_id"])
     attachment = Attachment.objects.select_for_update().get(pk=attachment_id)
@@ -178,7 +182,7 @@ def withdraw_attachment(*, actor, attachment_id, reason, shown=None):
         obj=attachment,
         before={"withdrawn": False},
         after={"withdrawn": True, **_audit_payload(attachment)},
-        reason=reason,
+        reason="" if kind.private_read is not None else reason,
     )
     return attachment
 
@@ -210,6 +214,8 @@ def _readable(user, attachment_id, *, download, locked):
         require_staff(user)
     attachment = Attachment.objects.get(pk=attachment_id)
     try:
+        if not download and kind_of(attachment.owner_type).private_read is not None:
+            raise Attachment.DoesNotExist
         grant = _owner_readable(user, attachment, download=download, locked=locked)
     except LookupError as error:  # its kind is no longer registered
         raise Attachment.DoesNotExist from error
@@ -233,6 +239,12 @@ def file_read(attachment):
     may commit between statements even in the transaction deciding a protected download."""
     from django.apps import apps
 
+    try:
+        kind = kind_of(attachment.owner_type)
+    except LookupError:
+        raise Attachment.DoesNotExist from None
+    if kind.private_read is not None:
+        raise Attachment.DoesNotExist
     path = {
         "cases.case": "patient_id",
         "histology.grossing": "part__case__patient_id",
@@ -243,6 +255,13 @@ def file_read(attachment):
         owner = apps.get_model(attachment.owner_type)
         patient = Subquery(owner.objects.filter(pk=attachment.owner_id).values(path))
     try:
-        return AttachmentBlob.objects.values_list("data", patient).get(attachment=attachment)
+        # Bind the owner to the stored row, even for a caller holding a stale instance.
+        return (
+            AttachmentBlob.objects.filter(
+                attachment__owner_type=kind.label, attachment__owner_id=attachment.owner_id
+            )
+            .values_list("data", patient)
+            .get(attachment=attachment)
+        )
     except ObjectDoesNotExist as error:
         raise Attachment.DoesNotExist from error

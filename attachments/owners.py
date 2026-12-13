@@ -24,6 +24,11 @@ a projected row can supply display_name(row) for its file breadcrumb. A kind reg
 patient_information=True also requires patient-information access and the session's reveal
 confirmation. Only a supervisor can download a withdrawn file.
 
+For protected originals register `private_read(attachment)`. Only the confirmed download
+calls it, holding the account and file. It must verify the bytes and return them with the
+patient key as recorded. These owners have their own withdrawal workflow, no generic raw
+file reads, and no file details or reasons in attachment audit payloads.
+
 Patient-information access is "Can view patient information" (core.patient_information.may_view)
 unless the kind gives `patient_grant(user, owner_id, locked)`: what lets `user` see the patient
 information of that record, a truthy grant or None, decided from the page's reading or, with
@@ -48,6 +53,7 @@ class OwnerKind:
     patient_grant: Callable | None = None
     changeable: Callable | None = None
     check_withdrawal: Callable | None = None
+    private_read: Callable | None = None
 
 
 OWNERS = {}
@@ -64,9 +70,12 @@ def register(
     patient_grant=None,
     changeable=None,
     check_withdrawal=None,
+    private_read=None,
 ):
     """Register `label` (a model label in lower case, "app.model") as a kind of record that carries
     files. Registering the same label again replaces it (tests do)."""
+    if private_read is not None and not (patient_information and check_withdrawal):
+        raise ValueError("Private files need patient protection and withdrawal review.")
     OWNERS[label] = OwnerKind(
         label,
         readable,
@@ -77,6 +86,7 @@ def register(
         patient_grant,
         changeable,
         check_withdrawal,
+        private_read,
     )
 
 

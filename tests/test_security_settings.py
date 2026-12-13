@@ -494,7 +494,8 @@ def test_patient_fields_count_the_marked_fields(db):
     assert patient_information.fields_of("reports.reportfile") == {"pdf"}
     # A proposed correction can contain new identifying values before it is signed.
     assert patient_information.fields_of("reports.amendmentrevision") == {"amendment_values"}
-    marked = 2 * len(PATIENT_FIELDS) + 11
+    assert patient_information.fields_of("referrals.source") == {"report_number"}
+    marked = 2 * len(PATIENT_FIELDS) + 12
     assert len(pairs) == len(patient_information.marked_pairs()) == marked
     assert fact("patient-fields").value == f"{marked} fields"
     # A field of the same name on another record kind is another field.

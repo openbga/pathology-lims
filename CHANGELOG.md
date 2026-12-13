@@ -77,6 +77,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   Reopen the version to read a signed report after leaving its page. This checks your access again.
 
+- **Added:** Keep original send-out reports (2026-12-12)
+
+  Authorized staff can retain each outside PDF unchanged with its report number, performing locations and any later replacements.
+
+  <details><summary>Technical notes</summary>
+
+  Apply referrals migration 0004_sources before enabling intake. Drain earlier writers first. The migration cannot be reversed once an original has been recorded.
+
+  </details>
+
 - **Changed:** Keep stain history after part rejection (2026-12-12, Stain runs)
 
   Part rejection stops new slide counts and checks. Access review shows one result entry for each counted case.

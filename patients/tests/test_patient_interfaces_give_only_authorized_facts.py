@@ -380,6 +380,12 @@ def test_new_patient_consumers_and_modules_require_review():
         # referrals/tests/test_dispatch.py::test_patient_revision_and_move and
         # test_read_scope_and_roles keep the patient lock limited to the authorized case key.
         ("referrals/dispatch.py", "patients.models"): {"Patient"},
+        # referrals/tests/test_source_private_inputs.py checks that receipt errors keep
+        # the rule and code without the refused number, both in forms and over HTTP.
+        ("referrals/source_forms.py", "patients.forms"): {"MessagesOnly"},
+        # referrals/tests/test_sources.py::test_patient_revision_and_move and
+        # test_upload_authority hold only the authorized case patient key.
+        ("referrals/sources.py", "patients.models"): {"Patient"},
         # A signed report version freezes the patient's names and first active identifier, read
         # under the sign-out's locks (reports.content.build, hold_sources). They leave the
         # reports app only to staff with a role who hold the capability, and never in a payload:

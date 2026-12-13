@@ -10,8 +10,10 @@ class ReferralsConfig(AppConfig):
         from histology.usage import register_block_use
 
         from .guards import blocks_out
+        from .source_files import register_sources
 
         register_block_use(blocks_out)
+        register_sources()
 
         from cases.actions import register_case_panel
 
