@@ -64,6 +64,7 @@
         {"label": "Version on the order", "description": "If the version on the order was replaced, this link opens that earlier version. Supplements identifies its current replacement. Check both before reviewing the wording."},
         {"label": "Target signed by and Target signed", "description": "The signer and recorded signing time of the version you chose, shown when it differs from the source."},
         {"label": "Source report", "description": "The original report until the first amendment, then the most recent amended report. The addendum copies its shared findings even if you supplement an earlier addendum. A separate link appears when the two differ. Reading signed content or a PDF requires Can view patient information and any required confirmation."},
+        {"label": "Cytology preparations", "description": "When present in the Source report, the new issue retains the listed preparations, original review and each part's signed adequacy, including any corrections and who signed them. Screening notes stay with staff. Use Amend report to correct an assessment."},
         {"label": "Source signed by and Source signed", "description": "The signer and recorded signing time of the report that supplies the shared findings."},
         {"label": "Replaced", "description": "The selected report has a replacement. You cannot add an addendum here. For a linked order, follow the link under Further work to prepare the addendum for the current replacement. A new review is required."},
         {"label": "Completion unavailable", "description": "The completion was withdrawn or reported before you signed. Nothing more can be issued for that completion. Follow the case link to check the order history and any new output."}
@@ -141,6 +142,8 @@
     "reports/tests/test_further_addendum_staff.py",
     "reports/copies.py",
     "reports/content.py",
+    "reports/cytology.py",
+    "reports/tests/test_cytology_amend_pages.py",
     "reports/tests/test_delivery_merges.py",
     "reports/templates/reports/addendum.html",
     "reports/templates/reports/_marker_results.html",

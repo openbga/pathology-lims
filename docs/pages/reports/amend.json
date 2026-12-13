@@ -16,9 +16,9 @@
     {
       "title": "Save changes to the printed report",
       "steps": [
-        "Enter each replacement in full. Leave a field blank to keep the signed value.",
+        "Enter each replacement in full. For [[Cytology adequacy]], match the part letter. Leave a field blank to keep the signed value.",
         "For [[Marker results]], match the output in parentheses. For a long list, choose an [[Output group]] and select [[Show outputs]]. Save marker edits before switching groups.",
-        "To remove a printed detail, leave its field blank and select the matching Clear box.",
+        "To remove an optional detail, leave its field blank and select the matching Clear box.",
         "Select [[Save changes]]. You can return to your draft from [[Amend report]] on the same version."
       ]
     },
@@ -99,6 +99,8 @@
       "items": [
         {"label": "Diagnosis and Comment", "description": "Replace the diagnosis or optional comment for the exact group of part letters shown, up to 4,000 characters each. The group stays together. Leave out patient names and identifiers."},
         {"label": "Site", "description": "Replace the printed site of the named part. Use one line of up to 200 characters. Leave out patient names and identifiers."},
+        {"label": "Cytology adequacy", "description": "Appears when the Source report contains Cytology preparations. Each Adequacy field names one part, such as Adequacy (A). Enter the complete replacement in up to 2,000 characters across one or more lines. Leave out patient names and identifiers. A blank keeps the signed assessment. You cannot clear it. Rejected parts have no adequacy field."},
+        {"label": "Corrected adequacy", "description": "Check each replacement under Changed fields before signing. The amended report shows the version, your name and signing time beside each corrected assessment. Later issues carry it forward. The original review, preparation list and screening records stay unchanged."},
         {"label": "Collection date", "description": "Use YYYY-MM-DD. Collection cannot be after receipt. A changed date leaves the age at collection as signed, even across a birthday."},
         {"label": "Collection time", "description": "Optional. Use 24-hour HH:MM. A correction with a time uses the laboratory's time zone when you save it and keeps that zone through signing. Collection cannot be after receipt. Clear the time to omit it."},
         {"label": "Clinical history", "description": "Optional. Replace or clear the printed history, up to 4,000 characters. Leave out patient names and identifiers."},
@@ -158,6 +160,9 @@
     "reports/amendment_forms.py",
     "reports/amendments.py",
     "reports/amendment_fields.py",
+    "reports/cytology.py",
+    "reports/templates/reports/_cytology.html",
+    "reports/tests/test_cytology_amend_pages.py",
     "reports/marker_fields.py",
     "signout/marker_values.py",
     "reports/tests/test_marker_issuance.py",
