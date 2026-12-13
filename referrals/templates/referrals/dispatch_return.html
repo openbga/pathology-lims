@@ -1,0 +1,26 @@
+{% extends "referrals/dispatch_base.html" %}
+{% load ui %}
+{% block content %}
+  {% if mismatch %}
+    {% notice tone="warning" label="Scan did not match" blocking=True id="return-result" %}Use the full identifier on this item to try again.{% endnotice %}
+  {% endif %}
+  {% if stale %}{% include "referrals/dispatch_stale.html" %}
+  {% elif not line.return_token %}
+    {% notice tone="warning" label="Return unavailable" blocking=True %}<a href="{{ record_url }}">Return to the send-out</a> to check the item's status.{% endnotice %}
+  {% elif not dispatch.locations %}
+    {% notice tone="warning" label="No active internal locations" blocking=True %}
+      {% if manage_laboratories %}Add or restore an internal location under <a href="{% url 'custody:location-list' %}">Locations</a>.
+      {% else %}Ask a supervisor to add or restore an internal location.{% endif %}
+    {% endnotice %}
+  {% endif %}
+  {% if form %}
+    {% form_page form=form cancel_url=cancel_url submit_label="Record return" no_submit=no_submit no_required_note=True %}
+      <fieldset class="vr-form-section">
+        <legend>Return this item</legend>
+        {% field field=form.location_revision_id %}
+        {% field field=form.identifier %}
+      </fieldset>
+      {{ form.token }}
+    {% endform_page %}
+  {% endif %}
+{% endblock %}

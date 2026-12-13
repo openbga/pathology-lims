@@ -1,0 +1,71 @@
+{% extends "referrals/dispatch_base.html" %}
+{% load ui %}
+{% block page_actions %}
+  {% if dispatch.void_token %}<a class="btn btn-outline-danger" href="{% url 'referrals:dispatch-void' dispatch.case_id dispatch.row.pk %}">Void mistaken send-out</a>{% endif %}
+  {% if dispatch.cancel_token %}<a class="btn btn-outline-danger" href="{% url 'referrals:dispatch-cancel' dispatch.case_id dispatch.row.pk %}">Cancel report request</a>{% endif %}
+  {% if dispatch.correct_token %}<a class="btn btn-outline-secondary" href="{% url 'referrals:dispatch-correct' dispatch.case_id dispatch.row.pk %}">Correct send-out details</a>{% endif %}
+  {% if dispatch.can_change %}<a class="btn btn-primary" href="{% url 'referrals:dispatch-create' dispatch.case_id %}">{% icon name="plus-lg" %} New send-out</a>{% endif %}
+{% endblock %}
+{% block content %}
+  {% if dispatch.row.action == "cancelled" and dispatch.row.out_count %}
+    {% notice tone="info" label="Material still out" %}Record the return of each outstanding item after it comes back.{% endnotice %}
+  {% elif dispatch.row.action == "voided" %}
+    {% notice tone="neutral" label="Mistaken dispatch corrected" %}Custody corrections for this send-out are in the items' custody histories.{% endnotice %}
+  {% endif %}
+  {% if dispatch.can_change and dispatch.row.out_count and not dispatch.locations %}
+    {% notice tone="warning" label="No active internal locations" %}
+      {% if manage_laboratories %}Add or restore an internal location under <a href="{% url 'custody:location-list' %}">Locations</a> before recording a return.
+      {% else %}Ask a supervisor to add or restore an internal location before recording a return.{% endif %}
+    {% endnotice %}
+  {% endif %}
+  {% record_layout %}
+    {% fill lead %}
+      {% panel title="Dispatch" %}
+        <dl class="vr-facts">
+          {% include "referrals/dispatch_destination.html" with laboratory=dispatch.row.laboratory only %}
+          {% fact label="Test as written" value=dispatch.current.test wide=True class="vr-verbatim" %}
+          {% fact label="Date sent" %}<time datetime="{{ dispatch.current.sent_on|date:'Y-m-d' }}">{{ dispatch.current.sent_on|date:"Y-m-d" }}</time>{% endfact %}
+          {% fact label="Carrier" value=dispatch.current.carrier class="vr-verbatim" %}
+          {% fact label="Tracking number" value=dispatch.current.tracking_number class="vr-verbatim" %}
+        </dl>
+        {% if dispatch.row.reportable and dispatch.can_change %}
+          {% if not dispatch.cancel_token %}<p class="vr-muted">The request has a report on record. Cancellation and voiding are unavailable.</p>
+          {% elif not dispatch.void_token %}<p class="vr-muted">Voiding is unavailable after an item has returned.</p>{% endif %}
+        {% endif %}
+      {% endpanel %}
+    {% endfill %}
+    {% panel title="Material sent" count=dispatch.lines|length table=True %}
+      <div class="vr-table-wrap">
+        <table class="table vr-table" aria-labelledby="material-sent-heading">
+          <thead><tr><th scope="col">Item</th><th scope="col">Status</th><th scope="col">Return</th></tr></thead>
+          <tbody>{% for item in dispatch.lines %}
+            <tr>
+              <th scope="row"><a class="vr-row-link vr-id vr-id-wrap" href="{% url 'custody:history' dispatch.case_id item.kind item.item_id %}" aria-label="Custody history for {{ item.identifier }}">{{ item.identifier }}</a></th>
+              <td>{% if item.out %}{% status label="Out" tone="warning" %}
+                {% elif dispatch.row.action == "voided" %}{% status label="Dispatch voided" tone="neutral" %}
+                {% else %}{% status label="Returned" tone="success" %}{% endif %}</td>
+              <td>{% if item.return_token and dispatch.locations %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'referrals:dispatch-return' dispatch.case_id dispatch.row.pk item.pk %}" aria-label="Record return for {{ item.identifier }}">Record return</a>{% else %}—{% endif %}</td>
+            </tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+    {% endpanel %}
+    {% panel title="Return attempts" table=True %}
+      {% if has_attempts %}
+        <div class="vr-table-wrap">
+          <table class="table vr-table" aria-labelledby="return-attempts-heading">
+            <thead><tr><th scope="col">Item</th><th scope="col">Result</th><th scope="col">Return location</th><th scope="col">Staff member</th><th scope="col">Recorded at</th></tr></thead>
+            <tbody>{% for item in dispatch.lines %}{% for attempt in item.attempts %}
+              <tr><th scope="row" class="vr-id vr-id-wrap">{{ item.identifier }}</th><td>{{ attempt.outcome.label }}</td><td>{{ attempt.location|default:"—" }}</td><td>{{ attempt.actor }}</td><td><time datetime="{{ attempt.recorded_at|date:'c' }}">{{ attempt.recorded_at|date:"Y-m-d H:i T" }}</time></td></tr>
+            {% endfor %}{% endfor %}</tbody>
+          </table>
+        </div>
+      {% else %}{% empty_state kind="empty" title="No return attempts recorded" %}{% endif %}
+    {% endpanel %}
+    {% history_panel title="Dispatch history" events=dispatch.revisions %}
+      {% for revision in dispatch.revisions %}
+        {% history_item title=revision.action.label at=revision.recorded_at reason=revision.reason extra="referrals/dispatch_revision.html" %}
+      {% endfor %}
+    {% endhistory_panel %}
+  {% endrecord_layout %}
+{% endblock %}

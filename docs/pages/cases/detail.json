@@ -35,7 +35,7 @@
       "title": "Follow the case through the laboratory",
       "steps": [
         "Select Grossing. Once a part is grossed, Slides and Staining and checking appear beside it. To send a case that is ready for review back to histology, open Staining and checking.",
-        "Under [[Material custody]], select an item identifier to open its custody history. Under [[Processing and embedding]], find runs that counted a cassette and the person and time of its embedding.",
+        "Use [[Material custody]] for item history, [[Processing and embedding]] for runs that counted a cassette, and [[Send-outs]] to check items still out or start a send-out.",
         "Choose Pathologist to read the assignment or open the case for review. Accessioning staff and supervisors select [[Copy recipients]] to check or change who should receive a copy.",
         "Once signed, select a version number in [[Report versions]]. Staff with Can view patient information can read the report and download its PDF."
       ]
@@ -75,6 +75,10 @@
         {
           "label": "Receipt",
           "description": "When the laboratory received the specimens, how they arrived, who took receipt and who accessioned them."
+        },
+        {
+          "label": "Send-outs",
+          "description": "Lists each referral request, its test, laboratory, sent date, count of items still out and report request status. Every staff role can open the record. Staff who may hand over blocks or slides can select New send-out on an unsigned or signed case. Cancelled cases retain send-out history."
         },
         {
           "label": "Clinical information",
@@ -269,6 +273,8 @@
     "processing/selectors.py",
     "processing/templates/processing/_case_panel.html",
     "reports/call_selectors.py",
-    "reports/call_views.py"
+    "reports/call_views.py",
+    "referrals/dispatch_selectors.py",
+    "referrals/templates/referrals/dispatch_case_panel.html"
   ]
 }

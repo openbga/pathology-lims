@@ -1,0 +1,102 @@
+{
+  "id": "referrals-dispatch-create",
+  "routes": [
+    "referrals:dispatch-create"
+  ],
+  "title": "New send-out",
+  "purpose": "Record a test and the exact blocks or slides sent to a referral laboratory.",
+  "summary": "Record a test and the exact blocks or slides sent to a referral laboratory.",
+  "tasks": [
+    {
+      "title": "Enter a dispatch",
+      "steps": [
+        "Choose the [[Referral laboratory]] and check the address and outside location under [[Referral laboratory choices]].",
+        "Enter [[Test as written]], [[Date sent]], [[Carrier]] and [[Tracking number]].",
+        "Choose the exact [[Blocks and slides]] sent, then select [[Review send-out]]."
+      ]
+    },
+    {
+      "title": "Review before recording",
+      "steps": [
+        "Check the destination, transport details and each item under [[Material to send]].",
+        "Select [[Record send-out]] to save or [[Edit details]] to return to your entries."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The form shows whether this case is signed. A signature, material change or refreshed destination can require a new review.",
+    "Use the test wording as written. Leave patient names and identifiers out of every field.",
+    "For a large case, the entire list stays available and you enter one full item identifier per line.",
+    "If no laboratory is available, a supervisor can review the register and its linked outside location under Setup."
+  ],
+  "sections": [
+    {
+      "title": "Dispatch details",
+      "items": [
+        {
+          "label": "Referral laboratory",
+          "description": "The code and name identify the register entry. The address and outside location shown are from the same revision that the send-out keeps."
+        },
+        {
+          "label": "Test as written",
+          "description": "Enter the exact requested wording. The form preserves the text as entered."
+        },
+        {
+          "label": "Date sent",
+          "description": "Use a date from case receipt through today in the laboratory time zone."
+        },
+        {
+          "label": "Carrier and Tracking number",
+          "description": "Enter the carrier name and the complete tracking text, including any leading zeroes."
+        }
+      ]
+    },
+    {
+      "title": "Roster and actions",
+      "items": [
+        {
+          "label": "Blocks and slides",
+          "description": "Choose only the available items for this case. The current location is shown with each identifier. Unknown means no location is recorded."
+        },
+        {
+          "label": "Unavailable blocks and slides",
+          "description": "The displayed reason explains why each item is unavailable, such as rejected material, outside custody or active work."
+        },
+        {
+          "label": "Available blocks and slides",
+          "description": "For a large case, use this full list to enter exact identifiers in the text field. Use one per line and include each selected item once."
+        },
+        {
+          "label": "Review send-out",
+          "description": "Shows all selected items and the dispatch details for review. It records nothing until you select Record send-out."
+        },
+        {
+          "label": "Edit details",
+          "description": "Returns to the form with the reviewed entries for editing. If something changed since the first review, reload and make a fresh selection."
+        },
+        {
+          "label": "Record send-out",
+          "description": "Records the dispatch and a custody handover for every reviewed item together. The recorded items become Out."
+        },
+        {
+          "label": "Reload this form",
+          "description": "Starts a new review when the details changed. Check the values still shown on the old form before opening a fresh one."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the case without recording this form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "referrals/urls.py",
+    "referrals/dispatch_views.py",
+    "referrals/dispatch_selectors.py",
+    "referrals/tests/test_dispatch_pages.py",
+    "referrals/dispatch_forms.py",
+    "referrals/dispatch.py",
+    "referrals/templates/referrals/dispatch_create.html",
+    "referrals/templates/referrals/dispatch_review.html"
+  ]
+}

@@ -12,3 +12,9 @@ class ReferralsConfig(AppConfig):
         from .guards import blocks_out
 
         register_block_use(blocks_out)
+
+        from cases.actions import register_case_panel
+
+        from .dispatch_views import case_panel
+
+        register_case_panel("referrals/dispatch_case_panel.html", case_panel)

@@ -1,0 +1,14 @@
+{% load ui %}
+{% panel title=title count=items|length table=True %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table">
+      <caption class="visually-hidden">{{ title }}</caption>
+      <thead><tr><th scope="col">Item</th><th scope="col">Location</th>{% if reasons %}<th scope="col">Reason</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for item in items %}
+          <tr><th scope="row" class="vr-id vr-id-wrap">{{ item.identifier }}</th><td>{{ item.location }}</td>{% if reasons %}<td>{{ item.unavailable }}</td>{% endif %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endpanel %}

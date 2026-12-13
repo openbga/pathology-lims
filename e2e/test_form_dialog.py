@@ -402,6 +402,8 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from histology.models import Slide
     from processing.models import Run
     from referrals.directory import create_laboratory
+    from referrals.dispatch import send
+    from referrals.tests.test_dispatch import sending
     from signout.models import Diagnosis
     from signout.services import assign_case
     from snippets.models import Snippet, Target
@@ -463,6 +465,11 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         seen=drafted.case.assignments.get(replaced_by__isnull=True).pk,
         reason="Synthetic handover for the dialog check.",
     )
+    from test_send_outs import new_material
+
+    send_case, blocks = new_material("E2E-REFERRAL-DIALOG")
+    send_out = send(**sending(admin, send_case, laboratory.revisions.get(), blocks[0]))
+    dispatch_scope = [send_case.pk, send_out.pk]
     paths = {
         **_delivery_paths(admin, open_case),
         **_call_paths(admin, drafted.case),
@@ -522,6 +529,13 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "custody:location-edit": reverse("custody:location-edit", args=[bench.pk]),
         "referrals:laboratory-create": reverse("referrals:laboratory-create"),
         "referrals:laboratory-edit": reverse("referrals:laboratory-edit", args=[laboratory.pk]),
+        "referrals:dispatch-create": reverse("referrals:dispatch-create", args=[send_case.pk]),
+        "referrals:dispatch-correct": reverse("referrals:dispatch-correct", args=dispatch_scope),
+        "referrals:dispatch-cancel": reverse("referrals:dispatch-cancel", args=dispatch_scope),
+        "referrals:dispatch-void": reverse("referrals:dispatch-void", args=dispatch_scope),
+        "referrals:dispatch-return": reverse(
+            "referrals:dispatch-return", args=[*dispatch_scope, send_out.lines.get().pk]
+        ),
         "processing:start": reverse("processing:start"),
         "processing:end": reverse("processing:end", args=[processing_run.pk]),
         "processing:embed": reverse("processing:embed", args=[open_case.pk, cassette.pk]),

@@ -1,0 +1,62 @@
+{
+  "id": "referrals-dispatch-cancel",
+  "routes": [
+    "referrals:dispatch-cancel"
+  ],
+  "title": "Cancel report request",
+  "purpose": "End a send-out's report request and keep returns available for any material still out.",
+  "summary": "End a send-out's report request and keep returns available for any material still out.",
+  "tasks": [
+    {
+      "title": "End a report request",
+      "steps": [
+        "Check the test, destination and items under [[Dispatch to review]].",
+        "Enter a [[Reason]] and select [[Cancel report request]]."
+      ]
+    },
+    {
+      "title": "Check outstanding items",
+      "steps": [
+        "Return to the send-out and check the Out count and [[Material sent]].",
+        "Select [[Record return]] as each outstanding item comes back."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A cancellation ends reporting. Material remains in its recorded custody until each return is recorded.",
+    "The request can be cancelled before a report is on record.",
+    "The cancellation and its reason stay in Dispatch history. Leave patient identifiers out of the reason."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Dispatch to review",
+          "description": "Shows the send-out number, test, original destination and all sent items."
+        },
+        {
+          "label": "Reason",
+          "description": "Why the report request is ending."
+        },
+        {
+          "label": "Cancel report request",
+          "description": "Records a permanent end to reporting on the send-out."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the send-out without changing it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "referrals/urls.py",
+    "referrals/dispatch_views.py",
+    "referrals/dispatch_selectors.py",
+    "referrals/tests/test_dispatch_pages.py",
+    "referrals/dispatch_forms.py",
+    "referrals/dispatch.py",
+    "referrals/templates/referrals/dispatch_change.html"
+  ]
+}

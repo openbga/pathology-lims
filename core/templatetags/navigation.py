@@ -141,6 +141,12 @@ STAFF_NAV = (
             "custody:history",
             "custody:handover",
             "custody:correct",
+            "referrals:dispatch-create",
+            "referrals:dispatch-detail",
+            "referrals:dispatch-correct",
+            "referrals:dispatch-cancel",
+            "referrals:dispatch-void",
+            "referrals:dispatch-return",
         ),
     ),
     NavItem(
