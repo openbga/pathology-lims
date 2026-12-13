@@ -147,6 +147,32 @@ def test_create_uses_an_unused_current_outside_location_and_permanent_code(clien
     assert lab.revisions.get().actor_id == supervisor.pk
 
 
+def test_native_textarea_lengths_count_one_character_per_line_break(client, supervisor):
+    location = place(supervisor)
+    client.force_login(supervisor)
+    native_text = f"{'X' * 500}\r\n{'Y' * 499}"
+    canonical = native_text.replace("\r\n", "\n")
+    created = client.post(
+        CREATE,
+        {
+            "code": "UI-NATIVE",
+            "name": "Example Native Form Laboratory",
+            "address": native_text,
+            "location_revision_id": location.revisions.get().pk,
+        },
+    )
+    assert created.status_code == 302
+    lab = Laboratory.objects.get(code="UI-NATIVE")
+    assert lab.address == canonical and len(canonical) == 1000
+    modal = client.get(edit(lab), headers={"X-VR-Form": "1"})
+    too_long = client.post(edit(lab), submitted(modal, reason=native_text + "Z"))
+    assert too_long.context["form"].has_error("reason", "max_length")
+    saved = client.post(edit(lab), submitted(modal, is_active=False, reason=native_text))
+    assert saved.status_code == 302
+    retired = lab.revisions.get(revision=2)
+    assert not retired.is_active and retired.reason == canonical
+
+
 def test_edit_validates_and_appends_attributed_history_with_permanent_keys(client, supervisor):
     lab = add_lab(supervisor)
     other = place(supervisor, "UI-OTHER")
@@ -291,9 +317,15 @@ def test_search_sort_paging_and_return_links_are_stable(
         code = f"UI-LAB-{number:02}"
         add_lab(supervisor, place(supervisor, code), code=code)
     retired = add_lab(supervisor, place(supervisor, "UI-RETIRED"), code="UI-RETIRED", active=False)
-    query = "q=Qu%C3%A9bec&active=yes&sort=code&per_page=25&page=2"
-    with django_assert_max_num_queries(45):
+    filters = "q=Qu%C3%A9bec&active=yes&sort=code&per_page=25"
+    query = f"{filters}&page=2"
+    with django_assert_max_num_queries(45) as partial_queries:
         page = client.get(f"{LIST}?{query}")
+    with django_assert_max_num_queries(len(partial_queries)):
+        full_page = client.get(f"{LIST}?{filters}&page=1")
+    assert [row.code for row in full_page.context["page_obj"]] == [
+        f"UI-LAB-{number:02}" for number in range(25)
+    ]
     rows = list(page.context["page_obj"])
     assert [row.code for row in rows] == ["UI-LAB-25", "UI-LAB-26"]
     first_link = detail(rows[0], query={"list": query})

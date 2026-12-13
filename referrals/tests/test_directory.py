@@ -13,6 +13,7 @@ from cases.tests.conftest import billing as billing
 from cases.tests.conftest import clinic as clinic
 from cases.tests.conftest import make_user as make_user
 from cases.tests.conftest import supervisor as supervisor
+from core.audit import record_event, snapshot
 from core.models import AuditEvent
 from custody.tests.helpers import edit, location
 from labels.tests.test_concurrency import waiting
@@ -108,6 +109,105 @@ def test_one_code_per_site_and_attributed_history(supervisor, make_user, billing
         assert event.after["address"] == row.address
         assert event.after["location_revision"] == revision(north).pk
         before = event.after
+
+
+def test_text_limits_apply_after_normalizing_line_endings(supervisor):
+    first = "A" * 500
+    second = "B" * 498
+    line = f"{first}\n{second}C"
+    lab = register(supervisor, outside(supervisor), address=f"{first}\r\n{second}C")
+    assert len(line) == 1000 and lab.address == lab.revisions.get().address == line
+    with pytest.raises(ValidationError, match="Change at least one detail"):
+        change(supervisor, lab, address=line.replace("\n", "\r"))
+    with pytest.raises(ValidationError) as error:
+        change(supervisor, lab, is_active=False, reason=f"{first}\r\n{second}CC")
+    assert "reason" in error.value.message_dict
+
+    retired = change(supervisor, lab, is_active=False, reason=line.replace("\n", "\r\n"))
+    last = retired.revisions.get(revision=2)
+    assert last.reason == last.audit_event.reason == line
+    assert AuditEvent.objects.filter(object_type="referrals.laboratory").count() == 2
+
+
+@pytest.mark.parametrize("retire", [False, True])
+def test_legacy_line_endings_do_not_change_history_or_prevent_a_real_revision(supervisor, retire):
+    place = outside(supervisor)
+    legacy_address = "19 rue Exemple\r\nRégion fictive\rPays imaginaire"
+    original = Laboratory.objects.create(
+        code="LAB-01",
+        name=NAME,
+        address=legacy_address,
+        location=place,
+        location_revision=revision(place),
+    )
+    event = record_event(
+        actor=supervisor,
+        action=directory.CREATED,
+        obj=original,
+        after=snapshot(original) | {"revision": 1},
+    )
+    first = LaboratoryRevision.objects.create(
+        laboratory=original,
+        revision=1,
+        code=original.code,
+        name=NAME,
+        address=legacy_address,
+        location_revision=original.location_revision,
+        is_active=True,
+        actor=supervisor,
+        recorded_at=event.occurred_at,
+        audit_event=event,
+    )
+
+    with pytest.raises(ValidationError, match="Change at least one detail"):
+        change(supervisor, original, address=ADDRESS)
+    original.refresh_from_db()
+    assert original.revision == 1 and original.address == legacy_address
+    assert AuditEvent.objects.filter(object_type="referrals.laboratory").count() == 1
+
+    current_place = (
+        edit(supervisor, place, is_active=False)
+        if retire
+        else edit(supervisor, place, name="Synthetic receiving office")
+    )
+    if retire:
+        with pytest.raises(ValidationError, match="outside"):
+            change(
+                supervisor,
+                original,
+                address=f"{ADDRESS} corrected",
+                is_active=False,
+                location_revision_id=revision(current_place).pk,
+            )
+    changed = change(
+        supervisor,
+        original,
+        address=ADDRESS,
+        is_active=not retire,
+        location_revision_id=revision(current_place).pk,
+    )
+    expected_address = legacy_address if retire else ADDRESS
+    assert changed.revision == 2 and changed.address == expected_address
+    assert changed.is_active is not retire
+    expected_place = original.location_revision if retire else revision(current_place)
+    assert changed.location_revision == expected_place
+    latest = changed.revisions.get(revision=2)
+    assert latest.address == latest.audit_event.after["address"] == expected_address
+    first.refresh_from_db()
+    assert first.address == first.audit_event.after["address"] == legacy_address
+    assert latest.audit_event.before == first.audit_event.after
+
+    if retire:
+        restored_place = edit(supervisor, current_place, is_active=True)
+        restored = change(
+            supervisor,
+            changed,
+            is_active=True,
+            location_revision_id=revision(restored_place).pk,
+        )
+        assert restored.address == restored.revisions.get(revision=3).address == ADDRESS
+        latest.refresh_from_db()
+        assert latest.address == latest.audit_event.after["address"] == legacy_address
 
 
 def test_only_active_staff_read_and_only_managers_write(supervisor, make_user, clinic):

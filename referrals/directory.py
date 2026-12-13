@@ -7,6 +7,7 @@ A place can change independently. Never treat a later revision as the one review
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import F, OuterRef, Subquery
+from django.utils.text import normalize_newlines
 
 from accounts.acting import hold_actor
 from accounts.models import User
@@ -151,8 +152,10 @@ def _snapshot(laboratory):
 def _save(actor, laboratory, *, name, address, location_revision_id, is_active, reason=""):
     if type(is_active) is not bool:
         raise ValidationError({"is_active": "Choose whether the referral laboratory is active."})
-    name, address = _text("name", name), _text("address", address)
+    name = _text("name", name)
+    address = normalize_newlines(_text("address", address))
     before = _snapshot(laboratory) if laboratory.pk else {}
+    previous_address = normalize_newlines(laboratory.address)
     place = _place(location_revision_id, laboratory)
     if place.is_active and place.kind == LocationKind.EXTERNAL:
         laboratory.location_id = place.location_id
@@ -161,13 +164,17 @@ def _save(actor, laboratory, *, name, address, location_revision_id, is_active, 
         before
         and laboratory.is_active
         and not is_active
-        and (name, address) == (laboratory.name, laboratory.address)
+        and (name, address) == (laboratory.name, previous_address)
     ):
-        # A place that went out of use need not be reopened just to retire its entry.
         raise ValidationError({"location_revision_id": OUTSIDE})
+    else:
+        # Retirement at an unavailable place keeps its exact last outside identity.
+        address = laboratory.address
     laboratory.name, laboratory.address, laboratory.is_active = name, address, is_active
     if before:
-        if before == _snapshot(laboratory):
+        # Compare equivalent line endings while keeping the exact audit snapshot.
+        comparable = _snapshot(laboratory) | {"address": normalize_newlines(address)}
+        if (before | {"address": previous_address}) == comparable:
             raise ValidationError("Change at least one detail before saving.")
         laboratory.revision += 1
     laboratory.full_clean()
@@ -245,7 +252,7 @@ def update_laboratory(
         or laboratory.revision != expected_revision
     ):
         raise ValidationError(STALE)
-    reason = _text("reason", reason)
+    reason = normalize_newlines(_text("reason", reason))
     if not reason or len(reason) > 1000:
         raise ValidationError({"reason": "Give a reason of up to 1,000 characters."})
     return _save(

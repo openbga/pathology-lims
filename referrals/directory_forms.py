@@ -2,6 +2,7 @@
 
 from django import forms
 from django.core import signing
+from django.utils.text import normalize_newlines
 
 from catalog.forms import CodeField
 from catalog.models import code_format
@@ -15,9 +16,14 @@ NAME = Laboratory._meta.get_field("name")
 ADDRESS = Laboratory._meta.get_field("address")
 
 
+class MultilineField(forms.CharField):
+    def to_python(self, value):
+        return normalize_newlines(super().to_python(value))
+
+
 class LaboratoryFields(GroupedForm, StyledForm, forms.Form):
     name = forms.CharField(max_length=NAME.max_length)
-    address = forms.CharField(
+    address = MultilineField(
         max_length=ADDRESS.max_length,
         help_text=ADDRESS.help_text,
         widget=forms.Textarea(attrs={"rows": 3}),
@@ -59,7 +65,7 @@ class LaboratoryEditForm(LaboratoryFields):
         required=False,
         help_text="Clear to retire the referral laboratory. Select to restore a retired entry.",
     )
-    reason = forms.CharField(
+    reason = MultilineField(
         label="Reason for change",
         max_length=1000,
         help_text=REASON_HELP,

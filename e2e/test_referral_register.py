@@ -8,6 +8,7 @@ from playwright.sync_api import expect
 from test_marker_setup import check_help, check_layout, open_form
 
 from accounts.models import User
+from core.models import AuditEvent
 from custody.services import create_location, update_location
 from referrals.models import Laboratory
 
@@ -158,30 +159,48 @@ def test_supervisor_reviews_the_register_and_preserves_history(page, demo, outsi
 
 
 def test_staff_can_read_and_supervisor_can_submit_with_scripts_disabled(
-    browser, browser_context_args, demo, outside
+    page, browser, browser_context_args, demo, outside
 ):
     context = browser.new_context(**browser_context_args, java_script_enabled=False)
     try:
-        page = context.new_page()
-        sign_in(page, "demo_supervisor", demo.password)
-        page.goto(LIST)
-        page.get_by_role("link", name=CREATE, exact=True).first.click()
-        expect(page.get_by_role("heading", name=CREATE, level=1)).to_be_visible()
-        field(page, "Name").fill(NAME)
-        field(page, "Code").fill("E2E-NOSCRIPT")
-        field(page, "Address").fill(ADDRESS)
-        field(page, "Outside location").select_option(value=str(outside.revisions.get().pk))
-        page.get_by_role("button", name="Create referral laboratory", exact=True).click()
-        expect(page.get_by_role("heading", name=NAME, level=1)).to_be_visible()
-        location = page.url
+        native = context.new_page()
+        sign_in(native, "demo_supervisor", demo.password)
+        native.goto(LIST)
+        native.get_by_role("link", name=CREATE, exact=True).first.click()
+        expect(native.get_by_role("heading", name=CREATE, level=1)).to_be_visible()
+        field(native, "Name").fill(NAME)
+        field(native, "Code").fill("E2E-NOSCRIPT")
+        field(native, "Address").fill(ADDRESS)
+        field(native, "Outside location").select_option(value=str(outside.revisions.get().pk))
+        native.get_by_role("button", name="Create referral laboratory", exact=True).click()
+        expect(native.get_by_role("heading", name=NAME, level=1)).to_be_visible()
+        location = native.url
 
         context.clear_cookies()
-        sign_in(page, "demo_billing", demo.password)
-        page.goto(location)
-        expect(page.get_by_role("heading", name=NAME, level=1)).to_be_visible()
-        expect(page.get_by_role("region", name="Revision history")).to_be_visible()
-        expect(page.get_by_role("link", name=EDIT, exact=True)).to_have_count(0)
-        page.goto(LIST)
-        expect(page.get_by_role("link", name=CREATE, exact=True)).to_have_count(0)
+        sign_in(native, "demo_billing", demo.password)
+        native.goto(location)
+        expect(native.get_by_role("heading", name=NAME, level=1)).to_be_visible()
+        expect(native.get_by_role("region", name="Revision history")).to_be_visible()
+        expect(native.get_by_role("link", name=EDIT, exact=True)).to_have_count(0)
+        native.goto(LIST)
+        expect(native.get_by_role("link", name=CREATE, exact=True)).to_have_count(0)
     finally:
         context.close()
+
+    lab = Laboratory.objects.get(code="E2E-NOSCRIPT")
+    sign_in(page, "demo_supervisor", demo.password)
+    page.goto(location)
+    dialog = open_form(page, EDIT)
+    expect(field(dialog, "Address")).to_have_value(ADDRESS)
+    reason = "Only the submission transport changed."
+    field(dialog, "Reason for change").fill(reason)
+    save(dialog)
+    expect(dialog.get_by_text("Change at least one detail before saving.")).to_be_visible()
+    expect(field(dialog, "Reason for change")).to_have_value(reason)
+    lab.refresh_from_db()
+    assert lab.address == lab.revisions.get().address == ADDRESS
+    assert lab.revision == 1
+    assert (
+        AuditEvent.objects.filter(object_type="referrals.laboratory", object_id=str(lab.pk)).count()
+        == 1
+    )
