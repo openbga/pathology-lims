@@ -1,4 +1,4 @@
-"""Screening evidence must keep identifying the reviewed source and cell block."""
+"""Screening evidence must keep identifying the reviewed source, cell block and slides."""
 
 from concurrent.futures import ThreadPoolExecutor
 
@@ -12,10 +12,10 @@ from cases.models import Part
 from cases.tests import issued
 from cytology.screening import record_screening
 from cytology.workflow import has_workflow
-from histology.models import Block
+from histology.models import Block, Slide
 from histology.tests.conftest import he as he
 from histology.tests.helpers import accession_case
-from histology.tests.test_staining_services import cut, done
+from histology.tests.test_staining_services import cut, done, reject
 from reports.tests.test_review_round1_handoffs import WAIT, backend_pid, submit, wait_for_block
 
 from .screen_helpers import block, details, form, rows, screen
@@ -102,6 +102,35 @@ def test_block_contents_stay_fixed_and_its_reviewed_revision_cannot_be_reused(
     assert item.pending and item.changed and item.head.pk == first.pk
 
 
+@pytest.mark.parametrize("code", ["A-1", "B1"])
+@pytest.mark.parametrize("rejected", [False, True])
+def test_a_slide_cannot_return_to_a_screened_revision_even_after_rejection(
+    code, rejected, screener, cyto_case, cyto_parts, checked_direct, histotechnologist, he
+):
+    user, case, part = screener, cyto_case, cyto_parts[1]
+    details(user, part)
+    (child,) = cut(histotechnologist, case, block(user, part))
+    done(histotechnologist, case, child)
+    direct = screen(user, case)
+    cell = screen(user, case, "B1")
+    assert states(user, case)[-1]
+    slide, record = (checked_direct, direct) if code == "A-1" else (child, cell)
+    reviewed = record.slides.get().revision
+    target = Slide.objects.filter(pk=slide.pk)
+    if rejected:
+        reject(histotechnologist, case, slide, to_cut_again=False)
+    else:
+        target.update(revision=F("revision") + 1)
+    with pytest.raises(IntegrityError, match="slide revision"), transaction.atomic():
+        target.update(revision=reviewed)
+    assert target.get().revision > reviewed and not states(user, case)[-1]
+    item = rows(user, case)[code]
+    assert item.current is None and item.head.slides[0].revision == reviewed
+    if not rejected:
+        screen(user, case, code, reason="Reviewed the updated slide.")
+        assert states(user, case)[-1]
+
+
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("commit", [True, False])
 def test_a_waiting_revision_write_compares_the_committed_source(
@@ -130,7 +159,7 @@ def test_a_waiting_revision_write_compares_the_committed_source(
 
 @pytest.mark.django_db(transaction=True)
 def test_source_guards_leave_legacy_and_surgical_material_on_their_existing_route(
-    accessioner, accession_args, nongyn, histotechnologist
+    accessioner, accession_args, nongyn, histotechnologist, he
 ):
     executor = MigrationExecutor(connection)
     heads = executor.loader.graph.leaf_nodes()
@@ -146,7 +175,10 @@ def test_source_guards_leave_legacy_and_surgical_material_on_their_existing_rout
         cell = Block.objects.create(
             part=part, number=1, content_note="Original.", created_by=histotechnologist
         )
+        (slide,) = cut(histotechnologist, case, cell)
+        done(histotechnologist, case, slide)
         with transaction.atomic():
             correct_source(accessioner, part, "Corrected source.")
             assert Part.objects.filter(pk=part.pk).update(site_text="Revised again.") == 1
             assert Block.objects.filter(pk=cell.pk).update(content_note="Revised.") == 1
+            assert Slide.objects.filter(pk=slide.pk).update(revision=1) == 1

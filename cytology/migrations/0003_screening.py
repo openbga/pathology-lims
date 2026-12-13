@@ -131,12 +131,16 @@ CREATE TRIGGER cytology_screen_source BEFORE UPDATE OF site_text, revision ON ca
     EXECUTE FUNCTION cytology_screen_source();
 
 -- A cell block can be withdrawn, but its recorded contents stay with it.
-CREATE FUNCTION cytology_screen_block() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION cytology_screen_material() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF EXISTS (
         SELECT FROM cases_part p JOIN cytology_workflow w ON w.case_id = p.case_id
         WHERE p.id = OLD.part_id
     ) THEN
+        IF TG_TABLE_NAME = 'histology_slide' THEN
+            RAISE EXCEPTION 'A slide revision cannot decrease, even after rejection.'
+                USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
+        END IF;
         RAISE EXCEPTION 'Keep the cell block contents as recorded and its revisions in order.'
             USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
     END IF;
@@ -145,7 +149,13 @@ END;
 $$;
 CREATE TRIGGER cytology_screen_block BEFORE UPDATE OF content_note, revision ON histology_block
     FOR EACH ROW WHEN (NEW.content_note IS DISTINCT FROM OLD.content_note OR NEW.revision < OLD.revision)
-    EXECUTE FUNCTION cytology_screen_block();
+    EXECUTE FUNCTION cytology_screen_material();
+
+-- Preserve the existing closed-case refusal before checking the revision
+-- of any direct or block slide, including slides excluded from coverage.
+CREATE TRIGGER cytology_screen_slide_revision AFTER UPDATE OF revision ON histology_slide
+    FOR EACH ROW WHEN (NEW.revision < OLD.revision)
+    EXECUTE FUNCTION cytology_screen_material();
 
 CREATE TRIGGER cytology_screen_kept BEFORE UPDATE OR DELETE ON cytology_screening
     FOR EACH ROW EXECUTE FUNCTION prevent_record_mutation();
@@ -297,8 +307,9 @@ DROP TRIGGER cytology_screen_valid ON cytology_screening;
 DROP FUNCTION cytology_screen_valid();
 DROP TRIGGER cytology_screen_slides_kept ON cytology_screeningslide;
 DROP TRIGGER cytology_screen_kept ON cytology_screening;
+DROP TRIGGER cytology_screen_slide_revision ON histology_slide;
 DROP TRIGGER cytology_screen_block ON histology_block;
-DROP FUNCTION cytology_screen_block();
+DROP FUNCTION cytology_screen_material();
 DROP TRIGGER cytology_screen_source ON cases_part;
 DROP FUNCTION cytology_screen_source();
 DROP FUNCTION cytology_screen_ready(bigint);
