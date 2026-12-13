@@ -225,7 +225,9 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
     journey = page.split('<ol class="journey"')[1].split("</ol>")[0]
     assert re.findall(r'href="roadmap/#([^"]+)"', journey) == [item.slug for item in upcoming.items]
     assert "<!-- roadmap:" not in page
-    assert [item.slug for item in upcoming.items] == ["cytotechnologists-dashboard"]
+    assert [item.slug for item in upcoming.items] == [
+        "gynecologic-cytology-cases-with-their-history"
+    ]
     roadmap = (site / "roadmap" / "index.html").read_text()
     built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
     assert (
@@ -262,6 +264,47 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
         builder.render_next(OVERVIEW, ITEMS.split("## Next")[0])
 
 
+def test_cytology_dashboard_lists_only_its_shipped_figure_in_built(site):
+    _, sections = builder.parse_roadmap((ROOT / "docs/roadmap.md").read_text())
+    built = next(section for section in sections if section.slug == "built")
+    dashboard = next(item for item in built.items if item.slug == "cytotechnologists-dashboard")
+    (table,) = [block for block in dashboard.blocks if block[0] == "table"]
+    assert [row[0] for row in table[2]] == ["Non-gynecologic cases to screen"]
+
+    roadmap = (site / "roadmap" / "index.html").read_text()
+    built_markup = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
+    assert '<li id="cytotechnologists-dashboard">' in built_markup
+    guide_anchor = "find-cases-that-need-screening"
+    guide = f"{builder.SOURCE_URL}docs/workflows.md#{guide_anchor}"
+    assert f'<a href="{guide}">Screening</a>' in built_markup
+    overview = (site / "index.html").read_text()
+    assert f'<a href="{guide}">Find cases that need screening</a>' in overview
+    assert (
+        "### Find cases that need screening"
+        in (ROOT / "docs/workflows.md").read_text().splitlines()
+    )
+
+    definitions = next(section for section in sections if section.slug == "dashboards")
+    planned = next(
+        item for item in definitions.items if item.slug == "planned-cytology-dashboard-figures"
+    )
+    (table,) = [block for block in planned.blocks if block[0] == "table"]
+    look_back = "correlation-with-histology-and-the-five-year-look-back"
+    workflow_by_figure = {
+        "Gynecologic cases to screen": "gynecologic-screening-and-release",
+        "Negative cases to rescreen": "rescreening-of-negative-gynecologic-cases",
+        "My slides in the current 24 hours": "screening-workload-limits-and-records",
+        "My days without hours entered": "screening-workload-limits-and-records",
+        "Gynecologic cases to confirm": "gynecologic-screening-and-release",
+        "Workload limits due for reassessment": "screening-workload-limits-and-records",
+        "Rescreens that changed the category": "rescreening-of-negative-gynecologic-cases",
+        "Correlations and look-back reviews open": look_back,
+    }
+    assert [row[0] for row in table[2]] == list(workflow_by_figure)
+    for figure, *_, added_by in table[2]:
+        assert f"](#{workflow_by_figure[figure]})" in added_by
+
+
 def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_roadmap():
     tiles = re.findall(r"<li>\s*<span class=\"mark mark-(\w+)\">(.*?)</li>", OVERVIEW, re.S)
     assert {kind for kind, _ in tiles} == {"built", "planned"}
@@ -278,7 +321,7 @@ def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_road
     assert status["Quality indicators for supervisors"] == "built"
     assert status["Non-gynecologic cytology"] == "built"
     assert status["Gynecologic cytology screening records"] == "planned"
-    assert status["Cytology dashboard"] == "planned"
+    assert status["Cytology dashboard"] == "built"
     assert status["Specimen label printing"] == "built"
     assert status["Scanning at each station"] == "built"
     assert status["Locations and material custody"] == "built"

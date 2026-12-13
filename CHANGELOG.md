@@ -590,6 +590,11 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   Clients can find amended reports, follow replacement links and download earlier signed versions. Eligible notice emails say when a report was amended.
 
+- **Added:** Find cases that need cytology screening (2026-12-12, Screening)
+
+  Open Screening from the Cytotechnologist dashboard to find non-gynecologic cases awaiting
+  screening and see which are ahead of the default priority.
+
 - **Added:** Find cases with outstanding significant findings (2026-12-12)
 
   Pathologists can see their assigned cases with outstanding significant findings. Laboratory supervisors can see all cases awaiting a recorded communication. Both dashboard figures open the corresponding list, where each case number opens its call log.

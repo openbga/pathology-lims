@@ -27,7 +27,7 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and sends a case ready for review back to histology. With Can sign out cases, signs out assigned cases and signs addenda and amendments on accessible signed cases. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records staining, stain runs and controls, checks or rejects slides and cuts replacements; reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Cytotechnologist | `cytotechnologist` | Records part details, direct slides, cell blocks and screening for non-gynecologic cytology. Reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Cytotechnologist | `cytotechnologist` | Finds cases in Screening. Records part details, direct slides, cell blocks and screening for non-gynecologic cytology. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Billing | `billing` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 
 Pathologists, pathologists' assistants and supervisors gross; histotechnologists and supervisors
@@ -71,16 +71,17 @@ after the next sign-in. [Sign-in limits behind a proxy](operations.md#sign-in-li
 
 ## The dashboard
 
-Staff land on the dashboard after signing in. It opens the page of the first role the person
-holds (in the order of the roles above) whose page has figures, or the first role when none has;
-someone with several roles chooses another of their own
-pages from the role menu in the page header, and the dashboard opens that page next time. It
-offers only roles the person holds, and a page for a role since taken away falls back to the
-page that opens by default. Each page shows announcements, then **Work** and **At risk**: counts that each open their
-list already filtered to the same records, with how many have a priority ahead of the laboratory's
-default and how long the oldest has waited (hours under a day, then calendar days in the
-laboratory's time zone). The date line says when the page was calculated. A dashboard shows no
-patient details: counts and times only.
+Staff land on the dashboard after signing in. It opens the first role page with figures that
+the person can use, or their first role page when none has figures. For example, the
+Cytotechnologist page opens by default for someone who also holds Accessioning and client
+services. Use the role menu to switch. The dashboard remembers your choice and returns to its
+default if you lose access to the chosen role page.
+
+Each page shows announcements followed by the sections with figures for that role. Counts in
+**Work** and **At risk** open matching lists. Where applicable, the figure shows how many are
+ahead of the laboratory's default priority and how long the oldest has waited. The wait uses
+hours under a day and then calendar days in the laboratory's time zone. The date line shows when
+the dashboard was calculated. Dashboards show counts and times without patient details.
 
 | Role | Work | At risk |
 | --- | --- | --- |
@@ -88,6 +89,7 @@ patient details: counts and times only.
 | Pathologists' assistant | Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
 | Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check; Further work to cut and stain | Cases with slides to cut again; Cases sent back to histology; Slides to stain again after a control |
 | Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review | Cases sent back to histology, requisition holds and Significant findings without a call |
+| Cytotechnologist | [Non-gynecologic cases to screen](#find-cases-that-need-screening) | |
 | Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Amended reports without a client notice; Oral requests past the laboratory's limit, once an administrator sets it |
 | Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
 
@@ -1190,6 +1192,26 @@ These cases stay out of the routine grossing and fixative queues. When grossing 
 open **Grossing** from the case. The [usual grossing roles](#gross-description-and-blocks-submitted)
 apply. An existing gross-only submission must be corrected before adding a cell block. Rejected parts take no new work. A requisition hold stops affected grossing and block
 work and prevents sign-out. Screening can continue on otherwise eligible preparations.
+
+### Find cases that need screening
+
+On the **Cytotechnologist** dashboard, select **Non-gynecologic cases to screen** under **Work**.
+The count opens **Screening**, also available in the menu to cytotechnologists and administrators.
+The oldest wait starts at receipt. Open **Queue definitions** to see what the figure counts and
+follow the ahead count to open the queue filtered to **Ahead of the default priority**.
+
+An open case appears once when it has at least one active direct preparation or cell block
+without current screening. Both preparations ready to screen and blocked ones count. Open the
+case number to see the preparations and blockers in **Cytology**. Cases with no active
+preparation, cases accessioned before the Cytology cutover and signed-out or cancelled cases
+stay off the queue. The queue recalculates when you open or reload it. A case leaves the queue when every
+active preparation has current screening. New material, a void or a change to the reviewed
+material or part details can bring it back.
+
+The initial order is laboratory priority, then oldest receipt first within a priority.
+Use **Search** for all or part of the case number, or filter by **Priority** and **Priority order**.
+On a phone, open **Filter and sort** to reach those controls. This list shows the case number,
+priority and receipt time in the laboratory's time zone. Demonstration records are marked.
 
 ### Record screening against checked material
 
@@ -2441,16 +2463,22 @@ Use invented wording and the displayed case number and full item labels througho
 
 ### Try non-gynecologic cytology in the demonstration
 
-On a fresh demonstration, find `DEMO-REQ-018` in **Cases** as `demo_cytotechnologist` and
-open **Cytology**. Part A already has volume and adequacy. Smear `A-1` has current screening.
-Cell block `A1` has checked slides `A1-1` and `A1-2` and is waiting for screening.
+On a fresh demonstration, sign in as `demo_cytotechnologist`. In dashboard **Work**,
+**Non-gynecologic cases to screen** counts one case. In **Queue definitions**, the link
+**1 ahead of Routine** opens **Screening** with its priority filter. The figure's main
+link opens the full queue. **Screening** displays the assigned case number, which varies by
+demonstration. Use the submitter reference `DEMO-REQ-018` if you search in **Cases**. Select the
+case number in **Screening** to open **Cytology**. Part A already has volume and adequacy.
+Smear `A-1` has current screening. Cell block `A1` has checked slides `A1-1` and `A1-2`
+and is waiting for screening.
 
 1. Open `A1`. Review **Current checked slides** and select **Record screening**. On the form,
    select **I reviewed the checked slides listed above** and **Record screening**. Use only
-   synthetic wording if you add a note. The case becomes **Ready for review**.
-2. Sign in as `demo_pathologist` and find the same case. Open **Pathologist** and select
-   **Take this case**. Select **Add a diagnosis**, review **Cytology screening** and enter
-   an invented draft for part A. Save the diagnosis.
+   synthetic wording if you add a note. The case becomes **Ready for review**. Return to the
+   dashboard and confirm the count is now zero. Open the figure to see **Nothing to screen**.
+2. Sign in as `demo_pathologist` and find the case in **Cases** by `DEMO-REQ-018`. Open
+   **Pathologist** and select **Take this case**. Select **Add a diagnosis**, review
+   **Cytology screening** and enter an invented draft for part A. Save the diagnosis.
 3. Select **Sign out**. Check the preparations and part A's adequacy, enter the demo password
    and confirm **Sign out**. Open the issued version under **Report versions** and check
    **Original review**.

@@ -110,7 +110,7 @@ following accounts. Running it again preserves their passwords and records.
 | `demo_client_services` | Client organizations, sites, contacts, portal access, clinicians and requisition follow-up |
 | `demo_pathologist` | Read client organizations, clinicians and the laboratory profile. Draft diagnoses and sign out assigned cases with Can sign out cases. In a fresh demo, open the one case marked Ready for review on Worklist. |
 | `demo_histotechnologist` | Open **Processing runs** and search for Demo processor B to see an open run with a missing cassette, a repeat and an embedding entry. |
-| `demo_cytotechnologist` | Find `DEMO-REQ-018` in **Cases** and open **Cytology** to review a screened smear and a cell block awaiting screening. |
+| `demo_cytotechnologist` | Open **Non-gynecologic cases to screen** from dashboard **Work**. In **Screening**, open the single case to review a screened smear and a cell block awaiting screening. |
 | `demo_pathologists_assistant`, `demo_billing` | Read client organizations, clinicians and the laboratory profile |
 | `demo_client` | Portal of Example Dermatology Associates, whole organization |
 | `demo_client_site` | Portal of Example Community Hospital, its surgery center only, until a last day about three months ahead |
