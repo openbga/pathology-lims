@@ -51,7 +51,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `stations` | Lookup by full identifier, identity checks against selected bench work, and a case assembly inventory with attributed scan history. |
 | `processing` | Cassette processing runs with a fixed expected roster, scan attempts, first matches and attributed closure, and explicit embedding records by block. |
 | `custody` | Laboratory locations and their revisions, and the current location, last handler and append-only event history for each part, block and slide. |
-| `referrals` | Staff referral laboratory register linking permanent local codes to outside custody locations, with attributed revisions of the laboratory's name, address, status and reviewed location |
+| `referrals` | Staff referral laboratory register with reviewed outside location revisions, case dispatches with immutable rosters, and per-item custody and return evidence |
 | `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part and marker results by output with their revisions, previous case review and link history, and the report preview |
 | `snippets` | Personal and shared plain text by narrative field, procedure scope for shared gross text, and attributed revisions for edits and retirement |
 | `reports` | Sign-out, signed addenda and amendments, amendment drafts and client contact history, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
@@ -423,6 +423,13 @@ commits the change with an immutable history row and its audit event. A changed 
 requires a new review before it is usable again. Retirement when the location is unavailable
 keeps the last reviewed outside revision.
 
+[Send-outs and returns](workflows.md#track-send-outs-and-returns) keep the reviewed laboratory
+and location revision and pair each roster entry with its custody send. A matching return or
+void correction resolves that send. A report request cancellation keeps the custody obligation.
+The application rechecks authority and review evidence under lock. PostgreSQL checks the linked
+dispatch, custody and audit evidence at commit and guards concurrent changes to affected internal
+work. Signed reports and the dispatch record have separate histories.
+
 Processing runs use the station recorder. A scan commits its attempt, any first match, custody
 event and audit events together. PostgreSQL protects the roster, scans, counts, closure and
 embedding records from mutation and checks that the first match corresponds to its expected
@@ -658,6 +665,8 @@ A move appears for both patients, and links between merged patient
 reports let the reviewer open each number's own history. Unknown patient links stay searchable
 by person or record. Revealing a patient's name also requires `view_patient_information` and
 the laboratory's reveal confirmation. The reveal and review visits are recorded. Signed findings use the same staff grant.
+Send-out revisions, return attempts and linked transfers supply their own action-time patient
+context. Activity matches each audit entry to its transition before associating it with a patient.
 
 Page navigation uses upper bounds on the activity sources to exclude the reviewer's new
 visits. An earlier entry can still appear if its transaction commits later. When the reviewer

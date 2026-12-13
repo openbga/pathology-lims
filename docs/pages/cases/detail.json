@@ -53,7 +53,7 @@
     "Everyone sees an age range. With Can view patient information, reveal the clinical age as recorded at collection. The reveal leaves an access record for the patient.",
     "Emergency access opens only this case's patient name, age at collection, container labels and requisition files, for a limited time. Each reveal is recorded as emergency access and reviewed.",
     "Corrections keep what they replaced, who, when and why, and show before and after values in History. Cancelling cannot be undone.",
-    "A closed case keeps its records. On a signed case you can finish administrative follow-up and obtain written authorization for an existing oral request.",
+    "On a signed case, authorized staff can record send-outs and returns. Administrative follow-up and written authorization for an existing oral request can continue.",
     "Once a case is signed out, check [[Report versions]] for corrections. Reading the report needs Can view patient information. Emergency access does not open it."
   ],
   "sections": [
@@ -78,7 +78,7 @@
         },
         {
           "label": "Send-outs",
-          "description": "Lists each referral request, its test, laboratory, sent date, count of items still out and report request status. Every staff role can open the record. Staff who may hand over blocks or slides can select New send-out on an unsigned or signed case. Cancelled cases retain send-out history."
+          "description": "Lists each referral request, its test, laboratory, sent date, count of items still out and report request status. Follow the send-out number to check or record individual returns, including after a report request is cancelled. Every staff role can read the record. Pathologists, pathologists' assistants, histotechnologists, laboratory supervisors and administrators can select New send-out on unsigned and signed cases. Cancelled cases retain send-out history."
         },
         {
           "label": "Clinical information",
@@ -86,11 +86,11 @@
         },
         {
           "label": "Material custody",
-          "description": "One row per part, block and slide, including inactive items. The row shows Location, Last staff handler, Last handled and Last handling entry. Unknown means no current location is known. Retired locations keep their code and show their current name. Select the item identifier for Custody history, including on a closed case."
+          "description": "One row per part, block and slide, including inactive items. The row shows Location, Last staff handler, Last handled and Last handling entry. An outstanding item shows Out on a send-out and its recorded outside location. After its return, the row shows the internal location and the return as its latest handling entry until another handling entry is recorded. Unknown means no current location is known. Retired locations keep their code and show their current name. Select the item identifier for Custody history, including on a closed case."
         },
         {
           "label": "Processing and embedding",
-          "description": "One row per cassette, including inactive cassettes. The cassette identifier opens its row on Slides while the case still has work pages. For a cancelled case, the panel shows the identifier and history here. Only runs that counted it appear, with their state and scan attribution. Histotechnologists, laboratory supervisors and administrators can open the run and select Record embedding for an eligible block. Other staff can read the facts."
+          "description": "One row per cassette, including inactive cassettes. The cassette identifier opens its row on Slides while the case still has work pages. Only runs that counted it appear, with their state and scan attribution. An open case shows Out on a send-out for an outstanding cassette and keeps any earlier counts and embedding record. A return clears that status. Histotechnologists, laboratory supervisors and administrators can open the run and select Record embedding when the block is otherwise eligible. Closed cases keep the earlier processing and embedding history."
         },
         {
           "label": "Specimen parts",
@@ -147,7 +147,7 @@
         },
         {
           "label": "Cancel case",
-          "description": "The same roles. The case keeps its number and records, leaves the grossing, microtomy and staining queues and every list of work, and its work pages are no longer offered. Current copies are withdrawn. It cannot be undone."
+          "description": "The same roles. Account for any outstanding material under Send-outs first. The case keeps its number and records, leaves the grossing, microtomy and staining queues and every list of work, and its work pages are no longer offered. Current copies are withdrawn. It cannot be undone."
         },
         {
           "label": "Move to another patient",
@@ -267,6 +267,7 @@
     "requisitions/templates/requisitions/_oral.html",
     "requisitions/templates/requisitions/_contacts.html",
     "custody/selectors.py",
+    "custody/permissions.py",
     "custody/templates/custody/_case_panel.html",
     "custody/templates/custody/_place.html",
     "processing/pages.py",
@@ -275,6 +276,8 @@
     "reports/call_selectors.py",
     "reports/call_views.py",
     "referrals/dispatch_selectors.py",
+    "referrals/guards.py",
+    "referrals/tests/test_dispatch_seed.py",
     "referrals/templates/referrals/dispatch_case_panel.html"
   ]
 }

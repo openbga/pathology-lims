@@ -3,8 +3,8 @@
 This guide describes what the application does today: signing in, the dashboard, setting up a
 laboratory, client organizations and their ordering clinicians, the client portal, announcements,
 account administration and the public demonstration. Staff accession cases with their specimen
-parts, follow up on requisition problems, work cases through histology, record their custody, draft the diagnosis and
-sign the case out. Staff also flag significant findings and record completed communications.
+parts, follow up on requisition problems, work cases through histology, track custody and send-outs,
+draft the diagnosis and sign the case out. Staff also flag significant findings and record completed communications.
 The [planned work](#planned-work) section covers subsequent steps. The Help drawer on each
 staff and portal page lists its fields, actions, permissions and messages. A demonstration
 installation uses synthetic accounts and records.
@@ -748,8 +748,9 @@ including the recorder, scan result or handling action, and locations as named a
 | A scan from before custody was introduced | **Location not recorded at this scan**. Existing case and material records start with Unknown until someone records a location. |
 
 A rejected slide or withdrawn block can still be looked up, and its observations and handling
-remain readable. Handling and corrections are available only for active material on open cases.
-Signed-out and cancelled cases keep their history read-only. The signed report stays as issued.
+remain readable. Ordinary handling and corrections are available only for active material on open
+cases. Use [Send-outs](#track-send-outs-and-returns) for linked dispatches and returns, including on
+signed cases. The signed report stays as issued.
 
 ### Set up and retire locations
 
@@ -822,6 +823,96 @@ address, status and reviewed location as recorded at each change, with the autho
 
 See [Upgrade for the referral laboratory register](operations.md#upgrade-for-the-referral-laboratory-register)
 or [try the register in the demonstration](#try-the-referral-laboratory-register-in-the-demonstration).
+
+## Track send-outs and returns
+
+Open **Send-outs** on the case to see each dispatch and its **Material** count and **Request
+status**. The send-out number opens the original destination, the item roster, return attempts
+and **Dispatch history**. The count of items still out and the report request status are tracked
+separately. Use the count to follow up on outstanding returns. This release tracks dispatch and
+return in the staff workspace. Original referral reports and signed summaries are
+[planned](roadmap.md#send-out-tests-to-another-laboratory).
+
+| Action | Who can do it |
+| --- | --- |
+| Read **Send-outs**, its item custody links and history | All active laboratory staff who can open the case, including on a cancelled case |
+| Record a send-out or return, correct details, cancel the report request or void a mistake | Pathologists, pathologists' assistants, histotechnologists, laboratory supervisors and administrators, subject to the action's conditions |
+| Register a destination, review its location revision or set up an internal return location | Laboratory supervisors and administrators |
+
+### Record the dispatch
+
+1. In **Send-outs**, select **New send-out**. Choose an active **Referral laboratory** with an
+   active outside location whose current revision the register has reviewed. Check the name,
+   address and location under **Referral laboratory choices**. If your destination is missing,
+   ask a supervisor to [review it in the register](#set-up-referral-laboratories).
+2. Enter **Test as written**, **Date sent**, **Carrier** and **Tracking number**. Use a date from
+   receipt through today in the laboratory's time zone. Enter the tracking number as written,
+   including any leading zeroes. Leave patient names and identifiers out of fields and reasons.
+3. Choose the exact blocks and slides sent. For a large roster, use one full identifier per line.
+   The form gives reasons beside unavailable items. Material that is out, has a recorded outside
+   location, is withdrawn or rejected, or is committed to conflicting work is unavailable.
+4. Select **Review send-out**. Check **Material to send**, the destination and transport details
+   before selecting **Record send-out**. The case gets a numbered dispatch and each selected item
+   gets a custody handover. The dispatch keeps the destination name, address and location revision
+   you used even if the register changes later.
+
+### Record each return
+
+1. Under **Material sent**, find the item marked **Out** and select **Record return** on its row.
+   Choose an active internal location under **Return to**. If none is available, a supervisor or
+   administrator adds or restores one under **Setup > Locations**. You can still record a return
+   from a retired referral site.
+2. Scan or type the exact full **Item identifier**, including capitalization and hyphens, and
+   select **Record return**. A match records **Returned** for that item, the internal destination
+   and who received it. Each other item remains **Out** until it has its own return.
+3. If **Scan did not match** appears, check the expected item and try again. A scan of a different
+   item or a value with extra spaces cannot return anything. The page clears the scanned text.
+   History keeps the expected item, outcome, staff member and time. The scanned text from a
+   mismatch is discarded.
+
+Use **Send-outs** on the case to find items still out, including after a report request was
+cancelled. Its detail page reminds you to record each outstanding return. In **Material custody**,
+the item shows **Out on a send-out** and the last recorded outside location. After a match the row
+shows the return location and handling entry. **Processing and embedding** keeps prior run counts
+and embedding history. An out cassette on an open case shows **Out on a send-out** and cannot be
+selected for embedding. The action is available again when the returned cassette otherwise qualifies.
+
+General lookup and custody history stay available while an item is out. Record its return from
+the send-out before using it for ordinary handling or affected bench work, such as processing,
+cutting, station verification, staining, checking, assembly or further work. Some steps use both a
+slide and its source block. A returned slide may still have to wait for its block. Other items and
+parts can continue when eligible. A part rejection or case cancellation that would strand a return
+must wait until the affected material is accounted for.
+
+### Correct, cancel or void a send-out
+
+| Action | When to use it | What the record shows |
+| --- | --- | --- |
+| **Correct send-out details** | Change the test wording, date sent, carrier or tracking number on an open request. Enter a reason and save the correction. | A new attributed revision. The earlier details, destination and roster are kept. |
+| **Cancel report request** | End the request for a real dispatch. Enter a reason. | **Report request cancelled**. Prior dispatch details and custody stay recorded. Continue to record each outstanding return. |
+| **Void mistaken send-out** | Correct a dispatch recorded in error, such as a wrong destination or roster, while the request is open and every item is still out in the original dispatch custody. Enter a reason and select **Void send-out**. | **Send-out voided** and linked custody corrections restore each prior active location or show **Unknown**. All earlier entries stay readable. Use a new send-out to record the correct dispatch if needed. |
+
+The return and void each resolve the original send entry permanently. **Dispatch history** and
+the item custody histories keep the actions with their attribution. A subsequent ordinary
+handling entry records any later movement separately.
+
+### When the case changes
+
+Send-out actions are available before and after signing on a case that has not been cancelled.
+An outstanding return adds no case-wide sign-out requirement. The usual readiness and signing
+rules apply. Dispatches and returns on a signed case leave its report and original casework frozen.
+
+After a case or part correction, a patient move, a new signed report version or a change to the
+destination, material or send-out, an open form can show **Send-out review changed**. Select
+**Reload this form** and review the current record before trying again. A patient move keeps the
+dispatch on the case. Earlier entries keep the patient context at the time of the action.
+
+When staff correct case receipt, review the date on any open send-out and correct it separately
+if needed. A correction to a send-out checks its date against the current receipt. Cancelling its
+report request keeps the recorded date and any remaining returns can still be recorded.
+
+See [Upgrade for send-outs and returns](operations.md#upgrade-for-send-outs-and-returns) or
+[try a partial return in the demonstration](#try-a-send-out-return-in-the-demonstration).
 
 ## Record stain runs and controls
 
@@ -2046,6 +2137,20 @@ open the laboratory name. Check its saved address and reviewed outside location,
 `DEMO-OUTSIDE`. The spare outside location `DEMO-REFERRAL-ALT` is available under **Outside
 location** when you select **New referral laboratory**. Use an invented name, address and new
 code to register that site. Changes in an existing demonstration stay until it resets.
+
+### Try a send-out return in the demonstration
+
+In a fresh or reset demonstration, sign in as `demo_histotechnologist` and search **Cases** for the
+requisition reference `DEMO-REQ-020`. Open the case by its displayed number. Under **Send-outs**,
+open the dispatch whose identifier ends in `-SEND-1`. The destination is Demo Kestrel Quay
+Reference Laboratory. **Material sent** shows block A1 as **Out** and slide A1-1 as **Returned**
+to Demo slide cabinet.
+
+You can see the block's **Out on a send-out** status in custody and on the open case's processing
+and bench pages. The A1 slides cannot be checked until the block is back. Eligible blocks A2 and B1
+are still available to cut. In the send-out, select **Record return** for A1 and choose an active
+internal location. Enter the full identifier displayed for A1, including the case number. Confirm
+the remaining count is zero and follow the block's link to see its return in custody history.
 
 ## Planned work
 

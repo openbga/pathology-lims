@@ -270,6 +270,30 @@ revision or related audit event exists, including history of retired entries. Af
 keep the migration applied and roll forward. Follow any additional guards for dependent
 migrations listed in the plan. See [Recover production](#recover-production).
 
+## Upgrade for send-outs and returns
+
+1. [Back up PostgreSQL](#take-a-backup). Pause requests and scheduled jobs, drain active writes
+   and stop all instances and workers using the older release. Keep them stopped during the
+   upgrade.
+2. Run `python manage.py migrate --noinput` at PostgreSQL's **READ COMMITTED** isolation level.
+   Apply `referrals.0002_dispatch` and `referrals.0003_internal_work` together before serving
+   requests on the updated release. The first adds dispatches, return attempts and the checks
+   linking them to custody and audit history. The second adds checks on internal work and
+   case or item changes that would strand a return. Existing register, custody and signed report
+   records need no backfill.
+3. Check the active referral laboratory and its reviewed outside location revision. Make sure
+   an active internal location is available for returns. In an isolated synthetic installation,
+   verify a dispatch, a partial return and the resulting custody and case counts. Check that an
+   out item is unavailable for affected internal work and that earlier history remains readable.
+   See [Track send-outs and returns](workflows.md#track-send-outs-and-returns).
+
+With writers stopped, `python manage.py migrate referrals 0001_initial --plan` previews the
+reversal of both send-out migrations while keeping the register. Both refuse reversal if any
+dispatch, roster, revision or return attempt exists, or if a dispatch revision or return attempt
+has an audit record. Voided or cancelled dispatches still count. After use, keep the migrations
+applied and roll forward. See [Recover production](#recover-production) if the release needs
+recovery.
+
 ## Set up processing runs
 
 Apply the `stations.0003_processing` and `processing.0001_initial` migrations before serving
@@ -437,6 +461,11 @@ page records the case and each signed version shown. Patient names shown and PDF
 leave records in the client capacity. Amendment draft and report reads follow the signed case's
 patient link in Access review, including after a merge. Change events (`core_auditevent.request_ref`) keep the same
 request ID.
+
+Send-out changes and linked custody events retain the patient context at the time of the
+action. The activity view uses that recorded context after a patient move. Return mismatches
+record the expected item, outcome, staff member and time. The submitted mismatch text is
+discarded. See [Track send-outs and returns](workflows.md#record-each-return).
 
 This release sends no Django error report: `config/logging.py` replaces Django's handlers,
 including the one that mails `ADMINS`, and with `DEBUG` off the error page shows nothing of the

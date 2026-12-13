@@ -38,6 +38,7 @@ authorization for an existing oral request can continue after sign-out.
 | [Processing runs](workflows.md#record-processing-runs-and-embedding) | Histotechnologists, laboratory supervisors and administrators review and start a run with a fixed list of cassettes and the laboratory's processor and program names. Matching scans count each cassette once. The roster shows missing cassettes, repeats and other runs that counted the same cassette. Staff review the roster before ending the run and record embedding separately by block. |
 | [Stain runs with control slides](workflows.md#record-stain-runs-and-controls) | Histotechnologists, laboratory supervisors and administrators review a roster for one stain revision, count matching slides, record the control result and open the repeat queue. Missing or unacceptable required controls block checking. Case readers can see the result and history on each slide. Stainer interfaces and control material inventory stay with the laboratory. [Reagent and antibody lot tracking](#reagent-and-antibody-lots-on-stain-runs) is planned. Control documentation basis (42 CFR §493.1273(a) and (f), United States). |
 | [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) | Staff see each item's last recorded location and handler on the case. A station match records handling and can confirm a location. Staff who can gross or cut can record moves, handovers and reasoned corrections. Accessioning staff can do the same for parts. Supervisors set up locations and can retire them while keeping their codes and history. |
+| [Send-out tracking and returns](workflows.md#track-send-outs-and-returns) | Authorized staff record the destination revision, test, transport details and exact material sent. Staff can see which items are still out and record each return by its full identifier. The dispatch and custody histories stay readable. [Referral report intake and signed summaries](#send-out-tests-to-another-laboratory) remain planned. |
 | [Diagnosis by specimen part](workflows.md#draft-the-diagnosis-by-part) | The assigned pathologist can draft a separate diagnosis for each part or cover parts A and B together. Each part belongs to one draft at a time. The pathologist can add a microscopic description and comment alongside the clinical history, gross descriptions, blocks and slides. The preview shows which parts still need a diagnosis. Each save or removal stays in the draft history. Pathologists, pathologists' assistants and supervisors can read drafts. The laboratory chooses the wording (42 CFR §493.1273(e), United States). |
 | [Text snippets for gross and diagnosis](workflows.md#text-snippets-for-gross-and-diagnosis) | Authorized editors can insert reusable wording in gross descriptions, diagnoses, microscopic descriptions and comments. Pathologists keep personal snippets. Supervisors and administrators maintain shared snippets, including gross text for a procedure. Editors save the wording they review as part of the case narrative. |
 | [Sign-out and PDF reports](workflows.md#sign-out-a-case-and-issue-the-report) | Only the assigned pathologist with **Can sign out cases** can sign. If another pathologist will sign, staff first reassign the case. The signer enters their password again and a code if they use an authenticator. Sign-out closes the case and creates the first report version, for example `S26-000123-R1`. The content and PDF stay as signed, each with a SHA-256 checksum. Staff with **Can view patient information** can read and download the report. The system records each read and download. Other staff see the version number, signer and time. |
@@ -176,7 +177,7 @@ subset when a limit is set.
 - **Depends on:** [Addenda](#addenda) and [stain runs with control slides](workflows.md#record-stain-runs-and-controls) (built).
 - **Patient information:** further-work lists show case and order identifiers, request, priority,
   mode and order time. Patient details and narrative stay off those lists.
-- **Leaves out:** [Send-outs](#send-out-tests-to-another-laboratory) are planned. See
+- **Leaves out:** [Send-out tracking](workflows.md#track-send-outs-and-returns) is a separate workflow. See
   [Immunohistochemistry and in situ hybridization](#immunohistochemistry-and-in-situ-hybridization)
   for panel orders and marker results.
 
@@ -215,15 +216,15 @@ Reviewed 2026-12-08.
 
 ### Send-out tests to another laboratory
 
-Track a test sent to a referral laboratory. Keep the laboratory and address in a register and
-record the test as written, material sent, date, carrier and tracking number. Show each block or
-slide as out in its custody record and scan it back on return. Attach the referral report
-unchanged with its own number. Summarize its result in an addendum that names the laboratory that
-performed it.
+Staff can [set up referral laboratories](workflows.md#set-up-referral-laboratories) and
+[track dispatches and individual returns](workflows.md#track-send-outs-and-returns) today.
+Next, attach the original referral report unchanged with its own number. Summarize its result in
+an addendum that names the laboratory that performed it.
 
-- **Basis:** 42 CFR §493.1242(c) and §493.1291(i) (refer only to certified laboratories; do not
-  revise the testing laboratory's results; keep an exact duplicate; tell the orderer where testing
-  was done; United States).
+- **Basis:** 42 CFR §493.1242(c) (referral to a CLIA-certified laboratory or one meeting
+  requirements CMS determines equivalent) and §493.1291(i) (preserve the testing laboratory's
+  results, keep an exact duplicate and tell the orderer where testing was done). United States,
+  eCFR texts as of 2026-12-10 and 2026-12-01 respectively. See [Sources](#sources).
 - **Depends on:** [Immunohistochemistry and in situ hybridization](#immunohistochemistry-and-in-situ-hybridization); [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) (built).
 - **Port from:** OpenBGA Environmental LIMS `receipt/subcontracts.py` and
   `receipt/subcontract_models.py`.
