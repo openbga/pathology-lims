@@ -252,6 +252,24 @@ handover needs an active destination. Have staff reopen any station page left op
 earlier release before confirming a location.
 [Track material custody](workflows.md#track-material-custody)
 
+## Upgrade for the referral laboratory register
+
+[Back up PostgreSQL](#take-a-backup), pause requests and jobs and let active writes finish.
+Run `python manage.py migrate --noinput` at PostgreSQL's **READ COMMITTED** isolation level
+before serving the updated application. The `referrals.0001_initial` migration creates the register and its
+revision history, linked to `custody.0001_initial` locations. Existing locations and their
+custody history need no backfill.
+
+Supervisors or administrators can then [register outside laboratory sites](workflows.md#set-up-referral-laboratories).
+A fresh or reset demonstration has a synthetic registration and a spare outside location.
+Ordinary laboratory setup starts with an empty register.
+
+With writers stopped, preview a reversal for an unused register with
+`python manage.py migrate referrals zero --plan`. PostgreSQL refuses reversal if a registration,
+revision or related audit event exists, including history of retired entries. After use,
+keep the migration applied and roll forward. Follow any additional guards for dependent
+migrations listed in the plan. See [Recover production](#recover-production).
+
 ## Set up processing runs
 
 Apply the `stations.0003_processing` and `processing.0001_initial` migrations before serving
@@ -347,11 +365,12 @@ and confirm that it creates one order for each member.
 | `signout.0007_marker_results` | When marker results or their audit or access records exist, or an issued report has a marker section |
 
 With writers stopped, preview a marker-only reversal using
-`python manage.py migrate signout 0006_previous_case_relation --plan`. The reversal removes
-`reports.0016_join_marker_results_and_named_collection_times` first, then
+`python manage.py migrate signout 0006_previous_case_relation --plan`. The plan reverses
+`reports.0016_join_marker_results_and_named_collection_times` before
 `reports.0015_marker_results` and `signout.0007_marker_results`, keeping the named
-collection time branch. Once marker history exists, keep the migrations applied and
-roll forward. See [Recover production](#recover-production).
+collection time branch. Follow any additional guards for dependent migrations listed in the
+plan. Once marker history exists, keep the migrations applied and roll forward. See
+[Recover production](#recover-production).
 
 ## Security settings
 

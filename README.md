@@ -171,8 +171,9 @@ limit** on **Laboratory profile**. A supervisor or administrator enters the labo
 **Setup** before pathologists open amendments. The administrator can
 [choose where the call log prints](docs/workflows.md#choose-whether-the-call-log-prints) on new
 reports, addenda and amendments. It starts at **Do not print**.
-Add the laboratory's
-bench and storage places under **Locations** before recording material moves.
+Add the laboratory's bench and storage places under **Locations** before recording material
+moves. Supervisors and administrators can also [register referral laboratories](docs/workflows.md#set-up-referral-laboratories)
+by outside location under **Setup**.
 
 **Can view patient information** is granted to a person or a role group in the admin console, and no
 role has it; so is **Can use emergency access**, which can be used only once Security settings has

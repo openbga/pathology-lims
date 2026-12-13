@@ -51,6 +51,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `stations` | Lookup by full identifier, identity checks against selected bench work, and a case assembly inventory with attributed scan history. |
 | `processing` | Cassette processing runs with a fixed expected roster, scan attempts, first matches and attributed closure, and explicit embedding records by block. |
 | `custody` | Laboratory locations and their revisions, and the current location, last handler and append-only event history for each part, block and slide. |
+| `referrals` | Staff referral laboratory register linking permanent local codes to outside custody locations, with attributed revisions of the laboratory's name, address, status and reviewed location |
 | `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part and marker results by output with their revisions, previous case review and link history, and the report preview |
 | `snippets` | Personal and shared plain text by narrative field, procedure scope for shared gross text, and attributed revisions for edits and retirement |
 | `reports` | Sign-out, signed addenda and amendments, amendment drafts and client contact history, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
@@ -414,6 +415,13 @@ the item's current location and handling details. Observations preserve the loca
 the time and leave that handling entry in place. Handovers and corrections recheck the event
 and locations shown on the form before appending a new entry. A correction links to the entry
 it supersedes and preserves the time of handling.
+
+[Referral laboratory setup](workflows.md#set-up-referral-laboratories) binds each registration
+to one permanent custody location and saves the exact revision staff reviewed. An edit holds
+the acting staff account, referral laboratory and location, then checks both revisions and
+commits the change with an immutable history row and its audit event. A changed location
+requires a new review before it is usable again. Retirement when the location is unavailable
+keeps the last reviewed outside revision.
 
 Processing runs use the station recorder. A scan commits its attempt, any first match, custody
 event and audit events together. PostgreSQL protects the roster, scans, counts, closure and

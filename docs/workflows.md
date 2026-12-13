@@ -211,7 +211,8 @@ matches, select a fresh count. Reviewing the figures leaves signed reports uncha
    ([Reference data](#reference-data)). A supervisor or administrator can review the starter
    **Deficiency reasons** under **Setup** and change them to match the laboratory's terminology.
 8. A supervisor or administrator adds the laboratory's own places under **Setup > Locations**
-   ([Track material custody](#track-material-custody)).
+   ([Track material custody](#track-material-custody)). Use **Setup > Referral laboratories**
+   to [register outside laboratory sites](#set-up-referral-laboratories).
 
 ## Reference data
 
@@ -787,6 +788,40 @@ If **Custody changed** appears, review the current facts and make your choice ag
 saving. Custody records where staff last recorded the item. [Filing by shelf and box](roadmap.md#storage-locations-and-filing),
 [retention](roadmap.md#retention-rules-and-retain-until-dates) and [loans](roadmap.md#loans-and-retrievals)
 are separate planned workflows. Legal chain of custody with seals is outside this workflow.
+
+## Set up referral laboratories
+
+Staff can open **Referral laboratories** under **Setup** and read each entry's address, linked
+location and revision history. Laboratory supervisors and administrators can add and change
+entries. The laboratory determines which sites are eligible for referral under its applicable
+rules. The register records the laboratory's decision to keep an entry active.
+
+1. In **Setup > Locations**, create an active location of the kind **Outside the laboratory**.
+   Each location can have one register entry.
+2. Open **Setup > Referral laboratories** and select **New referral laboratory**. Enter the site's
+   **Name**, a unique local **Code** and its **Address**. Use free text for the address, including
+   the state, province or region where applicable, and the country.
+3. In **Outside location**, check the code, name and revision of the place you intend to link.
+   Select **Create referral laboratory** to save the active entry and open its details. The
+   code and linked place are permanent. Register another site with its own code and location.
+
+Use **Search** to find a laboratory by name, code, address or current location. The **Status**
+filter uses the register entry's **Active** or **Retired** status. Check the location message
+separately.
+
+| What you see | What to do |
+| --- | --- |
+| **Location needs review** | Select **Review location**. Compare **Reviewed location** and **Current location**. Give a **Reason for change** and select **Save changes** to record the current revision. This includes a location that was retired and restored, even if its name stayed the same. |
+| **Location unavailable** | The location is inactive or internal. If the entry is active, **Retire referral laboratory** records a reason and keeps the last reviewed outside revision. To edit or restore the entry later, first return its location to active outside use. |
+| **Referral laboratory or location changed** | Another change made the form out of date. Use **Reload this form**, review the current details and reenter any changes you still need. |
+
+On an available location, use **Edit referral laboratory** to change a name or address, or clear
+**Active** to retire the entry. Select **Active** to restore it, reviewing the current location
+revision as part of the save. Every change needs a reason. **Revision history** keeps the name,
+address, status and reviewed location as recorded at each change, with the author, time and reason.
+
+See [Upgrade for the referral laboratory register](operations.md#upgrade-for-the-referral-laboratory-register)
+or [try the register in the demonstration](#try-the-referral-laboratory-register-in-the-demonstration).
 
 ## Record stain runs and controls
 
@@ -2002,6 +2037,15 @@ Correct the result with a synthetic reason, then expand **Marker history** to se
 Follow the [further-work demonstration](#try-further-work-in-the-demonstration) to complete the
 outstanding order and return the case to **Ready for review**. Use **Preview the report** to check
 which results will print, then review and sign the case. The demo starts with no signed reports.
+
+### Try the referral laboratory register in the demonstration
+
+In a fresh or reset demonstration, sign in as `demo_supervisor` and open
+**Setup > Referral laboratories**. Enter `DEMO-REFERRAL` in **Search**, select **Apply** and
+open the laboratory name. Check its saved address and reviewed outside location,
+`DEMO-OUTSIDE`. The spare outside location `DEMO-REFERRAL-ALT` is available under **Outside
+location** when you select **New referral laboratory**. Use an invented name, address and new
+code to register that site. Changes in an existing demonstration stay until it resets.
 
 ## Planned work
 
