@@ -4,8 +4,8 @@ The sources have independent keys (including UUIDs) and generic targets. UNION A
 every event. Resolve its patient once for both the patient filter and the displayed evidence.
 From audit details read only explicit keys for a case correction, a copy recipient,
 a call log entry, a stain result's counted case, an identifier's recorded patient,
-or a transfer. The database checks the exact marker audit binding without returning its
-payload. Never fetch the JSON, reason, explanation, filename, diagnosis, report content
+or a transfer. The database checks marker and referral audit evidence without returning
+the payload. Never fetch the JSON, reason, explanation, filename, diagnosis, report content
 or a checksum.
 """
 
@@ -67,6 +67,7 @@ WITH entries AS (
     SELECT 'change', id::text, 0, occurred_at, actor_id, action, '', object_type, object_id,
            request_ref, NULL,
            CASE WHEN object_type = 'patients.patientidentifier'
+                     AND NOT starts_with(action, 'referrals.')
                      AND action NOT IN ('patient_identifier.moved_by_merge',
                                         'patient_identifier.retired_by_merge')
                 THEN {_id("after ->> 'patient'")} END,
@@ -102,7 +103,10 @@ WITH entries AS (
       AND (%(patient)s::bigint IS NULL OR patient_at_start_id IS NULL
            OR patient_at_start_id = %(patient)s)
 ), filtered AS (
-    SELECT entries.*, {_id("object_id")} AS target
+    -- An unrelated record key cannot supply a case or patient for a send-out action.
+    SELECT entries.*, CASE WHEN NOT starts_with(operation, 'referrals.')
+                             OR starts_with(object_type, 'referrals.')
+                          THEN {_id("object_id")} END AS target
     FROM entries
     WHERE (%(person)s::bigint IS NULL OR person_id = %(person)s)
       AND (%(source)s::text IS NULL OR source = %(source)s)
@@ -112,6 +116,60 @@ WITH entries AS (
       AND (%(start)s::timestamptz IS NULL OR at >= %(start)s)
       AND (%(end)s::timestamptz IS NULL OR at < %(end)s)
 )
+"""
+
+# A send-out can span patient moves. Match each change to the record made at that
+# step, including a linked handover. A void preserves the original handler and time,
+# but belongs to the patient at the void. Observations keep the ordinary custody rules.
+# Only an exact audit binds. As for markers, prefer a unique transaction match and
+# allow a sole exact match after a logical restore has replaced the transaction IDs.
+REFERRALS = """
+    LEFT JOIN referrals_dispatchline shipment
+      ON shipment.sent_id = CASE WHEN custody.action = 'sent' THEN custody.id
+                                 WHEN custody.action IN ('corrected', 'returned')
+                                 THEN custody.previous_id END
+    LEFT JOIN LATERAL (
+        SELECT d.case_id, r.patient_id, r.actor_id, r.xmin AS written,
+               'referrals.' || r.action AS action, '' AS reason,
+               jsonb_build_object('case', d.case_id, 'dispatch', d.id, 'sequence', r.sequence,
+                   'laboratory_revision', d.laboratory_revision_id, 'items', d.item_count) AS facts
+        FROM referrals_dispatchrevision r
+        JOIN referrals_dispatch d ON d.id = r.dispatch_id
+        WHERE s.object_type = 'referrals.dispatchrevision' AND r.id = s.target
+        UNION ALL
+        SELECT d.case_id, t.patient_id, t.actor_id, t.xmin, 'referrals.' || t.outcome, '',
+               jsonb_build_object('case', d.case_id, 'dispatch', d.id, 'line', l.id,
+                   'returned', t.returned_id)
+        FROM referrals_returnattempt t
+        JOIN referrals_dispatchline l ON l.id = t.line_id
+        JOIN referrals_dispatch d ON d.id = l.dispatch_id
+        WHERE s.object_type = 'referrals.returnattempt' AND t.id = s.target
+        UNION ALL
+        SELECT d.case_id, coalesce(r.patient_id, t.patient_id), custody.actor_id, custody.xmin,
+               'custody.recorded', custody.reason,
+               jsonb_build_object('case', custody.case_id, 'kind', custody.kind,
+                   'item', custody.item_id, 'action', custody.action,
+                   'previous', custody.previous_id, 'source_revision', custody.source_id,
+                   'destination_revision', custody.destination_id, 'scan', custody.scan_id,
+                   'checked_slide', custody.checked_slide_id)
+        FROM referrals_dispatch d
+        LEFT JOIN referrals_dispatchrevision r
+          ON r.dispatch_id = d.id AND r.action = CASE custody.action WHEN 'sent' THEN 'sent'
+                                                   WHEN 'corrected' THEN 'voided' END
+        LEFT JOIN referrals_returnattempt t
+          ON t.line_id = shipment.id AND t.returned_id = custody.id
+        WHERE d.id = shipment.dispatch_id AND d.case_id = custody.case_id
+          AND coalesce(r.actor_id, t.actor_id) = custody.actor_id
+    ) referral ON s.source = 'change' AND referral.actor_id = s.person_id
+     AND referral.action = s.operation AND s.entry_id = (
+         SELECT CASE WHEN count(*) FILTER (WHERE a.xmin = referral.written) = 1
+                     THEN min(a.id::text) FILTER (WHERE a.xmin = referral.written)
+                     WHEN count(*) = 1 THEN min(a.id::text) END
+         FROM core_auditevent a
+         WHERE a.object_type = s.object_type AND a.object_id = s.object_id
+           AND a.actor_id = s.person_id AND a.action = s.operation AND a.reason = referral.reason
+           AND a.before = '{}'::jsonb AND a.after = referral.facts
+     )
 """
 
 # Walk only a target's immutable relationships to its case. Follow each attachment through
@@ -157,6 +215,7 @@ LINKS = f"""
                     CASE WHEN s.object_type = 'patients.patient' THEN s.target END,
                     u.patient_at_start_id, p.patient_id, rel.case_patient_id,
                     work_step.patient_id, work_order.patient_id, marker.patient_id,
+                    referral.patient_id,
                     CASE WHEN s.operation = 'patient_identifier.moved_by_merge'
                            THEN transfer.kept_id
                          WHEN s.operation = 'patient_identifier.retired_by_merge'
@@ -166,7 +225,8 @@ LINKS = f"""
                     END) AS direct_patient,
            coalesce(CASE WHEN s.object_type = 'cases.case' THEN s.target END,
                     u.case_id, part.case_id, deficiency.case_id, oral.case_id,
-                    scan.case_id, inventory.case_id, custody.case_id,
+                    scan.case_id, inventory.case_id, referral.case_id,
+                    CASE WHEN shipment.id IS NULL THEN custody.case_id END,
                     cassette.case_id, embedding.case_id, stain_slide.case_id,
                     CASE WHEN stain_result.id IS NOT NULL THEN s.result_case END,
                     work_order.case_id, marker.case_id,
@@ -213,6 +273,7 @@ LINKS = f"""
       ON s.object_type = 'stations.inventory' AND inventory.id = s.target
     LEFT JOIN custody_custodyevent custody
       ON s.object_type = 'custody.custodyevent' AND custody.id = s.target
+    {REFERRALS}
     LEFT JOIN processing_attempt attempt
       ON s.object_type = 'processing.attempt' AND attempt.id = s.target
     LEFT JOIN processing_member member
