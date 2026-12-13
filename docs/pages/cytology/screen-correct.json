@@ -1,0 +1,80 @@
+{
+  "id": "cytology-screen-correct",
+  "routes": [
+    "cytology:screening-action"
+  ],
+  "title": "Correct screening notes",
+  "purpose": "Append replacement notes with a reason to a current screening you recorded.",
+  "summary": "Correct the internal notes of your current screening. Check the preparation and slides already reviewed, then record what changed and why.",
+  "tasks": [
+    {
+      "title": "Correct the notes",
+      "steps": [
+        "Review [[Checked slides for this screening]] and edit [[Screening notes]].",
+        "Enter a [[Reason]] and select [[I reviewed the checked slides listed above]].",
+        "Select [[Correct screening notes]]."
+      ]
+    },
+    {
+      "title": "Return to the preparation",
+      "steps": [
+        "Select [[Cancel]] to leave the form. Read [[Screening history]] on the preparation page."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Leave patient names and identifiers out of notes and reasons. Screening notes stay in staff screening history.",
+    "Only the signed-in author of the current screening can correct it. Its old notes remain visible in history.",
+    "If work changed while the form was open, return to the record and reopen the action. The form discards what you typed against the earlier facts."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Part and preparation",
+          "description": "Shows the current part details and material identity for the screening being corrected."
+        },
+        {
+          "label": "Checked slides for this screening",
+          "description": "Shows the exact reviewed slide codes, kinds and revisions. The signed-in account records work only for this preparation."
+        },
+        {
+          "label": "Screening notes",
+          "description": "Optional internal notes, up to 4,000 characters. Keep patient names and identifiers out."
+        },
+        {
+          "label": "Reason",
+          "description": "Enter why you are making the new entry, up to 1,000 characters. Keep patient names and identifiers out."
+        },
+        {
+          "label": "I reviewed the checked slides listed above",
+          "description": "Required confirmation that you reviewed the displayed slides. The roster remains part of this entry’s history."
+        },
+        {
+          "label": "Correct screening notes",
+          "description": "Available only to the current author while the material and screening are eligible. The notes must change. Empty notes may replace prior notes. The attributed correction keeps the earlier entry and its notes."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to the preparation without saving the form."
+        },
+        {
+          "label": "Validation and reopened forms",
+          "description": "Correct invalid fields and submit again. If the case, part, catalog choices or evidence changed, nothing is saved and the submitted values are discarded. Return to the record and reopen the action."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/views.py",
+    "cytology/templates/cytology/action.html",
+    "cytology/forms.py",
+    "cytology/screening.py",
+    "cytology/screen_models.py"
+  ],
+  "match": {
+    "action": "correct"
+  }
+}

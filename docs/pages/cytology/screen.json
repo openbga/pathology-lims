@@ -1,0 +1,80 @@
+{
+  "id": "cytology-screen",
+  "routes": [
+    "cytology:screening-action"
+  ],
+  "title": "Record screening",
+  "purpose": "Record one screening for the reviewed slides of a direct preparation or cell block.",
+  "summary": "Record your screening of the shown slides. Review the part details and checked slide roster before submitting.",
+  "tasks": [
+    {
+      "title": "Record a screening",
+      "steps": [
+        "Check [[Checked slides for this screening]] and fill in [[Screening notes]] if needed.",
+        "Select [[I reviewed the checked slides listed above]], then [[Record screening]]."
+      ]
+    },
+    {
+      "title": "Record a further screening",
+      "steps": [
+        "Review the current checked slides and enter a [[Reason]].",
+        "Select [[I reviewed the checked slides listed above]], then [[Record another screening]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Leave patient names and identifiers out of notes and reasons. Screening notes stay in staff screening history.",
+    "A new screening starts with empty notes. The earlier screening stays under its original recorder.",
+    "If work changed while the form was open, return to the record and reopen the action. The form discards what you typed against the earlier facts."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Part and preparation",
+          "description": "Shows the part source and revision, current volume and adequacy and the preparation type. A block shows its content note."
+        },
+        {
+          "label": "Checked slides for this screening",
+          "description": "Shows the exact reviewed slide codes, kinds and revisions. The signed-in account records work only for this preparation."
+        },
+        {
+          "label": "Screening notes",
+          "description": "Optional internal notes, up to 4,000 characters. Keep patient names and identifiers out."
+        },
+        {
+          "label": "I reviewed the checked slides listed above",
+          "description": "Required confirmation that you reviewed the displayed slides. The roster remains part of this entry’s history."
+        },
+        {
+          "label": "Reason",
+          "description": "Enter why you are making the new entry, up to 1,000 characters. Keep patient names and identifiers out."
+        },
+        {
+          "label": "Record screening and Record another screening",
+          "description": "Available to Cytotechnologists and Administrators for eligible material. The first screening has no reason field. Another screening requires a reason and is saved under the signed-in account. A current screening’s author uses Correct screening notes or Void screening."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to the preparation without saving the form."
+        },
+        {
+          "label": "Validation and reopened forms",
+          "description": "Correct invalid fields and submit again. If the case, part, catalog choices or evidence changed, nothing is saved and the submitted values are discarded. Return to the record and reopen the action."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/views.py",
+    "cytology/templates/cytology/action.html",
+    "cytology/forms.py",
+    "cytology/screening.py",
+    "cytology/screen_models.py"
+  ],
+  "match": {
+    "action": "screen"
+  }
+}

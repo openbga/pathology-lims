@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% include "cytology/_case_meta.html" %}{% endblock %}
+{% block page_actions %}
+  {% if can_correct_source %}<a class="btn btn-outline-secondary" href="{% url 'cases:correct-part' case_id part.part_id %}">Correct part</a>{% endif %}
+  {% if can_screen and not entry_block %}
+    <a class="btn btn-primary" href="{% url 'cytology:part-record' case_id part.part_id %}">{{ entry_label }}</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% if closed %}{% notice tone="neutral" label="Closed" %}Cytology records are read-only for this case.{% endnotice %}{% endif %}
+  {% if part.rejected %}{% notice tone="neutral" label="Part rejected" %}This part takes no new work.{% endnotice %}{% endif %}
+  {% if holding %}{% include "cytology/_hold.html" with case_url=case_url only %}{% endif %}
+  {% record_layout aside_label="Record a preparation" %}
+    {% fill lead %}
+      {% panel title="Current part details" %}
+        {% include "cytology/_part_facts.html" with part=part include_details=True only %}
+        {% if can_screen and entry_block %}
+          <p><button type="button" class="btn btn-outline-secondary" disabled>{{ entry_label }}</button> {{ entry_block }}</p>
+        {% endif %}
+        {% if not can_correct_source and not closed %}
+          <p><a href="{{ case_url }}#specimen-parts-heading">Specimen parts</a> shows the accessioned source and its corrections.</p>
+        {% endif %}
+      {% endpanel %}
+    {% endfill %}
+    {% if can_screen %}
+      {% fill aside %}
+        {% panel title="Record a preparation" %}
+          <div>
+            {% if direct_block %}
+              <button type="button" class="btn btn-outline-secondary" disabled>Record direct preparation</button>
+              <p class="vr-muted">{{ direct_block }}</p>
+            {% else %}
+              <a class="btn btn-outline-secondary" href="{% url 'cytology:direct' case_id part.part_id %}">Record direct preparation</a>
+              <p class="vr-muted">Next direct slide {{ next_slide }}</p>
+            {% endif %}
+          </div>
+          <div>
+            {% if block_block %}
+              <button type="button" class="btn btn-outline-secondary" disabled>Record cell block</button>
+              <p class="vr-muted">{{ block_block }}</p>
+            {% else %}
+              <a class="btn btn-outline-secondary" href="{% url 'cytology:cell-block' case_id part.part_id %}">Record cell block</a>
+              <p class="vr-muted">Next cell block {{ next_block }}</p>
+            {% endif %}
+          </div>
+        {% endpanel %}
+      {% endfill %}
+    {% endif %}
+    {% panel title="Part details history" count=history.paginator.count table=True %}
+      {% list_results items=history paginate=False empty_title="No part details recorded" %}
+        <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="part-details-history-heading">
+          <thead><tr><th scope="col">Entry</th><th scope="col">Source revision</th><th scope="col">Volume (mL)</th><th scope="col">Adequacy</th><th scope="col">Reason</th><th scope="col">Recorded by</th><th scope="col">Recorded at</th></tr></thead>
+          <tbody>{% for entry in history %}
+            <tr>
+              <th scope="row">{{ entry.number }}{% if entry == part.current %}<span class="vr-sub">Current</span>{% endif %}</th>
+              <td>{{ entry.part_revision }}</td>
+              <td>{{ entry.volume|default:"Not recorded" }}</td>
+              <td class="vr-verbatim">{{ entry.adequacy|default:"Not recorded" }}</td>
+              <td class="vr-verbatim">{{ entry.reason|default:"—" }}</td>
+              <td>{{ entry.recorder }}</td>
+              <td><time datetime="{{ entry.recorded_at|date:'c' }}">{{ entry.recorded_at|date:"Y-m-d H:i T" }}</time></td>
+            </tr>
+          {% endfor %}</tbody>
+        </table></div>
+        {% pagination page_obj=history noun="part entries" fixed_size=True %}
+      {% endlist_results %}
+    {% endpanel %}
+  {% endrecord_layout %}
+{% endblock %}

@@ -1,0 +1,67 @@
+{
+  "id": "cytology-screen-void",
+  "routes": [
+    "cytology:screening-action"
+  ],
+  "title": "Void screening",
+  "purpose": "Void your current screening and keep its original entry in history.",
+  "summary": "Void a current screening you recorded in error. The preparation becomes pending and keeps its previous screening history.",
+  "tasks": [
+    {
+      "title": "Void a screening",
+      "steps": [
+        "Check the preparation code in the form and give a [[Reason]].",
+        "Select [[Void screening]]."
+      ]
+    },
+    {
+      "title": "Return without making a change",
+      "steps": [
+        "Select [[Cancel]] to return to the preparation. Read [[Screening history]] for its earlier entries."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Leave patient names and identifiers out of notes and reasons. Screening notes stay in staff screening history.",
+    "Only the signed-in author can void their current screening. A void leaves the material’s records in place.",
+    "If work changed while the form was open, return to the record and reopen the action. The form discards what you typed against the earlier facts."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Part and preparation",
+          "description": "Shows the current case, part source and revision, part details and preparation identity for the screening being voided."
+        },
+        {
+          "label": "Reason",
+          "description": "Enter why you are making the new entry, up to 1,000 characters. Keep patient names and identifiers out."
+        },
+        {
+          "label": "Void screening",
+          "description": "Appends an attributed void and reason. The earlier screening remains in history, and the preparation becomes pending. Available only to its current author while the material and screening are eligible."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to the preparation without saving the form."
+        },
+        {
+          "label": "Validation and reopened forms",
+          "description": "Correct invalid fields and submit again. If the case, part, catalog choices or evidence changed, nothing is saved and the submitted values are discarded. Return to the record and reopen the action."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/views.py",
+    "cytology/templates/cytology/action.html",
+    "cytology/forms.py",
+    "cytology/screening.py",
+    "cytology/screen_models.py"
+  ],
+  "match": {
+    "action": "void"
+  }
+}

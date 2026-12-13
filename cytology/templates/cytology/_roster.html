@@ -1,0 +1,10 @@
+{% load ui %}
+{% if slides %}
+  <ul class="list-unstyled mb-0">
+    {% for slide in slides %}
+      <li><span class="vr-id">{{ slide.code }}</span> · {{ slide.kind_label }} · Revision {{ slide.revision }}</li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p>No checked slides in this roster.</p>
+{% endif %}

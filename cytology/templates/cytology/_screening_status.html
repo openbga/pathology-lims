@@ -1,0 +1,4 @@
+{% load ui %}
+{% if row.current %}{% status label=row.status tone="success" %}
+{% elif row.pending %}{% status label=row.status tone="warning" %}
+{% else %}{% status label=row.status tone="neutral" %}{% endif %}

@@ -1,0 +1,93 @@
+{
+  "id": "cytology-preparation",
+  "routes": [
+    "cytology:preparation"
+  ],
+  "title": "Preparation",
+  "purpose": "Review one direct preparation or cell block and its recorded screening.",
+  "summary": "Check one preparation’s slide roster, status and screening history. Select an available action after reviewing the current recorded details.",
+  "tasks": [
+    {
+      "title": "Review the preparation",
+      "steps": [
+        "Check [[Current checked slides]]. For a block, [[Slides outside this roster]] shows other slides and their states when present.",
+        "Open the part to check its current details."
+      ]
+    },
+    {
+      "title": "Record a screening",
+      "steps": [
+        "When offered, select [[Record screening]] or [[Record another screening]]. Review the slides in the form before saving."
+      ]
+    },
+    {
+      "title": "Review earlier screening",
+      "steps": [
+        "Read [[Screening history]] for the frozen slide list, recorder, notes and reason for each entry."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An out-of-date or voided screening does not cover the current preparation.",
+    "A checked slide or its block out on a send-out can prevent recording a screening until its return.",
+    "Only the author of a current screening can correct or void it. A different screener records their own work and gives a reason.",
+    "A closed case keeps its recorded entries and history. It takes no new cytology work.",
+    "Leave patient names and identifiers out of notes and reasons. Screening notes stay in staff screening history."
+  ],
+  "sections": [
+    {
+      "title": "Preparation and roster",
+      "items": [
+        {
+          "label": "Preparation",
+          "description": "Identifies a direct slide by code such as A-1 or a cell block by code such as A1. Shows the recorded type, related part, current source and adequacy where supplied. Cell blocks also show the existing content note."
+        },
+        {
+          "label": "Screening and Current screener",
+          "description": "Screened identifies effective coverage and names its recorder. A missing current entry is pending, out of date or voided. Rejected or withdrawn material remains in history and does not require screening."
+        },
+        {
+          "label": "Current checked slides",
+          "description": "Gives the contributing slide codes, kinds and revisions. Direct slides contribute themselves when eligible. A block needs checked reportable slides and no unfinished slide work."
+        },
+        {
+          "label": "Slides outside this roster",
+          "description": "On a block, lists other slides and their bench states such as rejected, unprocessed or unstained. A slide or its block out on a send-out is flagged. The list pages 12 rows at a time."
+        },
+        {
+          "label": "Slides, Staining and checking, and Send-outs",
+          "description": "Open the recorded bench work or the case’s Send-outs panel. The existing roles decide which actions are available."
+        }
+      ]
+    },
+    {
+      "title": "Actions and history",
+      "items": [
+        {
+          "label": "Record screening and Record another screening",
+          "description": "Cytotechnologists and Administrators can screen an eligible preparation. If an earlier record exists or another screener has current coverage, the new screening needs a reason. The form starts with empty notes."
+        },
+        {
+          "label": "Correct screening notes and Void screening",
+          "description": "Only the current author can use these with a reason. A correction appends replacement notes. A void leaves the preparation pending while keeping its earlier entries."
+        },
+        {
+          "label": "Screening history",
+          "description": "Newest first, in groups of 12. Each entry shows its number, action, current or historical state, recorder, time, checked slides as reviewed, source revision, notes and any reason."
+        },
+        {
+          "label": "Unavailable actions",
+          "description": "Check the displayed reasons. Missing part source or adequacy, unfinished slide work, a replacement due, a send-out, rejected material or a closed case can prevent a new entry."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/views.py",
+    "cytology/templates/cytology/preparation.html",
+    "cytology/screening.py",
+    "histology/selectors.py",
+    "referrals/guards.py"
+  ]
+}

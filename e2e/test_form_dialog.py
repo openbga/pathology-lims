@@ -9,6 +9,7 @@ from django.urls import reverse
 from helpers import field, sign_in
 from PIL import Image
 from playwright.sync_api import Locator, Page, expect
+from test_cytology_pages import CYTOLOGY_DIALOGS
 from test_further_work import FURTHER_WORK_DIALOGS
 from test_marker_panel_orders import PANEL_ORDER_DIALOGS
 from test_marker_results import MARKER_RESULT_DIALOGS
@@ -570,9 +571,10 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "emergency:start",
         args=[Case.objects.filter(is_demonstration=True).order_by("pk").first().pk],
     )
-    assert set(paths) | {
-        "emergency:start"
-    } | FURTHER_WORK_DIALOGS | PANEL_ORDER_DIALOGS | MARKER_RESULT_DIALOGS == set(FORM_SURFACES), (
+    specialized = (
+        FURTHER_WORK_DIALOGS | PANEL_ORDER_DIALOGS | MARKER_RESULT_DIALOGS | CYTOLOGY_DIALOGS
+    )
+    assert set(paths) | {"emergency:start"} | specialized == set(FORM_SURFACES), (
         "A form route was added or removed: update this test."
     )
     dialog = page.locator("#vr-form-dialog")

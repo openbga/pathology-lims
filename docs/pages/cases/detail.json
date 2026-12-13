@@ -34,7 +34,7 @@
     {
       "title": "Follow the case through the laboratory",
       "steps": [
-        "Select Grossing. Once a part is grossed, Slides and Staining and checking appear beside it. To send a case that is ready for review back to histology, open Staining and checking.",
+        "For a case on the new cytology workflow, select [[Cytology]]. On other cases, use Grossing, Slides and Staining and checking when offered.",
         "Use [[Material custody]] for item history, [[Processing and embedding]] for runs that counted a cassette, and [[Send-outs]] to check items still out or start a send-out.",
         "Choose Pathologist to read the assignment or open the case for review. Accessioning staff and supervisors select [[Copy recipients]] to check or change who should receive a copy.",
         "Once signed, select a version number in [[Report versions]]. Staff with Can view patient information can read the report and download its PDF."
@@ -133,6 +133,10 @@
     {
       "title": "Actions and states",
       "items": [
+        {
+          "label": "Cytology and Cytology history",
+          "description": "Cytotechnologists, Pathologists, Pathologists’ assistants, Laboratory supervisors and Administrators can open Cytology for a case accessioned on the non-gynecologic cytology workflow. It opens before any material is recorded. A cancelled case offers a read-only Cytology history link to the same readers. Older non-gynecologic cases show a notice and follow the original Grossing and Slides workflow."
+        },
         {
           "label": "Call log",
           "description": "Under More, for Pathologists, Accessioning and client services staff, Laboratory supervisors and Administrators. Opens significant findings and communications for this case, including on signed and cancelled cases."
@@ -282,6 +286,8 @@
     "referrals/dispatch_selectors.py",
     "referrals/guards.py",
     "referrals/tests/test_dispatch_seed.py",
-    "referrals/templates/referrals/dispatch_case_panel.html"
+    "referrals/templates/referrals/dispatch_case_panel.html",
+    "cytology/apps.py",
+    "cytology/templates/cytology/_case_panel.html"
   ]
 }

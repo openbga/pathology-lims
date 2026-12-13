@@ -1,0 +1,64 @@
+{
+  "id": "cytology-cell-block",
+  "routes": [
+    "cytology:cell-block"
+  ],
+  "title": "Record cell block",
+  "purpose": "Record one new cell block at the part’s next block number.",
+  "summary": "Record a cell block from this part. Check the block’s proposed number and describe what it holds.",
+  "tasks": [
+    {
+      "title": "Record the block",
+      "steps": [
+        "Check the proposed block code and [[Source]]. Enter [[What the block holds]].",
+        "Select [[Record cell block]]."
+      ]
+    },
+    {
+      "title": "Open recorded cell blocks",
+      "steps": [
+        "Select [[Cancel]] to return to the part. Use [[Cytology]] in the breadcrumb to see its preparations."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The part’s current source and next material number are shown before you submit.",
+    "The preparation has its own material identity and keeps its number after rejection or withdrawal.",
+    "If work changed while the form was open, return to the record and reopen the action. The form discards what you typed against the earlier facts."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Block code, Source and Source revision",
+          "description": "The proposed code is the next block number for this part. A1 is the first block of part A. Its separately numbered slides appear through Slides."
+        },
+        {
+          "label": "What the block holds",
+          "description": "Required content note, up to 200 characters. Leave out patient names and identifiers."
+        },
+        {
+          "label": "Record cell block",
+          "description": "Available to Cytotechnologists and Administrators. Saves the block and its content note without adding grossing. Unavailable for closed cases, held or rejected parts, full numbering or a part recorded as gross examination only."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to the part without saving."
+        },
+        {
+          "label": "Validation and reopened forms",
+          "description": "Correct invalid fields and submit again. If the case, part, catalog choices or evidence changed, nothing is saved and the submitted values are discarded. Return to the record and reopen the action."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/views.py",
+    "cytology/templates/cytology/action.html",
+    "cytology/forms.py",
+    "histology/cytology.py",
+    "histology/models.py"
+  ]
+}

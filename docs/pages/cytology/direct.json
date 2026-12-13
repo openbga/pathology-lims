@@ -1,0 +1,68 @@
+{
+  "id": "cytology-direct",
+  "routes": [
+    "cytology:direct"
+  ],
+  "title": "Record direct preparation",
+  "purpose": "Record one new direct slide at the part’s next number.",
+  "summary": "Record a smear, cytospin or liquid-based preparation from this part. Check the proposed slide number before saving.",
+  "tasks": [
+    {
+      "title": "Choose what was prepared",
+      "steps": [
+        "Check the proposed slide code and [[Source]]. Select a [[Preparation type]] and [[Stain revision]].",
+        "Select [[Record direct preparation]]."
+      ]
+    },
+    {
+      "title": "Open existing preparations",
+      "steps": [
+        "Select [[Cancel]] to return to the part. Use [[Cytology]] in the breadcrumb to see its recorded preparations."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The part’s current source and next material number are shown before you submit.",
+    "The preparation has its own material identity and keeps its number after rejection or withdrawal.",
+    "If work changed while the form was open, return to the record and reopen the action. The form discards what you typed against the earlier facts."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Slide code, Source and Source revision",
+          "description": "The next direct slide number belongs to this part. A-1 means the first direct slide from part A. Source identifies the recorded part."
+        },
+        {
+          "label": "Preparation type",
+          "description": "Required. Choose Smear, Cytospin or Liquid-based preparation. No type starts selected."
+        },
+        {
+          "label": "Stain revision",
+          "description": "Required. Choose the current revision of an active stain by name, code and revision. No stain starts selected. The slide retains the selected revision."
+        },
+        {
+          "label": "Record direct preparation",
+          "description": "Records one slide for an open, unrejected part with a free number. Available to Cytotechnologists and Administrators. Use Staining and checking for later bench work."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to the part without saving the form."
+        },
+        {
+          "label": "Validation and reopened forms",
+          "description": "Correct invalid fields and submit again. If the case, part, catalog choices or evidence changed, nothing is saved and the submitted values are discarded. Return to the record and reopen the action."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/views.py",
+    "cytology/templates/cytology/action.html",
+    "cytology/forms.py",
+    "histology/cytology.py",
+    "catalog/models.py"
+  ]
+}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% include "cytology/_case_meta.html" %}{% endblock %}
+{% block content %}
+  {% if blocked %}
+    {% notice tone="warning" label="Action unavailable" blocking=True hook="vr-form-input-cleared" %}{{ blocked }}{% endnotice %}
+    {% panel title="Review current work" %}
+      <p><a href="{{ cancel_url }}">Return to {{ target }}</a></p>
+    {% endpanel %}
+  {% else %}
+    {% panel title=target class="mb-3" %}
+      {% include "cytology/_part_facts.html" with part=part include_details=preparation only %}
+      {% if preparation %}
+        <p>{{ preparation.kind_label }}{% if preparation.content_note %} · {{ preparation.content_note }}{% endif %}</p>
+        <p>Recorded as {{ recorder }}.</p>
+        {% if destructive %}
+          <p>This void leaves the preparation pending. The earlier screening stays in its history.</p>
+        {% else %}
+          <h3 class="vr-label">Checked slides for this screening</h3>
+          {% include "cytology/_roster.html" with slides=preparation.slides only %}
+        {% endif %}
+      {% endif %}
+    {% endpanel %}
+    {% form_page form=form cancel_url=cancel_url submit_label=page_title destructive=destructive %}{% endform_page %}
+  {% endif %}
+{% endblock %}

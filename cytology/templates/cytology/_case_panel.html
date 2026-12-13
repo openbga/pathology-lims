@@ -1,0 +1,9 @@
+{% load ui %}
+{% panel title="Cytology" class="mb-3" %}
+  {% if panel.legacy %}
+    <p>This non-gynecologic cytology case follows the original Grossing and Slides workflow.</p>
+  {% else %}
+    <p>Read the part details, preparations and screening history on this cancelled case.</p>
+    <p><a href="{{ panel.history_url }}">Cytology history</a></p>
+  {% endif %}
+{% endpanel %}

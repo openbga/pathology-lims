@@ -1,0 +1,74 @@
+{
+  "id": "cytology-part-record",
+  "routes": [
+    "cytology:part-record"
+  ],
+  "title": "Record part details",
+  "purpose": "Record or correct the volume and adequacy for one non-gynecologic cytology part.",
+  "summary": "Record the laboratory’s volume and adequacy for this part. Correct earlier details here with a reason when they change.",
+  "tasks": [
+    {
+      "title": "Record part details",
+      "steps": [
+        "Check the part letter and [[Source]]. Enter [[Volume]], [[Adequacy]] or both.",
+        "Select [[Record part details]]."
+      ]
+    },
+    {
+      "title": "Correct part details",
+      "steps": [
+        "Keep the values that still apply, fix the rest and enter a [[Reason]].",
+        "Select [[Correct part details]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Blank volume means unrecorded. A volume of zero is a recorded value.",
+    "Adequacy needs a recorded value before the preparation can be screened.",
+    "If work changed while the form was open, return to the record and reopen the action. The form discards what you typed against the earlier facts.",
+    "Keep patient names and identifiers out of adequacy wording and reasons."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Source and Source revision",
+          "description": "Read-only accessioned source and part revision. Correct the source on the case with a reason if the source is wrong."
+        },
+        {
+          "label": "Volume",
+          "description": "Optional exact nonnegative quantity in mL. Use up to 12 digits before the decimal point and 6 after. The spelling you enter is retained."
+        },
+        {
+          "label": "Adequacy",
+          "description": "The laboratory’s wording, up to 2,000 characters. An initial entry needs volume, adequacy or both. Clearing adequacy prevents screening until it is recorded again."
+        },
+        {
+          "label": "Reason",
+          "description": "Required on a correction, up to 1,000 characters. A correction must change the volume or adequacy. Keep patient names and identifiers out of all narrative."
+        },
+        {
+          "label": "Record part details and Correct part details",
+          "description": "Save one attributed entry. Only Cytotechnologists and Administrators can submit while this part is open and unrejected. Earlier entries stay in Part details history."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to the part without saving the form."
+        },
+        {
+          "label": "Validation and reopened forms",
+          "description": "Correct invalid fields and submit again. If the case, part, catalog choices or evidence changed, nothing is saved and the submitted values are discarded. Return to the record and reopen the action."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/views.py",
+    "cytology/templates/cytology/action.html",
+    "cytology/forms.py",
+    "cytology/parts.py",
+    "cytology/part_models.py"
+  ]
+}
