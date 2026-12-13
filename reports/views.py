@@ -85,6 +85,7 @@ from further_work import selectors as work
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
 from signout.permissions import LIST_ROLES, can_read_drafts
+from signout.selectors import cytology_review
 
 from . import referrals
 from . import seen as claims
@@ -202,14 +203,16 @@ def _to_issued(request, number):
 
 @sensitive_variables()
 def _sign_context(request, pk):
-    """Everything the sign page shows, from one reading (call inside it)."""
+    """Return the issued number or the sign page, never a live review of a signed case."""
     reader, facts = _case_reading(request, pk)
+    if issued := _issued(pk):
+        return issued, None
     roles = menu_reading(request, reader)
     try:
         preview = preview_content(reader, pk)
     except Case.DoesNotExist as exc:
         raise Http404("No such case.") from exc
-    return {
+    return None, {
         "page_title": f"Sign out {facts.number}",
         "crumbs": [_section(reader), (facts.number, _case_url(pk)), ("Sign out", None)],
         "case": facts,
@@ -218,7 +221,10 @@ def _sign_context(request, pk):
         "can_manage_copies": can_accession(reader),
         "call_log_url": _call_log_url(reader, pk),
         "holding": HELD in preview.blockers,
-        "doc": presentation(preview.content) if preview.content is not None else None,
+        "cytology_review": cytology_review(reader, facts),
+        "doc": presentation(preview.content, cytology_workflow=facts.cytology_workflow)
+        if preview.content is not None
+        else None,
         "viewer": reading_may_see(roles["user_roles"], roles["user_capabilities"]),
         "signer": name_of(reader),
         "cancel_url": _case_url(pk),
@@ -243,6 +249,13 @@ CHANGES = {
     "signer": "Your name as the report prints it was changed, even if it was changed back.",
     "content": "The report's details changed.",
 }
+CYTOLOGY_CHANGES = CHANGES | {
+    "work": "Part details, preparations, screening, histology or further work changed.",
+    "sources": (
+        "Check the report's source records, copy recipients, marker results, call log "
+        "and any dispatches or returns of cytology material. A change still counts if undone."
+    ),
+}
 OUT_OF_DATE = "This page is out of date. Nothing was signed: read the report again, then sign."
 CHANGED_BACK = (
     "Nothing was signed: the case or your permissions changed while you were signing. Read the "
@@ -252,7 +265,7 @@ CHANGED_BACK = (
 ATTEMPT_CODES = {"limit", "factors", "not_rendered", "unprintable", "refused", "clock"}
 
 
-def _changes(posted, preview):
+def _changes(posted, preview, *, cytology_workflow):
     """What differs between the claim the refused post carried and this reading's preview, in
     words: [] when nothing, [OUT_OF_DATE] when the post carried no claim this page issued for this
     reader and case."""
@@ -262,7 +275,8 @@ def _changes(posted, preview):
     if shown is None or shown.reader != now.reader or shown.case != now.case:
         return [OUT_OF_DATE]
     found = shown.differences(now)
-    named = [CHANGES[name] for name in found if name != "content"]
+    messages = CYTOLOGY_CHANGES if cytology_workflow else CHANGES
+    named = [messages[name] for name in found if name != "content"]
     if not named and "content" in found:
         named.append(CHANGES["content"])
     return named
@@ -325,11 +339,14 @@ def sign(request, pk):
             return redirect("reports:version", number=made.number)
         # Drawn again from one reading taken now, which says why (the module docstring).
         with one_reading():
-            context = _sign_context(request, pk)  # who may read it, before anything is said
-            issued = _issued(pk)
+            issued, context = _sign_context(request, pk)
             if issued is None:
                 form, said = _redrawn_form(context, refusal)
-                changes = _changes(request.POST.get("seen", ""), context["preview"])
+                changes = _changes(
+                    request.POST.get("seen", ""),
+                    context["preview"],
+                    cytology_workflow=context["case"].cytology_workflow,
+                )
                 stale = changes == [OUT_OF_DATE]
                 if changes:
                     said.insert(0, OUT_OF_DATE if stale else CHANGED)
@@ -350,10 +367,7 @@ def sign(request, pk):
         }
     else:
         with one_reading():
-            _case_reading(request, pk)  # 404 or 403 before anything is said of a version
-            issued = _issued(pk)
-            if issued is None:
-                context = _sign_context(request, pk)
+            issued, context = _sign_context(request, pk)
         if issued is not None:
             return _to_issued(request, issued)
         preview = context["preview"]

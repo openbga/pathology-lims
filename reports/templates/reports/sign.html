@@ -1,17 +1,22 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block form_surface_attributes %}{{ block.super }}{% if doc.call_log or doc.markers %} data-vr-forget-content data-vr-forget-text="Sign-out review hidden after leaving the page. Open Sign out again to review the report."{% endif %}{% endblock %}
+{% block form_surface_attributes %}{{ block.super }}{% if case.cytology_workflow or doc.call_log or doc.markers %} data-vr-forget-content data-vr-forget-text="Sign-out review hidden after leaving the page. Open Sign out again to review the report."{% endif %}{% endblock %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}<li>{% if ready %}{% status label=case.status_label tone="success" plain=True %}{% else %}{% status label=case.status_label tone="info" plain=True %}{% endif %}</li><li>Report {{ preview.number }}</li>{% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
-{% block page_intro %}<p class="vr-page-intro">Check the report and the copy recipients, then sign it out with your password at the end of the page.</p>{% endblock %}
+{% block page_intro %}
+  {% if case.cytology_workflow %}<p class="vr-page-intro">Review the screening for each preparation, then check the report and copy recipients. The report includes the preparations and each part’s adequacy. Screening notes stay with staff.</p>
+  {% else %}<p class="vr-page-intro">Check the report and the copy recipients, then sign it out with your password at the end of the page.</p>{% endif %}
+{% endblock %}
 {% block content %}
 {% record_layout %}
   {% if refusal %}{% notice tone="danger" label="Not signed" blocking=True %}{% for message in refusal %}<p{% if forloop.last %} class="mb-0"{% endif %}>{{ message }}</p>{% endfor %}{% endnotice %}{% endif %}
   {% if changed %}{% notice tone="warning" label="Changed" %}{% if changes %}<p>Since you opened this page:</p><ul>{% for change in changes %}<li>{{ change }}</li>{% endfor %}</ul>{% endif %}<p class="mb-0">The report below is the case as it stands now. Read it again before you sign.</p>{% endnotice %}{% endif %}
   {% if preview.blockers %}{% notice tone="warning" label="Cannot sign yet" blocking=True %}
+    {% if cytology_review and not ready %}<p>Each remaining part needs a preparation and an adequacy assessment. Every active preparation needs current screening. Check Cytology screening below for outstanding work.</p>{% endif %}
     {% for blocker in preview.blockers %}<p{% if forloop.last and not holding %} class="mb-0"{% endif %}>{{ blocker }}</p>{% endfor %}
     {% if holding %}<p class="mb-0">{% include "histology/_requisition_link.html" with case_pk=case.pk only %}</p>{% endif %}
   {% endnotice %}{% endif %}
+  {% include "signout/_cytology_review.html" with cytology_review=cytology_review only %}
   {% if doc.call_log %}{% notice tone="warning" label="Call log on this report" %}
     <p>Print placement is <strong>{{ doc.call_log.placement_label }}</strong>. Authorized report recipients will see the printed names and what was communicated.</p>
     {% if call_log_url %}<a class="btn btn-outline-secondary" href="{{ call_log_url }}">Call log</a>{% endif %}
@@ -29,9 +34,11 @@
     {% if preview.blockers %}<p>Signing out is not possible until the points above are resolved.</p>
     <p class="mb-0"><a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a></p>
     {% else %}
-    <p>Signing out issues report {{ preview.number }} at once, exactly as shown above, under your name and with the meaning Signed out. A signed version is never changed.</p>
-    {% form_page form=form cancel_url=cancel_url submit_label="Sign out" %}
+    {% if case.cytology_workflow %}<p>Signing issues {{ preview.number }} immediately. Your signature records your review of all listed preparations. The report shows your name and signing time under Original review.</p>
+    {% else %}<p>Signing out issues report {{ preview.number }} at once, exactly as shown above, under your name and with the meaning Signed out. A signed version is never changed.</p>{% endif %}
+    {% form_page form=form cancel_url=cancel_url submit_label="Sign out" no_submit=case.cytology_workflow %}
       <fieldset class="vr-form-section">{{ form.seen }}{% field field=form.password_field %}{% if form.code_field %}{% field field=form.code_field %}{% endif %}</fieldset>
+      {% fill actions %}{% if case.cytology_workflow %}<span class="vr-page-actions"><button class="btn btn-primary" type="submit">Sign out</button></span>{% endif %}{% endfill %}
     {% endform_page %}
     {% endif %}
   {% endpanel %}

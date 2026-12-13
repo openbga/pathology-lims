@@ -168,6 +168,9 @@ def _show(request, page, *, form=None, editor=None, preview=None, problem="", un
             "changes": changes,
             "unsaved": unsaved,
             "date_changed": preview and "collected_on" in preview.values,
+            "adequacy_changed": preview and any(
+                key.startswith("adequacy:") for key in preview.values
+            ),
             "showing_identity": showing_identity,
             "can_review": editor
             and editor.changes

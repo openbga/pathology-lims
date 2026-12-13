@@ -71,7 +71,7 @@ def _entry(field):
         help_text = (
             "Use up to 12 digits before the decimal point and 6 after it. A sign is optional."
         )
-    elif field.marker_attribute == "narrative":
+    elif field.marker_attribute == "narrative" or key.startswith("adequacy:"):
         widget = forms.Textarea(attrs={**options, "rows": 3, "spellcheck": "false"})
         help_text = ADDENDUM_HELP
     elif key == "collected_on":
@@ -110,6 +110,8 @@ def _section(field):
         return "Diagnoses and comments"
     if field.key.startswith("site:"):
         return "Part sites"
+    if field.key.startswith("adequacy:"):
+        return "Cytology adequacy"
     return "Accession details"
 
 

@@ -95,6 +95,7 @@
         {% endfor %}</dl>
       {% endif %}
       {% if date_changed %}{% notice tone="warning" label="Age at collection" %}The collection date changes. The age at collection stays as signed. Check that it still applies before signing.{% endnotice %}{% endif %}
+      {% if adequacy_changed %}<p>Each corrected adequacy will show this report version, your name and the signing time. The original preparation review stays as signed.</p>{% endif %}
     {% endpanel %}
     {% if preview.referral %}
       {% panel title="Review send-out correction" %}
@@ -152,6 +153,7 @@
           <fieldset class="vr-form-section">
             <legend>{{ section }}</legend>
             {% if section == "Patient identification" %}<p>Enter only the printed details to correct. The patient record and case links stay unchanged.</p>{% endif %}
+            {% if section == "Cytology adequacy" %}<p>Enter the full replacement for each part you need to correct. Leave a field blank to keep the adequacy in {{ source.number }}. Preparations and screening records stay unchanged.</p>{% endif %}
             {% if section == "Send-out summary" %}
               {% if editor.referral %}
                 {% include "reports/_referral_review.html" with choice=editor.referral case_id=target.case_pk only %}
