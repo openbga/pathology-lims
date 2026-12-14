@@ -21,8 +21,8 @@ read dates are carried over from the OpenBGA family's references: 45 CFR Part 16
 specification the laboratory assesses whether it is reasonable and appropriate. It then
 implements it, or documents why not and implements an equivalent alternative where that is
 reasonable and appropriate (§164.306(d)(3)). The proposed changes to the Security Rule (90 FR 898,
-January 2025) are not in force and are not described here. The software is also meant for
-laboratories outside the United States, whose rules differ; nothing here describes them.
+January 2025) are not in force and are not described here. Laboratories under other
+jurisdictions have different rules; nothing here describes them.
 [NIST SP 800-63B-4](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63B-4.pdf)
 (July 2025) is cited where its text is a recommendation, never a requirement.
 

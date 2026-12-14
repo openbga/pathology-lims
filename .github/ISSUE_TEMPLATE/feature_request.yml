@@ -6,8 +6,7 @@ body:
     attributes:
       value: |
         The product scope is in docs/product.md and planned work in docs/roadmap.md. Requests from
-        any pathology laboratory, in the United States or elsewhere, are welcome; the more concrete
-        the problem, the easier to act on. Use synthetic examples only: no real laboratory, client,
+        any pathology laboratory are welcome; the more concrete the problem, the easier to act on. Use synthetic examples only: no real laboratory, client,
         clinician or patient records, and no real pathology report, even a published sample.
   - type: dropdown
     id: area

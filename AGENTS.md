@@ -27,9 +27,9 @@ tests for the change. One deployment serves one laboratory and its client organi
 6. Do not ship licensed content: procedure codes, clinical terminologies, staging manuals,
    cancer reporting protocols and report templates that need a licence. The product stores codes
    a laboratory enters or loads under its own licence and ships only what a licence allows.
-7. Build for laboratories in the United States and elsewhere. Do not hard-code a US-only
-   identifier, payer, code set, date or name format. Addresses are free text with a state,
-   province or region.
+7. Build for laboratories wherever they are, and name no first or target market (set by the
+   owner on 2026-12-13). Do not hard-code one country's identifier, payer, code set, date or name
+   format. Addresses are free text with a state, province or region.
 8. Follow the [interface standards](docs/ui-standards.md) for accessible pages at phone and
    desktop widths. Preserve input and keyboard focus, and handle validation and empty states.
 9. Everything committed is public. Keep secrets, operational logs, uploads, dumps, real

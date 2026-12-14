@@ -5,10 +5,9 @@
 OpenBGA Pathology LIMS is a free, open-source laboratory information management system for
 anatomic pathology laboratories. It is being built for small and medium laboratories: independent
 pathology groups, reference and specialty laboratories, the pathology department of a small
-hospital and in-office histology laboratories. It is designed for the United States first and so
-that a laboratory elsewhere can run it. The aim is to take a case from the client that requested
-it through its specimen parts, blocks, slides and stains to the pathologist's sign-out and a
-versioned report that the client reads in a portal. Each deployment serves one laboratory.
+hospital and in-office histology laboratories. The aim is to take a case from the client that
+requested it through its specimen parts, blocks, slides and stains to the pathologist's sign-out
+and a versioned report that the client reads in a portal. Each deployment serves one laboratory.
 
 The project has its frame and the first records of a pathology laboratory: client organizations,
 the clinicians who order work for them, and patients with their identifiers, whose identifying
