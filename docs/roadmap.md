@@ -47,7 +47,7 @@ slides, assignments, drafts or attached files.
 | Roles and capabilities | The server checks eight staff roles: Administrator, Laboratory supervisor, Accessioning and client services, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist and Billing. Grant the explicit Can view patient information capability to a person or group. A grant can have an end date. |
 | Work queues and navigation | Use role-based work queues, sidebar navigation and lists with filters, saved layouts and page sizes. Forms and dialogs support light and dark themes. At phone widths, the main actions sit in a thumb bar with 44 px targets. |
 | Platform | The application has help on each page, announcements, What's new and a changelog. Attachments get format checks and a checksum. One command runs scheduled jobs, including email retries. The demo resets its invented records. |
-| Release checks | Pull requests run linting, formatting, unit and browser tests, migration and deployment checks, page-help coverage, static analysis, dependency auditing and a secrets scan. |
+| Release checks | Pull requests check formatting, lint, Django, migrations, release notes, static assets and packaging. The full unit and browser suites run locally or on demand. Pushes to main test the application image and run static analysis and a secret scan. Dependency and image audits run on relevant changes, weekly and at release. |
 
 ## Why this order
 

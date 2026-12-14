@@ -268,7 +268,7 @@ sign-in log hold no path, query string, body or form value.
 ## Software bill of materials
 
 Each release published on GitHub carries a software bill of materials (SBOM) of the container
-image, in SPDX and CycloneDX formats, and each run of the security checks keeps one for 90 days
+image, in SPDX and CycloneDX formats. Each image scan keeps its verified SBOM for 90 days
 ([What is checked](../SECURITY.md#what-is-checked)). It lists the operating-system packages,
 Python, and the Python and browser packages in the image. An image built later, by you or by a
 host that builds from the Dockerfile, can contain newer operating-system packages from the
