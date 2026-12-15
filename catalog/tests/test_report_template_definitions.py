@@ -308,3 +308,44 @@ def test_option_uniqueness_uses_unicode_casefold_even_in_other_database_locales(
     # Some database locales lower the dotted capital to a plain i. Python keeps its dot.
     created = templates.create_template(actor=keeper, **wording("İ", "i"))
     assert [o.label for o in latest(created).sections[0].items[0].options] == ["İ", "i"]
+
+
+@pytest.mark.parametrize(
+    ("first", "second"), [("Café", "Cafe\u0301"), ("Cafe\u0301", "Café"), ("CAFÉ", "Cafe\u0301")]
+)
+def test_equivalent_labels_rejected_in_preview_and_publication(keeper, surgical, first, second):
+    item = Item("Word", Kind.SINGLE, False, options=(Option(first), Option(second)))
+    proposed = fields(surgical, sections=[Section("Print", [item])])
+    for publish in (templates.preview_template, templates.create_template):
+        with pytest.raises(ValidationError) as error:
+            publish(actor=keeper, **proposed)
+        assert list(error.value.message_dict) == ["sections.0.items.0.options.1.label"]
+    assert not ReportTemplate.objects.exists()
+
+
+def test_rejected_option_edit_keeps_exact_wording_and_earlier_revision(keeper, surgical):
+    wording = "Cafe\u0301"
+    item = Item("Word", Kind.MULTIPLE, False, options=(Option(wording), Option("Cafe")))
+    proposed = fields(surgical, sections=[Section("Print", [item])])
+    preview = templates.preview_template(actor=keeper, **proposed)
+    assert [option.label for option in preview.sections[0].items[0].options] == [wording, "Cafe"]
+
+    template = templates.create_template(actor=keeper, **proposed)
+    previous = templates.current_template(template)
+    (section,) = templates.frozen_template(previous).sections
+    (item,) = section.items
+    first, second = item.options
+    assert [first.label, second.label] == [wording, "Cafe"]
+    changed = replace(item, options=(first, replace(second, label="Café")))
+    with pytest.raises(ValidationError) as error:
+        edit(keeper, template, sections=[replace(section, items=[changed])])
+    assert list(error.value.message_dict) == ["sections.0.items.0.options.1.label"]
+
+    template.refresh_from_db()
+    surviving = template.revisions.get()
+    assert template.revision == surviving.sequence == previous.sequence == 1
+    assert (surviving.pk, surviving.data_sha256, surviving.data) == (
+        previous.pk,
+        previous.data_sha256,
+        previous.data,
+    )

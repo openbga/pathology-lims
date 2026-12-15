@@ -269,3 +269,15 @@ def test_database_rejects_invalid_frozen_structure_scope_and_conditions(keeper, 
         ):
             raw_revision(template, keeper, body)
     assert template.revisions.count() == 1
+
+
+@pytest.mark.parametrize(("first", "second"), [("Café", "Cafe\u0301"), ("Cafe\u0301", "Café")])
+def test_database_rejects_canonically_equivalent_option_labels(keeper, template, first, second):
+    body = template.revisions.get().data
+    options = body["sections"][0]["items"][0]["options"]
+    options[0]["label"], options[1]["label"] = first, second
+    with pytest.raises(IntegrityError, match="complete, ordered report template definition"):
+        with transaction.atomic():
+            raw_revision(template, keeper, body)
+    template.refresh_from_db()
+    assert template.revision == template.revisions.get().sequence == 1

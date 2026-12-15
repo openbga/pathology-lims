@@ -108,16 +108,16 @@ BEGIN
             END IF;
             option_count := option_count + jsonb_array_length(item->'options');
             IF option_count > 800 THEN RETURN false; END IF;
-            -- Python casefold handles Unicode. The database additionally catches
-            -- ASCII case collisions without applying locale-specific casing rules.
+            -- Python handles Unicode case folding. The database also checks canonical
+            -- equivalence and catches ASCII case collisions with C collation.
             labels := '{}';
             FOR opt IN SELECT value FROM jsonb_array_elements(item->'options') LOOP
                 IF (jsonb_typeof(opt) = 'object' AND opt - ARRAY['key', 'label'] = '{}'
                     AND opt->>'key' ~ key_pattern AND catalog_template_text(opt->'label', 120)
-                    AND lower((opt->>'label') COLLATE "C") <> ALL(labels)) IS NOT TRUE THEN
+                    AND lower(normalize(opt->>'label', NFC) COLLATE "C") <> ALL(labels)) IS NOT TRUE THEN
                     RETURN false;
                 END IF;
-                labels := array_append(labels, lower((opt->>'label') COLLATE "C"));
+                labels := array_append(labels, lower(normalize(opt->>'label', NFC) COLLATE "C"));
                 keys := array_append(keys, opt->>'key');
             END LOOP;
             IF kind IN ('single', 'multiple') THEN

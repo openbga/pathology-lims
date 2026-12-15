@@ -6,6 +6,7 @@ order before holding a case and part. Reading an already pinned version needs no
 """
 
 import re
+import unicodedata
 from dataclasses import asdict, dataclass, field, replace
 from uuid import uuid4
 
@@ -229,9 +230,10 @@ def _sections(rows, base):
                 prefix = f"{p}.options.{k}"
                 key = identity(f"{prefix}.key", option.key, old_options, renew=renew)
                 label = _label(f"{prefix}.label", option.label, OPTION_MAX)
-                if label.casefold() in labels:
+                label_key = unicodedata.normalize("NFC", label).casefold()
+                if label_key in labels:
                     raise ValidationError({f"{prefix}.label": "Use each option label only once."})
-                labels.add(label.casefold())
+                labels.add(label_key)
                 options.append(Option(label, key))
                 earlier[item.key, option.key] = Condition(item_key, key)
             if bool(options) != (kind in (Kind.SINGLE, Kind.MULTIPLE)):
