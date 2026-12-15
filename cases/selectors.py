@@ -146,6 +146,7 @@ class CaseFacts:
     case_kind: str
     cytology_workflow: bool
     gynecology_workflow: bool
+    consultation_workflow: bool
     patient_pk: int
     patient_number: str
     patient_is_demonstration: bool
@@ -222,6 +223,7 @@ def case_facts(user, case_id, records=False):
             "cancelled_at",
             uses_cytology=coverage.workflow(),
             uses_gynecology=gynecology.workflow(),
+            uses_consultation=Q(consultation__isnull=False),
         )
         .first()
     )
@@ -244,6 +246,7 @@ def case_facts(user, case_id, records=False):
         case_kind=row["case_type__kind"],
         cytology_workflow=row["uses_cytology"],
         gynecology_workflow=row["uses_gynecology"],
+        consultation_workflow=row["uses_consultation"],
         patient_pk=row["patient_id"],
         patient_number=row["patient__number"],
         patient_is_demonstration=row["patient__is_demonstration"],
@@ -291,7 +294,7 @@ class PartRow:
     laterality: str
     procedure: str
     fixative: str
-    containers: int
+    containers: int | None
     pieces: int | None
     removed_at: object
     fixed_at: object
@@ -330,8 +333,8 @@ def part_rows(user, case_id, records=False):
                 has_container_label=row["has_container_label"],
                 site_text=row["site_text"],
                 laterality=Laterality(row["laterality"]).label if row["laterality"] else "",
-                procedure=row["procedure__name"],
-                fixative=row["fixative__name"],
+                procedure=row["procedure__name"] or "",
+                fixative=row["fixative__name"] or "",
                 containers=row["containers"],
                 pieces=row["pieces"],
                 removed_at=row["removed_at"],
