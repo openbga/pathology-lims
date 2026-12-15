@@ -11,6 +11,6 @@
     {% else %}
       The checked slides are available for gynecologic review.
     {% endif %}
-    {% if can_review %}<a href="{% url 'cytology:gynecology' case_id %}">Open Gynecologic screening</a>.{% endif %}
+    {% if can_review %}<a href="{% url 'cytology:gynecology' case_id %}">Gynecologic screening</a> shows the case's current work.{% endif %}
   </p>
 {% endnotice %}

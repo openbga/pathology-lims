@@ -1,7 +1,7 @@
 {% load ui %}
 {% for part, method in part_rows %}
   {% panel_section rule=forloop.counter0 %}
-    <h3 class="vr-label">Part {{ part.designator }}{% if part.rejected %} · Rejected{% endif %}</h3>
+    <h3 class="h6">Part {{ part.designator }}{% if part.rejected %} · Rejected{% endif %}</h3>
     <dl class="vr-facts">
       {% fact label="Source (part site)" value=part.site_text empty="Not recorded" class="vr-verbatim" %}
       {% fact label="Preparation" value=method empty="Not recorded" %}

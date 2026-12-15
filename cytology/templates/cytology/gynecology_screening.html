@@ -48,7 +48,7 @@
       {% panel title="Screening history" collapsible=True flush=True %}
         {% for entry in earlier %}
           {% panel_section rule=forloop.counter0 %}
-            <h3 class="vr-label">Earlier entry {{ entry.number }}</h3>
+            <h3 class="h6">Earlier entry {{ entry.number }}</h3>
             {% include "cytology/_primary_entry.html" with entry=entry only %}
           {% endpanel_section %}
         {% empty %}

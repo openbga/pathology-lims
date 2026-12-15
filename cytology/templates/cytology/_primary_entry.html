@@ -7,7 +7,7 @@
   {% if entry.interpretation %}{% fact label="Interpretation" value=entry.interpretation.wording class="vr-verbatim" wide=True %}{% endif %}
 </dl>
 {% for part in entry.parts %}
-  <p class="vr-label">Part {{ part.designator }}</p>
+  <p class="h6">Part {{ part.designator }}</p>
   <dl class="vr-facts">
     {% fact label="Adequacy" value=part.adequacy.wording class="vr-verbatim" wide=True %}
     {% fact label="Checked slides at entry" wide=True %}
