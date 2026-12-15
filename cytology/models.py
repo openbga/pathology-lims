@@ -22,3 +22,17 @@ class Workflow(models.Model):
 
     class Meta:
         default_permissions = ()
+
+
+class GynecologyWorkflow(models.Model):
+    """Accession marker for new gynecologic cases. Earlier cases keep their route."""
+
+    case = models.OneToOneField(
+        "cases.Case",
+        primary_key=True,
+        on_delete=models.PROTECT,
+        related_name="gynecology_workflow",
+    )
+
+    class Meta:
+        default_permissions = ()
