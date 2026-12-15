@@ -41,7 +41,8 @@ def assert_parity(client, cases=(), *, ahead=(), demonstration=0):
     assert "no-store" in response["Cache-Control"]
     (section,) = response.context["sections"]
     assert section["key"] == "work" and section["clear"] is (not cases)
-    (figure,) = section["figures"]
+    assert [item["key"] for item in section["figures"]] == [FIGURE, "gynecology_to_screen"]
+    figure = section["figures"][0]
     assert figure["key"] == FIGURE and figure["area"] == "screening"
     assert figure["count"] == len(cases)
     assert figure["ahead"] == len(ahead)

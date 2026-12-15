@@ -153,6 +153,7 @@ LISTS = [
     "/cases/deficiencies/holds/",
     "/cases/oral-requests/",
     "/cytology/screening/",
+    "/cytology/screening/?queue=gynecology",
     "/quality-indicators/{month}/open/all/?days=20&at={at}",
     "/cases/delayed/in_histology/?days=20&received_before={before}",
     "/reports/undelivered/",

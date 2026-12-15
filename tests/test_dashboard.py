@@ -436,7 +436,7 @@ def test_the_default_page_is_the_first_held_role_whose_page_has_a_figure(
     if opens == "billing":
         assert b"This page counts no work for the" in response.content
     if opens == "cytotechnologist":
-        assert keys(response) == ["nongyn_to_screen"]
+        assert keys(response) == ["nongyn_to_screen", "gynecology_to_screen"]
 
 
 def test_a_figure_absent_for_its_threshold_still_gives_its_role_a_page(client, staff, db):
@@ -455,4 +455,4 @@ def test_a_saved_choice_wins_over_the_default_page(client, staff):
     assert page(client, user, role="cytotechnologist").context["role"] == "cytotechnologist"
     response = page(client, user)
     assert response.context["role"] == "cytotechnologist"
-    assert keys(response) == ["nongyn_to_screen"]
+    assert keys(response) == ["nongyn_to_screen", "gynecology_to_screen"]

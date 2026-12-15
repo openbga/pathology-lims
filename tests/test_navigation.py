@@ -248,7 +248,11 @@ def test_cytology_case_pages_mark_cases():
     routes = "case part part-record direct cell-block preparation screening-action".split()
     for route in routes:
         assert ROUTE_ITEMS[f"cytology:{route}"] == "cases", route
+    for route in "gynecology gynecology-action".split():
+        assert ROUTE_ITEMS[f"cytology:{route}"] == "cases"
+        assert SHARED_ROUTES[f"cytology:{route}"] == {"screening"}
     assert ROUTE_ITEMS["cytology:screening"] == "screening"
+    assert ROUTE_ITEMS["reports:gynecology-sign"] == "cases"
 
 
 def test_shared_routes_name_declared_routes_and_other_items():
