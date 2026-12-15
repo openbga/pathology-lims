@@ -232,8 +232,8 @@ class Case(models.Model):
 
 
 class Part(models.Model):
-    """One specimen part of a case: what arrived in one labelled container or set of containers,
-    lettered in order. The letter never changes and is never given to another part of the case."""
+    """A permanent letter within a case. A consultation group containing only
+    received blocks or slides has no physical container of its own."""
 
     case = models.ForeignKey(Case, on_delete=models.PROTECT, related_name="parts")
     sequence = models.PositiveSmallIntegerField(editable=False)
@@ -253,10 +253,17 @@ class Part(models.Model):
     laterality = models.CharField(
         max_length=20, choices=Laterality, blank=True, help_text="Where the requisition gives it."
     )
-    procedure = models.ForeignKey("catalog.Procedure", on_delete=models.PROTECT, related_name="+")
-    fixative = models.ForeignKey("catalog.Fixative", on_delete=models.PROTECT, related_name="+")
+    # Ordinary parts still require these fields. The database checks the route
+    # when a consultation omits a fact the sender did not supply.
+    procedure = models.ForeignKey(
+        "catalog.Procedure", on_delete=models.PROTECT, related_name="+", null=True
+    )
+    fixative = models.ForeignKey(
+        "catalog.Fixative", on_delete=models.PROTECT, related_name="+", null=True
+    )
     containers = models.PositiveSmallIntegerField(
         default=1,
+        null=True,
         validators=[MinValueValidator(1)],
         help_text="How many containers this part arrived in.",
     )

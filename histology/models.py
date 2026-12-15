@@ -99,6 +99,8 @@ class Block(models.Model):
         "cases.Part", on_delete=models.PROTECT, related_name="blocks", editable=False
     )
     number = models.PositiveSmallIntegerField(editable=False)
+    # The immutable receipt gives an outside block its provenance and description.
+    received = models.BooleanField(default=False, db_default=False, editable=False)
     content_note = models.CharField(
         "What it holds",
         max_length=200,
@@ -134,7 +136,8 @@ class Block(models.Model):
             models.UniqueConstraint(fields=["part", "number"], name="block_number_once"),
             models.CheckConstraint(condition=Q(number__gte=1), name="block_number_positive"),
             models.CheckConstraint(
-                condition=~Q(content_note=""),
+                condition=Q(received=True, content_note="")
+                | (Q(received=False) & ~Q(content_note="")),
                 name="block_content_given",
                 violation_error_message="Say what the block holds.",
             ),
@@ -183,6 +186,7 @@ class SlideKind(models.TextChoices):
     SMEAR = "smear", "Smear"
     CYTOSPIN = "cytospin", "Cytospin"
     LIQUID_BASED = "liquid_based", "Liquid-based preparation"
+    RECEIVED = "received", "Received slide"
 
 
 # Kinds of a slide cut from a block, and of one made from a part directly.
@@ -218,8 +222,8 @@ class Slide(models.Model):
     number = models.PositiveSmallIntegerField(editable=False)
     kind = models.CharField(max_length=20, choices=SlideKind, editable=False)
     # The stain as the catalog held it when the slide was cut (catalog.selectors.current_revision):
-    # a later change of the stain never changes what this slide was made with. None only for an
-    # unstained slide.
+    # a later change of the stain never changes it. A received slide has a revision
+    # only for an explicit local request.
     stain_revision = models.ForeignKey(
         "catalog.StainRevision",
         on_delete=models.PROTECT,
@@ -229,10 +233,11 @@ class Slide(models.Model):
         editable=False,
         verbose_name="stain",
     )
-    cut_at = models.DateTimeField("Cut", default=timezone.now, editable=False)
+    cut_at = models.DateTimeField("Cut", default=timezone.now, null=True, editable=False)
     cut_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
+        null=True,
         related_name="+",
         editable=False,
         verbose_name="cut by",
@@ -318,15 +323,27 @@ class Slide(models.Model):
             models.CheckConstraint(condition=Q(number__gte=1), name="slide_number_positive"),
             models.CheckConstraint(
                 condition=(Q(block__isnull=False) & Q(kind__in=[k.value for k in BLOCK_KINDS]))
-                | Q(block__isnull=True, kind__in=[k.value for k in PART_KINDS + CYTOLOGY_ONLY]),
+                | Q(block__isnull=True, kind__in=[k.value for k in PART_KINDS + CYTOLOGY_ONLY])
+                | Q(kind=SlideKind.RECEIVED),
                 name="slide_kind_of_its_source",
                 violation_error_message="Choose a slide kind that matches its source.",
             ),
             models.CheckConstraint(
-                condition=(Q(kind=SlideKind.UNSTAINED) & Q(stain_revision__isnull=True))
+                condition=Q(kind=SlideKind.RECEIVED)
+                | (Q(kind=SlideKind.UNSTAINED) & Q(stain_revision__isnull=True))
                 | (~Q(kind=SlideKind.UNSTAINED) & Q(stain_revision__isnull=False)),
                 name="slide_stained_unless_unstained",
                 violation_error_message="A slide has its stain, unless it is an unstained slide.",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    kind=SlideKind.RECEIVED,
+                    cut_at__isnull=True,
+                    cut_by__isnull=True,
+                    replaces__isnull=True,
+                )
+                | (~Q(kind=SlideKind.RECEIVED) & Q(cut_at__isnull=False, cut_by__isnull=False)),
+                name="slide_cut_only_locally",
             ),
             models.CheckConstraint(
                 condition=Q(stained_at__isnull=True, stained_by__isnull=True)
@@ -354,7 +371,7 @@ class Slide(models.Model):
                 violation_error_message="A slide is rejected with who, when and why.",
             ),
             models.CheckConstraint(
-                condition=Q(stained_at__isnull=True) | ~Q(kind=SlideKind.UNSTAINED),
+                condition=Q(stained_at__isnull=True) | Q(stain_revision__isnull=False),
                 name="slide_unstained_not_stained",
                 violation_error_message="An unstained slide is not stained.",
             ),
