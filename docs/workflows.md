@@ -1274,15 +1274,16 @@ is **Awaiting confirmation** open it directly.
    one **Adequacy** for each remaining part. Saving records the checked slides, chosen
    revisions, screener and time. When the laboratory has activated
    [workload limits](#record-and-review-screening-workload), the slides must fit your allowance.
-3. On a current entry, the author can **Correct screening** or **Void screening** with a reason.
-   Another screener uses **Record new screening** with a reason. **Screening history** retains
-   the earlier entries and who recorded them. A patient move or merge, a history correction,
-   a relevant part or slide change, or an intervening hold can make the current entry stale.
-   When coverage is lost, resolve the blockers and record new screening. If a choice was
-   retired, reworded or reclassified, reopen **Correct screening** and select the current
-   interpretation or its replacement with a reason. Another eligible screener uses **Record
-   new screening**. Recheck any rescreen result or decision affected by the edit and reopen the
-   report preview before signing.
+3. While an entry still covers the case, its author can **Correct screening** or **Void
+   screening** with a reason. Another eligible screener uses **Record new screening** with a
+   reason. **Screening history** retains the earlier entries and who recorded them.
+4. A retired, reworded or reclassified choice can make an entry stop covering the case, as
+   can a patient move or merge, a history correction, a relevant part or slide change, or a
+   hold. If coverage is lost, resolve any blockers and select **Record new screening**,
+   including when you were the author. Check your current workload allowance, select the
+   current choices or their replacements and give a reason. The new examination counts
+   toward your workload. Recheck any affected rescreen result or decision and reopen the
+   report preview before signing. Reports already signed keep their issued outcomes.
 
 ### Review and sign the gynecologic report
 
@@ -1528,8 +1529,9 @@ and [the synthetic demonstration](#try-correlation-and-look-back-in-the-demonstr
 Active staff with **Can supervise cytology** open **Records > Annual cytology statistics**
 at `/cytology/statistics/`. Supervisors and administrators need the grant too.
 Choose a four-digit laboratory year and select **Show year**.
-The current year opens by default. Read the time zone, start, exclusive end and calculation
-time. A full year ends at the next local January 1. A **Year to date** reading ends at the
+The current year opens by default. If the year is unavailable in the laboratory's time zone,
+choose another year. Read the time zone, start, exclusive end and calculation time.
+A full year ends at the next local January 1. A **Year to date** reading ends at the
 calculation time. Both views exclude cancelled cases and include demonstration records only
 in a sealed demonstration, where they carry the **Demonstration** mark.
 
@@ -1558,10 +1560,12 @@ earlier year fixes the date range and still uses the current signed corrections 
 Keep the calculation time with any copy used for a review. The year alone cannot reproduce
 that copy.
 
-The UTF-8 CSV uses quoted cells and starts spreadsheet-sensitive labels or names with
-`Text ` (including a space). Preserve that prefix when opening the file in a spreadsheet.
-The page shows the original labels. Handle exported staff names and laboratory counts
-under the laboratory's own file handling rules.
+The UTF-8 CSV uses quoted cells. It adds `Text ` (including the space) before
+spreadsheet-sensitive text and before text that already starts with `Text `. For example,
+`@Example` exports as `Text @Example` and `Text @Example` exports as `Text Text @Example`.
+Preserve the added prefix when opening the file in a spreadsheet. The page shows the
+original labels. Handle exported staff names and laboratory counts under the laboratory's
+own file handling rules.
 
 Use these counts to compare recorded work within the available coverage. Check gaps against
 the laboratory's own records before drawing conclusions. See the [roadmap basis and
@@ -3101,8 +3105,9 @@ leaves reports unsigned and interpretation classifications **Unclassified**. It 
 3. As `demo_supervisor`, use **Reference data > Gynecologic choices** to add an
    interpretation `DEMO-STAT-Y` with invented printable wording and **Unsatisfactory**
    set to **Yes**. Leave the other interpretation marks cleared. As
-   `demo_cytotechnologist`, use **Correct screening** on the unsigned `DEMO-REQ-021`
-   and select the new interpretation with an invented reason. As `demo_pathologist`,
+   `demo_cytotechnologist`, use **Correct screening** on the unsigned `DEMO-REQ-021`.
+   Its existing choice still covers the case. Select the new interpretation with an invented
+   reason. As `demo_pathologist`,
    take, review and **Confirm and sign** the case. The laboratory now has one
    **Unsatisfactory** case.
 4. As `demo_supervisor`, add `DEMO-STAT-N` with **No** and `DEMO-STAT-U` with

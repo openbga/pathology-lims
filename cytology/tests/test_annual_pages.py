@@ -4,7 +4,7 @@ import csv
 import html
 import io
 import re
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -31,7 +31,7 @@ from reports.tests.conftest import signer as signer
 from reports.tests.gynecology_helpers import issue, supervise
 
 from .correlation_helpers import correlation_cases as correlation_cases
-from .primary_helpers import screen
+from .primary_helpers import revise, screen
 
 pytestmark = pytest.mark.django_db
 ROUTES = ("cytology:statistics", "cytology:statistics-csv")
@@ -123,12 +123,14 @@ def check_parity(page, download, *, prefix=()):
 def test_current_complete_empty_and_mixed_counts_match_every_export_row(
     client, correlation_cases, signer, supervisor, screener, patient, lab, monkeypatch
 ):
-    # Two screeners with the same display name can each have a count of the same case.
+    # Spacing and Unicode variants can look identical even with different stored names.
     original = correlation_cases.negative()
     reviewer = User.objects.get(username="independent-reviewer")
-    name = '\u200b＝Zoë "Example"'
-    User.objects.filter(pk__in=[screener.pk, reviewer.pk]).update(first_name=name)
-    names = [f"{name} ({account.username})" for account in (screener, reviewer)]
+    raw_names = ('\u200b＝Zoë "Example"', '\u200b＝Zoe\u0308  "Example"')
+    names = []
+    for person, name in zip((screener, reviewer), raw_names, strict=True):
+        User.objects.filter(pk=person.pk).update(first_name=name)
+        names.append(f"{name} ({person.username})")
     case = correlation_cases.examined()
     wording = 'Échantillon "X", classification — Example wording'
     choice = create_choice(
@@ -208,6 +210,46 @@ def test_current_complete_empty_and_mixed_counts_match_every_export_row(
     assert sealed_total == 3
 
 
+def test_csv_distinguishes_escaped_text_from_literal_prefixes_in_names_and_history(
+    client, correlation_cases, signer, supervisor, make_user, monkeypatch
+):
+    names = ("@Example", "Text @Example", "Text Text @Example")
+    wording = ("@Category", "Text @Category", "Text Text @Category")
+    choice = create_choice(
+        actor=supervisor,
+        code="ANNUAL",
+        kind=GynecologyKind.INTERPRETATION,
+        wording=wording[0],
+    ).revisions.get()
+    for index, (name, label) in enumerate(zip(names, wording, strict=True)):
+        if index:
+            choice = revise(supervisor, choice, wording=label)
+        reader = make_user(f"annual-{index}", "cytotechnologist", first_name=name)
+        case = correlation_cases.examined()
+        screen(reader, case, choice, correlation_cases.adequacy)
+        correlation_cases.assign(case)
+        issue(signer, case)
+
+    now = timezone.now() + timedelta(seconds=1)
+    monkeypatch.setattr(statistics_views, "timezone", SimpleNamespace(now=lambda: now))
+    client.force_login(signer)
+    page, download = [client.get(reverse(route)) for route in ROUTES]
+    check_parity(page, download, prefix=names + wording)
+    assert [
+        (code, label, name, laboratory)
+        for measure, code, label, name, count, laboratory in visible_rows(page)
+        if measure == "Reported cases by category" and count == "1"
+    ] == [("ANNUAL", label, name, "1") for name, label in zip(names, wording, strict=True)]
+    assert [
+        (row["code"], row["label"], row["screener"], row["laboratory_count"])
+        for row in exported_rows(download)
+        if row["measure"] == "Reported cases by category" and row["screener_count"] == "1"
+    ] == [
+        ("ANNUAL", f"Text {label}", f"Text {name}", "1")
+        for name, label in zip(names, wording, strict=True)
+    ]
+
+
 @pytest.mark.parametrize(
     ("query", "message"),
     [
@@ -244,17 +286,61 @@ def test_invalid_selection_keeps_year_and_yields_no_counts(
     assert b"Synthetic input" not in page.content + download.content
 
 
+@pytest.mark.parametrize(
+    ("now", "query"),
+    [
+        (datetime(1, 1, 2, tzinfo=UTC), {}),
+        (datetime(2020, 1, 2, tzinfo=UTC), {"year": "0001"}),
+    ],
+    ids=["default", "explicit"],
+)
 def test_unrepresentable_year_is_an_inline_error_and_csv_has_no_attachment(
-    client, signer, settings
+    client, signer, settings, monkeypatch, now, query
 ):
     settings.TIME_ZONE = "Asia/Tokyo"
+    monkeypatch.setattr(statistics_views, "timezone", SimpleNamespace(now=lambda: now))
     supervise(signer)
     client.force_login(signer)
-    page, download = [client.get(reverse(route), {"year": "0001"}) for route in ROUTES]
+    page, download = [client.get(reverse(route), query) for route in ROUTES]
     assert page.status_code == download.status_code == 400
-    assert "This year is unavailable in the laboratory time zone." in main(page)
+    message = "This year is unavailable in the laboratory time zone."
+    assert message in main(page) and download.content.decode() == message
     assert page.context["form"]["year"].value() == "0001"
+    assert not page.context["download_url"]
     assert "Content-Disposition" not in download
+
+
+@pytest.mark.parametrize("zone", ["UTC", "America/New_York"])
+def test_year_one_is_available_when_its_bounds_are_representable(
+    client, signer, settings, monkeypatch, zone
+):
+    settings.TIME_ZONE = zone
+    now = datetime(2020, 1, 2, tzinfo=UTC)
+    monkeypatch.setattr(statistics_views, "timezone", SimpleNamespace(now=lambda: now))
+    supervise(signer)
+    client.force_login(signer)
+    query = {"year": "0001"}
+    page, download = [client.get(reverse(route), query) for route in ROUTES]
+    assert page.status_code == 200
+    assert page.context["form"]["year"].value() == "0001"
+    assert page.context["download_url"] == reverse(ROUTES[1], query=query)
+    assert "No recorded activity for this year" in main(page)
+    reading = check_parity(page, download)
+    assert reading.start == day_start(date(1, 1, 1))
+    assert reading.end_exclusive == day_start(date(2, 1, 1))
+
+
+@pytest.mark.parametrize("query", [{}, {"year": "2020"}], ids=["default", "explicit"])
+def test_unrelated_value_error_reaches_normal_error_handling(client, signer, monkeypatch, query):
+    def fail(*args):
+        raise ValueError("Synthetic aggregate failure.")
+
+    monkeypatch.setattr(statistics_views, "statistics_for", fail)
+    supervise(signer)
+    client.force_login(signer)
+    for route in ROUTES:
+        with pytest.raises(ValueError, match="Synthetic aggregate failure"):
+            client.get(reverse(route), query)
 
 
 def test_direct_reads_recheck_grant_under_normal_head_and_partial_requests(
@@ -322,6 +408,8 @@ def test_direct_reads_recheck_grant_under_normal_head_and_partial_requests(
         ("Étiquette + texte", "Étiquette + texte"),
         ('Notes, "example"', 'Notes, "example"'),
         ("", ""),
+        ("Text ", "Text Text "),
+        ("Text Text Example", "Text Text Text Example"),
         ("\u200b＝Example", "Text \u200b＝Example"),
         ("\x01\u00a0＋Example", "Text \x01\u00a0＋Example"),
         ("\u2060＠Example", "Text \u2060＠Example"),

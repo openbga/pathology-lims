@@ -39,8 +39,8 @@
   ],
   "good_to_know": [
     "A negative screening can hold the report for selection, independent rescreening or a supervisory decision before anyone can sign.",
-    "Changes to the case, history, slides or a hold can make an earlier entry stop covering the case.",
-    "Only the author can correct or void a current screening. Another eligible screener records a new screening.",
+    "If a catalog change or a change to the case ends coverage, use [[Record new screening]] with a reason, even if you authored the previous entry.",
+    "Only the author can correct or void screening that still covers the case.",
     "If the laboratory has no active adequacy or interpretation choices, a Laboratory supervisor or Administrator can add them in Reference data.",
     "Closed cases keep their screening history for authorized staff."
   ],
@@ -54,7 +54,7 @@
         },
         {
           "label": "Current screening",
-          "description": "Shows the entry that covers this case now and whether the case awaits release by the screener or confirmation by another pathologist. A voided or out-of-date entry stays in Screening history. Changes to the patient link, gynecologic history, case or part facts, material or holds can require new screening. Lifting a hold or returning material does not restore an earlier entry."
+          "description": "Shows the entry that covers this case now and whether the case awaits release by the screener or confirmation by another pathologist. A voided or out-of-date entry stays in Screening history. Changes to the patient link, gynecologic history, case or part facts, material, holds or selected choices can require new screening. Lifting a hold or returning material does not restore an earlier entry."
         },
         {
           "label": "Gynecologic history",
@@ -143,7 +143,7 @@
         },
         {
           "label": "Record screening and Record new screening",
-          "description": "Cytotechnologists and Administrators can start screening on an eligible case. Retiring a selected choice or changing its wording or negative classification requires a fresh selection. A change to release permission can change the route to confirmation. A new entry after any recorded screening requires a reason. If you authored the current entry, its correction and void actions appear instead."
+          "description": "Cytotechnologists and Administrators can start screening on an eligible case. If retiring, rewording or reclassifying a selected choice ends coverage, the original author or another eligible screener uses Record new screening with current choices and a reason. The new examination counts toward the recorder's workload. A change to release permission can change the route to confirmation."
         },
         {
           "label": "Correct screening and Void screening",

@@ -627,9 +627,10 @@ demonstration or its next eligible reset for the [synthetic rescreening exercise
 4. Review the intended staff's existing **Can supervise cytology** grants and case access.
    A reviewer who opens or resumes an amendment also needs direct Pathologist membership
    and **Can sign out cases**. A laboratory supervisor or administrator sets interpretation
-   marks in **Reference data > Gynecologic choices**. An in-progress screening that used
-   a choice before its classification changed needs review with the current choices before
-   signing. See [correlation and look-back](workflows.md#correlate-gynecologic-findings-and-review-prior-cases).
+   marks in **Reference data > Gynecologic choices**. If a classification change ends
+   coverage for an unsigned case, an eligible screener uses **Record new screening** with
+   current choices and a reason. The new examination counts toward the screener's workload.
+   See [correlation and look-back](workflows.md#correlate-gynecologic-findings-and-review-prior-cases).
 
 | Migration | Dependencies and change | Reversal |
 | --- | --- | --- |
@@ -677,10 +678,13 @@ and rescreening and leaves sign-out to the person following the exercise.
    interpretations in **Reference data > Gynecologic choices**. New choices without a
    classification and all existing revisions start **Unclassified**. This cutover
    supplies neither historical classifications nor case-level marks derived from part
-   adequacy. Earlier signed text, PDFs and classifications stay as issued. For unissued
-   work, open the relevant screening or amendment again, select the current choice with
-   the required reason, and review again before signing. Check any linked rescreen and
-   decision that used a changed interpretation.
+   adequacy. Earlier signed text, PDFs and classifications stay as issued. If a choice
+   change ends coverage on an unsigned case, the original author or another eligible
+   screener uses **Record new screening**. Select the current choices and give a reason.
+   The new examination counts toward the screener's workload. If a pending amendment
+   uses the changed interpretation, reopen it, select the current choice and review
+   again before signing. Check any linked rescreen and decision that used a changed
+   interpretation.
    [Screening and release](workflows.md#record-and-release-gynecologic-screening).
 
 | Migration | Change | Reversal |

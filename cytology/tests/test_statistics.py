@@ -11,7 +11,7 @@ from django.utils import timezone
 from accounts.models import CapabilityEnd, User
 from cases.days import laboratory_date
 from cases.tests.issued import cancel_case
-from cytology.statistics import statistics_for
+from cytology.statistics import UnavailableStatisticsYear, _names, statistics_for
 from histology.tests.conftest import he as he
 from histology.tests.test_staining_services import cut, done, reject
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
@@ -76,10 +76,30 @@ def test_interval_and_empty_distributions_use_laboratory_calendar(settings, revi
 def test_unavailable_year_fails_before_counting(reviewer, settings):
     settings.TIME_ZONE = "Asia/Tokyo"
     now = datetime(2026, 1, 1, tzinfo=UTC)
-    for invalid in (None, "2026", True, -1, 0, 1, 2027, 10000):
+    for invalid in (None, "2026", True, -1, 0, 2027, 10000):
         with CaptureQueriesContext(connection) as queries, pytest.raises(ValueError):
             statistics_for(reviewer, invalid, now)
         assert not any("cytology_workload_slides" in query["sql"] for query in queries)
+    with CaptureQueriesContext(connection) as queries, pytest.raises(UnavailableStatisticsYear):
+        statistics_for(reviewer, 1, now)
+    assert not any("cytology_workload_slides" in query["sql"] for query in queries)
+
+
+def test_display_names_reserve_numeric_suffixes_for_equivalent_legacy_usernames(make_user):
+    first = make_user("é-example", first_name="Example")
+    second = make_user("legacy-example", first_name="Example")
+    User.objects.filter(pk=second.pk).update(username="e\u0301-example")
+    literal = make_user("literal", first_name="Example (é-example) [2]")
+    chained = make_user("chained", first_name="Example (e\u0301-example) [2]  (literal)")
+    with CaptureQueriesContext(connection) as queries:
+        labels = _names({first.pk, second.pk, literal.pk, chained.pk})
+    assert len(queries) == 1
+    assert labels == {
+        first.pk: "Example (é-example)",
+        second.pk: "Example (e\u0301-example) [2]",
+        literal.pk: "Example (é-example) [2] (literal)",
+        chained.pk: "Example (e\u0301-example) [2]  (literal) (chained)",
+    }
 
 
 def test_authorization_is_current_even_for_an_empty_year(reviewer, make_user, clinic, supervisor):

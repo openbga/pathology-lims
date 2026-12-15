@@ -4,6 +4,7 @@ The aggregates return counts by author and counts for the whole laboratory.
 Case, part and review keys stay in PostgreSQL. Authors can share the same work.
 """
 
+import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -72,6 +73,10 @@ class Statistics:
         return self.work + self.reported
 
 
+class UnavailableStatisticsYear(ValueError):
+    """The laboratory's year bounds cannot be represented as UTC datetimes."""
+
+
 def _bounds(year, now):
     current = laboratory_date(now).year
     if type(year) is not int or not 1 <= year <= current:
@@ -80,7 +85,9 @@ def _bounds(year, now):
         start = day_start(date(year, 1, 1))
         end = now.astimezone(UTC) if year == current else day_start(date(year + 1, 1, 1))
     except OverflowError as error:
-        raise ValueError("This year is unavailable in the laboratory time zone.") from error
+        raise UnavailableStatisticsYear(
+            "This year is unavailable in the laboratory time zone."
+        ) from error
     return start, end, year == current
 
 
@@ -243,16 +250,31 @@ def _histology(reader, originals, sealed, counts):
             counts["discrepant", "", ""][author] = discrepant
 
 
+def _name_key(name):
+    return unicodedata.normalize("NFC", " ".join(name.split()))
+
+
 def _names(authors):
     people = User.objects.filter(pk__in=authors).only("first_name", "last_name", "username")
     names = {person.pk: name_of(person) for person in people}
-    frequencies = Counter(names.values())
-    # "Name" sorts before "Name (username)". Reserve each expanded label
-    # before anyone whose full name would otherwise collide with it.
-    for person in sorted(people, key=name_of):
-        if frequencies[names[person.pk]] > 1:
-            names[person.pk] += f" ({person.username})"
-            frequencies[names[person.pk]] += 1
+    keys = {pk: _name_key(name) for pk, name in names.items()}
+    frequencies = Counter(keys.values())
+    reserved = set()
+    # A base key sorts before its expansions. Reserve each display label before
+    # processing a literal name that could look like that expansion.
+    for person in sorted(people, key=lambda person: (keys[person.pk], person.pk)):
+        label, key = names[person.pk], keys[person.pk]
+        if frequencies[key] > 1 or key in reserved:
+            label = f"{label} ({person.username})"
+            key = _name_key(label)
+        candidate = label
+        suffix = 2
+        while key in reserved:
+            candidate = f"{label} [{suffix}]"
+            key = _name_key(candidate)
+            suffix += 1
+        names[person.pk] = candidate
+        reserved.add(key)
     return names
 
 

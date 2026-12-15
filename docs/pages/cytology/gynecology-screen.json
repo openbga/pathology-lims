@@ -58,7 +58,7 @@
         },
         {
           "label": "Who can save",
-          "description": "Cytotechnologists and Administrators can record screening on open, eligible cases they may access. Only the current author can correct or void a current entry. A different screener records new work with a reason."
+          "description": "Cytotechnologists and Administrators can record screening on open, eligible cases they may access. The author or another eligible screener records new work with a reason if the earlier entry lost coverage. Only the author can correct or void an entry that still covers the case."
         }
       ]
     },
@@ -114,11 +114,11 @@
         {"label": "Rescreening policy required for release", "description": "When setup is still due, you can save the screening. A prior or newly recorded negative screening holds release until the Administrator sets the policy and the required review finishes. The policy link is shown to Administrators."},
         {
           "label": "Interpretation",
-          "description": "Required. Choose one active laboratory interpretation for the whole case. On Correct screening, a previously selected option is filled in if it is still offered."
+          "description": "Required. Choose one active laboratory interpretation for the whole case."
         },
         {
           "label": "Adequacy for part",
-          "description": "Required for each remaining part. Match the letter in the field label to Parts and slides for screening. Rejected parts have no field. On Correct screening, a previously selected option is filled in if it is still offered."
+          "description": "Required for each remaining part. Match the letter in the field label to Parts and slides for screening. Rejected parts have no field."
         },
         {
           "label": "Reason",
@@ -126,7 +126,7 @@
         },
         {
           "label": "Record screening and Record new screening",
-          "description": "Recording screening saves the entry and who recorded it. An eligible signer reviews and signs the report separately."
+          "description": "Recording screening saves the entry, adds the examination to the recorder's workload and records who did the work. An eligible signer reviews and signs the report separately."
         },
         {
           "label": "Cancel",

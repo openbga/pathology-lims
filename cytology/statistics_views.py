@@ -6,7 +6,7 @@ import unicodedata
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import HttpResponse, HttpResponseBadRequest
+from django.http import HttpResponse, HttpResponseBadRequest, QueryDict
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
@@ -17,12 +17,13 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 
 from .permissions import can_correlate
-from .statistics import statistics_for
+from .statistics import UnavailableStatisticsYear, statistics_for
 from .statistics_forms import StatisticsYearForm
 
 TITLE = "Annual cytology statistics"
 PAGE = "cytology:statistics"
 CSV = "cytology:statistics-csv"
+_TEXT_PREFIX = "Text "
 CSV_FIELDS = (
     "year",
     "zone",
@@ -45,14 +46,17 @@ def _read(request):
     if not can_correlate(reader):
         raise PermissionDenied
     now = timezone.now()
-    form = StatisticsYearForm(request.GET, current_year=laboratory_date(now).year)
+    current_year = laboratory_date(now).year
+    form = StatisticsYearForm(request.GET, current_year=current_year)
     year = form.selected_year()
     reading = None
     if year is not None:
         try:
             reading = statistics_for(reader, year, now)
-        except ValueError:
-            form.add_error("year", "This year is unavailable in the laboratory time zone.")
+        except UnavailableStatisticsYear as error:
+            if not form.is_bound:
+                form = StatisticsYearForm(QueryDict(f"year={year:04d}"), current_year=current_year)
+            form.add_error("year", str(error))
     return reader, form, reading
 
 
@@ -82,9 +86,12 @@ def statistics_page(request):
 
 def _spreadsheet_text(value):
     """Guard the normalized leading characters while preserving the original cell text."""
+    # Escape the marker itself so that literal and protected text stay distinct.
+    if value.startswith(_TEXT_PREFIX):
+        return f"{_TEXT_PREFIX}{value}"
     for char in unicodedata.normalize("NFKC", value):
         if char in "=+-@\t\r\n":
-            return f"Text {value}"
+            return f"{_TEXT_PREFIX}{value}"
         if not (char.isspace() or unicodedata.category(char) in {"Cc", "Cf"}):
             break
     return value

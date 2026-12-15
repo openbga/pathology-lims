@@ -167,11 +167,11 @@ def test_counts_match_workload_and_queries_stay_bounded_with_more_cases_and_auth
     with CaptureQueriesContext(connection) as few:
         single = annual(reviewer)
     assert comparison(single, "histology") == [("screener", 1, 1)]
-    # The third display name will collide with the first after adding a username.
+    # The third name matches the first label after adding a username.
     people = [
-        make_user("one", "cytotechnologist", first_name="Example"),
-        make_user("two", "cytotechnologist", first_name="Example"),
-        make_user("three", "cytotechnologist", first_name="Example (one)"),
+        make_user("one", "cytotechnologist", first_name="Zoë   Example"),
+        make_user("two", "cytotechnologist", first_name="Zoe\u0308 Example"),
+        make_user("three", "cytotechnologist", first_name="Zoë Example (one)"),
     ]
     for person in people:
         for _ in range(2):
@@ -210,13 +210,19 @@ def test_counts_match_workload_and_queries_stay_bounded_with_more_cases_and_auth
         )
         (total,) = cursor.fetchone()
     rows = comparison(reading, "examined")
-    assert total == 7 and all(laboratory == total for _, _, laboratory in rows)
-    assert [name for name, _, _ in rows] == [
-        "Example (one)",
-        "Example (one) (three)",
-        "Example (two)",
-        "screener",
-    ]
+    assert total == 7
+    assert rows == sorted(
+        [
+            ("Zoë   Example (one)", 2, 7),
+            ("Zoe\u0308 Example (two)", 2, 7),
+            ("Zoë Example (one) (three)", 2, 7),
+            ("screener", 1, 7),
+        ]
+    )
     assert comparison(reading, "reported") == rows
-    assert {r.laboratory_count for r in reading.rows if r.key == "pending"} == {6}
-    assert {r.laboratory_count for r in reading.rows if r.key == "histology"} == {1}
+    assert comparison(reading, "pending") == [
+        (name, 0 if name == "screener" else 2, 6) for name, _, _ in rows
+    ]
+    assert comparison(reading, "histology") == [
+        (name, int(name == "screener"), 1) for name, _, _ in rows
+    ]

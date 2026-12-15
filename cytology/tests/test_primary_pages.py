@@ -8,6 +8,7 @@ from django.contrib.auth.models import Permission
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import escape
 
 from accounts.roles import SIGN_OUT_CAPABILITY, SUPERVISE_CYTOLOGY_CAPABILITY
@@ -16,6 +17,7 @@ from catalog.models import Priority
 from clients.services import set_portal_access
 from core.models import AccessRecord
 from cytology.models import GynecologyScreen
+from cytology.workload_selectors import rolling_summary
 from histology.tests.conftest import demonstration_patient as demonstration_patient
 from histology.tests.conftest import he as he
 from histology.tests.helpers import accession_case
@@ -257,6 +259,48 @@ def test_changed_facts_retire_open_form_without_echoing_reason(
     assert b"Awaiting confirmation" not in page.content and b"Awaiting release" not in page.content
     assert action(ready, "correct").encode() not in page.content
     assert action(ready, "void").encode() not in page.content
+
+
+@pytest.mark.parametrize(
+    ("change", "same_author"),
+    [
+        ({"is_unsatisfactory": True}, True),
+        ({"wording": "Revised example wording"}, False),
+        ({"is_active": False}, True),
+    ],
+)
+def test_choice_change_that_ends_coverage_requires_new_screening_and_workload(
+    client, ready, screener, supervisor, make_user, change, same_author
+):
+    interpretation, adequacy = choices(supervisor, is_negative=False, allow_release=False)
+    replacement, _ = choices(supervisor, suffix="NEW", is_negative=False, allow_release=False)
+    first = screen(screener, ready, interpretation, adequacy)
+    revised = revise(supervisor, interpretation, **change)
+    selected = revised if revised.is_active else replacement
+    colleague = make_user("new-example-screener", "cytotechnologist")
+    new_screen = action(ready, "screen")
+    correct = action(ready, "correct")
+    for actor in (screener, colleague):
+        client.force_login(actor)
+        page = client.get(detail(ready))
+        assert b"Record new screening" in page.content and new_screen.encode() in page.content
+        assert correct.encode() not in page.content
+        assert client.get(correct).context["form"] is None
+
+    actor = screener if same_author else colleague
+    client.force_login(actor)
+    opened = client.get(new_screen)
+    before = opened.context["workload_state"].slide_count
+    data = input_from(opened) | select(ready, selected, adequacy)
+    invalid = client.post(new_screen, data)
+    assert invalid.context["form"].has_error("reason", "required")
+    assert client.post(new_screen, data | {"reason": "Reviewed current choices."}).url == detail(
+        ready
+    )
+    latest = GynecologyScreen.objects.latest("number")
+    assert latest.action == "screen" and latest.previous == first and latest.recorded_by == actor
+    assert latest.interpretation == selected
+    assert rolling_summary(actor, timezone.now())[0].slide_count == before + ready.parts.count()
 
 
 def test_confirmation_and_direct_release_links_require_live_eligibility(
