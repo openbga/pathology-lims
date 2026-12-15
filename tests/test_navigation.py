@@ -21,6 +21,7 @@ from django.urls.resolvers import URLResolver
 from django.views.defaults import bad_request
 
 from accounts.models import User
+from accounts.roles import SUPERVISE_CYTOLOGY_CAPABILITY
 from clients.models import Client
 from core.templatetags.navigation import (
     ACCOUNT_ROUTES,
@@ -126,6 +127,17 @@ def access_reviewer(staff):
     user = staff("nav-reviewer", "supervisor")
     user.user_permissions.add(
         Permission.objects.get(content_type__app_label="accounts", codename="review_access_records")
+    )
+    return user
+
+
+@pytest.fixture
+def cytology_supervisor(staff):
+    user = staff("nav-cytology-supervisor", "billing")
+    user.user_permissions.add(
+        Permission.objects.get(
+            content_type__app_label="accounts", codename=SUPERVISE_CYTOLOGY_CAPABILITY
+        )
     )
     return user
 
@@ -300,11 +312,11 @@ ROLE_MENUS = {
         "text-snippets",
     },
     "histotechnologist": COMMON_MENU | {"processing", "microtomy", "staining", "stain-runs"},
-    "cytotechnologist": COMMON_MENU | {"screening"},
+    "cytotechnologist": COMMON_MENU | {"screening", "my-workload"},
     "pathologist": COMMON_MENU | {"grossing", "worklist", "unassigned", "text-snippets"},
     "client_services": CLIENT_SERVICES_MENU,
     "billing": COMMON_MENU,
-    "admin": STAFF_KEYS - {"accounts-roles", "access-review"},
+    "admin": STAFF_KEYS - {"accounts-roles", "access-review", "workload-limits"},
 }
 
 
@@ -436,7 +448,13 @@ def test_staff_menu_respects_account_boundaries(staff, kind):
 
 
 def test_pages_without_arguments_mark_their_declared_item(
-    client, admin_user, client_user, patient_supervisor, access_reviewer, signing_pathologist
+    client,
+    admin_user,
+    client_user,
+    patient_supervisor,
+    access_reviewer,
+    signing_pathologist,
+    cytology_supervisor,
 ):
     rendered = 0
     for name, key in ROUTE_ITEMS.items():
@@ -455,6 +473,8 @@ def test_pages_without_arguments_mark_their_declared_item(
             account = signing_pathologist
         elif key == "access-review":
             account = access_reviewer
+        elif key == "workload-limits":
+            account = cytology_supervisor
         client.force_login(account)
         response = client.get(url)
         assert response.status_code == 200, (name, response.status_code)
@@ -464,12 +484,18 @@ def test_pages_without_arguments_mark_their_declared_item(
     assert rendered >= 8  # every list, overview and create form; fewer means routes went missing
 
 
-def test_item_labels_equal_their_page_titles(client, admin_user, client_user, access_reviewer):
+def test_item_labels_equal_their_page_titles(
+    client, admin_user, client_user, access_reviewer, cytology_supervisor
+):
+    readers = {
+        "access-review": access_reviewer,
+        "workload-limits": cytology_supervisor,
+    }
     problems = []
     for item in STAFF_NAV + PORTAL_NAV:
         if item.url_name.startswith("admin:"):
             continue
-        reader = access_reviewer if item.key == "access-review" else admin_user
+        reader = readers.get(item.key, admin_user)
         client.force_login(client_user if item.key in PORTAL_KEYS else reader)
         title = heading(client.get(reverse(item.url_name)))
         expected = TITLE_MISMATCHES.get(item.key, item.label)
