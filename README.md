@@ -48,6 +48,7 @@ the [roadmap](docs/roadmap.md) and the
 | [Gynecologic intake](docs/workflows.md#record-gynecologic-history-and-slides) | Accession new gynecologic cases with requisition history and a preparation for each part. Keep reasoned corrections and record numbered direct slides for staining and checking. |
 | [Gynecologic screening and release](docs/workflows.md#record-and-release-gynecologic-screening) | Record the laboratory's adequacy and interpretation choices against checked slides. An eligible screener releases their own work, or a different assigned pathologist with signing and supervision authority confirms and signs. |
 | [Non-gynecologic cytology](docs/workflows.md#record-and-review-non-gynecologic-cytology) | On newly accessioned cases, cytotechnologists record part volume and adequacy, direct slides and cell blocks, and screening linked to checked slides. The assigned pathologist with **Can sign out cases** reviews the preparations and signs the report with its recorded adequacy. |
+| [Screening workload](docs/workflows.md#record-and-review-screening-workload) | Screeners enter their own hours and see their slides in the current 24 hours. Administrators set the laboratory policy, and staff with **Can supervise cytology** assess personal limits. Once the policy is active, new screening on both cytology workflows must fit the allowance. |
 | Sign-out and reports | The case's pathologist drafts the diagnosis by part and, holding **Can sign out cases**, signs the case out with their password and an authenticator or recovery code if configured. A pathologist with the same permission can [sign an addendum](docs/workflows.md#sign-an-addendum) to a version they can access. The same permission lets a pathologist [amend a signed report](docs/workflows.md#amend-a-signed-report) with a reason. Each signed version and its PDF stay as issued. Staff with **Can view patient information** can read and download them, and each download is recorded. |
 | [Significant findings and the call log](docs/workflows.md#record-significant-findings-and-communications) | Pathologists flag findings. Staff with case access and an eligible role record completed phone or in-person communications, including who spoke, who received the message and whether it was read back. Pathologists and supervisors can open outstanding cases from their dashboards. Printing starts off and can be enabled for future report issues. |
 | Previous cases | The assigned pathologist can open earlier cases while drafting. With **Can view patient information**, they can review signed findings and link or withdraw a relevant histology or cytology case with a reason. [Previous-case workflow](docs/workflows.md#review-and-link-previous-cases) |
@@ -85,7 +86,10 @@ On a fresh demo, [record screening and sign out](docs/workflows.md#try-non-gynec
 on `DEMO-REQ-018`, or [review gynecologic history and record a first slide](docs/workflows.md#try-gynecologic-intake-in-the-demonstration)
 on `DEMO-REQ-006`. A fresh demonstration also has [gynecologic cases for confirmation
 and direct release](docs/workflows.md#try-gynecologic-screening-and-release-in-the-demonstration)
-at `DEMO-REQ-021` and `DEMO-REQ-022`. The public demo resets daily.
+at `DEMO-REQ-021` and `DEMO-REQ-022`. As `demo_cytotechnologist`, see the three example
+screening entries in [My workload](docs/workflows.md#try-screening-workload-in-the-demonstration).
+The public demo resets daily. Between midnight in the laboratory's time zone and the reset,
+enter today's hours before saving new screening.
 [Open the demo](https://openbga-pathology-lims.onrender.com/) or follow the [snippet demo journey](docs/workflows.md#the-public-demonstration).
 
 ## Try it with Docker
@@ -220,8 +224,9 @@ or patient records. See [Upgrade for patient merges](docs/operations.md#upgrade-
 [upgrade steps for requisition follow-up](docs/operations.md#upgrade-for-requisition-follow-up),
 [upgrade steps for copy recipients and delivery](docs/operations.md#upgrade-for-copy-recipients-and-report-delivery),
 [Upgrade for access review](docs/operations.md#upgrade-for-access-review),
-[Upgrade for gynecologic cytology](docs/operations.md#upgrade-for-gynecologic-cytology) and
-[Upgrade for gynecologic screening and release](docs/operations.md#upgrade-for-gynecologic-screening-and-release)
+[Upgrade for gynecologic cytology](docs/operations.md#upgrade-for-gynecologic-cytology),
+[Upgrade for gynecologic screening and release](docs/operations.md#upgrade-for-gynecologic-screening-and-release) and
+[Upgrade for screening workload](docs/operations.md#upgrade-for-screening-workload)
 for migration and rollback behavior. For the separate, destructive demo reset job, see
 [Public demonstration](docs/operations.md#public-demonstration).
 

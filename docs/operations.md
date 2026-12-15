@@ -64,6 +64,8 @@ The [monthly figures](workflows.md#review-monthly-quality-indicators) use the la
 time zone. The delay figures apply the current limit to every month. Set up your own
 [amendment categories](workflows.md#set-amendment-categories-for-your-laboratory) and decide
 who records contact with the ordering client about an amended report.
+Choose the laboratory time zone before recording screening hours, and plan when to activate
+the laboratory's [screening workload policy](#upgrade-for-screening-workload).
 Write the laboratory's record retention statement (Setup > Record retention). The application
 never deletes records by itself, and the statement schedules nothing.
 
@@ -541,6 +543,38 @@ Check the plans for screening, settings and accounts separately in dependency or
 all traffic and jobs, keep PostgreSQL at **READ COMMITTED**, and restart earlier application
 code only after any authorized schema reversal completes. See [Recover production](#recover-production).
 
+## Upgrade for screening workload
+
+1. Pause web traffic, scheduled jobs, importers and any demonstration reset. Allow active
+   writes to finish, stop older application instances and [back up PostgreSQL](#take-a-backup).
+2. Verify the deployment's `TIME_ZONE`. With PostgreSQL at **READ COMMITTED**, inspect
+   `python manage.py migrate --plan`, then run `python manage.py migrate --noinput` from
+   the new release. `cytology.0007_workload` depends on `cytology.0006_primary` and
+   `reports.0021_gynecology_amendments`. Apply the complete plan before starting updated
+   readers or writers.
+3. Resume on the updated release. The migration adds policy, assessment and hours histories
+   and counts existing screening in place. It requires no backfill, new capability grant or
+   new runtime setting. Existing screening work and report versions remain available.
+4. Coordinate activation with the people who record and supervise screening. Screeners can
+   record their own hours before activation. The first save in **Setup > Workload policy**
+   turns on workload checks and makes it possible for staff with **Can supervise cytology**
+   to record personal limits. Screening saved before activation counts if it falls within
+   the current 24 elapsed hours. See [Record and review screening workload](workflows.md#record-and-review-screening-workload)
+   for setup, blocked work and the supervision lists.
+
+Recorded workload dates bind to the deployment's time zone. A declaration can establish that
+zone before the policy is saved. After the policy is saved, a different `TIME_ZONE` blocks
+new screening and workload edits. An earlier declaration in a different zone can also block
+policy setup. Keep the recorded zone in the deployment configuration. The application has no
+editor to convert previously recorded workload dates.
+
+Keep the migration applied and roll forward once any policy, assessment, hours entry or related
+audit event exists. PostgreSQL refuses reversal in those cases, including when a screener has
+only entered hours before activation. For an unused installation, inspect the dependent plan
+with `python manage.py migrate cytology 0006 --plan`. Reversal of the unused workload migration
+preserves prior screenings. Pause readers, writers and jobs and keep PostgreSQL at
+**READ COMMITTED** for a schema reversal. See [Recover production](#recover-production).
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
@@ -844,6 +878,10 @@ at `DEMO-REQ-021` for pathologist confirmation and `DEMO-REQ-022` for release by
 screener. The examples include demonstration-only choices and grants. Upgrading or rerunning
 the seed preserves existing accounts, choices and release decisions. The examples are available
 in a fresh demonstration or after an eligible demonstration reset.
+A fresh sealed seed also creates [example screening workload settings and hours](workflows.md#try-screening-workload-in-the-demonstration).
+An in-place upgrade preserves existing rights and adds no example policy. The seed enters
+hours for its own laboratory date. Visitors between local midnight and the daily reset
+must enter hours for the new date before saving new screening.
 The first seed also adds example case and part holds, administrative follow-up, oral requests
 and two manual copy destinations for the ready-to-sign case. The sealed demo also
 seeds example amendment categories. Use the [demo workflow](workflows.md#the-public-demonstration)

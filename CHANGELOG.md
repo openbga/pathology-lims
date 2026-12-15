@@ -30,6 +30,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Record and review screening workload (2026-12-15, My workload)
+
+  Screeners record their hours and review rolling slide counts. Once the laboratory activates its policy, new screening must fit each screener's allowance.
+
+  <details><summary>Technical notes</summary>
+
+  Apply `cytology.0007_workload` before starting the updated application. No workload policy is set on upgrade. The first save in Workload policy activates checks for new screening and counts work already recorded in the previous 24 hours. Reversal is refused once workload history or a related audit event exists.
+
+  </details>
+
 - **Added:** Record gynecologic history and slides (2026-12-15, Cases)
 
   Record requisition history and preparation by part when accessioning a gynecologic case.

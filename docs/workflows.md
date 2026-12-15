@@ -92,13 +92,16 @@ the dashboard was calculated. Dashboards show counts and times without patient d
 | Pathologists' assistant | Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
 | Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check; Further work to cut and stain | Cases with slides to cut again; Cases sent back to histology; Slides to stain again after a control |
 | Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review | Cases sent back to histology, requisition holds and Significant findings without a call |
-| Cytotechnologist | [Non-gynecologic cases to screen](#find-cases-that-need-screening) and [Gynecologic cases to screen](#find-gynecologic-screening-work) | |
+| Cytotechnologist | [Non-gynecologic cases to screen](#find-cases-that-need-screening) and [Gynecologic cases to screen](#find-gynecologic-screening-work) | [My slides in the current 24 hours](#review-daily-hours-and-rolling-totals), when the allowance is available, and [My days without hours entered](#record-or-correct-screening-hours) |
 | Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Amended reports without a client notice; Oral requests past the laboratory's limit, once an administrator sets it |
 | Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
 
 On **Pathologist**, eligible readers see **Gynecologic cases to confirm** under **Cytology
 supervision**. [Find gynecologic screening work](#find-gynecologic-screening-work) describes
 what the screening and confirmation figures count.
+
+Staff with **Can supervise cytology** can open **Workload limits due for reassessment** under
+**Cytology supervision** once the laboratory has saved a policy. [Assess and review personal limits](#assess-and-review-personal-limits).
 
 Under **Work in progress by stage**, select a stage to open all cases at that stage. Once
 the laboratory sets a case delay limit, select a count in **Delayed cases** to see the cases
@@ -1255,7 +1258,8 @@ is **Awaiting confirmation** open it directly.
    parts keep their recorded disposition. Private requisition answers remain optional.
 2. Select **Record screening**. Choose one active **Interpretation** for the whole case and
    one **Adequacy** for each remaining part. Saving records the checked slides, chosen
-   revisions, screener and time.
+   revisions, screener and time. When the laboratory has activated
+   [workload limits](#record-and-review-screening-workload), the slides must fit your allowance.
 3. On a current entry, the author can **Correct screening** or **Void screening** with a reason.
    Another screener uses **Record new screening** with a reason. **Screening history** retains
    the earlier entries and who recorded them. A patient move or merge, a history correction,
@@ -1362,6 +1366,10 @@ check the entry number and notes under **Screening to void**. A void makes the p
 Another screener records their own work under their own name. Every new entry after an earlier
 screening requires a reason, and earlier entries stay under **Screening history**.
 
+Once the laboratory activates [workload limits](#record-and-review-screening-workload), new
+screening needs a personal limit and today's hours. Every checked slide captured on the
+preparation counts toward the allowance.
+
 A change to the source, part details, patient link or preparation roster can make screening out
 of date. Review the current facts and record fresh screening when offered. Material away can
 block an entry until it returns. When a form reports changed work, reopen the action and review
@@ -1396,6 +1404,93 @@ To correct printed adequacy, [amend the signed report](#amend-a-signed-report). 
 adequacy**, enter the complete corrected wording for the affected part. The new issue shows the
 correction with its own attribution and retains **Original review**. Earlier signed versions and
 their PDFs remain available within the reader's grant.
+
+## Record and review screening workload
+
+**My workload** covers the new screening you record on both cytology workflows in this
+deployment. Work recorded elsewhere stays with the laboratory to reconcile. Daily declarations
+give a total for a laboratory date. They cannot establish how many hours fell inside an
+arbitrary 24-hour span.
+
+### Activate the laboratory policy
+
+Before a policy is saved, recording new screening continues under the ordinary screening
+checks and shows **Workload limits not set**. **My workload** already counts recorded slides
+and lets screeners enter hours. A new or upgraded laboratory supplies its own values.
+
+An administrator opens **Setup > Workload policy** and enters a positive whole-slide
+**Laboratory maximum** and a positive **Reassessment period** in calendar months. The first save
+activates the new screening checks immediately. Prior screening in the preceding 24 elapsed
+hours counts from that point. An eligible supervisor can then assess personal limits. Every new
+screening needs a personal limit and the screener's hours for the current laboratory date.
+Missing hours on earlier dates remain available to enter. The new workload checks apply to new
+screening. Corrections, voids and signing use their existing rules.
+
+Later policy changes require a reason. A lower maximum applies as soon as it is saved, even if
+an earlier assessment is higher. After activation, the policy requires both values on each save.
+See [Upgrade for screening workload](operations.md#upgrade-for-screening-workload) for the
+deployment time zone and reversal limits.
+
+### Assess and review personal limits
+
+Staff with **Can supervise cytology** open **Records > Workload limits**. Choose **Record
+assessment** or **Update assessment** for an active screener, including eligible administrators.
+Enter a positive whole-slide **Personal limit** up to the laboratory maximum and an
+**Assessment date** through today. The date must be at least the latest recorded assessment date
+for that person. A later date can record a reassessment at the same limit. An update requires a
+reason. A dated assessment becomes available when saved.
+
+Select **Due for reassessment** for overdue assessments and those due through 14 laboratory
+dates from today. The due date adds the policy's calendar months to the most recent assessment
+date, using the last day of the resulting month if needed. **Unassessed** lists active screeners
+without a limit separately. The dashboard is an on-screen reminder. Passing a due date leaves
+the current assessment in effect. Select a screener's name to review their workload by date.
+Staff with the supervision grant can also review former screeners' retained workload where
+they have access to the record. The supervision grant does not let a supervisor enter someone
+else's hours.
+
+### Record or correct screening hours
+
+As a cytotechnologist or administrator, open **Records > My workload** and select **Record
+hours** for today or choose a past laboratory date first. Enter your own **Screening hours**
+to two decimal places or fewer, up to the actual length of that laboratory date. An optional
+note can explain the entry. Blank hours leave the date unentered even if you saved a note.
+Zero declares zero hours and gives zero allowance. You can record a half-slide circumstance
+in the note. Every captured slide still counts as one. Keep patient names and identifiers
+out of notes and reasons.
+
+Use **Correct hours** with a reason to update a saved entry. **Days without hours** lists the
+dates with your screening work and no hours in the latest declaration over the most recent
+14 laboratory dates, including today. Open a date to enter the missing hours. For an older
+date use **Choose a laboratory date**. After the policy is active, today's hours are required
+before saving new screening.
+
+### Review daily hours and rolling totals
+
+| View | Time used | What it shows |
+| --- | --- | --- |
+| **Slides screened on this date** | The selected date in the laboratory time zone | The work recorded on that date, with a case number, recording time and slide count per entry. |
+| **Slides in 24 hours** | The latest 24 elapsed hours, ending now for today or at the end of a past date | Slides still in that window, the hours used, limits, and the remaining allowance or slides above the limit. |
+
+Each new screening counts once per captured slide, including each checked slide on a cell
+block or across a gynecologic case. Fresh work after lost coverage or a void, or by a different
+screener, counts again. Correcting a screening adds zero slides. Voids, later case changes and
+reporting leave the original work in the count until it ages out.
+
+The current laboratory date supplies the hours for the entire rolling total. Midnight changes
+which hours apply. Each slide leaves the total 24 elapsed hours after recording. The application
+multiplies the lower of the personal limit and laboratory maximum by the day's hours, capped at
+eight, then divides by eight and rounds down to a whole slide. **My slides in the current 24
+hours** appears on the dashboard when the allowance is available. If the allowance has been
+reached or exceeded, new screening is blocked. A screening that needs more slides than remain
+is refused as a whole.
+
+For a past date, **Recorded by the end of this date** shows the policy, assessment and hours
+available then. **Recalculated with current settings and hours** appears when later values change
+the result for that date. A late entry, correction or lower limit can show **Slides above the
+limit**. Earlier records remain saved. For today, new screening is refused until work fits the
+applicable allowance. Expand **Hours history**, **Assessment history** or **Policy history** to
+see the earlier entries with their recorders, times and reasons where entered.
 
 ## Assign a case to a pathologist
 
@@ -2607,6 +2702,10 @@ case number in **Screening** to open **Cytology**. Part A already has volume and
 Smear `A-1` has current screening. Cell block `A1` has checked slides `A1-1` and `A1-2`
 and is waiting for screening.
 
+If you visit after midnight in the laboratory's time zone and before the daily reset, use
+**My workload > Record hours** for the current date before recording new screening. The seed's
+example hours belong to the date it ran. [Try screening workload in the demonstration](#try-screening-workload-in-the-demonstration).
+
 1. Open `A1`. Review **Current checked slides** and select **Record screening**. On the form,
    select **I reviewed the checked slides listed above** and **Record screening**. Use only
    synthetic wording if you add a note. The case becomes **Ready for review**. Return to the
@@ -2650,7 +2749,31 @@ After signing either example, open the issued version to see the named screener 
 and download the synthetic PDF. A demonstration upgraded in place keeps its prior choices
 and grants. Start with a fresh isolated demonstration for this exercise.
 
+### Try screening workload in the demonstration
+
+Start with a fresh or reset sealed demonstration. It labels the laboratory maximum of 100
+slides and reassessment period of six calendar months as examples. The demonstration
+cytotechnologist starts with a personal limit of 64 slides and six hours for the seed date.
+These settings belong to the synthetic laboratory.
+
+1. Sign in as `demo_cytotechnologist`. On the seed date, **My slides in the current 24 hours**
+   appears under **At risk** with a fresh count of three slides and an allowance of 48.
+   Between local midnight and the next daily reset, first use **My workload > Record hours**
+   to enter six example hours for the new date. The figure appears after you save today's
+   hours. Prior slides still within 24 hours carry forward.
+2. Open the figure to see **Slides in 24 hours**. The three seeded entries each contribute one
+   slide and correspond to `DEMO-REQ-018`, `DEMO-REQ-021` and `DEMO-REQ-022`. To match the
+   displayed case numbers to these references, search **Cases**.
+3. Choose **Correct hours**, enter four example hours and a synthetic reason,
+   and save. The allowance drops to 32. Open **Hours history** to see both declarations.
+4. Sign in as `demo_pathologist`, which holds **Can supervise cytology** in a fresh example.
+   Open **Workload limits**, select the cytotechnologist's name to see their history, or open
+   **Due for reassessment** and **Unassessed** to see the two lists.
+
+An in-place upgrade preserves the demo's existing rights and records. The workload examples
+arrive with a fresh sealed seed or the next eligible demonstration reset.
+
 ## Planned work
 
-The [product scope](product.md) describes planned journeys, including cytology workload
-records and rescreening. The [roadmap](roadmap.md) lists the order of the remaining work.
+The [product scope](product.md) describes planned journeys, including rescreening. The
+[roadmap](roadmap.md) lists the order of the remaining work.

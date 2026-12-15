@@ -45,7 +45,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
 | `requisitions` | Laboratory deficiency reasons, case and part holds, attributed contacts and decisions, specimen disposition, oral requests and written authorization, and staff follow-up queues |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
-| `cytology` | Accession-time routing for new cytology cases, gynecologic requisition history, preparation by part and primary screening, and non-gynecologic part details, preparation rosters and attributed screening |
+| `cytology` | Accession-time routing for new cytology cases, gynecologic requisition history, preparation by part and primary screening, non-gynecologic part details and preparation rosters, and screening workload across both routes |
 | `further_work` | Orders tied to source material and frozen stain revisions, attributed output history before and after sign-out, the Further work case stage, and the scoped queues for waiting orders and completed orders awaiting an addendum |
 | `stain_runs` | Reviewed stain runs against frozen stain revisions, expected slides and scan attempts, counted slides, control results and the repeat queue shared with the histotechnologist dashboard |
 | `labels` | Label layouts by type with saved revisions, and an issuance history by item. Renders stock-sized PDFs for open cases with QR or Code 128. |
@@ -525,6 +525,21 @@ and database recheck release eligibility against current choices, grants, materi
 and the reviewed state. See [gynecologic intake](workflows.md#record-gynecologic-history-and-slides),
 [screening and release](workflows.md#record-and-release-gynecologic-screening) and
 [the upgrade](operations.md#upgrade-for-gynecologic-screening-and-release).
+
+### Screening workload
+
+Policy, individual limits and daily declarations use separate append-only histories. Each
+change keeps its actor, database time and audit event. Daily notes and change reasons stay
+in the protected revision. Review lists expose case numbers, times and counts without case
+narratives or patient identifiers.
+
+PostgreSQL combines the captured slides from both new-screening routes. Both routes and
+workload edits serialize by screener after taking the account access gate. A policy change
+also takes an exclusive policy lock, so the first save cannot race a new screening past
+activation. The database checks the full post-insert slide total and rejects the screening
+if it exceeds the allowance. The same calculation supplies the workload pages and dashboard.
+See [the workload workflow](workflows.md#record-and-review-screening-workload) for the clocks
+and [the upgrade](operations.md#upgrade-for-screening-workload) for the time zone constraint.
 
 ### Further work
 
