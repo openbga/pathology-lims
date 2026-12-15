@@ -60,6 +60,30 @@ def link_in(content, label):
     )
 
 
+def fact_in(content, label):
+    nodes = iter(elements(content))
+    assert any(node.name == "dt" and node.children == [label] for node in nodes)
+    value = next(nodes)
+    assert value.name == "dd"
+    return value
+
+
+def assert_case_type_review_control(response, *, stale):
+    content = main(response)
+    assert ("Use current revision" in content) == stale
+    controls = [
+        dict(node.attributes)
+        for node in elements(content)
+        if node.name == "button" and "Use current revision" in node.children
+    ]
+    if stale:
+        (control,) = controls
+        assert control["name"] == "command"
+        assert control["value"].startswith("review-case_types:")
+    else:
+        assert controls == []
+
+
 def assert_action_navigation(response, title, list_url, cancel_url):
     assert response.status_code == 200
     assert response.context["page_title"] == title
@@ -198,7 +222,7 @@ def test_keeper_action_links_match_state_and_carry_filtered_list_context(
     assert retire_url == url("retire", paper.pk, list=list_state)
     editor = client.get(edit_url)
     assert_action_navigation(editor, "Edit report template", list_url, detail_url)
-    assert (b"Use current revision" in editor.content) == stale
+    assert_case_type_review_control(editor, stale=stale)
     retirement = client.get(retire_url)
     assert_action_navigation(retirement, "Retire report template", list_url, detail_url)
 
@@ -212,7 +236,7 @@ def test_keeper_action_links_match_state_and_carry_filtered_list_context(
     )
     restoration = client.get(edit_url)
     assert_action_navigation(restoration, "Restore report template", list_url, detail_url)
-    assert (b"Use current revision" in restoration.content) == stale
+    assert_case_type_review_control(restoration, stale=stale)
     assert retired.revisions.count() == 2
     assert_no_write_controls(main(client.get(url("version", paper.pk, 2))), paper)
 
@@ -337,7 +361,10 @@ def test_history_and_preview_keep_frozen_labels_when_scope_and_template_change(
     assert "Scope needs review" not in main(previous)
     assert b"Original guide" in previous.content
     assert "“Colour” (section 1, question 1) is “Amber”.".encode() in previous.content
-    assert f"{punch.name} ({punch.code}, revision 1)".encode() in previous.content
+    procedures = fact_in(main(previous), "Procedures")
+    assert [node.children for node in elements(procedures) if node.name == "li"] == [
+        [f"{punch.name} ({punch.code}, revision 1)"]
+    ]
     assert b"Later wording for procedure" not in previous.content
     assert b"Any procedure, including when none is recorded" not in previous.content
 
@@ -369,6 +396,8 @@ def test_preview_identifies_duplicate_labels_by_position_and_shows_all_answer_ty
     template = templates.create_template(actor=keeper, **fields(surgical, sections=sections))
     client.force_login(reader)
     response = client.get(url("detail", template.pk))
+    procedures = fact_in(main(response), "Procedures")
+    assert procedures.children == ["Any procedure, including when none is recorded"]
     assert b"<Paper note>" not in response.content
     for wording in (
         "Definition preview",

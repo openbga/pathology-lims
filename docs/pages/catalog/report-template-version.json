@@ -1,0 +1,151 @@
+{
+  "id": "catalog-report-template-version",
+  "routes": [
+    "catalog:report-template-version"
+  ],
+  "title": "Report template version",
+  "purpose": "Read one exact saved version of the report template.",
+  "summary": "See a fixed version of the template with the names, scope, questions and conditions it held when saved. This link keeps pointing to that version.",
+  "tasks": [
+    {
+      "title": "Check this version’s wording",
+      "steps": [
+        "Check the version number in the heading.",
+        "Read [[Template details]] for the saved scope and [[Definition preview]] for the wording and order."
+      ]
+    },
+    {
+      "title": "Open another saved version",
+      "steps": [
+        "Select [[Version history]].",
+        "Select the version number you want to read."
+      ]
+    },
+    {
+      "title": "Go to the current version",
+      "steps": [
+        "Select the template name in the breadcrumb."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The status and scope are the values saved on this version, including earlier names and reference revisions.",
+    "A later edit or retirement leaves this version readable. Its URL opens the same version each time.",
+    "The preview shows every question, including conditional questions, and has no answer fields."
+  ],
+  "sections": [
+    {
+      "title": "Header",
+      "paragraphs": [
+        "Every staff role can read report templates. Client portal accounts cannot open them.",
+        "The exact version page is read-only for all staff. To change the current template, open its record from the breadcrumb."
+      ],
+      "items": [
+        {
+          "label": "Version number",
+          "description": "The heading and breadcrumb identify this exact saved version."
+        },
+        {
+          "label": "Active / Retired",
+          "description": "The status saved on this version. An earlier active version can be read after the current template has been retired."
+        },
+        {
+          "label": "Code",
+          "description": "The fixed code shared by all versions of this template."
+        },
+        {
+          "label": "Current version / Earlier version",
+          "description": "Whether this version is still the latest. If the latest version is open and its scope changed, Scope needs review appears."
+        },
+        {
+          "label": "Scope needs review",
+          "description": "A saved case type or procedure has a newer revision or has been retired. The template still shows the reviewed labels and its saved status. A supervisor or administrator can open the editor, confirm changed entries and remove retired ones before saving a fresh version."
+        },
+        {
+          "label": "Report templates",
+          "description": "Returns to the report templates list. A visit from the list keeps its search, status filter, sort and page."
+        },
+        {
+          "label": "Template name",
+          "description": "The record breadcrumb uses the current name and opens the latest saved version."
+        },
+        {
+          "label": "Version history",
+          "description": "Returns to the history with links to the other exact versions."
+        }
+      ]
+    },
+    {
+      "title": "Template details",
+      "items": [
+        {
+          "label": "Protocol name",
+          "description": "Optional name of the laboratory’s protocol used for this definition."
+        },
+        {
+          "label": "Edition",
+          "description": "Optional designation for the protocol edition. The application assigns its own version number each time a template change is saved."
+        },
+        {
+          "label": "Case types",
+          "description": "The definition applies to one or more listed case types. Each line gives the name, code and reference revision reviewed for this version."
+        },
+        {
+          "label": "Procedures",
+          "description": "Each selected procedure is shown with its reviewed name, code and revision. A part must match a listed procedure as well as a listed case type. If no procedures are selected, the definition applies to any procedure and to parts with no procedure recorded."
+        },
+        {
+          "label": "Saved",
+          "description": "The date and time this version was saved, with the time zone shown."
+        },
+        {
+          "label": "Saved by",
+          "description": "The staff member who saved this version, shown by full name or username."
+        },
+        {
+          "label": "Reason",
+          "description": "The reason supplied for this version. It appears when a reason was recorded."
+        }
+      ]
+    },
+    {
+      "title": "Definition preview",
+      "paragraphs": [
+        "The preview shows what the template asks and the rules it uses. It has no answer fields."
+      ],
+      "items": [
+        {
+          "label": "On this page",
+          "description": "When the definition has at least four sections, the section links jump to their headings."
+        },
+        {
+          "label": "Sections and questions",
+          "description": "Shows every section, question and choice in saved order, including questions with conditions. Each question shows Single choice, Multiple choices, Number with unit, Text or Date, and Required or Optional. A number shows its Unit. Choice options appear as a list."
+        },
+        {
+          "label": "Shown only if",
+          "description": "Names the earlier question by its wording, section and question number, and gives the triggering option. For a single choice, the answer must be that option. For multiple choices, the answers must include it. A hidden or unanswered question cannot show a dependent question. Required applies only when the question is shown."
+        }
+      ]
+    },
+    {
+      "title": "Page footer",
+      "paragraphs": [
+        "Shows the template code, when the page was viewed and who viewed it."
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/report_template_views.py",
+    "catalog/permissions.py",
+    "accounts/roles.py",
+    "catalog/report_templates.py",
+    "catalog/templates/catalog/report_template_detail.html",
+    "catalog/templates/catalog/_report_template_definition.html",
+    "catalog/templatetags/report_template_preview.py",
+    "templates/includes/page_toc.html",
+    "templates/includes/record_foot.html",
+    "catalog/tests/test_report_template_views.py"
+  ]
+}

@@ -102,6 +102,10 @@
           "description": "While the stored case type is retired, the edit form shows a notice that it stays on the records that use it and is not offered for new ones."
         },
         {
+          "label": "Report templates",
+          "description": "When this case type changes or is retired, templates that use its earlier revision show Scope needs review on the Report templates tab. In the template editor, review the earlier and current entries and select Use current revision if the entry is still active. Remove retired entries and choose active replacements where needed. Earlier saved template versions keep the scope that was reviewed for them."
+        },
+        {
           "label": "Typing kept at a sign-out",
           "description": "The new case type form keeps what you typed when a session limit signs you out, and gives it back when you sign in again. The edit form does not keep typing."
         }
@@ -131,6 +135,10 @@
     "cytology/tests/test_workflow.py",
     "cytology/tests/test_workflow_storage.py",
     "cases/services.py",
-    "cytology/models.py"
+    "cytology/models.py",
+    "catalog/report_templates.py",
+    "catalog/report_template_scope.py",
+    "catalog/templates/catalog/_report_template_picker.html",
+    "catalog/tests/test_report_template_editor.py"
   ]
 }
