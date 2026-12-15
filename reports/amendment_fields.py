@@ -20,7 +20,7 @@ from catalog.models import GynecologyKind
 from clients.models import identifier_key
 from signout.models import COMMENT_MAX, DIAGNOSIS_MAX
 
-from . import cytology, gynecology, marker_fields, referrals
+from . import cytology, gynecology, intraoperative_fields, marker_fields, referrals
 from .content import shared_fields
 from .models import ADDENDUM_TEXT_MAX, PRINTED_CALL_LOG, REFERRAL_SUMMARY
 from .rules import checked_text
@@ -47,8 +47,13 @@ class Field:
     def finding(self):
         return self.key.startswith("gynecology:")
 
+    @property
+    def intraoperative(self):
+        return self.key.startswith("intraoperative:")
+
     def unavailable(self, values):
-        return self.finding and self.key in values and values[self.key] not in dict(self.choices)
+        choice = self.finding or (self.intraoperative and not self.key.endswith(":preliminary"))
+        return choice and self.key in values and values[self.key] not in dict(self.choices)
 
 
 _CASE = (
@@ -204,10 +209,17 @@ def _entries(source):
 
 
 @sensitive_variables()
-def fields(source, *, identity, target=None, saved=None, referral=False, supervise=False):
+def fields(
+    source, *, identity, target=None, saved=None, referral=False, supervise=False, calls=None
+):
     regular = tuple(field for field, _, _ in _entries(source) if identity or not field.identity)
     if supervise and "gynecology" in source:
         regular = _choices(source["gynecology"]) + regular
+    if "intraoperative" in source:
+        regular += tuple(
+            Field(key, label, limit, True, choices=choices)
+            for key, label, limit, choices in intraoperative_fields.fields(source, calls or {})
+        )
     markers = tuple(
         Field(
             key,
@@ -298,6 +310,7 @@ def _apply(
     correct_call_log=False,
     referral=None,
     referral_required=False,
+    calls=None,
 ):
     """Apply the specified replacements to a copy. A correction to collection
     does not recalculate the separately signed age from a live birth date."""
@@ -328,6 +341,7 @@ def _apply(
                 for stamp in cytology.CORRECTION:
                     owner.pop(stamp, None)
             changes.append(field.label)
+    intraoperative_fields.apply(corrected, remaining, proposed, changes, calls or {})
     marker_values, marker_labels = marker_fields.apply(
         corrected, target or source, remaining, saved or {}
     )
@@ -375,6 +389,7 @@ def revision_values(
     correct_call_log=False,
     referral=None,
     referral_required=False,
+    calls=None,
 ):
     """Resolve new clock readings once, in the deployment zone at the time of the edit."""
     corrected, proposed, changes = _apply(
@@ -385,13 +400,21 @@ def revision_values(
         correct_call_log=correct_call_log,
         referral=referral,
         referral_required=referral_required,
+        calls=calls,
     )
     return proposed, changes, _collection(corrected["case"], proposed)
 
 
 @sensitive_variables()
 def correction(
-    source, values, *, revision=None, target=None, referral=None, referral_required=False
+    source,
+    values,
+    *,
+    revision=None,
+    target=None,
+    referral=None,
+    referral_required=False,
+    calls=None,
 ):
     corrected, proposed, changes = _apply(
         source,
@@ -401,6 +424,7 @@ def correction(
         correct_call_log=revision is not None and revision.correct_call_log,
         referral=referral,
         referral_required=referral_required,
+        calls=calls,
     )
     _collection(corrected["case"], proposed, revision=revision)
     return corrected, proposed, changes

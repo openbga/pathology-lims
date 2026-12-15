@@ -159,7 +159,7 @@ def _hold_identifier_lock():
         cursor.execute("SELECT pg_advisory_xact_lock_shared(%s, %s)", list(IDENTIFIERS_LOCK))
 
 
-def hold_sources(case_id):
+def hold_sources(case_id, *, conversations=()):
     """Inside the sign-out's transaction, before the case lock: hold, in the lock order of case
     work, the rows outside the case tree that the content of case `case_id` names (the module
     docstring). The identifier lock is taken first and the patient's active identifiers are read
@@ -189,7 +189,7 @@ def hold_sources(case_id):
     share_lock(IdentifierScheme, found.scheme_ids)
     share_lock(Patient, [found.patient_id])
     share_lock(PatientIdentifier, found.identifier_ids)
-    copies.hold_directory(row[1:], found.copy_rows)
+    copies.hold_directory(row[1:], (*found.copy_rows, *conversations))
     share_lock(Lab, [1])
     return found
 
@@ -760,6 +760,8 @@ def signed(body, *, signer_id, signer_name, signed_at):
                 review = cytology.review(body["version"]["number"], signature)
                 body = {**body, key: body[key] | {"review": review}}
     if kind == VersionKind.AMENDMENT:
+        from . import intraoperative_fields
+
         # Each new correction gets its own signer. Unchanged corrections keep theirs.
         attribution = {
             "recorder": signer_name,
@@ -788,6 +790,10 @@ def signed(body, *, signer_id, signer_name, signed_at):
         if "gynecology" in body:
             body["gynecology"] = gynecologic.attribute(
                 body["gynecology"], body["amendment"]["changes"], attribution
+            )
+        if "intraoperative" in body:
+            body["intraoperative"] = intraoperative_fields.attribute(
+                body["intraoperative"], body["amendment"]["changes"], attribution
             )
     return {**body, "signature": signature}
 

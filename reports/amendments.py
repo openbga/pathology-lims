@@ -19,6 +19,7 @@ from datetime import datetime
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils.crypto import salted_hmac
 from django.views.decorators.debug import sensitive_variables
 
@@ -42,7 +43,7 @@ from core.models import SignOffMeaning
 from core.patient_information import may_view
 from jobs.locks import share_lock
 
-from . import amendment_fields, copies, marker_fields, referrals, services
+from . import amendment_fields, copies, intraoperative_fields, marker_fields, referrals, services
 from . import content as document
 from .models import (
     AMENDMENT_REASON_MAX,
@@ -80,6 +81,11 @@ class _State:
     head: AmendmentRevision | None
     send_out: referrals.Review
     choice_time: datetime | None = None
+
+    def conversations(self):
+        if "intraoperative" in self.versions.source_content:
+            return intraoperative_fields.conversations(self.case.pk)
+        return {}
 
 
 @dataclass(frozen=True, repr=False)
@@ -227,14 +233,24 @@ def _locked(
     _actor(actor)
     if not at_read_committed():
         raise ValidationError(services.ISOLATION)
+    conversations = intraoperative_fields.selected(values or {})
+    if conversations:
+        _require_author(User.objects.filter(pk=actor.pk).first())
     account = services._held_signer(actor, verified) if verified else holding(actor)
-    with account as current:
+    with (
+        intraoperative_fields.hold_parties(actor, case_id, conversations) as parties,
+        account as current,
+    ):
         _require_author(current)
         if identity:
             _require_identity(current)
         selected = _require_findings(current, values or {})
         choice_time = amendment_fields.hold_findings(selected) if selected else None
-        held = document.hold_sources(case_id)
+        held = (
+            document.hold_sources(case_id, conversations=parties)
+            if parties
+            else document.hold_sources(case_id)
+        )
         if held is None:
             raise _changed()
         if category_id is None:
@@ -282,7 +298,10 @@ def _locked(
                 require_capability(current, PATIENT_CAPABILITY)
             if verified or values is not None:
                 saved_findings = _require_findings(current, head.amendment_values)
-                if verified and saved_findings != selected:
+                if verified and (
+                    saved_findings != selected
+                    or intraoperative_fields.selected(head.amendment_values) != conversations
+                ):
                     raise _changed()
         versions = services._frozen_versions(report, target_id, changed=_changed)
         yield _State(current, case, report, versions, draft, head, send_out, choice_time)
@@ -465,6 +484,7 @@ def amendment_editor(actor, case_id, target_id, *, identity=False):
                 target=state.versions.target_content,
                 saved=head.amendment_values,
                 referral=bool(choice or head.referral_source_id),
+                calls=state.conversations(),
                 supervise=gynecologic
                 and has_capability(state.current, SUPERVISE_CYTOLOGY_CAPABILITY),
             ),
@@ -545,6 +565,7 @@ def save_amendment(
             correct_call_log=correct_call_log,
             referral=referral,
             referral_required=state.send_out.required,
+            calls=state.conversations(),
         )
         if (
             head.source_id == source_id
@@ -585,6 +606,7 @@ def _proposal(state, *, verified=None):
         target=versions.target_content,
         referral=referral,
         referral_required=state.send_out.required,
+        calls=state.conversations(),
     )
     if values != saved["values"] or changes != head.changes:
         raise ValidationError(services.DAMAGED_TARGET, code="damaged")
@@ -662,11 +684,12 @@ def _signing_choices(actor, case_id, target_id, expected_revision):
     _require_author(current)
     proposal = (
         AmendmentRevision.objects.filter(
+            Q(draft__target__report__case__gynecology_workflow__isnull=False)
+            | Q(draft__target__report__case__intraoperative_entries__isnull=False),
             draft__opened_by=current,
             draft__target_id=target_id,
             draft__target__report__case_id=case_id,
             draft__target__report__case_id__in=readable_cases(current),
-            draft__target__report__case__gynecology_workflow__isnull=False,
             revision=expected_revision,
         )
         .only("has_identity", "referral_source_id")
@@ -678,7 +701,9 @@ def _signing_choices(actor, case_id, target_id, expected_revision):
         _require_identity(current)
     if proposal.referral_source_id:
         require_capability(current, PATIENT_CAPABILITY)
-    return _require_findings(current, proposal.amendment_values)
+    return _require_findings(current, proposal.amendment_values) | intraoperative_fields.selected(
+        proposal.amendment_values
+    )
 
 
 @sensitive_variables()
