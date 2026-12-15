@@ -14,6 +14,7 @@ from django.utils import timezone
 
 from cases.tests.test_cancellation_and_files_take_turns import other_connection
 from custody.models import CustodyEvent
+from cytology.models import PartRecord
 from further_work import links
 from further_work.status import FURTHER_WORK
 from histology import checking
@@ -141,15 +142,20 @@ def test_direct_count_rechecks_a_different_counted_case(
 
 @contextmanager
 def before_material_guards():
-    """Current service imports survive a rollback before further work and send-outs."""
-    assert DispatchLine._meta.db_table not in connection.introspection.table_names()
+    """Use the work evidence available on the historical bench schema."""
+    tables = connection.introspection.table_names()
+    assert DispatchLine._meta.db_table not in tables
+    assert PartRecord._meta.db_table not in tables
+    screening_work = checking.screening_work
     with (
         historical_case_stages(FURTHER_WORK),
         patch.object(guards, "outstanding", DispatchLine.objects.none),
         patch.object(checking, "work_count", return_value=0),
+        patch.object(checking, "screening_work", return_value=0),
         patch.object(links, "checked_locked", return_value=None),
     ):
         yield
+    assert checking.screening_work is screening_work
 
 
 def test_joint_upgrade_preserves_earlier_bench_history_and_refuses_reversal_after_use(
