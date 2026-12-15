@@ -14,7 +14,9 @@ from playwright.sync_api import Page, expect
 LAB_TZ = ZoneInfo("America/New_York")
 
 
-def check_direct_form_dialog(page: Page, path: str, *, title: str, destination: str) -> None:
+def check_direct_form_dialog(
+    page: Page, path: str, *, title: str, destination: str, primary: str | None = None
+) -> None:
     """Enter a form by URL and cancel back to its record or list."""
     page.goto(path)
     dialog = page.get_by_role("dialog", name=title, exact=True)
@@ -25,6 +27,10 @@ def check_direct_form_dialog(page: Page, path: str, *, title: str, destination: 
     expect(
         dialog.locator("form.vr-form :is(input, select, textarea, button):enabled:visible").first
     ).to_be_visible()
+    if primary is not None:
+        submit = dialog.get_by_role("button", name=primary, exact=True)
+        expect(submit).to_be_visible()
+        expect(submit).to_be_enabled()
     cancel = dialog.get_by_role("link", name="Cancel", exact=True)
     expect(cancel).to_have_attribute("href", urljoin(page.url, destination))
     cancel.press("Enter")
