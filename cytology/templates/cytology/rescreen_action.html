@@ -11,7 +11,7 @@
       {% timezone laboratory_zone %}
       {% if action == "draw" %}
         {% notice tone="warning" label="Closes the whole group" %}
-          Draw now ends selection for every case in the current group. The group would otherwise close at ten cases, on a policy change, or automatically at
+          Draw now ends selection for every case in the current group. The group would otherwise close at ten cases, on a policy change, or when the scheduled job runs after
           <time datetime="{{ reading.state.deadline|date:'c' }}">{{ reading.state.deadline|date:"Y-m-d H:i T" }}</time>.
           The random selection percentage is rounded up for the group as it stands, and higher-risk cases are included.
         {% endnotice %}

@@ -62,7 +62,7 @@
       {% endif %}
     {% endif %}
     <p>The daily hours apply to the entire 24-hour count. The lower of the personal limit and the laboratory maximum is multiplied by the entered hours, up to eight, then divided by eight and rounded down to a whole slide. Previous screening leaves the count 24 hours after it was recorded.</p>
-    <p>Counts cover work recorded in this laboratory. They include earlier screens that were later corrected or voided.</p>
+    <p>Counts cover screening and rescreening recorded in this laboratory, including entries that were later corrected or voided.</p>
     {% if reading.rolling_events %}
       {% include "cytology/_workload_events.html" with events=reading.rolling_events heading="slides-in-24-hours-heading" laboratory_zone=laboratory_zone only %}
     {% endif %}
