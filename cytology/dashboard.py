@@ -8,10 +8,11 @@ from core.dashboards import AT_RISK, WORK, Figure, register
 from core.demo import is_sealed
 from core.lists import filtered_rows
 
-from .permissions import SCREEN_ROLES, can_confirm_screening
+from .permissions import SCREEN_ROLES, can_confirm_screening, can_record_workload, can_rescreen
 from .primary import screening_time
 from .queues import QUEUE, SCREENING_FILTERS, screening_cases
-from .workload_selectors import limit_summary, missing_summary, rolling_summary
+from .rescreen_queues import RESCREENING, rescreening_cases
+from .workload_selectors import can_supervise, limit_summary, missing_summary, rolling_summary
 
 
 def _nongyn_rows(reading):
@@ -30,6 +31,22 @@ def _confirmation_shown(reading):
     return can_confirm_screening(reading.reader)
 
 
+def _waiting_rescreen_rows(reading):
+    return filtered_rows(rescreening_cases(reading.reader, "waiting"), {}, **SCREENING_FILTERS)
+
+
+def _changed_rescreen_rows(reading):
+    return filtered_rows(rescreening_cases(reading.reader, "changed"), {}, **SCREENING_FILTERS)
+
+
+def _waiting_rescreen_shown(reading):
+    return can_rescreen(reading.reader)
+
+
+def _changed_rescreen_shown(reading):
+    return can_supervise(reading.reader)
+
+
 def _demo(reading):
     if not hasattr(reading, "_cytology_demo"):
         reading._cytology_demo = reading.lab is not None and is_sealed(reading.lab)
@@ -43,8 +60,14 @@ def _rolling(reading):
 
 
 def _rolling_shown(reading):
+    if not _recording_shown(reading):
+        return False
     state, _ = _rolling(reading)
     return state.zone_matches and state.allowance is not None
+
+
+def _recording_shown(reading):
+    return can_record_workload(reading.reader)
 
 
 def _rolling_values(reading):
@@ -154,14 +177,61 @@ def register_figures():
 
     register(
         Figure(
+            key="negative_to_rescreen",
+            label="Negative cases to rescreen",
+            roles=ROLES,
+            section=WORK,
+            area="screening",
+            icon="search",
+            unit="case",
+            definition="Open gynecologic cases selected and ready for rescreening. This count "
+            "leaves out cases where you recorded the first negative or the current screening. "
+            "The oldest is by selection time.",
+            rows=_waiting_rescreen_rows,
+            url=RESCREENING,
+            params={"queue": "waiting"},
+            shown=_waiting_rescreen_shown,
+            oldest=lambda: F("queued_at"),
+            oldest_word="selected",
+            ahead="priority",
+            demonstration="is_demonstration",
+        )
+    )
+    register(
+        Figure(
+            key="rescreens_changed_category",
+            label="Rescreens that changed the category",
+            roles=ROLES,
+            section=WORK,
+            area="cytology_supervision",
+            icon="search",
+            unit="case",
+            definition="Open gynecologic cases whose rescreen changed the category and still "
+            "needs a decision. An earlier unresolved change can still need a decision after "
+            "a new rescreen agrees with the current screening. The oldest is by the current "
+            "rescreen time.",
+            rows=_changed_rescreen_rows,
+            url=RESCREENING,
+            params={"queue": "changed"},
+            shown=_changed_rescreen_shown,
+            oldest=lambda: F("queued_at"),
+            oldest_word="rescreened",
+            ahead="priority",
+            demonstration="is_demonstration",
+        )
+    )
+
+    register(
+        Figure(
             key="my_workload_slides",
             label="My slides in the current 24 hours",
-            roles=SCREEN_ROLES,
+            roles=ROLES,
             section=AT_RISK,
             area="screening",
             icon="clock-history",
             unit="slide",
-            definition="Slides from your new screenings in the preceding 24 elapsed hours. "
+            definition="Slides from your new screenings and rescreens in the preceding "
+            "24 elapsed hours. "
             "The displayed allowance applies today's entered hours to the lower of your "
             "individual limit and the laboratory maximum. Each recorded examination counts.",
             rows=None,
@@ -177,18 +247,20 @@ def register_figures():
         Figure(
             key="my_workload_missing_days",
             label="My days without hours entered",
-            roles=SCREEN_ROLES,
+            roles=ROLES,
             section=AT_RISK,
             area="screening",
             icon="clock-history",
             unit="day",
-            definition="Laboratory dates with your recorded screening work and no hours in "
+            definition="Laboratory dates with your recorded screening or rescreening work "
+            "and no hours in "
             "the latest entry. The last 14 laboratory dates include today.",
             rows=None,
             url="cytology:workload",
             params={"view": "missing"},
             fragment="missing-hours",
             values=_missing_values,
+            shown=_recording_shown,
             tone="warning",
         )
     )

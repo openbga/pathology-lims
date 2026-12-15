@@ -85,6 +85,12 @@ class QueueLocation(forms.Form):
     per_page = forms.CharField(widget=forms.HiddenInput)
 
 
+def queue_location(request, **params):
+    """Carry the current tab and chosen presentation through the filter form."""
+    location = QueueLocation(initial=chosen_query(request).dict() | params)
+    return [location[name] for name in ("queue", "sort", "per_page") if location[name].value()]
+
+
 def _priority_order(queryset, cleaned):
     if cleaned.get("ahead") == AHEAD:
         return queryset.filter(ahead_of_default())
@@ -98,11 +104,11 @@ SCREENING_FILTERS = {
     "refine": _priority_order,
 }
 
-SCREENING_COLUMNS = {
+CASE_QUEUE_COLUMNS = {
     "number": ("case_type__prefix", "year", "sequence"),
     "priority": ("priority__position", "received_at"),
-    "received": "received_at",
 }
+SCREENING_COLUMNS = {**CASE_QUEUE_COLUMNS, "received": "received_at"}
 
 
 def queue_url(queue):
@@ -154,11 +160,6 @@ def screening_queue(request):
             *(("screened_at",) if queue in SCREENED_QUEUES else ()),
             priority_name=F("priority__name"),
         )
-        # Carry the queue through the filter form without treating the tab as a removable filter.
-        location = QueueLocation(initial=chosen_query(request))
-        hidden = [
-            location[name] for name in ("queue", "sort", "per_page") if location[name].value()
-        ]
         empty_title, empty_body = EMPTY_MESSAGES[queue]
         return list_response(
             request,
@@ -177,7 +178,7 @@ def screening_queue(request):
                 "row_route": "cytology:gynecology" if queue else "cytology:case",
                 "show_screened_at": queue in SCREENED_QUEUES,
                 "clear_url": queue_url(queue),
-                "hidden": hidden,
+                "hidden": queue_location(request),
                 "empty_title": empty_title,
                 "empty_body": empty_body,
             },
