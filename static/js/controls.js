@@ -24,11 +24,7 @@
 
   // Bootstrap Icons only (static/img/icons.svg): never a library's own glyphs.
   function icon(name) {
-    return window.vrUi ? window.vrUi.icon(name) : "";
-  }
-
-  function fragment(html) {
-    return document.createRange().createContextualFragment(html);
+    return window.vrUi ? window.vrUi.icon(name, "node") : "";
   }
 
   function settling(element) {
@@ -328,7 +324,7 @@
     button.type = "button";
     button.className = "vr-ts-clear";
     button.setAttribute("aria-label", "Clear " + (label || "selection"));
-    button.append(fragment(icon("x")));
+    button.append(icon("x"));
     picker.wrapper.classList.add("vr-clearable");
     picker.wrapper.append(button);
 
@@ -378,7 +374,11 @@
         title: "",
         // Pointer shortcut only; keyboard removal is Backspace or Delete.
         html: function (data) {
-          return '<span class="' + data.className + '" aria-hidden="true">' + icon("x") + "</span>";
+          var remove = document.createElement("span");
+          remove.className = data.className;
+          remove.setAttribute("aria-hidden", "true");
+          remove.append(icon("x"));
+          return remove;
         },
       };
     } else if (searchable) {
@@ -398,9 +398,16 @@
       placeholder: multiple ? "Type to search" : empty ? empty.text : "",
       render: {
         // The chosen option carries a tick (shown by CSS on .selected), as well as its weight.
-        option: function (data, escape) {
-          return '<div><span class="vr-ts-text">' + escape(data[this.settings.labelField]) + "</span>" +
-            '<span class="vr-ts-check">' + icon("check2") + "</span></div>";
+        option: function (data) {
+          var option = document.createElement("div");
+          var text = document.createElement("span");
+          text.className = "vr-ts-text";
+          text.textContent = data[this.settings.labelField];
+          var check = document.createElement("span");
+          check.className = "vr-ts-check";
+          check.append(icon("check2"));
+          option.append(text, check);
+          return option;
         },
         no_results: function (data, escape) {
           return '<div class="no-results">No matches for “' + escape(data.input) + "”.</div>";
@@ -437,7 +444,7 @@
       var caret = document.createElement("span");
       caret.className = "vr-ts-caret";
       caret.setAttribute("aria-hidden", "true");
-      caret.append(fragment(icon("chevron-down")));
+      caret.append(icon("chevron-down"));
       picker.wrapper.append(caret);
     }
     addClear(select, picker, multiple, label);
@@ -447,7 +454,7 @@
       picker.control_input.setAttribute("placeholder", "Type to filter");
       picker.control_input.setAttribute("aria-label", "Filter options");
       picker.control_input.classList.add("form-control", "form-control-sm");
-      picker.control_input.before(fragment(icon("search")));
+      picker.control_input.before(icon("search"));
     }
   }
 
@@ -620,7 +627,7 @@
     button.className = "vr-date-icon";
     button.tabIndex = -1; // Keyboard: Alt+Down, or Enter in an empty field, opens the calendar.
     button.setAttribute("aria-hidden", "true");
-    button.append(fragment(icon("calendar3")));
+    button.append(icon("calendar3"));
     button.disabled = native.disabled || native.readOnly;
 
     // Format and keys for assistive technology (the placeholder shows the format); a date-time
@@ -974,7 +981,7 @@
   function arrowIcons(calendar) {
     calendar.context.mainElement.querySelectorAll("[data-vc-arrow]").forEach(function (arrow) {
       if (!arrow.querySelector(".vr-icon")) {
-        arrow.append(fragment(icon(arrow.getAttribute("data-vc-arrow") === "prev" ? "chevron-left" : "chevron-right")));
+        arrow.append(icon(arrow.getAttribute("data-vc-arrow") === "prev" ? "chevron-left" : "chevron-right"));
       }
     });
   }
@@ -1093,7 +1100,7 @@
     button.type = "button";
     button.className = "vr-search-clear";
     button.setAttribute("aria-label", "Clear text");
-    button.append(fragment(icon("x")));
+    button.append(icon("x"));
     function sync() {
       button.hidden = !input.value || input.disabled;
     }

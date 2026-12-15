@@ -10,7 +10,7 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 - **Security:** Limit details in error messages and logs (2026-12-15, [#56](https://github.com/openbga/pathology-lims/pull/56))
 
-  Dashboard, report and display setting errors share fewer details, and Patients keeps only list choices when clearing a search.
+  Dashboard, report and display setting errors show fewer details. Clearing a search on Patients keeps only list choices. Form and list controls display punctuation in labels as written.
 
 - **Added:** Amend a signed report (2026-12-12)
 
