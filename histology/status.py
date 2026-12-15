@@ -4,6 +4,9 @@ Ordinarily a case reaches At grossing when partly grossed and In histology when 
 Each active block then needs a slide. Slides must be checked, set aside unstained or rejected,
 with any requested replacements made. A gross examination alone can suffice.
 
+On a consultation, only received tissue needs grossing. The consultation predicate checks
+coverage within each remaining group and each received block.
+
 Cases marked for non-gynecologic cytology at accession reach In histology with their first
 active preparation. Their readiness requirements come from cytology.coverage. Gynecologic
 cytology reaches In histology with an active direct slide and has no review stage yet.
@@ -17,6 +20,7 @@ queues and to histology.checking, which decides under the case lock from the sam
 
 from django.db.models import Exists, OuterRef, Q
 
+from consultations import material
 from cytology import coverage, gynecology
 
 AT_GROSSING = "at_grossing"
@@ -32,7 +36,10 @@ def not_grossed_parts():
     from cases.models import Part
 
     return Part.objects.filter(
-        case_id=OuterRef("pk"), grossing__isnull=True, rejection__isnull=True
+        case_id=OuterRef("pk"),
+        grossing__isnull=True,
+        rejection__isnull=True,
+        containers__isnull=False,
     )
 
 
@@ -59,7 +66,12 @@ def at_grossing():
 
 
 def _fully_grossed():
-    return _routine_grossing() & Q(Exists(grossed_parts())) & ~Q(Exists(not_grossed_parts()))
+    return (
+        _routine_grossing()
+        & ~material.workflow()
+        & Q(Exists(grossed_parts()))
+        & ~Q(Exists(not_grossed_parts()))
+    )
 
 
 def _gynecology_started():
@@ -75,7 +87,9 @@ def _gynecology_started():
 
 
 def in_histology():
-    return _fully_grossed() | coverage.in_histology() | _gynecology_started()
+    return (
+        _fully_grossed() | material.in_histology() | coverage.in_histology() | _gynecology_started()
+    )
 
 
 # --- What a case's slides still wait for (on the outer case, OuterRef("pk") on Case) ---------
@@ -93,10 +107,11 @@ def blocks_without_slides(case=None):
 
 def waiting_for_staining():
     """Slides to stain: neither stained nor rejected, and not unstained slides."""
-    from .models import SlideKind
-
-    return Q(part__rejection__isnull=True, stained_at__isnull=True, rejected_at__isnull=True) & ~Q(
-        kind=SlideKind.UNSTAINED
+    return Q(
+        part__rejection__isnull=True,
+        stain_revision__isnull=False,
+        stained_at__isnull=True,
+        rejected_at__isnull=True,
     )
 
 
@@ -144,11 +159,13 @@ def _grossed_slides_complete():
 
 def slides_complete():
     """Physical completion for resolving a send-back, independent of screening."""
-    return _grossed_slides_complete() | coverage.material_complete()
+    return _grossed_slides_complete() | material.material_complete() | coverage.material_complete()
 
 
 def ready_for_review():
-    ordinary = _grossed_slides_complete() & ~Q(Exists(open_send_backs()))
+    ordinary = (_grossed_slides_complete() | material.material_complete()) & ~Q(
+        Exists(open_send_backs())
+    )
     return ordinary | coverage.ready_for_review()
 
 

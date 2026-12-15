@@ -33,7 +33,7 @@ from requisitions.status import holds
 from stain_runs.eligibility import Control
 from stain_runs.permissions import can_stain
 
-from .models import Block, Grossing, Submission, block_code, block_label
+from .models import Block, Grossing, SlideKind, Submission, block_code, block_label
 from .permissions import can_check
 from .status import awaiting_grossing
 
@@ -63,10 +63,18 @@ def grossing_queue(user):
         grossing_cases(user)
         .annotate(
             part_count=Count("parts", distinct=True),
-            remaining_parts=Count("parts", filter=Q(parts__rejection__isnull=True), distinct=True),
+            remaining_parts=Count(
+                "parts",
+                filter=Q(parts__rejection__isnull=True, parts__containers__isnull=False),
+                distinct=True,
+            ),
             to_gross=Count(
                 "parts",
-                filter=Q(parts__grossing__isnull=True, parts__rejection__isnull=True),
+                filter=Q(
+                    parts__grossing__isnull=True,
+                    parts__rejection__isnull=True,
+                    parts__containers__isnull=False,
+                ),
                 distinct=True,
             ),
             holding=Exists(holds(OuterRef("pk"))),
@@ -127,6 +135,7 @@ class BlockRow:
     revision: int
     part_rejected: bool = False
     out: bool = False
+    received: bool = False
 
 
 def _photographs(grossing_ids):
@@ -213,6 +222,7 @@ def case_blocks(user, case_id):
             "part__case__number",
             "number",
             "content_note",
+            "received",
             "created_at",
             "created_by__first_name",
             "created_by__last_name",
@@ -237,6 +247,7 @@ def case_blocks(user, case_id):
                 ),
                 number=row["number"],
                 content_note=row["content_note"],
+                received=row["received"],
                 created_at=row["created_at"],
                 created_by=_person(
                     row["created_by__first_name"],
@@ -307,6 +318,16 @@ def without_slides():
     return ~Q(Exists(Slide.objects.filter(block_id=OuterRef("pk"))))
 
 
+def received_without_review_slide():
+    """A rejected or set-aside slide cannot cover its received block."""
+    from .models import Slide
+
+    usable = Slide.objects.filter(block_id=OuterRef("pk"), rejected_at=None).exclude(
+        kind=SlideKind.UNSTAINED
+    )
+    return Q(received=True) & ~Q(Exists(usable))
+
+
 def with_slides_to_cut_again():
     """On Block: a slide cut from it was rejected to be cut again and has not been cut again."""
     from .models import Slide
@@ -322,7 +343,7 @@ def microtomy_blocks(user):
     return (
         Block.objects.filter(part__case__in=open_cases(user))
         .filter(withdrawn_at__isnull=True, part__rejection__isnull=True)
-        .filter(without_slides() | Q(with_slides_to_cut_again()))
+        .filter(without_slides() | received_without_review_slide() | Q(with_slides_to_cut_again()))
     )
 
 
@@ -351,6 +372,7 @@ def microtomy_queue(user):
             "queue_rank",
             "number",
             "content_note",
+            "received",
             "cut_again",
             block_pk=F("pk"),
             case_pk=F("part__case_id"),
@@ -358,7 +380,7 @@ def microtomy_queue(user):
             case_is_demonstration=F("part__case__is_demonstration"),
             designator=F("part__designator"),
             priority_name=F("part__case__priority__name"),
-            received=F("part__case__received_at"),
+            received_at=F("part__case__received_at"),
         )
     )
 
@@ -414,7 +436,16 @@ class SlideRow:
 
     @property
     def unstained(self):
-        return self.kind == "unstained"
+        return self.kind == SlideKind.UNSTAINED
+
+    @property
+    def outside(self):
+        """Received with no local stain request."""
+        return self.kind == SlideKind.RECEIVED and self.stain_id is None
+
+    @property
+    def recut_source(self):
+        return self.kind != SlideKind.RECEIVED or self.block_pk is not None
 
     @property
     def rejected(self):
@@ -425,6 +456,7 @@ class SlideRow:
         return (
             not self.part_rejected
             and not self.unstained
+            and not self.outside
             and self.stained_at is None
             and not self.rejected
         )
@@ -457,12 +489,16 @@ class SlideRow:
             if self.part_rejected and self.to_cut_again:
                 return "Rejected, recut stopped after part rejection"
             return "Rejected, not cut again"
+        if self.outside:
+            return "Received for review"
         if self.unstained:
             return "Unstained, kept in histology"
         if self.checked_at is not None:
             return "Checked"
         if self.stained_at is not None:
             return "Stained, to check"
+        if self.kind == SlideKind.RECEIVED:
+            return "Received, to stain"
         return "Cut, to stain"
 
     @property
@@ -471,7 +507,7 @@ class SlideRow:
             return "neutral"
         if self.rejected:
             return "warning" if self.awaiting_cut_again else "neutral"
-        if self.unstained:
+        if self.unstained or self.outside:
             return "neutral"
         return "success" if self.checked_at is not None else "info"
 
@@ -550,7 +586,7 @@ def case_slides(user, case_id, *, with_orders=False, with_rejection=False):
     first, then by block number and slide number."""
     from stain_runs.selectors import case_controls
 
-    from .models import Slide, SlideKind, slide_code, slide_label
+    from .models import Slide, slide_code, slide_label
 
     order_source_out = _order_source_out() if with_rejection and can_check(user) else Value(False)
     found = list(
