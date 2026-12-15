@@ -6,6 +6,8 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 
 from accounts.models import User
+from cases.models import Case
+from catalog.models import GynecologyAuthority, GynecologyChoice
 from clients.models import Client, ClientContact, ClientSite
 from clients.services import set_portal_access
 from core import demo
@@ -57,6 +59,9 @@ def test_seed_on_other_leftover_records_is_not_sealed(demo_env):
     Group.objects.create(name="synthetic-leftover-group")
     call_command("seed_demo", verbosity=0)
     assert not demo.is_sealed(Lab.objects.get())
+    assert Case.objects.count() == 20
+    assert not GynecologyChoice.objects.exists() and not GynecologyAuthority.objects.exists()
+    assert not User.objects.filter(user_permissions__codename="supervise_cytology").exists()
 
 
 def test_seed_on_an_empty_database_is_sealed_and_says_nothing(demo_env, capsys):
@@ -173,6 +178,7 @@ def test_announced_authority_is_derived_from_the_seed():
     assert seed_demo.seeded_authority("demo_histotechnologist") == {
         "roles": {"histotechnologist"},
         "capabilities": {"view_patient_information"},
+        "gynecologic release": False,
         "portal": None,
     }
     assert seed_demo.seeded_authority("demo_supervisor")["roles"] == {"supervisor"}
@@ -186,10 +192,13 @@ def test_announced_authority_is_derived_from_the_seed():
         if name == "demo_billing":
             expected = {"use_emergency_access"}
         if name == "demo_pathologist":
-            expected.add("sign_out_cases")
+            expected.update(("sign_out_cases", "supervise_cytology"))
         if name == "demo_supervisor":
             expected.add("review_access_records")
         assert seed_demo.seeded_authority(name)["capabilities"] == expected
+        assert seed_demo.seeded_authority(name)["gynecologic release"] == (
+            name == "demo_cytotechnologist"
+        )
 
 
 def test_announced_reach_is_derived_from_the_seed(demo_env):

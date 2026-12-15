@@ -77,12 +77,12 @@ def test_reseed_preserves_work_after_two_clients_correct_their_reference():
     # Each example is still found as itself, whatever its reference reads now.
     again = demo_cases(["DEMO-REQ-003", "DEMO-REQ-006"])
     assert again["DEMO-REQ-003"].pk == ready.pk and again["DEMO-REQ-006"].pk == waiting.pk
-    assert Case.objects.filter(is_demonstration=True).count() == 20
+    assert Case.objects.filter(is_demonstration=True).count() == 22
 
 
 def test_every_demonstration_case_carries_its_own_identity():
     seed()
-    keys = [f"DEMO-REQ-{index:03d}" for index in range(1, 21)]
+    keys = [f"DEMO-REQ-{index:03d}" for index in range(1, 23)]
     found = demo_cases(keys)
     assert set(found) == set(keys)
     for key, case in found.items():
@@ -118,6 +118,8 @@ def test_a_demonstration_an_earlier_release_seeded_gets_no_case_and_no_work(monk
         earlier.setattr(case_seed, "accession_receipt", earlier_accession)
         earlier.setattr(case_seed, "_seed_corrections", lambda ctx, actor: None)
         earlier.setattr("histology.seed.seed_records", lambda ctx: None)
+        earlier.setattr("cytology.seed.seed_setup", lambda ctx: None)
+        earlier.setattr("core.management.commands.seed_demo.SUPERVISE_CYTOLOGY_ROLES", ())
         earlier.setattr("signout.seed.seed_records", lambda ctx: None)
         earlier.setattr("emergency.seed.seed_records", lambda ctx: None)
         seed()

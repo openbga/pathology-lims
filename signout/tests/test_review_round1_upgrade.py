@@ -16,6 +16,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
+from accounts.roles import SUPERVISE_CYTOLOGY_CAPABILITY, has_capability
 from accounts.tests.conftest import PASSWORD
 from cases import corrections
 from cases import seed as case_seed
@@ -23,7 +24,16 @@ from cases import status as case_status
 from cases.models import Case, Part
 from cases.services import accession_case
 from cases.status import with_status
-from catalog.models import CaseType, Fixative, Priority, Procedure, SexValue, Stain
+from catalog.models import (
+    CaseType,
+    Fixative,
+    GynecologyAuthority,
+    GynecologyChoice,
+    Priority,
+    Procedure,
+    SexValue,
+    Stain,
+)
 from clients.models import Client
 from core import demo, seeding
 from core.models import AccessKind, AccessRecord, AuditEvent, Lab
@@ -225,7 +235,7 @@ def demo_case(ref):
     return Case.objects.get(submitter_reference=f"DEMO-REQ-{ref:03d}", is_demonstration=True)
 
 
-def seed_layout(*, further_work=True):
+def seed_layout(*, further_work=True, screening=True):
     reviewer = User.objects.get(username="demo_pathologist")
     expected = {
         ("DEMO-REQ-003", "demo_pathologist", "demo_pathologist"),
@@ -251,15 +261,25 @@ def seed_layout(*, further_work=True):
         worklist.add(("DEMO-REQ-017", FURTHER_WORK))
     assert set(mine.values_list("submitter_reference", "status")) == worklist
     waiting = unassigned_cases(reviewer)
-    # Twenty cases, less the assigned cases and the cancelled DEMO-REQ-008.
-    assert waiting.count() == 19 - len(expected)
+    expected_count = 22 if screening else 20
+    # Every example except the assigned cases and the cancelled DEMO-REQ-008.
+    assert waiting.count() == expected_count - 1 - len(expected)
+    assert set(
+        waiting.filter(submitter_reference__in=["DEMO-REQ-021", "DEMO-REQ-022"]).values_list(
+            "submitter_reference", "status"
+        )
+    ) == (
+        {("DEMO-REQ-021", "in_histology"), ("DEMO-REQ-022", "in_histology")} if screening else set()
+    )
     assert not waiting.filter(submitter_reference="DEMO-REQ-008").exists()
     # The signout seed takes no histology step; the histology seed brings DEMO-REQ-016 to ready
     # for review and leaves it unassigned (the dashboards' Unassigned cases ready for review).
     assert set(
         waiting.filter(status="ready_for_review").values_list("submitter_reference", flat=True)
     ) == {"DEMO-REQ-016"}
-    assert Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == 20
+    assert (
+        Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == expected_count
+    )
     events = AuditEvent.objects.filter(object_type="signout.assignment")
     assert sorted(events.values_list("action", flat=True)) == ["case.assigned"] * 2 + [
         "case.taken"
@@ -289,6 +309,7 @@ def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkey
         with historical_case_stages(FURTHER_WORK), monkeypatch.context() as previous:
             previous.setattr(guards, "outstanding", DispatchLine.objects.none)
             previous.setattr(seeding, "SEED_APPS", OLD_SEED_APPS)
+            previous.setattr("core.management.commands.seed_demo.SUPERVISE_CYTOLOGY_ROLES", ())
             previous.setattr(case_seed, "accession_receipt", historical_accession)
             # Run the historical seed on the historical schema. Rollback leaves startup
             # registrations and the current histology-to-order links in memory.
@@ -330,7 +351,12 @@ def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkey
         # Every case but DEMO-REQ-008, which the seed cancels: in no list of work.
         assert unassigned_cases(User.objects.get(username="demo_pathologist")).count() == 19
         command("seed_demo")
-        seed_layout(further_work=False)
+        seed_layout(further_work=False, screening=False)
+        assert demo_case(6).case_type.code == "GYN"
+        assert not GynecologyAuthority.objects.exists() and not GynecologyChoice.objects.exists()
+        assert not has_capability(
+            User.objects.get(username="demo_pathologist"), SUPERVISE_CYTOLOGY_CAPABILITY
+        )
         assert not Order.objects.exists()
         assert not GynecologyWorkflow.objects.exists() and not GynecologyHistory.objects.exists()
         assert demo.is_sealed(Lab.objects.get())

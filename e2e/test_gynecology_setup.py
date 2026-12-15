@@ -1,9 +1,9 @@
 """Keeper setup for gynecologic choices and personal release authority."""
 
 import pytest
-from conftest import View
+from conftest import View, demo_password
 from django.urls import reverse
-from helpers import field, pick, sign_in
+from helpers import field, make_user, pick, sign_in
 from playwright.sync_api import Page, expect
 from test_marker_setup import check_help, check_layout, open_form
 
@@ -15,10 +15,21 @@ CHOICES = "/reference-data/gynecology-choices/"
 AUTHORITY = "/reference-data/gynecology-authority/"
 
 
-def test_supervisor_sets_choices_and_personal_release_authority(page: Page, demo, view: View):
+@pytest.fixture
+def unconfigured_lab(transactional_db):
+    """Start before the first choice and grant, with just one eligible employee."""
+    password = demo_password()
+    make_user("demo_supervisor", password, "supervisor")
+    make_user("demo_cytotechnologist", password, "cytotechnologist")
+    return password
+
+
+def test_supervisor_sets_choices_and_personal_release_authority(
+    page: Page, unconfigured_lab, view: View
+):
     person = User.objects.get(username="demo_cytotechnologist")
     name = person.get_full_name() or person.get_username()
-    sign_in(page, "demo_supervisor", demo.password)
+    sign_in(page, "demo_supervisor", unconfigured_lab)
     page.goto(CHOICES)
     tabs = page.get_by_role("navigation", name="Reference data lists")
     expect(tabs.get_by_role("link", name="Gynecologic choices")).to_have_attribute(
@@ -80,12 +91,12 @@ def test_supervisor_sets_choices_and_personal_release_authority(page: Page, demo
     assert not page.console_errors, page.console_errors
 
 
-def test_settings_forms_work_without_javascript(browser, browser_context_args, demo):
+def test_settings_forms_work_without_javascript(browser, browser_context_args, unconfigured_lab):
     person = User.objects.get(username="demo_cytotechnologist")
     context = browser.new_context(**browser_context_args, java_script_enabled=False)
     try:
         page = context.new_page()
-        sign_in(page, "demo_supervisor", demo.password)
+        sign_in(page, "demo_supervisor", unconfigured_lab)
         page.goto(reverse("catalog:gynecology-choice-create"))
         expect(page.get_by_role("heading", level=1, name="New gynecologic choice")).to_be_visible()
         field(page, "List").select_option("adequacy")

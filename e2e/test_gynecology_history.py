@@ -9,13 +9,16 @@ from playwright.sync_api import Page, expect
 from test_phone_layout import check
 
 from cases.models import Case
-from cytology.models import GynecologyHistory
+from cytology.models import GynecologyHistory, GynecologyScreen
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
 
 def demo_case():
-    case = Case.objects.get(is_demonstration=True, gynecology_workflow__isnull=False)
+    case = Case.objects.get(
+        is_demonstration=True, gynecology_workflow__isnull=False, submitter_reference="DEMO-REQ-006"
+    )
+    assert not GynecologyScreen.objects.filter(case=case).exists()
     assert GynecologyHistory.objects.get(case=case).number == 1
     return case
 

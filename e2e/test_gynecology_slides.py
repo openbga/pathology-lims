@@ -7,6 +7,7 @@ from playwright.sync_api import expect
 from test_phone_layout import PHONES, check
 
 from cases.models import Case
+from cytology.models import GynecologyScreen
 from histology.models import Slide
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -24,7 +25,10 @@ def phone_layout(page, view, area):
 
 
 def test_record_slide_from_the_seeded_part(page, view, sign_in_as):
-    case = Case.objects.get(is_demonstration=True, gynecology_workflow__isnull=False)
+    case = Case.objects.get(
+        is_demonstration=True, gynecology_workflow__isnull=False, submitter_reference="DEMO-REQ-006"
+    )
+    assert not GynecologyScreen.objects.filter(case=case).exists()
     assert not Slide.objects.filter(part__case=case).exists()
     sign_in_as("cytotechnologist")
     expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)

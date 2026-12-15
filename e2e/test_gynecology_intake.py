@@ -18,7 +18,7 @@ def test_gynecologic_accession_preserves_answers_and_numbers_parts(page, demo, v
     example = (
         Case.objects.filter(is_demonstration=True, case_type__kind=CaseKind.GYN_CYTOLOGY)
         .select_related("patient", "case_type")
-        .get()
+        .get(submitter_reference="DEMO-REQ-006")
     )
     material = example.parts.select_related("procedure", "fixative").get()
     surgical = CaseType.objects.get(code="SURG")
@@ -126,7 +126,7 @@ def test_gynecologic_accession_redraw_without_javascript(page, demo):
     example = (
         Case.objects.filter(is_demonstration=True, case_type__kind=CaseKind.GYN_CYTOLOGY)
         .select_related("patient", "case_type")
-        .first()
+        .get(submitter_reference="DEMO-REQ-006")
     )
     material = example.parts.get()
     sign_in(page, "demo_client_services", demo.password)

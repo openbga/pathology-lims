@@ -18,6 +18,7 @@ PAGES = {
             "My amendments not signed",
             "Unassigned cases ready for review",
             "My cases waiting for further work",
+            "Gynecologic cases to confirm",
             "Cases to gross",
         ],
         "At risk": ["Specimens in fixative too long", "My significant findings without a call"],
