@@ -38,7 +38,7 @@
       "title": "Change a laboratory setting",
       "steps": [
         "In [[Time limits]], select [[Edit]] beside the limit you want to change.",
-        "Enter whole hours for fixative or whole calendar days for case delay or oral authorization. Leave the field empty to clear the limit.",
+        "Enter whole hours for fixative, calendar days for case delay or oral authorization, or minutes for intraoperative reporting. Leave the field empty to clear it.",
         "To change where the call log prints, select [[Edit call log on reports]] in [[Reports]] and choose a placement.",
         "Write the [[Reason]] and select [[Save changes]]."
       ]
@@ -151,6 +151,10 @@
         {
           "label": "Oral authorization limit",
           "description": "The laboratory's target for obtaining written authorization, from 1 to 32767 whole calendar days after receipt. Not set means the dashboard shows no overdue figure. Oral requests still lists every pending request. The demonstration labels its example value."
+        },
+        {
+          "label": "Minutes for an intraoperative report",
+          "description": "From 1 to 32767 whole minutes. The Quality indicators page uses the current target for all months and measures actual time from consultation receipt to reporting. Not set hides the timing figure. The demonstration starts with this target unset."
         },
         {
           "label": "Edit",
