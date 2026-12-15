@@ -225,7 +225,7 @@ def test_explicit_grant_needs_an_active_staff_role_and_is_rechecked_for_each_que
     )
     assert client.get(waiting).status_code == 403
     assert client.get(changed).status_code == 200
-    assert set(figures(client)) == {CHANGED}
+    assert set(figures(client)) == {CHANGED, "correlation_reviews_open"}
     reviewer.groups.clear()
     assert client.get(changed).status_code == 403
     unassigned = authorize(make_user("grant-without-staff-role"))

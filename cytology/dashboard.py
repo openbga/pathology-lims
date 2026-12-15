@@ -1,4 +1,4 @@
-"""Cytology figures counted from the same authorized work as the Screening list."""
+"""Cytology figures counted from the same authorized work as their linked lists."""
 
 from django.db.models import F
 
@@ -8,7 +8,14 @@ from core.dashboards import AT_RISK, WORK, Figure, register
 from core.demo import is_sealed
 from core.lists import filtered_rows
 
-from .permissions import SCREEN_ROLES, can_confirm_screening, can_record_workload, can_rescreen
+from .correlation_selectors import correlation_rows
+from .permissions import (
+    SCREEN_ROLES,
+    can_confirm_screening,
+    can_correlate,
+    can_record_workload,
+    can_rescreen,
+)
 from .primary import screening_time
 from .queues import QUEUE, SCREENING_FILTERS, screening_cases
 from .rescreen_queues import RESCREENING, rescreening_cases
@@ -45,6 +52,14 @@ def _waiting_rescreen_shown(reading):
 
 def _changed_rescreen_shown(reading):
     return can_supervise(reading.reader)
+
+
+def _correlation_rows(reading):
+    return correlation_rows(reading.reader, queue="open")
+
+
+def _correlation_shown(reading):
+    return can_correlate(reading.reader)
 
 
 def _demo(reading):
@@ -216,6 +231,29 @@ def register_figures():
             shown=_changed_rescreen_shown,
             oldest=lambda: F("queued_at"),
             oldest_word="rescreened",
+            ahead="priority",
+            demonstration="is_demonstration",
+        )
+    )
+
+    register(
+        Figure(
+            key="correlation_reviews_open",
+            label="Correlations and look-back reviews open",
+            roles=ROLES,
+            section=WORK,
+            area="cytology_supervision",
+            icon="search",
+            unit="review",
+            definition="Each open histology correlation or five-year review counts once. "
+            "The oldest is by the signing time of the report version that opened the review. "
+            "The priority is that of the case that opened the review.",
+            rows=_correlation_rows,
+            url="cytology:correlation",
+            params={"queue": "open"},
+            shown=_correlation_shown,
+            oldest=lambda: F("signed_at"),
+            oldest_word="signed",
             ahead="priority",
             demonstration="is_demonstration",
         )

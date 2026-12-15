@@ -1,7 +1,7 @@
 """One ordered stream of safe facts, including reads whose account no longer exists.
 
 The sources have independent keys (including UUIDs) and generic targets. UNION ALL retains
-every event. Resolve its patient once for both the patient filter and the displayed evidence.
+every event. Resolve its patient references once for the patient filter and displayed evidence.
 From audit details read only explicit keys for a case correction, a copy recipient,
 a call log entry, a stain result's counted case, an identifier's recorded patient,
 or a transfer. The database checks marker, referral and cytology audit evidence without
@@ -110,7 +110,7 @@ WITH entries AS (
               OR object_type IN ('cytology.partrecord', 'cytology.screening',
                                  'cytology.gynecologyhistory', 'cytology.gynecologyscreen',
                                  'cytology.rescreenmark', 'cytology.rescreenresult',
-                                 'cytology.rescreendecision'))
+                                 'cytology.rescreendecision', 'cytology.correlationreview'))
         THEN {_id("object_id")} END AS target
     FROM entries
     WHERE (%(person)s::bigint IS NULL OR person_id = %(person)s)
@@ -350,6 +350,27 @@ RESCREENING = """
 """
 
 
+# One exact review event can belong to both patient numbers. Keep both action-time
+# links on the same row, even if a later merge changes their family's survivor.
+CORRELATION = """
+    LEFT JOIN LATERAL (
+        SELECT review.trigger_case_id, review.trigger_patient_id,
+               review.peer_case_id, NULLIF(review.peer_patient_id, review.trigger_patient_id)
+                   AS peer_patient_id,
+               (CASE WHEN review.number = 1 THEN 'Recorded ' ELSE 'Corrected ' END
+                || CASE review.kind WHEN 'histology' THEN 'histology correlation'
+                                    WHEN 'lookback' THEN 'five-year review' END) AS activity
+        FROM cytology_correlationreview review
+        JOIN core_auditevent a ON a.id = review.audit_event_id
+        WHERE s.source = 'change' AND s.object_type = 'cytology.correlationreview'
+          AND s.operation = s.object_type AND review.id = s.target
+          AND review.recorded_by_id = s.person_id AND a.id::text = s.entry_id
+          AND a.before = '{}'::jsonb AND a.reason = ''
+          AND a.after::text = cytology_correlation_after(review)::text
+    ) correlation ON TRUE
+"""
+
+
 # Walk only a target's immutable relationships to its case. Follow each attachment through
 # its actual owner, a contact through its one subject and a label issue through its item.
 # A scan belongs to the selected case (the resolved case for a general lookup). A mismatch
@@ -387,15 +408,18 @@ LINKS = f"""
            first_move.event_id IS NOT NULL AS identifier_history,
            CASE WHEN s.operation = 'patient_identifier.retired_by_merge'
                 THEN transfer.kept_id
-                ELSE coalesce(transfer.merged_id, nullif(rel.prior_patient_id, rel.case_patient_id))
+                ELSE coalesce(transfer.merged_id, nullif(rel.prior_patient_id, rel.case_patient_id),
+                              correlation.peer_patient_id)
            END AS counterpart_id,
            rel.prior_id AS prior_case_id,
-           rescreen.activity AS rescreen_activity,
+           correlation.peer_case_id,
+           coalesce(rescreen.activity, correlation.activity) AS change_activity,
            coalesce(ordinary.recorded_patient,
                     CASE WHEN s.object_type = 'patients.patient' THEN s.target END,
                     u.patient_at_start_id, p.patient_id, rel.case_patient_id,
                     work_step.patient_id, work_order.patient_id, marker.patient_id,
                     referral.patient_id, cytology.patient_id, rescreen.patient_id,
+                    correlation.trigger_patient_id,
                     CASE WHEN s.operation = 'patient_identifier.moved_by_merge'
                            THEN transfer.kept_id
                          WHEN s.operation = 'patient_identifier.retired_by_merge'
@@ -410,6 +434,7 @@ LINKS = f"""
                     cassette.case_id, embedding.case_id, stain_slide.case_id,
                     CASE WHEN stain_result.id IS NOT NULL THEN s.result_case END,
                     work_order.case_id, marker.case_id, cytology.case_id, rescreen.case_id,
+                    correlation.trigger_case_id,
                     back.case_id, a.case_id, d.case_id, rel.case_id, r.case_id,
                     CASE WHEN f.owner_type = 'cases.case' THEN f.owner END) AS case_id
     FROM selected s
@@ -466,6 +491,7 @@ LINKS = f"""
     {REFERRALS}
     {CYTOLOGY}
     {RESCREENING}
+    {CORRELATION}
     LEFT JOIN processing_attempt attempt
       ON s.object_type = 'processing.attempt' AND attempt.id = s.target
     LEFT JOIN processing_member member
@@ -566,6 +592,7 @@ ATTRIBUTION = """
 , attributed AS (
     SELECT l.*, c.number AS case_number, c.is_demonstration AS demo_case,
            prior.number AS prior_case_number, prior.is_demonstration AS prior_demo_case,
+           peer.number AS peer_case_number, peer.is_demonstration AS peer_demo_case,
            coalesce(moved.from_patient_id, l.counterpart_id) AS other_id,
            CASE WHEN l.operation = 'case.moved' THEN moved.to_patient_id
                 WHEN l.copy_change THEN recipient.patient_id
@@ -584,6 +611,7 @@ ATTRIBUTION = """
     FROM linked l
     LEFT JOIN cases_case c ON c.id = l.case_id
     LEFT JOIN cases_case prior ON prior.id = l.prior_case_id
+    LEFT JOIN cases_case peer ON peer.id = l.peer_case_id
     LEFT JOIN reports_copyrecipient recipient
       ON recipient.id = l.recipient AND recipient.case_id = c.id
     LEFT JOIN reports_callentry logged

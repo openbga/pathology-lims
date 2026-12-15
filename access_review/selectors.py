@@ -104,7 +104,7 @@ def _describe(row, people, patients, emergencies):
     elif source == "read":
         action = AccessKind(kind).label
     else:
-        action = row["rescreen_activity"] or kind.replace("_", " ").replace(".", " ").capitalize()
+        action = row["change_activity"] or kind.replace("_", " ").replace(".", " ").capitalize()
     person = emergency["username"] if emergency else (account.username if account else "")
     capacity = row["capacity"]
     if not capacity and account:
@@ -114,6 +114,7 @@ def _describe(row, people, patients, emergencies):
     patient = patients.get(row["patient_id"])
     other = patients.get(row["other_id"])
     related = row.get("prior_case_number")
+    peer = row.get("peer_case_number")
     relation = (
         {
             "prior_case_number": related,
@@ -123,6 +124,12 @@ def _describe(row, people, patients, emergencies):
         if related
         else {}
     )
+    if peer:
+        relation.update(
+            peer_case_number=peer,
+            peer_case_demo=row["peer_demo_case"],
+            peer_case_patient=other,
+        )
     return {
         "source": source,
         "id": row["entry_id"],
@@ -138,7 +145,7 @@ def _describe(row, people, patients, emergencies):
         "case_number": row["case_number"],
         "case_demo": row["demo_case"],
         "patient": patient,
-        "previous": None if related or kind == IDENTIFIER_RETIRED else other,
+        "previous": None if related or peer or kind == IDENTIFIER_RETIRED else other,
         "also_held": other if kind == IDENTIFIER_RETIRED else None,
         "inferred": row["inferred"],
         "use_id": use_id,

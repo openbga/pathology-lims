@@ -13,6 +13,7 @@ pytestmark = pytest.mark.django_db(transaction=True)
 WORKLOAD_DUE = "Workload limits due for reassessment"
 WAITING_RESCREENS = "Negative cases to rescreen"
 CHANGED_RESCREENS = "Rescreens that changed the category"
+OPEN_CORRELATIONS = "Correlations and look-back reviews open"
 
 # role -> (the sections, in order, and the figure labels each shows).
 PAGES = {
@@ -25,6 +26,7 @@ PAGES = {
             "My cases waiting for further work",
             "Gynecologic cases to confirm",
             CHANGED_RESCREENS,
+            OPEN_CORRELATIONS,
             WORKLOAD_DUE,
             "Cases to gross",
         ],
