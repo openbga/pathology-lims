@@ -8,8 +8,12 @@ from django.core.management import call_command
 from django.urls import reverse
 
 from accounts.models import User
+from cases import seed as case_seed
 from cases.seed import demo_cases
 from cases.status import status_of
+from catalog.models import CaseKind, CaseType
+from catalog.tests.kinds import CASE_TYPE
+from consultations.models import Consultation, ReceiptLine
 from core import demo
 from core.models import AuditEvent, Lab
 from custody.models import Action, CustodyEvent
@@ -33,6 +37,15 @@ def demo_passwords(monkeypatch):
 def dispatch_example(demo_passwords):
     call_command("seed_demo", verbosity=0)
     return Dispatch.objects.get()
+
+
+def assert_only_intake_custody(case):
+    initial = set(
+        ReceiptLine.objects.filter(consultation_id=case.pk).values_list("placement_id", flat=True)
+    )
+    assert len(initial) == 2
+    events = CustodyEvent.objects.filter(case=case).values_list("pk", "action", "previous_id")
+    assert set(events) == {(pk, Action.PLACED, None) for pk in initial}
 
 
 def test_demo_send_out_records_a_partial_return_through_custody(dispatch_example, client):
@@ -100,17 +113,36 @@ def test_reentry_keeps_original_send_and_return_history(dispatch_example):
     assert list(CustodyEvent.objects.filter(case_id=dispatch_example.case_id).values()) == events
 
 
-def test_seed_does_not_backfill_a_sealed_installation(demo_passwords, monkeypatch):
+@pytest.mark.parametrize("unmarked", [False, True], ids=["consultation", "prior-case"])
+def test_seed_does_not_backfill_a_sealed_installation(demo_passwords, monkeypatch, unmarked):
+    seed_cases = case_seed.seed_records
+
+    def seed_ordinary_cases(ctx):
+        supervisor = User.objects.get(username="demo_supervisor")
+        case_type = CaseType.objects.get(code="CONSULT")
+        ordinary = CASE_TYPE.change(supervisor, case_type, kind=CaseKind.SURGICAL)
+        seed_cases(ctx)
+        CASE_TYPE.change(supervisor, ordinary, kind=CaseKind.CONSULTATION)
+
     with monkeypatch.context() as earlier:
         earlier.setattr(seed, "seed_records", lambda ctx: None)
+        if unmarked:
+            earlier.setattr(case_seed, "seed_records", seed_ordinary_cases)
         call_command("seed_demo", verbosity=0)
     assert demo.is_sealed(Lab.objects.get())
     case = demo_cases((seed.DEMO_CASE,))[seed.DEMO_CASE]
     assert not Dispatch.objects.exists()
+    assert Consultation.objects.filter(pk=case.pk).exists() is not unmarked
+    if unmarked:
+        assert not CustodyEvent.objects.filter(case=case).exists()
 
     call_command("seed_demo", verbosity=0)
     assert not Dispatch.objects.exists()
-    assert not CustodyEvent.objects.filter(case_id=case.pk).exists()
+    assert Consultation.objects.filter(pk=case.pk).exists() is not unmarked
+    if unmarked:
+        assert not CustodyEvent.objects.filter(case=case).exists()
+    else:
+        assert_only_intake_custody(case)
 
 
 def test_seed_does_not_dispatch_from_an_unsealed_installation(demo_passwords):
@@ -120,7 +152,7 @@ def test_seed_does_not_dispatch_from_an_unsealed_installation(demo_passwords):
     assert not demo.is_sealed(Lab.objects.get())
     case = demo_cases((seed.DEMO_CASE,))[seed.DEMO_CASE]
     assert not Dispatch.objects.exists()
-    assert not CustodyEvent.objects.filter(case_id=case.pk).exists()
+    assert_only_intake_custody(case)
 
 
 @pytest.mark.parametrize("missing", ["slide", "inactive", "role", "return"])
@@ -153,7 +185,7 @@ def test_incomplete_or_refused_seed_leaves_no_dispatch_or_custody(
     case = demo_cases((seed.DEMO_CASE,))[seed.DEMO_CASE]
     assert not Dispatch.objects.exists()
     assert not ReturnAttempt.objects.exists()
-    assert not CustodyEvent.objects.filter(case_id=case.pk).exists()
+    assert_only_intake_custody(case)
     assert not AuditEvent.objects.filter(
         action__in=("referrals.sent", "referrals.matched")
     ).exists()

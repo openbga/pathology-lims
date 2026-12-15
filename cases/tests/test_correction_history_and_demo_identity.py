@@ -14,6 +14,8 @@ from cases import seed as case_seed
 from cases.models import Case, CaseCorrection, Part
 from cases.tests import issued
 from cases.tests.conftest import PASSWORD
+from consultations import selectors as outside
+from consultations.services import correct_source
 from core.models import AuditEvent
 from emergency.models import EmergencyUse
 from histology.models import Grossing, Slide
@@ -154,10 +156,32 @@ def test_reseed_finishes_no_case_that_took_the_second_ready_cases_reference():
     correct(
         actor, ready, "Revised reference on the requisition.", submitter_reference="REVISED-016"
     )
-    correct(actor, waiting, "Reference the clinic supplied.", submitter_reference="DEMO-REQ-016")
+    source = outside.latest_source(actor, waiting.pk)
+    correct_source(
+        actor=actor,
+        case_id=waiting.pk,
+        shown=outside.correction_evidence(actor, waiting.pk),
+        reason="Reference the clinic supplied.",
+        reference="DEMO-REQ-016",
+        diagnosis=source.diagnosis,
+        party=outside.source_party(actor, source.client_id, source.site_id, source.clinician_id),
+    )
     initial = {case.pk: capture_work(case) for case in (ready, waiting)}
     assert initial[ready.pk]["grossing"] and initial[ready.pk]["slides"]
-    assert not any(initial[waiting.pk].values())
+    incoming = tuple(
+        outside.receipt_lines(actor, waiting.pk)
+        .filter(slide_id__isnull=False)
+        .order_by("slide_id")
+        .values_list("slide_id", flat=True)
+    )
+    assert len(incoming) == 2
+    assert initial[waiting.pk] == {
+        "grossing": (),
+        "slides": incoming,
+        "assignments": (),
+        "emergency_uses": (),
+        "diagnoses": (),
+    }
     seed()
     assert {case.pk: capture_work(case) for case in (ready, waiting)} == initial
     assert status_of(reader, ready) == "ready_for_review"
