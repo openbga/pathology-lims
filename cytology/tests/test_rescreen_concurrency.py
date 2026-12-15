@@ -78,7 +78,6 @@ def test_early_draw_or_percentage_change_and_enrollment_observe_each_other(
     screen(screener, first, *offered)
     if cause == "manual":
         close = partial(
-            draw_due,
             draw_pending,
             actor=screener,
             case_id=first.pk,
