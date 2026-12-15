@@ -532,6 +532,7 @@ CONSULTATIONS = f"""
 # so also allow a sole matching event across transactions.
 # An entry read uses the first receipt's patient even after a move, a later void,
 # or a return to the same patient under a different ordering boundary.
+# A separate history read of a void follows that exact receipt revision.
 INTRAOPERATIVE = """
     LEFT JOIN LATERAL (
         SELECT e.case_id, e.number, r.revision, r.patient_id, r.activity
@@ -543,6 +544,13 @@ INTRAOPERATIVE = """
               AND s.capacity = 'laboratory' AND s.marked_use IS NULL
               AND s.operation IN ('history', 'record')
               AND receipt.entry_id = s.target AND receipt.revision = 1
+              AND receipt.patient_id = s.recorded_patient AND receipt.recorded_at <= s.at
+            UNION ALL
+            SELECT receipt.entry_id, receipt.patient_id, receipt.revision, NULL::text
+            FROM intraoperative_receipt receipt
+            WHERE s.source = 'read' AND s.object_type = 'intraoperative.receipt'
+              AND s.capacity = 'laboratory' AND s.marked_use IS NULL
+              AND s.operation = 'history' AND receipt.id = s.target AND receipt.voided
               AND receipt.patient_id = s.recorded_patient AND receipt.recorded_at <= s.at
             UNION ALL
             SELECT revision.entry_id, revision.patient_id, revision.revision, revision.activity

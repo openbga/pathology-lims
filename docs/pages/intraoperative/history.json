@@ -55,7 +55,7 @@
         },
         {
           "label": "Activity",
-          "description": "Opening this history or a consultation form records a case read. Showing an earlier-context entry records a separate read against its original patient. Receipt, preliminary result and correlation changes record their own activity. Preliminary wording, conversation details, outcomes and reasons stay in this consultation history."
+          "description": "Opening this history or a consultation form records a case read. Each entry from an earlier order or patient records a separate read for its original patient. If the patient at the time of a void differs from both the original and current patients, opening this history also records a read of that receipt revision for the patient at the void. Receipt, preliminary result and correlation changes record their own activity. Preliminary wording, conversation details, outcomes and reasons stay in this consultation history."
         },
         {
           "label": "Draft and call details",

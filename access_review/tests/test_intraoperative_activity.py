@@ -49,7 +49,7 @@ def _consultations(rows):
     return {key: row for key, row in rows.items() if row["type"].startswith("intraoperative.")}
 
 
-def _opened(client, case, account, patient, *, earlier=(), form=None):
+def _opened(client, case, account, patient, *, earlier=(), voids=(), form=None):
     kind = AccessKind.RECORD if form else AccessKind.HISTORY
     path = (
         reverse("intraoperative:void", args=[case.pk, form.entry_id])
@@ -58,14 +58,71 @@ def _opened(client, case, account, patient, *, earlier=(), form=None):
     )
     page = client.get(path)
     assert page.status_code == 200 and "no-store" in page["Cache-Control"]
+    for item, _ in voids:
+        assert b"Voided receipt" in main(page)
+        assert f"Revision {item.revision} ·".encode() in main(page)
     notes = AccessRecord.objects.filter(request_ref=page["X-Request-ID"])
     assert {(note.kind, note.account_id) for note in notes} == {(kind, account.pk)}
     assert {(note.object_type, note.object_id, note.patient_at_read_id) for note in notes} == {
         ("cases.case", str(case.pk), patient.pk),
         *((ENTRY, str(item.entry_id), original.pk) for item, original in earlier),
+        *((RECEIPT, str(item.pk), at_void.pk) for item, at_void in voids),
     }
-    assert notes.count() == len(earlier) + 1
+    assert notes.count() == len(earlier) + len(voids) + 1
     return {(note.object_type, note.object_id): ("read", str(note.pk)) for note in notes}
+
+
+def test_void_history_keeps_the_intermediate_patient_after_a_move_and_return(
+    client, reader, slide_case, signer, accessioner, supervisor, other_patient, duplicate
+):
+    case, _ = slide_case
+    original = case.patient
+    initial = receipt(accessioner, case)
+    call = conversation(signer, case, message=MESSAGE)
+    result(signer, initial, call_id=call.pk, preliminary=PRELIMINARY)
+    move(supervisor, case.pk, other_patient)
+    discarded = voided(signer, initial, reason=REASON)
+    commit_checks()
+    assert discarded.patient_id == other_patient.pk and discarded.revision == 2
+
+    client.force_login(signer)
+    earlier = [(initial, original)]
+    _opened(client, case, signer, other_patient, earlier=earlier)
+    move(supervisor, case.pk, duplicate)
+    voids = [(discarded, other_patient)]
+    later = _opened(client, case, signer, duplicate, earlier=earlier, voids=voids)
+    target = (RECEIPT, str(discarded.pk))
+    scope = {"source": "read", "record_type": RECEIPT, "record": target[1], "person": signer.pk}
+    assert not entries(reader, patient=original.pk, **scope)
+    assert not entries(reader, patient=duplicate.pk, **scope)
+    middle = entries(reader, patient=other_patient.pk, **scope)
+    assert set(middle) == {later[target]}
+    row = middle[later[target]]
+    assert row["action"] == AccessKind.HISTORY.label and row["key"] == target[1]
+    assert row["case_id"] == case.pk and row["case_number"] == case.number
+    assert row["consultation_number"] == 1 and row["consultation_revision"] == 2
+    assert row["patient"]["pk"] == other_patient.pk and not row["inferred"]
+
+    client.force_login(reader)
+    page = url("patient", other_patient.pk) + "?" + urlencode(scope)
+    path, posted, facts = form_for(client, page)
+    assert facts["rows"] == [row]
+    move(supervisor, case.pk, original)
+    assert client.post(path, posted).status_code == 302
+    finding = Finding.objects.get()
+    assert selectors.signed_facts(reader, finding)["rows"] == [row]
+    detail = client.get(url("finding", finding.pk))
+    assert b"Consultation 1" in main(detail) and b"revision 2" in main(detail)
+    for private in (REASON, PRELIMINARY, MESSAGE, other_patient.family_name, call.recipient_name):
+        assert private not in repr(facts) + finding.signature.content + detail.content.decode()
+
+    client.force_login(signer)
+    returned = _opened(client, case, signer, original, earlier=earlier, voids=voids)
+    assert set(entries(reader, patient=other_patient.pk, **scope)) == {
+        later[target],
+        returned[target],
+    }
+    assert not entries(reader, patient=original.pk, **scope)
 
 
 def test_revisions_and_reads_keep_their_own_route_after_a_transfer_and_merge(
@@ -139,6 +196,7 @@ def test_revisions_and_reads_keep_their_own_route_after_a_transfer_and_merge(
         signer,
         duplicate,
         earlier=[(initial, original_patient), (added, other_patient)],
+        voids=[(discarded, other_patient)],
     )
     old_reads = entries(reader, patient=original_patient.pk, source="read", person=signer.pk)
     target = (ENTRY, str(initial.entry_id))
@@ -153,10 +211,16 @@ def test_revisions_and_reads_keep_their_own_route_after_a_transfer_and_merge(
     middle = entries(reader, patient=other_patient.pk)
     assert set(_consultations(middle)) == {
         later[ENTRY, str(added.entry_id)],
+        later[RECEIPT, str(discarded.pk)],
         event_key("intraoperative.voided", discarded),
         event_key("intraoperative.received", added),
         event_key("intraoperative.corrected", changed),
     }
+    void_read = middle[later[RECEIPT, str(discarded.pk)]]
+    assert void_read["consultation_number"] == 1 and void_read["consultation_revision"] == 3
+    assert void_read["case_id"] == case.pk and void_read["patient"]["pk"] == other_patient.pk
+    added_read = middle[later[ENTRY, str(added.entry_id)]]
+    assert added_read["consultation_number"] == 2 and added_read["consultation_revision"] is None
     void_row = middle[event_key("intraoperative.voided", discarded)]
     assert void_row["action"] == "Voided intraoperative consultation"
     assert void_row["consultation_number"] == 1 and void_row["consultation_revision"] == 3
@@ -173,6 +237,35 @@ def test_revisions_and_reads_keep_their_own_route_after_a_transfer_and_merge(
             for key, row in (original | _consultations(middle)).items()
             if row["source"] == "change" and row["person_id"] == person.pk
         }
+    # The action on consultation 2 does not display consultation 1's void.
+    _opened(client, case, signer, duplicate, earlier=[(added, other_patient)], form=added)
+
+
+def test_history_records_each_distinct_void_without_extra_queries(
+    client, reader, slide_case, accessioner, supervisor, other_patient, duplicate
+):
+    case, _ = slide_case
+    original = case.patient
+    same_patient = receipt(accessioner, case)
+    voided(accessioner, same_patient)
+    client.force_login(accessioner)
+    _opened(client, case, accessioner, original)
+    with CaptureQueriesContext(connection) as small:
+        _opened(client, case, accessioner, original)
+
+    more = [receipt(accessioner, case) for _ in range(5)]
+    move(supervisor, case.pk, other_patient)
+    voids = [(voided(accessioner, item), other_patient) for item in more]
+    move(supervisor, case.pk, duplicate)
+    commit_checks()
+    earlier = [(item, original) for item in [same_patient, *more]]
+    with CaptureQueriesContext(connection) as large:
+        notes = _opened(client, case, accessioner, duplicate, earlier=earlier, voids=voids)
+    assert len(large) == len(small)
+    shown = entries(reader, patient=other_patient.pk, source="read", record_type=RECEIPT)
+    assert {key: row["consultation_number"] for key, row in shown.items()} == {
+        notes[RECEIPT, str(item.pk)]: number for number, (item, _) in enumerate(voids, 2)
+    }
 
 
 def test_review_displays_and_signs_only_masked_facts_and_rechecks_the_grant(
@@ -234,7 +327,7 @@ def test_review_displays_and_signs_only_masked_facts_and_rechecks_the_grant(
 
 
 def test_mismatched_events_stay_searchable_without_patient_or_case_links(
-    reader, accessioner, other_patient, slide_case, another_case, make_user
+    reader, accessioner, supervisor, other_patient, slide_case, another_case, make_user
 ):
     case, _ = slide_case
     received = receipt(accessioner, case)
@@ -253,6 +346,9 @@ def test_mismatched_events_stay_searchable_without_patient_or_case_links(
         )
     }
     portal = make_user("invented-consultation-client", client=case.client)
+    move(supervisor, case.pk, other_patient)
+    discarded = voided(accessioner, received)
+    history = {"kind": AccessKind.HISTORY, "patient_at_read_id": other_patient.pk}
     masked_reads = {
         ("read", str(note.pk))
         for note in (
@@ -260,6 +356,17 @@ def test_mismatched_events_stay_searchable_without_patient_or_case_links(
             read(accessioner, target, kind=AccessKind.FILE, patient_at_read_id=case.patient_id),
             read(portal, target, patient_at_read_id=case.patient_id),
             read(accessioner, target),
+            read(
+                accessioner, received, kind=AccessKind.HISTORY, patient_at_read_id=case.patient_id
+            ),
+            read(
+                accessioner, discarded, kind=AccessKind.HISTORY, patient_at_read_id=case.patient_id
+            ),
+            read(accessioner, discarded, patient_at_read_id=other_patient.pk),
+            read(accessioner, discarded, kind=AccessKind.HISTORY),
+            read(portal, discarded, **history),
+            read(accessioner, discarded, emergency_use_id=1, **history),
+            read(accessioner, discarded, occurred_at=received.recorded_at, **history),
         )
     }
     commit_checks()
