@@ -70,6 +70,10 @@ class RetireForm(StyledForm, forms.Form):
             self.add_error(None, CHANGED)
 
 
+def _lines(value):
+    return value.replace("\r\n", "\n").replace("\r", "\n")
+
+
 def _text(label, limit, *, required=True, multiline=False):
     return forms.CharField(
         label=label,
@@ -133,6 +137,7 @@ class TemplateForm(StyledForm, forms.Form):
             picker.choice = self[picker.name]
             picker.search = self[picker.search_name]
         self._draw_rows()
+        self._preserve_lines()
         if record:
             self.fields["reason"] = self.fields.pop("reason")
             self.fields["reason"].required = not self.previewing
@@ -170,6 +175,24 @@ class TemplateForm(StyledForm, forms.Form):
                 self._section(section)
         else:
             self._section()
+
+    def _preserve_lines(self):
+        """Text inputs strip newlines. Native and enhanced POSTs also differ on LF vs CRLF."""
+        if not self.is_bound:
+            self.state["multiline"] = {
+                name: text for name, text in self.values.items() if "\n" in text or "\r" in text
+            }
+        originals = self.state["multiline"]
+        for name, text in list(originals.items()):
+            if name not in self.fields:
+                del originals[name]
+                continue
+            field = self.fields[name]
+            if isinstance(field.widget, forms.TextInput):
+                field.widget = forms.Textarea(attrs={**field.widget.attrs, "rows": 2})
+            # Retain exact wording from the reviewed version on an unrelated change.
+            if _lines(self.values[name]) == _lines(text):
+                self.values[name] = text
 
     def _row(self, siblings, key):
         # Existing rows on GET are already in order. A new row on POST follows any typed gaps.
@@ -418,6 +441,8 @@ class TemplateForm(StyledForm, forms.Form):
                 group.items.append(row)
                 self._condition(row, earlier, p)
                 self.paths[f"{p}.options"] = row.kind.name
+                kind = row.kind.value()
+                question = row.question.value().strip()
                 for k, option in enumerate(item["options"]):
                     identifier = option["key"]
                     field = self._field(
@@ -430,8 +455,6 @@ class TemplateForm(StyledForm, forms.Form):
                             key=identifier, label=field, order=self._position(identifier, "Option")
                         )
                     )
-                    kind = row.kind.value()
-                    question = row.question.value().strip()
                     label = field.value().strip()
                     if kind in CHOICES and question and label:
                         verb = "includes" if kind == templates.Kind.MULTIPLE else "is"
