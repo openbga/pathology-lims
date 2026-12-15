@@ -271,8 +271,17 @@ def test_database_rejects_invalid_frozen_structure_scope_and_conditions(keeper, 
     assert template.revisions.count() == 1
 
 
-@pytest.mark.parametrize(("first", "second"), [("Café", "Cafe\u0301"), ("Cafe\u0301", "Café")])
-def test_database_rejects_canonically_equivalent_option_labels(keeper, template, first, second):
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("Café", "Cafe\u0301"),
+        ("Cafe\u0301", "Café"),
+        ("Sky blue", "Sky  blue"),
+        ("Sky \t\n\r\fblue", "SKY BLUE"),
+        ("\tSky blue\n", "Sky blue"),
+    ],
+)
+def test_database_rejects_equivalent_option_labels(keeper, template, first, second):
     body = template.revisions.get().data
     options = body["sections"][0]["items"][0]["options"]
     options[0]["label"], options[1]["label"] = first, second

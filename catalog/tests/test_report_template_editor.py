@@ -52,6 +52,10 @@ def posted(page):
     return {name: form[name].value() or "" for name in form.fields}
 
 
+def main_content(page):
+    return page.content.decode().split("<main", 1)[1].split("</main>", 1)[0]
+
+
 def submit(client, page, command=None, **changes):
     values = posted(page)
     if command:
@@ -173,8 +177,9 @@ def test_edit_retire_and_restore(signed_in, starter):
     missing = submit(client, preview, "save")
     assert "reason" in missing.context["form"].errors
     assert not missing.context["form"].stale
-    assert b"Newer version available" not in missing.content
-    assert b'value="save"' in missing.content
+    main = main_content(missing)
+    assert "Newer version available" not in main
+    assert 'value="save"' in main
     assert posted(missing)["name"] == "Fold revised"
     saved = submit(client, missing, "save", reason="Revised wording")
     assert saved.status_code == 302
@@ -249,7 +254,7 @@ def test_unauthorized_and_role_loss_recheck_all_posts(
 def assert_stale_guidance(response):
     message = "This report template changed. Your changes were not saved."
     assert response.context["form"].non_field_errors() == [message]
-    main = response.content.decode().split("<main", 1)[1].split("</main>", 1)[0]
+    main = main_content(response)
     assert 'role="alert"' in main and message in main
     assert "reload" not in strip_tags(main).lower()
     assert "Newer version available" in main
@@ -553,8 +558,9 @@ def test_changed_scope_needs_an_explicit_review_on_every_revision(
     stale_form = stale.context["form"]
     assert "case_types" in stale_form.errors
     assert not stale_form.stale
-    assert b"Newer version available" not in stale.content
-    assert b"Use current revision" in stale.content
+    main = main_content(stale)
+    assert "Newer version available" not in main
+    assert "Use current revision" in main
     selected = stale_form.pickers[0].selected[0]
     assert surgical.name in selected.label and renamed.name in selected.current_label
     assert stale_form.state["case_types"][0]["revision"] == 1
@@ -770,7 +776,6 @@ def test_late_conflict_since_view_reading_disables_resubmission(
     assert response.status_code == 200
     assert response.context["form"].stale
     assert posted(response)["reason"] == "Pending correction"
-    assert b"Newer version available" in response.content
     assert_stale_guidance(response)
     if action != "retire":
         assert posted(response)["edition"] == "B"

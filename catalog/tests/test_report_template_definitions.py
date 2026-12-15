@@ -311,7 +311,14 @@ def test_option_uniqueness_uses_unicode_casefold_even_in_other_database_locales(
 
 
 @pytest.mark.parametrize(
-    ("first", "second"), [("Café", "Cafe\u0301"), ("Cafe\u0301", "Café"), ("CAFÉ", "Cafe\u0301")]
+    ("first", "second"),
+    [
+        ("Café", "Cafe\u0301"),
+        ("Cafe\u0301", "Café"),
+        ("CAFÉ", "Cafe\u0301"),
+        ("Sky blue", "Sky  blue"),
+        ("Sky \t\n\r\fblue", "SKY BLUE"),
+    ],
 )
 def test_equivalent_labels_rejected_in_preview_and_publication(keeper, surgical, first, second):
     item = Item("Word", Kind.SINGLE, False, options=(Option(first), Option(second)))
@@ -323,20 +330,25 @@ def test_equivalent_labels_rejected_in_preview_and_publication(keeper, surgical,
     assert not ReportTemplate.objects.exists()
 
 
-def test_rejected_option_edit_keeps_exact_wording_and_earlier_revision(keeper, surgical):
-    wording = "Cafe\u0301"
-    item = Item("Word", Kind.MULTIPLE, False, options=(Option(wording), Option("Cafe")))
+@pytest.mark.parametrize(
+    ("wording", "other", "equivalent"),
+    [("Cafe\u0301", "Cafe", "Café"), ("Sky  \tblue", "Sky\u00a0blue", "Sky blue")],
+)
+def test_rejected_option_edit_keeps_exact_wording_and_earlier_revision(
+    keeper, surgical, wording, other, equivalent
+):
+    item = Item("Word", Kind.MULTIPLE, False, options=(Option(wording), Option(other)))
     proposed = fields(surgical, sections=[Section("Print", [item])])
     preview = templates.preview_template(actor=keeper, **proposed)
-    assert [option.label for option in preview.sections[0].items[0].options] == [wording, "Cafe"]
+    assert [option.label for option in preview.sections[0].items[0].options] == [wording, other]
 
     template = templates.create_template(actor=keeper, **proposed)
     previous = templates.current_template(template)
     (section,) = templates.frozen_template(previous).sections
     (item,) = section.items
     first, second = item.options
-    assert [first.label, second.label] == [wording, "Cafe"]
-    changed = replace(item, options=(first, replace(second, label="Café")))
+    assert [first.label, second.label] == [wording, other]
+    changed = replace(item, options=(first, replace(second, label=equivalent)))
     with pytest.raises(ValidationError) as error:
         edit(keeper, template, sections=[replace(section, items=[changed])])
     assert list(error.value.message_dict) == ["sections.0.items.0.options.1.label"]

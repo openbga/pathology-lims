@@ -63,6 +63,7 @@ DECLARE
     key_pattern constant text := '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$';
     keys text[] := '{}';
     labels text[];
+    label_key text;
     choices jsonb := '{}';
     item_count integer := 0;
     option_count integer := 0;
@@ -108,16 +109,18 @@ BEGIN
             END IF;
             option_count := option_count + jsonb_array_length(item->'options');
             IF option_count > 800 THEN RETURN false; END IF;
-            -- Python handles Unicode case folding. The database also checks canonical
-            -- equivalence and catches ASCII case collisions with C collation.
+            -- Compare after collapsing HTML whitespace. Python handles Unicode case folding.
+            -- The database checks canonical equivalence and ASCII case collisions with C collation.
             labels := '{}';
             FOR opt IN SELECT value FROM jsonb_array_elements(item->'options') LOOP
                 IF (jsonb_typeof(opt) = 'object' AND opt - ARRAY['key', 'label'] = '{}'
-                    AND opt->>'key' ~ key_pattern AND catalog_template_text(opt->'label', 120)
-                    AND lower(normalize(opt->>'label', NFC) COLLATE "C") <> ALL(labels)) IS NOT TRUE THEN
+                    AND opt->>'key' ~ key_pattern AND catalog_template_text(opt->'label', 120)) IS NOT TRUE THEN
                     RETURN false;
                 END IF;
-                labels := array_append(labels, lower(normalize(opt->>'label', NFC) COLLATE "C"));
+                label_key := lower(normalize(
+                    btrim(regexp_replace(opt->>'label', E'[ \t\n\r\f]+', ' ', 'g')), NFC) COLLATE "C");
+                IF label_key COLLATE "C" = ANY(labels) THEN RETURN false; END IF;
+                labels := array_append(labels, label_key);
                 keys := array_append(keys, opt->>'key');
             END LOOP;
             IF kind IN ('single', 'multiple') THEN

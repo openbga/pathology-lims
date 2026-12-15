@@ -230,7 +230,8 @@ def _sections(rows, base):
                 prefix = f"{p}.options.{k}"
                 key = identity(f"{prefix}.key", option.key, old_options, renew=renew)
                 label = _label(f"{prefix}.label", option.label, OPTION_MAX)
-                label_key = unicodedata.normalize("NFC", label).casefold()
+                visible_label = re.sub(r"[ \t\n\r\f]+", " ", label)
+                label_key = unicodedata.normalize("NFC", visible_label).casefold()
                 if label_key in labels:
                     raise ValidationError({f"{prefix}.label": "Use each option label only once."})
                 labels.add(label_key)
