@@ -4,7 +4,7 @@ import re
 
 import pytest
 from django.urls import reverse
-from helpers import field, grid_search, native_select, pick, sign_in
+from helpers import check_direct_form_dialog, field, grid_search, native_select, pick, sign_in
 from playwright.sync_api import expect
 from test_phone_layout import (
     CORRELATION_LISTS,
@@ -39,6 +39,8 @@ from reports.tests.conftest import lab as lab
 from reports.tests.conftest import signer as signer
 
 pytestmark = pytest.mark.django_db(transaction=True)
+
+CORRELATION_DIALOGS = {"cytology:correlation-action"}
 
 
 def check_help(page, scope, label):
@@ -93,6 +95,12 @@ def test_compare_case_and_correct_review(page, live_server, view, correlation_ca
             page.set_viewport_size(size)
             check(page, "Histology correlation", problems)
 
+    check_direct_form_dialog(
+        page,
+        reverse("cytology:correlation-action", args=[flagged.pk, surgery.pk]),
+        title="Record review",
+        destination=target,
+    )
     opener = page.get_by_role("link", name="Record review", exact=True)
     opener.press("Enter")
     dialog = page.get_by_role("dialog", name="Record review")
