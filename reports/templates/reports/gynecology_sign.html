@@ -34,8 +34,8 @@
     {% endnotice %}{% endif %}
     {% if doc %}{% include "reports/_document.html" with doc=doc revealed=False only %}{% endif %}
     {% include "reports/_sign_copies.html" with destinations=preview.destinations can_manage_copies=can_manage_copies case_pk=case.pk only %}
-    {% if doc and direct %}{% include "reports/_gynecology_signature.html" with preview=preview title="Sign and release" signer=signer screening_url=screening_url form=form direct=True only %}
-    {% elif doc %}{% include "reports/_gynecology_signature.html" with preview=preview title="Confirm and sign" signer=signer screening_url=screening_url form=form only %}
+    {% if doc and direct %}{% include "reports/_gynecology_signature.html" with preview=preview title="Sign and release" signer=signer screening_url=screening_url form=form csrf_token=csrf_token direct=True only %}
+    {% elif doc %}{% include "reports/_gynecology_signature.html" with preview=preview title="Confirm and sign" signer=signer screening_url=screening_url form=form csrf_token=csrf_token only %}
     {% else %}<p><a href="{{ screening_url }}">Return to Screening</a></p>{% endif %}
   {% endif %}
 {% endrecord_layout %}
