@@ -782,6 +782,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   Access review help explains which custody entries use a recorded patient and when a case move leaves the patient unknown.
 
+- **Fixed:** Keep Help usable as forms load (2026-12-15, [#56](https://github.com/openbga/pathology-lims/pull/56))
+
+  If you reach Help or Close documentation with the keyboard while a form loads, focus stays on that control.
+
 - **Fixed:** Correct collection times in amended reports (2026-12-12)
 
   Pathologists can save and sign collection time corrections when PostgreSQL lacks a time zone alias such as CET.

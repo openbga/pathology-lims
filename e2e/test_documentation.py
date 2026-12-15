@@ -193,6 +193,45 @@ def test_failed_form_load_keeps_current_help_and_allows_retry(page: Page, sign_i
     expect(help_article(page)).to_have_attribute("data-vr-documentation-id", original_help)
 
 
+@pytest.mark.parametrize("help_open", [False, True], ids=["help-button", "close-button"])
+def test_form_loading_keeps_keyboard_focus_on_help(page: Page, sign_in_as, help_open):
+    sign_in_as("client_services")
+    page.goto(reverse("clients:client-list"))
+    dialog = page.locator("#vr-form-dialog")
+    content = dialog.locator("#vr-form-content")
+    help_button = dialog.get_by_role("button", name="Help", exact=True)
+    panel = page.locator("#vr-documentation")
+    close_button = panel.get_by_role("button", name="Close documentation", exact=True)
+    focused = close_button if help_open else help_button
+
+    def focus_while_loading(route):
+        # Keep the response pending until the modal is visible and the user has reached Help.
+        expect(dialog).to_be_focused()
+        expect(content).to_have_attribute("aria-busy", "true")
+        page.keyboard.press("Tab")
+        expect(help_button).to_be_focused()
+        if help_open:
+            page.keyboard.press("Enter")
+            expect(panel).to_be_visible()
+            close_button.focus()
+        expect(focused).to_be_focused()
+        route.continue_()
+
+    page.route("**" + reverse("clients:client-create"), focus_while_loading, times=1)
+    page.get_by_role("link", name="New organization", exact=True).first.press("Enter")
+    expect(content).to_have_attribute("aria-busy", "false")
+    expect(focused).to_be_focused()
+    page.keyboard.press("Enter")
+    if help_open:
+        expect(panel).to_be_hidden()
+        expect(help_button).to_be_focused()
+    else:
+        expect(help_article(page)).to_have_attribute(
+            "data-vr-documentation-id", "clients-client-form"
+        )
+    assert page.console_errors == []
+
+
 def test_admin_help_follows_index_users_form_and_resizes(page: Page, tmp_path):
     from accounts.models import User
 
