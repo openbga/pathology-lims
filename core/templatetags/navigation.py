@@ -275,6 +275,12 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "cytology-statistics",
+        "Annual cytology statistics",
+        "cytology:statistics",
+        "calendar3",
+    ),
+    NavItem(
         "my-workload",
         "My workload",
         "cytology:workload",
@@ -523,6 +529,7 @@ STAFF_SECTIONS = (
             "screening",
             "rescreening",
             "correlation",
+            "cytology-statistics",
             "my-workload",
             "workload-limits",
             "stain-runs",
@@ -579,6 +586,7 @@ STAFF_MENU_ROLES = {
     "screening": ("cytotechnologist",),
     "rescreening": (),
     "correlation": ROLES,
+    "cytology-statistics": ROLES,
     "my-workload": ("cytotechnologist",),
     "workload-limits": ROLES,
     "workload-policy": ("admin",),
@@ -613,6 +621,7 @@ CAPABILITY_ITEMS = {
     "access-review": REVIEW_ACCESS_CAPABILITY,
     "workload-limits": SUPERVISE_CYTOLOGY_CAPABILITY,
     "correlation": SUPERVISE_CYTOLOGY_CAPABILITY,
+    "cytology-statistics": SUPERVISE_CYTOLOGY_CAPABILITY,
 }
 
 
