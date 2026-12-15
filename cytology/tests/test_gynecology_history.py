@@ -273,7 +273,7 @@ def test_rejection_before_any_history_does_not_invent_a_preparation(
 
 
 def test_history_stays_with_recording_patient_when_case_moves(
-    accessioner, gynecology_case, supervisor, patient, female
+    accessioner, gynecology_case, supervisor, patient, female, billing
 ):
     case = gynecology_case
     first = record_history(**form(accessioner, case))
@@ -284,7 +284,23 @@ def test_history_stays_with_recording_patient_when_case_moves(
         with pytest.raises(ValidationError) as stale:
             record_history(**old, reason="Already moved.", biopsy="New wording")
         assert stale.value.code == "stale"
-    second = record_history(**form(accessioner, case), reason="New answer.", biopsy="No")
+    reads = []
+
+    def track(execute, sql, params, many, context):
+        if "patients_patient" in sql:
+            reads.append((sql, params))
+        return execute(sql, params, many, context)
+
+    with connection.execute_wrapper(track):
+        correction = form(accessioner, case) | {"reason": "New answer.", "biopsy": "No"}
+        with pytest.raises(PermissionDenied):
+            record_history(**(correction | {"actor": billing}))
+        assert not reads
+        second = record_history(**correction)
+    assert len(reads) == 1
+    sql, params = reads[0]
+    assert sql.startswith('SELECT "id" FROM "patients_patient" WHERE "id" = ANY(%s)')
+    assert sql.endswith("FOR SHARE") and params == [[other.pk]]
     first.refresh_from_db()
     assert first.patient_id == patient.pk and second.patient_id == other.pk
     assert second.case_revision > first.case_revision and second.previous_id == first.pk
