@@ -307,6 +307,8 @@ DEMO_CASES = (
 # numbering, including DEMO-REQ-006 awaiting its first slide.
 DEMO_CONFIRMATION = "DEMO-REQ-021"
 DEMO_RELEASE = "DEMO-REQ-022"
+DEMO_RESCREEN_WAITING = "DEMO-REQ-023"
+DEMO_RESCREEN_CHANGED = "DEMO-REQ-024"
 DEMO_SCREENING_CASES = {
     DEMO_CONFIRMATION: DemoCase(
         patient_index=10,
@@ -325,6 +327,24 @@ DEMO_SCREENING_CASES = {
         hours_ago=5,
         parts=(DemoPart("Demonstration source B", "CURET", "LBC"),),
         gynecology={"preparations": ("liquid_based",)},
+    ),
+    DEMO_RESCREEN_WAITING: DemoCase(
+        patient_index=16,
+        account="EXWHC",
+        case_type="GYN",
+        priority="ROUTINE",
+        hours_ago=4,
+        parts=(DemoPart("Demonstration source C", "CURET", "LBC"),),
+        gynecology={"preparations": ("liquid_based",)},
+    ),
+    DEMO_RESCREEN_CHANGED: DemoCase(
+        patient_index=18,
+        account="EXWHC",
+        case_type="GYN",
+        priority="RUSH",
+        hours_ago=3,
+        parts=(DemoPart("Demonstration source D", "CURET", "LBC"),),
+        gynecology={"preparations": ("smear",)},
     ),
 }
 
@@ -394,8 +414,7 @@ def seed_records(ctx):
         return
     affiliations = {}
     examples = {demo_key(index): spec for index, spec in enumerate(DEMO_CASES, start=1)}
-    if "gynecology" in ctx.created:
-        examples.update(DEMO_SCREENING_CASES)
+    examples.update({key: DEMO_SCREENING_CASES[key] for key in ctx.created.get("gynecology", {})})
     for index, (key, spec) in enumerate(examples.items(), start=1):
         if spec.patient_index >= len(patients):
             continue

@@ -1,4 +1,4 @@
-"""Synthetic work awaiting screening, confirmation and personal release. Nothing is signed."""
+"""Synthetic work awaiting screening, rescreening, confirmation and personal release."""
 
 from decimal import Decimal
 
@@ -12,6 +12,8 @@ from cases.seed import (
     DEMO_NONGYN_CASE,
     DEMO_NONGYN_SOURCE,
     DEMO_RELEASE,
+    DEMO_RESCREEN_CHANGED,
+    DEMO_RESCREEN_WAITING,
     demo_cases,
 )
 from catalog.gynecology import create_choice, decide_authority
@@ -23,6 +25,7 @@ from histology.cytology import preparation_options, record_direct
 from histology.models import Slide
 from histology.seed import finish_demo_slides
 
+from . import rescreen
 from .parts import part_records, record_part
 from .primary import record_primary, review
 from .screening import preparations, record_screening
@@ -62,11 +65,11 @@ def seed_setup(ctx):
         DEMO_CONFIRMATION: (confirmation.pk, adequacy.pk),
         DEMO_RELEASE: (release.pk, adequacy.pk),
     }
-    _workload_example(staff)
+    today = _workload_example(staff)
+    _rescreen_setup(ctx, today)
 
 
 def _workload_example(staff):
-    screener = staff["cytotechnologist"]
     reason = "Example value for the synthetic demonstration."
     save_policy(
         actor=staff["admin"], maximum=100, review_months=6, expected_revision=0, reason=reason
@@ -74,22 +77,41 @@ def _workload_example(staff):
     with connection.cursor() as cursor:
         cursor.execute("SELECT statement_timestamp()")
         today = laboratory_date(cursor.fetchone()[0])
+    _assess_demo_workload(staff["pathologist"], staff["cytotechnologist"], today)
+    return today
+
+
+def _assess_demo_workload(pathologist, worker, today):
+    reason = "Example value for the synthetic demonstration."
     assess_limit(
-        actor=staff["pathologist"],
-        user_id=screener.pk,
+        actor=pathologist,
+        user_id=worker.pk,
         limit=64,
         assessed_on=today,
         expected_revision=0,
         reason=reason,
     )
     declare_day(
-        actor=screener,
+        actor=worker,
         day=today,
         hours=Decimal("6.00"),
         expected_revision=0,
         note="Example hours for the synthetic demonstration.",
         reason=reason,
     )
+
+
+def _rescreen_setup(ctx, today):
+    staff = ctx.created["staff"]
+    rescreen.set_rescreen_policy(
+        actor=staff["admin"],
+        percent=10,
+        expected_revision=0,
+        reason="Example rescreen selection for the synthetic demonstration.",
+    )
+    _assess_demo_workload(staff["pathologist"], staff["supervisor"], today)
+    choices = ctx.created["gynecology"]
+    choices[DEMO_RESCREEN_WAITING] = choices[DEMO_RESCREEN_CHANGED] = choices[DEMO_RELEASE]
 
 
 def seed_records(ctx):
@@ -126,6 +148,7 @@ def _gynecology_examples(ctx):
     stain = default_stain()
     if stain is None:
         return
+    screened = set()
     for key, (interpretation, adequacy) in choices.items():
         case = cases.get(key)
         receipt = ctx.created.get("cases", {}).get(key)
@@ -151,10 +174,36 @@ def _gynecology_examples(ctx):
                     evidence=review(screener, case.pk).evidence,
                     interpretation_id=interpretation,
                     adequacies={part.part_id: adequacy},
+                    higher_risk=key in (DEMO_RESCREEN_WAITING, DEMO_RESCREEN_CHANGED),
                 )
+            screened.add(key)
         except PermissionDenied, ValidationError:
             if ctx.stdout:
                 ctx.stdout.write(f"Skipped demonstration screening for {key}.")
+    if {DEMO_RELEASE, DEMO_RESCREEN_WAITING, DEMO_RESCREEN_CHANGED} <= screened:
+        _rescreen_examples(staff["supervisor"], cases, choices)
+
+
+def _rescreen_examples(reviewer, cases, choices):
+    direct_release = cases[DEMO_RELEASE].pk
+    # In this group the two marked examples are mandatory. The only unmarked member is
+    # selected either by its random rank or by the top-up for a marked winner.
+    rescreen.draw_pending(
+        actor=reviewer,
+        case_id=direct_release,
+        expected_group=rescreen.review(reviewer, direct_release).expected_group,
+    )
+    for key, interpretation in (
+        (DEMO_RELEASE, choices[DEMO_RELEASE][0]),
+        (DEMO_RESCREEN_CHANGED, choices[DEMO_CONFIRMATION][0]),
+    ):
+        case_id = cases[key].pk
+        rescreen.record_rescreen(
+            actor=reviewer,
+            case_id=case_id,
+            evidence=rescreen.review(reviewer, case_id).evidence,
+            interpretation_id=interpretation,
+        )
 
 
 def _example(case_id, slide_ids, screener, cutter):

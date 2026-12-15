@@ -20,6 +20,7 @@ from accounts.passwords import (
 from accounts.roles import (
     EMERGENCY_CAPABILITY,
     PATIENT_CAPABILITY,
+    RESCREEN_CYTOLOGY_CAPABILITY,
     REVIEW_ACCESS_CAPABILITY,
     ROLE_LABELS,
     ROLES,
@@ -85,7 +86,8 @@ ANNOUNCED_ACCOUNTS = (
     (
         "demo_supervisor",
         "laboratory supervisor: client organizations, portal access, reference data, "
-        "clinicians, identifier schemes, patients, sees patient information, reviews access",
+        "clinicians, identifier schemes, patients, sees patient information, reviews access, "
+        "rescreens selected gynecologic cases",
     ),
     (
         "demo_client_services",
@@ -133,6 +135,7 @@ EMERGENCY_ROLES = ("billing",)
 # seed signs nothing: a signature needs the signer's password at a request.
 SIGN_OUT_ROLES = ("pathologist",)
 SUPERVISE_CYTOLOGY_ROLES = ("pathologist",)
+RESCREEN_CYTOLOGY_ROLES = ("supervisor",)
 # Only the demonstration supervisor reviews access. The seed signs no findings.
 REVIEW_ACCESS_ROLES = ("supervisor",)
 
@@ -312,6 +315,8 @@ class Command(BaseCommand):
                     user.user_permissions.add(sign_out_capability())
                 if fresh and role in SUPERVISE_CYTOLOGY_ROLES:
                     user.user_permissions.add(patient_capability(SUPERVISE_CYTOLOGY_CAPABILITY))
+                if fresh and role in RESCREEN_CYTOLOGY_ROLES:
+                    user.user_permissions.add(patient_capability(RESCREEN_CYTOLOGY_CAPABILITY))
                 if role in REVIEW_ACCESS_ROLES:
                     user.user_permissions.add(patient_capability(REVIEW_ACCESS_CAPABILITY))
                 staff[role] = user
@@ -513,7 +518,8 @@ def seeded_authority(username):
     Derived from the seed's own definitions, so the announcement can only describe what the seed
     built: the staff role in the account's name (this command), Can view patient information for
     every staff role but billing (PATIENT_INFORMATION_ROLES), Can use emergency access for billing
-    (EMERGENCY_ROLES), signing and cytology supervision for the pathologist,
+    (EMERGENCY_ROLES), signing and cytology supervision for the pathologist, rescreening for the
+    laboratory supervisor,
     personal release authority for the cytotechnologist, and the portal grant
     (clients.seed).
     A portal grant is (account code, linked contact's email, site codes or None for the whole
@@ -533,6 +539,8 @@ def seeded_authority(username):
         capabilities.add(SIGN_OUT_CAPABILITY)
     if roles & set(SUPERVISE_CYTOLOGY_ROLES):
         capabilities.add(SUPERVISE_CYTOLOGY_CAPABILITY)
+    if roles & set(RESCREEN_CYTOLOGY_ROLES):
+        capabilities.add(RESCREEN_CYTOLOGY_CAPABILITY)
     if roles & set(REVIEW_ACCESS_ROLES):
         capabilities.add(REVIEW_ACCESS_CAPABILITY)
     return {
