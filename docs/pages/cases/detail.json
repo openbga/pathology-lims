@@ -156,6 +156,7 @@
         {
           "label": "Slides and Staining and checking",
           "description": "Both bench pages open from accession for the gynecologic cytology workflow. Use Slides for part preparations and direct slide records. Staining and checking opens the associated bench work. The case starts Accessioned and is In histology while an active direct slide remains on a remaining part, including after checking. Assignment remains available while the case is open. Use Gynecologic screening for primary screening and the dedicated report review."},
+        {"label": "Correlations and look-back reviews", "description": "To return to a protected review, open Correlations and look-back reviews under Records. Search for the opening case or comparison case number in Open, or the case that opened review in All. Can supervise cytology and access to both cases are required for a comparison."},
         {"label": "Gynecologic rescreening", "description": "Opens the selection and review record for a case that has had a negative primary screening. Staff who can record primary screening, have Can rescreen gynecologic cytology or have Can supervise cytology can use the link on cases they may open. Closed cases show retained history."
         },
         {
@@ -260,6 +261,8 @@
     }
   ],
   "sources": [
+    "core/templatetags/navigation.py",
+    "cytology/correlation_views.py",
     "cytology/rescreen_views.py",
     "cytology/templates/cytology/_gynecology_case_panel.html",
     "cytology/templates/cytology/rescreen.html",

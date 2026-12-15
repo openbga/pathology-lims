@@ -29,7 +29,7 @@
           {% fact label="High-grade or malignant" value=choice.requires_correlation|yesno %}
         {% endif %}
       </dl>
-      {% if interpretation %}<p class="vr-muted">Correlation uses the interpretation revision signed in the report. Later edits leave earlier releases unchanged.</p>{% endif %}
+      {% if interpretation %}<p class="vr-muted">The issued interpretation determines whether the case opens review. Later catalog edits leave earlier releases unchanged.</p>{% endif %}
     {% endpanel %}
   {% endfill %}
 {% endrecord_layout %}

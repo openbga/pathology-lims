@@ -67,6 +67,7 @@
         {"label": "Latest report version", "description": "The highest version number, including any later addendum. It can differ from both the version being replaced and the source."},
         {"label": "Unchanged addendum", "description": "When replacing an addendum or a correction of one, the amended report keeps its text, results, link to the version it supplemented and original signature. Other addenda stay separate."},
         {"label": "Original addendum and Original report on this version", "description": "On a send-out replacement, the earlier local summary and signature stay in report history. The original link opens the specific source for the version you are replacing. The editor may offer a different original."},
+        {"label": "Draft from a correlation or five-year review", "description": "A review of a discrepancy affecting current care can open or resume this draft on the affected case's current shared report. Replaces identifies the exact target. The report uses the client-visible amendment reason. Review observations and correction reasons stay in the protected review history. Review and sign the draft here when ready. The saved review and physician communication are separate."},
         {"label": "Replaced", "description": "Another report already replaced this version. No draft for the earlier version can be edited or signed. Follow the link to the replacement. No changes move to it automatically."}
       ]
     },
@@ -159,6 +160,8 @@
     }
   ],
   "sources": [
+    "cytology/correlation_views.py",
+    "cytology/tests/test_correlation_pages.py",
     "reports/tests/test_gynecology_amendments.py",
     "reports/urls.py",
     "reports/amendment_views.py",

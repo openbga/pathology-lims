@@ -1,0 +1,63 @@
+{
+  "id": "cytology-correlation-trigger",
+  "routes": ["cytology:correlation-trigger"],
+  "title": "Correlations and look-back reviews for a case",
+  "purpose": "Check the finding that opened review and find its current and earlier comparisons.",
+  "summary": "See which signed finding opened review, which local cases are available for comparison, and which reviews are already recorded.",
+  "tasks": [
+    {"title": "Find a comparison to review", "steps": [
+      "Under [[Finding that opened review]], check [[Case number]] and [[Finding signed]].",
+      "Look under [[Histology correlations]] or [[Five-year reviews]] for [[Review open]].",
+      "Select the number under [[Comparison case]] to open the pair."
+    ]},
+    {"title": "Return to a recorded decision", "steps": [
+      "For a current pair, select a comparison marked [[Review recorded]].",
+      "For a pair that has left current work, look under [[Earlier comparisons]].",
+      "Open the comparison and read [[Review history]]."
+    ]}
+  ],
+  "good_to_know": [
+    "A signed surgical case is a candidate. You decide whether it is associated with the gynecologic finding.",
+    "Five-year reviews depend on when the prior case was received and the opening finding was signed. A prior case can appear later when its own report is issued.",
+    "After a patient merge, eligible cases can appear from linked records, even if ordered at different sites.",
+    "A finding can stay listed in [[All]] even if there are no local comparisons. The empty sections describe which work is available here."
+  ],
+  "sections": [
+    {"title": "Finding that opened review", "items": [
+      {"label": "Current finding and Earlier finding", "description": "The page heading is the opening case number. Current finding identifies the qualifying interpretation in effect. Earlier finding shows retained comparisons only. The Correlations and look-back reviews breadcrumb returns to All."},
+      {"label": "Case number", "description": "Opens the case page. Use the case's individual reveal controls when you need identity and hold Can view patient information. Demonstration cases are marked."},
+      {"label": "Finding and shared version", "description": "One report number appears when the version that opened these reviews also supplies the current shared findings."},
+      {"label": "Finding version and Current shared version", "description": "Finding version identifies the original issue or the issued amendment that supplied the interpretation for this set of reviews. Current shared version identifies the most recent original or amendment on that case. If different, the page also shows Latest issue, which can be an addendum."},
+      {"label": "Finding signed", "description": "The opening finding's signature time, in the laboratory's time zone. This is the start for queue age and the upper boundary of the five-year review."},
+      {"label": "Access to reports", "description": "Report numbers become links if you have Can view patient information. The signed version page checks that access again and asks you to confirm your identity when required. Opening this finding records a read of the case and the displayed report versions."}
+    ]},
+    {"title": "Comparisons", "items": [
+      {"label": "Histology correlations", "description": "Signed surgical cases at this laboratory can appear before or after the opening finding, with no age cutoff. Each case is a candidate for staff to assess. The comparison finding is its original report or the last issued amendment to a shared diagnosis or comment. External reports, referral summaries and consultation cases do not enter this list."},
+      {"label": "Five-year reviews", "description": "Each comparison is another signed gynecologic case with a current negative interpretation. The case's receipt must be on or after midnight five calendar years before the opening finding's signing date in laboratory time, and before that finding's signature. A leap-day signing date uses February 28 if the lower year has no February 29."},
+      {"label": "Case received and Finding signed", "description": "Case received shows the prior case's receipt as fixed at original issue, including any earlier receipt correction. Finding signed shows the comparison finding's own signature time. An older receipt stays outside the window even when issued recently. Each comparison covers a case and its parts together."},
+      {"label": "Comparison case and Status", "description": "Select a comparison case number to open the pair. Review open means that current pair awaits its first decision. Review recorded means at least one decision was saved. The recorded decision can include a draft still awaiting signature."},
+      {"label": "Earlier comparisons and Review type", "description": "Recorded reviews remain available when a new qualifying finding opens new work or the pair is no longer current. Review type identifies Histology or Five-year review. Open an earlier comparison to read its history. Pending pairs that cease to qualify leave current work."},
+      {"label": "No local histology available, No prior cases available for five-year review and No earlier comparisons recorded", "description": "Each message describes its own section. With no current candidate of a kind, there is no decision to record for that kind. A later issue or patient merge can add candidates."}
+    ]},
+    {"title": "Which cases are included", "paragraphs": [
+      "You need an active staff role and Can supervise cytology. The opening case and each comparison must be available to you. Cancelled and unsigned cases are outside the comparison lists.",
+      "Comparison cases must belong to the same local patient record or its merged records. Different ordering sites can appear together. A later issued interpretation can open a new finding or end current work for the earlier one. Later catalog edits, unsigned changes and addenda leave the opening finding and signing time in place."
+    ]}
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/correlation_views.py",
+    "cytology/correlation_selectors.py",
+    "cytology/migrations/0009_correlation.py",
+    "cytology/templates/cytology/correlation_trigger.html",
+    "cytology/templates/cytology/_correlation_side.html",
+    "cytology/templates/cytology/_correlation_peers.html",
+    "cytology/templates/cytology/_correlation_version.html",
+    "cytology/templates/cytology/_correlation_kind.html",
+    "cases/selectors.py",
+    "patients/merging.py",
+    "reports/selectors.py",
+    "cytology/tests/test_correlation_pages.py",
+    "cytology/tests/test_correlation_queues.py"
+  ]
+}

@@ -555,7 +555,8 @@ class GynecologyChoiceForm(GroupedForm, StyledForm, forms.ModelForm):
             "allow_release": "For negative interpretations only. The cytotechnologist also "
             "needs personal release authority.",
             "requires_correlation": "Mark only interpretations the laboratory classifies as "
-            "high-grade or malignant. Correlation uses the revision signed in the report.",
+            "high-grade or malignant. The issued interpretation determines whether the case "
+            "opens review. Later catalog edits leave earlier releases unchanged.",
         }
 
     def clean(self):

@@ -1,0 +1,70 @@
+{
+  "id": "cytology-correlation-action",
+  "routes": ["cytology:correlation-action"],
+  "title": "Record review or Correct review",
+  "purpose": "Save an attributed decision for one current pair and open or resume an amendment when needed.",
+  "summary": "Record a decision for one histology correlation or five-year review. Use Correct review to add a reasoned change to a recorded decision.",
+  "tasks": [
+    {"title": "Record a decision for this pair", "steps": [
+      "Check [[Shared report versions]] and choose an [[Outcome]].",
+      "Enter [[Cause or reason]] for a discrepancy or unrelated histology. For either discrepancy outcome, choose [[Yes]] or [[No]] under [[Affects current care]].",
+      "Select [[Record review]]. When you choose [[Yes]], complete the amendment details before saving."
+    ]},
+    {"title": "Correct a recorded decision", "steps": [
+      "Choose the outcome and enter the decision as it should now read. Change at least one decision detail.",
+      "Enter [[Correction reason]], then select [[Correct review]]. Check the new entry in [[Review history]]."
+    ]},
+    {"title": "Open or resume a draft for a care-impact discrepancy", "steps": [
+      "In a histology correlation, use [[Affected report]] to choose the current shared version of the affected case. A five-year review selects the prior case's current shared version.",
+      "For a new draft, select [[Amendment category]] and enter a separate [[Client-visible amendment reason]].",
+      "For your existing draft, select [[Resume my existing draft unchanged]] and leave the category and client-visible reason empty.",
+      "Select [[Record review]] or [[Correct review]] to continue in [[Amend report]]."
+    ]}
+  ],
+  "good_to_know": [
+    "Decide whether a discrepancy affects current care independently of whether the outcome is minor or major.",
+    "Only a Pathologist with direct role membership, Can supervise cytology and Can sign out cases can save a discrepancy affecting current care.",
+    "Keep patient names and identifiers out of these fields. The cause and correction reason stay in review history. The separate amendment reason is for the report.",
+    "When the page says [[Action unavailable]], use [[Return to review]] and check the current evidence. Unsaved typing from a stale submission is cleared.",
+    "Saving a review records your decision. Sign the report separately in the amendment editor and follow the laboratory's process to notify the physician and record the communication."
+  ],
+  "sections": [
+    {"title": "Evidence and decision", "items": [
+      {"label": "Shared report versions", "description": "Shows the exact current shared version for Case that opened review and Histology case or Prior case. Check them on the pair page before submitting. Opening this form records the case and version reads and any draft reference shown."},
+      {"label": "Recorded as", "description": "The name that will be saved with your decision. The recording time is assigned when the review is saved."},
+      {"label": "Outcome", "description": "Required. Choose Agreement, Minor discrepancy or Major discrepancy. Histology offers Not associated for a candidate you judge unrelated. That disposition records the reason and closes the review without an agreement or discrepancy outcome."},
+      {"label": "Cause or reason", "description": "Up to 2,000 characters. Give the cause of a discrepancy or explain why the histology cases are unrelated. A note is optional for Agreement. This text appears in protected Review history."},
+      {"label": "Affects current care", "description": "Every discrepancy requires an explicit Yes or No, independent of severity. Leave this blank for Agreement or Not associated. Yes requires amendment authority and opens or resumes a draft with the decision. Clear amendment fields for every other outcome or impact choice."},
+      {"label": "Correction reason", "description": "Required for Correct review, up to 1,000 characters. Explain why the decision changed. The correction appends to history and keeps all previous entries. Changing the reason alone is insufficient. An earlier decision's draft or issued amendment remains in place."}
+    ]},
+    {"title": "Amendment for a discrepancy that affects current care", "items": [
+      {"label": "Amendment authority", "description": "If the form shows this notice, a direct Pathologist with current Can supervise cytology and Can sign out cases needs to record the Yes decision and open the amendment. The amendment fields are hidden without that authority. A refused decision leaves the review and draft unsaved."},
+      {"label": "Affected report", "description": "Required for a Yes decision in a histology correlation. Choose one of the two current shared report versions. For a five-year review the prior case's current shared report is selected for you. The target must still be unreplaced when you save."},
+      {"label": "Amendment category", "description": "Required for a new draft. Choose an active laboratory category. The selected name and code appear on the amended report. If the category has changed since the form opened, check the available revision before trying again."},
+      {"label": "Client-visible amendment reason", "description": "Required for a new draft, up to 2,000 characters. Explain the correction for the amended report. Use this field separately from the private Cause or reason and Correction reason."},
+      {"label": "Resume my existing draft unchanged", "description": "Offered when you already have a draft for an available target. For that target, confirm reuse and leave the category and client-visible reason blank. If the draft's category is outdated, find your draft under Amendments and update the category in Amend report before trying to link it. Your saved draft content stays as entered. Other staff's drafts are outside this form."}
+    ]},
+    {"title": "Save, cancel or reopen", "items": [
+      {"label": "Record review and Correct review", "description": "Saves the first decision or appends a changed decision. Returns to the pair, or opens Amend report on the selected version after saving a review with a new or resumed draft. The pair is recorded at this point even if the draft is still unsigned. Complete the amendment through the ordinary review and signing steps."},
+      {"label": "Cancel", "description": "Returns to the pair or closes the dialog and discards the unsaved entry. You can use the action in a dialog or on its own page."},
+      {"label": "Action unavailable and Return to review", "description": "If the reports, case links, draft or another decision changed, return to the pair and reopen the action after checking the evidence. If a recorded pair is no longer current, read its history. If access ended, the server refuses the request. A refused save leaves the review and draft as they were."},
+      {"label": "Field errors and private typing", "description": "While the same evidence is current, correct the indicated fields and try again. If the form becomes stale or the session ends, reenter your decision from the current record. The application excludes this form from kept typing."},
+      {"label": "Physician notification", "description": "Follow the laboratory's process to notify the physician and record the communication. Saving the review or opening the draft sends no notice. The ordering client's Amendment contacts record is a separate workflow for an issued amendment."}
+    ]}
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/correlation_views.py",
+    "cytology/correlation_forms.py",
+    "cytology/correlation.py",
+    "cytology/correlation_models.py",
+    "cytology/templates/cytology/correlation_action.html",
+    "templates/includes/form_page.html",
+    "templates/includes/form_actions.html",
+    "reports/amendments.py",
+    "reports/models.py",
+    "reports/contact_views.py",
+    "cytology/tests/test_correlation_pages.py",
+    "e2e/test_correlation_pages.py"
+  ]
+}

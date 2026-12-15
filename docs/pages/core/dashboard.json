@@ -13,7 +13,7 @@
         "In [[Work]], select a figure, such as [[Cases to gross]], [[Non-gynecologic cases to screen]] or [[Gynecologic cases to screen]]. The list opens with the same count.",
         "Read the line under the label for the oldest wait and how many cases are ahead of the default priority.",
         "Select the information button ([[Queue definitions]]) to read what each figure counts, or its ahead count (for example, 3 ahead of Routine) to list only those cases.",
-        "Select [[Negative cases to rescreen]] for independent reviews or [[Rescreens that changed the category]] for decisions, when available."
+        "Under [[Cytology supervision]], select [[Rescreens that changed the category]] for pending decisions or [[Correlations and look-back reviews open]] for comparisons after sign-out."
       ]
     },
     {
@@ -130,6 +130,7 @@
         {"label": "Gynecologic cases to screen", "description": "Under Screening on the Cytotechnologist page. Counts open gynecologic cases without a current screening, including blocked cases. Each case counts once. The oldest is by receipt time. Opens the Gynecologic tab."},
         {"label": "Negative cases to rescreen", "description": "Under Screening in Work for staff with Can rescreen gynecologic cytology. Counts selected open cases ready for independent rescreening, excluding cases you first screened as negative or currently screened. The oldest is by selection time. Opens Rescreening, Waiting."},
         {"label": "Rescreens that changed the category", "description": "Under Cytology supervision in Work for staff with Can supervise cytology. Counts open cases whose rescreen changed the category and still needs a decision, including an earlier unresolved change after a matching repeat. The oldest is by current rescreen time. Opens Rescreening, Changed."},
+        {"label": "Correlations and look-back reviews open", "description": "Under Cytology supervision in Work for staff with a current Can supervise cytology grant. Counts each pending histology correlation and five-year review once. Oldest uses the signing time of the finding that opened review, including for a comparison that became available later. Priority comes from the case that opened review. A pair counts as demonstration if either case is marked. Select the figure to view the Open queue. The ahead count in Queue definitions shows only reviews in that queue with priorities ahead of the laboratory default."},
         {"label": "Gynecologic cases to confirm", "description": "Under Cytology supervision on the Pathologist page. Appears for direct Pathologists with both explicit capabilities Can sign out cases and Can supervise cytology. Counts open gynecologic cases with a current screening requiring confirmation, including assignment or reassignment. Each case counts once. The oldest is by current screening time. Opens Awaiting confirmation."},
         {
           "label": "Workload limits due for reassessment",
@@ -315,6 +316,8 @@
     }
   ],
   "sources": [
+    "cytology/correlation_selectors.py",
+    "cytology/tests/test_correlation_queues.py",
     "cytology/rescreen_queues.py",
     "cytology/tests/test_rescreen_queues.py",
     "cytology/tests/test_primary_pages.py",

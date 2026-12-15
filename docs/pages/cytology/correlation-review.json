@@ -1,0 +1,65 @@
+{
+  "id": "cytology-correlation-review",
+  "routes": ["cytology:correlation-review"],
+  "title": "Histology correlation or Five-year review",
+  "purpose": "Check both cases and their report versions, then record or revisit the review.",
+  "summary": "Review the opening gynecologic case alongside one histology candidate or one prior negative case. See the decisions already recorded for these findings.",
+  "tasks": [
+    {"title": "Check the evidence and start a review", "steps": [
+      "Compare the sections [[Case that opened review]] and [[Histology case]] or [[Prior case]].",
+      "Open a case number for its case page or a linked report number for its signed version. Confirm your identity if asked.",
+      "Select [[Record review]] to enter the first decision for a current pair."
+    ]},
+    {"title": "Check or correct an earlier decision", "steps": [
+      "Read the latest entry at the end of [[Review history]], including the two report versions reviewed.",
+      "For a current pair, select [[Correct review]] and give a reason for the change."
+    ]},
+    {"title": "Check the amendment linked to a decision", "steps": [
+      "Under [[Review history]], check [[Amendment target]] and the status for that decision.",
+      "If your draft appears under [[Amendment drafts]], follow its link to continue editing. If [[Amended report issued]] appears, use that version to read the signed correction."
+    ]}
+  ],
+  "good_to_know": [
+    "You need Can supervise cytology and access to both cases. Can view patient information is checked separately for signed report content and identity reveals.",
+    "This page records access to the cases and report versions it shows. The signed version page also records access when it reveals report content.",
+    "A later report can supply different shared findings. Each saved review keeps the report versions that were reviewed at the time.",
+    "An [[Earlier comparison]] keeps its history in read-only form. Use the opening case breadcrumb to see current or other earlier comparisons.",
+    "A recorded draft and an issued amendment are separate steps. Follow the laboratory's process to notify the physician and record the communication."
+  ],
+  "sections": [
+    {"title": "Case and report references", "items": [
+      {"label": "Case that opened review, Histology case and Prior case", "description": "The opening gynecologic case and the one comparison case on this page. Select the Case number to open its case page. The case page has separately protected identity reveal controls. Demonstration marks show which cases are examples."},
+      {"label": "Case received", "description": "For a five-year review, shows the prior case's receipt as fixed at original issue, in the laboratory's time zone. This date and time decide where the case falls in the receipt window."},
+      {"label": "Finding version and Finding signed", "description": "The particular issued finding of each side and when it was signed, in laboratory time. A gynecologic finding comes from the original issued interpretation or the amendment that changed it. For histology it comes from the original issue or the amendment that changed a shared diagnosis or comment."},
+      {"label": "Current shared version and Finding and shared version", "description": "The latest original or amended report on that case supplies the current shared findings. When it is also the finding version, the page shows the two as one number."},
+      {"label": "Latest issue", "description": "Shown when the highest numbered issue differs from the current shared version, for example when a newer addendum was issued. Its presence alone leaves this pair's findings and recorded decisions in place."},
+      {"label": "Report number links", "description": "Shown as links for staff with Can view patient information. They lead to the exact signed version under its own access checks and any required confirmation. The comparison itself shows references. It records reads of both cases, displayed versions and any offered draft. History reads use the patient attribution saved for each review."}
+    ]},
+    {"title": "Review state and history", "items": [
+      {"label": "Review open and Record review", "description": "The pair is current and awaits its first decision. Record review opens the decision form."},
+      {"label": "Review recorded and Correct review", "description": "A decision has been saved and its latest outcome appears in the header. For a current pair, Correct review opens the form for a new, changed decision with a reason."},
+      {"label": "Earlier comparison and Read only", "description": "This pair has left current work. The recorded decisions remain available, and the review actions are hidden."},
+      {"label": "Review history and No review recorded", "description": "Shows the numbered entries oldest first, with the latest entry at the end. Each entry shows its outcome, recorder and time. With no saved decision the history is empty. A correction adds another entry and retains the previous ones."},
+      {"label": "Opening case reviewed version and Comparison case reviewed version", "description": "The two exact shared report versions shown for the saved decision. Use these numbers when checking what staff compared at the time."},
+      {"label": "Cause or reason, Affects current care and Correction reason", "description": "The protected history shows a cause of discrepancy, an explanation of unrelated histology or an optional agreement note where entered. It shows the separately recorded care-impact decision for discrepancies and, on corrections, why the entry was changed."},
+      {"label": "Amendment target and Amendment status", "description": "The exact report chosen for amendment when the reviewer recorded a discrepancy affecting current care. Draft recorded means the review has a linked draft and the target has no issued replacement at present."},
+      {"label": "Amended report issued and Report replaced separately", "description": "Amended report issued identifies the correction signed from this review's linked draft. Report replaced separately identifies a competing signed replacement. The latter can be opened for review under the signed report's access rules."},
+      {"label": "Amendment drafts", "description": "Continue amendment for the listed version opens your own current draft linked from review history. It requires amendment authority. You can also find eligible unsigned drafts under Amendments on your worklist. A correction to review history leaves drafts and issued reports in place."}
+    ]}
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/correlation_views.py",
+    "cytology/correlation_selectors.py",
+    "cytology/correlation_models.py",
+    "cytology/templates/cytology/correlation_review.html",
+    "cytology/templates/cytology/_correlation_side.html",
+    "cytology/templates/cytology/_correlation_history.html",
+    "cytology/templates/cytology/_correlation_version.html",
+    "templates/includes/history_panel.html",
+    "reports/selectors.py",
+    "reports/amendment_queues.py",
+    "cytology/tests/test_correlation_pages.py",
+    "e2e/test_correlation_pages.py"
+  ]
+}

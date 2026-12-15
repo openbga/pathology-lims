@@ -1,0 +1,70 @@
+{
+  "id": "cytology-correlation",
+  "routes": ["cytology:correlation"],
+  "title": "Correlations and look-back reviews",
+  "purpose": "Find pending comparisons and return to the findings that opened them.",
+  "summary": "Find pending histology correlations and five-year reviews, or return to an earlier decision. This list requires the Can supervise cytology capability.",
+  "tasks": [
+    {"title": "Open a pending review", "steps": [
+      "From [[Records]], select [[Correlations and look-back reviews]], or select [[Correlations and look-back reviews open]] on the dashboard.",
+      "In [[Open]], check [[Review type]] and [[Comparison case]], then select the link under [[Case number]] to open that pair."
+    ]},
+    {"title": "Find a finding or completed review", "steps": [
+      "Select [[All]]. Find the opening case and check whether its finding is current or earlier.",
+      "Select the case number. On the case's correlation page, open the comparison you need."
+    ]},
+    {"title": "Narrow the queue", "steps": [
+      "On a phone, open [[Filter and sort]].",
+      "Enter part of a case number in [[Search]], or use [[Priority]] or [[Priority order]].",
+      "Select [[Apply]]."
+    ]}
+  ],
+  "good_to_know": [
+    "One case can open several reviews. [[Open]] has a row for each pending pair, and [[All]] has a row for each opening finding you can revisit.",
+    "A new signed comparison case or a patient merge can add work after you first check a finding.",
+    "Only signed findings qualify. The laboratory's setting on the issued gynecologic interpretation determines which cases open review.",
+    "Both cases must be available to you for a comparison to appear. The list shows case references and times. Open the pair for its protected history."
+  ],
+  "sections": [
+    {"title": "Queues and access", "items": [
+      {"label": "Open", "description": "The default queue. Shows one row per current histology or five-year pair without a recorded decision. Select the opening case number to open that specific pair. Recording a review removes that pair from Open, including when it opens an unsigned amendment draft."},
+      {"label": "All", "description": "Shows one row per current qualifying signed finding, including findings without comparisons. Earlier findings appear when you can still open a recorded comparison. Choose the case number to see the finding and its comparisons."},
+      {"label": "Can supervise cytology", "description": "Requires an active laboratory staff role and a current explicit capability, which can come from the account or a group. Can sign out cases and Administrator access are separate. The capability and access to the cases are checked on each visit."},
+      {"label": "No open reviews", "description": "There are no current pairs awaiting a decision in this queue. Select All for cases without a current comparison and for recorded work."},
+      {"label": "No cases requiring correlation", "description": "There are no available qualifying signed findings or earlier findings with accessible recorded reviews."}
+    ]},
+    {"title": "Search and columns", "items": [
+      {"label": "Search", "description": "Enter up to 200 characters. Open matches either case number, and All matches the case that opened review. Patient names, findings and review notes are outside the search."},
+      {"label": "Case number", "description": "The signed gynecologic case that opened review. In Open it opens one comparison, and in All it opens the finding's page. A demonstration case is marked beside the number."},
+      {"label": "Comparison case", "description": "In Open, the second case in this pair. Demonstration comparison cases are marked beside the number."},
+      {"label": "Review type", "description": "In Open, Histology for a signed local surgical candidate or Five-year review for a qualifying prior negative gynecologic case."},
+      {"label": "Status", "description": "In All, Current finding identifies the qualifying interpretation now in effect. Earlier finding leads to recorded work from an earlier interpretation."},
+      {"label": "Finding signed", "description": "When the report version that opened review was signed, in laboratory time. The initial sort is oldest first, including when the comparison case became available later."},
+      {"label": "Priority", "description": "The priority of the case that opened review. Select a specific priority to narrow the list, or Any priority to include all."},
+      {"label": "Priority order", "description": "Any priority order includes all priorities. Ahead of the default priority limits the list to priorities ordered ahead of the laboratory's default. The ahead link in the dashboard's Queue definitions shows the Open queue with this filter."},
+      {"label": "Filter and sort, Apply and Clear all", "description": "Open the filter controls on a phone. Apply combines filters. Clear all resets filters on the same tab. When filters are invalid, correct them before applying. If no reviews or cases match, select Clear filters to widen the list."},
+      {"label": "Sort by, Rows per page and Columns", "description": "Choose a sort on a phone or select a column heading. Choose 25, 50 or 100 rows per page, select Show and use the page links. Columns changes which columns appear and their order. The case number stays visible. Reset columns restores the default arrangement."}
+    ]}
+  ],
+  "sources": [
+    "core/templatetags/navigation.py",
+    "cytology/urls.py",
+    "cytology/correlation_views.py",
+    "cytology/correlation_selectors.py",
+    "cytology/permissions.py",
+    "cytology/queues.py",
+    "cytology/dashboard.py",
+    "cytology/migrations/0009_correlation.py",
+    "cytology/templates/cytology/correlation.html",
+    "cytology/templates/cytology/_correlation_kind.html",
+    "cytology/templates/cytology/_correlation_list.html",
+    "core/grids.py",
+    "histology/forms.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/grid_columns_dialog.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html",
+    "cytology/tests/test_correlation_pages.py",
+    "cytology/tests/test_correlation_queues.py"
+  ]
+}

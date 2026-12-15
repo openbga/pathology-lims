@@ -100,7 +100,7 @@
         {"label": "Access to the signed report", "description": "Staff need Can view patient information to read the issued report content and download its PDF. Portal access is limited to accounts authorized for the organization and site on the order or a portal copy. A notice identifies the case by number."},
         {
           "label": "Issued report",
-          "description": "A successful signature opens the numbered report version and closes the case. A repeated submission for an issued case opens the existing report."
+          "description": "A successful signature opens the numbered report version and closes the case. A repeated submission for an issued case opens the existing report. A qualifying issued interpretation can open work under Correlations and look-back reviews. A signed negative case can become available as a prior case. Staff use the separate supervision queue after issue."
         }
       ]
     },
@@ -127,6 +127,8 @@
     }
   ],
   "sources": [
+    "cytology/correlation_selectors.py",
+    "cytology/tests/test_correlation_queues.py",
     "reports/gynecology_release.py",
     "reports/tests/test_rescreen_release.py",
     "reports/selectors.py",

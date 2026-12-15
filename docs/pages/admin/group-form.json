@@ -48,7 +48,7 @@
           "description": "Required, unique, at most 150 characters. Read only for the eight role groups (admin, supervisor, pathologist, pathologists_assistant, histotechnologist, cytotechnologist, client_services, billing); other groups can be renamed."
         },
         {"label": "Can rescreen gynecologic cytology", "description": "This explicit permission gives active staff group members access to Waiting, eligible independent rescreens and their personal workload. Primary screening, supervision and signing require separate permissions."},
-        {"label": "Can supervise cytology", "description": "This explicit permission lets active staff review workload and decide changed rescreens. It is also needed to confirm another person's gynecologic screening or correct signed gynecologic findings. The applicable Pathologist role and signing capability are also required. Personal cytotechnologist release authority is recorded separately in Reference data."},
+        {"label": "Can supervise cytology", "description": "This explicit permission lets active staff review workload, decide changed rescreens, and record or correct histology correlations and five-year reviews. Direct Pathologist membership and Can sign out cases are also required to confirm another person's gynecologic screening, correct signed gynecologic findings or record a review discrepancy that affects current care. Personal cytotechnologist release authority is recorded separately in Reference data."},
         {
           "label": "Permissions",
           "description": "The filterable Available permissions and Chosen permissions lists control which permissions the group's active staff members hold. Application capabilities are the explicit accounts permissions, including Can view patient information, Can sign out cases and Can supervise cytology. A grant through a group has no end date. Removing a permission waits for changes the group's members are saving."
@@ -122,6 +122,8 @@
     }
   ],
   "sources": [
+    "cytology/permissions.py",
+    "cytology/correlation_forms.py",
     "cytology/tests/test_rescreen_storage.py",
     "cytology/permissions.py",
     "reports/gynecology_release.py",

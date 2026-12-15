@@ -79,6 +79,7 @@
         {"label": "Activity", "description": "What the person did. A read made under emergency access carries its use number. Expand an emergency use to see how many reads it allowed, when it ends or ended and the administrator's outcome, reviewer and review time when available."},
         {"label": "Person", "description": "The account username and whether it acted as laboratory staff or through the client portal. A use shows the username recorded at its start. Other entries show the username available when you open the page."},
         {"label": "Record", "description": "The record type and key, plus the case number when known. Previous-case link entries list both cases. Demonstration records are marked. Clinical content, filenames and the reasons people gave for changes stay off this page."},
+        {"label": "Other case", "description": "For a correlation or five-year review, the Record column shows the opening case and labels the comparison case Other case. Each demonstration case is marked."},
         {"label": "Station scans", "description": "Checks and inventory starts belong to the selected case. If a mismatch shows a label from another case, each case has a separate read with the same request ID. A general lookup links to the case it found. A miss in the general lookup has no case."},
         {"label": "Custody events", "description": "A custody event follows the case identified by the scanned label or the item handled. On a mismatch, the scan and the custody event can belong to different cases. An unrecognized label leaves the custody event without a case."},
         {"label": "Custody and patient moves", "description": "Opening custody history or a handling form records a case read for the patient at that visit. A custody event matched to a send-out step uses the patient recorded at that step. For links from case history, Access review uses the time the custody event happened for both the event and any general lookup that produced it. An exact tie with a move leaves the patient unknown. The When column shows when the change was recorded."},
@@ -92,7 +93,9 @@
         {"label": "Rescreen mark", "description": "Choose this record type to find Recorded rescreen mark. The row identifies the exact retained record and patient at the action. Private rescreening details stay off this page."},
         {"label": "Rescreen result", "description": "Choose this record type to find Recorded rescreen result, Corrected rescreen result or Voided rescreen result. The verified record and patient are the ones recorded at that action, even after a patient move or merge. Interpretations, checked slide details and reasons stay off this page."},
         {"label": "Rescreen decision", "description": "The first decision for a rescreen result shows Recorded supervisory rescreen decision. A change to the decision for that same result shows Corrected supervisory rescreen decision. The verified entry identifies the exact record and the patient at the action. Decision wording and reasons stay in the rescreening record."},
+        {"label": "Correlation review", "description": "Recorded histology correlation, Corrected histology correlation, Recorded five-year review and Corrected five-year review each show one verified event with the person, time and record references. Decisions, causes and correction reasons stay in Review history. Opening that history records access to the cases and report versions read."},
         {"label": "Patient", "description": "The number when known. From case history and From identifier history mark links inferred from the sequence of moves. Unknown means the entry has no reliable link and stays outside patient reports. A dash means no patient link is available. Previous-case link entries keep the patient numbers recorded at the time."},
+        {"label": "Other case patient", "description": "In a correlation or five-year review, Patient shows the opening case's patient number. Other case patient appears when the comparison case had a different patient number. Either number finds the same change. Both links keep the attribution at the time of the decision, including after later merges."},
         {"label": "Already held on", "description": "The record kept already had this identifier. The duplicate was retired on the merged record and stayed there. This change appears under both numbers."},
         {"label": "References", "description": "Expand for the entry's key within its kind of activity, the account number and the request ID. Entries from one request share that ID. It can be missing for older records and work outside a browser request."}
       ]
@@ -110,6 +113,8 @@
     }
   ],
   "sources": [
+    "access_review/tests/test_correlation_activity.py",
+    "cytology/correlation_views.py",
     "access_review/tests/test_rescreen_activity.py",
     "access_review/urls.py",
     "static/js/app.js",

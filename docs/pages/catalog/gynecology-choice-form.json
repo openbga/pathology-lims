@@ -38,7 +38,7 @@
   ],
   "good_to_know": [
     "A choice stays in its original list with the code it received on creation.",
-    "Changing [[High-grade or malignant]] requires a fresh selection for pending work, even if you change it back. Earlier releases keep their signed revision.",
+    "Changing [[High-grade or malignant]] requires a fresh selection for pending work, even if you change it back. Later catalog edits leave earlier releases unchanged.",
     "When another person saves a revision before you, review the current record and reopen the form before saving.",
     "The wording can appear on reports. Leave patient details out of both the wording and the reason."
   ],
@@ -80,7 +80,7 @@
         },
         {
           "label": "High-grade or malignant",
-          "description": "Optional and clear by default. Only interpretations with both Negative and Allow cytotechnologist release clear can have this setting. Correlation uses the revision signed in the report. Changing this setting invalidates pending selections of the interpretation, even if you restore it."
+          "description": "Optional and clear by default. Only interpretations with both Negative and Allow cytotechnologist release clear can have this setting. The issued interpretation determines whether the case opens review. Changing this setting invalidates pending selections of the interpretation, even if you restore it."
         }
       ]
     },
@@ -111,6 +111,7 @@
     }
   ],
   "sources": [
+    "cytology/migrations/0009_correlation.py",
     "catalog/urls.py",
     "catalog/gynecology_views.py",
     "catalog/models.py",

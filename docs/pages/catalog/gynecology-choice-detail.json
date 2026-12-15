@@ -34,7 +34,7 @@
   ],
   "good_to_know": [
     "The laboratory sets the classification and release flags. The application does not infer them from the wording.",
-    "Correlation uses the interpretation revision signed in the report. The current setting may differ.",
+    "The issued interpretation determines whether the case opens review. Later catalog edits leave earlier releases unchanged.",
     "A retired choice stays in the record and is unavailable for new screening selections.",
     "Every staff role can read this page. Supervisors and administrators can edit the choice or read its revision history."
   ],
@@ -95,6 +95,7 @@
     }
   ],
   "sources": [
+    "cytology/migrations/0009_correlation.py",
     "catalog/urls.py",
     "catalog/gynecology_views.py",
     "catalog/models.py",
