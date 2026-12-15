@@ -613,13 +613,18 @@ demonstration or its next eligible reset for the [synthetic rescreening exercise
 
 ## Upgrade for correlation and look-back
 
-1. Pause web traffic, scheduled jobs, importers and demonstration resets. Allow active writes
+1. In **Reference data > Case types**, review the kind of each type already used on signed
+   reports. For earlier reports, correlation uses the kind in effect at upgrade. Earlier
+   reports have no reliable record of whether the type was **Surgical pathology** or
+   **Consultation** when signed. Check any known historical changes against the laboratory's
+   records before relying on those cases for correlation.
+2. Pause web traffic, scheduled jobs, importers and demonstration resets. Allow active writes
    to finish, stop older application instances and [back up PostgreSQL](#take-a-backup).
-2. Use PostgreSQL at **READ COMMITTED** and preserve the deployment's laboratory `TIME_ZONE`.
+3. Use PostgreSQL at **READ COMMITTED** and preserve the deployment's laboratory `TIME_ZONE`.
    This zone determines the five-year receipt boundary. From the new release, inspect
    `python manage.py migrate --plan` and run `python manage.py migrate --noinput`. Apply the
    full plan before resuming readers, writers and scheduled jobs on the new release.
-3. Review the intended staff's existing **Can supervise cytology** grants and case access.
+4. Review the intended staff's existing **Can supervise cytology** grants and case access.
    A reviewer who opens or resumes an amendment also needs direct Pathologist membership
    and **Can sign out cases**. A laboratory supervisor or administrator sets interpretation
    marks in **Reference data > Gynecologic choices**. An in-progress screening that used
@@ -629,13 +634,18 @@ demonstration or its next eligible reset for the [synthetic rescreening exercise
 | Migration | Dependencies and change | Reversal |
 | --- | --- | --- |
 | `catalog.0008_gynecology_correlation` | After `catalog.0007_gynecology_settings`, adds the default-off interpretation flag to choices and revisions and checks catalog history and compatibility. | Refused if any choice or revision is flagged or any catalog choice audit snapshot explicitly records `requires_correlation`, even as false. |
-| `cytology.0009_correlation` | After `catalog.0008_gynecology_correlation`, `cytology.0008_rescreen` and `reports.0022_rescreen_release`, with existing account, case, patient merge and audit dependencies. Adds the signed-case projection and append-only review history. | Refused if any review or correlation audit or access record exists. |
+| `cytology.0009_correlation` | After `catalog.0008_gynecology_correlation`, `cytology.0008_rescreen` and `reports.0022_rescreen_release`, with existing account, case, patient merge and audit dependencies. Adds the signed-case projection, append-only review history and database guard on switching between **Surgical pathology** and **Consultation** after the first report of the type is signed. | Refused if any review or correlation audit or access record exists. When reversal is allowed, it removes the database guard even if signed reports already exist. The catalog service enforces the restriction until earlier application code is running. |
 
 An empty installation gets an empty review history and queues. On upgrade, existing choice
 revisions default to unmarked. Earlier issued reports and PDFs, audit records and grants
 are preserved. Earlier issued structured negatives can qualify as prior cases once a
 flagged finding is issued. The upgrade creates no reviews, classification marks, grants,
 new job or extra configuration.
+
+After upgrade, use a new case type with its own prefix to change between **Surgical
+pathology** and **Consultation** for future cases once a report of the existing type is
+signed. Renaming and retiring a type remain available. The existing restrictions on
+switching into or out of cytology after accession still apply.
 
 Both reversal checks must allow a full rollback. If either check refuses reversal, roll
 forward. For an unused installation, pause readers, writers and jobs and inspect the

@@ -201,7 +201,7 @@ Case --< Charge line
 | --- | --- | --- |
 | Clinician | Family and given names, credentials, identifiers (scheme, value), client organizations, phone, fax, email, preferred contact for urgent findings | Names and contact details stay out of audit payloads, logs and notices; deactivated, never deleted |
 | Patient | Number `PT-000123`, family name, given names, other names, date of birth (or an estimate from an age), sex from the laboratory's list, identifiers (scheme, issuer, value), optional address and phone | Identifying fields are marked as patient information; a family name or an identifier is required; no identifier scheme is required, so no national identifier is ever compulsory; a correction keeps the details it replaced; deactivated or merged, never deleted |
-| Case type (built) | Code, name, prefix for case numbers (one to three capital letters), kind (surgical, gynecologic cytology, non-gynecologic cytology, consultation) | Code never changes once saved; prefix unique among all case types and never changes once a case uses it; a used type cannot change into or out of either cytology kind; retirement preserves history |
+| Case type (built) | Code, name, prefix for case numbers (one to three capital letters), kind (surgical, gynecologic cytology, non-gynecologic cytology, consultation) | The code is permanent. The prefix is unique and becomes permanent at first use. A type in use cannot switch into or out of either cytology kind. Surgical pathology and Consultation can be switched until the first report of that type is signed. Renaming and retirement remain available. |
 | Procedure, fixative (built) | Code, name | Code never changes once saved; retired, not deleted |
 | Priority (built) | Code, name, order, default for new cases | One active priority is the default; code never changes; retired, not deleted |
 | Sex value (built) | Code, name, order, means unknown | One value means unknown and stays active, so every patient names a value; code never changes; retired, not deleted |
@@ -351,10 +351,12 @@ start when a gynecologic report is issued with an interpretation the laboratory 
 **High-grade or malignant**. The report keeps the classification in effect when the
 interpretation was issued. Authorized supervisors record comparisons with signed local
 surgical cases and review signed negative gynecologic cases received in the five-year window
-for the same patient. Staff assess association and significance. The software records one
-review per case pair, including its history, and an authorized pathologist can open an
-amendment draft for a discrepancy affecting current care. The laboratory remains responsible
-for material and records held elsewhere, issuing amendments and notifying the physician.
+for the same patient. Earlier signed surgical and consultation cases use the case type's
+kind in effect at upgrade. Staff assess association and significance. The software records
+one review per case pair, including its history, and an authorized pathologist can open
+an amendment draft for a discrepancy affecting current care. The laboratory remains
+responsible for material and records held elsewhere, issuing amendments and notifying the
+physician.
 [Annual cytology statistics](roadmap.md#annual-cytology-statistics) are next.
 
 ### Screening workload

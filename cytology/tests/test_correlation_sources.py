@@ -359,3 +359,28 @@ def test_only_signed_local_surgery_qualifies_even_across_clients(
     # There is no post-sign-out patient move. Merges are the only way to expand the family.
     with pytest.raises(ValidationError):
         move(supervisor, prior.report.case, patient, duplicate)
+
+
+def test_type_edits_cannot_add_or_remove_a_signed_candidate(
+    signer, supervisor, surgical, correlation_cases
+):
+    from django.core.exceptions import ValidationError
+
+    from catalog.models import CaseKind, CaseType
+
+    from .test_workflow import change_type
+
+    consult = CaseType.objects.create(
+        code="OTHER", name="Other review", kind=CaseKind.CONSULTATION, prefix="OT"
+    )
+    current = correlation_cases.flagged()
+    included = correlation_cases.surgery()
+    excluded = correlation_cases.surgery(case_type=consult)
+    evidence = review(signer, current.pk, included.pk).evidence
+    for case_type, target in ((surgical, CaseKind.CONSULTATION), (consult, CaseKind.SURGICAL)):
+        with pytest.raises(ValidationError, match="signed report"):
+            change_type(supervisor, case_type, kind=target)
+        change_type(supervisor, case_type, name=f"Retired {case_type.name}", is_active=False)
+    assert correlation_rows(signer).get().peer_id == included.pk
+    assert review(signer, current.pk, included.pk).evidence == evidence
+    assert review(signer, current.pk, excluded.pk) is None

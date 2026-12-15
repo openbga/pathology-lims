@@ -33,7 +33,7 @@
   "good_to_know": [
     "Only Laboratory supervisors and Administrators can open this form. Other staff can read the lists.",
     "A code stays fixed once saved. Each type has its own case number prefix, which stays fixed after the first case.",
-    "Once a case uses this type, switching to or from either cytology kind requires a new type.",
+    "Create a new type to switch to or from cytology after first use, or to switch between Surgical pathology and Consultation after the first signed report.",
     "Retiring a case type keeps it on existing cases. Select [[Active]] to offer it again.",
     "If someone else changed the record after you opened the form, saving is refused and your typing stays. Reload and review first."
   ],
@@ -79,7 +79,7 @@
         },
         {
           "label": "Change of kind",
-          "description": "Any case using the type prevents a change to or from either cytology kind, including a case accessioned while the form was open. Create a new type with an unused code and prefix for future cases. Renaming, retiring and changes between Surgical pathology and Consultation remain available."
+          "description": "You can change to or from either cytology kind only before the first case uses the type. You can switch between Surgical pathology and Consultation only before the first signed report for this type. Saving checks both rules again, including cases added or reports signed while the form was open. If the kind is fixed, create a new type with an unused code and prefix for future cases. You can still rename or retire this type."
         },
         {
           "label": "No change",
@@ -121,6 +121,9 @@
     "core/forms.py",
     "catalog/usage.py",
     "cytology/migrations/0001_initial.py",
+    "cytology/migrations/0004_gynecology.py",
+    "cytology/migrations/0009_correlation.py",
+    "catalog/tests/test_signed_case_kind.py",
     "cytology/tests/test_workflow.py",
     "cytology/tests/test_workflow_storage.py",
     "cases/services.py",

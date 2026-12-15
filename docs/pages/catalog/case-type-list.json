@@ -44,7 +44,7 @@
   "good_to_know": [
     "Every staff role can read the reference lists. Only Laboratory supervisors and Administrators add and change records.",
     "A retired case type stays in this list and on the records that use it. It is no longer offered for new records. Nothing is deleted.",
-    "Once a case uses a type, you need a new type to switch to or from either cytology kind. Select [[New case type]] to add one.",
+    "If a case of this type has a signed report, select [[New case type]] for a different kind. A change to or from cytology requires a new type as soon as the first case uses it.",
     "A case number prefix is used by one case type only, retired ones included, so a retired case type keeps its prefix.",
     "Setting up the laboratory loads a starter set of each list. The laboratory edits it, adds to it and retires what it does not use."
   ],
@@ -101,7 +101,7 @@
         },
         {
           "label": "Kind",
-          "description": "Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. Sortable. New cases of either cytology kind follow the workflow for that kind, regardless of the catalog code. Once a case uses a type, a change to or from either cytology kind is refused."
+          "description": "Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. Sortable. New cytology cases follow the workflow for their kind regardless of the catalog code. A change to or from either cytology kind is possible only before the first case. You can switch between Surgical pathology and Consultation until the first report is signed for a case of this type."
         },
         {
           "label": "Prefix",
@@ -156,6 +156,9 @@
     "templates/includes/pagination.html",
     "templates/includes/sort_header.html",
     "cytology/migrations/0001_initial.py",
+    "cytology/migrations/0004_gynecology.py",
+    "cytology/migrations/0009_correlation.py",
+    "catalog/tests/test_signed_case_kind.py",
     "cytology/tests/test_workflow.py",
     "cytology/tests/test_workflow_storage.py",
     "cases/services.py"
