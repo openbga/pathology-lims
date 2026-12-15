@@ -18,7 +18,7 @@
     {
       "title": "Correct the staff handler",
       "steps": [
-        "Leave [[Corrected location]] at [[Keep current location]] or [[Unknown]], as shown.",
+        "Leave [[Corrected location]] at [[Keep current location]]. An ordinary item with no recorded location can stay at [[Unknown]].",
         "Select the right person in [[Corrected staff handler]].",
         "Enter the [[Reason for correction]].",
         "Select [[Record correction]]."
@@ -26,7 +26,7 @@
     }
   ],
   "good_to_know": [
-    "You can keep the current location even if it has retired. Choose [[Unknown]] if the location was unknown.",
+    "You can keep a retired current location. A received consultation item must keep a known internal location. [[Unknown]] is available for ordinary material.",
     "Leaving the staff picker blank keeps the recorded staff handler.",
     "The correction has its own recorder, time and reason. The earlier event stays in history.",
     "A changed item or location requires a fresh review before you can save the correction.",
@@ -47,7 +47,7 @@
       "items": [
         {
           "label": "Corrected location",
-          "description": "Keep current location preserves the recorded place, even if retired. To change it, choose an active location or Unknown. You cannot move the item to another retired location."
+          "description": "Keep current location preserves the recorded place, even if retired. For received consultation material, the other choices are active internal locations. Ordinary material can use any active location or Unknown, as applicable. You cannot choose another retired location."
         },
         {
           "label": "Corrected staff handler",
@@ -59,7 +59,7 @@
         },
         {
           "label": "Record correction",
-          "description": "Change the location, the staff handler or both. Only the last handling entry can be corrected, while the case and material still allow handling. Saving adds a correction and returns to Custody history."
+          "description": "Change the location, the staff handler or both. Only the last handling entry can be corrected, while the case and material still allow handling. Saving adds a correction and returns to Custody history. Date or carrier corrections for a consultation return belong in its return history. A custody correction cannot change the linked consultation return or its void entry."
         },
         {
           "label": "Back to custody history",
@@ -73,6 +73,8 @@
     }
   ],
   "sources": [
+    "consultations/tests/test_return_eligibility.py",
+    "consultations/return_guards.py",
     "custody/selectors.py",
     "custody/urls.py",
     "custody/views.py",

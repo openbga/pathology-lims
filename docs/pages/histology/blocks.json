@@ -40,7 +40,7 @@
         },
         {
           "label": "Who can open it",
-          "description": "Pathologists, pathologists' assistants and supervisors."
+          "description": "Pathologists, pathologists' assistants and supervisors. On a consultation this page is for a grossed tissue container. A group holding only blocks or slides cannot take added blocks."
         },
         {
           "label": "Not grossed yet",
@@ -53,7 +53,7 @@
       "items": [
         {
           "label": "Block A3 ...",
-          "description": "One row per block, labeled with the number it will take: one more than the part's highest, withdrawn blocks included. What it holds, up to 200 characters; a row left empty is no block."
+          "description": "One row per block, labeled with the number it will take: one more than the part's highest, withdrawn blocks included. What it holds, up to 200 characters; a row left empty is no block. Received blocks already registered under the part keep their separate origin and their numbers. The form numbers new local blocks after numbers already used."
         },
         {
           "label": "Add block",
@@ -88,6 +88,7 @@
     }
   ],
   "sources": [
+    "consultations/material.py",
     "histology/urls.py",
     "histology/views.py",
     "histology/permissions.py",

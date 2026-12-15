@@ -24,7 +24,7 @@
   ],
   "good_to_know": [
     "Supervisors, administrators and staff who can gross or cut can record handling. Accessioning and client services staff can also record handling of parts.",
-    "An outside transfer records the signed-in staff sender or receiver. Leave the staff picker blank when sending out or receiving from outside.",
+    "Received consultation items can be moved to active internal locations here. Use the case’s consultation return to record sending them to the referring laboratory.",
     "If the item or a location changed, review the current details and make the choice again before saving.",
     "A requisition hold allows handling. Once a part is rejected, you can still read its history and the history of every block and slide from it."
   ],
@@ -47,15 +47,15 @@
         },
         {
           "label": "Destination",
-          "description": "Required. Choose an active location by code and name. A retired place may be the source of a move."
+          "description": "Required. Choose an active location by code and name. A retired place may be the source of a move. Received consultation items show only active internal locations. An eligible ordinary item can still be sent to or received from an outside location."
         },
         {
           "label": "Receiving staff member",
-          "description": "Optional. Choose an active member of the laboratory staff for an internal handover. A same-location handover needs a different receiver."
+          "description": "Optional. Choose an active member of the laboratory staff for an internal handover. A same-location handover needs a different receiver. Leave blank if you are moving the item yourself. An outside transfer of ordinary material also requires this field to be blank."
         },
         {
           "label": "Record handling",
-          "description": "Appends the event and opens Custody history. With no receiver, the signed-in staff account records its own handling."
+          "description": "Appends the event and opens Custody history. With no receiver, the signed-in staff account records its own handling. A received item already returned to the referring laboratory is unavailable for a new handling entry."
         },
         {
           "label": "Back to custody history",
@@ -69,6 +69,7 @@
     }
   ],
   "sources": [
+    "consultations/tests/test_return_eligibility.py",
     "custody/selectors.py",
     "custody/urls.py",
     "custody/views.py",

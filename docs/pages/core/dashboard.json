@@ -125,7 +125,7 @@
         },
         {
           "label": "Cases to gross",
-          "description": "Counts cases with a remaining part that needs grossing. New cases on either cytology workflow are excluded. Older cytology cases that follow the original workflow can still appear. Seen by Pathologists' assistants and Pathologists. The oldest is by when the case was received. Opens the Grossing queue."
+          "description": "Counts cases with a remaining part that needs grossing. New cases on either cytology workflow are excluded. Older cytology cases that follow the original workflow can still appear. Seen by Pathologists' assistants and Pathologists. The oldest is by when the case was received. Opens the Grossing queue. On a consultation, only parts with a tissue container count."
         },
         {"label": "Gynecologic cases to screen", "description": "Under Screening on the Cytotechnologist page. Counts open gynecologic cases without a current screening, including blocked cases. Each case counts once. The oldest is by receipt time. Opens the Gynecologic tab."},
         {"label": "Negative cases to rescreen", "description": "Under Screening in Work for staff with Can rescreen gynecologic cytology. Counts selected open cases ready for independent rescreening, excluding cases you first screened as negative or currently screened. The oldest is by selection time. Opens Rescreening, Waiting."},
@@ -150,7 +150,7 @@
         },
         {
           "label": "Cases with slides to stain",
-          "description": "Counts cases with a slide neither stained nor rejected; unstained slides are left aside. Seen by Histotechnologists. The oldest is by when that slide was cut. Opens Staining and checking with Waiting for set to Staining."
+          "description": "Counts cases with a slide awaiting a local stain. This includes received slides with an explicit local request. Seen by Histotechnologists. The oldest is based on the local cut time or, for a received slide, the case’s receipt time. Opens Staining and checking with Waiting for set to Staining."
         },
         {
           "label": "Cases with slides to check",
@@ -260,7 +260,7 @@
       "items": [
         {
           "label": "Slides rejected",
-          "description": "A small table of two periods: the last 28 laboratory days and the 28 days before. Columns: Period, Share (rejected as a percentage of checked or rejected, or a dash when there are none), Rejected and Checked or rejected. Unstained slides, cancelled cases and demonstration records outside the demonstration are left out. Each period opens the Rejected slides list for those dates."
+          "description": "A small table of two periods: the last 28 laboratory days and the 28 days before. Columns: Period, Share (rejected as a percentage of checked or rejected, or a dash when there are none), Rejected and Checked or rejected. Unstained slides, cancelled cases and demonstration records outside the demonstration are left out. Each period opens the Rejected slides list for those dates. Received slides without a local stain request are excluded from both periods and from the linked Stained slides view. They still appear in the Rejected slides list when appropriate filters are used."
         }
       ]
     },
@@ -316,6 +316,8 @@
     }
   ],
   "sources": [
+    "consultations/tests/test_material.py",
+    "histology/rejections.py",
     "cytology/correlation_selectors.py",
     "cytology/tests/test_correlation_queues.py",
     "cytology/rescreen_queues.py",

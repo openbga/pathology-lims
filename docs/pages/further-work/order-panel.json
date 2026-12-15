@@ -34,7 +34,7 @@
     },
     {"title": "Review and fields", "items": [
       {"label": "Markers in order", "description": "The panel name, code and revision appear above its full roster. The numbers give the order in which requests will be recorded. Each marker shows the stain name, code, kind and revision. These stain revisions stay with the orders."},
-      {"label": "Source", "description": "Required. Select an active block or slide on this case, including a direct slide. The choice shows the full identifier, part and revision, and the part's current procedure name, code and revision. The original source, part and procedure stay with the panel order."},
+      {"label": "Source", "description": "Required. Choose an eligible block or slide with a recorded procedure. The choice shows the full identifier, part and revision, and the procedure name, code and revision. A locally made direct slide with a recorded procedure can supply a marker panel. A received slide needs its actual available source block, so an independently received slide is unavailable. Returned sources and linked slides that require a returned block are omitted. The original source, part and procedure stay on the order."},
       {"label": "Report version", "description": "Required after sign-out. Choose one unreplaced version. The same target is recorded for every member order. A qualified pathologist can report a completed member in its own addendum."},
       {"label": "Reason", "description": "Required, up to 1000 characters. The same reason stays with every order and its audit history. Leave out patient names, identifiers and clinical details."}
     ]},
@@ -44,9 +44,9 @@
       {"label": "Reload panel form", "description": "Review the case, material and roster again when the choices or work have changed. An invalid entry stays on the form if the review is still current."},
       {"label": "Order further work", "description": "Returns to the available panels and individual requests when fresh review is required or the panel, source or report version is unavailable."},
       {"label": "Panel unavailable", "description": "The requested panel revision is unavailable. A lab supervisor may need to review the panel when a member stain changes or is retired."},
-      {"label": "No available source", "description": "The case has no available block or slide to choose."},
+      {"label": "No available source", "description": "No eligible block or slide has a recorded procedure. Return to Order further work to see whether an individual request can use the available material."},
       {"label": "No available report version", "description": "Ordering after sign-out requires an unreplaced report version."}
     ]}
   ],
-  "sources": ["further_work/urls.py", "further_work/views.py", "further_work/forms.py", "further_work/permissions.py", "further_work/selectors.py", "further_work/services.py", "further_work/templates/further_work/order.html", "further_work/templates/further_work/order_panel.html", "further_work/tests/test_panel_pages.py"]
+  "sources": ["consultations/tests/test_local_orders.py", "consultations/tests/test_returned_material.py", "further_work/urls.py", "further_work/views.py", "further_work/forms.py", "further_work/permissions.py", "further_work/selectors.py", "further_work/services.py", "further_work/templates/further_work/order.html", "further_work/templates/further_work/order_panel.html", "further_work/tests/test_panel_pages.py"]
 }

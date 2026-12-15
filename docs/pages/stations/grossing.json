@@ -64,7 +64,7 @@
         },
         {
           "label": "Part and Expected",
-          "description": "At first, scan the part identifier printed on a container, such as S26-000123-A. All containers for this part share it. The received container text cannot be used."
+          "description": "At first, scan the part identifier printed on a container, such as S26-000123-A. All containers for this part share it. The received container text cannot be used. A consultation needs an actual tissue container for this check. A group of received blocks and slides has no container to scan."
         },
         {
           "label": "Requisition status",
@@ -76,7 +76,7 @@
         },
         {
           "label": "Expected cassettes",
-          "description": "Expected shows the first identifier. When several cassettes can match, select the number of others to see the full list below the field. You can scan them in any order."
+          "description": "Expected shows the first identifier. When several cassettes can match, select the number of others to see the full list below the field. You can scan them in any order. Only cassettes made locally can match here. A received block has its own receipt and is omitted."
         },
         {
           "label": "Check source again",
@@ -144,6 +144,7 @@
     }
   ],
   "sources": [
+    "consultations/tests/test_material.py",
     "stations/urls.py",
     "stations/views.py",
     "stations/forms.py",

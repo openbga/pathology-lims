@@ -64,7 +64,7 @@
         },
         {
           "label": "Time in fixative",
-          "description": "Choose In fixative longer than the limit to keep only cases with a part not grossed yet that was placed in fixative longer ago than the laboratory's Longest time in fixative before grossing. A part with no recorded time placed in fixative is not counted. This filter is offered only once an administrator has set the limit on the laboratory profile. A link that asks for it while the limit is not set shows no rows and an error, never every case. Dashboard figures: Cases to gross and Specimens in fixative too long open this queue."
+          "description": "Choose In fixative longer than the limit to keep only cases with a part not grossed yet that was placed in fixative longer ago than the laboratory's Longest time in fixative before grossing. A part with no recorded time placed in fixative is not counted. This filter is offered only once an administrator has set the limit on the laboratory profile. A link that asks for it while the limit is not set shows no rows and an error, never every case. Dashboard figures: Cases to gross and Specimens in fixative too long open this queue. A consultation part without a recorded time in fixative does not count under this filter."
         }
       ]
     },
@@ -73,7 +73,7 @@
       "items": [
         {
           "label": "Which cases appear",
-          "description": "Open cases with a remaining part to gross. Held parts stay in the queue until resolved. Rejected parts are excluded. A case leaves when every remaining part is grossed."
+          "description": "Open cases with a remaining part to gross. Held parts stay in the queue until resolved. Rejected parts are excluded. A case leaves when every remaining part is grossed. A consultation enters this queue only if it has a tissue container to gross. Received blocks and slides alone do not put a case here."
         },
         {
           "label": "Cytology workflows",
@@ -101,7 +101,7 @@
         },
         {
           "label": "Parts to gross",
-          "description": "The number still to gross out of the remaining parts. Requisition hold marks a case with an open hold on the case or a part."
+          "description": "The number still to gross out of the remaining parts that have tissue containers. Requisition hold marks a case with an open hold on the case or a part."
         },
         {
           "label": "Nothing to gross",
@@ -124,6 +124,7 @@
     }
   ],
   "sources": [
+    "consultations/tests/test_material.py",
     "histology/urls.py",
     "histology/views.py",
     "histology/selectors.py",

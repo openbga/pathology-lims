@@ -18,7 +18,7 @@
       "title": "Match the supervisor's Slides rejected figure",
       "steps": [
         "On the dashboard, select the period of the Slides rejected table.",
-        "This list opens with the same days, [[Kind]] set to Stained slides and, outside the demonstration, demonstration records left out. Its count is the figure's Rejected count."
+        "The list opens with [[Kind]] set to Stained slides. Outside the demonstration, it leaves out demonstration records. Its count matches the figure’s Rejected count."
       ]
     },
     {
@@ -69,7 +69,7 @@
         },
         {
           "label": "Kind",
-          "description": "Stained slides keeps every kind of slide but unstained slides (initial, level, deeper, recut, touch preparation and smear). Unstained slides keeps only unstained slides. Any kind keeps both."
+          "description": "Any kind includes every rejected slide. Stained slides means a local stain was requested, including received slides with a local request and slides rejected before staining. Unstained slides covers slides set aside unstained. Received without a local stain request covers the remaining received slides."
         },
         {
           "label": "Demonstration records",
@@ -103,11 +103,11 @@
         },
         {
           "label": "Slide",
-          "description": "The slide's identifier within its case, such as A1-2: part A, block 1, slide 2. A part's own preparation reads A-1."
+          "description": "The slide's identifier within its case, such as A1-2: part A, block 1, slide 2. A part's own preparation reads A-1. The same pattern applies to received slides. A received slide linked to a block uses that block’s number. An independent received slide uses the part’s number."
         },
         {
           "label": "Stain",
-          "description": "The stain as it stood in the catalog when the slide was cut, such as Hematoxylin and eosin (HE), with the kind of slide beneath. An unstained slide reads Unstained slide."
+          "description": "The catalog stain recorded for local work, with the kind of slide beneath. A received slide without a local request reads No local request. A slide set aside reads Unstained slide."
         },
         {
           "label": "Control",
@@ -146,6 +146,7 @@
     }
   ],
   "sources": [
+    "consultations/tests/test_material.py",
     "histology/templates/histology/_slide_control.html",
     "histology/templates/histology/_control_visit.html",
     "histology/urls.py",

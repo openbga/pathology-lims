@@ -22,7 +22,7 @@
     }
   ],
   "good_to_know": [
-    "The new slide is recorded in place of the rejected one and is a recut when cut from a block. A rejected slide is cut again once.",
+    "A received slide can be replaced only by cutting a new local slide from its actual source block. The original keeps its number, rejection and receipt history.",
     "An unstained slide stays unstained. Recording its replacement completes an open order if its source is still available.",
     "On the non-gynecologic cytology workflow, a replacement direct preparation needs its own check and screening.",
     "If someone records slides on the block before you save, nothing is saved and the page shows the new number.",
@@ -42,7 +42,7 @@
       "title": "Slide panel",
       "items": [
         {"label": "Rejected", "description": "Why the slide was rejected, who rejected it and when."},
-        {"label": "Stain", "description": "The rejected slide's recorded stain and kind. A further work order fixes the replacement to the same revision, even when the catalog no longer offers it."},
+        {"label": "Stain", "description": "The rejected slide's recorded stain and kind. A further work order fixes the replacement to the same revision, even when the catalog no longer offers it. No local request identifies a received slide that came in without a local stain request."},
         {"label": "Control", "description": "The recorded result, control slide reference and applicable reaction statuses stay with the slide. Other runs shows earlier and abandoned runs and their reasons. A run number opens its roster when readable."},
         {"label": "New slide", "description": "The number the new slide gets, such as A1-3, and its kind: a recut from a block, unstained for an unstained slide, the same preparation from a part. For gynecologic cytology, the replacement is a numbered direct slide from the same part and uses its recorded preparation."}
       ]
@@ -57,7 +57,7 @@
     {
       "title": "Actions",
       "items": [
-        {"label": "Record the slide", "description": "Records the replacement, who recorded it and when. Returns to Staining and checking. An open order follows this replacement while its source remains available. It completes on checking the replacement, or on recording an unstained replacement."},
+        {"label": "Record the slide", "description": "Records one replacement per rejected slide, who recorded it and when. Returns to Staining and checking. An open order follows this replacement while its source remains available. It completes on checking the replacement, or on recording an unstained replacement."},
         {"label": "Non-gynecologic cytology", "description": "A direct replacement keeps the preparation kind, gets a new number and needs a new screening after checking. Replacing a checked slide from a cell block changes the slides to screen for that block. A replacement set aside unstained does not count as a slide for review."},
         {"label": "Cancel", "description": "Returns to the case and records nothing."}
       ]
@@ -65,8 +65,8 @@
     {
       "title": "Refusals",
       "items": [
-        {"label": "Part rejected", "description": "The part takes no further work. Open Requisition deficiencies on the case page to review its status. The page has no save action."},
-        {"label": "Not waiting", "description": "A slide that is not rejected to be cut again returns to the case with a note. One already cut again is refused, naming the new slide."},
+        {"label": "Part rejected", "description": "The part takes no further work. Open Requisition deficiencies on the case page to review its status. The page has no save action. A slide or source block that has been returned to the referring laboratory cannot be used to record a new recut."},
+        {"label": "Not waiting", "description": "A slide that is not rejected to be cut again returns to the case with a note. One already cut again is refused, naming the new slide. A received slide without a source block cannot be cut again."},
         {"label": "Numbers moved", "description": "Slides were added to the block or part meanwhile: its next slide is now A1-3, not A1-2. Nothing was saved and the page shows the new number."},
         {"label": "Stain", "description": "IHC and ISH options include their revision number. If your choice changed, the form keeps the selection at its current revision. Open Stains in Reference data, find its code and review the named revision before saving again. An ordered slide keeps the revision shown on its order."},
         {"label": "Order changed", "description": "A form that no longer matches the order records nothing. If the pathologist cancelled the order, the rejected slide still needs its replacement. Review the current stain choice and slide number."},
@@ -79,6 +79,8 @@
     }
   ],
   "sources": [
+    "consultations/return_guards.py",
+    "consultations/tests/test_material.py",
     "cytology/coverage.py",
     "histology/tests/test_cytology_readiness.py",
     "histology/selectors.py",

@@ -44,7 +44,7 @@
     }
   ],
   "good_to_know": [
-    "Slide numbers follow their block (A1-1, A1-2) and are never renumbered. Preparations made from a part are numbered apart, among the part's own (A-1).",
+    "A received slide linked to a block uses its block’s number, such as A1-1. A slide without a block uses a part number such as A-1. Local slides continue the same numbering.",
     "A slide keeps the stain as the catalog held it when the slide was cut. Changing the stain later does not change the slide.",
     "On the non-gynecologic cytology workflow, you can open Slides before grossing. Each cell block needs a slide for review, even if it has slides set aside unstained.",
     "A rejected slide waiting to be cut again shows a Cut again button, to cutters only. Cutting it on the block's Cut slides form does not replace it.",
@@ -69,7 +69,7 @@
           "description": "Staff who can gross or cut can open the case's slide labels, choose any label type and print a PDF on the configured stock. Available for open cases."
         },
         {"label": "Status and priority", "description": "The case's current status and priority. Further work means at least one order remains open. Record a new ordered slide from its order. A separate slide recorded here cannot complete that order."},
-        {"label": "Blocks without slides", "description": "Counts blocks awaiting first slides. Withdrawn blocks and blocks from rejected parts are excluded. When none are waiting, the header says Every block has slides or, after a part rejection or on the cytology workflow, No blocks awaiting first slides. A rejected slide can still need Cut again."},
+        {"label": "Blocks without slides", "description": "Counts blocks awaiting first slides. Withdrawn blocks and blocks from rejected parts are excluded. When none are waiting, the header says Every block has slides or, after a part rejection or on the cytology and consultation workflows, No blocks awaiting first slides. A rejected slide can still need Cut again. A received block with only rejected or unstained slides can still need a slide for review. See Slide needed on Staining and checking."},
         {"label": "Non-gynecologic cytology", "description": "Slides is available from accession on this workflow. Grossing is optional. Each remaining part needs a direct preparation or cell block. Each active cell block needs at least one checked slide for review. Rejected slides and slides set aside unstained cannot meet that requirement. Open Staining and checking to see outstanding work."},
         {"label": "Demonstration record", "description": "Shown for demonstration cases."},
         {"label": "Grossing page", "description": "Opens the case's grossing page. The breadcrumb Microtomy returns to the queue."},
@@ -91,17 +91,17 @@
       "title": "Each part",
       "items": [
         {"label": "Heading", "description": "The part's letter and label, with its site and procedure as recorded at accessioning. On hold marks the affected parts without stopping slide work. Part rejected identifies material kept as history and links to the case's requisition deficiencies."},
-        {"label": "Scan preparations", "description": "On an open case, staff who can cut can verify the part’s identifier, then scan the slides prepared directly from it. A hold allows checks. Rejected parts have no preparation check."},
+        {"label": "Scan preparations", "description": "On an open case, staff who can cut can verify the part’s identifier, then scan the slides prepared directly from it. A hold allows checks. Rejected parts have no preparation check. A grouping holding received blocks and slides has no container to match at this station."},
         {"label": "Scan at microtomy", "description": "On an active block, staff who can cut can verify its cassette, then scan slides from it. The check creates no slides. Rejection stops checks on the part’s blocks. Scan still opens each slide at its entry here."},
-        {"label": "Make preparations", "description": "Opens the form for touch preparations and smears made from the part directly. Cutters only. Rejected parts have no preparation action."},
-        {"label": "From the part", "description": "The part's own preparations, numbered A-1, A-2. Shown only once there are some."},
-        {"label": "Block", "description": "The block's number (A1) and what it holds. A block with a slide can no longer be withdrawn. An empty part says No blocks or, on the cytology workflow or after rejection, No blocks or slides recorded."},
-        {"label": "Slides", "description": "Each slide with its number (A1-1), kind, stain (none for an unstained slide), who cut it and when. A block with none says No slides yet; a withdrawn block says Withdrawn. Once a slide is stained, checked or rejected, its step is shown after the time, such as Checked or Rejected, to cut again."},
+        {"label": "Make preparations", "description": "Opens the form for touch preparations and smears made from the part directly. Cutters only. Rejected parts have no preparation action. A grouping holding received blocks and slides has no tissue container, so this action is absent."},
+        {"label": "From the part", "description": "The part's own preparations, numbered A-1, A-2. Shown only once there are some. On a consultation the row is called Without a block. It includes independently received slides and any local preparations from tissue. Received slide identifies a receipt, with no local cut time."},
+        {"label": "Block", "description": "The block's number (A1) and what it holds. A block with a slide can no longer be withdrawn. An empty part says No blocks or, on the cytology workflow or after rejection, No blocks or slides recorded. Received block identifies a block registered at intake. Use an available block to record any actual local cuts."},
+        {"label": "Slides", "description": "Each slide shows its number and kind. Local slides show who cut them and when. A stain appears when recorded. A block with none says No slides yet; a withdrawn block says Withdrawn. Once a slide is stained, checked or rejected, its step is shown after the time, such as Checked or Rejected, to cut again."},
         {"label": "Control result", "description": "For stained slide kinds and direct preparations, shows the current counted run result, control slide reference and applicable reaction statuses, or that evidence is missing or not required. If a control blocks checking, the row explains why. Earlier and abandoned runs appear under Other runs."},
         {"label": "Run number and Start new run", "description": "The bench can open a run whose entire roster is readable. Start new run offers this exact slide on the review form when it is eligible and needs its first run or a repeat."},
-        {"label": "Processing and embedding", "description": "The link in the Processing column opens this block in the case’s Processing and embedding panel. Staff see which runs counted it and its embedding attribution. Staff who can process may open an eligible block’s Record embedding form."},
+        {"label": "Processing and embedding", "description": "The link in the Processing column opens this block in the case’s Processing and embedding panel. Staff see which runs counted it and its embedding attribution. Staff who can process may open an eligible block’s Record embedding form. A received block is marked Received block in this column and has no local processing or embedding action."},
         {"label": "Cut slides", "description": "On each block that is not withdrawn, for cutters. Opens the form for that block, also when it already has slides. Blocks from rejected parts have no cutting action."},
-        {"label": "Cut again", "description": "Shown to cutters beside a rejected slide awaiting replacement. Opens the replacement form. An open order keeps its stain revision. A slide from a rejected part has no recut action."}
+        {"label": "Cut again", "description": "Shown to cutters beside a rejected slide awaiting replacement. Opens the replacement form. An open order keeps its stain revision. A slide from a rejected part has no recut action. A received slide can have a local replacement only when an actual source block is available. The original keeps its receipt and number."}
       ]
     },
     {
@@ -114,6 +114,8 @@
     }
   ],
   "sources": [
+    "consultations/tests/test_material.py",
+    "consultations/tests/test_returned_material.py",
     "histology/templates/histology/_gynecology_screening_notice.html",
     "cytology/tests/test_primary_pages.py",
     "histology/apps.py",

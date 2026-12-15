@@ -24,11 +24,24 @@
   "good_to_know": [
     "A rejected slide keeps its number and its steps. Rejecting cannot be undone, and it has no further step.",
     "A pending replacement keeps the case from becoming ready. Replace a direct preparation from Staining and checking. A slide from a block also puts that block back in Microtomy.",
-    "Rejecting an ordered slide can reopen completed work. If there will be no replacement, the responsible pathologist must cancel the order.",
+    "Rejecting an ordered slide can reopen completed work. [[Order source returned]] means this would reopen work on a source already returned to the referring laboratory, so the save is unavailable.",
     "The reason is kept as written in the history. Do not put the patient's name or identifiers in it.",
     "If a run counts the slide or records a result while the form is open, your reason stays on the form. Review the updated slide before selecting [[Reject slide]] again."
   ],
   "sections": [
+    {
+      "title": "Consultation return",
+      "items": [
+        {
+          "label": "Order source returned",
+          "description": "An output of a completed order cannot be rejected while it would reopen the order on a returned source. This includes the source slide’s block when the order needs it. The form offers no save. If the order has been cancelled, the output is no longer tied to that order for rejection."
+        },
+        {
+          "label": "Returned slide",
+          "description": "A received slide that was itself returned is unavailable for rejection. Its number, receipt and history remain on the case."
+        }
+      ]
+    },
     {
       "title": "Send-out availability",
       "items": [
@@ -44,7 +57,7 @@
         {"label": "Ordered slide", "description": "Rejecting the slide leaves the order open, even after completion. Cut again keeps the order's stain revision. Without a replacement, the responsible pathologist must cancel the order. The previous work stays in history."},
         {"label": "Source slide", "description": "The notice counts open orders that name this slide as their source. Rejecting it prevents those orders from completing. The responsible pathologist must cancel them and can place new orders if needed."},
         {"label": "Step", "description": "Where the slide stands now."},
-        {"label": "Stain", "description": "The slide's stain (None for unstained) and kind."},
+        {"label": "Stain", "description": "The slide's stain (None for unstained) and kind. A received slide with no local stain request reads No local request and has no Cut entry."},
         {"label": "Control", "description": "Review the latest run that counted the slide and was not abandoned. It shows the control slide reference and applicable reactions when recorded. Open Other runs for earlier results and reasons for abandonment. A run number opens its roster when readable."},
         {"label": "Cut, Stained, Checked", "description": "Who and when, shown for the steps recorded."}
       ]
@@ -53,13 +66,13 @@
       "title": "Fields",
       "items": [
         {"label": "Reason for rejecting", "description": "Required, up to 1000 characters. What is wrong with the slide, for example a folded or torn section, the wrong label or a broken slide. Do not repeat the patient's name or identifiers; it is shown in the history."},
-        {"label": "Cut it again", "description": "Yes, cut it again (the default) or No, do not cut it again. Yes holds the case until a replacement is cut. No does not replace the slide."}
+        {"label": "Cut it again", "description": "Yes, cut it again starts a required replacement and is the default when available. No, do not cut it again rejects the slide without requesting a replacement. That is the only choice for a received slide without a source block. A local recut for a received slide uses its actual available source block."}
       ]
     },
     {
       "title": "Actions",
       "items": [
-        {"label": "Reject slide", "description": "Records who rejected the slide, when and why, then returns to the case's Staining and checking page."},
+        {"label": "Reject slide", "description": "Records who rejected the slide, when and why, then returns to the case's Staining and checking page. Rejection leaves the receipt and any outstanding return obligation in place."},
         {"label": "Non-gynecologic cytology", "description": "A rejected direct preparation leaves screening and stays in history. Each remaining part still needs an active preparation. A cell block needs another slide for review if its last usable slide is rejected. Changing the checked slides a screening covered can require a new screening."},
         {"label": "Gynecologic cytology", "description": "Rejecting a slide can invalidate the current gynecologic screening. Rejecting the last active slide returns the open case to Accessioned until another active direct slide is recorded on a remaining part. Review Gynecologic screening again after the replacement is recorded and checked."},
         {"label": "Cancel", "description": "Returns to the case and rejects nothing."}
@@ -82,6 +95,9 @@
     }
   ],
   "sources": [
+    "consultations/return_guards.py",
+    "consultations/tests/test_returned_material.py",
+    "consultations/tests/test_material.py",
     "cytology/tests/test_primary_coverage.py",
     "cytology/coverage.py",
     "histology/tests/test_cytology_readiness.py",

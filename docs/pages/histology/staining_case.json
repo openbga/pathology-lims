@@ -44,13 +44,38 @@
     }
   ],
   "good_to_know": [
-    "A step is recorded once, with who and when, and is never undone. A rejected slide has no further step.",
+    "A received slide marked [[Received for review]] needs no local stain or check. For requested local work, record each step once, with who performed it and when.",
     "A stained slide waiting for a control still counts in To check and keeps the case from advancing. A check needs an acceptable completed control where required.",
     "Checking an ordered slide completes its order if the source remains available. Other open orders, unfinished slides and unresolved send-backs still prevent Ready for review.",
     "You can resolve a send-back before screening. The case still needs a current screening for each active cytology preparation before review.",
     "A slide set aside unstained does not count as a slide for review. A cell block with only these slides still needs a slide to stain and check."
   ],
   "sections": [
+    {
+      "title": "Consultation material",
+      "items": [
+        {
+          "label": "Tissue to gross",
+          "description": "Names the parts that need a local grossing record. Select grossing record to open Grossing. Groups without tissue containers have no grossing work."
+        },
+        {
+          "label": "No material for review",
+          "description": "Names groups without an active slide or block. Open case and requisition to review the recorded material. Each remaining group needs an eligible slide."
+        },
+        {
+          "label": "Slide needed",
+          "description": "Names received blocks that lack a linked slide for review. On Slides, use the individual block if local cutting is needed. An independent slide in the same group cannot cover that block."
+        },
+        {
+          "label": "Ready for review",
+          "description": "At least one part must remain. Tissue containers need their grossing record, each active received block needs a linked reviewable slide and ordinary local blocks follow the usual requirements. All local stain and check requests and requested recuts must be complete. Holds, open orders and unresolved send-backs still block review."
+        },
+        {
+          "label": "History after return",
+          "description": "The case keeps its slide history after return. Local work needs the relevant physical items to be available. Completed orders can still be reported in an addendum when eligible."
+        }
+      ]
+    },
     {
       "title": "Send-out availability",
       "items": [
@@ -64,7 +89,7 @@
       "title": "Header",
       "items": [
         {"label": "Status and priority", "description": "The case's current status label (Ready for review is shown in green) and its priority. Gynecologic cytology reaches In histology with its first active direct slide. Checking the slides keeps this status. Rejecting the final active slide or its part returns an open case to Accessioned."},
-        {"label": "N of M slides checked", "description": "Slides checked out of the expected slides. Expected slides exclude unstained slides, rejected slides and slides from rejected parts."},
+        {"label": "N of M slides checked", "description": "Slides checked out of the expected slides. Expected slides exclude unstained slides, rejected slides and slides from rejected parts. A received slide with no local request is also excluded. On a consultation with no expected local checks the header reads No local checks due."},
         {"label": "Demonstration record", "description": "Shown for demonstration cases."},
         {"label": "Slides page and Gynecologic screening", "description": "Use Slides page for each part's direct slides. Cytotechnologists and staff who can read drafts can follow Gynecologic screening to see current work. Every remaining part needs matching, checked slides and no replacement due before screening."},
         {"label": "Case assembly", "description": "Histotechnologists, supervisors and administrators can count the slides for review on an open case. The count excludes slides from rejected parts. A part rejection invalidates the previous count. Inventory leaves staining, checking and case status unchanged."},
@@ -79,7 +104,7 @@
         {"label": "Rejected specimen parts", "description": "The Slides table keeps these slides and their earlier steps as history. They take no further work."},
         {"label": "Requisition hold", "description": "Sign-out waits until the requisition holds are resolved. The notice links to the case."},
         {"label": "Sent back", "description": "Shows who sent the case back, when and why. The send-back stays open until histology resolves it. Histotechnologists and supervisors see Mark ready again when the preparation and slide work is complete."},
-        {"label": "Ready for review", "description": "Slide work and any required screening are complete, with no further work order or send-back open. The case has left the histology queues."},
+        {"label": "Ready for review", "description": "Slide work and any required screening are complete, with no further work order or send-back open. The case has left the histology queues. For a consultation, the notice confirms the received material and any local work are ready."},
         {"label": "To prepare", "description": "Lists remaining parts that need a direct preparation or cell block. If a replacement is due, use Cut again on the rejected slide. Adding a separate slide cannot fulfill that request."},
         {"label": "To cut", "description": "Lists blocks without slides and links to the Slides page. On the non-gynecologic cytology workflow it also lists cell blocks with only rejected or set-aside slides, unless a replacement for review is already due. Withdrawn blocks and blocks from rejected parts are excluded."},
         {"label": "Screening pending", "description": "At least one active preparation lacks a current screening. A cytotechnologist records screening after the required slide checks. Cytotechnologists and staff who review drafts can open Cytology from the case page. Screening notes stay off this page."},
@@ -91,7 +116,7 @@
       "title": "To stain",
       "items": [
         {"label": "Order number", "description": "The order number beside a slide in To stain or To check opens the further work order for that slide. The link follows the current replacement and disappears when the order is complete or cancelled."},
-        {"label": "Table", "description": "Slides cut and neither stained nor rejected, with their stain, kind, cut time, cutter and control. Unstained slides are left aside. Without a slide it says No slides to stain. Slides from rejected parts are excluded."},
+        {"label": "Table", "description": "Shows slides awaiting a requested local stain, with the stain, kind and control. Origin on a consultation shows Received or the local cutter and time. Slides from rejected parts, slides set aside unstained and receipts with no local request are excluded. An empty list reads No slides to stain."},
         {"label": "Select every available slide to stain", "description": "Shown to histotechnologists and supervisors only. Selects the slides currently available to stain. The count of selected slides is shown."},
         {"label": "Record stained", "description": "Records every ticked slide stained, with who and when, then lists them in a message. Choosing no slide is refused (Choose at least one slide); at most 200 slides at a time. This step alone cannot supply control evidence."}
       ]
@@ -101,7 +126,7 @@
       "items": [
         {"label": "Slide identifier", "description": "Type or scan the slide's label, such as S26-000123-A1-1 or A1-1, then press Enter. Upper or lower case both work. A barcode scanner that types the label and presses Enter works too. Up to 60 characters."},
         {"label": "Check slide", "description": "Checks one slide against its part or block and records you as its last staff handler. The slide keeps its current location, even if unknown. The field takes focus for the next slide after a successful check when the case still offers the scanner. A label for another case or a slide you cannot check yet gives an error in the field. A slide from a rejected part is refused."},
-        {"label": "Table", "description": "Slides recorded stained and neither checked nor rejected, with who stained them, when and the control. When checking is blocked, the slide stays counted with its reason but has no checkbox. The scanner is hidden when controls or send-outs leave no slide available to check. A submitted scan can still show its error. Slides from rejected parts are excluded."},
+        {"label": "Table", "description": "Slides recorded stained and neither checked nor rejected, with who stained them, when and the control. When checking is blocked, the slide stays counted with its reason but has no checkbox. The scanner is hidden when controls or send-outs leave no slide available to check. A submitted scan can still show its error. Slides from rejected parts are excluded. On consultations, Check slide is shown only when at least one slide is available to check."},
         {"label": "Select every available slide to check", "description": "Selects only the slides currently available to check. The case still shows and counts blocked work."},
         {"label": "Record checked", "description": "Records every ticked slide checked, all or none. This leaves the last handler and location unchanged even if you tick only one slide. A slide that is unstained, rejected, already checked, on another case or blocked by a control causes the entire batch to be refused. Eligible selections are kept."}
       ]
@@ -110,15 +135,15 @@
       "title": "Slides",
       "items": [
         {"label": "Slide", "description": "The slide's code within the case, such as A1-2, with In place of the rejected slide it replaces."},
-        {"label": "Step", "description": "Cut, to stain; Stained, to check; Checked; Unstained, kept in histology; Rejected, to cut again; Rejected, cut again as the new slide; or Rejected, not cut again. A rejected slide also shows its reason, who and when."},
-        {"label": "Stain", "description": "The stain as the catalog held it when the slide was cut (None for an unstained slide), with the kind."},
-        {"label": "Cut, Stained, Checked", "description": "Who and when for each step. Not stained and Not checked show a step not yet recorded."},
+        {"label": "Step", "description": "Cut, to stain; Stained, to check; Checked; Unstained, kept in histology; Rejected, to cut again; Rejected, cut again as the new slide; or Rejected, not cut again. A rejected slide also shows its reason, who and when. Received for review identifies a received slide without a local request. Received, to stain identifies a receipt awaiting its requested local stain."},
+        {"label": "Stain", "description": "The stain as the catalog held it when the slide was cut (None for an unstained slide), with the kind. A received slide shows the requested local stain or No local request."},
+        {"label": "Cut, Stained, Checked", "description": "Who and when for each step. Not stained and Not checked show a step not yet recorded. On a consultation, Origin shows Received or the cutter and time. A receipt without a local request shows No local stain and No local check."},
         {"label": "Control", "description": "Shows the latest counted run that was not abandoned, including whether the run is open or the control was Acceptable, Unacceptable, Missing or Not required. Shows the control slide reference and recorded reaction or positive and negative reactions, stainer and end information when available. A required slide with no run evidence says No recorded control result. Older checked or rejected slides keep their recorded steps."},
         {"label": "Other runs", "description": "Shows the other runs that counted this slide, including abandoned runs and their reasons. The bench can open a run number only when the entire roster is readable."},
         {"label": "Start new run", "description": "For the bench, opens a new run with this slide proposed when the slide is eligible and needs its first run or a repeat. It still needs review. Case readers without bench access see the control facts in place."},
-        {"label": "Verify identifier", "description": "Opens an identity check for this slide. Histotechnologists, supervisors and administrators can scan the full label on an open case, except on rejected slides, slides from rejected parts or slides set aside unstained. To record a check after staining, use Check slide or Record checked."},
-        {"label": "Reject", "description": "Histotechnologists and supervisors can reject an active slide, even after checking. Rejecting an ordered slide reopens completed work. If an open order loses its source or the ordered slide has no replacement, the responsible pathologist must cancel that order. Rejected parts take no further work."},
-        {"label": "Cut again", "description": "Histotechnologists and supervisors can record a replacement once for a rejected slide awaiting one, unless its part is rejected. An open order keeps its stain revision through each replacement."}
+        {"label": "Verify identifier", "description": "Opens an identity check for this slide. Histotechnologists, supervisors and administrators can scan the full label on an open case, except on rejected slides, slides from rejected parts or slides set aside unstained. To record a check after staining, use Check slide or Record checked. This station action is absent on received slides without a local request. Use the general Scan for a lookup of the local identifier."},
+        {"label": "Reject", "description": "Histotechnologists and supervisors can reject an active slide, even after checking. Rejecting an ordered slide reopens completed work. If an open order loses its source or the ordered slide has no replacement, the responsible pathologist must cancel that order. Rejected parts take no further work. When the order’s source was returned to the referring laboratory, the application replaces Reject with an explanation. If the order was cancelled, the slide is released from that order link. A temporary send-out instead asks you to record the return of the source."},
+        {"label": "Cut again", "description": "Histotechnologists and supervisors can record a replacement once for a rejected slide awaiting one, unless its part is rejected. An open order keeps its stain revision through each replacement. A local recut for a received slide uses its actual source block, which must still be available."}
       ]
     },
     {
@@ -152,6 +177,10 @@
     }
   ],
   "sources": [
+    "consultations/material.py",
+    "consultations/migrations/0003_material_rules.py",
+    "consultations/tests/test_material.py",
+    "consultations/tests/test_returned_material.py",
     "histology/templates/histology/_gynecology_screening_notice.html",
     "cytology/tests/test_primary_pages.py",
     "cytology/coverage.py",
