@@ -3,15 +3,10 @@
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% include "cytology/_case_meta.html" %}{% endblock %}
 {% block page_actions %}
-  {% for label, url, action in actions %}{% if action == "void" %}<a class="btn btn-outline-danger" href="{{ url }}">{{ label }}</a>{% endif %}{% endfor %}
-  <a class="btn btn-outline-secondary" href="{{ case_url }}">Case</a>
-  {% if not closed %}<a class="btn btn-outline-secondary" href="{% url 'histology:staining-case' case_id %}">Staining and checking</a>{% endif %}
-  {% if may_release %}{% url 'reports:gynecology-sign' case_id as sign_url %}{% endif %}
-  {% for label, url, action in actions %}
-    {% if action != "void" %}<a class="btn {% if sign_url or take_url %}btn-outline-secondary{% else %}btn-primary{% endif %}" href="{{ url }}">{{ label }}</a>{% endif %}
+  {% for label, url, action in secondary_actions %}
+    <a class="btn {% if action == "void" %}btn-outline-danger{% else %}btn-outline-secondary{% endif %}" href="{{ url }}">{{ label }}</a>
   {% endfor %}
-  {% if sign_url %}<a class="btn btn-primary" href="{{ sign_url }}">Review gynecologic report</a>{% endif %}
-  {% if take_url %}<a class="btn btn-primary" href="{{ take_url }}">{{ take_label }}</a>{% endif %}
+  {% if primary_action %}<a class="btn btn-primary" href="{{ primary_action.1 }}">{{ primary_action.0 }}</a>{% endif %}
 {% endblock %}
 {% block content %}
   {% if closed %}
@@ -53,7 +48,7 @@
       {% panel title="Screening history" collapsible=True flush=True %}
         {% for entry in earlier %}
           {% panel_section rule=forloop.counter0 %}
-            <h3>Earlier entry {{ entry.number }}</h3>
+            <h3 class="vr-label">Earlier entry {{ entry.number }}</h3>
             {% include "cytology/_primary_entry.html" with entry=entry only %}
           {% endpanel_section %}
         {% empty %}

@@ -37,6 +37,7 @@ from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind
 from core.patient_information import handles_patient_information
+from cytology.permissions import REVIEW_ROLES
 from further_work.presentation import review_history
 from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
@@ -365,6 +366,8 @@ def _header(context):
         and not facts.gynecology_workflow
     ):
         secondary.append(("Preview the report", reverse("signout:preview", args=[pk])))
+    if facts.gynecology_workflow and set(REVIEW_ROLES).intersection(context["user_roles"]):
+        secondary.append(("Gynecologic screening", reverse("cytology:gynecology", args=[pk])))
     secondary.append(("Case", reverse("cases:detail", args=[pk])))
     if facts.cytology_workflow or facts.gynecology_workflow or facts.status != "accessioned":
         secondary.append(("Slides", reverse("histology:slides", args=[pk])))

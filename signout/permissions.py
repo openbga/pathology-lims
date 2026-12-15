@@ -58,7 +58,8 @@ def can_take(user):
 # roles see that a draft exists, not what it says.
 DRAFT_READERS = LIST_ROLES
 GYNECOLOGY_UNAVAILABLE = (
-    "Diagnosis and sign-out are unavailable on the gynecologic cytology workflow."
+    "Ordinary diagnosis and sign-out are unavailable for this case. "
+    "Use Gynecologic screening to review work and open the dedicated report workflow."
 )
 
 

@@ -7,9 +7,13 @@
   {% if entry.interpretation %}{% fact label="Interpretation" value=entry.interpretation.wording class="vr-verbatim" wide=True %}{% endif %}
 </dl>
 {% for part in entry.parts %}
-  <h4 class="vr-label">Part {{ part.designator }}</h4>
+  <p class="vr-label">Part {{ part.designator }}</p>
   <dl class="vr-facts">
     {% fact label="Adequacy" value=part.adequacy.wording class="vr-verbatim" wide=True %}
-    {% fact label="Checked slides at entry" wide=True %}{% include "cytology/_roster.html" with slides=part.slides only %}{% endfact %}
+    {% fact label="Checked slides at entry" wide=True %}
+      <ul class="list-unstyled mb-0">{% for slide in part.slides %}
+        <li><span class="vr-id">{{ slide.code }}</span> · Revision {{ slide.revision }}</li>
+      {% endfor %}</ul>
+    {% endfact %}
   </dl>
 {% endfor %}

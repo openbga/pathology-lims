@@ -10,7 +10,6 @@ from django.urls import reverse
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.views.decorators.http import require_http_methods, require_safe
 
-from accounts.roles import SIGN_OUT_CAPABILITY, SUPERVISE_CYTOLOGY_CAPABILITY
 from cases.models import Case
 from cases.selectors import case_facts
 from cases.status import is_closed
@@ -22,13 +21,12 @@ from core.lab_profile_views import menu_reading
 from core.models import AccessKind
 from core.patient_information import handles_patient_information
 from core.signoffs import name_of
-from signout.permissions import can_take
 from signout.selectors import assignment_history, current_of
 
 from .gynecology import history_for_case
 from .gynecology_forms import METHOD_LABELS
 from .models import PrimaryAction
-from .permissions import can_screen, require_reviewer, require_screener
+from .permissions import can_confirm_screening, can_screen, require_reviewer, require_screener
 from .primary import record_primary, review
 from .primary_forms import PrimaryForm
 
@@ -105,8 +103,11 @@ def _context(request, reader, facts, screening, action=None):
     crumbs = [("Cases", reverse("cases:list")), (facts.number, case_url)]
     if action is not None:
         crumbs.append((TITLE, screening_url))
+    menu = menu_reading(request, reader)
+    queue_reader = can_screen(reader) or can_confirm_screening(reader, menu["user_capabilities"])
     return {
         "page_title": title,
+        "nav_item": "screening" if queue_reader else "cases",
         "crumbs": [*crumbs, (title, None)],
         "case_id": facts.pk,
         "case_status": facts.status_label,
@@ -117,8 +118,29 @@ def _context(request, reader, facts, screening, action=None):
         "closed": is_closed(facts.status),
         "screening": screening,
         "part_rows": [(part, METHOD_LABELS.get(part.preparation)) for part in screening.parts],
-        **menu_reading(request, reader),
+        **menu,
     }
+
+
+def _header(facts, screening, actions, release):
+    if is_closed(facts.status):
+        return actions, None
+    bench = ("Staining and checking", reverse("histology:staining-case", args=[facts.pk]), "")
+    if "release_url" in release:
+        primary = ("Review gynecologic report", release["release_url"], "")
+    elif "take_url" in release:
+        primary = (release["take_label"], release["take_url"], "")
+    elif actions:
+        primary = actions.pop()
+    elif any(not part.rejected and not part.slides for part in screening.parts):
+        primary = ("Slides", reverse("histology:slides", args=[facts.pk]), "")
+    elif any(not slide.checked for part in screening.parts for slide in part.slides):
+        primary = bench
+    else:
+        primary = None
+    if primary != bench:
+        actions.append(bench)
+    return actions, primary
 
 
 def _render(request, facts, template, context, *, status=200):
@@ -131,17 +153,20 @@ def _release(reader, facts, screening, capabilities):
     if not screening.current:
         return {}
     if screening.route == "direct":
-        return {"may_release": screening.current.recorded_by_id == reader.pk}
+        return (
+            {"release_url": reverse("reports:gynecology-sign", args=[facts.pk])}
+            if screening.current.recorded_by_id == reader.pk
+            else {}
+        )
     if (
         screening.route != "confirmation"
         or screening.current.recorded_by_id == reader.pk
-        or not {SIGN_OUT_CAPABILITY, SUPERVISE_CYTOLOGY_CAPABILITY} <= capabilities
-        or not can_take(reader)
+        or not can_confirm_screening(reader, capabilities)
     ):
         return {}
     current = current_of(assignment_history(reader, facts.pk))
     if current and current.pathologist_pk == reader.pk:
-        return {"may_release": True}
+        return {"release_url": reverse("reports:gynecology-sign", args=[facts.pk])}
     return {
         "take_label": "Take over" if current else "Take this case",
         "take_url": reverse("signout:take", args=[facts.pk]),
@@ -163,13 +188,16 @@ def gynecology_page(request, pk):
             for action in (PrimaryAction.VOID, PrimaryAction.CORRECT, PrimaryAction.SCREEN)
             if _token(screening, action, options)[0]
         ]
+        capabilities = context["user_capabilities"]
+        release = _release(reader, facts, screening, capabilities)
+        secondary, primary = _header(facts, screening, actions, release)
         context.update(
             requisition_history=history.current if history else None,
             earlier=tuple(entry for entry in screening.history if entry != screening.current),
-            actions=actions,
+            secondary_actions=secondary,
+            primary_action=primary,
             needs_choices=can_screen(reader) and not context["closed"] and not all(options),
             no_choices=NO_CHOICES,
-            **_release(reader, facts, screening, context["user_capabilities"]),
         )
     return _render(request, facts, "gynecology_screening", context)
 
@@ -213,7 +241,7 @@ def _action_context(request, reader, facts, screening, action, *, blocked="", fo
         "blocked": blocked,
         "form": form,
         "destructive": action == PrimaryAction.VOID,
-        "recorder": name_of(reader),
+        "recorder_note": f"Recorded as {name_of(reader)}.",
     }
 
 

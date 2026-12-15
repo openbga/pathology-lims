@@ -47,6 +47,7 @@ from core.lists import list_response
 from core.models import AccessKind
 from cytology import coverage
 from cytology.permissions import can_review
+from cytology.primary import primary_state
 from further_work.links import pinned_revision
 from further_work.status import FURTHER_WORK
 from referrals.guards import RETURN_FIRST
@@ -199,6 +200,9 @@ def _summary(reader, facts, blocks, slides, send_backs, statuses):
         uncut = [block for block in active if block.pk not in supplied]
     else:
         uncut = uncut_blocks(blocks, slides)
+    if facts.gynecology_workflow:
+        progress["can_review_cytology"] = can_review(reader)
+        progress["gynecology_blockers"] = primary_state(facts.pk).blockers
     return {
         "uncut": uncut,
         "expected": expected,

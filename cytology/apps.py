@@ -13,6 +13,9 @@ class CytologyConfig(AppConfig):
         from .gynecology_views import case_panel as gynecology_panel
 
         register_case_action("cytology:case", "Cytology", visible_to=_cytology_case)
+        register_case_action(
+            "cytology:gynecology", "Gynecologic screening", visible_to=_gynecology_case
+        )
         register_case_panel("cytology/_case_panel.html", _case_panel)
         register_case_panel("cytology/_gynecology_case_panel.html", gynecology_panel)
         register_figures()
@@ -22,6 +25,12 @@ def _cytology_case(user, facts):
     from .permissions import can_review
 
     return facts.cytology_workflow and can_review(user)
+
+
+def _gynecology_case(user, facts):
+    from .permissions import can_review
+
+    return facts.gynecology_workflow and can_review(user)
 
 
 def _case_panel(user, facts):

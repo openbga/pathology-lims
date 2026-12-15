@@ -113,6 +113,8 @@ STAFF_NAV = (
             "cytology:part",
             "cytology:part-record",
             "cytology:gynecology-history",
+            "cytology:gynecology",
+            "cytology:gynecology-action",
             "histology:gynecology-slide",
             "cytology:direct",
             "cytology:cell-block",
@@ -125,6 +127,7 @@ STAFF_NAV = (
             "requisitions:solicit",
             "requisitions:authorize",
             "requisitions:authorization-withdraw",
+            "reports:gynecology-sign",
             "reports:copies",
             "reports:copy_add",
             "reports:copy_withdraw",
@@ -526,7 +529,7 @@ STAFF_MENU_ROLES = {
     # histology.permissions.CUT_ROLES stain and check; every staff role reads a case's page, and
     # SEND_BACK_ROLES send a ready case back from it.
     "staining": ("supervisor", "histotechnologist"),
-    # cytology.permissions.SCREEN_ROLES: only screeners open the Screening queue.
+    # Screeners open the default queue. Eligible Pathologists can open confirmation.
     "screening": ("cytotechnologist",),
     "stain-runs": ("supervisor", "histotechnologist"),
     # signout.permissions.LIST_ROLES: those who assign cases and those who take them.
@@ -563,7 +566,11 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None):
     either is not given. `request` is accepted for callers that pass it."""
     if roles is None or capabilities is None:
         roles, capabilities = roles_and_capabilities(user)
+    from cytology.permissions import can_confirm_screening
+
     visible = {key for key, allowed in STAFF_MENU_ROLES.items() if roles.intersection(allowed)}
+    if "screening" not in visible and can_confirm_screening(user, capabilities):
+        visible.add("screening")
     for key, codename in CAPABILITY_ITEMS.items():
         if codename not in capabilities:
             visible.discard(key)
@@ -677,6 +684,8 @@ SECTION_TABS = {
 # "nav_item" in the template context (a contact page that belongs to another item, say).
 # Any other value is ignored.
 SHARED_ROUTES = {
+    "cytology:gynecology": {"screening"},
+    "cytology:gynecology-action": {"screening"},
     "labels:print": frozenset({"microtomy", "cases"}),
     "histology:slides": frozenset({"cases"}),
 }

@@ -34,7 +34,7 @@
   {% include "histology/_requisition_link.html" with case_pk=case.pk only %}
 {% endnotice %}{% endif %}
 {% if case.gynecology_workflow and not closed %}
-  {% notice tone="info" label="Gynecologic cytology" %}Record slides from their specimen parts on the <a href="{% url 'histology:slides' case.pk %}">Slides page</a>. An active slide moves the case to In histology, where it stays after checking. Screening and sign-out are unavailable.{% endnotice %}
+  {% include "histology/_gynecology_screening_notice.html" with case_id=case.pk blockers=gynecology_blockers can_review=can_review_cytology show_slides=True only %}
 {% elif case.cytology_workflow and not closed %}
   {% if no_remaining_parts %}
     {% notice tone="hold" label="No remaining parts" %}All specimen parts were rejected. This case cannot become ready for review.{% endnotice %}

@@ -15,7 +15,7 @@ from cases.forms import quiet, quiet_formset
 from cases.models import NARRATIVE_HELP, Case
 from cases.permissions import can_accession, require_accessioner
 from cases.selectors import case_facts
-from cases.status import is_closed
+from cases.status import CANCELLED, is_closed
 from core import access
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
@@ -29,6 +29,7 @@ from .gynecology_forms import (
     GynecologyHistoryForm,
     OtherHistory,
 )
+from .permissions import can_review
 
 ROUTE = "cytology:gynecology-history"
 RECORD = "Record gynecologic history"
@@ -77,6 +78,9 @@ def case_panel(user, facts):
         "edit_label": _title(history),
         "can_edit": can_edit,
         "blocked": _blocked(facts, history) if can_edit else "",
+        "screening_history_url": reverse("cytology:gynecology", args=[facts.pk])
+        if facts.status == CANCELLED and can_review(user)
+        else "",
     }
 
 

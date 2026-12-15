@@ -8,7 +8,9 @@
 {% block page_actions %}{% if can_print_labels %}<a class="btn btn-outline-secondary" href="{% url 'labels:print' case.pk 'slide' %}">Print labels</a>{% endif %}{% if can_cut and cuttable and not case.gynecology_workflow %}<a class="btn btn-primary" href="{% url 'histology:cut-case' case.pk %}">Cut first slides</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'histology:staining-case' case.pk %}">Staining and checking</a>{% if not case.gynecology_workflow %}<a class="btn btn-outline-secondary" href="{% url 'histology:case' case.pk %}">Grossing page</a>{% endif %}{% endblock %}
 {% block content %}
 {% if closed %}{% notice tone="neutral" label="Closed" %}This case is closed: it is {{ case.status_label }}, so it takes no more work.{% endnotice %}{% endif %}
-{% if case.cytology_workflow and not closed %}
+{% if case.gynecology_workflow and not closed %}
+  {% include "histology/_gynecology_screening_notice.html" with case_id=case.pk blockers=gynecology_blockers can_review=can_review_cytology only %}
+{% elif case.cytology_workflow and not closed %}
 {% notice tone="info" label="Non-gynecologic cytology" %}Each remaining part needs a direct preparation or a cell block. Each active cell block needs a slide for review. A slide set aside unstained does not count. Open Staining and checking to see what remains.{% endnotice %}
 {% endif %}
 {% if holding %}{% include "histology/_signout_hold.html" with case_pk=case.pk only %}{% endif %}

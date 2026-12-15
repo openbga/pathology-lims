@@ -34,7 +34,8 @@ from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind
 from cytology.gynecology import PREPARATION_CHOICES, latest_preparations
-from cytology.permissions import SCREEN_ROLES
+from cytology.permissions import REVIEW_ROLES, SCREEN_ROLES
+from cytology.primary import primary_state
 from further_work.status import FURTHER_WORK
 from labels.permissions import can_print
 from referrals.guards import RETURN_FIRST
@@ -179,7 +180,10 @@ def case_slides_page(request, pk):
                 }
             )
         uncut = uncut_blocks(blocks, slides)
+        gynecology = primary_state(pk) if facts.gynecology_workflow and not closed else None
         context = {
+            "gynecology_blockers": gynecology.blockers if gynecology else (),
+            "can_review_cytology": bool(roles["user_roles"].intersection(REVIEW_ROLES)),
             "page_title": f"Slides · {facts.number}",
             "nav_item": "cases" if facts.gynecology_workflow else None,
             "list_url": reverse("histology:microtomy"),
