@@ -1,0 +1,6 @@
+{% load ui %}
+{% fact label="Consultation type" value=receipt.kind_label %}
+{% fact label="Received at" %}{% include "reports/_call_time.html" with clock=receipt.received_clock only %}{% endfact %}
+{% fact label="Received by" value=receipt.received_by_name %}
+{% fact label="Receipt record" %}Revision {{ receipt.revision }} · {{ receipt.recorded_by_name }} · {% include "reports/_call_time.html" with clock=receipt.recorded_clock only %}{% endfact %}
+{% if receipt.reason %}{% fact label="Reason" %}{{ receipt.reason|linebreaksbr }}{% endfact %}{% endif %}

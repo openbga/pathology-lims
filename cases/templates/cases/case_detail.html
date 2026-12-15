@@ -55,6 +55,7 @@
     <dl class="vr-facts">{% fact label="Clinical history" value=case.clinical_history %}{% fact label="Clinical diagnosis" value=case.clinical_diagnosis %}{% fact label="Diagnosis codes on the requisition" value=case.requisition_codes %}</dl>
   {% endpanel %}
   {% panel title="Specimen parts" %}
+    {% fill actions %}{% include "intraoperative/_case_actions.html" with case_id=case.pk consultation=intraoperative only %}{% endfill %}
     {% for part, requisition_part in specimen_parts %}
     {% panel_section rule=forloop.counter0 %}
       <h3 id="part-{{ part.pk }}" tabindex="-1">{{ part.label }}</h3>

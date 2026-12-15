@@ -54,7 +54,7 @@
     <div class="vr-table-wrap"><table class="table vr-table" aria-label="Blocks of part {{ part.designator }}">
       <thead><tr><th scope="col">Block</th><th scope="col">What it holds</th><th scope="col">{% if case.consultation_workflow %}Recorded{% else %}Created{% endif %}</th>{% if can_embed and not closed and not row.status.rejected %}<th scope="col"><span class="visually-hidden">Embedding</span></th>{% endif %}<th scope="col"><span class="visually-hidden">State</span></th></tr></thead>
       <tbody>{% for block in row.blocks %}<tr id="block-{{ block.pk }}" tabindex="-1">
-        <th scope="row" class="vr-id">{{ block.code }}</th>
+        <th scope="row" class="vr-id">{{ block.code }} {% include "intraoperative/_frozen.html" with block_id=block.pk frozen_blocks=frozen_blocks only %}</th>
         <td>{% if block.received %}Received block{% else %}{{ block.content_note }}{% endif %}</td>
         <td>{% if block.received %}Registered by {% endif %}{{ block.created_by }} · <time datetime="{{ block.created_at|date:'c' }}">{{ block.created_at|date:"Y-m-d H:i" }}</time></td>
         {% if can_embed and not closed and not row.status.rejected %}<td>{% if not block.received and not block.withdrawn and not block.out %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'stations:check' case.pk 'embedding' 'block' block.pk %}">Scan at embedding<span class="visually-hidden"> for block {{ block.code }}</span></a>{% endif %}</td>{% endif %}

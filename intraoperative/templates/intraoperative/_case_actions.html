@@ -1,0 +1,6 @@
+{% if consultation.eligible and consultation.count %}
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'intraoperative:history' case_id %}">Intraoperative consultations</a>
+{% endif %}
+{% if consultation.can_receive %}
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'intraoperative:receive' case_id %}">Record consultation receipt</a>
+{% endif %}
