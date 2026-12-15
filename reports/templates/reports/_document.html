@@ -83,7 +83,7 @@ the clinical history and any call log. Parameters (include ... with ... only):
   </dl>
 {% endpanel %}
 {% endif %}
-{% panel title="Diagnosis" heading_id="report-diagnosis-heading" %}
+{% if doc.gynecology %}{% include "reports/_gynecology.html" with gynecology=doc.gynecology only %}{% else %}{% panel title="Diagnosis" heading_id="report-diagnosis-heading" %}
   {% for entry in doc.diagnoses %}
   {% panel_section rule=forloop.counter0 %}
     <h3 class="vr-verbatim">{{ entry.heading }}</h3>
@@ -94,7 +94,7 @@ the clinical history and any call log. Parameters (include ... with ... only):
   {% endpanel_section %}
   {% empty %}<p>No diagnosis.</p>
   {% endfor %}
-{% endpanel %}
+{% endpanel %}{% endif %}
 {% if doc.call_log.placement == "after_diagnoses" %}{% include "reports/_call_log.html" with call_log=doc.call_log only %}{% endif %}
 {% if doc.markers %}{% include "reports/_marker_results.html" with title="Marker results" markers=doc.markers only %}{% endif %}
 {% if doc.microscopic %}{% panel title="Microscopic description" heading_id="report-microscopic-heading" %}

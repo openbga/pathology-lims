@@ -95,6 +95,18 @@ def display_markers(rows):
 
 
 @sensitive_variables()
+def _review(review):
+    at = review["signed_at"]
+    return {
+        "version": review["version"],
+        "signer": review["signer"]["name"],
+        "signed_at": at,
+        "signed_datetime": call_log_html_time(datetime.fromisoformat(at)),
+        "signed_display": laboratory_display(at),
+    }
+
+
+@sensitive_variables()
 def _cytology(section):
     """Only report-facing values. The initial review and each signed correction
     keep their own attribution, even on an issue signed by someone else."""
@@ -121,15 +133,46 @@ def _cytology(section):
         parts.append(row)
     shown = {"parts": parts}
     if review := section.get("review"):
-        at = review["signed_at"]
-        shown["review"] = {
-            "version": review["version"],
-            "signer": review["signer"]["name"],
-            "signed_at": at,
-            "signed_datetime": call_log_html_time(datetime.fromisoformat(at)),
-            "signed_display": laboratory_display(at),
-        }
+        shown["review"] = _review(review)
     return shown
+
+
+@sensitive_variables()
+def _choice(row):
+    shown = {"wording": row["wording"]}
+    if "corrected_in" in row:
+        shown.update(
+            corrected_in=row["corrected_in"],
+            recorder=row["recorder"],
+            **_recorded_time(row["recorded_at"]),
+        )
+    return shown
+
+
+@sensitive_variables()
+def _gynecology(section):
+    """Only printable values. Keep the release route visible even before signature."""
+    at = section["screened_at"]
+    direct = section["route"] == "direct"
+    return {
+        "screener": section["screener"]["name"],
+        "screened_at": at,
+        "screened_datetime": call_log_html_time(datetime.fromisoformat(at)),
+        "screened_display": laboratory_display(at),
+        "route": "Direct release" if direct else "Pathologist confirmation",
+        "signer_label": "Released by" if direct else "Confirmed by",
+        "review": _review(section["review"]) if "review" in section else None,
+        "interpretation": _choice(section["interpretation"]),
+        "parts": [
+            {
+                "designator": part["designator"],
+                "preparation": part["preparation"],
+                "slides": ", ".join(slide["code"] for slide in part["slides"]),
+                "adequacy": _choice(part["adequacy"]),
+            }
+            for part in section["parts"]
+        ],
+    }
 
 
 @sensitive_variables()
@@ -193,7 +236,7 @@ def presentation(content, *, cytology_workflow=False):
         {**part, "heading": _parts_heading([part["designator"]], by_letter)}
         for part in content["parts"]
     ]
-    cytology_workflow = cytology_workflow or "cytology" in content
+    cytology_workflow = cytology_workflow or "cytology" in content or "gynecology" in content
     kind = VersionKind(content["version"]["kind"])
     shown = {
         "number": content["version"]["number"],
@@ -225,10 +268,11 @@ def presentation(content, *, cytology_workflow=False):
         "call_log": display_call_log(content.get("call_log")),
         **(_signature(signature) if signature else {"signer": "", "signed_at": ""}),
     }
-    if "cytology" in content:
-        shown["cytology"] = _cytology(content["cytology"])
-        for part in shown["cytology"]["parts"]:
-            part["heading"] = _parts_heading([part["designator"]], by_letter)
+    for key, display in (("cytology", _cytology), ("gynecology", _gynecology)):
+        if key in content:
+            shown[key] = display(content[key])
+            for part in shown[key]["parts"]:
+                part["heading"] = _parts_heading([part["designator"]], by_letter)
     if kind == VersionKind.ADDENDUM:
         addition = content["addition"]
         original = addition["original"]
@@ -308,6 +352,33 @@ def _marker_fields(section):
         yield "the correcting report number", row["corrected_in"]
         yield "the marker recorder's name", row["recorder"]
         yield "the marker recording time", row["recorded_display"]
+
+
+@sensitive_variables()
+def _choice_fields(label, row):
+    yield label, row["wording"]
+    if "corrected_in" in row:
+        yield "the correcting report number", row["corrected_in"]
+        yield "the corrector's name", row["recorder"]
+        yield "the correction time", row["recorded_display"]
+
+
+@sensitive_variables()
+def _gynecology_fields(section):
+    shown = _gynecology(section)
+    yield from _choice_fields("the interpretation", shown["interpretation"])
+    for part in shown["parts"]:
+        yield "the cytology part", part["designator"]
+        yield "the preparation", part["preparation"]
+        yield "the checked slides", part["slides"]
+        yield from _choice_fields(f"part {part['designator']}'s adequacy", part["adequacy"])
+    yield "the screener's name", shown["screener"]
+    yield "the screening time", shown["screened_display"]
+    yield "the release route", shown["route"]
+    if review := shown["review"]:
+        yield "the original report number", review["version"]
+        yield "the original signer's name", review["signer"]
+        yield "the original signing time", review["signed_display"]
 
 
 @sensitive_variables()
@@ -437,12 +508,15 @@ def printed_fields(content):
             fields += _addition_fields(
                 preserved["version"]["number"], preserved, preserved["signature"]
             )
-    for entry in content["diagnoses"]:
-        parts = _parts_label(entry["parts"])
-        fields += [
-            (f"the diagnosis of {parts}", entry["diagnosis"]),
-            (f"the comment on {parts}", entry["comment"]),
-        ]
+    if "gynecology" in content:
+        fields += _gynecology_fields(content["gynecology"])
+    else:
+        for entry in content["diagnoses"]:
+            parts = _parts_label(entry["parts"])
+            fields += [
+                (f"the diagnosis of {parts}", entry["diagnosis"]),
+                (f"the comment on {parts}", entry["comment"]),
+            ]
     if call_log.get("placement") == CallLogPlacement.AFTER_DIAGNOSES:
         fields += call_fields
     fields += _marker_fields(content)

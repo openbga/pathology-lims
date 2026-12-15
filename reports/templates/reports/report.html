@@ -99,7 +99,7 @@ table.facts { table-layout: fixed; }
 .report-markers dd { display: inline; white-space: pre-wrap; overflow-wrap: anywhere; }
 .report-markers .vr-fact-wide dt { display: block; break-after: avoid; }
 .report-markers .vr-fact-wide dd { display: block; }
-{% endif %}{% if cytology %}.report-cytology dl { margin: 0 0 1mm; }
+{% endif %}{% if cytology or gynecology %}.report-cytology dl { margin: 0 0 1mm; }
 .report-cytology dt { display: inline; font-weight: 600; margin-right: 2mm; }
 .report-cytology dd { display: inline; margin: 0; }
 .report-cytology .vr-verbatim { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -187,7 +187,7 @@ table.facts { table-layout: fixed; }
 {% endif %}{% if addition.original %}<h2 class="original-heading">{{ addition.original.heading }}</h2>
 <p class="original-intro">{% if addition.original.amended %}The findings below come from this amended report.{% else %}The original findings remain current.{% endif %}</p>
 
-{% endif %}<h2>Diagnosis</h2>
+{% endif %}{% if gynecology %}{% include "reports/_gynecology.html" with gynecology=gynecology only %}{% else %}<h2>Diagnosis</h2>
 {% for entry in diagnoses %}
 <div class="entry">
   <h3>{{ entry.heading }}</h3>
@@ -196,7 +196,7 @@ table.facts { table-layout: fixed; }
 </div>
 {% endfor %}
 
-{% if call_log.placement == "after_diagnoses" %}{% include "reports/_call_log.html" with call_log=call_log only %}{% endif %}{% if markers %}{% include "reports/_marker_results.html" with title="Marker results" markers=markers only %}{% endif %}{% if microscopic %}
+{% endif %}{% if call_log.placement == "after_diagnoses" %}{% include "reports/_call_log.html" with call_log=call_log only %}{% endif %}{% if markers %}{% include "reports/_marker_results.html" with title="Marker results" markers=markers only %}{% endif %}{% if microscopic %}
 <h2>Microscopic description</h2>
 {% for entry in microscopic %}
 <div class="entry">

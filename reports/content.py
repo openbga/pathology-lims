@@ -80,6 +80,7 @@ from signout import marker_projection
 from signout.models import Diagnosis, DiagnosisPart
 
 from . import call_selectors, copies, cytology
+from . import gynecology as gynecologic
 from .call_models import CallMethod
 from .models import REFERRAL_SUMMARY, VersionKind, version_number
 
@@ -415,16 +416,14 @@ def seen_claim(document):
     holds the patient's name, identifier and age, and a plain SHA-256 of it lets someone who
     already knows a patient confirm a guess; without the key nobody can."""
     body = {key: value for key, value in document.items() if key != "signature"}
-    if (
-        "signature" in document
-        and "cytology" in body
-        and body["version"]["kind"] == VersionKind.ORIGINAL
-    ):
+    if "signature" in document and body["version"]["kind"] == VersionKind.ORIGINAL:
         # Original review is part of this signature. A later preview includes
         # that already signed review in the body its signer confirms.
-        section = body["cytology"].copy()
-        section.pop("review", None)
-        body["cytology"] = section
+        for key in ("cytology", "gynecology"):
+            if key in body:
+                section = body[key].copy()
+                section.pop("review", None)
+                body[key] = section
     return salted_hmac(SEEN_SALT, canonical(body), algorithm="sha256").hexdigest()
 
 
@@ -530,7 +529,7 @@ def part_dispositions(case_id):
     return by_letter
 
 
-def _parts_and_diagnoses(case_id):
+def _parts_and_diagnoses(case_id, gynecology):
     dispositions = part_dispositions(case_id)
     parts = list(
         Part.objects.filter(case_id=case_id)
@@ -541,6 +540,18 @@ def _parts_and_diagnoses(case_id):
         Grossing.objects.filter(part__case_id=case_id).values_list("part_id", "description")
     )
     sides = dict(Laterality.choices)
+    roster = [
+        {
+            "designator": part["designator"],
+            "site": part["site_text"],
+            "laterality": sides.get(part["laterality"], ""),
+            "gross": gross.get(part["pk"], ""),
+            **dispositions.get(part["designator"], {}),
+        }
+        for part in parts
+    ]
+    if gynecology is not None:
+        return roster, gynecologic.diagnoses(gynecology)
     letters = {part["pk"]: (part["sequence"], part["designator"]) for part in parts}
     covered = {}
     for diagnosis_id, part_id in DiagnosisPart.objects.filter(
@@ -566,19 +577,7 @@ def _parts_and_diagnoses(case_id):
         ),
         key=lambda item: item[:2],
     )
-    return (
-        [
-            {
-                "designator": part["designator"],
-                "site": part["site_text"],
-                "laterality": sides.get(part["laterality"], ""),
-                "gross": gross.get(part["pk"], ""),
-                **dispositions.get(part["designator"], {}),
-            }
-            for part in parts
-        ],
-        [entry for _, _, entry in diagnoses],
-    )
+    return roster, [entry for _, _, entry in diagnoses]
 
 
 def _version(case_number, sequence, kind):
@@ -587,11 +586,14 @@ def _version(case_number, sequence, kind):
 
 @one_reading()
 @sensitive_variables()
-def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL, calls=None, markers=None):
+def build(
+    case_id, *, sequence=1, kind=VersionKind.ORIGINAL, calls=None, markers=None, gynecology=None
+):
     """The body of version `sequence` (`kind`) of case `case_id`'s report, read now: in a
     sign-out, from the rows it holds (hold_sources, then the case tree's locks); in a preview,
     from one reading. None for no such case. Raises Lab.DoesNotExist when the laboratory's
-    profile is not recorded."""
+    profile is not recorded. A gynecologic release supplies the reviewed primary
+    screening projection instead of diagnosis drafts."""
     case = (
         Case.objects.filter(pk=case_id)
         .only(
@@ -632,8 +634,8 @@ def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL, calls=None, markers
         if case.ordering_clinician_id
         else None
     )
-    parts, diagnoses = _parts_and_diagnoses(case.pk)
-    review = cytology.project(case.pk)
+    parts, diagnoses = _parts_and_diagnoses(case.pk, gynecology)
+    review = cytology.project(case.pk) if gynecology is None else None
     return {
         "format": FORMAT,
         "version": _version(case.number, sequence, kind),
@@ -653,6 +655,7 @@ def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL, calls=None, markers
         "clinician": clinician.display_name if clinician is not None else None,
         "parts": parts,
         "diagnoses": diagnoses,
+        **({"gynecology": gynecology} if gynecology is not None else {}),
         **({"cytology": review} if review else {}),
         **({"markers": markers.markers} if markers.markers else {}),
         **({"call_log": calls.section} if calls.section else {}),
@@ -738,9 +741,11 @@ def signed(body, *, signer_id, signer_name, signed_at):
         "signer": {"id": signer_id, "name": signer_name},
         "signed_at": local_instant(signed_at),
     }
-    if kind == VersionKind.ORIGINAL and "cytology" in body:
-        review = cytology.review(body["version"]["number"], signature)
-        body = {**body, "cytology": body["cytology"] | {"review": review}}
+    if kind == VersionKind.ORIGINAL:
+        for key in ("cytology", "gynecology"):
+            if key in body:
+                review = cytology.review(body["version"]["number"], signature)
+                body = {**body, key: body[key] | {"review": review}}
     if kind == VersionKind.AMENDMENT:
         # Each new correction gets its own signer. Unchanged corrections keep theirs.
         attribution = {
@@ -766,6 +771,10 @@ def signed(body, *, signer_id, signer_name, signed_at):
         if "cytology" in body:
             body["cytology"] = cytology.attribute(
                 body["cytology"], body["amendment"]["changes"], attribution
+            )
+        if "gynecology" in body:
+            body["gynecology"] = gynecologic.attribute(
+                body["gynecology"], body["amendment"]["changes"], attribution
             )
     return {**body, "signature": signature}
 
