@@ -2,6 +2,9 @@ from django.db import models
 
 from .gynecology_models import GynecologyHistory as GynecologyHistory
 from .part_models import PartRecord as PartRecord
+from .primary_models import GynecologyScreen as GynecologyScreen
+from .primary_models import GynecologyScreenSlide as GynecologyScreenSlide
+from .primary_models import PrimaryAction as PrimaryAction
 from .screen_models import Screening as Screening
 from .screen_models import ScreeningAction as ScreeningAction
 from .screen_models import ScreeningSlide as ScreeningSlide
