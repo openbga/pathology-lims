@@ -8,7 +8,7 @@
     {
       "title": "Draft a diagnosis",
       "steps": [
-        "If you see [[Cytology screening]], review each preparation and check for missing or changed screening.",
+        "Check [[Specimen parts]] for [[Frozen]] blocks. If [[Cytology screening]] appears, review each preparation and check for missing or changed screening.",
         "Under [[Parts]], tick every part this diagnosis covers. Each shows its letter, site and side.",
         "Write your local [[Diagnosis]]. Add a [[Microscopic description]] or [[Comment]] if you need them.",
         "Select [[Save the diagnosis]]."
@@ -77,6 +77,7 @@
         {"label": "Screening pending, Screening voided and Screening out of date", "description": "The panel counts preparations that still need screening and lists any missing work beside each one. A void or a change to the reviewed material or part details can leave a preparation without current screening. Earlier notes are hidden."},
         {"label": "Excluded preparations", "description": "Rejected material and withdrawn blocks stay separate from current screening. A replacement has its own code. A send-back also keeps the case from reaching Ready for review until histology marks it ready again."},
         {"label": "Specimen parts", "description": "Each remaining part shows its label, site, laterality, procedure, blocks, slides and any gross description and submission. Grossing is optional on the non-gynecologic cytology workflow. On an outside consultation, descriptions appear only where local grossing was recorded. Rejected parts are named separately and link to the case's requisition deficiencies."},
+        {"label": "Frozen", "description": "A block shows Frozen beside its code while linked to a current frozen section preliminary result in the current case context. A receipt correction, a void or a change of case context can remove the marker."},
         {"label": "Checking blocked", "description": "An open run or a missing or unacceptable required control prevents checking a slide. The slide shows the latest run that counted it and was not abandoned. No recorded control result means the slide needs a control and has no such run."},
         {"label": "Other runs", "description": "Expand this to see earlier runs and reasons for abandonment. Each entry shows the run number, stainer, who started or ended it and when, the control status and any control slide reference and reaction results. These details are read-only."},
         {"label": "Saved meanwhile", "description": "Shown only when the draft was saved again after you opened the page. It shows the draft as saved now: its revision, who saved it and when, its parts, and its Diagnosis, Microscopic description and Comment. Your save was refused; the form now carries that revision, so saving again saves over it."},
@@ -167,6 +168,7 @@
   "sources": [
     "intraoperative/selectors.py",
     "intraoperative/views.py",
+    "intraoperative/templates/intraoperative/_frozen.html",
     "intraoperative/templates/intraoperative/history.html",
     "intraoperative/reporting.py",
     "further_work/presentation.py",

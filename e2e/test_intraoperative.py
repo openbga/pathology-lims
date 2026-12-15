@@ -6,7 +6,8 @@ import pytest
 from django.urls import reverse
 from helpers import check_direct_form_dialog, field, native_select, pick, sign_in
 from playwright.sync_api import expect
-from test_diagnosis import thumb
+from test_diagnosis import editor, thumb
+from test_documentation import help_id
 from test_report_addenda import check_layout
 from test_sign_out import sign_button
 
@@ -31,6 +32,8 @@ from histology.tests.conftest import assistant as assistant
 from histology.tests.conftest import he as he
 from intraoperative.models import Correlation, Entry, Kind
 from intraoperative.tests.factories import conversation, correlation, receipt, result
+from intraoperative.tests.test_material import voided
+from reports.rules import NOT_ALLOWED
 from reports.tests.conftest import fresh_limits as fresh_limits
 from reports.tests.conftest import lab as lab
 from reports.tests.conftest import signer as signer
@@ -95,6 +98,56 @@ def test_ready_consultation_sign_out_action(page, view, slide_case, signer):
         submit.scroll_into_view_if_needed()
         expect(submit).to_be_in_viewport()
 
+    assert page.console_errors == []
+
+
+def test_frozen_block_in_change_diagnosis_and_blocked_sign_out(
+    page, view, slide_case, signer, assistant
+):
+    case, slide = slide_case
+    arrived = receipt(signer, case, kind=Kind.FROZEN)
+    result(signer, arrived, block_ids=[slide.block_id], slide_ids=[slide.pk])
+    sign_in(page, signer.username, PASSWORD)
+    review_url = reverse("signout:case", args=[case.pk])
+    page.goto(review_url)
+    change = page.get_by_role("link", name="Change the diagnosis of part A", exact=True)
+    change.press("Enter")
+    dialog = editor(page, f"Change the diagnosis of {case.number}")
+    specimens = dialog.get_by_role("region", name="Specimen parts", exact=True)
+    blocks = specimens.locator("dt:text-is('Blocks') + dd")
+    expect(blocks).to_contain_text("A1 Frozen")
+    expect(blocks.get_by_text("Frozen", exact=True)).to_be_visible()
+    expect(dialog.get_by_text("Frozen", exact=True)).to_have_count(1)
+    expect(dialog.locator(":focus")).to_be_visible()
+
+    dialog.locator("[data-vr-documentation-toggle]").press("Enter")
+    help_drawer = page.locator("#vr-documentation")
+    expect(help_drawer).to_be_visible()
+    assert help_id(page) == "signout-diagnosis"
+    help_drawer.locator("summary").get_by_text("Beside the form", exact=True).click()
+    expect(help_drawer.locator("#vr-help-ref").get_by_text("Frozen", exact=True)).to_be_visible()
+    help_drawer.get_by_role("button", name="Close documentation", exact=True).press("Enter")
+
+    voided(signer, arrived)
+    page.goto(review_url)
+    change.press("Enter")
+    expect(blocks).to_contain_text("A1")
+    expect(dialog.get_by_text("Frozen", exact=True)).to_have_count(0)
+
+    page.context.clear_cookies()
+    sign_in(page, assistant.username, PASSWORD)
+    page.goto(reverse("reports:sign", args=[case.pk]))
+    main = page.get_by_role("main")
+    expect(main.locator(".vr-page-intro")).to_have_text(
+        "Check the report and copy recipients. "
+        "Resolve the items under Cannot sign yet before signing."
+    )
+    notice = main.get_by_role("alert").filter(has_text="Cannot sign yet")
+    expect(notice).to_contain_text(NOT_ALLOWED)
+    expect(field(main, "Your password")).to_have_count(0)
+    expect(main.get_by_role("button", name="Sign out", exact=True)).to_have_count(0)
+    expect(main.get_by_role("link", name="Cancel", exact=True)).to_be_visible()
+    check_layout(page, view, "Blocked sign-out")
     assert page.console_errors == []
 
 

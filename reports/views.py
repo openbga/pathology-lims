@@ -83,7 +83,6 @@ from core.signoffs import name_of
 from cytology.permissions import require_reviewer
 from further_work import selectors as work
 from histology.status import READY_FOR_REVIEW
-from intraoperative import reporting as operative
 from patients.permissions import reading_may_see
 from signout.permissions import LIST_ROLES, can_read_drafts
 from signout.selectors import consultation_review, cytology_review
@@ -225,7 +224,6 @@ def _sign_context(request, pk):
         "can_manage_copies": can_accession(reader),
         "call_log_url": _call_log_url(reader, pk),
         "has_intraoperative_history": has_intraoperative_history,
-        "intraoperative_pending": operative.PENDING in preview.blockers,
         "holding": HELD in preview.blockers,
         "cytology_review": cytology_review(reader, facts),
         "consultation_review": consultation_review(request, reader, facts),
