@@ -4,7 +4,8 @@ import re
 
 import pytest
 from conftest import View
-from helpers import sign_in
+from django.urls import reverse
+from helpers import check_direct_form_dialog, sign_in
 from playwright.sync_api import Page, expect
 from test_phone_layout import check
 
@@ -12,6 +13,8 @@ from cases.models import Case
 from cytology.models import GynecologyHistory
 
 pytestmark = pytest.mark.django_db(transaction=True)
+
+GYNECOLOGY_HISTORY_DIALOGS = {"cytology:gynecology-history"}
 
 
 def demo_case():
@@ -25,6 +28,12 @@ def test_gynecologic_history_correction(page: Page, demo, view: View):
     answer = "First line of the synthetic answer.\n" + "a" * 300
     reason = "The second requisition page was supplied."
     sign_in(page, "demo_client_services", demo.password)
+    check_direct_form_dialog(
+        page,
+        reverse("cytology:gynecology-history", args=[case.pk]),
+        title="Correct gynecologic history",
+        destination=reverse("cases:detail", args=[case.pk]),
+    )
     page.goto(f"/cases/{case.pk}/")
     toc = page.get_by_role("navigation", name="On this page")
     toc.get_by_role("link", name="Gynecologic history", exact=True).click()
