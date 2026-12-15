@@ -11,17 +11,40 @@
     destructive: "btn btn-outline-danger",
   };
 
+  // Django's static tag supplies the sprite and this script from the same static root.
+  function iconSprite() {
+    var configured = document.body.dataset.vrIcons;
+    if (!configured || !document.currentScript) return null;
+    try {
+      var sprite = new URL(configured, document.baseURI);
+      var directory = new URL("../img/", document.currentScript.src).pathname;
+      if (sprite.origin === window.location.origin && !sprite.username && !sprite.password &&
+          !sprite.search && !sprite.hash && sprite.pathname.startsWith(directory) &&
+          /^icons(?:\.[0-9a-f]{12})?\.svg$/.test(sprite.pathname.slice(directory.length))) {
+        return sprite;
+      }
+    } catch (error) {
+      // Leave decorative icons empty if the configured URL cannot be resolved.
+    }
+    return null;
+  }
+
+  var iconSpriteUrl = iconSprite();
+
   window.vrUi = {
     // Keep the markup form for callers of icon(name). Render controls with the node itself.
     icon: function (name, format) {
       var ns = "http://www.w3.org/2000/svg";
-      var sprite = document.body.getAttribute("data-vr-icons") || "";
       var svg = document.createElementNS(ns, "svg");
       svg.setAttribute("class", "vr-icon");
       svg.setAttribute("aria-hidden", "true");
       svg.setAttribute("focusable", "false");
       var use = document.createElementNS(ns, "use");
-      use.setAttribute("href", sprite + "#i-" + name);
+      if (iconSpriteUrl && typeof name === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) {
+        var reference = new URL(iconSpriteUrl);
+        reference.hash = "i-" + name;
+        use.href.baseVal = reference.href;
+      }
       svg.append(use);
       return format === "node" ? svg : svg.outerHTML;
     },

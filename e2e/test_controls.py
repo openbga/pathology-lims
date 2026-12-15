@@ -8,6 +8,7 @@ to the server unchanged.
 import io
 import re
 from datetime import date, datetime, timedelta
+from urllib.parse import urljoin
 
 import pytest
 from django.urls import reverse
@@ -54,6 +55,11 @@ def test_shared_buttons_and_multiple_choices_keep_literal_labels(page: Page, vie
     expect(button).to_have_attribute("type", "button")
     icon = button.locator("svg.vr-icon[aria-hidden=true][focusable=false]")
     assert icon.evaluate("svg => svg instanceof SVGSVGElement && svg.outerHTML === vrUi.icon('x')")
+    sprite = page.locator("body").get_attribute("data-vr-icons")
+    assert sprite
+    use = icon.locator("use")
+    expect(use).to_have_attribute("href", f"{urljoin(page.url, sprite)}#i-x")
+    page.wait_for_function("use => use.getBBox().width > 0", arg=use.element_handle())
     picker = page.get_by_role("combobox", name="Locations")
     picker.click()
     for label in labels:
