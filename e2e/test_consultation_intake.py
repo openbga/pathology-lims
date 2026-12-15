@@ -27,13 +27,16 @@ MARKING = "  Ref  017  "
 
 
 @pytest.fixture
-def intake(page, viewer_accessioner, referring_lab, routine, patient):
+def staff_page(page, viewer_accessioner, routine):
     sign_in(page, viewer_accessioner.username, PASSWORD)
-    page.goto(f"/cases/new/?client={referring_lab.pk}")
+    page.goto("/cases/new/")
+    return page
+
+
+def find_patient(page, patient):
     field(page, "Patient number or identifier").fill(patient.number)
     page.get_by_role("button", name="Find patient", exact=True).press("Enter")
     expect(page.get_by_role("radio", name=patient.number, exact=False)).to_be_checked()
-    return page
 
 
 def button(page, name):
@@ -62,14 +65,19 @@ def outside_details(page, location, pathologist, site, *, native=False):
 
 def test_review_and_read_outside_receipt(
     view,
-    intake,
+    staff_page,
+    referring_lab,
+    patient,
     surgical,
     consultation_type,
     receiving_location,
     referring_pathologist,
     referring_site,
 ):
-    page = intake
+    page = staff_page
+    choose(page, "Client organization", name=referring_lab.name)
+    button(page, "Continue").press("Enter")
+    find_patient(page, patient)
     expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
     choose(page, "Case type", value=str(consultation_type.pk))
     button(page, "Accession case").press("Enter")
@@ -134,9 +142,19 @@ def test_review_and_read_outside_receipt(
 
 @pytest.mark.browser_context_args(java_script_enabled=False)
 def test_native_accession_without_inventing_a_container(
-    intake, consultation_type, receiving_location, referring_pathologist, referring_site
+    staff_page,
+    consultation_type,
+    receiving_location,
+    referring_lab,
+    referring_pathologist,
+    referring_site,
+    patient,
 ):
-    page = intake
+    page = staff_page
+    page.get_by_role("link", name="Choose a referring laboratory").press("Enter")
+    choose(page, "Referring laboratory", value=str(referring_lab.pk), native=True)
+    button(page, "Continue").press("Enter")
+    find_patient(page, patient)
     choose(page, "Case type", value=str(consultation_type.pk), native=True)
     button(page, "Show fields for case type").press("Enter")
     outside_details(page, receiving_location, referring_pathologist, referring_site, native=True)

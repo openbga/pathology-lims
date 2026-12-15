@@ -189,7 +189,7 @@
         },
         {
           "label": "Referring laboratory, Site and Referring pathologist",
-          "description": "Choose an active referring laboratory in Client organization. Select its site if named and use Show referring pathologists to list clinicians affiliated with the site or the whole organization. A case with no named site requires a whole-organization affiliation."
+          "description": "Choose an active referring laboratory in Client organization. Without scripting, select Choose a referring laboratory to pick from that directory. Select its site if named and use Show referring pathologists to list clinicians affiliated with the site or the whole organization. A case with no named site requires a whole-organization affiliation."
         },
         {
           "label": "Outside case number and Outside diagnosis as supplied",

@@ -78,8 +78,8 @@ def formsets(data=None, *, quietly=False):
     return groups, items
 
 
-def add_focus(formset, field):
-    formset.fields[field].widget.attrs["autofocus"] = True
+def add_focus(form, field):
+    form.fields[field].widget.attrs.update({"autofocus": True, "data-outside-focus": True})
 
 
 def focus_error(form, groups, items):
@@ -92,7 +92,7 @@ def focus_error(form, groups, items):
                 return
 
 
-def draw(form, groups, items, focus=None):
+def draw(groups, items, focus=None):
     for position, group in enumerate(groups, start=1):
         group.designator = designator_for(position)
     for position, item in enumerate(items, start=1):
@@ -155,10 +155,12 @@ def values(user, form, groups, items, errors):
     except ValidationError as exc:
         errors(form, exc)
     else:
+        if form.cleaned_data["receipt_shown"] and not form.cleaned_data["confirm_receipt"]:
+            form.add_error("confirm_receipt", "Confirm that you reviewed the outside receipt.")
         form.data = form.data.copy()
         form.data.update({"receipt_shown": shown, "party_shown": party_token})
         form.data.pop("confirm_receipt", None)
-        form.fields["confirm_receipt"].widget.attrs["autofocus"] = True
+        add_focus(form, "confirm_receipt")
         return (
             None,
             None,

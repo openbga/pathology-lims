@@ -48,7 +48,12 @@ from catalog.models import CaseKind
 from catalog.selectors import offered_case_types
 from clients.models import Clinician
 from consultations import accession as outside
-from consultations.forms import GROUPS_PREFIX, ITEMS_PREFIX, ConsultationCaseForm
+from consultations.forms import (
+    GROUPS_PREFIX,
+    ITEMS_PREFIX,
+    ConsultationCaseForm,
+    ReferringStartForm,
+)
 from consultations.presentation import case_panel as outside_panel
 from consultations.services import ItemError
 from core import access, reveal_confirmation, reveal_confirmation_views
@@ -301,13 +306,15 @@ def _confirmation(form):
     return {}
 
 
-def _start(request, form):
+def _start(request, form, *, referring=False):
     return render(
         request,
         "cases/case_start.html",
         {
             "page_title": "Accession a case",
             "form": form,
+            "referring": referring,
+            "referring_start_url": reverse("cases:new", query={"referring": "1"}),
             "crumbs": [("Cases", reverse("cases:list")), ("Accession a case", None)],
             "cancel_url": reverse("cases:list"),
         },
@@ -326,6 +333,8 @@ def _other_history(data=None):
 def case_new(request):
     require_accessioner(request.user)
     chosen = request.GET.get("client")
+    if request.method == "GET" and not chosen and request.GET.get("referring") == "1":
+        return _start(request, ReferringStartForm(user=request.user), referring=True)
     # A post reads the organization whatever its status: one deactivated since the page was drawn
     # is refused by the service, with what was typed kept.
     start = StartForm(request.GET if chosen else None, any_status=request.method == "POST")
@@ -523,7 +532,7 @@ def case_new(request):
     if added_history is not None:
         other_history.forms[added_history].fields["label"].widget.attrs["autofocus"] = True
     if is_outside and "show_referrers" in request.POST:
-        form.fields["ordering_clinician"].widget.attrs["autofocus"] = True
+        outside.add_focus(form, "ordering_clinician")
     form.show_gynecology_choices()
     show_gynecology = (
         form.gynecology_selected
@@ -544,7 +553,7 @@ def case_new(request):
             "outside_receipt": is_outside,
             "switch_blocked": switch_blocked,
             "has_consultation_types": bool(consultation_types),
-            **(outside.draw(form, formset, outside_items, outside_focus) if is_outside else {}),
+            **(outside.draw(formset, outside_items, outside_focus) if is_outside else {}),
             "form": form,
             "formset": formset,
             "other_history": other_history,
@@ -982,7 +991,7 @@ def container_label(request, pk, part_pk):
             raise Http404
         use = _reveal_grant(request, reader, pk)
         case = get_object_or_404(case_references(reader), pk=pk)
-        parts = Part.objects.filter(case_id=case.pk)
+        parts = Part.objects.filter(case_id=case.pk, case__consultation__isnull=True)
         if not parts.filter(pk=part_pk).exists():
             raise Http404
         if not reveal_confirmation.may_reveal(request):

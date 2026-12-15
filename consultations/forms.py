@@ -11,7 +11,7 @@ from django.db.models import OuterRef, Subquery
 from django.utils.crypto import constant_time_compare, salted_hmac
 
 from cases import corrections
-from cases.forms import ClinicianChoiceField, PartForm, _reason_field
+from cases.forms import ClinicianChoiceField, PartForm, StartForm, _reason_field
 from cases.models import NARRATIVE_HELP, designator_for
 from catalog.models import CaseKind, StainRevision
 from clients.models import ClientSite, Clinician
@@ -29,6 +29,18 @@ MAX_ITEMS = 400
 ITEMS_PREFIX = "outside-item"
 GROUPS_PREFIX = "outside-group"
 REVIEW_SALT = "consultations.reviewed_receipt"
+
+
+class ReferringStartForm(StartForm):
+    """Use a native list of the eligible referring laboratories when scripting is off."""
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        field = self.fields["client"]
+        field.widget = forms.Select(attrs={"class": "form-select"})
+        field.queryset = selectors.referring_clients(user).order_by("name", "pk")
+        field.label = "Referring laboratory"
+        field.help_text = "Choose the laboratory that sent the outside material."
 
 
 def diagnosis_field():

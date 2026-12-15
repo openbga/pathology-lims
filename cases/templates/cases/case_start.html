@@ -2,5 +2,6 @@
 {% load ui %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
+{% if not referring %}<noscript><p><a href="{{ referring_start_url }}">Choose a referring laboratory</a></p></noscript>{% endif %}
 {% form_page form=form method="get" submit_label="Continue" cancel_url=cancel_url %}{% endform_page %}
 {% endblock %}

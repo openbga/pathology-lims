@@ -85,6 +85,9 @@ def test_review_preserves_order_relationships_and_exact_retry(client, accessione
     for token in ("party_shown", "receipt_shown"):
         for value in (DIAGNOSIS, MARKING, REFERENCE):
             assert value not in review[token]
+    unchecked = client.post(url, {**review, "confirm_receipt": ""})
+    assert b"Confirm that you reviewed the outside receipt." in unchecked.content
+    assert not Case.objects.exists()
     result = client.post(url, review)
     assert result.status_code == 302, result.context["form"].errors if result.context else ""
     commit_checks()
@@ -107,10 +110,13 @@ def test_review_preserves_order_relationships_and_exact_retry(client, accessione
 
 
 def test_first_post_and_switch_require_only_explicit_discard(
-    client, accessioner, data, consultation_type, referring_lab, surgical
+    client, accessioner, data, consultation_type, referring_lab, surgical, clinic
 ):
     client.force_login(accessioner)
     url = f"{reverse('cases:new')}?client={referring_lab.pk}"
+    fallback = client.get(reverse("cases:new"), {"referring": "1"})
+    assert referring_lab.name.encode() in fallback.content
+    assert clinic.name.encode() not in fallback.content
     data = {
         **data,
         "case_type": consultation_type.pk,
@@ -249,6 +255,8 @@ def test_history_reveal_and_corrections_respect_role_and_no_store(
         assert client.get(paths["correct_item"]).status_code == (
             200 if actor == viewer_accessioner else 403
         )
+    old_label = reverse("cases:container-label", args=[outside.pk, outside.parts.get().pk])
+    assert client.post(old_label).status_code == 404
     result = client.get(paths["source"])
     assert b"Original outside diagnosis" in result.content and REFERENCE.encode() in result.content
     revision = ReceiptRevision.objects.get()

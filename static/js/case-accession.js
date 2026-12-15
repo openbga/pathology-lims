@@ -37,4 +37,9 @@
   form.addEventListener("change", showGynecology);
   showPatientMode();
   showGynecology();
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const target = form.querySelector("[data-outside-focus]");
+    if (target) (target.tomselect?.focus_node ?? target).focus();
+  }, { once: true });
 })();
