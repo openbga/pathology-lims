@@ -47,6 +47,7 @@ from catalog.models import Stain
 from catalog.selectors import current_revision, stain_as_frozen
 from core.audit import record_event, snapshot
 from core.concurrency import at_read_committed
+from cytology import gynecology
 from jobs.locks import share_lock
 from referrals.guards import require_internal
 from requisitions.status import require_material
@@ -62,6 +63,7 @@ from .models import (
     slide_code,
 )
 from .permissions import require_cutter
+from .services import require_ordinary_material
 
 MAX_SLIDES_AT_ONCE = 50
 MAX_SLIDE_NUMBER = 32767
@@ -339,6 +341,8 @@ def cut_ordered_locked(*, actor, part, block, kind, revision, first):
         )
     if block:
         require_internal(blocks=[block.pk])
+    else:
+        require_ordinary_material(part.case_id)
     _check_first(part, block, first)
     _keep_room(part.pk, block.pk if block else None, first, 1)
     return _make(actor, part, block, kind, revision, first, 1, timezone.now())[0]
@@ -442,6 +446,7 @@ def prepare_from_part(*, actor, case_id, part_id, first, count, kind, stain=None
     with scope(readings):
         _hold_stains([stain_id])
         _case, parts = _lock_case(current, case_id, [part_id])
+        require_ordinary_material(case_id)
         part = parts[0]
         _check_first(part, None, first)
         revision = _revision(stain_id, stain_seen)
@@ -492,7 +497,11 @@ def cut_again(*, actor, case_id, slide_id, first, stain=None, stain_seen=None, o
         _hold_stains([stain_id])
         _case, parts = _lock_case(current, case_id, [source["part_id"]])
         part = parts[0]
-        if kind in CYTOLOGY_ONLY:
+        if source["block_id"] is None and gynecology.is_gynecologic(case_id):
+            _, methods = gynecology.latest_preparations(case_id)
+            if methods.get(part.pk) != kind:
+                raise ValidationError("Review the part’s preparation on the case.", code="workflow")
+        elif kind in CYTOLOGY_ONLY:
             from cytology.workflow import require_workflow
 
             require_workflow(part.case_id)
