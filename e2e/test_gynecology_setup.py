@@ -1,5 +1,6 @@
 """Keeper setup for gynecologic choices and personal release authority."""
 
+import helpers
 import pytest
 from conftest import View, demo_password
 from django.urls import reverse
@@ -9,11 +10,18 @@ from test_marker_setup import check_help, check_layout, open_form
 from test_phone_layout import PHONES
 
 from accounts.models import User
+from catalog.models import GynecologyChoice
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
 CHOICES = "/reference-data/gynecology-choices/"
 AUTHORITY = "/reference-data/gynecology-authority/"
+GYNECOLOGY_SETUP_DIALOGS = {
+    "catalog:gynecology-choice-create",
+    "catalog:gynecology-choice-edit",
+    "catalog:gynecology-authority-grant",
+    "catalog:gynecology-authority-withdraw",
+}
 
 
 @pytest.fixture
@@ -40,6 +48,12 @@ def test_supervisor_sets_choices_and_personal_release_authority(
     check_layout(page, view, "empty gynecologic choices")
     check_help(page, page, "catalog-gynecology-choice-list", "Search")
 
+    helpers.check_direct_form_dialog(
+        page,
+        reverse("catalog:gynecology-choice-create"),
+        title="New gynecologic choice",
+        destination=CHOICES,
+    )
     dialog = open_form(page, "New gynecologic choice")
     check_help(page, dialog, "catalog-gynecology-choice-form", "Wording")
     pick(field(dialog, "List"), label="Interpretation")
@@ -56,6 +70,13 @@ def test_supervisor_sets_choices_and_personal_release_authority(
     expect(page.get_by_text("Synthetic interpretation wording added.")).to_be_visible()
     check_layout(page, view, "interpretation details")
 
+    choice_id = GynecologyChoice.objects.get().pk
+    helpers.check_direct_form_dialog(
+        page,
+        reverse("catalog:gynecology-choice-edit", args=[choice_id]),
+        title="Edit gynecologic choice",
+        destination=reverse("catalog:gynecology-choice-detail", args=[choice_id]),
+    )
     dialog = open_form(page, "Edit gynecologic choice")
     field(dialog, "Active").press("Space")
     field(dialog, "Reason for change").fill("Synthetic choice retirement")
@@ -73,6 +94,13 @@ def test_supervisor_sets_choices_and_personal_release_authority(
     expect(page.locator(".vr-pagination .vr-count").first).to_contain_text("of 1 person")
     page.get_by_role("link", name=name, exact=True).press("Enter")
     check_layout(page, view, "authority details")
+    authority_detail = reverse("catalog:gynecology-authority-detail", args=[person.pk])
+    helpers.check_direct_form_dialog(
+        page,
+        reverse("catalog:gynecology-authority-grant", args=[person.pk]),
+        title="Grant release authority",
+        destination=authority_detail,
+    )
     dialog = open_form(page, "Grant release authority")
     expect(field(dialog, "Reason for change")).to_be_focused()
     check_help(page, dialog, "catalog-gynecology-authority-form", "Reason for change")
@@ -82,6 +110,12 @@ def test_supervisor_sets_choices_and_personal_release_authority(
     expect(page.get_by_text("Release authority granted.")).to_be_visible()
     expect(page.get_by_text("Synthetic reason for grant", exact=True)).to_be_visible()
 
+    helpers.check_direct_form_dialog(
+        page,
+        reverse("catalog:gynecology-authority-withdraw", args=[person.pk]),
+        title="Withdraw release authority",
+        destination=authority_detail,
+    )
     dialog = open_form(page, "Withdraw release authority")
     field(dialog, "Reason for change").fill("Synthetic reason for withdrawal")
     dialog.get_by_role("button", name="Withdraw release authority").press("Enter")

@@ -4,7 +4,7 @@ import re
 
 import pytest
 from django.urls import reverse
-from helpers import field, native_select, pick
+from helpers import check_direct_form_dialog, field, native_select, pick
 from playwright.sync_api import expect
 from test_phone_layout import PHONES, check
 from test_requisition_queues import check_help
@@ -13,6 +13,8 @@ from cases.models import Case
 from cytology.primary import primary_state
 
 pytestmark = pytest.mark.django_db(transaction=True)
+
+RESCREEN_DIALOGS = {"cytology:rescreen-action", "cytology:rescreen-policy"}
 
 
 def demo_case(number):
@@ -33,6 +35,12 @@ def test_independent_rescreen_from_waiting_to_case_history(page, sign_in_as, vie
     if view.phone:
         page.set_viewport_size(PHONES[0])
         check(page, "Gynecologic rescreening", problems)
+    check_direct_form_dialog(
+        page,
+        reverse("cytology:rescreen-action", args=[case.pk, "rescreen"]),
+        title="Record rescreen",
+        destination=target,
+    )
     opener = page.get_by_role("link", name="Record rescreen", exact=True)
     if view.phone:
         expect(opener).to_have_css("position", "fixed")
@@ -70,6 +78,17 @@ def test_independent_rescreen_from_waiting_to_case_history(page, sign_in_as, vie
         page, "cytology-rescreen-correct", page.get_by_role("dialog", name="Correct rescreen")
     )
     assert not problems, problems
+    assert not page.console_errors
+
+
+def test_admin_can_open_and_cancel_the_rescreening_policy_dialog(page, sign_in_as, view):
+    sign_in_as("admin")
+    check_direct_form_dialog(
+        page,
+        reverse("cytology:rescreen-policy"),
+        title="Rescreening policy",
+        destination=reverse("lab-profile"),
+    )
     assert not page.console_errors
 
 
