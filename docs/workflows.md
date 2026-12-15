@@ -4,8 +4,9 @@ This guide describes what the application does today: signing in, the dashboard,
 laboratory, client organizations and their ordering clinicians, the client portal, announcements,
 account administration and the public demonstration. Staff accession cases with their specimen
 parts, follow up on requisition problems, work cases through histology, track custody and send-outs,
-record non-gynecologic cytology preparations and screening, draft the diagnosis and sign the
-case out. Staff also flag significant findings and record completed communications.
+record gynecologic history and slides, and record non-gynecologic cytology preparations and
+screening. Pathologists draft diagnoses and sign out eligible cases. Staff also flag significant
+findings and record completed communications.
 The [planned work](#planned-work) section covers subsequent steps. The Help drawer on each
 staff and portal page lists its fields, actions, permissions and messages. A demonstration
 installation uses synthetic accounts and records.
@@ -27,7 +28,7 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and sends a case ready for review back to histology. With Can sign out cases, signs out assigned cases and signs addenda and amendments on accessible signed cases. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records staining, stain runs and controls, checks or rejects slides and cuts replacements; reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Cytotechnologist | `cytotechnologist` | Finds cases in Screening. Records part details, direct slides, cell blocks and screening for non-gynecologic cytology. Reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Cytotechnologist | `cytotechnologist` | Finds cases in Screening. Records part details, direct slides, cell blocks and screening for non-gynecologic cytology. Records direct slides for gynecologic cytology. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Billing | `billing` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 
 Pathologists, pathologists' assistants and supervisors gross; histotechnologists and supervisors
@@ -244,8 +245,8 @@ it with **Edit** on its page, giving a reason that the record's history keeps wi
 - Names are unique, ignoring capitals, among the active records of a list.
 - A case type's prefix is unique among all case types, retired ones included, and never changes
   once a case uses it. After a case uses a type, its kind cannot change into or out of
-  **Non-gynecologic cytology**. Set up a new case type with a distinct prefix for future accessions
-  when the route needs to change.
+  **Gynecologic cytology** or **Non-gynecologic cytology**. Set up a new case type with a
+  distinct prefix for future accessions when the route needs to change.
 - Marking a priority as **Default for new cases**, a sex value as **Means unknown** or a stain as
   **Default for new blocks** moves the mark from the record that had it, which records the change in its own history. The marked record
   cannot lose the mark any other way and cannot be retired, so a patient whose sex was not stated
@@ -445,7 +446,8 @@ is outside this workflow.
 In **Cases**, accessioning and client services or a supervisor chooses **Accession a case** and the
 organization that sent the specimens. Find an active patient by laboratory number or a complete
 identifier, or record a new patient on the requisition. Enter the receipt, collection details and
-parts in order. Saving gives the case its number and each part a permanent letter.
+parts in order. Saving gives the case its number and each part a permanent letter. For new
+gynecologic cases, [record requisition history and preparation by part](#record-gynecologic-history-and-slides).
 
 Every laboratory role can search **Cases** and read the receipt and specimen parts. Filter the
 list by status, including **Open (before sign-out)**, and to cases with no requisition file or no
@@ -1169,6 +1171,42 @@ reason; it stays in histology, whatever its slides, until a histotechnologist or
 selects **Mark ready again**, which is refused while its slides are incomplete.
 
 Write no patient name or identifier in a reason: it is kept as written in the history.
+
+## Record gynecologic history and slides
+
+New cases accessioned with any **Gynecologic cytology** case type use this route, including
+laboratory-defined types. Earlier cases of the same kind keep their existing workflow,
+material, history and reports.
+
+1. In **Accession**, record the requisition answers as supplied under **Gynecologic history**.
+   Enter the last menstrual period, prior abnormal reports, prior treatment, prior biopsy and
+   any requested adjunct tests. Leave missing answers blank. A supplied negative stays as
+   entered. **Requested adjunct tests** records text from the requisition. Orders are separate.
+   Use **Add history field** for other questions supplied by the laboratory.
+2. Set **Preparation** for each part to **Conventional** or **Liquid-based**. The part's
+   **Site** supplies its source. On the case, **Gynecologic history** shows the current entry
+   and preparation by part. Supervisors, accessioning and client services staff, and
+   administrators can correct the history of an open case, including one on requisition hold.
+   A correction needs a reason and preserves the earlier answers, preparation choices, recorder
+   and time. A part with slides keeps its preparation. Rejected parts retain their prior history.
+3. As a cytotechnologist or administrator, open **Slides** from the case and select **Record
+   slide** for a remaining part with a recorded preparation. Review the part, source, preparation
+   and next slide identifier, then choose a **Stain revision**. The slide gets the next direct
+   slide number for the part, such as `A-1`. Staff with the relevant bench roles can print
+   labels, record staining and checking, and reject or replace slides through the usual actions.
+   Replacements keep the part's preparation. Required stain controls still apply.
+
+The case is **In histology** while a remaining part has an active slide, including after
+checking. If there are no more active slides and the case remains open, it returns to
+**Accessioned**. Assignment remains available. This route skips routine grossing and blocks.
+**Ready for review**, send-back, diagnosis, report preview and issue are unavailable.
+[Gynecologic screening and release](roadmap.md#gynecologic-screening-and-release) is planned.
+The **Screening** queue covers non-gynecologic cases.
+
+Authorized staff can read the gynecologic history, including on a closed case. Reads leave
+access records. Access review retains the patient context at the read or change, including
+after a patient move or merge. Keep patient names and identifiers out of the narrative fields
+and correction reasons. The text stays in staff case history and the audit record.
 
 ## Record and review non-gynecologic cytology
 
@@ -2486,6 +2524,19 @@ and is waiting for screening.
    category, enter a synthetic reason and select **Open amendment**. Under **Cytology adequacy**,
    replace **Adequacy (A)** and select **Save changes**, then **Review amendment**. Enter the demo
    password and select **Sign amendment**. Compare the earlier report with the corrected version.
+
+### Try gynecologic intake in the demonstration
+
+On a fresh demonstration, search **Cases** for the submitter reference `DEMO-REQ-006`. The case
+has synthetic history with supplied and unanswered fields, a requested adjunct test as text,
+and a liquid-based part waiting for its first slide.
+
+1. As `demo_client_services`, open **Gynecologic history**, select **Correct gynecologic
+   history**, and add an invented answer and reason. After saving, open **Earlier gynecologic
+   history** to review the original entry.
+2. As `demo_cytotechnologist`, open **Slides** and use **Record slide** on part A. Choose an
+   offered demonstration stain revision. The slide appears as `A-1` and the case enters
+   **In histology**. Open **Staining and checking** to review the recorded slide.
 
 ## Planned work
 

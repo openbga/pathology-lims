@@ -45,7 +45,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
 | `requisitions` | Laboratory deficiency reasons, case and part holds, attributed contacts and decisions, specimen disposition, oral requests and written authorization, and staff follow-up queues |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
-| `cytology` | Accession-time routing for new non-gynecologic cases, exact part volume and adequacy revisions, preparation rosters and attributed screening history |
+| `cytology` | Accession-time routing for new cytology cases, gynecologic requisition history and preparation by part, and non-gynecologic part details, preparation rosters and attributed screening |
 | `further_work` | Orders tied to source material and frozen stain revisions, attributed output history before and after sign-out, the Further work case stage, and the scoped queues for waiting orders and completed orders awaiting an addendum |
 | `stain_runs` | Reviewed stain runs against frozen stain revisions, expected slides and scan attempts, counted slides, control results and the repeat queue shared with the histotechnologist dashboard |
 | `labels` | Label layouts by type with saved revisions, and an issuance history by item. Renders stock-sized PDFs for open cases with QR or Code 128. |
@@ -506,6 +506,20 @@ histories and ties each change to its audit event. The readiness predicate separ
 completion, current screenings and an open send-back. Diagnosis and issue evidence also cover
 changes to the assignment, case, material and screening. See [the workflow](workflows.md#record-and-review-non-gynecologic-cytology)
 and [cutover instructions](operations.md#upgrade-for-non-gynecologic-cytology).
+
+### Gynecologic cytology
+
+Accession fixes the gynecologic route for new cases. This route has its own marker and history,
+separate from non-gynecologic screening and reporting. The database protects the route on used
+case types and requires attributed audit history with each revision. History corrections preserve
+their recording patient for access review. The case's patient details follow the existing reveal
+rules.
+
+Histology uses the part's recorded preparation for new direct slides and replacements. The
+database guards material creation and ordinary diagnosis, send-back and report issue on this
+route. The staging rule uses active direct slides on remaining parts. See
+[gynecologic intake](workflows.md#record-gynecologic-history-and-slides) and
+[the upgrade](operations.md#upgrade-for-gynecologic-cytology).
 
 ### Further work
 

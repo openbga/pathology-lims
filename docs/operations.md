@@ -476,6 +476,34 @@ Before the first new accession on this workflow, preview reversal with writers s
 Once a new accession enters Cytology, keep the migrations applied and roll forward.
 See [Recover production](#recover-production).
 
+## Upgrade for gynecologic cytology
+
+1. Pause web traffic, scheduled jobs, importers and the demonstration reset. Let active writes
+   finish, stop older application instances and [back up PostgreSQL](#take-a-backup).
+2. With PostgreSQL at **READ COMMITTED**, run `python manage.py migrate --noinput` with the new
+   release. Apply the entire plan before starting any updated readers or writers. The four
+   migrations below build on [non-gynecologic cytology](#upgrade-for-non-gynecologic-cytology).
+3. Start the updated application and resume work. New gynecologic accessions take the new route.
+   Earlier cases keep their original workflow, material and reports. The upgrade needs no
+   backfill, package change or new access grant. A case type already in use keeps its route.
+   Create a new type with a distinct prefix if future accessions need a different route.
+   Try the [intake and first slide](workflows.md#try-gynecologic-intake-in-the-demonstration)
+   in an isolated fresh demonstration.
+
+| Migration | What it adds | When reversal is refused |
+| --- | --- | --- |
+| `cytology.0004_gynecology` | Accession-time routing after `cytology.0003_screening` | A case uses the new route, even without history or material |
+| `cytology.0005_gynecology_history` | Attributed history and preparations after `cytology.0004_gynecology` and `reports.0018_cytology_review` | A history revision or its audit or access records exist |
+| `histology.0009_gynecology_slides` | Direct slide and material guards after `histology.0008_cytology_preparations` and `cytology.0005_gynecology_history` | A case uses the new route |
+| `reports.0019_gynecology_gates` | Diagnosis, send-back and report guards after `reports.0018_cytology_review` and `cytology.0004_gynecology` | A case uses the new route |
+
+With traffic and jobs paused, preview reversal using
+`python manage.py migrate cytology 0003 --plan` and review any additional dependent migrations.
+An allowed reversal removes the new route and history tables and their guards, and restores
+the prior slide guard. Restart the earlier application after the schema reversal is complete.
+After the new route is in use, keep all four migrations applied and roll forward.
+See [Recover production](#recover-production).
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
@@ -773,6 +801,8 @@ invented patients marked as demonstration records; every staff account but `demo
 Can view patient information. Never put a real
 patient record or a real pathology report on a demonstration. The demo starts with no signed
 reports. A fresh `DEMO-REQ-018` has [one screened preparation and one awaiting screening](workflows.md#try-non-gynecologic-cytology-in-the-demonstration).
+A fresh `DEMO-REQ-006` has [gynecologic history and a liquid-based part awaiting its first slide](workflows.md#try-gynecologic-intake-in-the-demonstration).
+The example appears with a fresh seed or the next demonstration reset.
 The first seed also adds example case and part holds, administrative follow-up, oral requests
 and two manual copy destinations for the ready-to-sign case. The sealed demo also
 seeds example amendment categories. Use the [demo workflow](workflows.md#the-public-demonstration)

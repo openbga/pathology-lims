@@ -12,6 +12,22 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   Dashboard, report and display setting errors show fewer details. Clearing a search on Patients keeps only list choices. Form and list controls display punctuation in labels as written.
 
+- **Added:** Record gynecologic history and slides (2026-12-15, Cases)
+
+  Record requisition history and preparation by part when accessioning a gynecologic case.
+  Review reasoned corrections and record direct slides for staining and checking.
+
+  <details><summary>Technical notes</summary>
+
+  Pause requests and jobs, back up PostgreSQL and apply the full migration plan before
+  starting updated readers and writers. This upgrade adds `cytology.0004_gynecology`,
+  `cytology.0005_gynecology_history`, `histology.0009_gynecology_slides` and
+  `reports.0019_gynecology_gates`. Earlier cases keep their workflow and reports. After
+  the first accession on the new route, keep the migrations applied and roll forward.
+  See [Upgrade for gynecologic cytology](https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-gynecologic-cytology).
+
+  </details>
+
 - **Added:** Amend a signed report (2026-12-12)
 
   Pathologists with Can sign out cases can correct a signed report and keep every earlier version available.

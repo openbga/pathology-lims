@@ -225,9 +225,7 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
     journey = page.split('<ol class="journey"')[1].split("</ol>")[0]
     assert re.findall(r'href="roadmap/#([^"]+)"', journey) == [item.slug for item in upcoming.items]
     assert "<!-- roadmap:" not in page
-    assert [item.slug for item in upcoming.items] == [
-        "gynecologic-cytology-cases-with-their-history"
-    ]
+    assert [item.slug for item in upcoming.items] == ["gynecologic-screening-and-release"]
     roadmap = (site / "roadmap" / "index.html").read_text()
     built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
     assert (
@@ -255,6 +253,17 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
     assert f'href="{guide}"' in built
     assert (
         "## Record and review non-gynecologic cytology"
+        in (ROOT / "docs/workflows.md").read_text().splitlines()
+    )
+    assert (
+        '<li id="gynecologic-cytology-cases-with-their-history">\n'
+        "<h3>Gynecologic cytology cases with their history</h3>" in built
+    )
+    guide = f"{builder.SOURCE_URL}docs/workflows.md#record-gynecologic-history-and-slides"
+    assert f'<a href="{guide}">Record gynecologic history and slides</a>' in page
+    assert f'href="{guide}"' in built
+    assert (
+        "## Record gynecologic history and slides"
         in (ROOT / "docs/workflows.md").read_text().splitlines()
     )
     # Two columns; the line of the first column ends at the middle step.
@@ -320,6 +329,7 @@ def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_road
     assert status["Reports in the client portal"] == "built"
     assert status["Quality indicators for supervisors"] == "built"
     assert status["Non-gynecologic cytology"] == "built"
+    assert status["Gynecologic cytology intake"] == "built"
     assert status["Gynecologic cytology screening records"] == "planned"
     assert status["Cytology dashboard"] == "built"
     assert status["Specimen label printing"] == "built"

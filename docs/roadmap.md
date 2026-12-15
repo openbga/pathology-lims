@@ -260,6 +260,28 @@ default. Case links open the preparations in **Cytology**.
 | --- | --- | --- | --- |
 | Non-gynecologic cases to screen | Work | Each open non-gynecologic Cytology case with an active preparation that needs screening, including blocked preparations. Shows the number ahead of the default priority and the oldest receipt. | [Screening](workflows.md#find-cases-that-need-screening) |
 
+### Gynecologic cytology cases with their history
+
+New cases accessioned under a gynecologic cytology case type, including types the laboratory
+creates, enter the gynecologic workflow. Earlier cases keep their original route and reports.
+
+[Record gynecologic history and slides](workflows.md#record-gynecologic-history-and-slides)
+covers last menstrual period, prior abnormal reports, treatment, biopsy, additional questions
+from the laboratory and requested adjunct tests as requisition text. Blanks stay unanswered.
+Each part uses its recorded site as the source and has a conventional or liquid-based
+preparation. Staff review earlier entries and their attribution after a reasoned correction.
+Cytotechnologists and administrators record numbered slides directly from the part. The first
+active slide moves the case into histology for staining and checking.
+
+- **Basis:** The test requisition solicits last menstrual period and prior abnormal reports,
+  treatment or biopsy for Pap smears. United States, checked 2026-12-15.
+  [42 CFR §493.1241(c)(7)](https://www.ecfr.gov/current/title-42/section-493.1241).
+- **Depends on:** [Non-gynecologic cytology cases and preparations](#non-gynecologic-cytology-cases-and-preparations).
+- **Patient information:** Staff access to the case covers its clinical history. Keep patient
+  names and identifiers out of narrative fields. Audit text and correction reasons as written
+  under [rule 4](#patient-information-in-every-item).
+- **Leaves out:** [Gynecologic screening and release](#gynecologic-screening-and-release) (next item).
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -274,19 +296,25 @@ Reviewed 2026-12-08.
 
 ## Next
 
-### Gynecologic cytology cases with their history
+### Gynecologic screening and release
 
-Accession gynecologic cytology under its own case type. Record last menstrual period, prior
-abnormal reports, treatment or biopsy, the laboratory's other history fields, the specimen source
-and whether preparation was conventional or liquid-based. Create slides from the part and record
-requested adjunct tests as text.
+Let cytotechnologists record adequacy and interpretation at primary screening. The laboratory
+maintains both lists and decides which categories are negative and which cytotechnologists may
+release. The software ships no categories, so none are available for release until configured
+([open decision](#open-decisions) 10).
 
-- **Basis:** 42 CFR §493.1241(c)(7) (for Pap smears, the last menstrual period and previous abnormal
-  report, treatment or biopsy; United States).
-- **Depends on:** Non-gynecologic cytology cases and preparations.
-- **Patient information:** the gynecologic history is clinical detail shown with the case, not a
-  marked identifier; rule 4 for its text.
-- **Leaves out:** screening and release (next item).
+Cytotechnologists re-enter their password to sign cases they may release. Otherwise a holder of
+**Can supervise cytology** (`supervise_cytology`, added by migration) confirms and signs. Print
+the screener and confirming pathologist on the report. Add the figures defined by the
+[planned cytology dashboard figures](#planned-cytology-dashboard-figures).
+
+- **Basis:** 42 CFR §493.1274(e) (a technical supervisor confirms gynecologic preparations with
+  reactive or reparative changes or the listed epithelial cell abnormalities, and the report is
+  signed to reflect that review; all non-gynecologic preparations reviewed by a technical
+  supervisor; unsatisfactory specimens reported as such; United States).
+- **Depends on:** Gynecologic cytology cases with their history.
+- **Patient information:** as for surgical cases.
+- **Leaves out:** shipped category lists; automated screening devices; rescreening (below).
 
 ## Later
 
@@ -309,26 +337,6 @@ records](#remote-review-records), [multiple languages](#multiple-languages) and
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Gynecologic screening and release
-
-Let cytotechnologists record adequacy and interpretation at primary screening. The laboratory
-maintains both lists and decides which categories are negative and which cytotechnologists may
-release. The software ships no categories, so none are available for release until configured
-([open decision](#open-decisions) 10).
-
-Cytotechnologists re-enter their password to sign cases they may release. Otherwise a holder of
-**Can supervise cytology** (`supervise_cytology`, added by migration) confirms and signs. Print
-the screener and confirming pathologist on the report. Add the figures defined by the
-[planned cytology dashboard figures](#planned-cytology-dashboard-figures).
-
-- **Basis:** 42 CFR §493.1274(e) (a technical supervisor confirms gynecologic preparations with
-  reactive or reparative changes or the listed epithelial cell abnormalities, and the report is
-  signed to reflect that review; all non-gynecologic preparations reviewed by a technical
-  supervisor; unsatisfactory specimens reported as such; United States).
-- **Depends on:** Gynecologic cytology cases with their history.
-- **Patient information:** as for surgical cases.
-- **Leaves out:** shipped category lists; automated screening devices; rescreening (below).
 
 ### Screening workload limits and records
 

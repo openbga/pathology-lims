@@ -45,6 +45,7 @@ the [roadmap](docs/roadmap.md) and the
 | [Further work ordered from the microscope](docs/workflows.md#order-and-complete-further-work) | Pathologists order one new output from a block or slide. Histology completes open orders before first sign-out. After sign-out, bench staff record separate outputs and authorized pathologists report the results in an addendum. The dashboard figures link to waiting cases, open orders by request and cases at Further work. |
 | [Marker panel ordering](docs/workflows.md#order-a-marker-panel) | Supervisors and administrators set up ordered IHC and ISH panels. Pathologists can order a panel from one source before or after sign-out and follow each member through its own order. |
 | [Marker results](docs/workflows.md#record-marker-results) | Pathologists record optional results by checked IHC or ISH output and review them for first sign-out or a linked addendum. Corrections retain earlier values and attribution. |
+| [Gynecologic intake](docs/workflows.md#record-gynecologic-history-and-slides) | Accession new gynecologic cases with requisition history and a preparation for each part. Keep reasoned corrections and record numbered direct slides for staining and checking. |
 | [Non-gynecologic cytology](docs/workflows.md#record-and-review-non-gynecologic-cytology) | On newly accessioned cases, cytotechnologists record part volume and adequacy, direct slides and cell blocks, and screening linked to checked slides. The assigned pathologist with **Can sign out cases** reviews the preparations and signs the report with its recorded adequacy. |
 | Sign-out and reports | The case's pathologist drafts the diagnosis by part and, holding **Can sign out cases**, signs the case out with their password and an authenticator or recovery code if configured. A pathologist with the same permission can [sign an addendum](docs/workflows.md#sign-an-addendum) to a version they can access. The same permission lets a pathologist [amend a signed report](docs/workflows.md#amend-a-signed-report) with a reason. Each signed version and its PDF stay as issued. Staff with **Can view patient information** can read and download them, and each download is recorded. |
 | [Significant findings and the call log](docs/workflows.md#record-significant-findings-and-communications) | Pathologists flag findings. Staff with case access and an eligible role record completed phone or in-person communications, including who spoke, who received the message and whether it was read back. Pathologists and supervisors can open outstanding cases from their dashboards. Printing starts off and can be enabled for future report issues. |
@@ -80,7 +81,8 @@ after sign-out on `DEMO-REQ-003`. [Further-work demonstration](docs/workflows.md
 [record a marker result](docs/workflows.md#try-marker-results-in-the-demonstration) on `DEMO-REQ-017`
 or use the submitter reference `DEMO-REQ-020` to [try a send-out return](docs/workflows.md#try-a-send-out-return-in-the-demonstration), [open an original report](docs/workflows.md#try-an-original-send-out-report-in-the-demonstration) and [sign a local summary](docs/workflows.md#try-a-signed-send-out-summary-in-the-demonstration).
 On a fresh demo, [record screening and sign out](docs/workflows.md#try-non-gynecologic-cytology-in-the-demonstration)
-on `DEMO-REQ-018`. The demo resets daily.
+on `DEMO-REQ-018`, or [review gynecologic history and record a first slide](docs/workflows.md#try-gynecologic-intake-in-the-demonstration)
+on `DEMO-REQ-006`. The demo resets daily.
 [Open the demo](https://openbga-pathology-lims.onrender.com/) or follow the [snippet demo journey](docs/workflows.md#the-public-demonstration).
 
 ## Try it with Docker
@@ -109,7 +111,7 @@ following accounts. Running it again preserves their passwords and records.
 | `demo_client_services` | Client organizations, sites, contacts, portal access, clinicians and requisition follow-up |
 | `demo_pathologist` | Read client organizations, clinicians and the laboratory profile. Draft diagnoses and sign out assigned cases with Can sign out cases. In a fresh demo, open the one case marked Ready for review on Worklist. |
 | `demo_histotechnologist` | Open **Processing runs** and search for Demo processor B to see an open run with a missing cassette, a repeat and an embedding entry. |
-| `demo_cytotechnologist` | Open **Non-gynecologic cases to screen** from dashboard **Work**. In **Screening**, open the single case to review a screened smear and a cell block awaiting screening. |
+| `demo_cytotechnologist` | Open **Non-gynecologic cases to screen** from dashboard **Work**. In **Screening**, open the single case to review a screened smear and a cell block awaiting screening. From **Cases**, open `DEMO-REQ-006` and choose **Slides** to record a gynecologic direct slide. |
 | `demo_pathologists_assistant`, `demo_billing` | Read client organizations, clinicians and the laboratory profile |
 | `demo_client` | Portal of Example Dermatology Associates, whole organization |
 | `demo_client_site` | Portal of Example Community Hospital, its surgery center only, until a last day about three months ahead |
@@ -213,9 +215,10 @@ notices and remove kept typing on time, run
 are `/health/` and `/ready/`. Back up PostgreSQL and test a restore before storing laboratory
 or patient records. See [Upgrade for patient merges](docs/operations.md#upgrade-for-patient-merges),
 [upgrade steps for requisition follow-up](docs/operations.md#upgrade-for-requisition-follow-up),
-[upgrade steps for copy recipients and delivery](docs/operations.md#upgrade-for-copy-recipients-and-report-delivery)
-and [Upgrade for access review](docs/operations.md#upgrade-for-access-review) for migration and
-rollback behavior. For the separate, destructive demo reset job, see
+[upgrade steps for copy recipients and delivery](docs/operations.md#upgrade-for-copy-recipients-and-report-delivery),
+[Upgrade for access review](docs/operations.md#upgrade-for-access-review) and
+[Upgrade for gynecologic cytology](docs/operations.md#upgrade-for-gynecologic-cytology)
+for migration and rollback behavior. For the separate, destructive demo reset job, see
 [Public demonstration](docs/operations.md#public-demonstration).
 
 ## Documentation
