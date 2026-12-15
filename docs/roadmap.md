@@ -22,12 +22,13 @@ On the [non-gynecologic cytology workflow](#non-gynecologic-cytology-cases-and-p
 each remaining part needs a preparation and every active preparation needs current screening.
 Grossing is optional on that route.
 
-The case then moves to **Ready for review**. If someone sends it back to histology with a reason,
+On those two workflows, the case then moves to **Ready for review**. If someone sends it back to histology with a reason,
 bench staff must mark it ready again once the work is complete. An open order placed before
 sign-out puts the case in **Further work**. First sign-out requires all orders to be resolved,
 a diagnosis for each remaining part and resolution of all requisition holds. Signed-out and
 cancelled cases leave open casework queues. Administrative requisition follow-up and
-authorization for an existing oral request can continue after sign-out.
+authorization for an existing oral request can continue after sign-out. The
+[gynecologic workflow](#gynecologic-screening-and-release) uses its own screening and release checks.
 
 | Area | What staff and clients can do today |
 | --- | --- |
@@ -248,10 +249,11 @@ amendment can correct printed adequacy. Volume and private screening notes stay 
 
 Cytotechnologists and administrators can open the **Screening** queue from the dashboard or
 menu. The dashboard's ahead count opens the queue filtered to priorities before the laboratory
-default. Case links open the preparations in **Cytology**.
+default. Case links open the preparations in **Cytology** or the case's **Gynecologic screening**.
 
 - **Depends on:** [Non-gynecologic cytology cases and preparations](#non-gynecologic-cytology-cases-and-preparations)
-  and [Dashboards by role](#dashboards) (built).
+  and [Gynecologic screening and release](#gynecologic-screening-and-release), with
+  [Dashboards by role](#dashboards).
 - **Patient information:** see [dashboard rule 5](#dashboards). The queue shows case number,
   priority, receipt time and the demonstration mark where applicable.
 - **Leaves out:** [planned cytology dashboard figures](#planned-cytology-dashboard-figures).
@@ -259,6 +261,7 @@ default. Case links open the preparations in **Cytology**.
 | Figure | Section | What it counts | Opens |
 | --- | --- | --- | --- |
 | Non-gynecologic cases to screen | Work | Each open non-gynecologic Cytology case with an active preparation that needs screening, including blocked preparations. Shows the number ahead of the default priority and the oldest receipt. | [Screening](workflows.md#find-cases-that-need-screening) |
+| Gynecologic cases to screen | Work | Each open gynecologic workflow case without current screening, including blocked cases. Shows the number ahead of the default priority and the oldest receipt. | [Screening, Gynecologic](workflows.md#find-gynecologic-screening-work) |
 
 ### Gynecologic cytology cases with their history
 
@@ -280,7 +283,28 @@ active slide moves the case into histology for staining and checking.
 - **Patient information:** Staff access to the case covers its clinical history. Keep patient
   names and identifiers out of narrative fields. Audit text and correction reasons as written
   under [rule 4](#patient-information-in-every-item).
-- **Leaves out:** [Gynecologic screening and release](#gynecologic-screening-and-release) (next item).
+- **Continues in:** [Gynecologic screening and release](#gynecologic-screening-and-release).
+
+### Gynecologic screening and release
+
+Cytotechnologists and administrators [record screening](workflows.md#record-and-release-gynecologic-screening)
+with one interpretation for the case and adequacy for each remaining part. Each entry keeps
+the checked slides, selected revisions, screener and time. Later entries need a reason. The
+current author can correct or void an entry, and another screener can record new work.
+
+Laboratory supervisors and administrators maintain revisioned lists of adequacy and interpretation
+wording and record personal release decisions. An interpretation must be explicitly negative and
+allow release before the original screener can sign it. That person also needs current direct
+Cytotechnologist membership and a current personal authorization. Otherwise a different,
+assigned direct Pathologist with **Can sign out cases** and **Can supervise cytology** confirms
+and signs. The issued report keeps the reviewed result and the original screener and signer.
+A signed amendment with both capabilities can correct a finding while preserving earlier versions.
+
+- **Depends on:** [Gynecologic cytology cases with their history](#gynecologic-cytology-cases-with-their-history).
+- **Patient information:** Screening and report reads leave access records. The signing preview
+  masks identifiers, and private requisition answers and screening reasons stay in staff history.
+- **Leaves out:** Shipped category lists, automated screening devices and
+  [rescreening](#rescreening-of-negative-gynecologic-cases).
 
 ## Why this order
 
@@ -296,48 +320,6 @@ Reviewed 2026-12-08.
 
 ## Next
 
-### Gynecologic screening and release
-
-Let cytotechnologists record adequacy and interpretation at primary screening. The laboratory
-maintains both lists and decides which categories are negative and which cytotechnologists may
-release. The software ships no categories, so none are available for release until configured
-([open decision](#open-decisions) 10).
-
-Cytotechnologists re-enter their password to sign cases they may release. Otherwise a holder of
-**Can supervise cytology** (`supervise_cytology`, added by migration) confirms and signs. Print
-the screener and confirming pathologist on the report. Add the figures defined by the
-[planned cytology dashboard figures](#planned-cytology-dashboard-figures).
-
-- **Basis:** 42 CFR §493.1274(e) (a technical supervisor confirms gynecologic preparations with
-  reactive or reparative changes or the listed epithelial cell abnormalities, and the report is
-  signed to reflect that review; all non-gynecologic preparations reviewed by a technical
-  supervisor; unsatisfactory specimens reported as such; United States).
-- **Depends on:** Gynecologic cytology cases with their history.
-- **Patient information:** as for surgical cases.
-- **Leaves out:** shipped category lists; automated screening devices; rescreening (below).
-
-## Later
-
-The project plans to add these workflows before completing the first version with
-[charge capture and export](#charge-lines-and-their-export).
-
-- Pathologists could use [structured report templates](#structured-report-templates) the laboratory creates.
-- Cytology plans cover [screening](#gynecologic-screening-and-release) and
-  [workload records](#screening-workload-limits-and-records). The archive would track
-  [storage locations](#storage-locations-and-filing) and [loans](#loans-and-retrievals).
-
-After the first version, [second review](#second-review-before-sign-out) comes first because
-the pathologist's worklist, draft history and sign-out are already in place. Referring practices
-could then [submit an order](#surgical-pathology-orders-in-the-client-portal) before specimens
-arrive. Staff could [trace a reagent lot to slides](#reagent-and-antibody-lots-on-stain-runs)
-and [match paper receipts to cases after an outage](#paper-receipts-after-an-outage).
-
-Further plans include exchange with other systems, [remote review
-records](#remote-review-records), [multiple languages](#multiple-languages) and
-[clinical pathology](#clinical-sections-and-tests-with-result-components).
-[HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
-[registry messages](#registry-pathology-messages) each need a testing partner.
-
 ### Screening workload limits and records
 
 Let holders of Can supervise cytology set and date individual screener limits and remind them when
@@ -352,10 +334,33 @@ dashboard figures](#planned-cytology-dashboard-figures).
 - **Basis:** 42 CFR §493.1274(d) (workload limit per individual reassessed at least every 6 months;
   100 slides in 24 hours as an absolute maximum in no less than an 8-hour workday, prorated; records
   of slides and hours per individual; United States).
-- **Depends on:** Gynecologic screening and release.
+- **Depends on:** [Gynecologic screening and release](#gynecologic-screening-and-release) (built).
 - **Patient information:** none: workload records hold counts and case numbers.
 - **Leaves out:** half-slide counting of some liquid-based non-gynecologic preparations, which the
   laboratory records as a note; scheduling.
+
+## Later
+
+The project plans to add these workflows before completing the first version with
+[charge capture and export](#charge-lines-and-their-export).
+
+- Pathologists could use [structured report templates](#structured-report-templates) the laboratory creates.
+- Cytology plans include [rescreening](#rescreening-of-negative-gynecologic-cases),
+  [correlation and look-back](#correlation-with-histology-and-the-five-year-look-back) and
+  [annual statistics](#annual-cytology-statistics). The archive would track
+  [storage locations](#storage-locations-and-filing) and [loans](#loans-and-retrievals).
+
+After the first version, [second review](#second-review-before-sign-out) comes first because
+the pathologist's worklist, draft history and sign-out are already in place. Referring practices
+could then [submit an order](#surgical-pathology-orders-in-the-client-portal) before specimens
+arrive. Staff could [trace a reagent lot to slides](#reagent-and-antibody-lots-on-stain-runs)
+and [match paper receipts to cases after an outage](#paper-receipts-after-an-outage).
+
+Further plans include exchange with other systems, [remote review
+records](#remote-review-records), [multiple languages](#multiple-languages) and
+[clinical pathology](#clinical-sections-and-tests-with-result-components).
+[HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
+[registry messages](#registry-pathology-messages) each need a testing partner.
 
 ### Rescreening of negative gynecologic cases
 
@@ -966,7 +971,7 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 [stain controls](workflows.md#record-stain-runs-and-controls),
 [amended reports](#amended-reports), [significant findings](#significant-findings-and-the-call-log),
 [further work](#further-work-ordered-from-the-microscope) and
-[non-gynecologic screening](#cytotechnologists-dashboard).
+[cytology screening](#cytotechnologists-dashboard).
 
 | Figure | Page and section | What it counts | Opens |
 | --- | --- | --- | --- |
@@ -979,19 +984,19 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 | Cases held for a requisition problem | Portal Home, At risk | Each case within the account's grant with a hold on the case or a part counts once. Age starts at the earliest hold still open. | Cases, On hold |
 | Report versions not delivered | Accessioning and client services, Work | Each signed version with a print or fax destination still waiting counts once. Age starts at signing. | Versions not yet delivered by hand |
 | Slides to stain again after a control | Histotechnologist: At risk | Eligible slides whose latest counted run, excluding abandoned runs, ended with a missing or unacceptable result. Each slide counts once. The wait starts at that run's end. | Stain runs, Control not acceptable. The priority count opens the same list filtered ahead of the laboratory default. |
-| My amendments not signed | Pathologist, Work | Each draft the pathologist opened on a version that still has no replacement, while they have signing authority and case access. Drafts with saved identification corrections also require Can view patient information. Age starts at opening. | Worklist, Amendments |
+| My amendments not signed | Pathologist, Work | Each draft the pathologist opened on a version that still has no replacement, while they have signing authority and case access. Drafts with saved identification corrections also require Can view patient information. Drafts with saved gynecologic findings corrections also require Can supervise cytology. Age starts at opening. | Worklist, Amendments |
 | Amended reports without a client notice | Accessioning and client services, At risk | Each amended version with no current record of who at the ordering client was told, including replaced versions. Age starts at signing. | Amended reports, Client not told |
 | My significant findings without a call | Pathologist, At risk | Each assigned case with at least one active finding without a current linked communication. Age starts at the earliest such flag. | Outstanding findings, Mine |
 | Significant findings without a call | Laboratory supervisor, At risk | Each laboratory case with at least one active finding without a current linked communication. Age starts at the earliest such flag. | Outstanding findings, All |
 | My cases waiting for further work | Pathologist, Work | Each case assigned to the reader with an open order before sign-out, or each signed case with an open order placed by the reader while they hold Can sign out cases. Age starts at the earliest qualifying order. | Worklist, Further work |
 | Further work to cut and stain | Histotechnologist, Work | Each outstanding order before or after sign-out, grouped into Levels and recuts, Special stains, Immunohistochemistry and In situ hybridization. Age starts at the earliest order in the group. | Further work to cut and stain, filtered by request group |
+| Gynecologic cases to confirm | Pathologist, Cytology supervision | Each open case with a current gynecologic screening that needs confirmation, including cases needing assignment or reassignment. Shows the number ahead of the default priority and the oldest current screening. Requires direct Pathologist membership and both signing and cytology supervision capabilities. | [Screening, Awaiting confirmation](workflows.md#find-gynecologic-screening-work) |
 
 Later items add these figures to the dashboard pages that are built:
 
 | Figure | Page and section | What it counts | Opens | Added by |
 | --- | --- | --- | --- | --- |
 | Overdue and due today | Pathologist: Columns of my work figures | My cases past their due date, and due today | Worklist, with that due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
-| Cytology supervision | Pathologist: Work, for holders of Can supervise cytology | See the [planned cytology dashboard figures](#planned-cytology-dashboard-figures) | As there | [Gynecologic screening and release](#gynecologic-screening-and-release) and the items after it |
 | Retrieval requests and overdue loans | Histotechnologist: Work | Open retrieval requests, the oldest by the date asked for; loans past their due date, the oldest by due date | Loans and retrievals, with that filter | [Loans and retrievals](#loans-and-retrievals) |
 | Overdue and due today | Laboratory supervisor: Work in progress by stage, columns | Cases past their due date, and due today, by stage | Cases, with that status and due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
 | Turnaround within target | Laboratory supervisor: Performance | The last complete month and the one before, as on [Quality indicators for supervisors](#quality-indicators-for-supervisors) | Quality indicators | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
@@ -999,10 +1004,9 @@ Later items add these figures to the dashboard pages that are built:
 
 ### Planned cytology dashboard figures
 
-Later workflows add screening and rescreening queues and the screener's workload figures to the
-Cytotechnologist dashboard. “My” refers to the signed-in screener. Holders of Can supervise
-cytology will have a Cytology supervision group on their role pages. Each figure opens a list
-with matching filters.
+Later workflows add rescreening and workload figures to the Cytotechnologist dashboard and
+more figures under **Cytology supervision**. “My” refers to the signed-in screener. Each figure
+opens a list with matching filters.
 
 - **Basis:** 42 CFR §493.1274(c), (d) and (e) (rescreening before reporting, workload limits and
   records, supervisory confirmation; United States), as cited by the items that add each figure.
@@ -1011,11 +1015,9 @@ with matching filters.
 
 | Figure | Section | What it counts | Opens | Added by |
 | --- | --- | --- | --- | --- |
-| Gynecologic cases to screen | Work | Gynecologic cytology cases with no primary screening recorded; the oldest by received time | Screening, gynecologic | [Gynecologic screening and release](#gynecologic-screening-and-release) |
 | Negative cases to rescreen | Work, for holders of Can rescreen gynecologic cytology | Negative gynecologic cases selected for rescreening and not yet rescreened; the oldest by selection time | Rescreening, waiting | [Rescreening of negative gynecologic cases](#rescreening-of-negative-gynecologic-cases) |
 | My slides in the current 24 hours | At risk | My slides counted from my screening records over the 24 hours the workload item defines, shown with my limit prorated by the hours entered | My workload page for today | [Screening workload limits and records](#screening-workload-limits-and-records) |
 | My days without hours entered | At risk | Days in the last 14 laboratory days with my screening records and no hours entered | My workload page, those days | [Screening workload limits and records](#screening-workload-limits-and-records) |
-| Gynecologic cases to confirm | Cytology supervision | Gynecologic cases screened with a category a cytotechnologist may not release, not yet confirmed; the oldest by screening time | Screening, awaiting confirmation | [Gynecologic screening and release](#gynecologic-screening-and-release) |
 | Workload limits due for reassessment | Cytology supervision | Screeners whose limit was set longer ago than the laboratory's reassessment period, or is due within 14 days | Workload limits, due | [Screening workload limits and records](#screening-workload-limits-and-records) |
 | Rescreens that changed the category | Cytology supervision | Rescreened cases whose category changed and that a holder has not yet decided; the oldest by rescreen time | Rescreening, changed | [Rescreening of negative gynecologic cases](#rescreening-of-negative-gynecologic-cases) |
 | Correlations and look-back reviews open | Cytology supervision | Correlation records and look-back reviews not yet recorded; the oldest by the signing of the case that opened them | Correlation, open | [Correlation with histology and the five-year look-back](#correlation-with-histology-and-the-five-year-look-back) |
@@ -1088,7 +1090,7 @@ Use the listed defaults until the maintainers decide.
 | 7 | Whether a signed report can be held back before the client sees it | No hold by default; a later item may add a hold with a recorded reason |
 | 8 | Whether patients get portal accounts | No; patients' requests for reports follow the laboratory's process |
 | 9 | Whether charge codes from licensed code sets may appear in the demonstration and tests | No: only invented charge codes, marked as demonstration values |
-| 10 | Whether a cytotechnologist may release negative gynecologic cases | The laboratory lists the categories a cytotechnologist may release; none until it does |
+| 10 | Whether a cytotechnologist may release negative gynecologic cases | The laboratory sets eligible negative categories and authorizes each cytotechnologist. Both start empty |
 | 11 | Whether to pursue HL7 reports to clinician systems and registry messages | Later, each waiting for a partner willing to test it |
 | 12 | Which of the planned languages comes after English, and who reviews each | English only until chosen |
 | 13 | Which OpenBGA product keeps nonconformance, equipment, competency and proficiency records for a pathology laboratory | OpenBGA Lab Ops; this product keeps holds, controls and the cytology program records |

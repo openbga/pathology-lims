@@ -12,6 +12,24 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   Dashboard, report and display setting errors show fewer details. Clearing a search on Patients keeps only list choices. Form and list controls display punctuation in labels as written.
 
+- **Added:** Record and release gynecologic screening (2026-12-15, Screening)
+
+  Record screening against checked slides, then issue the report by personal release or assigned pathologist confirmation.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the entire migration plan before restarting the application. The release adds the
+  explicit **Can supervise cytology** capability, laboratory choice and personal authority
+  histories, primary screening, report release and signed findings corrections. Normal
+  installations receive no choices or grants. Cases already on the gynecologic workflow
+  gain screening. Older cases keep their original route and reports.
+
+  Set up the laboratory's wording and authorizations before using the workflow. Keep the
+  migrations applied and roll forward once the laboratory has recorded settings, screening
+  or release history. See [upgrade for gynecologic screening and release](https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-gynecologic-screening-and-release).
+
+  </details>
+
 - **Added:** Record gynecologic history and slides (2026-12-15, Cases)
 
   Record requisition history and preparation by part when accessioning a gynecologic case.
