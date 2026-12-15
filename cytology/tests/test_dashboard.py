@@ -39,7 +39,9 @@ def assert_parity(client, cases=(), *, ahead=(), demonstration=0):
     response = client.get(reverse("dashboard"))
     assert response.status_code == 200
     assert "no-store" in response["Cache-Control"]
-    (section,) = response.context["sections"]
+    section, at_risk = response.context["sections"]
+    assert at_risk["key"] == "at_risk"
+    assert [item["key"] for item in at_risk["figures"]] == ["my_workload_missing_days"]
     assert section["key"] == "work" and section["clear"] is (not cases)
     assert [item["key"] for item in section["figures"]] == [FIGURE, "gynecology_to_screen"]
     figure = section["figures"][0]
