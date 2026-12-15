@@ -115,7 +115,7 @@
         },
         {
           "label": "My amendments not signed",
-          "description": "Pathologists with Can sign out cases. Counts your drafts on signed versions that have no replacement, regardless of the original assignment. A draft counts only while you hold Can view patient information if it changes patient identification, chooses an original for a send-out correction or its report requires send-out review. The oldest is by when you opened the draft. Ahead uses the case priority. Opens Amendments on your Worklist."
+          "description": "Pathologists with Can sign out cases. Counts your drafts on signed versions that have no replacement, regardless of the original assignment. A draft counts only while you hold Can view patient information if it changes patient identification, chooses an original for a send-out correction or its report requires send-out review. If your latest saved draft corrects a gynecologic finding, it counts only while you hold Can supervise cytology. When that capability returns, the draft counts again if you can still resume it on an unreplaced version. The oldest is by when you opened the draft. Ahead uses the case priority. Opens Amendments on your Worklist."
         },
         {
           "label": "Unassigned cases ready for review",

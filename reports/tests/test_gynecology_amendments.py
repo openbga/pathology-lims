@@ -302,6 +302,8 @@ def test_supervision_controls_only_pending_finding_corrections_on_queues_and_ver
             dashboard = figure(client, MY_AMENDMENTS)
             assert dashboard["url"] == reverse("reports:amendment_worklist")
             worklist = client.get(dashboard["url"])
+        assert "Can supervise cytology" in dashboard["definition"]
+        assert b"appears here only while you hold Can supervise cytology." in worklist.content
         assert_no_documents(queries)
         rows = worklist.context["page_obj"]
         assert rows.paginator.count == dashboard["count"] == len(expected)
