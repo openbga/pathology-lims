@@ -48,7 +48,7 @@ from .models import (
     RejectedPart,
     Result,
 )
-from .selectors import STALE, available_contacts, check_evidence, part_statuses
+from .selectors import STALE, available_contacts, check_evidence, part_statuses, receipt_history
 from .status import require_material
 
 NOT_OPEN = "Choose an unresolved deficiency on this case."
@@ -292,9 +292,11 @@ def _participant(actor, case_id, contact_id):
     return participant
 
 
-def _corrected_since(case_id, occurred_at):
-    """Under the case lock, check the conversation time against case and part history."""
-    return CaseCorrection.objects.filter(case_id=case_id, recorded_at__gt=occurred_at).exists()
+def _corrected_since(case_id, occurred_at, receipts):
+    """Under the case lock, compare the conversation with corrections on the whole case."""
+    return (receipts["latest"] is not None and receipts["latest"] > occurred_at) or (
+        CaseCorrection.objects.filter(case_id=case_id, recorded_at__gt=occurred_at).exists()
+    )
 
 
 @sensitive_variables()
@@ -347,13 +349,18 @@ def record_contact(
         occurred = timezone.now() if occurred_at is None else _instant("occurred_at", occurred_at)
         if occurred < started:
             raise ValidationError({"occurred_at": "The contact predates the issue or request."})
-        if result == Result.CONFIRMED and _corrected_since(case.pk, occurred):
-            raise ValidationError(
-                {
-                    "result": "The case or a part changed after this contact. Record it as "
-                    "Reached the client and ask the client to confirm relabelling again."
-                }
-            )
+        receipt_corrections = 0
+        if result == Result.CONFIRMED:
+            receipts = receipt_history(current, case.pk)
+            if _corrected_since(case.pk, occurred, receipts):
+                raise ValidationError(
+                    {
+                        "result": "The case, a part or a received item changed after this contact. "
+                        "Record it as Reached the client and ask the client to confirm relabelling "
+                        "again."
+                    }
+                )
+            receipt_corrections = receipts["corrections"]
         client = (
             _participant(current, case.pk, client_contact_id)
             if client_contact_id is not None
@@ -369,6 +376,7 @@ def record_contact(
             contact_revision=client.revision if client else None,
             case_revision=case.revision,
             parts_revision=sum(part.revision for part in parts),
+            receipt_corrections=receipt_corrections,
             occurred_at=occurred,
             method=method,
             result=result,
@@ -401,6 +409,7 @@ def _hold_confirmation(case_id, deficiency_id, confirmation_id):
 
 
 def _confirmation(actor, case, parts, issue, confirmation_id):
+    receipts = receipt_history(actor, case.pk)
     evidence = (
         Contact.objects.select_for_update()
         .filter(
@@ -411,12 +420,13 @@ def _confirmation(actor, case, parts, issue, confirmation_id):
             recorded_at__lte=timezone.now(),
             case_revision=case.revision,
             parts_revision=sum(part.revision for part in parts),
+            receipt_corrections=receipts["corrections"],
         )
         .first()
     )
     if (
         evidence is None
-        or _corrected_since(case.pk, evidence.occurred_at)
+        or _corrected_since(case.pk, evidence.occurred_at, receipts)
         or not available_contacts(actor, case.pk)
         .filter(pk=evidence.client_contact_id, revision=evidence.contact_revision)
         .exists()
