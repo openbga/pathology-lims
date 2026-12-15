@@ -6,25 +6,15 @@ from helpers import sign_in
 from playwright.sync_api import Page, expect
 from test_phone_layout import check
 
+from cases.models import Case
+from cytology.models import GynecologyHistory
+
 pytestmark = pytest.mark.django_db(transaction=True)
 
 
 def demo_case():
-    from accounts.models import User
-    from cases.models import Case
-    from cytology.gynecology import history_for_case, record_history
-
     case = Case.objects.get(is_demonstration=True, gynecology_workflow__isnull=False)
-    actor = User.objects.get(username="demo_client_services")
-    history = history_for_case(actor, case.pk)
-    if history.current is None:
-        record_history(
-            actor=actor,
-            case_id=case.pk,
-            evidence=history.evidence,
-            preparations={part.part_id: "liquid_based" for part in history.parts},
-            prior_abnormal_reports="No",
-        )
+    assert GynecologyHistory.objects.get(case=case).number == 1
     return case
 
 

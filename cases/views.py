@@ -50,6 +50,7 @@ from core.lab_profile_views import menu_reading
 from core.lists import list_response, return_list_params
 from core.models import AccessKind, AuditEvent
 from core.patient_information import handles_patient_information, may_view
+from cytology.gynecology_forms import OTHER_HISTORY_PREFIX, OtherHistory
 from patients.ages import Age
 from patients.models import Patient
 from patients.permissions import NEEDS_PERMISSION, reading_may_see
@@ -66,7 +67,6 @@ from .actions import case_actions, case_panels
 from .days import laboratory_zone
 from .forms import (
     MAX_FORM_PARTS,
-    OTHER_HISTORY_PREFIX,
     PARTS_PREFIX,
     CancelForm,
     CaseCorrectionForm,
@@ -75,7 +75,6 @@ from .forms import (
     FilesForm,
     MoveFindForm,
     MoveForm,
-    OtherHistory,
     PartCorrectionForm,
     Parts,
     StartForm,

@@ -21,7 +21,7 @@
         </div>
         {{ other_history.management_form }}
         {% for error in other_history.non_form_errors %}<p role="alert">{{ error }}</p>{% endfor %}
-        <div id="other-history-rows" class="vstack gap-3">
+        <div id="other-history-rows" class="vstack gap-3 mt-3">
           {% for row in other_history %}
             {% include "cytology/_gynecology_history_row.html" with row=row number=forloop.counter only %}
           {% endfor %}

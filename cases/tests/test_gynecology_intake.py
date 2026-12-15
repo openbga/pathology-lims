@@ -19,6 +19,7 @@ from catalog.models import CaseKind, CaseType
 from core.models import AuditEvent
 from cytology import gynecology
 from cytology.models import GynecologyHistory, GynecologyWorkflow, Workflow
+from cytology.tests.test_gynecology_pages import current_data
 from patients.models import Patient
 from requisitions.models import Deficiency, DeficiencyReason
 
@@ -236,6 +237,57 @@ def test_accession_form_redraws_history_and_requires_each_active_preparation(
     listed = client.get(reverse("cases:list"))
     assert b"Synthetic adjunct request" not in listed.content
     assert b"Example context as written" not in listed.content
+
+
+def test_accession_and_correction_count_stored_line_endings(
+    client,
+    accessioner,
+    clinic,
+    gyn,
+    data,  # noqa: F811
+):
+    client.force_login(accessioner)
+    accession_url = reverse("cases:new", query={"client": clinic.pk})
+    answer = "a" * 1998 + "\r\nb"
+    over_limit = {
+        "adjunct_tests": answer + "c",
+        "other-history-0-value": answer + "c",
+    }
+    intake = data | {
+        "case_type": gyn.pk,
+        "part-0-preparation": "smear",
+        "other-history-TOTAL_FORMS": "1",
+        "other-history-INITIAL_FORMS": "0",
+        "other-history-0-label": "Example field",
+    }
+    denied_intake = client.post(accession_url, intake | over_limit)
+    intake_form = denied_intake.context["form"]
+    intake_row = denied_intake.context["other_history"].forms[0]
+    assert intake_form.has_error("adjunct_tests", "max_length")
+    assert intake_row.has_error("value", "max_length")
+    assert intake_form["adjunct_tests"].value() == intake_row["value"].value() == answer + "c"
+    assert not Case.objects.exists()
+
+    at_limit = {"adjunct_tests": answer, "other-history-0-value": answer}
+    assert client.post(accession_url, intake | at_limit).status_code == 302
+    entry = GynecologyHistory.objects.get()
+    stored_answer = answer.replace("\r\n", "\n")
+    assert entry.adjunct_tests == entry.other_history[0]["value"] == stored_answer
+
+    correction_url = reverse("cytology:gynecology-history", args=[entry.case_id])
+    correction = current_data(client.get(correction_url)) | {"reason": "Requisition reviewed."}
+    denied_correction = client.post(correction_url, correction | over_limit)
+    correction_form = denied_correction.context["form"]
+    correction_row = denied_correction.context["other_history"].forms[0]
+    assert correction_form.errors["adjunct_tests"] == intake_form.errors["adjunct_tests"]
+    assert correction_row.errors["value"] == intake_row.errors["value"]
+    assert GynecologyHistory.objects.count() == 1
+
+    corrected = correction | at_limit | {"prior_abnormal_reports": "No"}
+    assert client.post(correction_url, corrected).status_code == 302
+    latest = GynecologyHistory.objects.get(previous=entry)
+    assert latest.prior_abnormal_reports == "No"
+    assert latest.adjunct_tests == latest.other_history[0]["value"] == stored_answer
 
 
 def test_case_type_switches_refuse_mixed_and_stale_input(

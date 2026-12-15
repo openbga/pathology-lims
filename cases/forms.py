@@ -31,7 +31,7 @@ from core.forms import GroupedForm, SearchFilter, StaffChoiceField, StyledForm
 from core.lookups import RemoteSelect, role_holders
 from cytology.gynecology import PREPARATION_CHOICES
 from cytology.gynecology import TEXT_FIELDS as GYNECOLOGY_FIELDS
-from cytology.gynecology_models import LABEL_MAX, OTHER_MAX, TEXT_MAX
+from cytology.gynecology_forms import GynecologicAnswers
 from patients.selectors import offered_schemes
 
 from . import status
@@ -154,17 +154,7 @@ class ClinicianChoiceField(forms.ModelChoiceField):
         return clinician.sort_name
 
 
-def _history_answer(label, *, help_text=""):
-    return forms.CharField(
-        label=label,
-        required=False,
-        max_length=TEXT_MAX,
-        help_text=help_text,
-        widget=forms.Textarea(attrs={"rows": 2, "autocomplete": "off"}),
-    )
-
-
-class CaseForm(GroupedForm, StyledForm, forms.Form):
+class CaseForm(GroupedForm, StyledForm, GynecologicAnswers):
     """The case's details as the requisition and the receipt give them, and its patient: one
     found by patient number or an identifier's exact value (`found`: the choices the page offers,
     (id, label) pairs), or a new one recorded with the case."""
@@ -232,15 +222,6 @@ class CaseForm(GroupedForm, StyledForm, forms.Form):
         help_text="Its prefix starts the case number, which is given when the case is saved.",
     )
     gynecology_types_shown = forms.CharField(required=False, widget=forms.HiddenInput)
-    last_menstrual_period = _history_answer(
-        "Last menstrual period", help_text="Enter it as supplied on the requisition."
-    )
-    prior_abnormal_reports = _history_answer("Prior abnormal reports")
-    treatment = _history_answer("Prior treatment")
-    biopsy = _history_answer("Prior biopsy")
-    adjunct_tests = _history_answer(
-        "Requested adjunct tests", help_text="Records the request as text."
-    )
     priority = forms.ModelChoiceField(queryset=offered_priorities())
     site = forms.ModelChoiceField(
         queryset=ClientSite.objects.none(), required=False, widget=RemoteSelect("case-sites")
@@ -392,10 +373,6 @@ class CaseForm(GroupedForm, StyledForm, forms.Form):
         return [str(pk) for pk in types.values_list("pk", flat=True)]
 
     gynecology_narrative_help = NARRATIVE_HELP
-
-    @property
-    def gynecology_fields(self):
-        return [self[name] for name in GYNECOLOGY_FIELDS]
 
     @property
     def gynecology_selected(self):
@@ -604,35 +581,6 @@ Parts = forms.formset_factory(
     absolute_max=MAX_FORM_PARTS,
 )
 PARTS_PREFIX = "part"
-
-OTHER_HISTORY_PREFIX = "other-history"
-
-
-class OtherHistoryForm(StyledForm, forms.Form):
-    patient_information_fields = ("label", "value")
-
-    label = forms.CharField(
-        label="History label",
-        required=False,
-        max_length=LABEL_MAX,
-        widget=forms.TextInput(attrs={"autocomplete": "off"}),
-    )
-    value = _history_answer("History answer")
-
-    def clean(self):
-        data = super().clean()
-        if data.get("value") and not data.get("label") and "label" not in self.errors:
-            self.add_error("label", "Give the history field a label.")
-        return data
-
-
-OtherHistory = forms.formset_factory(
-    OtherHistoryForm,
-    extra=1,
-    max_num=OTHER_MAX,
-    validate_max=True,
-    absolute_max=OTHER_MAX,
-)
 
 
 def gynecology_values(form, parts, other):

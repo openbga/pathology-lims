@@ -13,14 +13,10 @@ Parameters: form, other_history (the label/answer rows), show_gynecology and can
   </div>
   {{ other_history.management_form }}
   {% for error in other_history.non_form_errors %}<p role="alert">{{ error }}</p>{% endfor %}
-  {% for row in other_history %}
-    <fieldset>
-      <legend class="h6">Other history {{ forloop.counter }}</legend>
-      <div class="row g-3">
-        <div class="col-md-6">{% field field=row.label %}</div>
-        <div class="col-md-6">{% field field=row.value %}</div>
-      </div>
-    </fieldset>
-  {% endfor %}
+  <div class="vstack gap-3 mt-3">
+    {% for row in other_history %}
+      {% include "cytology/_gynecology_history_row.html" with row=row number=forloop.counter only %}
+    {% endfor %}
+  </div>
   {% if can_add_history %}<button type="submit" name="add_history" value="1" class="btn btn-outline-secondary" formnovalidate>{% icon name="plus-lg" %}Add history field</button>{% endif %}
 </fieldset>
