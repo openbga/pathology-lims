@@ -47,8 +47,8 @@ def _demonstration():
     return lab is not None and is_sealed(lab)
 
 
-def _day_url(route, day, **kwargs):
-    return reverse(route, kwargs=kwargs, query={"day": day.isoformat()})
+def _day_url(route, day):
+    return reverse(route, query={"day": day.isoformat()})
 
 
 def _requested_day(request, today):
@@ -93,7 +93,7 @@ def _day_page(request, user_id=None):
             raise PermissionDenied
         now = timezone.now()
         today = laboratory_date(now)
-        view = _filter(request, "view", {"rolling", "missing"} if own_page else {"rolling"})
+        _filter(request, "view", {"rolling", "missing"} if own_page else {"rolling"})
         reading = day_for(reader, user_id, _requested_day(request, today), now)
         if own_page:
             title, item, trail = "My workload", "my-workload", ()
@@ -113,7 +113,6 @@ def _day_page(request, user_id=None):
                 "today_url": today_url,
                 "declaration_url": _day_url(DECLARATION, reading.day) if own_page else "",
                 "missing": missing_days(reader, now) if own_page else (),
-                "active_view": view,
                 "demonstration": _demonstration(),
             },
         )
@@ -136,6 +135,7 @@ def workload_person(request, user_id):
 
 
 @transaction.non_atomic_requests
+@handles_patient_information
 @require_safe
 @login_required
 def workload_limits(request):
@@ -302,6 +302,7 @@ def _policy(request, reader):
         "history": history,
         "recorder": name_of(reader),
         "kind": "policy",
+        "submit_label": "Save policy",
         "action_url": reverse(POLICY),
         "cancel_url": reverse("lab-profile"),
         "success_url": reverse("lab-profile"),

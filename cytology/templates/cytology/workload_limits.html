@@ -22,7 +22,7 @@
       A laboratory administrator must set the workload policy before you can record personal limits.
     {% endnotice %}
   {% endif %}
-  {% panel title="Active screeners" table=True %}
+  {% panel title="Active screeners" heading_id="active-screeners-heading" table=True %}
     {% list_results items=reading.rows paginate=False empty_title="No matching screeners" %}
       <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="active-screeners-heading">
         <thead><tr><th scope="col">Screener</th><th scope="col">Personal limit</th><th scope="col">Assessment date</th><th scope="col">Reassessment due</th>{% if reading.policy %}<th scope="col">Assessment</th>{% endif %}</tr></thead>

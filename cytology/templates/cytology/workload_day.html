@@ -33,13 +33,13 @@
     {% endwith %}
   {% endpanel %}
   {% panel title="Choose a laboratory date" class="mb-3" %}
-    {% form_page form=date_form action=today_url method="get" submit_label="Show date" no_required_note=True %}{% endform_page %}
+    {% form_page form=date_form action=today_url method="get" submit_label="Show date" secondary=True no_required_note=True %}{% endform_page %}
     {% if not reading.is_today %}<p><a href="{{ today_url }}">Show today</a></p>{% endif %}
   {% endpanel %}
-  {% panel title="Slides screened on this date" table=True class="mb-3" %}
+  {% panel title="Slides screened on this date" heading_id="slides-screened-on-this-date-heading" table=True class="mb-3" %}
     {% include "cytology/_workload_events.html" with events=reading.events heading="slides-screened-on-this-date-heading" laboratory_zone=laboratory_zone only %}
   {% endpanel %}
-  {% panel title="Slides in 24 hours" id="rolling" class="mb-3" %}
+  {% panel title="Slides in 24 hours" heading_id="slides-in-24-hours-heading" id="rolling" class="mb-3" %}
     {% timezone laboratory_zone %}
       <p>24 hours ending <time datetime="{{ reading.at|date:'c' }}">{{ reading.at|date:"Y-m-d H:i:s O" }}</time>.</p>
     {% endtimezone %}
@@ -64,7 +64,7 @@
     {% endif %}
   {% endpanel %}
   {% if own_page %}
-    {% panel title="Days without hours" id="missing-hours" table=True class="mb-3" %}
+    {% panel title="Days without hours" heading_id="days-without-hours-heading" id="missing-hours" table=True class="mb-3" %}
       {% list_results items=missing paginate=False empty_title="No days with missing hours" empty_body="All dates with screening in the last 14 laboratory dates have hours entered." %}
         <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="days-without-hours-heading">
           <thead><tr><th scope="col">Laboratory date</th><th scope="col">Slides screened</th></tr></thead>

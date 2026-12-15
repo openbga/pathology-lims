@@ -30,7 +30,8 @@
     {% endif %}
   {% endif %}
   {% if form %}
-    {% form_page form=form action=action_url cancel_url=cancel_url submit_label=page_title %}
+    {% firstof submit_label page_title as save_label %}
+    {% form_page form=form action=action_url cancel_url=cancel_url submit_label=save_label %}
       {% fill note %}
         {% if person %}{{ person }}{% if date %} · {{ date|date:"Y-m-d" }}{% endif %}. {% endif %}Recorded by {{ recorder }}.
       {% endfill %}
