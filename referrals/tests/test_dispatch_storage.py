@@ -11,6 +11,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.utils import timezone
 
 from cases.days import laboratory_date, laboratory_zone
+from consultations.models import ReturnLine
 from custody import events
 from custody.models import Action, CustodyEvent
 from custody.tests.helpers import edit, location, move, scope
@@ -20,6 +21,7 @@ from referrals import dispatch, returns
 from referrals import dispatch_evidence as evidence
 from referrals import dispatch_selectors as read
 from referrals.models import Dispatch, DispatchLine, DispatchRevision, ReturnAttempt
+from signout.tests.test_review_round1_upgrade import historical_case_stages
 from stations.tests.conftest import *  # noqa: F403
 
 from .test_dispatch import immediate, scanning, sending
@@ -294,10 +296,15 @@ def test_upgrade_preserves_manual_transfer_without_claiming_it(
     original = executor.loader.graph.leaf_nodes()
     try:
         executor.migrate([("referrals", "0001_initial")])
-        assert DispatchLine._meta.db_table not in connection.introspection.table_names()
-        # The current handling form consults the referral links. None existed
-        # on this schema, even for an ordinary move to an outside location.
-        with patch.object(DispatchLine, "objects", DispatchLine.objects.none()):
+        tables = connection.introspection.table_names()
+        assert DispatchLine._meta.db_table not in tables
+        assert ReturnLine._meta.db_table not in tables
+        # This manual handover predates both referral and consultation links.
+        with (
+            historical_case_stages(),
+            patch.object(DispatchLine, "objects", DispatchLine.objects.none()),
+            patch.object(ReturnLine, "objects", ReturnLine.objects.none()),
+        ):
             old = move(supervisor, case, material.block, outside.location_revision.location)
         before = list(CustodyEvent.objects.values())
     finally:
