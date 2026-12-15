@@ -13,6 +13,11 @@ from cases.models import NARRATIVE_HELP, TransactionId
 from histology.models import block_label, slide_label
 from stations.models import Kind
 
+from .return_models import ReturnAction as ReturnAction
+from .return_models import ReturnBatch as ReturnBatch
+from .return_models import ReturnLine as ReturnLine
+from .return_models import ReturnRevision as ReturnRevision
+
 PROTECTED_FIELDS = ("designation", "marking", "description")
 DIAGNOSIS_LIMIT = 10_000
 

@@ -152,7 +152,7 @@ def _inventory(user, case, records):
     facts = []
     for record in records:
         item = record.item
-        if item.kind == Kind.PART:
+        if item.kind == Kind.PART or record.received:
             continue
         key = (item.kind, item.pk)
         event = latest.get(key)

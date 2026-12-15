@@ -15,6 +15,7 @@ from accounts.roles import ROLES, has_role
 from cases.models import Case
 from cases.services import lock_case_parts
 from catalog.services import normalise_code
+from consultations import return_guards
 from core.audit import record_event, snapshot
 from core.concurrency import at_read_committed
 from jobs.locks import share_lock
@@ -271,7 +272,7 @@ def handover(
     if prior:
         return prior
     seen = events.position(case_id, kind, item_id)
-    places = evidence.offered()
+    places = evidence.offered(internal=record.received)
     if (
         claim.previous_id != seen.previous_id
         or claim.source_id != seen.location_id
@@ -280,15 +281,19 @@ def handover(
     ):
         raise ValidationError(evidence.STALE)
     if seen.previous_id:
-        out, resolved = (
-            guards.custody_heads(CustodyEvent.objects)
-            .values_list("out", "resolved")
+        out, resolved, returned, restored = (
+            return_guards.custody_heads(guards.custody_heads(CustodyEvent.objects))
+            .values_list("out", "resolved", "returned", "restored")
             .get(pk=seen.previous_id)
         )
         if out:
             raise ValidationError(guards.RETURN_FIRST, code="out")
         if correction and resolved:
             raise ValidationError("A recorded send-out return or void cannot be corrected.")
+        if returned:
+            raise ValidationError(return_guards.UNAVAILABLE)
+        if correction and restored:
+            raise ValidationError("A voided consultation return cannot be corrected here.")
     destination = None
     if correction and destination_id is not None and destination_id == seen.location_id:
         # The source is locked and still at the signed revision, even if retired.
