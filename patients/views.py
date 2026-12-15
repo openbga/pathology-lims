@@ -34,7 +34,7 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import BigIntegerField
 from django.db.models.functions import Cast, Substr
-from django.http import Http404
+from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.formats import date_format
@@ -46,7 +46,7 @@ from accounts.roles import require_staff
 from core import access, reveal_confirmation, reveal_confirmation_views
 from core.concurrency import one_reading, reading_account
 from core.forms import SearchFilter
-from core.grids import chosen_query
+from core.grids import GridRequest, chosen_query
 from core.ids import whole_number
 from core.lab_profile_views import menu_reading
 from core.lists import list_response, presented_page_of, return_list_params
@@ -228,6 +228,30 @@ def _crumbs(patient, last):
 # --- Patients list ------------------------------------------------------------------------------
 
 
+def _list_choices(request):
+    """Only explicit, validated list choices may follow a redirect that removes a search."""
+    choices = chosen_query(request)
+    choices.pop("q")
+    filters = PatientFilter(choices)
+    try:
+        # Leave the fallback blank so an unsupported sort cannot become an explicit choice.
+        grid = GridRequest.parse(choices, COLUMNS, default_sort="")
+    except ValueError:
+        return None
+    page = whole_number(grid.page_number)
+    if not page or ("sort" in choices and not grid.sort) or not filters.is_valid():
+        return None
+    sex = filters.cleaned_data["sex"]
+    validated = {
+        "active": filters.cleaned_data["active"],
+        "sex": sex.pk if sex else "",
+        "page": page,
+        "sort": grid.sort,
+        "per_page": grid.per_page,
+    }
+    return {key: value for key, value in validated.items() if key in choices}
+
+
 def _list_page(cleaned, grid):
     """One page of the Patients list, read here so that no general helper holds a patient or a
     query of them (core.lists, page_of): the patients the valid filters (`cleaned`; None when they
@@ -271,8 +295,11 @@ def patient_list(request):
     if "q" in request.GET:
         # The list has no free-text search: a search typed into an address is dropped, not drawn
         # back into the page or carried into its links.
-        allowed = {"active", "sex", "page", "per_page", "sort"}
-        params = {key: value for key, value in chosen_query(request).items() if key in allowed}
+        params = _list_choices(request)
+        if params is None:
+            return HttpResponseBadRequest(
+                "Invalid patient list options.", content_type="text/plain"
+            )
         return redirect(reverse("patients:list", query=params))
     return list_response(
         request,
