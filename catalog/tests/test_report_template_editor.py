@@ -8,6 +8,7 @@ from django.contrib.auth.models import Group
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils.html import strip_tags
 
 from catalog import report_templates as templates
 from catalog import services
@@ -171,6 +172,9 @@ def test_edit_retire_and_restore(signed_in, starter):
     assert preview.context["preview"].name == "Fold revised"
     missing = submit(client, preview, "save")
     assert "reason" in missing.context["form"].errors
+    assert not missing.context["form"].stale
+    assert b"Newer version available" not in missing.content
+    assert b'value="save"' in missing.content
     assert posted(missing)["name"] == "Fold revised"
     saved = submit(client, missing, "save", reason="Revised wording")
     assert saved.status_code == 302
@@ -242,12 +246,33 @@ def test_unauthorized_and_role_loss_recheck_all_posts(
     assert starter.revisions.count() == 1
 
 
+def assert_stale_guidance(response):
+    message = "This report template changed. Your changes were not saved."
+    assert response.context["form"].non_field_errors() == [message]
+    main = response.content.decode().split("<main", 1)[1].split("</main>", 1)[0]
+    assert 'role="alert"' in main and message in main
+    assert "reload" not in strip_tags(main).lower()
+    assert "Newer version available" in main
+    detail = response.context["detail_url"]
+    assert (
+        f'<a href="{detail}" target="_blank" rel="noopener">current version in a new tab</a>'
+        in main
+    )
+    if "edition" in response.context["form"].fields:
+        assert "Keep this page open" in main
+    for action in ("save", "restore", "preview"):
+        assert f'value="{action}"' not in main
+    assert ">Retire report template</button>" not in main
+
+
 def test_reviewed_version_cannot_be_rebound_after_redraw_or_restore(signed_in, keeper, starter):
     client = signed_in
     page = client.get(url("edit", starter.pk))
     retirement = client.get(url("retire", starter.pk))
     newer = edit(keeper, starter, name="Latest paper design")
-    stale = submit(client, page, "add-section", name="Unpublished copy", reason="New shape")
+    stale = submit(
+        client, page, "add-section", name="Unpublished copy", edition="B", reason="New shape"
+    )
     for command in ("refresh", "preview", "save"):
         assert "changed" in str(stale.context["form"].non_field_errors())
         assert not stale.context["preview"]
@@ -255,9 +280,13 @@ def test_reviewed_version_cannot_be_rebound_after_redraw_or_restore(signed_in, k
         assert stale.context["form"].version == 1
         assert posted(stale)["name"] == "Unpublished copy"
         assert posted(stale)["reason"] == "New shape"
+        assert posted(stale)["edition"] == "B"
+        assert_stale_guidance(stale)
         stale = submit(client, stale, command)
+    assert_stale_guidance(stale)
     rejected = submit(client, retirement, reason="Late retirement")
     assert rejected.context["form"].stale
+    assert_stale_guidance(rejected)
     assert starter.name.encode() in rejected.content
     assert newer.name.encode() not in rejected.content
     assert posted(rejected)["reason"] == "Late retirement"
@@ -268,6 +297,7 @@ def test_reviewed_version_cannot_be_rebound_after_redraw_or_restore(signed_in, k
     restored = edit(keeper, retired, name="Restored elsewhere")
     stale = submit(client, restore_page, "restore", reason="Late restoration")
     assert stale.context["form"].stale and stale.context["form"].restoring
+    assert_stale_guidance(stale)
     assert posted(stale)["reason"] == "Late restoration"
     assert submit(client, stale, "save").status_code == 200
     restored.refresh_from_db()
@@ -522,6 +552,9 @@ def test_changed_scope_needs_an_explicit_review_on_every_revision(
     stale = submit(client, edit_page, "save", reason="Keep current scope")
     stale_form = stale.context["form"]
     assert "case_types" in stale_form.errors
+    assert not stale_form.stale
+    assert b"Newer version available" not in stale.content
+    assert b"Use current revision" in stale.content
     selected = stale_form.pickers[0].selected[0]
     assert surgical.name in selected.label and renamed.name in selected.current_label
     assert stale_form.state["case_types"][0]["revision"] == 1
@@ -705,14 +738,16 @@ def test_scope_lookup_rejects_wrong_template_and_late_selection(
     assert "case_types" in submit(client, stale, "preview").context["form"].errors
 
 
-@pytest.mark.parametrize("action", ["edit", "retire"])
+@pytest.mark.parametrize("action", ["edit", "restore", "retire"])
 def test_late_conflict_since_view_reading_disables_resubmission(
     signed_in, starter, keeper, monkeypatch, action
 ):
     """A concurrent save can land between the form check and the service lock."""
     client = signed_in
-    page = client.get(url(action, starter.pk))
-    service_name = "update_template" if action == "edit" else "retire_template"
+    if action == "restore":
+        starter = retire(keeper, starter)
+    page = client.get(url("retire" if action == "retire" else "edit", starter.pk))
+    service_name = "retire_template" if action == "retire" else "update_template"
     service = getattr(templates, service_name)
     update = templates.update_template
 
@@ -729,13 +764,17 @@ def test_late_conflict_since_view_reading_disables_resubmission(
         return service(**kwargs)
 
     monkeypatch.setattr(templates, service_name, after_another_save)
-    command = "save" if action == "edit" else None
-    response = submit(client, page, command, reason="Pending correction")
+    command = {"edit": "save", "restore": "restore", "retire": None}[action]
+    proposal = {} if action == "retire" else {"edition": "B"}
+    response = submit(client, page, command, reason="Pending correction", **proposal)
     assert response.status_code == 200
     assert response.context["form"].stale
     assert posted(response)["reason"] == "Pending correction"
     assert b"Newer version available" in response.content
-    assert starter.revisions.count() == 2
+    assert_stale_guidance(response)
+    if action != "retire":
+        assert posted(response)["edition"] == "B"
+    assert starter.revisions.count() == (3 if action == "restore" else 2)
     assert latest(starter).name == "Other paper"
 
 

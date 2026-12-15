@@ -19,7 +19,6 @@ from .forms import CodeField
 from .models import CODE_HELP, CODE_MAX
 from .report_template_scope import SOURCES, Picker
 
-CHANGED = "This report template changed. Reload and review the current version."
 REVIEW = "catalog.report-template.editor"
 RETIRE = "catalog.report-template.retire"
 CHOICES = (templates.Kind.SINGLE, templates.Kind.MULTIPLE)
@@ -67,7 +66,7 @@ class RetireForm(StyledForm, forms.Form):
         self.version = state["binding"][2]
         self.stale = self.version != record.revision
         if self.stale:
-            self.add_error(None, CHANGED)
+            self.add_error(None, templates.CHANGED)
 
 
 def _lines(value):
@@ -118,7 +117,7 @@ class TemplateForm(StyledForm, forms.Form):
         self.publishing = self.action == self.save_action
         self.previewing = self.action == "preview"
         if self.stale:
-            self.error(None, CHANGED)
+            self.error(None, templates.CHANGED)
         elif post is not None and not (self.publishing or self.previewing):
             self._redraw()
         self.pickers = [Picker(name, self) for name in SOURCES]

@@ -22,6 +22,7 @@ from .models import CaseType, Procedure, ReportTemplate, ReportTemplateRevision
 from .permissions import require_catalog_keeper
 from .revisions import checksum
 
+CHANGED = "This report template changed. Your changes were not saved."
 FORMAT = "pl.report-template/1"
 MAX_SECTIONS = 30
 MAX_ITEMS = 200
@@ -293,9 +294,7 @@ def _base(template_id, expected_revision, *, lock):
                 template.revisions.select_related("audit_event") if lock else template.revisions
             )
             return template, revisions.get(sequence=template.revision)
-    raise ValidationError(
-        "This report template changed. Reload and review the current version.", code="changed"
-    )
+    raise ValidationError(CHANGED, code="changed")
 
 
 def _proposal(fields, *, edit, lock):
