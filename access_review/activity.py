@@ -107,7 +107,8 @@ WITH entries AS (
     SELECT entries.*, CASE
         WHEN (NOT starts_with(operation, 'referrals.') OR starts_with(object_type, 'referrals.'))
          AND (NOT starts_with(operation, 'cytology.')
-              OR object_type IN ('cytology.partrecord', 'cytology.screening'))
+              OR object_type IN ('cytology.partrecord', 'cytology.screening',
+                                 'cytology.gynecologyhistory'))
         THEN {_id("object_id")} END AS target
     FROM entries
     WHERE (%(person)s::bigint IS NULL OR person_id = %(person)s)
@@ -226,8 +227,8 @@ REFERRALS = """
     )
 """
 
-# Part and screening history keep the patient and author at each append. Match
-# the evidence required by the two cytology audit triggers inside the database.
+# Each cytology revision keeps its patient and author. Match the evidence
+# required by its audit trigger inside the database.
 # Prefer a sole candidate in the same transaction. After a logical restore, a sole
 # candidate across transactions can still match. Count incomplete candidates too,
 # so a later copy cannot supply evidence missing from the original.
@@ -260,6 +261,21 @@ CYTOLOGY = """
                    )
             FROM cytology_screening screening
             WHERE s.object_type = 'cytology.screening' AND screening.id = s.target
+            UNION ALL
+            SELECT h.case_id, h.patient_id, h.recorded_by_id, h.xmin,
+                   CASE WHEN h.number = 1 THEN 'cytology.gynecology_recorded'
+                        ELSE 'cytology.gynecology_corrected' END,
+                   h.reason, jsonb_build_object(
+                       'case', h.case_id, 'case_revision', h.case_revision,
+                       'number', h.number, 'previous', h.previous_id,
+                       'last_menstrual_period', h.last_menstrual_period,
+                       'prior_abnormal_reports', h.prior_abnormal_reports,
+                       'treatment', h.treatment, 'biopsy', h.biopsy,
+                       'adjunct_tests', h.adjunct_tests,
+                       'other_history', h.other_history, 'preparations', h.preparations
+                   )
+            FROM cytology_gynecologyhistory h
+            WHERE s.object_type = 'cytology.gynecologyhistory' AND h.id = s.target
         ) p
         WHERE s.source = 'change' AND p.recorded_by_id = s.person_id AND p.action = s.operation
           AND s.entry_id = (
@@ -267,11 +283,11 @@ CYTOLOGY = """
                         THEN min(exact_id) FILTER (WHERE same_write)
                         WHEN count(*) = 1 THEN min(exact_id) END
             FROM (
-                -- The part trigger compares JSON text, including numeric spelling.
+                -- Part and gynecologic history triggers check numeric spelling in JSON text.
                 SELECT a.xmin = p.written AS same_write,
                        CASE WHEN a.reason = p.reason AND a.before = '{}'::jsonb
-                            AND CASE WHEN s.object_type = 'cytology.partrecord'
-                                THEN a.after::text = p.facts::text ELSE a.after = p.facts END
+                            AND CASE WHEN s.object_type = 'cytology.screening'
+                                THEN a.after = p.facts ELSE a.after::text = p.facts::text END
                             THEN a.id::text END AS exact_id
                 FROM core_auditevent a
                 WHERE a.object_type = s.object_type AND a.object_id = s.object_id
@@ -362,7 +378,7 @@ LINKS = f"""
       ON s.object_type = 'attachments.attachment' AND f.id = s.target
     -- A known original requires a matching receipt and cannot use emergency access.
     -- An older file read still has its own evidence even if its file no longer resolves.
-    -- Cytology pages record reads against the case, never a part or screening revision.
+    -- Cytology pages record reads against the case, never a cytology revision.
     LEFT JOIN LATERAL (
         SELECT s.recorded_patient, s.marked_use
         WHERE NOT starts_with(s.object_type, 'referrals.')
