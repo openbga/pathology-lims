@@ -24,7 +24,7 @@
   {% panel title="Screening hours" class="mb-3" %}
     {% with entry=reading.declarations.0 %}
       <dl class="vr-facts">
-        {% fact label="Hours" %}{{ reading.current.hours|default_if_none:"Not entered" }}{% endfact %}
+        {% fact label="Hours" value=reading.current.hours empty="Not entered" %}
         {% if entry %}
           {% fact label="Recorded by" value=entry.recorded_by %}
           {% fact label="Recorded at" %}{% timezone laboratory_zone %}<time datetime="{{ entry.recorded_at|date:'c' }}">{{ entry.recorded_at|date:"Y-m-d H:i:s O" }}</time>{% endtimezone %}{% endfact %}
