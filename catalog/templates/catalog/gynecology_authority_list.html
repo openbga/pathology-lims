@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Cytotechnologist release authority · OpenBGA Pathology LIMS{% endblock %}
+{% block breadcrumbs %}{% url "catalog:gynecology-choice-list" as choices_url %}{% breadcrumbs section="Reference data" tab="Gynecologic choices" tab_url=choices_url current=page_title %}{% endblock %}
+{% block content %}
+{% panel title=page_title heading_id="gynecology-authority-heading" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter cytotechnologist release authority" grid=grid invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="people" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above to see the people." no_results_title="No people match this search" empty_title="No eligible cytotechnologists or saved decisions" empty_body="Active staff with the direct Cytotechnologist role appear here. Their release authority starts with an explicit grant." %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="{{ grid }}" data-vr-grid-version="1" aria-labelledby="gynecology-authority-heading">
+      <thead>
+        <tr>
+          {% sort_header label="Name" asc="name" desc="-name" col="name" locked=True %}
+          {% sort_header label="Release authority" asc="status" desc="-status" col="status" %}
+          {% sort_header label="Eligible for a grant" asc="eligibility" desc="-eligibility" col="eligibility" %}
+        </tr>
+      </thead>
+      {% chosen_query_string as list_query %}<tbody>
+        {% for row in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link" href="{% url 'catalog:gynecology-authority-detail' row.pk %}{% if list_query %}?list={{ list_query|urlencode:"" }}{% endif %}">{{ row.get_full_name|default:row.get_username }}</a></th>
+          <td>{% include "catalog/_gynecology_authority_status.html" with person=row only %}</td>
+          <td>{{ row.release_eligible|yesno:"Yes,No" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

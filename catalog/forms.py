@@ -17,6 +17,8 @@ from .models import (
     CaseKind,
     CaseType,
     Fixative,
+    GynecologyChoice,
+    GynecologyKind,
     MarkerChoice,
     MarkerPanel,
     Priority,
@@ -502,3 +504,79 @@ class AmendmentCategoryEditForm(AmendmentCategoryForm):
         help_texts = {
             "is_active": "Clear to retire this category. Signed reports keep their wording.",
         }
+
+
+class GynecologyChoiceFilter(StatusFilter):
+    kind = forms.ChoiceField(
+        required=False, choices=[("", "Either list"), *GynecologyKind.choices], label="List"
+    )
+
+
+class GynecologyChoiceForm(GroupedForm, StyledForm, forms.ModelForm):
+    groups = (
+        (
+            "Gynecologic choice",
+            (
+                ("kind", "col-md-4"),
+                ("code", "col-md-4"),
+                ("position", "col-md-4"),
+                ("wording", "col-12"),
+            ),
+        ),
+        ("Interpretation settings", (("is_negative", "col-12"), ("allow_release", "col-12"))),
+        ("Status", (("is_active", "col-12"),)),
+        ("Change record", (("reason", "col-12"),)),
+    )
+
+    class Meta:
+        model = GynecologyChoice
+        fields = ["kind", "code", "position", "wording", "is_negative", "allow_release"]
+        field_classes = {"code": CodeField}
+        labels = {"kind": "List"}
+        help_texts = {
+            "kind": "Adequacy is selected for each part. Interpretation is selected for the case.",
+            "is_negative": "For interpretations only. Mark this when the laboratory classifies "
+            "the interpretation as negative.",
+            "allow_release": "For negative interpretations only. The cytotechnologist also "
+            "needs personal release authority.",
+        }
+
+    def clean(self):
+        data = super().clean()
+        kind = data.get("kind", self.instance.kind)
+        negative = data.get("is_negative")
+        release = data.get("allow_release")
+        if kind == GynecologyKind.ADEQUACY:
+            if negative:
+                self.add_error("is_negative", "Only an interpretation can be marked negative.")
+            if release:
+                self.add_error("allow_release", "Only an interpretation can allow release.")
+        elif release and not negative:
+            self.add_error("allow_release", "Mark the interpretation Negative to allow release.")
+        return data
+
+
+class GynecologyChoiceEditForm(GynecologyChoiceForm):
+    expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    reason = _reason_field()
+    reason.help_text = f"{REASON_HELP} Leave out patient details."
+    reason.widget.attrs["autocomplete"] = "off"
+
+    class Meta(GynecologyChoiceForm.Meta):
+        fields = ["position", "wording", "is_negative", "allow_release", "is_active"]
+        help_texts = {
+            **GynecologyChoiceForm.Meta.help_texts,
+            "is_active": _retire_help("choice"),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.kind == GynecologyKind.ADEQUACY:
+            del self.fields["is_negative"], self.fields["allow_release"]
+
+
+class GynecologyAuthorityForm(StyledForm, forms.Form):
+    expected_revision = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
+    reason = _reason_field()
+    reason.help_text = f"{REASON_HELP} Leave out patient details."
+    reason.widget.attrs["autocomplete"] = "off"

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import gynecology_views, views
 
 app_name = "catalog"
 urlpatterns = []
@@ -37,5 +37,44 @@ urlpatterns += [
     ),
     path(
         "marker-panels/<int:pk>/history/", views.marker_panel_history, name="marker-panel-history"
+    ),
+]
+urlpatterns += [
+    path("gynecology-choices/", gynecology_views.choice_list, name="gynecology-choice-list"),
+    path("gynecology-choices/new/", gynecology_views.choice_form, name="gynecology-choice-create"),
+    path(
+        "gynecology-choices/<int:pk>/",
+        gynecology_views.choice_detail,
+        name="gynecology-choice-detail",
+    ),
+    path(
+        "gynecology-choices/<int:pk>/edit/",
+        gynecology_views.choice_form,
+        name="gynecology-choice-edit",
+    ),
+    path(
+        "gynecology-choices/<int:pk>/history/",
+        gynecology_views.choice_history,
+        name="gynecology-choice-history",
+    ),
+    path(
+        "gynecology-authority/", gynecology_views.authority_list, name="gynecology-authority-list"
+    ),
+    path(
+        "gynecology-authority/<int:pk>/",
+        gynecology_views.authority_detail,
+        name="gynecology-authority-detail",
+    ),
+    path(
+        "gynecology-authority/<int:pk>/grant/",
+        gynecology_views.authority_form,
+        {"granted": True},
+        name="gynecology-authority-grant",
+    ),
+    path(
+        "gynecology-authority/<int:pk>/withdraw/",
+        gynecology_views.authority_form,
+        {"granted": False},
+        name="gynecology-authority-withdraw",
     ),
 ]

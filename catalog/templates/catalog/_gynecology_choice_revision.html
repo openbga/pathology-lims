@@ -1,0 +1,2 @@
+<div>{{ revision.wording }} · {{ revision.is_active|yesno:"Active,Retired" }} · Order {{ revision.position }}</div>
+{% if interpretation %}<div>Negative {{ revision.is_negative|yesno }} · Allow cytotechnologist release {{ revision.allow_release|yesno }}</div>{% endif %}

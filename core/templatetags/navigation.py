@@ -366,6 +366,7 @@ STAFF_NAV = (
                 "stain",
                 "marker-choice",
                 "marker-panel",
+                "gynecology-choice",
             )
             for page in ("list", "create", "detail", "edit")
             if (kind, page) != ("case-type", "list")
@@ -374,6 +375,11 @@ STAFF_NAV = (
             "catalog:stain-revision",
             "catalog:marker-choice-history",
             "catalog:marker-panel-history",
+            "catalog:gynecology-choice-history",
+            "catalog:gynecology-authority-list",
+            "catalog:gynecology-authority-detail",
+            "catalog:gynecology-authority-grant",
+            "catalog:gynecology-authority-withdraw",
         ),
     ),
     NavItem(
@@ -646,6 +652,7 @@ SECTION_TABS = {
             Tab("Stains", "catalog:stain-list"),
             Tab("Marker result choices", "catalog:marker-choice-list"),
             Tab("Marker panels", "catalog:marker-panel-list"),
+            Tab("Gynecologic choices", "catalog:gynecology-choice-list"),
         ),
     ),
     "stain-runs": TabSet(

@@ -525,10 +525,15 @@ def test_section_tabs_stay_under_one_item_and_mark_the_open_list(
             assert current == [tab.label], (tab.url_name, current)
 
 
-@pytest.mark.parametrize("kind", ["marker-choice", "marker-panel"])
-def test_marker_reference_routes_stay_under_reference_data(kind):
+@pytest.mark.parametrize("kind", ["marker-choice", "marker-panel", "gynecology-choice"])
+def test_versioned_reference_routes_stay_under_reference_data(kind):
     for action in ("list", "create", "detail", "edit", "history"):
         assert ROUTE_ITEMS[f"catalog:{kind}-{action}"] == "reference-data"
+
+
+def test_gynecology_authority_routes_stay_under_reference_data():
+    for action in ("list", "detail", "grant", "withdraw"):
+        assert ROUTE_ITEMS[f"catalog:gynecology-authority-{action}"] == "reference-data"
 
 
 def test_follow_up_tabs_respect_direct_pathologist_membership_and_signing_capability(
