@@ -5,6 +5,24 @@ import django.db.models.functions.datetime
 from django.conf import settings
 from django.db import migrations, models
 
+PROTECT = """
+DO $$
+BEGIN
+    PERFORM cases_require_read_committed();
+    LOCK TABLE intraoperative_entry, intraoperative_receipt, intraoperative_result,
+        intraoperative_material, intraoperative_correlation IN ACCESS EXCLUSIVE MODE;
+    LOCK TABLE core_auditevent, core_accessrecord IN SHARE MODE;
+    IF EXISTS (SELECT FROM intraoperative_entry)
+       OR EXISTS (SELECT FROM core_auditevent WHERE starts_with(action, 'intraoperative.')
+                  OR starts_with(object_type, 'intraoperative.'))
+       OR EXISTS (SELECT FROM core_accessrecord WHERE starts_with(object_type, 'intraoperative.')) THEN
+        RAISE EXCEPTION 'Refusing to remove intraoperative consultation history.'
+            USING ERRCODE = 'restrict_violation';
+    END IF;
+END;
+$$;
+"""
+
 
 class Migration(migrations.Migration):
     initial = True
@@ -523,4 +541,5 @@ class Migration(migrations.Migration):
                 name="io_review_outcome",
             ),
         ),
+        migrations.RunSQL(migrations.RunSQL.noop, PROTECT),
     ]
