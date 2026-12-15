@@ -82,7 +82,7 @@
         },
         {
           "label": "Workload dates need review",
-          "description": "The laboratory time zone differs from the policy’s time zone. Today and earlier dates can show this warning. The page still shows the selected date’s declared hours and counted work. The calculations that use the mismatched policy show Unavailable for capacity. Ask an administrator to reconcile the workload dates before new screening."
+          "description": "The laboratory time zone differs from the policy’s time zone. Today and earlier dates can show this warning. The page still shows the selected date’s declared hours and counted work. The calculations that use the mismatched policy show Unavailable for capacity. If the current policy uses the mismatched time zone, ask an administrator to reconcile the workload dates before the screener can enter hours or record new screening."
         },
         {
           "label": "New screening needs workload information",

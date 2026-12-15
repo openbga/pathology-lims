@@ -12,7 +12,9 @@
 {% block page_actions %}
   {% if declaration_url %}
     <a class="btn btn-outline-secondary" href="#missing-hours">Days without hours</a>
-    <a class="btn btn-primary" href="{{ declaration_url }}">{% if reading.declarations %}Correct hours{% else %}Record hours{% endif %}</a>
+    {% if reading.current.zone_matches %}
+      <a class="btn btn-primary" href="{{ declaration_url }}">{% if reading.declarations %}Correct hours{% else %}Record hours{% endif %}</a>
+    {% endif %}
   {% endif %}
 {% endblock %}
 {% block content %}

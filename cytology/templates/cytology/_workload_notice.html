@@ -5,7 +5,7 @@
   {% endnotice %}
 {% elif not state.zone_matches %}
   {% notice tone="warning" label="Workload dates need review" blocking=True %}
-    The workload policy uses a different time zone from the laboratory. Capacity is unavailable for calculations using that policy. Ask an administrator to reconcile the workload dates.
+    The workload policy uses a different time zone from the laboratory. Capacity is unavailable for calculations using that policy. Ask an administrator to reconcile the workload dates{% if can_declare %} before entering hours or recording new screening{% endif %}.
   {% endnotice %}
 {% elif state.personal_limit is None or state.hours is None %}
   {% notice tone="warning" label="New screening needs workload information" blocking=True %}

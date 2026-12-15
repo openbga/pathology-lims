@@ -100,9 +100,20 @@ def test_changed_zone_keeps_selected_date_hours_and_hides_capacity(
     assert reading.current.remaining is None and reading.current.excess is None
     assert b"Workload dates need review" in response.content
     assert b"Capacity is unavailable" in response.content
+    assert b'href="#missing-hours"' in response.content
+    assert url("-declaration", day=reading.day).encode() not in response.content
     for label in (b"Hours", b"Hours used", b"Prorated limit", b"Slides remaining"):
         empty = b"Not entered" if label.startswith(b"Hours") else b"Unavailable"
         assert b"<dt>" + label + b'</dt><dd><span class="vr-muted">' + empty in response.content
+
+    own_history = client.get(url(day=earlier))
+    edit_url = url("-declaration", day=earlier)
+    assert b'href="#missing-hours"' in own_history.content
+    assert edit_url.encode() not in own_history.content
+    blocked = client.post(
+        edit_url, day_data(hours="3", expected_revision=1, reason="Example correction.")
+    )
+    assert blocked.context["form"].has_error("__all__", "workload_zone")
 
     client.force_login(reviewer)
     response = client.get(url("-person", screener, day=earlier))
