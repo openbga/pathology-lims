@@ -16,7 +16,9 @@
   <li>{% if is_current %}Current version{% else %}Earlier version{% endif %}</li>
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
+  {% if retire_url %}<a class="btn btn-outline-danger" href="{{ retire_url }}">Retire report template</a>{% endif %}
   <a class="btn btn-outline-secondary" href="{{ history_url }}">Version history</a>
+  {% if edit_url %}<a class="btn btn-primary" href="{{ edit_url }}">{% if definition.is_active %}Edit{% else %}Restore report template{% endif %}</a>{% endif %}
 {% endblock %}
 {% block content %}
 {% if is_current and not template_record.scope_current %}

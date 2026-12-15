@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 {% load navigation ui %}
 {% block title %}Report templates · Reference data · OpenBGA Pathology LIMS{% endblock %}
+{% block page_actions %}
+  {% if create_url %}<a class="btn btn-primary" href="{{ create_url }}">{% icon name="plus-lg" %}New report template</a>{% endif %}
+{% endblock %}
 {% block content %}
 {% section_tabs "reference-data" %}
 {% panel title="Report templates" heading_id="report-templates-heading" table=True hidden_title=True %}
   {% grid_toolbar label="Filter report templates" grid=grid invalid=filter_form.errors chips=active_filters sort=sort %}
-  {% list_results items=page_obj noun=page_obj.paginator.count|pluralize:"template,templates" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above to see the report templates." no_results_title="No report templates match these filters" empty_title="No report templates yet" %}
+  {% list_results items=page_obj noun=page_obj.paginator.count|pluralize:"template,templates" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above to see the report templates." no_results_title="No report templates match these filters" empty_title="No report templates yet" action_url=create_url action_label="New report template" %}
     <div class="vr-table-wrap">
       <table class="table table-hover vr-table" data-vr-grid="{{ grid }}" data-vr-grid-version="1" aria-labelledby="report-templates-heading">
         <thead>

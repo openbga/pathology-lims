@@ -1,7 +1,7 @@
 """The staff routes show the saved scope and definition with bounded list reads."""
 
 from dataclasses import replace
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
 from django.db import connection
@@ -11,10 +11,12 @@ from django.urls import reverse
 
 from catalog import report_templates as templates
 from catalog import services
+from catalog.models import ReportTemplate
 from catalog.report_templates import Condition, Item, Kind, Option, Section
 from core.templatetags.navigation import ROUTE_ITEMS
 
 from .conftest import KEEPERS, READ_ONLY
+from .test_report_template_editor import choice, submit
 from .test_report_template_services import edit, fields, retire
 
 pytestmark = pytest.mark.django_db
@@ -45,8 +47,39 @@ def assert_no_write_controls(content, paper):
         for attr in ("href", "action", "formaction"):
             assert urlsplit(attrs.get(attr, "")).path not in write_paths
         if node.name in {"a", "button"}:
+            assert "Edit" not in node.children
             for action in ("New", "Edit", "Retire", "Restore"):
                 assert f"{action} report template" not in str(node)
+
+
+def link_in(content, label):
+    return next(
+        dict(node.attributes)["href"]
+        for node in elements(content)
+        if node.name == "a" and label in node.children
+    )
+
+
+def assert_action_navigation(response, title, list_url, cancel_url):
+    assert response.status_code == 200
+    assert response.context["page_title"] == title
+    assert response.context["list_url"] == list_url
+    document = parse_html(response.content.decode())
+    sidebar = next(
+        node for node in elements(document) if dict(node.attributes).get("id") == "vr-nav"
+    )
+    (current,) = [
+        link for link in elements(sidebar) if dict(link.attributes).get("aria-current") == "page"
+    ]
+    assert "Reference data" in current
+    breadcrumb = next(
+        node
+        for node in elements(document)
+        if node.name == "nav" and dict(node.attributes).get("aria-label") == "Breadcrumb"
+    )
+    assert link_in(breadcrumb, "Report templates") == list_url
+    assert title in breadcrumb
+    assert link_in(main(response), "Cancel") == cancel_url
 
 
 @pytest.fixture
@@ -129,6 +162,98 @@ def test_list_filters_sort_and_return_url(client, reader, keeper, paper, surgica
 def test_empty_list(client, reader):
     client.force_login(reader)
     assert b"No report templates yet" in client.get(url("list")).content
+
+
+@pytest.mark.parametrize("stale", [False, True], ids=["current-scope", "stale-scope"])
+def test_keeper_action_links_match_state_and_carry_filtered_list_context(
+    client, keeper, surgical, paper, stale
+):
+    client.force_login(keeper)
+    if stale:
+        services.update_case_type(
+            actor=keeper,
+            case_type_id=surgical.pk,
+            expected_revision=surgical.revision,
+            reason="Rename this reference",
+            name="Revised reference",
+        )
+    filters = {"q": "paper", "active": "all", "sort": "-name", "per_page": 50, "page": 1}
+    list_url = url("list", **filters)
+    list_state = urlencode(filters)
+    detail_url = url("detail", paper.pk, list=list_state)
+    listing = main(client.get(list_url))
+    assert link_in(listing, paper.name) == detail_url
+    create_url = link_in(listing, "New report template")
+    assert create_url == url("create", list=list_state)
+    assert_action_navigation(client.get(create_url), "New report template", list_url, list_url)
+    for action in ("create", "edit", "retire"):
+        assert ROUTE_ITEMS[f"catalog:report-template-{action}"] == "reference-data"
+
+    active = main(client.get(detail_url))
+    assert ("Scope needs review" in active) == stale
+    assert "Restore report template" not in active
+    edit_url = link_in(active, "Edit")
+    retire_url = link_in(active, "Retire report template")
+    assert edit_url == url("edit", paper.pk, list=list_state)
+    assert retire_url == url("retire", paper.pk, list=list_state)
+    editor = client.get(edit_url)
+    assert_action_navigation(editor, "Edit report template", list_url, detail_url)
+    assert (b"Use current revision" in editor.content) == stale
+    retirement = client.get(retire_url)
+    assert_action_navigation(retirement, "Retire report template", list_url, detail_url)
+
+    retired = retire(keeper, paper)
+    inactive = main(client.get(detail_url))
+    assert ("Scope needs review" in inactive) == stale
+    assert link_in(inactive, "Restore report template") == edit_url
+    assert not any(
+        node.name == "a" and urlsplit(dict(node.attributes)["href"]).path == url("retire", paper.pk)
+        for node in elements(inactive)
+    )
+    restoration = client.get(edit_url)
+    assert_action_navigation(restoration, "Restore report template", list_url, detail_url)
+    assert (b"Use current revision" in restoration.content) == stale
+    assert retired.revisions.count() == 2
+    assert_no_write_controls(main(client.get(url("version", paper.pk, 2))), paper)
+
+
+def test_saved_keeper_actions_return_to_the_record_with_list_context(client, keeper, surgical):
+    client.force_login(keeper)
+    filters = {"q": "FOLD", "active": "all", "sort": "-name", "per_page": 50, "page": 1}
+    list_url = url("list", **filters)
+    create = client.get(link_in(main(client.get(list_url)), "New report template"))
+    (section,) = create.context["form"].sections
+    (question,) = section.items
+    saved = submit(
+        client,
+        create,
+        "save",
+        name="Paper folds",
+        code="FOLD",
+        case_types=choice(create, "case_types", surgical),
+        **{
+            section.name.name: "Shapes",
+            question.question.name: "Shape name",
+            question.kind.name: Kind.TEXT.value,
+        },
+    )
+    assert saved.status_code == 302
+    paper = ReportTemplate.objects.get(code="FOLD")
+    detail_url = url("detail", paper.pk, list=urlencode(filters))
+    assert saved.url == detail_url
+    for label, command, changes in (
+        ("Edit", "save", {"name": "Revised paper folds", "reason": "Rename example"}),
+        ("Retire report template", None, {"reason": "Archive example"}),
+        ("Restore report template", "restore", {"reason": "Reuse example"}),
+    ):
+        detail = client.get(detail_url)
+        assert detail.context["list_url"] == list_url
+        action = client.get(link_in(main(detail), label))
+        saved = submit(client, action, command, **changes)
+        assert saved.status_code == 302
+        assert saved.url == detail_url
+    assert client.get(detail_url).context["list_url"] == list_url
+    assert paper.revisions.count() == 4
 
 
 def test_history_and_preview_keep_frozen_labels_when_scope_and_template_change(
