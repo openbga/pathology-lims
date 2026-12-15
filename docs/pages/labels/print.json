@@ -19,6 +19,7 @@
   "sections": [
     {"title": "Header and label type", "items": [
       {"label": "Grossing page / Slides page", "description": "Return to the case at the bench. Only staff who can gross or cut can open this label page. From any label type for a case on the gynecologic cytology workflow, Slides page goes back to the case’s slides, and the Cases breadcrumb opens the case list."},
+      {"label": "Case page", "description": "If the case closes before the PDF opens, select Case page or the case number in the breadcrumb to review the staff case record."},
       {"label": "Label layout", "description": "Supervisors and administrators can open the layout for the selected label type."},
       {"label": "Refresh print counts", "description": "Load the latest layout, counts and selections available to print. Use it after returning from the PDF."},
       {"label": "Container labels, Cassette labels, Slide labels", "description": "Each option uses its own stock, barcode, patient name setting and history for this case."},

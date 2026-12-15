@@ -113,8 +113,17 @@ def test_gynecologic_history_no_script(page: Page, browser, live_server, demo):
         expect(native.get_by_label("Prior biopsy")).to_have_value("Source supplied no answer.")
         expect(first.get_by_role("checkbox", name="Remove")).to_be_checked()
         expect(first.get_by_label("History answer")).to_have_value("Synthetic partial answer")
-        native.get_by_label("History label").last.fill("Other local field")
+        last_label = native.get_by_label("History label").last
+        last_answer = native.get_by_label("History answer").last
+        last_answer.fill("Synthetic answer without a label")
         native.get_by_label("Reason for the correction").fill("Requisition reviewed again.")
+        native.get_by_role("button", name="Save correction").click()
+        expect(native.get_by_text("Give the history field a label.")).to_be_visible()
+        expect(last_label).to_be_focused()
+        expect(last_answer).to_have_value("Synthetic answer without a label")
+        expect(first.get_by_role("checkbox", name="Remove")).to_be_checked()
+        last_label.fill("Other local field")
+        last_answer.clear()
         native.get_by_role("button", name="Save correction").click()
         panel = native.get_by_role("region", name="Gynecologic history", exact=True)
         expect(panel).to_contain_text("Source supplied no answer.")

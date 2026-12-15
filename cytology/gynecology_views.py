@@ -239,6 +239,11 @@ def _post(request, pk):
         else:
             if error:
                 _errors(form, error)
+            if not form.errors and other.total_error_count():
+                # Removed rows have no validation errors.
+                first = next((field for row in other for field in row if field.errors), None)
+                if first is not None:
+                    first.field.widget.attrs["autofocus"] = True
             context = _context(request, reader, facts, history, "", form, other)
     return _render(request, facts, context, status=409 if stale or not complete else 200)
 
