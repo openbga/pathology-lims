@@ -5,4 +5,4 @@ impact: high
 title: Limit details in error messages and logs
 pr: 56
 ---
-Dashboard, report and display setting errors share fewer details, and Patients keeps only list choices when clearing a search.
+Dashboard, report and display setting errors show fewer details. Clearing a search on Patients keeps only list choices. Form and list controls display punctuation in labels as written.
