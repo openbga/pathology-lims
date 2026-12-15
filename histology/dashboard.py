@@ -13,6 +13,7 @@ and checking. Counts, case numbers and times only: no patient.
 """
 
 from django.db.models import F, OuterRef, Subquery
+from django.db.models.functions import Coalesce
 
 from core.dashboards import AT_RISK, PERFORMANCE, RATE, WORK, Figure, register
 from stain_runs.selectors import to_repeat
@@ -106,10 +107,15 @@ def _oldest_send_back():
     return _earliest(open_send_backs(), "sent_at")
 
 
-def _waiting_for_staining():
+def _oldest_to_stain():
+    from .models import Slide
     from .status import waiting_for_staining
 
-    return waiting_for_staining()
+    waiting = Slide.objects.filter(waiting_for_staining(), part__case_id=OuterRef("pk"))
+    return _earliest(
+        waiting.annotate(waiting_since=Coalesce("cut_at", "part__case__received_at")),
+        "waiting_since",
+    )
 
 
 def _waiting_for_check():
@@ -204,13 +210,13 @@ def register_figures():
             area="staining",
             icon="eyedropper",
             unit="case",
-            definition="Cases with a slide neither stained nor rejected, unstained slides aside. "
-            "The oldest is by when that slide was cut.",
+            definition="Cases with a slide awaiting a local stain. The oldest is by when "
+            "the slide was cut here or received from the referring laboratory.",
             rows=_staining_rows({"waiting": STAINING}),
             url="histology:staining",
             params={"waiting": STAINING},
-            oldest=_oldest_slide(_waiting_for_staining, "cut_at"),
-            oldest_word="cut",
+            oldest=_oldest_to_stain,
+            oldest_word="cut or received",
             ahead="priority",
             demonstration="is_demonstration",
         )

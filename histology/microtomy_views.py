@@ -474,7 +474,7 @@ def prepare_part(request, pk, part_pk):
             raise Http404("No such microtomy work.")
         require_cutter(reader)
         part = next((row for row in parts if row.pk == part_pk), None)
-        if part is None:
+        if part is None or part.containers is None:
             raise Http404("No such part in this case.")
         rejected = part_statuses(reader, pk)[part.pk].rejected
         first = _next(slides, part=part.pk)

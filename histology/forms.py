@@ -23,7 +23,7 @@ TISSUE_KEPT = (("yes", "Yes, tissue is kept"), ("no", "No, none is kept"))
 class GrossingForm(StyledForm, forms.Form):
     """What a part's grossing record says (gross a part; correct it with a reason)."""
 
-    expected_procedure_id = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+    expected_procedure_id = forms.IntegerField(widget=forms.HiddenInput, min_value=0)
     # Older forms always started at 1. A part can now have cell blocks before grossing.
     first_number = forms.IntegerField(
         widget=forms.HiddenInput, required=False, min_value=1, max_value=MAX_BLOCK_NUMBER + 1
@@ -585,6 +585,14 @@ CUT_AGAIN = (("yes", "Yes, cut it again"), ("no", "No, do not cut it again"))
 
 
 class RejectForm(StyledForm, forms.Form):
+    def __init__(self, *args, recut=True, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not recut:
+            field = self.fields["to_cut_again"]
+            field.initial = "no"
+            field.choices = [CUT_AGAIN[1]]
+            field.help_text = "This received slide has no source block for a local recut."
+
     expected_revision = forms.IntegerField(
         widget=forms.HiddenInput, min_value=1, max_value=2**31 - 1
     )

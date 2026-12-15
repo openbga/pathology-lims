@@ -37,7 +37,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.roles import require_role
 from cases.closing import refuses_closed
-from cases.models import Case, case_label
+from cases.models import Case, Part, case_label
 from cases.selectors import case_facts, readable_cases
 from cases.status import is_closed, status_of
 from core import access
@@ -170,7 +170,9 @@ def _reading(request, pk):
 def _summary(reader, facts, blocks, slides, send_backs, statuses):
     """What the page says of the case's slides, from one reading."""
     expected = [
-        slide for slide in slides if not (slide.unstained or slide.rejected or slide.part_rejected)
+        slide
+        for slide in slides
+        if not (slide.outside or slide.unstained or slide.rejected or slide.part_rejected)
     ]
     to_stain = [slide for slide in slides if slide.to_stain]
     to_check = [slide for slide in slides if slide.to_check]
@@ -200,6 +202,31 @@ def _summary(reader, facts, blocks, slides, send_backs, statuses):
         uncut = [block for block in active if block.pk not in supplied]
     else:
         uncut = uncut_blocks(blocks, slides)
+    if facts.consultation_workflow:
+        active = [b for b in blocks if not b.withdrawn and not b.part_rejected]
+        supplied = {
+            slide.block_pk
+            for slide in slides
+            if not slide.unstained and (not slide.rejected or slide.awaiting_cut_again)
+        }
+        progress["missing_blocks"] = [b for b in active if b.received and b.pk not in supplied]
+        uncut = [b for b in uncut if not b.received]
+        groups = set(
+            Part.objects.filter(pk__in=statuses, containers=None).values_list("pk", flat=True)
+        )
+        progress["to_gross"] = [
+            row.designator
+            for pk, row in statuses.items()
+            if pk not in groups and not row.rejected and not row.grossed
+        ]
+        present = {block.part_pk for block in active} | {
+            slide.part_pk for slide in slides if not slide.rejected and not slide.unstained
+        }
+        progress["empty_groups"] = [
+            row.designator
+            for pk, row in statuses.items()
+            if pk in groups and pk not in present and not row.rejected
+        ]
     if facts.gynecology_workflow:
         progress["can_review_cytology"] = can_review(reader)
         progress["gynecology_blockers"] = primary_state(facts.pk).blockers
@@ -253,7 +280,8 @@ def _context(request, reader, facts, blocks, slides, send_backs, **forms):
         "stained_form": forms.get("stained_form") or SlideStepForm(prefix="stained"),
         "checked_form": forms.get("checked_form") or SlideStepForm(prefix="checked"),
         "scan_form": scan_form,
-        "show_scan": can_check and (summary["checkable"] or not blocked),
+        "show_scan": can_check
+        and (summary["checkable"] or (not blocked and not facts.consultation_workflow)),
         "stained_selected": selected.get("stained", []),
         "checked_selected": selected.get("checked", []),
         "focus_scan": bool(forms.get("focus_scan")),
@@ -409,7 +437,7 @@ def reject(request, pk, slide_pk):
         _notify(request, "info", facts, f"Slide {slide.code} was rejected already.")
         return redirect(_page_url(pk))
     if request.method == "POST":
-        form = RejectForm(request.POST)
+        form = RejectForm(request.POST, recut=slide.recut_source)
         refused = None
         if not (slide.part_rejected or slide.out or slide.order_source_out) and form.is_valid():
             try:
@@ -441,7 +469,7 @@ def reject(request, pk, slide_pk):
             data = request.POST.copy()
             for name, value in claims.items():
                 data[name] = value
-            form = RejectForm(data)
+            form = RejectForm(data, recut=slide.recut_source)
             form.is_valid()
         # A retired form takes no step: the refusal's account of the entries no longer applies.
         retired = slide.rejected or slide.part_rejected or slide.out or slide.order_source_out
@@ -470,7 +498,9 @@ def reject(request, pk, slide_pk):
         elif state:
             form.add_error(None, changed_while_saving("the slide"))
     else:
-        form = RejectForm(initial=_rejection_claims(reader, pk, slide, orders))
+        form = RejectForm(
+            initial=_rejection_claims(reader, pk, slide, orders), recut=slide.recut_source
+        )
         if slide.part_rejected:
             form = retire_drawn(form, REJECTED_PART)
     title = f"Reject slide {slide.code}"
@@ -571,6 +601,8 @@ def cut_again_slide(request, pk, slide_pk):
     with one_reading():
         reader, facts, slide, slides, links = _slide(request, pk, slide_pk)
         require_cutter(reader)
+        if not slide.recut_source:
+            raise Http404("This received slide has no source block.")
         kind = replacement_kind(slide.kind, slide.block_pk is not None)
         options = _recut_options(reader, slide)
         first = _next_number(slides, slide)

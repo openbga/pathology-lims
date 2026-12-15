@@ -45,6 +45,7 @@ from attachments.services import attach
 from cases.days import laboratory_zone
 from cases.models import Case, Part
 from cases.services import lock_case_parts
+from consultations.material import require_container
 from core.audit import record_event, snapshot
 from core.concurrency import at_read_committed
 from cytology import gynecology
@@ -230,6 +231,7 @@ def _lock_part(current, case_id, part_id, *, grossing=False):
     require_material(case.pk, [part_id], grossing=grossing)
     if grossing:
         require_ordinary_material(case.pk)
+        require_container(part_id)
     return case, parts[0]
 
 
@@ -243,7 +245,8 @@ def _check_procedure(part, expected_procedure_id):
         return
     expected = _number("expected_procedure_id", expected_procedure_id)
     current = Part.objects.values_list("procedure_id", flat=True).get(pk=part.pk)
-    if current != expected:
+    # Zero is the editor’s explicit claim that the part had no procedure.
+    if (current or 0) != expected:
         raise ValidationError(
             f"{PROCEDURE_CHANGED} {REVIEW_PROCEDURE}", code=PROCEDURE_CHANGED_CODE
         )
@@ -273,7 +276,9 @@ def _check_submission(part, submission, *, new_blocks=None):
     """A prior cell block can account for a submission, but never for gross-only work."""
     if submission != Submission.NONE and new_blocks is not False:
         return
-    active = Block.objects.filter(part_id=part.pk, withdrawn_at__isnull=True).exists()
+    active = Block.objects.filter(
+        part_id=part.pk, received=False, withdrawn_at__isnull=True
+    ).exists()
     if submission == Submission.NONE and active:
         raise ValidationError({"submission": HAS_BLOCKS.format(part=part.designator)})
     if submission != Submission.NONE and not active:

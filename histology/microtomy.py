@@ -45,6 +45,7 @@ from cases.selectors import readable_cases
 from cases.services import lock_case_parts
 from catalog.models import Stain
 from catalog.selectors import current_revision, stain_as_frozen
+from consultations.material import require_container
 from core.audit import record_event, snapshot
 from core.concurrency import at_read_committed
 from cytology import gynecology
@@ -343,6 +344,7 @@ def cut_ordered_locked(*, actor, part, block, kind, revision, first):
         require_internal(blocks=[block.pk])
     else:
         require_ordinary_material(part.case_id)
+        require_container(part.pk)
     _check_first(part, block, first)
     _keep_room(part.pk, block.pk if block else None, first, 1)
     return _make(actor, part, block, kind, revision, first, 1, timezone.now())[0]
@@ -447,6 +449,7 @@ def prepare_from_part(*, actor, case_id, part_id, first, count, kind, stain=None
         _hold_stains([stain_id])
         _case, parts = _lock_case(current, case_id, [part_id])
         require_ordinary_material(case_id)
+        require_container(part_id)
         part = parts[0]
         _check_first(part, None, first)
         revision = _revision(stain_id, stain_seen)
@@ -462,6 +465,8 @@ def replacement_kind(kind, from_block):
     """The kind of a slide cut again in place of a rejected slide of `kind`: a recut from a block
     (an unstained slide stays unstained), the same preparation from a part."""
     if not from_block:
+        if kind == SlideKind.RECEIVED:
+            raise ValidationError("A received slide needs a source block for a local recut.")
         return kind
     return SlideKind.UNSTAINED if kind == SlideKind.UNSTAINED else SlideKind.RECUT
 

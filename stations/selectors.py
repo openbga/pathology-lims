@@ -104,7 +104,7 @@ def _eligible_parts(case_id, station):
 def _parts(target):
     parts = _eligible_parts(target.case_id, target.station)
     if target.kind == Kind.PART:
-        parts = parts.filter(pk=target.item_id)
+        parts = parts.filter(pk=target.item_id, containers__isnull=False)
     elif target.kind == Kind.BLOCK:
         parts = parts.filter(blocks__pk=target.item_id)
     elif target.kind == Kind.SLIDE:
@@ -112,7 +112,7 @@ def _parts(target):
     return {
         part.pk: part
         for part in parts.select_related("case")
-        .only("designator", "revision", "case__number")
+        .only("designator", "revision", "containers", "case__number")
         .order_by("sequence")
     }
 
@@ -130,13 +130,21 @@ def _material(target, parts, *, lock):
     elif target.station == Station.MICROTOMY:
         blocks = blocks.none()
         slides = slides.filter(block=None)
-    if target.station in (Station.GROSSING, Station.EMBEDDING):
+    if target.station in (Station.GROSSING, Station.EMBEDDING, Station.PROCESSING):
+        blocks = blocks.filter(received=False)
         slides = slides.none()
+    elif target.station == Station.MICROTOMY:
+        slides = slides.exclude(kind=SlideKind.RECEIVED)
+    elif target.station == Station.STAINING:
+        slides = slides.filter(stain_revision__isnull=False)
     if lock:
         blocks = blocks.select_for_update(of=("self",))
         slides = slides.select_for_update(of=("self",))
     blocks = {
-        b.pk: b for b in blocks.only("part_id", "number", "withdrawn_at", "revision").order_by("pk")
+        b.pk: b
+        for b in blocks.only("part_id", "number", "received", "withdrawn_at", "revision").order_by(
+            "pk"
+        )
     }
     slides = list(
         slides.only("part_id", "block_id", "number", "kind", "rejected_at", "revision").order_by(
@@ -239,19 +247,20 @@ def expectation(user, target, confirmed=None, *, lock=False):
     if not parts:
         raise Case.DoesNotExist
     part = next(iter(parts.values()))
-    source = item_for(case, part)
+    source = item_for(case, part) if part.containers is not None else None
     origin = None
     if target.kind == Kind.BLOCK:
         if target.item_id not in blocks:
             raise Case.DoesNotExist
-        origin = source
-        source = item_for(case, part, blocks[target.item_id])
+        block = blocks[target.item_id]
+        origin = None if block.received else source
+        source = item_for(case, part, block)
     elif target.kind == Kind.SLIDE:
         if not slides or slides[0].kind == SlideKind.UNSTAINED:
             raise Case.DoesNotExist
         slide = slides[0]
         block = blocks.get(slide.block_id)
-        origin = item_for(case, part, block)
+        origin = item_for(case, part, block) if block else source
         source = item_for(case, part, block, slide)
     if (source.kind, source.pk) in out:
         return Expectation(case.number, source, origin, material, (source,), out=(source,))

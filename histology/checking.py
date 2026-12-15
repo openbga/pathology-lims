@@ -216,6 +216,8 @@ def record_stained(*, actor, case_id, slides):
         _case, locked = _lock_slides(current, case_id, slide_ids)
         for slide, code in locked.values():
             _refuse_rejected(slide, code)
+            if slide.kind == SlideKind.RECEIVED and not slide.stain_revision_id:
+                raise ValidationError({"slides": f"Slide {code} has no local stain request."})
             if slide.kind == SlideKind.UNSTAINED:
                 raise ValidationError({"slides": UNSTAINED.format(slide=code)})
             if slide.stained_at is not None:
@@ -266,6 +268,8 @@ def record_checked(*, actor, case_id, slides, by_scan=False):
         _case, locked = _lock_slides(current, case_id, slide_ids, against_blocks=True)
         for slide, code in locked.values():
             _refuse_rejected(slide, code)
+            if slide.kind == SlideKind.RECEIVED and not slide.stain_revision_id:
+                raise ValidationError({"slides": f"Slide {code} has no local stain request."})
             if slide.kind == SlideKind.UNSTAINED:
                 raise ValidationError({"slides": UNSTAINED.format(slide=code)})
             if slide.stained_at is None:
@@ -314,7 +318,7 @@ def _state(slide):
         return "checked"
     if slide.stained_at is not None:
         return "stained"
-    return "cut"
+    return "received" if slide.kind == SlideKind.RECEIVED else "cut"
 
 
 def rejection_orders(actor, case_id, slide_id):
@@ -370,6 +374,8 @@ def reject_slide(
                 token, seen_controls
             ):
                 raise ValidationError(CONTROLS_CHANGED)
+        if to_cut_again and slide.kind == SlideKind.RECEIVED and not slide.block_id:
+            raise ValidationError({"to_cut_again": "This received slide has no source block."})
         if to_cut_again and not _room_to_cut_again(slide):
             raise ValidationError({"to_cut_again": NO_ROOM.format(slide=code)})
         before = _audited(slide, code)
