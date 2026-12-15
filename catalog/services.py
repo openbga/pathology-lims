@@ -131,6 +131,9 @@ CYTOLOGY_FIXED = (
     "Cases already use this type. Create a new case type to switch to or from "
     "non-gynecologic cytology."
 )
+GYNECOLOGY_FIXED = (
+    "Cases already use this type. Create a new case type to switch to or from gynecologic cytology."
+)
 CHANGED_MEANWHILE = "Another change was saved meanwhile. Review the record and save again."
 
 
@@ -454,7 +457,7 @@ def create_case_type(*, actor, code, name, kind, prefix, reason=""):
 
 @transaction.atomic
 def update_case_type(*, actor, case_type_id, expected_revision, reason, **data):
-    """A used type keeps its prefix and cannot switch to or from non-gynecologic cytology."""
+    """A used type keeps its prefix and its cytology route."""
     require_catalog_keeper(actor)  # who asks, before the reason and before anything is locked
     reason = _reason(reason)
     actor = _held_keeper(actor)
@@ -462,12 +465,15 @@ def update_case_type(*, actor, case_type_id, expected_revision, reason, **data):
 
     def check(case_type, before):
         changes_prefix = case_type.prefix != before["prefix"]
-        nongyn = CaseKind.NONGYN_CYTOLOGY
-        changes_route = (case_type.kind == nongyn) != (before["kind"] == nongyn)
+        kinds = {before["kind"], case_type.kind}
+        changes_route = len(kinds) > 1 and (
+            CaseKind.NONGYN_CYTOLOGY in kinds or CaseKind.GYN_CYTOLOGY in kinds
+        )
         if (changes_prefix or changes_route) and prefix_in_use(case_type.pk):
             if changes_prefix:
                 raise ValidationError({"prefix": PREFIX_FIXED})
-            raise ValidationError({"kind": CYTOLOGY_FIXED})
+            message = GYNECOLOGY_FIXED if CaseKind.GYN_CYTOLOGY in kinds else CYTOLOGY_FIXED
+            raise ValidationError({"kind": message})
 
     return _update(CaseType, actor, case_type_id, expected_revision, data, reason, check)
 
