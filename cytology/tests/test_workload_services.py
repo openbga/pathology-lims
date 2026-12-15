@@ -6,10 +6,11 @@ from functools import partial
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import connection, transaction
 from django.utils import timezone
 
 from accounts.models import CapabilityEnd, User
-from accounts.roles import SUPERVISE_CYTOLOGY_CAPABILITY
+from accounts.roles import RESCREEN_CYTOLOGY_CAPABILITY, SUPERVISE_CYTOLOGY_CAPABILITY
 from core.models import AuditEvent
 from cytology import workload
 from cytology.models import (
@@ -19,11 +20,13 @@ from cytology.models import (
     WorkloadLimit,
     WorkloadPolicy,
 )
+from cytology.permissions import can_record_workload, can_rescreen
 from cytology.workload import declare_day
 from histology.tests.conftest import he as he
 from reports.tests.gynecology_helpers import supervise
 
 from . import primary_helpers as primary
+from .rescreen_helpers import authorize
 from .screen_helpers import checked_direct as checked_direct
 from .screen_helpers import screen
 from .test_primary import marked as marked
@@ -138,6 +141,45 @@ def test_role_without_capability_and_grant_without_role_are_insufficient(
         assess(reviewer, screener)
     with pytest.raises(PermissionDenied):
         declare(screener)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_rescreen_grant_end_applies_from_the_next_workload_transaction(
+    admin, reviewer, make_user, screener
+):
+    policy(admin)
+    person = authorize(make_user("rescreener", "client_services"))
+    grant = person.user_permissions.get(codename=RESCREEN_CYTOLOGY_CAPABILITY)
+    with transaction.atomic(), connection.cursor() as cursor:
+        # Put the end between transaction start and both inserts without a timed wait.
+        cursor.execute("SELECT transaction_timestamp() + interval '1 microsecond'")
+        (end,) = cursor.fetchone()
+        CapabilityEnd.objects.create(user=person, permission=grant, ends_at=end)
+        assert can_rescreen(person)
+        day = declare(person)
+        limit = assess(reviewer, person)
+        assert end < day.recorded_at <= limit.recorded_at
+
+    assert not can_record_workload(person)
+    change = dict(expected_revision=1, reason="Updated example.")
+    with pytest.raises(PermissionDenied):
+        declare(person, "4", day=day.day, **change)
+    with pytest.raises(ValidationError, match="active screener"):
+        assess(reviewer, person, 4, **change)
+    assert WorkloadDay.objects.get() == day
+    assert WorkloadLimit.objects.get() == limit
+    events = AuditEvent.objects.filter(
+        action__in=("cytology.workloadday", "cytology.workloadlimit")
+    )
+    assert set(events.values_list("pk", "actor_id")) == {
+        (day.audit_event_id, person.pk),
+        (limit.audit_event_id, reviewer.pk),
+    }
+
+    person.groups.add(screener.groups.get())
+    assert not can_rescreen(person)
+    assert declare(person, "4", day=day.day, **change).previous == day
+    assert assess(reviewer, person, 4, **change).previous == limit
 
 
 def test_whole_settings_positive_limits_and_assessment_order(admin, reviewer, screener):

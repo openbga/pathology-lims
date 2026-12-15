@@ -43,8 +43,8 @@ QUEUE = OLD_QUEUE.replace(
     "cytology_primary_state(subject)", "cytology_rescreen_state(subject)"
 ).replace("recorded_by_id = author", "primary_author_id = author")
 
-# Fresh grants for either action. Hold the same identity and groups as the
-# account gates. Direct grant ends are checked after any row lock waits.
+# Hold the same identity and groups as the account gates. Compare direct
+# grant ends with the transaction start, as in accounts.grant_ends.
 GRANT = (
     WORKLOAD.RECORDS[
         WORKLOAD.RECORDS.index(
@@ -56,7 +56,6 @@ GRANT = (
         "cytology_review_grant(person bigint, capability text)",
     )
     .replace("p.codename = 'supervise_cytology'", "p.codename = capability")
-    .replace("transaction_timestamp()", "clock_timestamp()")
 )
 
 COMMON = r"""
