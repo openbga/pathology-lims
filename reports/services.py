@@ -1,4 +1,4 @@
-"""Signing out a case: the pathologist's signature that releases the case's report.
+"""Signing a report releases the case's original or a later version.
 
 `sign_out(actor=, case_id=, password=, otp=None, seen=)` signs out case `case_id` as `actor`, who
 types their password again (and a code from their authenticator app where the account has one).
@@ -21,11 +21,17 @@ amendment, or the original if there has been no correction. A surviving addendum
 remains the source of its own added text only. Each issue signs the current printable
 conversations. Its review also binds the call log sequence and placement revision.
 
-Who signs the original, and when (reports.rules). Only the case's assigned pathologist
-(signout.models) may sign the original. Both release paths require the Pathologist role itself
-and the capability Can sign out cases (accounts.roles, `sign_out_cases`) as the account is held;
-the signer is the account signed in on the request (allauth's request context), so nobody signs
-for another account. Original sign-out requires Ready for review (histology.status: every slide
+A gynecologic accession uses `sign_gynecology` for its original. The current
+screener can sign directly only with personal authority and both release flags.
+Where confirmation is required, a different assigned pathologist with sign-out
+and supervision grants confirms and signs. This path holds both accounts in gate
+order, then the authority subject and choice parents before the report sources.
+It checks the slides and primary screening under the case lock before signing.
+
+Ordinary sign-out (reports.rules) requires the assigned pathologist. All later
+signatures also require direct Pathologist membership and Can sign out cases.
+The signer must be the account signed in on the request (allauth's request
+context). Ordinary sign-out requires Ready for review (histology.status: every slide
 checked, not sent back): a case at any other stage is refused, whether before it, Signed out, or a
 stage another app registers, such as Cancelled (a closed stage tested before the others, pull
 request #19), so a cancelled case is never signed out. All requisition holds have been resolved.
@@ -796,7 +802,13 @@ def _sign_gynecology(actor, case_id, seen, verified, expected):
             # parents. Never expand the lock set after holding the case.
             raise ValidationError(CHANGED, code="changed")
         review = gynecology_release.review(
-            current, case, assignment, state, history=draft_history(case.pk), work=work
+            current,
+            case,
+            assignment,
+            state,
+            history=draft_history(case.pk),
+            work=work,
+            factors=_check_factors(current, verified),
         )
         if review.problems:
             raise review.problems[0]

@@ -92,9 +92,12 @@ def authorize(user, case_id, assignment):
 
 
 @one_reading()
+@sensitive_variables()
 def read(user, case_id):
     """One authorized snapshot for the page, or the pre-factor check."""
-    current = User.objects.filter(pk=getattr(user, "pk", None)).first()
+    if not isinstance(user, User) or type(user.pk) is not int:
+        raise PermissionDenied
+    current = User.objects.filter(pk=user.pk).first()
     if current is None:
         raise PermissionDenied
     require_reviewer(current)
@@ -110,9 +113,9 @@ def hold_decision(state):
     authority = authority_for(state.recorded_by_id, lock=True)
     screen = GynecologyScreen.objects.only("interpretation_id", "adequacies").get(pk=state.head_id)
     heads = hold_choices((screen.interpretation_id, *screen.adequacies.values()), compatible=True)
-    if (authority.pk if authority else None) != state.authority_id or heads[
-        screen.interpretation_id
-    ].pk != state.effective_interpretation_id:
+    decision_id = authority.pk if authority else None
+    effective_id = heads[screen.interpretation_id].pk
+    if decision_id != state.authority_id or effective_id != state.effective_interpretation_id:
         raise ValidationError(NEEDS_SCREEN, code="changed")
 
 
@@ -177,9 +180,10 @@ def _calls(user, case_id):
 
 
 @sensitive_variables()
-def review(user, case, assignment, state, *, history, work):
+def review(user, case, assignment, state, *, history, work, factors=None):
     """Same report sources and Seen aspects in the preview and under the issue locks."""
-    factors = confirmation.read(user)
+    if factors is None:
+        factors = confirmation.read(user)
     destinations = copies.for_signing(case.pk)
     problems = []
     if not factors.password:
