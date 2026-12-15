@@ -8,6 +8,7 @@ from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.db import connection
 from django.db.models import Count, DateField, Exists, F, Func, OuterRef, Q, Subquery, Value
+from django.db.models.functions import Cast
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 
@@ -452,7 +453,7 @@ def _assessment_rows(policy):
         assessed_limit=Subquery(head.values("limit")[:1]),
     )
     # PostgreSQL adds calendar months in date order and clamps to the target month's last day.
-    due_on = Value(None, output_field=DateField())
+    due_on = Cast(Value(None), DateField())
     if policy:
         months = Func(
             Value(policy.review_months),
