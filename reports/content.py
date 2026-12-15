@@ -73,6 +73,7 @@ from consultations import material, reporting
 from core.concurrency import one_reading
 from core.models import CallLogPlacement, Lab, SignOffMeaning
 from histology.models import Grossing
+from intraoperative import reporting as operative
 from jobs.locks import share_lock
 from patients.models import Patient, PatientIdentifier
 from patients.services import IDENTIFIERS_LOCK
@@ -264,6 +265,7 @@ def directory_revisions(case_id, *, calls=None, markers=None, reader=None):
         "copies": copies.revisions(case_id),
         **cytology.material_history(case_id),
         **({"consultation": reporting.evidence(reader, case_id)} if affiliation_id else {}),
+        **({"intraoperative": operative.evidence(case_id)} if operative.marked(case_id) else {}),
     }
 
 
@@ -644,6 +646,7 @@ def build(
     )
     parts, diagnoses = _parts_and_diagnoses(case.pk, gynecology)
     review = cytology.project(case.pk) if gynecology is None else None
+    consultations = operative.project(case.pk)
     return {
         "format": FORMAT,
         "version": _version(case.number, sequence, kind),
@@ -666,6 +669,7 @@ def build(
         **({"gynecology": gynecology} if gynecology is not None else {}),
         **({"cytology": review} if review else {}),
         **({"consultation": reporting.project(case.pk)} if case.consultation_workflow else {}),
+        **({"intraoperative": consultations} if consultations else {}),
         **({"markers": markers.markers} if markers.markers else {}),
         **({"call_log": calls.section} if calls.section else {}),
     }
