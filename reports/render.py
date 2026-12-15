@@ -33,13 +33,18 @@ from .models import VersionKind
 TEMPLATE = "reports/report.html"
 
 
-def _parts_heading(letters, by_letter):
+def _parts_heading(letters, by_letter, *, consultation=False):
     """The parts' letters and sources: A, B. Skin, left forearm (Left); Skin, right shoulder."""
     sources = []
     for letter in letters:
         part = by_letter[letter]
         side = f" ({part['laterality']})" if part["laterality"] else ""
-        sources.append(f"{part['site']}{side}")
+        source = f"{part['site']}{side}"
+        if consultation:
+            source = f"Part {letter}" + (f" · {source.strip()}" if source.strip() else "")
+        sources.append(source)
+    if consultation:
+        return "; ".join(sources)
     return f"{', '.join(letters)}. {'; '.join(sources)}"
 
 
@@ -228,12 +233,16 @@ def presentation(content, *, cytology_workflow=False):
     if case["collected_time"]:
         collected = f"{collected} {laboratory_display(case['collected_time'])}"
     client = content["client"]
+    consultation = content.get("consultation")
     diagnoses = [
-        {**entry, "heading": _parts_heading(entry["parts"], by_letter)}
+        {**entry, "heading": _parts_heading(entry["parts"], by_letter, consultation=consultation)}
         for entry in content["diagnoses"]
     ]
     parts = [
-        {**part, "heading": _parts_heading([part["designator"]], by_letter)}
+        {
+            **part,
+            "heading": _parts_heading([part["designator"]], by_letter, consultation=consultation),
+        }
         for part in content["parts"]
     ]
     cytology_workflow = cytology_workflow or "cytology" in content or "gynecology" in content
@@ -259,10 +268,11 @@ def presentation(content, *, cytology_workflow=False):
         "microscopic": [entry for entry in diagnoses if entry["microscopic"]],
         "parts": parts,
         "cytology_workflow": cytology_workflow,
+        "consultation": consultation,
         "gross_parts": [
             part
             for part in parts
-            if part["gross"] or not (cytology_workflow or part.get("rejected"))
+            if part["gross"] or not (cytology_workflow or consultation or part.get("rejected"))
         ],
         "affected_parts": [part for part in parts if part.get("dispositions")],
         "call_log": display_call_log(content.get("call_log")),
@@ -272,7 +282,9 @@ def presentation(content, *, cytology_workflow=False):
         if key in content:
             shown[key] = display(content[key])
             for part in shown[key]["parts"]:
-                part["heading"] = _parts_heading([part["designator"]], by_letter)
+                part["heading"] = _parts_heading(
+                    [part["designator"]], by_letter, consultation=consultation
+                )
     if kind == VersionKind.ADDENDUM:
         addition = content["addition"]
         original = addition["original"]
@@ -477,6 +489,18 @@ def printed_fields(content):
         ("the client", _joined(*content["client"].values())),
         ("the ordering clinician", content["clinician"] or ""),
     ]
+    if consultation := content.get("consultation"):
+        fields.append(("the outside case number", consultation["reference"]))
+        for group in consultation["parts"]:
+            fields.append(("the consultation part", group["designator"]))
+            for item in group["items"]:
+                fields.extend(
+                    [
+                        ("the received item kind", item["kind"]),
+                        ("the received item identifier", item["identifier"]),
+                        ("the received item status", item["status"]),
+                    ]
+                )
     kind = content["version"]["kind"]
     if kind == VersionKind.ADDENDUM:
         addition = content["addition"]

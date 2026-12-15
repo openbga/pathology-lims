@@ -79,6 +79,7 @@ from .selectors import (
     READY,
     assignment_history,
     case_drafts,
+    consultation_review,
     current_of,
     cytology_review,
     draft_coverage,
@@ -299,6 +300,9 @@ def case_page(request, pk):
             "current": current,
             "open_case": open_case,
             "can_read_calls": can_log(reader),
+            "consultation_review": consultation_review(request, reader, facts)
+            if work["read_drafts"]
+            else None,
             "viewer": reading_may_see(roles["user_roles"], roles["user_capabilities"]),
             "can_assign": open_case and bool(roles["user_roles"].intersection(ASSIGN_ROLES)),
             "can_take": open_case

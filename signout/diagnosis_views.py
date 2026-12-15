@@ -92,6 +92,7 @@ from .previous_cases import case_link, note_previous_cases, previous_cases, sign
 from .selectors import (
     assignment_history,
     case_drafts,
+    consultation_review,
     current_of,
     cytology_review,
     draft_coverage,
@@ -164,7 +165,7 @@ def site_of(part):
     side = part.laterality
     if not side or side == Laterality.NOT_APPLICABLE.label:
         return part.site_text
-    return f"{part.site_text}, {side.lower()}"
+    return f"{part.site_text}, {side.lower()}" if part.site_text else side
 
 
 @dataclass
@@ -272,7 +273,12 @@ def _choices(parts, drafts, draft=None):
     """The parts a form offers: those no other draft covers, as (id, "A · site, side")."""
     others = {pk for row in drafts if draft is None or row.pk != draft.pk for pk in row.part_pks}
     return [
-        (part.pk, f"{part.designator} · {site_of(part)}") for part in parts if part.pk not in others
+        (
+            part.pk,
+            f"{part.designator} · {site}" if (site := site_of(part)) else f"Part {part.designator}",
+        )
+        for part in parts
+        if part.pk not in others
     ]
 
 
@@ -330,6 +336,9 @@ def _form_context(
         "saved_now": saved_now,
         "work_parts": seen.work,
         "cytology_review": seen.cytology,
+        "consultation_review": consultation_review(request, seen.reader, facts)
+        if seen.may_draft
+        else None,
         "rejected_parts": seen.rejected,
         "holding": seen.holding,
         "cancel_url": back,
@@ -676,6 +685,7 @@ def diagnosis_remove(request, pk, draft_pk):
         if shown and request.method == "GET":
             [(_, confirmation)] = removal_confirmations(seen.reader, facts, [shown])
             review = cytology_review(seen.reader, facts)
+            outside = consultation_review(request, seen.reader, facts)
     if shown is None:
         messages.error(request, f"This diagnosis is no longer a draft of the case. {_note(facts)}")
         return redirect(_page_url(pk))
@@ -691,6 +701,7 @@ def diagnosis_remove(request, pk, draft_pk):
                 "case": facts,
                 "draft": shown,
                 "cytology_review": review,
+                "consultation_review": outside,
                 "form": RemoveConfirmForm(initial={"revision": confirmation}),
                 "action": reverse("signout:diagnosis-remove", args=[pk, draft_pk]),
                 "cancel_url": _page_url(pk),

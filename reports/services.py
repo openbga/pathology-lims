@@ -569,6 +569,7 @@ def _sign(actor, case_id, seen, verified):
             signed_number=signed_number,
             laboratory=laboratory_address(),
             password=confirmation.read(current).password,
+            consultation=consultation,
         )
         if problems:
             raise problems[0]

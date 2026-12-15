@@ -85,7 +85,7 @@ from further_work import selectors as work
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
 from signout.permissions import LIST_ROLES, can_read_drafts
-from signout.selectors import cytology_review
+from signout.selectors import consultation_review, cytology_review
 
 from . import referrals
 from . import seen as claims
@@ -224,6 +224,8 @@ def _sign_context(request, pk):
         "call_log_url": _call_log_url(reader, pk),
         "holding": HELD in preview.blockers,
         "cytology_review": cytology_review(reader, facts),
+        "consultation_review": consultation_review(request, reader, facts),
+        "reviewed_material": facts.cytology_workflow or facts.consultation_workflow,
         "doc": presentation(preview.content, cytology_workflow=facts.cytology_workflow)
         if preview.content is not None
         else None,
@@ -258,6 +260,12 @@ CYTOLOGY_CHANGES = CHANGES | {
         "and any dispatches or returns of cytology material. A change still counts if undone."
     ),
 }
+CONSULTATION_CHANGES = CHANGES | {
+    "sources": (
+        "Check the outside source, receipt revisions, referring party, other report details "
+        "and copy recipients. A change still counts if undone."
+    ),
+}
 OUT_OF_DATE = "This page is out of date. Nothing was signed: read the report again, then sign."
 CHANGED_BACK = (
     "Nothing was signed: the case or your permissions changed while you were signing. Read the "
@@ -278,6 +286,8 @@ def _changes(posted, preview, *, cytology_workflow):
         return [OUT_OF_DATE]
     found = shown.differences(now)
     messages = CYTOLOGY_CHANGES if cytology_workflow else CHANGES
+    if preview.content and "consultation" in preview.content:
+        messages = CONSULTATION_CHANGES
     named = [messages[name] for name in found if name != "content"]
     if not named and "content" in found:
         named.append(CHANGES["content"])

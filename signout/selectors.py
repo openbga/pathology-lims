@@ -67,6 +67,9 @@ from accounts.roles import require_role
 from cases.days import laboratory_date
 from cases.selectors import case_records, open_cases, readable_cases
 from cases.status import STAGES, label_of, status_expression
+from consultations import selectors as consultation
+from core import access
+from core.models import AccessKind
 from cytology.parts import part_records
 from cytology.permissions import can_review
 from cytology.screening import preparations
@@ -396,6 +399,44 @@ def worklist_pathologists():
 
 
 # --- Diagnosis drafts ---------------------------------------------------------------------------
+
+
+def consultation_review(request, reader, facts):
+    """Show the original and current transcription, each with its own history read.
+
+    The receipt links use local numbers only. The existing protected receipt page
+    handles confirmation and records a separate access for each value revealed.
+    """
+    if not facts.consultation_workflow:
+        return None
+    require_draft_reader(reader)
+    sources = (
+        consultation.source_revisions(reader, facts.pk)
+        .select_related(None)
+        .only("pk", "diagnosis", "sequence")
+    )
+    original = sources.first()
+    current = sources.last()
+    for row in (original,) if original == current else (original, current):
+        access.note(request, AccessKind.HISTORY, target=row, patient_id=facts.patient_pk)
+    return {
+        "client": facts.client,
+        "site": facts.site,
+        "clinician": facts.clinician,
+        "reference": facts.submitter_reference,
+        "original": original.diagnosis,
+        "corrected": current.diagnosis if original != current else None,
+        "items": [
+            {
+                "pk": line.pk,
+                "label": line.label,
+                "kind": line.get_kind_display(),
+                "revision": line.revision_sequence,
+                "unmarked": line.unmarked,
+            }
+            for line in consultation.receipt_lines(reader, facts.pk)
+        ],
+    }
 
 
 def cytology_review(reader, facts, *, slides=None):

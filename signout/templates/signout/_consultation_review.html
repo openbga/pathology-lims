@@ -1,0 +1,29 @@
+{% comment %}
+Private outside transcriptions and links to the protected item history.
+Pass only review from signout.selectors.consultation_review and case_id.
+{% endcomment %}{% load ui %}
+{% if review %}
+{% panel title="Outside diagnosis for staff review" heading_id="consultation-review-heading" flush=True %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'cases:consultation-source' case_id %}">Outside source</a>{% endfill %}
+  {% panel_section %}
+    <p>The signed report includes the outside case number and local inventory. The referring diagnosis and outside item markings stay in staff history.</p>
+    <dl class="vr-facts">
+      {% fact label="Referring laboratory" value=review.client %}
+      {% fact label="Site" value=review.site empty="No site named" %}
+      {% fact label="Referring pathologist" value=review.clinician %}
+      {% fact label="Outside case number" value=review.reference class="vr-verbatim" %}
+      {% fact label="Original outside diagnosis" value=review.original class="vr-verbatim" wide=True %}
+      {% if review.corrected %}{% fact label="Current corrected transcription" value=review.corrected class="vr-verbatim" wide=True %}{% endif %}
+    </dl>
+  {% endpanel_section %}
+  {% panel_section rule=True %}
+    <h3>Received items</h3>
+    <p>Open a local number to review receipt history and any corrections.</p>
+    <ul class="list-unstyled mb-0">
+      {% for item in review.items %}
+        <li><a class="btn btn-link" href="{% url 'cases:consultation-receipt' case_id item.pk %}">{{ item.label }}</a> {{ item.kind }} · Revision {{ item.revision }}{% if item.unmarked %} · Unmarked{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% endpanel_section %}
+{% endpanel %}
+{% endif %}

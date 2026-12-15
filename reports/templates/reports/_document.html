@@ -36,11 +36,17 @@ the clinical history and any call log. Parameters (include ... with ... only):
     {% fact label="Identifier" %}{% if not doc.patient.identifier %}None recorded{% elif revealed %}<span class="vr-verbatim">{{ doc.identifier }}</span>{% elif doc.recorded_signed_at %}<span class="vr-muted">Identifier not shown here</span>{% else %}{{ doc.patient.identifier.scheme }}{% if doc.patient.identifier.issuer %} ({{ doc.patient.identifier.issuer }}){% endif %}: <span class="vr-muted">value not shown here</span>{% endif %}{% endfact %}
     {% fact label="Sex" value=doc.patient.sex %}
     {% fact label="Age at collection" %}{% if revealed %}{{ doc.age|default:"Not recorded" }}{% elif viewer and case.age %}{% url 'cases:collection-age' case.pk as age_url %}{% include "patients/_reveal_button.html" with url=age_url cell="report-collection-age" what="the clinical age at collection" masked=case.age csrf_token=csrf_token only %}{% else %}{{ case.age|default:"Unknown" }}{% endif %}{% endfact %}
+    {% if doc.consultation %}
+    {% fact label="Referring laboratory" value=doc.client wide=True %}
+    {% fact label="Referring pathologist" value=doc.clinician %}
+    {% else %}
     {% fact label="Client" value=doc.client wide=True %}
     {% fact label="Ordering clinician" value=doc.clinician empty="None named" %}
+    {% endif %}
     {% fact label="Collected" value=doc.collected class="vr-nowrap" %}{% fact label="Received" value=doc.received wide=True %}
   </dl>
 {% endpanel %}
+{% if doc.consultation %}{% include "reports/_consultation.html" with consultation=doc.consultation only %}{% endif %}
 {% if doc.amendment.referral %}
 {% panel title="Corrected send-out summary" heading_id="report-referral-heading" %}
   <dl class="vr-facts report-referral">
@@ -103,7 +109,7 @@ the clinical history and any call log. Parameters (include ... with ... only):
   {% endfor %}
 {% endpanel %}{% endif %}
 {% if doc.cytology %}{% include "reports/_cytology.html" with cytology=doc.cytology only %}{% endif %}
-{% if doc.gross_parts or not doc.cytology_workflow %}{% panel title="Gross description" heading_id="report-gross-heading" %}
+{% if doc.gross_parts or not doc.cytology_workflow and not doc.consultation %}{% panel title="Gross description" heading_id="report-gross-heading" %}
   {% for part in doc.gross_parts %}
   {% panel_section rule=forloop.counter0 %}<h3 class="vr-verbatim">{{ part.heading }}</h3><p class="mb-0">{% if part.gross %}{{ part.gross|linebreaksbr }}{% else %}Not recorded{% endif %}</p>{% endpanel_section %}
   {% endfor %}

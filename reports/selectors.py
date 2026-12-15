@@ -561,6 +561,7 @@ def _blockers(user, case, assignment, uncovered, signed_number, destinations):
         signed_number=signed_number,
         laboratory=laboratory_address(),
         password=confirmation.read(user).password,
+        consultation=case["consultation_workflow"],
     )
     messages = [message_of(problem) for problem in problems]
     if (

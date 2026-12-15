@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
+{% block form_surface_attributes %}{{ block.super }}{% if consultation_review %} data-vr-forget-content data-vr-forget-text="Reopen the consultation to review the outside source."{% endif %}{% endblock %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% if ready %}{% status label=case.status_label tone="success" plain=True %}{% else %}{% status label=case.status_label tone="info" plain=True %}{% endif %}</li><li>{{ case.priority }}</li>
@@ -50,6 +51,7 @@
   {% panel title="Clinical information" %}
     <dl class="vr-facts">{% fact label="Clinical history" value=case.clinical_history %}{% fact label="Clinical diagnosis" value=case.clinical_diagnosis %}</dl>
   {% endpanel %}
+  {% include "signout/_consultation_review.html" with review=consultation_review case_id=case.pk only %}
   {% include "signout/_cytology_review.html" with cytology_review=cytology_review only %}
   {% if not case.gynecology_workflow %}
   {% panel title="Diagnosis" %}

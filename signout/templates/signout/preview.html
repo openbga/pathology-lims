@@ -14,19 +14,26 @@
     {% fact label="Patient" %}{{ case.patient_number }}{% if case.patient_is_demonstration %} (demonstration){% endif %}{% endfact %}
     {% if viewer %}{% fact label="Patient name" %}{% url 'patients:reveal' case.patient_pk 'name' as name_url %}{% include "patients/_reveal_button.html" with url=name_url cell="preview-patient-name" what="the patient name" masked="" csrf_token=csrf_token only %}{% endfact %}{% endif %}
     {% fact label="Sex at collection" value=case.sex %}{% fact label="Age at collection" value=case.age|default:"Unknown" %}
-    {% fact label="Client organization" value=case.client %}{% fact label="Ordering clinician" value=case.clinician %}
+    {% if consultation %}
+      {% fact label="Referring laboratory" value=case.client %}{% fact label="Site" value=case.site empty="No site named" %}
+      {% fact label="Referring pathologist" value=case.clinician %}
+    {% else %}{% fact label="Client organization" value=case.client %}{% fact label="Ordering clinician" value=case.clinician %}{% endif %}
     {% fact label="Collected" %}{{ case.collected_on|date:"Y-m-d" }}{% endfact %}
     {% fact label="Received" %}<time datetime="{{ case.received_at|date:'c' }}">{{ case.received_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
     {% fact label="Clinical history" value=case.clinical_history %}
   </dl>
 {% endpanel %}
+{% if consultation %}{% include "reports/_consultation.html" with consultation=consultation only %}{% endif %}
 {% panel title="Diagnosis" %}
   {% for section in sections %}
   {% panel_section rule=forloop.counter0 %}
-    <h3>{% for row in section.parts %}{{ row.part.designator }}{% if not forloop.last %}, {% endif %}{% endfor %}: {% for row in section.parts %}{{ row.site }}{% if row.part.procedure %} ({{ row.part.procedure }}){% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</h3>
+    {% if consultation %}
+    <h3>{% for row in section.parts %}Part {{ row.part.designator }}{% if row.site %} · {{ row.site }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</h3>
+    {% else %}<h3>{% for row in section.parts %}{{ row.part.designator }}{% if not forloop.last %}, {% endif %}{% endfor %}: {% for row in section.parts %}{{ row.site }}{% if row.part.procedure %} ({{ row.part.procedure }}){% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</h3>
+    {% endif %}
     <dl class="vr-facts">
       {% if section.draft %}{% fact label="Diagnosis" %}{{ section.draft.text|linebreaksbr }}{% endfact %}{% else %}{% fact label="Diagnosis" %}No diagnosis drafted yet{% endfact %}{% endif %}
-      {% for row in section.parts %}{% if row.grossing or not case.cytology_workflow %}{% fact label=row.gross_label %}{% if row.grossing %}{{ row.grossing.description|linebreaksbr }}{% else %}Not grossed yet{% endif %}{% endfact %}{% endif %}{% endfor %}
+      {% for row in section.parts %}{% if row.grossing or not case.cytology_workflow and not consultation %}{% fact label=row.gross_label %}{% if row.grossing %}{{ row.grossing.description|linebreaksbr }}{% else %}Not grossed yet{% endif %}{% endfact %}{% endif %}{% endfor %}
       {% if section.draft.microscopic %}{% fact label="Microscopic description" %}{{ section.draft.microscopic|linebreaksbr }}{% endfact %}{% endif %}
       {% if section.draft.comment %}{% fact label="Comment" %}{{ section.draft.comment|linebreaksbr }}{% endfact %}{% endif %}
     </dl>
