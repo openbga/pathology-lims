@@ -1,0 +1,14 @@
+{% comment %}An attributed rescreen or decision. This include receives entry and decision.{% endcomment %}
+{% load ui %}
+<dl class="vr-facts">
+  {% fact label="Entry" %}
+    {{ entry.number }}{% if decision %} · {% if entry.previous_id %}Decision corrected{% else %}Decision recorded{% endif %}{% else %} · {{ entry.get_action_display }}{% endif %}
+  {% endfact %}
+  {% fact label="Recorded by" value=entry.recorder %}
+  {% fact label="Recorded at" %}<time datetime="{{ entry.recorded_at|date:'c' }}">{{ entry.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+  {% fact label="Primary screening entry" value=entry.primary.number %}
+  {% if decision %}{% fact label="Rescreen entry reviewed" value=entry.result.number %}{% endif %}
+  {% fact label="Primary interpretation at entry" value=entry.primary.interpretation.wording class="vr-verbatim" wide=True %}
+  {% if entry.interpretation %}{% fact label="Interpretation" value=entry.interpretation.wording class="vr-verbatim" wide=True %}{% endif %}
+  {% if entry.reason %}{% fact label="Reason" value=entry.reason class="vr-verbatim" wide=True %}{% endif %}
+</dl>

@@ -22,6 +22,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.urls import NoReverseMatch, reverse
 
 from accounts.roles import (
+    RESCREEN_CYTOLOGY_CAPABILITY,
     REVIEW_ACCESS_CAPABILITY,
     ROLES,
     SUPERVISE_CYTOLOGY_CAPABILITY,
@@ -256,6 +257,13 @@ STAFF_NAV = (
         "search",
     ),
     NavItem(
+        "rescreening",
+        "Rescreening",
+        "cytology:rescreening",
+        "search",
+        ("cytology:rescreen", "cytology:rescreen-action"),
+    ),
+    NavItem(
         "my-workload",
         "My workload",
         "cytology:workload",
@@ -269,6 +277,7 @@ STAFF_NAV = (
         "calendar3",
         ("cytology:workload-person", "cytology:workload-assessment"),
     ),
+    NavItem("rescreen-policy", "Rescreening policy", "cytology:rescreen-policy", "search"),
     NavItem("workload-policy", "Workload policy", "cytology:workload-policy", "calendar3"),
     NavItem(
         "stain-runs",
@@ -501,6 +510,7 @@ STAFF_SECTIONS = (
             "microtomy",
             "staining",
             "screening",
+            "rescreening",
             "my-workload",
             "workload-limits",
             "stain-runs",
@@ -515,6 +525,7 @@ STAFF_SECTIONS = (
         (
             "lab-profile",
             "workload-policy",
+            "rescreen-policy",
             "security-settings",
             "emergency-access",
             "access-review",
@@ -554,9 +565,11 @@ STAFF_MENU_ROLES = {
     "staining": ("supervisor", "histotechnologist"),
     # Screeners open the default queue. Eligible Pathologists can open confirmation.
     "screening": ("cytotechnologist",),
+    "rescreening": (),
     "my-workload": ("cytotechnologist",),
     "workload-limits": ROLES,
     "workload-policy": ("admin",),
+    "rescreen-policy": ("admin",),
     "stain-runs": ("supervisor", "histotechnologist"),
     # signout.permissions.LIST_ROLES: those who assign cases and those who take them.
     "worklist": ("supervisor", "pathologists_assistant", "pathologist"),
@@ -600,6 +613,11 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None):
     visible = {key for key, allowed in STAFF_MENU_ROLES.items() if roles.intersection(allowed)}
     if "screening" not in visible and can_confirm_screening(user, capabilities):
         visible.add("screening")
+    if roles.intersection(ROLES):
+        if RESCREEN_CYTOLOGY_CAPABILITY in capabilities:
+            visible.update(("rescreening", "my-workload"))
+        if SUPERVISE_CYTOLOGY_CAPABILITY in capabilities:
+            visible.add("rescreening")
     for key, codename in CAPABILITY_ITEMS.items():
         if codename not in capabilities:
             visible.discard(key)
@@ -715,6 +733,8 @@ SECTION_TABS = {
 SHARED_ROUTES = {
     "cytology:gynecology": {"screening"},
     "cytology:gynecology-action": {"screening"},
+    "cytology:rescreen": {"cases"},
+    "cytology:rescreen-action": {"cases"},
     "labels:print": frozenset({"microtomy", "cases"}),
     "histology:slides": frozenset({"cases"}),
 }

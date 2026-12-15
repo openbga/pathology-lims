@@ -30,6 +30,7 @@ from .gynecology_forms import (
     OtherHistory,
 )
 from .permissions import can_review
+from .rescreen_views import rescreening_link
 
 ROUTE = "cytology:gynecology-history"
 RECORD = "Record gynecologic history"
@@ -78,6 +79,7 @@ def case_panel(user, facts):
         "edit_label": _title(history),
         "can_edit": can_edit,
         "blocked": _blocked(facts, history) if can_edit else "",
+        "rescreening_url": rescreening_link(user, facts.pk),
         "screening_history_url": reverse("cytology:gynecology", args=[facts.pk])
         if facts.status == CANCELLED and can_review(user)
         else "",

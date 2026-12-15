@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load tz ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% include "cytology/_case_meta.html" %}{% endblock %}
+{% block content %}
+  {% if blocked %}
+    {% notice tone="warning" label="Action unavailable" blocking=True hook="vr-form-input-cleared" %}{{ blocked }}{% endnotice %}
+    <p><a href="{{ detail_url }}">Return to Gynecologic rescreening</a></p>
+  {% else %}
+    <div data-vr-forget-content data-vr-forget-text="Reopen the case to continue gynecologic rescreening.">
+      {% timezone laboratory_zone %}
+      {% if action == "draw" %}
+        {% notice tone="warning" label="Closes the whole group" %}
+          Draw now ends selection for every case in the current group. The group would otherwise close at ten cases, on a policy change, or automatically at
+          <time datetime="{{ reading.state.deadline|date:'c' }}">{{ reading.state.deadline|date:"Y-m-d H:i T" }}</time>.
+          The random selection percentage is rounded up for the group as it stands, and higher-risk cases are included.
+        {% endnotice %}
+      {% elif action == "rescreen" %}
+        {% url 'cytology:workload-declaration' as workload_declare %}
+        {% include "cytology/_workload_notice.html" with state=workload_state can_declare=True declaration_url=workload_declare only %}
+        {% if too_many_slides %}
+          {% notice tone="warning" label="Too few slides remaining" blocking=True %}
+            This rescreen counts {{ slide_count }} slides. Your current 24-hour limit allows {{ workload_state.remaining }} more.
+          {% endnotice %}
+        {% endif %}
+        <p><a href="{% url 'cytology:workload' %}?view=rolling#rolling">My workload</a></p>
+        {% panel title="Primary screening and checked slides" class="mb-3" %}
+          {% include "cytology/_primary_entry.html" with entry=reading.primary only %}
+        {% endpanel %}
+      {% elif action == "decide" %}
+        {% if reading.primary.interpretation.choice_id == reading.result.interpretation.choice_id %}
+          {% notice tone="info" label="Earlier change still needs a decision" %}
+            The current interpretations agree. Accept the current primary interpretation and give the reason for the decision.
+          {% endnotice %}
+        {% endif %}
+        {% panel title="Rescreen under review" class="mb-3" %}
+          {% include "cytology/_rescreen_entry.html" with entry=reading.result only %}
+        {% endpanel %}
+      {% elif action == "correct" or action == "void" %}
+        {% panel title="Current rescreen" class="mb-3" %}
+          {% include "cytology/_rescreen_entry.html" with entry=reading.result only %}
+          {% if action == "void" %}
+            <p>The entry stays in Rescreen history. The case will need a new rescreen.</p>
+          {% else %}
+            <p>The previous entry stays in Rescreen history. A correction adds no slides to workload.</p>
+          {% endif %}
+        {% endpanel %}
+      {% elif action == "mark" %}
+        {% notice tone="info" label="Records a higher-risk mark" %}
+          The mark stays in the case history and requires an independent rescreen before release.
+        {% endnotice %}
+        {% panel title="Current primary screening" class="mb-3" %}
+          {% include "cytology/_primary_entry.html" with entry=reading.primary only %}
+        {% endpanel %}
+      {% endif %}
+      {% if action == "draw" %}
+        {% form_page form=form cancel_url=detail_url submit_label=page_title no_required_note=True %}{% endform_page %}
+      {% else %}
+        {% form_page form=form cancel_url=detail_url submit_label=page_title destructive=destructive %}
+          {% fill note %}Recorded as {{ recorder }}.{% endfill %}
+        {% endform_page %}
+      {% endif %}
+      {% endtimezone %}
+    </div>
+  {% endif %}
+{% endblock %}

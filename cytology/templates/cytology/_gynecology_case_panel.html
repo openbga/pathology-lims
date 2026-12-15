@@ -9,6 +9,7 @@
       {% endif %}
     {% endfill %}
     {% panel_section %}
+      {% if panel.rescreening_url %}<p><a href="{{ panel.rescreening_url }}">Gynecologic rescreening</a></p>{% endif %}
       {% if panel.screening_history_url %}<p><a href="{{ panel.screening_history_url }}">Gynecologic screening</a></p>{% endif %}
       {% if panel.blocked %}<p>{{ panel.blocked }}</p>{% endif %}
       {% if panel.current %}

@@ -1,0 +1,19 @@
+{% load tz ui %}
+{% if stage_label %}
+  {% notice tone="hold" label=stage_label blocking=True %}
+    {% if stage == "setup" %}
+      Release is on hold until the laboratory sets its rescreening policy and the required review is complete.
+      {% if can_manage_policy %}<a href="{% url 'cytology:rescreen-policy' %}">Rescreening policy</a>{% else %}Ask a laboratory administrator to set the policy.{% endif %}
+    {% elif stage == "draw" %}
+      Release is on hold until selection is complete. This group closes when it reaches ten cases, the policy changes, or at its automatic deadline
+      {% timezone laboratory_zone %}<time datetime="{{ deadline|date:'c' }}">{{ deadline|date:"Y-m-d H:i T" }}</time>{% endtimezone %}.
+      {% if rescreen_url %}<a href="{{ rescreen_url }}">Gynecologic rescreening</a>{% else %}Draw now closes the whole group early.{% endif %}
+    {% elif stage == "waiting" %}
+      Release is on hold until an independent rescreen is recorded.
+      {% if own_primary %}An eligible reviewer other than the first or current screener must record the rescreen.{% endif %}
+    {% elif stage == "changed" %}
+      Release is on hold until a cytology supervisor records a decision on the review history.
+    {% endif %}
+    {% if rescreen_url and stage != "draw" %}<a href="{{ rescreen_url }}">Gynecologic rescreening</a>{% endif %}
+  {% endnotice %}
+{% endif %}

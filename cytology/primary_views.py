@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.views.decorators.http import require_http_methods, require_safe
 
+from cases.days import laboratory_zone
 from cases.models import Case
 from cases.selectors import case_facts
 from cases.status import is_closed
@@ -18,6 +19,7 @@ from catalog.gynecology import offered
 from catalog.models import GynecologyKind
 from core import access
 from core.concurrency import one_reading, reading_account
+from core.lab_profile import can_manage
 from core.lab_profile_views import menu_reading
 from core.models import AccessKind
 from core.patient_information import handles_patient_information
@@ -26,10 +28,12 @@ from signout.selectors import assignment_history, current_of
 
 from .gynecology import history_for_case
 from .gynecology_forms import METHOD_LABELS
-from .models import PrimaryAction
+from .models import PrimaryAction, RescreenPolicy
 from .permissions import can_confirm_screening, can_screen, require_reviewer, require_screener
 from .primary import record_primary, review
 from .primary_forms import PrimaryForm
+from .rescreen import rescreen_state
+from .rescreen_views import STAGE_LABELS, rescreening_link
 from .workload_selectors import rolling_summary
 
 CASE = "cytology:gynecology"
@@ -189,6 +193,7 @@ def gynecology_page(request, pk):
         reader, facts, screening = _read(request, pk)
         context = _context(request, reader, facts, screening)
         history = history_for_case(reader, pk)
+        selection = rescreen_state(pk)
         options = _options() if can_screen(reader) and not context["closed"] else ((), ())
         actions = [
             (_title(action, screening), reverse(ACTION, args=[pk, action]), action)
@@ -206,6 +211,12 @@ def gynecology_page(request, pk):
                 else None
             ),
             earlier=tuple(entry for entry in screening.history if entry != screening.current),
+            rescreen_url=rescreening_link(reader, pk, state=selection),
+            rescreen_stage=selection.stage,
+            rescreen_label=STAGE_LABELS.get(selection.stage),
+            selection_deadline=selection.deadline,
+            laboratory_zone=laboratory_zone(),
+            can_manage_policy=can_manage(reader),
             secondary_actions=secondary,
             primary_action=primary,
             needs_choices=can_screen(reader) and not context["closed"] and not all(options),
@@ -223,13 +234,13 @@ def _blocked(screening, options, action):
 
 
 def _complete(form, data):
-    return set(form.fields) <= data.keys() and all(
+    return (set(form.fields) - {"higher_risk"}) <= data.keys() and all(
         len(values) == 1 and (name in form.fields or name == "csrfmiddlewaretoken")
         for name, values in data.lists()
     )
 
 
-def _form(data, action, screening, signed, options):
+def _form(data, action, screening, signed, options, selection):
     return PrimaryForm(
         data,
         action=action,
@@ -237,6 +248,7 @@ def _form(data, action, screening, signed, options):
         evidence=signed,
         interpretations=options[0],
         adequacies=options[1],
+        selection=selection,
     )
 
 
@@ -253,6 +265,10 @@ def _action_context(request, reader, facts, screening, action, *, blocked="", fo
         "blocked": blocked,
         "form": form,
         "destructive": action == PrimaryAction.VOID,
+        "policy_unconfigured": bool(
+            form and "higher_risk" in form.fields and not RescreenPolicy.objects.exists()
+        ),
+        "can_manage_policy": can_manage(reader),
         "recorder_note": f"Recorded as {name_of(reader)}.",
         "workload_state": (
             rolling_summary(reader, timezone.now())[0]
@@ -267,6 +283,7 @@ def _action(request, pk, action):
         reader, facts, screening = _read(request, pk, editing=True)
         options = ((), ()) if action == PrimaryAction.VOID else _options()
         signed, evidence = _token(screening, action, options)
+        selection = rescreen_state(pk)
         if request.method != "POST":
             context = _action_context(
                 request,
@@ -275,14 +292,14 @@ def _action(request, pk, action):
                 screening,
                 action,
                 blocked="" if signed else _blocked(screening, options, action),
-                form=_form(None, action, screening, signed, options) if signed else None,
+                form=_form(None, action, screening, signed, options, selection) if signed else None,
             )
     if request.method != "POST":
         return _render(request, facts, "gynecology_screening_action", context)
 
     data = request.POST
     matches = _post_matches(signed, data)
-    form = _form(data, action, screening, signed, options) if matches else None
+    form = _form(data, action, screening, signed, options, selection) if matches else None
     complete = bool(form is not None and not request.FILES and _complete(form, data))
     refusal = None
     if complete and form.is_valid():

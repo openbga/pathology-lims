@@ -59,6 +59,8 @@ FORM_SURFACES = {
     "cytology:part-record": "lg",
     "cytology:gynecology-history": "lg",
     "cytology:gynecology-action": "lg",
+    "cytology:rescreen-action": "lg",
+    "cytology:rescreen-policy": "lg",
     "histology:gynecology-slide": "lg",
     "cytology:direct": "lg",
     "cytology:cell-block": "lg",

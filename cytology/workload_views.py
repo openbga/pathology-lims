@@ -22,7 +22,7 @@ from core.models import Lab
 from core.patient_information import handles_patient_information
 from core.signoffs import name_of
 
-from .permissions import require_screener
+from .permissions import require_workload_recorder
 from .workload import assess_limit, declare_day, save_policy
 from .workload_forms import WorkloadDateForm, WorkloadDayForm, WorkloadLimitForm, WorkloadPolicyForm
 from .workload_selectors import (
@@ -87,7 +87,7 @@ def _day_page(request, user_id=None):
         reader = reading_account(request)
         own_page = user_id is None
         if own_page:
-            require_screener(reader)
+            require_workload_recorder(reader)
             user_id = reader.pk
         elif not can_supervise(reader):
             raise PermissionDenied
@@ -224,7 +224,7 @@ def _post(request):
 
 
 def _declaration(request, reader):
-    require_screener(reader)
+    require_workload_recorder(reader)
     now = timezone.now()
     day = _requested_day(request, laboratory_date(now))
     reading = day_for(reader, reader.pk, day, now)

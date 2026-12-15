@@ -21,11 +21,33 @@ class PrimaryForm(StyledForm, forms.Form):
         widget=forms.Textarea(attrs={"rows": 3, "autocomplete": "off"}),
     )
 
-    def __init__(self, data=None, *, action, review, evidence, interpretations, adequacies):
+    higher_risk = forms.BooleanField(
+        label="Mark higher risk",
+        required=False,
+        help_text="A higher-risk mark requires a negative screening on this case.",
+    )
+
+    def __init__(
+        self,
+        data=None,
+        *,
+        action,
+        review,
+        evidence,
+        interpretations,
+        adequacies,
+        selection=None,
+    ):
         super().__init__(data, initial={"evidence": evidence})
         self.adequacy_names = {}
+        if action == PrimaryAction.VOID or (selection and selection.mark_id):
+            del self.fields["higher_risk"]
         if action == PrimaryAction.VOID:
             return
+        self._prior_negative = bool(selection and selection.enrolled_by_id)
+        self._negative_interpretations = {row.pk for row in interpretations if row.is_negative}
+        if not self._prior_negative and not self._negative_interpretations:
+            del self.fields["higher_risk"]
         if not review.head:
             del self.fields["reason"]
         previous = review.current if action == PrimaryAction.CORRECT else None
@@ -41,7 +63,22 @@ class PrimaryForm(StyledForm, forms.Form):
             self.fields[name] = self._choice(
                 f"Adequacy for part {part.designator}", adequacies, prior_parts.get(part.part_id)
             )
-        self.order_fields(["interpretation", *self.adequacy_names.values(), "reason"])
+        self.order_fields(
+            ["interpretation", *self.adequacy_names.values(), "higher_risk", "reason"]
+        )
+
+    def clean(self):
+        values = super().clean()
+        if (
+            values.get("higher_risk")
+            and values.get("interpretation")
+            and not self._prior_negative
+            and values["interpretation"] not in self._negative_interpretations
+        ):
+            self.add_error(
+                "higher_risk", "A higher-risk mark requires a negative screening on this case."
+            )
+        return values
 
     @staticmethod
     def _choice(label, options, previous):
@@ -65,4 +102,5 @@ class PrimaryForm(StyledForm, forms.Form):
             "interpretation_id": self.cleaned_data.get("interpretation"),
             "adequacies": {pk: self.cleaned_data[name] for pk, name in self.adequacy_names.items()},
             "reason": self.cleaned_data.get("reason", ""),
+            "higher_risk": self.cleaned_data.get("higher_risk", False),
         }

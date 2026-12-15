@@ -18,6 +18,9 @@
   {% elif needs_choices %}
     {% notice tone="warning" label="Screening setup required" blocking=True %}{{ no_choices }}{% endnotice %}
   {% endif %}
+  {% if not closed and rescreen_label %}
+    {% include "cytology/_rescreen_hold.html" with stage=rescreen_stage stage_label=rescreen_label deadline=selection_deadline laboratory_zone=laboratory_zone can_manage_policy=can_manage_policy rescreen_url=rescreen_url only %}
+  {% endif %}
   <div data-vr-forget-content data-vr-forget-text="Reopen the case to read gynecologic screening.">
     {% record_layout %}
       {% fill lead %}
@@ -34,6 +37,7 @@
           {% else %}
             <p>No screening recorded.</p>
           {% endif %}
+        {% if rescreen_url %}{% if closed or not rescreen_label %}<p><a href="{{ rescreen_url }}">Gynecologic rescreening</a></p>{% endif %}{% endif %}
         {% if can_screen %}<p><a href="{% url 'cytology:workload' %}?view=rolling#rolling">My workload</a></p>{% endif %}
         {% endpanel %}
       {% endfill %}

@@ -10,6 +10,12 @@
     {% endif %}
     <p><a href="{% url 'cytology:workload' %}?view=rolling#rolling">My workload</a></p>
   {% endif %}
+  {% if policy_unconfigured %}
+    {% notice tone="warning" label="Rescreening policy required for release" %}
+      You can record screening. A negative screening holds release until the laboratory sets its rescreening policy and the required review is complete.
+      {% if can_manage_policy %}<a href="{% url 'cytology:rescreen-policy' %}">Rescreening policy</a>{% endif %}
+    {% endnotice %}
+  {% endif %}
   {% if blocked %}
     {% notice tone="warning" label="Action unavailable" blocking=True hook="vr-form-input-cleared" %}{{ blocked }}{% endnotice %}
     {% panel title="Review current screening" %}
