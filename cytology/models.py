@@ -1,5 +1,6 @@
 from django.db import models
 
+from .gynecology_models import GynecologyHistory as GynecologyHistory
 from .part_models import PartRecord as PartRecord
 from .screen_models import Screening as Screening
 from .screen_models import ScreeningAction as ScreeningAction
