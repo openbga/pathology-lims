@@ -168,6 +168,7 @@ def test_factor_failure_wipes_the_posted_values_and_keeps_inline_field_errors(
         masked(page, screener, ready)
         assert set(page.context["form"].errors) == {field}
         assert page.context["form"][field].value() is None
+        assert page.context["form"].fields[field].widget.attrs["autofocus"] is True
         assert incorrect_code not in html(page)
         assert nothing_signed()
     failures = SignInEvent.objects.filter(

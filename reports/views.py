@@ -442,6 +442,10 @@ def _gynecology_review(request, pk, refusal):
             context |= _sign_refusal(
                 context, refusal, request.POST.get("seen", ""), cytology_workflow=True
             )
+            for field in context["form"].visible_fields():
+                if field.errors:
+                    field.field.widget.attrs["autofocus"] = True
+                    break
         access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(request, "reports/gynecology_sign.html", context, status=status)
 
