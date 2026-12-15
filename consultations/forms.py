@@ -14,6 +14,7 @@ from cases import corrections
 from cases.forms import ClinicianChoiceField, PartForm, StartForm, _reason_field
 from cases.models import NARRATIVE_HELP, designator_for
 from catalog.models import CaseKind, StainRevision
+from catalog.selectors import offered_fixatives, offered_procedures
 from clients.models import ClientSite, Clinician
 from core.forms import StyledForm
 from core.ids import whole_number
@@ -142,13 +143,42 @@ class ConsultationCaseForm(PartyForm, IntakeForm):
         return data
 
 
+class ChangedChoiceSelect(forms.Select):
+    """Keep an unavailable selection visible without redisplaying its submitted value."""
+
+    def __init__(self, attrs=None, *, changed_label="Selection changed, reselect or clear"):
+        super().__init__(attrs)
+        self.changed_label = changed_label
+
+    def optgroups(self, name, value, attrs=None):
+        groups = super().optgroups(name, value, attrs)
+        if any(value) and not any(
+            option["selected"] for _, options, _ in groups for option in options
+        ):
+            index = len(groups)
+            option = self.create_option(name, "selection-changed", self.changed_label, True, index)
+            groups.append((None, [option], index))
+        return groups
+
+
 class GroupForm(PartForm):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, catalog_choices, **kwargs):
         super().__init__(*args, **kwargs)
-        for name in ("site_text", "procedure", "fixative"):
-            self.fields[name].required = False
+        self.fields["site_text"].required = False
         for name in ("container_label", "containers"):
             del self.fields[name]
+        for name, choices in catalog_choices.items():
+            attrs = self.fields[name].widget.attrs
+            self.fields[name] = forms.TypedChoiceField(
+                choices=choices,
+                coerce=int,
+                empty_value=None,
+                required=False,
+                widget=ChangedChoiceSelect(attrs),
+                error_messages={
+                    "invalid_choice": "Reselect a current option or clear the selection."
+                },
+            )
 
     def row(self):
         data = self.cleaned_data
@@ -156,8 +186,8 @@ class GroupForm(PartForm):
             "container_label": "",
             "site_text": data.get("site_text", ""),
             "laterality": data.get("laterality", ""),
-            "procedure": data["procedure"].pk if data.get("procedure") else None,
-            "fixative": data["fixative"].pk if data.get("fixative") else None,
+            "procedure": data.get("procedure"),
+            "fixative": data.get("fixative"),
             "containers": None,
             "pieces": data.get("pieces"),
             "removed_at": data.get("removed_at"),
@@ -165,8 +195,26 @@ class GroupForm(PartForm):
         }
 
 
+class BaseGroups(forms.BaseFormSet):
+    @cached_property
+    def catalog_choices(self):
+        return {
+            "procedure": [("", "---------"), *((row.pk, str(row)) for row in offered_procedures())],
+            "fixative": [("", "---------"), *((row.pk, str(row)) for row in offered_fixatives())],
+        }
+
+    def get_form_kwargs(self, index):
+        return {"catalog_choices": self.catalog_choices}
+
+
 Groups = forms.formset_factory(
-    GroupForm, extra=0, min_num=1, max_num=MAX_GROUPS, validate_max=True, absolute_max=MAX_GROUPS
+    GroupForm,
+    formset=BaseGroups,
+    extra=0,
+    min_num=1,
+    max_num=MAX_GROUPS,
+    validate_max=True,
+    absolute_max=MAX_GROUPS,
 )
 
 
@@ -215,6 +263,10 @@ class ItemForm(WordingForm):
         empty_value=None,
         required=False,
         label="Requested local stain",
+        widget=ChangedChoiceSelect(changed_label="Request changed, reselect or clear"),
+        error_messages={
+            "invalid_choice": "The request changed. Reselect a stain or clear the request."
+        },
         help_text="Only for a slide with an explicit local request.",
     )
     field_order = ("part_sequence", "kind", "parent_key", "stain_revision")
@@ -236,6 +288,13 @@ class ItemForm(WordingForm):
             *((pk, f"{row.stain.name} ({row.stain.code})") for pk, row in stains.items()),
         ]
 
+    def _clean_fields(self):
+        # The formset ignores deleted rows, but the template still renders each row's fields.
+        if "DELETE" in self.fields and self["DELETE"].data:
+            self.cleaned_data["DELETE"] = True
+        else:
+            super()._clean_fields()
+
     def row(self):
         data = self.cleaned_data
         return {
@@ -249,11 +308,14 @@ class ItemForm(WordingForm):
 
 
 class BaseItems(forms.BaseFormSet):
+    default_error_messages = {"too_few_forms": "Keep at least one received item."}
     deletion_widget = forms.CheckboxInput(attrs={"class": "form-check-input"})
 
     def add_fields(self, form, index):
         super().add_fields(form, index)
         form.fields["DELETE"].label = "Remove this item"
+        # An added item is part of the roster until the operator removes it.
+        form.empty_permitted = False
 
     def __init__(self, *args, group_count, **kwargs):
         self.group_count = group_count

@@ -201,15 +201,15 @@
         },
         {
           "label": "Add group and Remove last group",
-          "description": "Use one group for each actual tissue container and group related blocks and slides together. A group needs at least one received item. The group can have an optional site, laterality, procedure and fixative. Pieces and removal and fixation times apply only to a group with tissue."
+          "description": "Use one group for each actual tissue container and group related blocks and slides together. A group needs at least one received item. The group can have an optional site, laterality, procedure and fixative. Pieces and removal and fixation times apply only to a group with tissue. If a procedure or fixative is no longer available, select a current entry or clear the selection."
         },
         {
           "label": "Add received item and Remove this item",
-          "description": "Record each actual item once in receipt order. Choose Tissue container, Block or Slide and the item's group. Select Remove this item to skip an added row. Each group may contain one tissue container. The form accepts up to 400 groups and 400 items."
+          "description": "Record each actual item once in receipt order. Choose Tissue container, Block or Slide and the item's group. Complete every row or select Remove this item for any unused row. At least one item must remain. Each group may contain one tissue container. The form accepts up to 400 groups and 400 items."
         },
         {
           "label": "Received parent block and Requested local stain",
-          "description": "A linked slide names the numbered row of the actual received block in the same group. An independent slide leaves the parent blank. Choose an active stain only when local work has been requested for that slide."
+          "description": "A linked slide names the numbered row of the actual received block in the same group. An independent slide leaves the parent blank. Choose an active stain only when local work has been requested for that slide. If you see Request changed, reselect or clear, choose a current stain or select No local request before reviewing the receipt."
         },
         {
           "label": "Outside part designation, Received marking and Outside item description",

@@ -2,7 +2,7 @@
 
 import pytest
 from django.utils import timezone
-from helpers import field, pick, sign_in
+from helpers import field, native_select, pick, sign_in
 from playwright.sync_api import expect
 from test_phone_layout import check
 
@@ -113,9 +113,33 @@ def test_review_and_read_outside_receipt(
     expect(field(item, "Received marking")).to_have_value(MARKING)
     expect(field(page, "Outside diagnosis as supplied")).to_have_value(DIAGNOSIS)
     field(slide, "No marking was present").check()
+    button(page, "Add group").press("Enter")
+    group = page.get_by_role("group", name="Group B", exact=True)
+    expect(field(group, "Site")).to_be_focused()
+    field(group, "Site").fill("Example received material")
+    button(page, "Add received item").press("Enter")
+    independent = page.get_by_role("group", name="Received item 3", exact=True)
+    choose(independent, "Group", name="Group B")
+    choose(independent, "Item kind", name="Slide")
+    field(independent, "No marking was present").check()
+    button(page, "Add received item").press("Enter")
+    extra = page.get_by_role("group", name="Received item 4", exact=True)
+    expect(field(extra, "Item kind")).to_be_focused()
+    expect(native_select(field(extra, "Group"))).to_have_value("")
     button(page, "Review outside receipt").press("Enter")
+    expect(extra.get_by_text("This field is required.", exact=True)).to_have_count(2)
+    expect(field(extra, "Group")).to_be_focused()
+    expect(field(group, "Site")).to_have_value("Example received material")
+    expect(field(item, "Received marking")).to_have_value(MARKING)
+    expect(field(page, "Outside diagnosis as supplied")).to_have_value(DIAGNOSIS)
+    field(extra, "Remove this item").press("Space")
+    expect(field(extra, "Remove this item")).to_be_checked()
+    button(page, "Review outside receipt").press("Enter")
+    expect(extra.get_by_text("This field is required.", exact=True)).to_have_count(0)
     reviewed = page.get_by_role("group", name="Reviewed outside receipt")
     expect(reviewed.get_by_text("Parent block item 1", exact=False)).to_be_visible()
+    expect(reviewed.get_by_text("Item 3 · Group B · Slide", exact=False)).to_be_visible()
+    expect(reviewed.get_by_text("Item 4", exact=False)).to_have_count(0)
     confirm = reviewed.get_by_role("checkbox")
     expect(confirm).to_be_focused()
     confirm.press("Space")
@@ -161,6 +185,12 @@ def test_native_accession_without_inventing_a_container(
     item = page.get_by_role("group", name="Received item 1", exact=True)
     choose(item, "Item kind", name="Slide", native=True)
     field(item, "No marking was present").check()
+    button(page, "Add received item").press("Enter")
+    extra = page.get_by_role("group", name="Received item 2", exact=True)
+    button(page, "Review outside receipt").press("Enter")
+    expect(extra.get_by_text("This field is required.", exact=True)).to_be_visible()
+    expect(field(extra, "Item kind")).to_be_focused()
+    field(extra, "Remove this item").press("Space")
     button(page, "Review outside receipt").press("Enter")
     reviewed = page.get_by_role("group", name="Reviewed outside receipt")
     expect(reviewed.get_by_text("No marking", exact=False)).to_be_visible()

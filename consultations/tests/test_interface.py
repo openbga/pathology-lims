@@ -1,12 +1,15 @@
 """Receipt review, protected source history and corrections through their staff pages."""
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from cases.models import Case, CaseCorrection
 from cases.tests.test_correction_pages import details, part_details
 from cases.tests.test_correction_services import cancel
 from cases.tests.test_pages import data as data
+from catalog.services import create_stain, update_stain
 from clients.models import ClientSite, Clinician, ClinicianAffiliation
 from consultations.models import ReceiptLine, ReceiptRevision, SourceRevision
 from core.models import AccessKind, AccessRecord, RevealConfirmationRule
@@ -169,6 +172,172 @@ def test_stale_party_and_changed_review_are_refused(client, accessioner, posted,
     stale = client.post(url, review)
     assert "Review the current referring laboratory" in str(stale.context["form"].errors)
     assert not Case.objects.exists()
+
+
+def test_blank_extra_needs_group_and_kind_or_explicit_removal(client, accessioner, posted):
+    client.force_login(accessioner)
+    url, data = posted
+    data = {
+        **data,
+        "outside-item-TOTAL_FORMS": "5",
+        "outside-item-4-part_sequence": "",
+        "outside-item-4-kind": "",
+    }
+
+    result = client.post(url, data)
+
+    assert result.status_code == 200
+    items = result.context["outside_items"]
+    assert set(items.forms[4].errors) == {"part_sequence", "kind"}
+    assert items.forms[4].fields["part_sequence"].widget.attrs["autofocus"]
+    assert items.forms[0]["marking"].value() == MARKING
+    assert result.context["form"]["diagnosis"].value() == DIAGNOSIS
+    assert not Case.objects.exists()
+
+    data["outside-item-4-DELETE"] = "on"
+    result = client.post(url, data)
+    review = confirmed(result, data)
+    assert not result.context["outside_items"].forms[4].errors
+    assert client.post(url, review).status_code == 302
+    assert ReceiptLine.objects.count() == 4
+
+
+def test_removing_every_received_item_preserves_inputs_and_blocks_review(
+    client, accessioner, posted
+):
+    client.force_login(accessioner)
+    url, data = posted
+    data = {
+        **data,
+        **{f"outside-item-{index}-DELETE": "on" for index in range(4)},
+    }
+
+    result = client.post(url, data)
+
+    assert result.status_code == 200
+    items = result.context["outside_items"]
+    assert b"Keep at least one received item." in result.content
+    assert items.forms[0]["marking"].value() == MARKING
+    assert items.forms[0].fields["DELETE"].widget.attrs["autofocus"]
+    assert b"Reviewed outside receipt" not in result.content
+    assert not Case.objects.exists()
+
+
+@pytest.mark.parametrize(
+    ("redraw_action", "reselect"), [("add_outside_item", True), ("find_patient", False)]
+)
+def test_unavailable_stain_requires_a_new_choice_and_review(
+    client, accessioner, make_user, posted, redraw_action, reselect
+):
+    keeper = make_user("example-catalog-admin", "admin")
+    stain = create_stain(actor=keeper, code="EXSTAIN", name="Old example request", kind="special")
+    previous = stain.revisions.get().pk
+    client.force_login(accessioner)
+    url, data = posted
+    stain_field = "outside-item-1-stain_revision"
+    data[stain_field] = previous
+    review = confirmed(client.post(url, data), data)
+    change = {"name": "Current example request"} if reselect else {"is_active": False}
+    stain = update_stain(
+        actor=keeper,
+        stain_id=stain.pk,
+        expected_revision=stain.revision,
+        reason="Example catalog change.",
+        **change,
+    )
+
+    redraw = client.post(url, {**review, redraw_action: "1"})
+    form = redraw.context["form"]
+    item = redraw.context["outside_items"].forms[1]
+    widget = item["stain_revision"].as_widget()
+    assert 'value="selection-changed" selected' in widget
+    assert "Request changed, reselect or clear" in widget
+    assert f'value="{previous}"' not in widget and "Old example request" not in widget
+    assert not item.errors and not form["receipt_shown"].value() and not form["party_shown"].value()
+    if redraw_action == "add_outside_item":
+        data["outside-item-TOTAL_FORMS"] = "5"
+        data["outside-item-4-DELETE"] = "on"
+
+    invalid = client.post(url, {**review, **data, stain_field: "selection-changed"})
+    form = invalid.context["form"]
+    item = invalid.context["outside_items"].forms[1]
+    assert not form["receipt_shown"].value() and not form["party_shown"].value()
+    assert item.errors["stain_revision"] == [
+        "The request changed. Reselect a stain or clear the request."
+    ]
+    assert item.fields["stain_revision"].widget.attrs["autofocus"]
+    assert b"Reviewed outside receipt" not in invalid.content
+
+    selected = stain.revisions.latest("sequence").pk if reselect else None
+    data[stain_field] = selected or ""
+    changed = client.post(url, {**review, **data})
+    next_review = confirmed(changed, data)
+    assert next_review["receipt_shown"] != review["receipt_shown"]
+    assert not Case.objects.exists()
+    assert client.post(url, next_review).status_code == 302
+    assert ReceiptLine.objects.get(sequence=2).slide.stain_revision_id == selected
+
+
+def test_unavailable_group_catalog_choice_stays_visible(client, accessioner, posted, punch):
+    client.force_login(accessioner)
+    url, data = posted
+    punch.is_active = False
+    punch.save(update_fields=["is_active"])
+    data["outside-group-1-procedure"] = punch.pk
+
+    redraw = client.post(url, {**data, "add_outside_item": "1"})
+    form = redraw.context["formset"].forms[1]
+    widget = form["procedure"].as_widget()
+    assert 'value="selection-changed" selected' in widget
+    assert punch.name not in widget and not form.errors
+
+    result = client.post(url, {**data, "outside-group-1-procedure": "selection-changed"})
+    assert result.context["formset"].forms[1].errors["procedure"] == [
+        "Reselect a current option or clear the selection."
+    ]
+    assert b"Reviewed outside receipt" not in result.content
+    assert not Case.objects.exists()
+
+
+@pytest.mark.parametrize("redraw", [False, True], ids=["review", "redraw"])
+def test_group_catalog_queries_are_bounded(client, accessioner, posted, punch, formalin, redraw):
+    client.force_login(accessioner)
+    url, receipt = posted
+    counts = []
+    for count in (2, 80):
+        data = {
+            **receipt,
+            "outside-group-TOTAL_FORMS": str(count),
+            "outside-item-TOTAL_FORMS": str(count),
+        }
+        for index in range(count):
+            data.update(
+                {
+                    f"outside-group-{index}-procedure": punch.pk,
+                    f"outside-group-{index}-fixative": formalin.pk,
+                    f"outside-item-{index}-part_sequence": str(index + 1),
+                    f"outside-item-{index}-kind": "tissue",
+                    f"outside-item-{index}-unmarked": "on",
+                    f"outside-item-{index}-parent_key": "",
+                    f"outside-item-{index}-marking": "",
+                }
+            )
+        if redraw:
+            data["add_outside_item"] = "1"
+        with CaptureQueriesContext(connection) as queries:
+            result = client.post(url, data)
+        assert result.status_code == 200
+        assert (b"Reviewed outside receipt" in result.content) == (not redraw)
+        group = result.context["formset"].forms[-1]
+        assert group["procedure"].value() == str(punch.pk)
+        assert group["fixative"].value() == str(formalin.pk)
+        counts.append(
+            [
+                sum(f'FROM "{table}"' in query["sql"] for query in queries)
+                for table in ("catalog_procedure", "catalog_fixative")
+            ]
+        )
+    assert counts == [[1, 1], [1, 1]]
 
 
 def test_invalid_group_unmarked_and_exact_reference_keep_their_input(client, accessioner, posted):

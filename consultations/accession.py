@@ -42,11 +42,14 @@ def has_branch_entries(data, outside):
     return outside and any(data.get(key) for key in ("diagnosis", "location_revision"))
 
 
+def clear_review(data):
+    for name in ("receipt_shown", "party_shown", "confirm_receipt"):
+        data.pop(name, None)
+
+
 def redraw_rows(data):
     """Add or remove a row without validating another part of the receipt."""
-    data.pop("receipt_shown", None)
-    data.pop("party_shown", None)
-    data.pop("confirm_receipt", None)
+    clear_review(data)
     group_count = Groups(data, prefix=GROUPS_PREFIX).total_form_count()
     if "add_outside_group" in data and 1 <= group_count < MAX_GROUPS:
         data[f"{GROUPS_PREFIX}-TOTAL_FORMS"] = str(group_count + 1)
@@ -90,6 +93,8 @@ def focus_error(form, groups, items):
             if field.errors:
                 add_focus(child, field.name)
                 return
+    if items.forms and all(item.cleaned_data.get("DELETE") for item in items):
+        add_focus(items.forms[0], "DELETE")
 
 
 def draw(groups, items, focus=None):
@@ -116,6 +121,9 @@ def values(user, form, groups, items, errors):
     groups_valid = groups.is_valid()
     items_valid = items.is_valid()
     focus_error(form, groups, items)
+    if not groups_valid or not items_valid:
+        form.data = form.data.copy()
+        clear_review(form.data)
     if not items_valid:
         form.add_error(None, "Check the received items below.")
     if not form.is_valid() or not groups_valid or not items_valid:
@@ -183,6 +191,8 @@ def values(user, form, groups, items, errors):
             },
         )
 
+    form.data = form.data.copy()
+    clear_review(form.data)
     focus_error(form, groups, items)
     return None, None, None
 
