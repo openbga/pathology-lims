@@ -45,13 +45,13 @@ def test_earlier_signed_cases_keep_the_kind_at_upgrade(signer, surgical, correla
     from cytology.correlation_selectors import correlation_rows
 
     consult = CaseType.objects.create(
-        code="LOCAL", name="Local review", kind=CaseKind.CONSULTATION, prefix="LC"
+        code="LOCAL", name="Local review", kind=CaseKind.SURGICAL, prefix="LC"
     )
     with restore_release():
         migrate(PRIOR)
         current = correlation_cases.flagged()
         excluded = correlation_cases.surgery()
-        included = correlation_cases.surgery(case_type=consult)
+        included = correlation_cases.surgery(legacy_consultation=consult)
         # Earlier releases allowed these edits even after issue. Neither
         # report captured a kind, so the cutover cannot infer an earlier one.
         CaseType.objects.filter(pk=surgical.pk).update(kind=CaseKind.CONSULTATION)

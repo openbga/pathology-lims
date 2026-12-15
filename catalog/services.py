@@ -145,6 +145,9 @@ SIGNED_KIND_FIXED = (
     "A case of this type has a signed report. Create a new case type to switch between "
     "Surgical pathology and Consultation."
 )
+CONSULTATION_FIXED = (
+    "This type has a consultation with outside material. Create a new type for Surgical pathology."
+)
 CYTOLOGY_FIXED = (
     "Cases already use this type. Create a new case type to switch to or from "
     "non-gynecologic cytology."
@@ -506,7 +509,9 @@ def create_case_type(*, actor, code, name, kind, prefix, reason=""):
 
 @transaction.atomic
 def update_case_type(*, actor, case_type_id, expected_revision, reason, **data):
-    """Keep the prefix and cytology route from first use, and surgical status from first issue."""
+    """Keep the type's recorded route and the kind of every signed case."""
+    from consultations.models import Consultation
+
     require_catalog_keeper(actor)  # who asks, before the reason and before anything is locked
     reason = _reason(reason)
     actor = _held_keeper(actor)
@@ -523,8 +528,11 @@ def update_case_type(*, actor, case_type_id, expected_revision, reason, **data):
                 raise ValidationError({"prefix": PREFIX_FIXED})
             message = GYNECOLOGY_FIXED if CaseKind.GYN_CYTOLOGY in kinds else CYTOLOGY_FIXED
             raise ValidationError({"kind": message})
-        if kinds == {CaseKind.SURGICAL, CaseKind.CONSULTATION} and _has_signed_case(case_type.pk):
-            raise ValidationError({"kind": SIGNED_KIND_FIXED})
+        if kinds == {CaseKind.SURGICAL, CaseKind.CONSULTATION}:
+            if _has_signed_case(case_type.pk):
+                raise ValidationError({"kind": SIGNED_KIND_FIXED})
+            if Consultation.objects.filter(case__case_type_id=case_type.pk).exists():
+                raise ValidationError({"kind": CONSULTATION_FIXED})
 
     return _update(CaseType, actor, case_type_id, expected_revision, data, reason, check)
 

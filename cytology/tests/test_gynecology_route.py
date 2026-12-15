@@ -27,11 +27,11 @@ GYN = CaseKind.GYN_CYTOLOGY
 
 
 @pytest.mark.parametrize("kind", CaseKind.values)
-def test_marker_depends_on_kind_and_survives_a_retry(accessioner, accession_args, kind):
+def test_marker_depends_on_kind_and_survives_a_retry(accessioner, route_args, kind):
     case_type = CaseType.objects.create(
         code="LOCAL" if kind == GYN else "GYN", name="Local type", kind=kind, prefix="Z"
     )
-    args = accession_args(case_type=case_type, submission_id=uuid4())
+    args = route_args(case_type=case_type, submission_id=uuid4())
     with transaction.atomic():
         first = accession_case(actor=accessioner, **args)
         assert is_gynecologic(first) is (kind == GYN)
@@ -66,9 +66,9 @@ def test_marker_depends_on_kind_and_survives_a_retry(accessioner, accession_args
         (GYN, CaseKind.NONGYN_CYTOLOGY),
     ],
 )
-def test_a_used_type_keeps_its_route(accessioner, accession_args, surgical, supervisor, start, end):
+def test_a_used_type_keeps_its_route(accessioner, route_args, surgical, supervisor, start, end):
     kind = surgical if start == surgical.kind else change_type(supervisor, surgical, kind=start)
-    case = accession_case(actor=accessioner, **accession_args(case_type=kind))
+    case = accession_case(actor=accessioner, **route_args(case_type=kind))
     count = AuditEvent.objects.count()
     with pytest.raises(ValidationError) as refused:
         change_type(supervisor, kind, kind=end)

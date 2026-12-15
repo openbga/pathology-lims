@@ -339,9 +339,9 @@ def test_only_signed_local_surgery_qualifies_even_across_clients(
     from histology.tests.helpers import accession_case
 
     consult = CaseType.objects.create(
-        code="CONS", name="Example consultation", kind=CaseKind.CONSULTATION, prefix="CN"
+        code="CONS", name="Example consultation", kind=CaseKind.SURGICAL, prefix="CN"
     )
-    other = correlation_cases.surgery(case_type=consult)
+    other = correlation_cases.surgery(legacy_consultation=consult)
     unsigned = accession_case(actor=accessioner, **accession_args())
     cancelled = accession_case(actor=accessioner, **accession_args())
     cancel(supervisor, cancelled)
@@ -371,11 +371,11 @@ def test_type_edits_cannot_add_or_remove_a_signed_candidate(
     from .test_workflow import change_type
 
     consult = CaseType.objects.create(
-        code="OTHER", name="Other review", kind=CaseKind.CONSULTATION, prefix="OT"
+        code="OTHER", name="Other review", kind=CaseKind.SURGICAL, prefix="OT"
     )
     current = correlation_cases.flagged()
     included = correlation_cases.surgery()
-    excluded = correlation_cases.surgery(case_type=consult)
+    excluded = correlation_cases.surgery(legacy_consultation=consult)
     evidence = review(signer, current.pk, included.pk).evidence
     for case_type, target in ((surgical, CaseKind.CONSULTATION), (consult, CaseKind.SURGICAL)):
         with pytest.raises(ValidationError, match="signed report"):

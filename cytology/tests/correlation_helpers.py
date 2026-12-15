@@ -4,6 +4,9 @@ from types import SimpleNamespace
 
 import pytest
 
+from catalog.models import CaseKind
+from catalog.services import update_case_type
+from consultations.models import Consultation
 from histology.tests.helpers import accession_case
 from reports.models import ReportVersion
 from reports.tests.conftest import sign
@@ -52,8 +55,23 @@ def correlation_cases(
         assign(case)
         return ReportVersion.objects.get(pk=issue(signer, case).pk)
 
-    def surgery(**overrides):
+    def surgery(*, legacy_consultation=None, **overrides):
+        if legacy_consultation is not None:
+            overrides["case_type"] = legacy_consultation
         case = accession_case(actor=accessioner, **accession_args(**overrides))
+        if legacy_consultation is not None:
+            # Before the first signature this dedicated type can still change kind.
+            # The case keeps the earlier route, without a received inventory.
+            update_case_type(
+                actor=supervisor,
+                case_type_id=legacy_consultation.pk,
+                expected_revision=legacy_consultation.revision,
+                kind=CaseKind.CONSULTATION,
+                reason="Record the earlier consultation kind.",
+            )
+            legacy_consultation.refresh_from_db()
+            assert legacy_consultation.kind == CaseKind.CONSULTATION
+            assert not Consultation.objects.filter(case=case).exists()
         gross_all(supervisor, case)
         assign(case)
         save_diagnosis(
