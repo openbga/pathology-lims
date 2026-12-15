@@ -173,6 +173,7 @@ def check_document(document, case_id):
         if "corrected_in" in entry:
             if (
                 not entry["recorder"].strip()
+                or "@" in entry["recorder"]
                 or not entry["corrected_in"].strip()
                 or not max(reported, reviewed) <= _instant(entry["recorded_at"]) <= signed
             ):

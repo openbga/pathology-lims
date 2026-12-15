@@ -349,7 +349,12 @@ BEGIN
             prefix || 'preliminary', prefix || 'deferred', prefix || 'call', prefix || 'outcome'];
         IF NOT saving THEN
             row_data := row_data || jsonb_build_object(
-                'corrected_in', issue.number, 'recorder', issue.content::jsonb #>> '{signature,signer,name}',
+                'corrected_in', issue.number,
+                'recorder', reports_intraoperative_name(
+                    issue.content::jsonb #>> '{signature,signer,name}',
+                    reports_call_staff(issue.signed_by_id, issue.content::jsonb #>> '{signature,signer,name}',
+                                       ARRAY['pathologist'], true)
+                ),
                 'recorded_at', to_char(issue.signed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"+00:00"')
             );
             section := jsonb_set(section, ARRAY['entries', (item.ord - 1)::text], row_data, false);

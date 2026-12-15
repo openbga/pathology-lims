@@ -746,7 +746,7 @@ def amendment(target, *, source, sequence, corrected, category, reason, changes,
 
 
 @sensitive_variables()
-def signed(body, *, signer_id, signer_name, signed_at):
+def signed(body, *, signer_id, signer_name, signed_at, signer_has_name=False):
     """The body with this version's signature, as its sign-off records it."""
     kind = body["version"]["kind"]
     signature = {
@@ -792,6 +792,10 @@ def signed(body, *, signer_id, signer_name, signed_at):
                 body["gynecology"], body["amendment"]["changes"], attribution
             )
         if "intraoperative" in body:
+            # The signature keeps its own attribution. As for the recorded
+            # speaker, never repeat a login or email in a consultation.
+            if not signer_has_name or "@" in signer_name:
+                attribution = attribution | {"recorder": "Laboratory staff member"}
             body["intraoperative"] = intraoperative_fields.attribute(
                 body["intraoperative"], body["amendment"]["changes"], attribution
             )

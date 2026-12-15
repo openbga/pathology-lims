@@ -687,7 +687,11 @@ def _write(
             code="clock",
         )
     content = document.signed(
-        body, signer_id=current.pk, signer_name=signer_name, signed_at=signed_at
+        body,
+        signer_id=current.pk,
+        signer_name=signer_name,
+        signer_has_name=bool(current.get_full_name()),
+        signed_at=signed_at,
     )
     text = document.canonical(content)
     content_sha256 = document.checksum(text)

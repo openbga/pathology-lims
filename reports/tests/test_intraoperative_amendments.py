@@ -1,6 +1,6 @@
 """An explicit, attributed correction renews every affected consultation."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -56,6 +56,9 @@ def test_correction_attribution_follows_the_latest_shared_source(
     added = addendum(signer, drafted, original, text="Preserved example addition.")
     with pytest.raises(PermissionDenied):
         amendments.open_amendment(**opening(billing, drafted, original))
+    viewer_signer.first_name = "Jordan"
+    viewer_signer.last_name = "Example"
+    viewer_signer.save()
     selected = [(WORDING, REVISED), (DEFERRED, "yes"), (OUTCOME, "agreement")]
     correction = amendment(viewer_signer, drafted, added, values=selected, reason=REASON)
     signed = selectors.version_content(viewer_signer, correction.number)
@@ -70,10 +73,12 @@ def test_correction_attribution_follows_the_latest_shared_source(
         "preliminary": REVISED,
         "deferred": True,
         "corrected_in": correction.number,
-        "recorder": signoffs.name_of(viewer_signer),
+        "recorder": "Jordan Example",
         "recorded_at": content.iso_instant(correction.signed_at),
     }
     assert entry(viewer_signer, correction) == corrected
+    viewer_signer.last_name = "Renamed"
+    viewer_signer.save()
     second = addendum(signer, drafted, original)
     unrelated = amendment(signer, drafted, second, values=[("diagnosis:B", "Another example.")])
     for version in (second, unrelated):
@@ -81,7 +86,7 @@ def test_correction_attribution_follows_the_latest_shared_source(
     replacement = amendment(signer, drafted, original, values=[(OUTCOME, "major")])
     assert entry(viewer_signer, replacement) == corrected | {
         "corrected_in": replacement.number,
-        "recorder": signoffs.name_of(signer),
+        "recorder": "Laboratory staff member",
         "recorded_at": content.iso_instant(replacement.signed_at),
         "outcome": "major",
     }
@@ -200,6 +205,27 @@ def test_selected_communication_must_still_be_available_at_issue(
     assert ReportVersion.objects.count() == 1
 
 
+@pytest.mark.parametrize("name", ["", "example-staff@example.invalid"])
+def test_changed_speaker_and_signer_keep_private_names_out_of_the_section(
+    original, drafted, signer, viewer_signer, name
+):
+    viewer_signer.first_name = name
+    viewer_signer.save()
+    new = conversation(viewer_signer, drafted)
+    amended = amendment(
+        viewer_signer, drafted, original, values=[(CALL, str(new.sequence)), (OUTCOME, "major")]
+    )
+    version = selectors.version_content(viewer_signer, amended.number)
+    assert version["signature"]["signer"]["name"] == signoffs.name_of(viewer_signer)
+    row = version["intraoperative"]["entries"][0]
+    assert row["speaker_name"] == row["recorder"] == "Laboratory staff member"
+    assert signoffs.name_of(viewer_signer) not in str(row)
+    viewer_signer.first_name = "New name"
+    viewer_signer.save()
+    later = addendum(signer, drafted, amended)
+    assert entry(viewer_signer, later) == row
+
+
 def test_no_material_deferral_cannot_be_removed(drafted, signer):
     row = receipt(signer, drafted, kind=Kind.TOUCH)
     correlation(signer, result(signer, row, deferred=True), outcome="deferred")
@@ -252,6 +278,7 @@ def test_sql_requires_a_fresh_correlation_at_save_and_the_exact_correction_at_is
         ((*ROW, "corrected_in"), original.number),
         ((*ROW, "recorded_at"), None),
         ((*ROW, "recorder"), "Another example"),
+        ((*ROW, "recorder"), viewer_signer.username),
         ((*ROW, "reviewer"), "Another example"),
         ((*ROW, "outcome"), "major"),
         ((*ROW, "received_at"), None),
@@ -264,7 +291,7 @@ def test_sql_requires_a_fresh_correlation_at_save_and_the_exact_correction_at_is
                 head,
                 viewer_signer,
                 document=changed(body, path, value),
-                at=content.datetime.fromisoformat(body["signature"]["signed_at"]),
+                at=datetime.fromisoformat(body["signature"]["signed_at"]),
             )
     assert ReportVersion.objects.count() == 1
     amendment(viewer_signer, drafted, original, seen=preview.seen)
