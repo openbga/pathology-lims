@@ -45,3 +45,18 @@ def test_even_an_audit_without_its_receipt_protects_history(migration, accession
     with pytest.raises(DatabaseError, match="Refusing to remove"), transaction.atomic():
         with connection.cursor() as cursor:
             cursor.execute(reverse.reverse_sql)
+
+
+def test_access_record_alone_protects_reversal(accessioner):
+    from core.models import AccessRecord
+
+    AccessRecord.objects.create(
+        account=accessioner,
+        object_type="intraoperative.result",
+        object_id="11",
+        kind=AccessRecord.Kind.HISTORY,
+        capacity=AccessRecord.Capacity.LABORATORY,
+    )
+    with pytest.raises(DatabaseError, match="Refusing to remove"), transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute(import_module("intraoperative.migrations.0002_guards").DROP)

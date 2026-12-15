@@ -77,6 +77,7 @@ def _case(user, case_id):
             "pk",
             "number",
             "revision",
+            "case_type__revision",
             "patient_id",
             "client_id",
             "site_id",
@@ -477,11 +478,12 @@ def review(user, case_id, action, entry_id=None):
             .first()
         )
     state = (
-        user.pk,
+        (user.pk, user.username, user.first_name, user.last_name),
         action,
         case_id,
         entry_id,
         case["revision"],
+        case["case_type__revision"],
         case["patient_id"],
         case["client_id"],
         case["site_id"],

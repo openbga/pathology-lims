@@ -219,7 +219,77 @@ def test_excludes_cytology_markers_and_incoming_consultation_even_with_local_pro
 
 def test_no_new_receipt_after_type_changes_before_first_use(case, supervisor, accessioner):
     seen = selectors.review(accessioner, case.pk, "receive").seen
-    CASE_TYPE.change(supervisor, case.case_type, kind=CaseKind.CONSULTATION)
+    changed = CASE_TYPE.change(supervisor, case.case_type, kind=CaseKind.CONSULTATION)
     with pytest.raises(Case.DoesNotExist):
         receipt(accessioner, case, seen=seen)
     assert not selectors.summary(supervisor, case.pk)["eligible"]
+    CASE_TYPE.change(supervisor, changed, kind=CaseKind.SURGICAL)
+    with pytest.raises(ValidationError, match="changed"):
+        receipt(accessioner, case, seen=seen)
+    assert not Entry.objects.exists()
+
+
+def test_assigned_pathologist_may_report_before_grant_and_renamed_actor_must_review(
+    ready_case, pathologist, supervisor
+):
+    from reports.tests.conftest import grant_sign_out
+
+    assign_case(actor=supervisor, case_id=ready_case.pk, pathologist=pathologist.pk, seen=None)
+    part = ready_case.parts.first()
+    save_diagnosis(actor=pathologist, case_id=ready_case.pk, parts=[part.pk], text="Example A.")
+    saved = receipt(pathologist, ready_case)
+    recorded = result(pathologist, saved)
+    with pytest.raises(PermissionDenied):
+        correlation(pathologist, recorded)
+    grant_sign_out(pathologist)
+    reviewed = selectors.review(pathologist, ready_case.pk, "correlate", saved.entry_id)
+    pathologist.first_name = "Current"
+    pathologist.save(update_fields=["first_name"])
+    with pytest.raises(ValidationError, match="changed"):
+        correlation(pathologist, recorded, seen=reviewed.seen)
+    assert correlation(pathologist, recorded).recorded_by_name == "Current"
+
+
+def test_repeated_hour_uses_elapsed_instants_and_keeps_fractions(
+    accessioner, accession_args, supervisor, signer
+):
+    from datetime import UTC, datetime
+    from zoneinfo import ZoneInfo
+
+    zone = ZoneInfo("America/New_York")
+    start = datetime(2025, 3, 8, 12, tzinfo=UTC)
+    case = accession_case(
+        actor=accessioner, **accession_args(collected_on=start.date(), received_at=start)
+    )
+    assign_case(actor=supervisor, case_id=case.pk, pathologist=signer.pk, seen=None)
+    gap = datetime(2025, 3, 9, 2, 30, tzinfo=zone)
+    with pytest.raises(ValidationError, match="valid receipt date"):
+        receipt(accessioner, case, received_at=gap)
+    first = datetime(2025, 11, 2, 1, 45, 0, 234567, tzinfo=zone, fold=0)
+    second = datetime(2025, 11, 2, 1, 15, 0, 234568, tzinfo=zone, fold=1)
+    saved = receipt(accessioner, case, received_at=first)
+    matching = conversation(signer, case, occurred_at=second)
+    result(signer, saved, call_id=matching.pk)
+    shown = selectors.history(signer, case.pk)[1][0]
+    elapsed = shown["result"]["reported_at"] - shown["receipt"]["received_at"]
+    assert elapsed == timedelta(minutes=30, microseconds=1)
+
+
+def test_history_queries_are_bounded_and_exclude_patient_identity(drafted, signer):
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    def observed():
+        with CaptureQueriesContext(connection) as captured:
+            rows = selectors.history(signer, drafted.pk)[1]
+        assert not any("patients_patient" in item["sql"] for item in captured)
+        return len(rows), len(captured)
+
+    first = conversation(signer, drafted)
+    recorded = result(signer, receipt(signer, drafted), call_id=first.pk)
+    correlation(signer, recorded)
+    size, budget = observed()
+    assert size == 1 and budget <= 20
+    for _ in range(4):
+        result(signer, receipt(signer, drafted), call_id=first.pk)
+    assert observed() == (5, budget)

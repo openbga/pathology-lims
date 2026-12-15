@@ -13,6 +13,7 @@ from core.models import AuditEvent
 from intraoperative import selectors, services
 from intraoperative.models import Correlation, Entry, Kind, Outcome, Receipt, Result
 from intraoperative.tests.factories import conversation, correlation, receipt, result
+from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 
 pytestmark = pytest.mark.django_db
 REASON = "Reviewed the synthetic record."
@@ -287,3 +288,25 @@ def test_four_explicit_outcomes_no_defaults_and_reasoned_replacements(drafted, s
     assert list(Correlation.objects.values_list("outcome", flat=True)) == Outcome.values
     events = AuditEvent.objects.filter(action="intraoperative.correlation_corrected")
     assert events.count() == 3 and all(e.reason == REASON for e in events)
+
+
+def test_first_signature_closes_an_open_receipt_form(drafted, signer, accessioner, synthetic_pdf):
+    from cases.models import Case
+    from reports.tests.conftest import sign
+
+    prior = selectors.review(accessioner, drafted.pk, "receive")
+    sign(signer, drafted)
+    assert not selectors.summary(accessioner, drafted.pk)["can_receive"]
+    with pytest.raises(Case.DoesNotExist):
+        selectors.review(accessioner, drafted.pk, "receive")
+    with pytest.raises(ValidationError):
+        services.receive(
+            actor=accessioner,
+            case_id=drafted.pk,
+            seen=prior.seen,
+            part_id=prior.parts[0]["pk"],
+            kind=Kind.GROSS,
+            received_at=drafted.received_at,
+            received_by_id=accessioner.pk,
+        )
+    assert not Entry.objects.exists()
