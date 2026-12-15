@@ -113,13 +113,18 @@ def test_supervision_and_admin_editors_without_javascript(page, sign_in_as, view
     maximum = existing_policy.maximum + 1
     policy = reverse("cytology:workload-policy")
     check_direct_form_dialog(
-        page, policy, title="Workload policy", destination=reverse("lab-profile")
+        page,
+        policy,
+        title="Workload policy",
+        destination=reverse("lab-profile"),
+        primary="Save policy",
     )
     check_direct_form_dialog(
         page,
         reverse("cytology:workload-assessment", args=[screen_user.pk]),
         title="Update assessment",
         destination=limits,
+        primary="Update assessment",
     )
     with page.context.browser.new_context(
         base_url=live_server.url,
