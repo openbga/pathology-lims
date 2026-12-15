@@ -113,6 +113,7 @@ STAFF_NAV = (
             "cytology:part",
             "cytology:part-record",
             "cytology:gynecology-history",
+            "histology:gynecology-slide",
             "cytology:direct",
             "cytology:cell-block",
             "cytology:preparation",
@@ -668,7 +669,10 @@ SECTION_TABS = {
 # declared under its usual item above; its view may name one of the alternatives listed here as
 # "nav_item" in the template context (a contact page that belongs to another item, say).
 # Any other value is ignored.
-SHARED_ROUTES = {"labels:print": frozenset({"microtomy"})}
+SHARED_ROUTES = {
+    "labels:print": frozenset({"microtomy"}),
+    "histology:slides": frozenset({"cases"}),
+}
 
 ITEMS = {item.key: item for item in STAFF_NAV + PORTAL_NAV}
 

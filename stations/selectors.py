@@ -14,6 +14,7 @@ from cases.selectors import open_cases
 from core.signoffs import name_of
 from custody import evidence as custody_evidence
 from custody.models import Location
+from cytology import gynecology
 from histology.models import Block, Slide, SlideKind
 from histology.status import blocks_without_slides, waiting_to_be_cut_again
 from referrals.guards import is_out
@@ -211,7 +212,10 @@ def _latest(case_id):
 def expectation(user, target, confirmed=None, *, lock=False):
     """Resolve an authorized selection. Only an open case can have a new expectation."""
     require_scanner(user, target.station)
-    case = case_keys(open_cases(user)).get(pk=target.case_id)
+    cases = open_cases(user)
+    if target.station in PAIRED:
+        cases = cases.exclude(gynecology.workflow())
+    case = case_keys(cases).get(pk=target.case_id)
     parts = _parts(target)
     blocks, slides = _material(target, parts, lock=lock)
     material = _fingerprint(case, target, parts, blocks, slides)

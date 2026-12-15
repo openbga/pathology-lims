@@ -198,8 +198,8 @@ def case_grossing(request, pk):
     with one_reading():
         reader = reading_account(request)
         facts = case_facts(reader, pk)
-        if facts is None:
-            raise Http404("No such case.")
+        if facts is None or facts.gynecology_workflow:
+            raise Http404("No such grossing case.")
         roles = menu_reading(request, reader)
         parts = part_rows(reader, pk)
         statuses = part_statuses(reader, pk)
@@ -251,8 +251,8 @@ def _part_context(request, pk, part_pk):
         reader = reading_account(request)
         require_grosser(reader)
         facts = case_facts(reader, pk)
-        if facts is None:
-            raise Http404("No such case.")
+        if facts is None or facts.gynecology_workflow:
+            raise Http404("No such grossing case.")
         part = next((row for row in part_rows(reader, pk) if row.pk == part_pk), None)
         if part is None:
             raise Http404("No such part in this case.")
@@ -615,8 +615,8 @@ def withdraw(request, pk, block_pk):
         reader = reading_account(request)
         require_grosser(reader)
         facts = case_facts(reader, pk)
-        if facts is None:
-            raise Http404("No such case.")
+        if facts is None or facts.gynecology_workflow:
+            raise Http404("No such grossing case.")
         block = next((row for row in case_blocks(reader, pk) if row.pk == block_pk), None)
         if block is None:
             raise Http404("No such block in this case.")

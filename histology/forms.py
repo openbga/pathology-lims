@@ -6,10 +6,10 @@ ticked for a step, a slide by its identifier, rejecting a slide, sending a case 
 import re
 
 from django import forms
-from django.db.models import Max
+from django.db.models import Max, OuterRef, Subquery
 
 from cases.uploads import RequisitionFiles
-from catalog.models import MARKER_KINDS, CaseType, Priority
+from catalog.models import MARKER_KINDS, CaseType, Priority, StainRevision
 from core.forms import REASON_HELP, SearchFilter, StyledForm
 from core.ids import whole_number
 
@@ -260,6 +260,34 @@ def stain_choices():
                 label += f", revision {stain.current}"
             choices.append((stain_choice(stain.pk, stain.current), label))
     return choices
+
+
+def stain_revision_choices():
+    """Current revision IDs and labels for a direct slide's stain choice."""
+    from catalog.selectors import offered_stains
+
+    latest = StainRevision.objects.filter(stain_id=OuterRef("pk")).order_by("-sequence")
+    rows = offered_stains().annotate(
+        revision_id=Subquery(latest.values("pk")[:1]),
+        sequence=Subquery(latest.values("sequence")[:1]),
+    )
+    return tuple(
+        (pk, f"{name} ({code}), revision {sequence}")
+        for pk, name, code, sequence in rows.values_list("revision_id", "name", "code", "sequence")
+        if pk is not None
+    )
+
+
+NO_STAINS = "The stain catalog offers no stain."
+
+
+class GynecologicSlideForm(StyledForm, forms.Form):
+    evidence = forms.RegexField(r"\A[0-9a-f]{64}\Z", widget=forms.HiddenInput)
+    stain_revision_id = forms.TypedChoiceField(label="Stain revision", coerce=int)
+
+    def __init__(self, *args, stains, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["stain_revision_id"].choices = [("", "Select a stain revision"), *stains]
 
 
 class StainField(forms.ChoiceField):
