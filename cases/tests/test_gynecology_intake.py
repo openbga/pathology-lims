@@ -4,18 +4,23 @@ from uuid import uuid4
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
 
+from accounts.kept import keepable
 from attachments.inspection import inspect_bytes
 from attachments.models import Attachment
 from cases.models import Case, Part
 from cases.services import PartError, accession_receipt
+from cases.tests.test_pages import data  # noqa: F401 - complete synthetic accession POST
 from catalog.models import CaseKind, CaseType
 from core.models import AuditEvent
 from cytology import gynecology
 from cytology.models import GynecologyHistory, GynecologyWorkflow, Workflow
 from patients.models import Patient
+from requisitions.models import Deficiency, DeficiencyReason
 
 
 @pytest.fixture
@@ -145,3 +150,124 @@ def test_a_history_refusal_rolls_back_patient_number_parts_and_files(
     receipt, _ = accession_receipt(actor=accessioner, **args)
     assert receipt.sequence == 1
     assert Attachment.objects.count() == 1
+
+
+def test_accession_form_redraws_history_and_requires_each_active_preparation(
+    client,
+    accessioner,
+    billing,
+    clinic,
+    patient,
+    gyn,
+    data,  # noqa: F811
+):
+    url = reverse("cases:new", query={"client": clinic.pk})
+    client.force_login(billing)
+    assert client.get(url).status_code == 403
+    assert client.post(url, data).status_code == 403
+
+    client.force_login(accessioner)
+    page = client.get(url)
+    assert not page.context["show_gynecology"]
+    posted = {
+        **data,
+        "case_type": gyn.pk,
+        "gynecology_types_shown": page.context["form"]["gynecology_types_shown"].value(),
+        "last_menstrual_period": "Around the start of the last month",
+        "adjunct_tests": "Synthetic adjunct request",
+        "other-history-TOTAL_FORMS": "1",
+        "other-history-INITIAL_FORMS": "0",
+        "other-history-0-label": "Requisition context",
+        "other-history-0-value": "Example context as written",
+    }
+    shown = client.post(url, {**posted, "show_case_type_fields": "1"})
+    assert shown.context["show_gynecology"]
+    assert b"Leave unanswered fields blank" in shown.content
+    found = client.post(url, {**posted, "find_patient": "1"})
+    assert b"Example context as written" in found.content
+    assert "no-store" in found.headers["Cache-Control"]
+    assert b"data-vr-kept-fields" not in found.content
+    assert patient.family_name.encode() not in found.content
+    assert "last_menstrual_period" not in keepable(found.context["form"])[0]
+    assert not keepable(found.context["other_history"].forms[0])[0]
+
+    added = client.post(url, {**posted, "add_history": "1"})
+    assert len(added.context["other_history"].forms) == 2
+    assert added.context["other_history"].forms[1].fields["label"].widget.attrs["autofocus"]
+    assert b"Example context as written" in added.content
+    added_part = client.post(url, {**posted, "add_part": "1"})
+    assert b"Part B" in added_part.content
+    assert b"Example context as written" in added_part.content
+
+    invalid = client.post(
+        url,
+        {
+            **posted,
+            "files": SimpleUploadedFile("example.txt", b"Synthetic requisition"),
+            "other-history-0-label": "",
+        },
+    )
+    assert invalid.context["formset"].forms[0].errors["preparation"]
+    assert invalid.context["other_history"].forms[0].errors["label"]
+    assert b"Example context as written" in invalid.content
+    assert b"Choose your files again before saving." in invalid.content
+    assert not Case.objects.exists()
+    assert not Attachment.objects.exists()
+
+    reason = DeficiencyReason.objects.create(code="IDENTIFY", name="Example missing information")
+    posted.update(
+        {
+            "part-TOTAL_FORMS": "2",
+            "part-0-preparation": "liquid_based",
+            "part-1-containers": "1",  # An unused extra part does not need a preparation.
+            "deficiency_reason": f"{reason.pk}:{reason.revision}",
+            "deficiency_part": "1",
+            "deficiency_kind": "failure",
+            "deficiency_note": "Example deficiency note",
+        }
+    )
+    saved = client.post(url, posted)
+    assert saved.status_code == 302
+    assert client.post(url, posted).url == saved.url
+    recorded = GynecologyHistory.objects.get()
+    assert recorded.treatment == ""
+    assert Deficiency.objects.get().part_id == Part.objects.get().pk
+    assert recorded.preparations == {str(Part.objects.get().pk): "liquid_based"}
+    listed = client.get(reverse("cases:list"))
+    assert b"Synthetic adjunct request" not in listed.content
+    assert b"Example context as written" not in listed.content
+
+
+def test_case_type_switches_refuse_mixed_and_stale_input(
+    client,
+    accessioner,
+    clinic,
+    gyn,
+    data,  # noqa: F811
+):
+    client.force_login(accessioner)
+    url = reverse("cases:new", query={"client": clinic.pk})
+    opened = client.get(url)
+    evidence = opened.context["form"]["gynecology_types_shown"].value()
+    mixed = client.post(
+        url,
+        {
+            **data,
+            "gynecology_types_shown": evidence,
+            "last_menstrual_period": "Answer retained",
+            "part-0-preparation": "smear",
+        },
+    )
+    assert mixed.context["show_gynecology"]
+    assert b"require a gynecologic case type" in mixed.content
+    assert b"Answer retained" in mixed.content
+    assert not Case.objects.exists()
+
+    CaseType.objects.filter(pk=gyn.pk).update(kind=CaseKind.SURGICAL)
+    stale = client.post(url, {**data, "case_type": gyn.pk, "gynecology_types_shown": evidence})
+    assert b"The case type changed." in stale.content
+    assert not Case.objects.exists()
+    refreshed = stale.context["form"]["gynecology_types_shown"].value()
+    saved = client.post(url, {**data, "case_type": gyn.pk, "gynecology_types_shown": refreshed})
+    assert saved.status_code == 302
+    assert not GynecologyHistory.objects.exists()

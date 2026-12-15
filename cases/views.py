@@ -42,6 +42,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from accounts.acting import holding
 from attachments.models import Attachment
 from attachments.services import may_withdraw
+from catalog.models import CaseKind
 from clients.models import Clinician
 from core import access, reveal_confirmation, reveal_confirmation_views
 from core.concurrency import one_reading, reading_account
@@ -65,6 +66,7 @@ from .actions import case_actions, case_panels
 from .days import laboratory_zone
 from .forms import (
     MAX_FORM_PARTS,
+    OTHER_HISTORY_PREFIX,
     PARTS_PREFIX,
     CancelForm,
     CaseCorrectionForm,
@@ -73,9 +75,11 @@ from .forms import (
     FilesForm,
     MoveFindForm,
     MoveForm,
+    OtherHistory,
     PartCorrectionForm,
     Parts,
     StartForm,
+    gynecology_values,
     initial_case,
     initial_correction,
     initial_part,
@@ -302,6 +306,12 @@ def _start(request, form):
     )
 
 
+def _other_history(data=None):
+    if data is not None and not any(key.startswith(f"{OTHER_HISTORY_PREFIX}-") for key in data):
+        data = None
+    return OtherHistory(data, prefix=OTHER_HISTORY_PREFIX)
+
+
 @handles_patient_information
 @require_http_methods(["GET", "POST"])
 @login_required
@@ -319,13 +329,18 @@ def case_new(request):
     holders = []
     found_none = False
     found = None
+    added_history = None
     if request.method == "POST":
         data = request.POST.copy()
+        redraw = any(
+            action in data
+            for action in ("find_patient", "add_part", "show_case_type_fields", "add_history")
+        )
         # Only the selected path decides the case. Switching modes can leave the other
         # path's controls populated, including a radio button from an earlier search.
         if data.get("patient_mode") == "new" and "find_patient" not in data:
             data.pop("patient", None)
-        elif data.get("patient_mode") == "existing" and "add_part" not in data:
+        elif data.get("patient_mode") == "existing" and not (redraw and "find_patient" not in data):
             for field in CaseForm.PATIENT_FIELDS[3:]:
                 data.pop(field, None)
         choices = []
@@ -333,19 +348,25 @@ def case_new(request):
             query = data.get("patient_lookup", "").strip()
             if len(query) <= CaseForm.base_fields["patient_lookup"].max_length:
                 choices, found = _found_choices(request, query)
-        if "find_patient" in data or "add_part" in data:
-            data = data.copy()
+        if redraw:
             if "find_patient" in data:
                 found_none = not choices
                 data["patient_mode"] = "existing"
                 data.pop("patient", None)
                 if len(choices) == 1 and not found.more:
                     data["patient"] = choices[0][0]
-            else:
+            elif "add_part" in data:
                 total = Parts(data, prefix=PARTS_PREFIX).total_form_count()
                 if 0 <= total < MAX_FORM_PARTS:
                     data[f"{PARTS_PREFIX}-TOTAL_FORMS"] = str(total + 1)
                     data[f"{PARTS_PREFIX}-{total}-containers"] = "1"
+            elif "add_history" in data:
+                total = _other_history(data).total_form_count()
+                if 0 <= total < OtherHistory.max_num:
+                    added_history = total
+                    data[f"{OTHER_HISTORY_PREFIX}-TOTAL_FORMS"] = str(total + 1)
+                    data.setdefault(f"{OTHER_HISTORY_PREFIX}-INITIAL_FORMS", "0")
+            other_history = quiet_formset(_other_history(data))
             formset = quiet_formset(Parts(data, prefix=PARTS_PREFIX))
             form = quiet(
                 IntakeForm(
@@ -366,10 +387,13 @@ def case_new(request):
                 "part_count": formset.total_form_count(),
             }
             form = IntakeForm(data, request.FILES, **form_args)
-            case_valid = form.is_valid()
-            parts_valid = formset.is_valid()
-            if case_valid and parts_valid:
-                rows = [row for row in formset.forms if row.has_changed()]
+            other_history = _other_history(data)
+            other_valid = not other_history.is_bound or other_history.is_valid()
+            form.is_valid()
+            formset.is_valid()
+            rows = [row for row in formset.forms if row.has_changed()]
+            gynecology = gynecology_values(form, rows, other_history)
+            if form.is_valid() and formset.is_valid() and other_valid:
                 try:
                     case, created = accession_receipt(
                         actor=request.user,
@@ -377,6 +401,10 @@ def case_new(request):
                         case_type=form.cleaned_data["case_type"].pk,
                         parts=[row.row() for row in rows],
                         submission_id=form.cleaned_data["submission_id"],
+                        gynecology=gynecology,
+                        expected_gynecologic=(
+                            form.cleaned_data["case_type"].kind == CaseKind.GYN_CYTOLOGY
+                        ),
                         files=form.cleaned_data.get("files") or [],
                         **form.patient_choice(),
                         **_confirmation(form),
@@ -409,6 +437,7 @@ def case_new(request):
                     return redirect("cases:detail", pk=case.pk)
     else:
         formset = Parts(prefix=PARTS_PREFIX)
+        other_history = _other_history()
         form = IntakeForm(
             initial=initial_case(request.user),
             client=client,
@@ -421,6 +450,15 @@ def case_new(request):
                 access.note(request, AccessKind.FOUND, target=Patient(pk=row.pk))
     for position, part_form in enumerate(formset, start=1):
         part_form.designator = designator_for(position)
+    if added_history is not None:
+        other_history.forms[added_history].fields["label"].widget.attrs["autofocus"] = True
+    form.show_gynecology_choices()
+    show_gynecology = (
+        form.gynecology_selected
+        or form.has_gynecology_answers
+        or other_history.has_changed()
+        or any(row["preparation"].value() for row in formset)
+    )
     return render(
         request,
         "cases/case_form.html",
@@ -429,6 +467,9 @@ def case_new(request):
             "submit_label": "Accession case",
             "form": form,
             "formset": formset,
+            "other_history": other_history,
+            "can_add_history": other_history.total_form_count() < OtherHistory.max_num,
+            "show_gynecology": show_gynecology,
             "client": client,
             "action": action,
             "holders": holders,
