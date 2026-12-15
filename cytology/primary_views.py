@@ -1,0 +1,299 @@
+"""The scoped gynecologic screening record and its entry forms."""
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.http import Http404, HttpResponse
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils.crypto import constant_time_compare, salted_hmac
+from django.views.decorators.http import require_http_methods, require_safe
+
+from accounts.roles import SIGN_OUT_CAPABILITY, SUPERVISE_CYTOLOGY_CAPABILITY
+from cases.models import Case
+from cases.selectors import case_facts
+from cases.status import is_closed
+from catalog.gynecology import offered
+from catalog.models import GynecologyKind
+from core import access
+from core.concurrency import one_reading, reading_account
+from core.lab_profile_views import menu_reading
+from core.models import AccessKind
+from core.patient_information import handles_patient_information
+from core.signoffs import name_of
+from signout.permissions import can_take
+from signout.selectors import assignment_history, current_of
+
+from .gynecology import history_for_case
+from .gynecology_forms import METHOD_LABELS
+from .models import PrimaryAction
+from .permissions import can_screen, require_reviewer, require_screener
+from .primary import record_primary, review
+from .primary_forms import PrimaryForm
+
+CASE = "cytology:gynecology"
+ACTION = "cytology:gynecology-action"
+TITLE = "Gynecologic screening"
+ACTION_LABELS = {
+    PrimaryAction.SCREEN: ("Record screening", "Screening recorded."),
+    PrimaryAction.CORRECT: ("Correct screening", "Screening corrected."),
+    PrimaryAction.VOID: ("Void screening", "Screening voided."),
+}
+NEW = "Record new screening"
+STALE = "The case, screening, or choices changed. Open the action again to review current details."
+INCOMPLETE = "The form submission was incomplete. Open the action again before saving."
+NO_CHOICES = (
+    "The laboratory needs active Gynecologic adequacy and Gynecologic interpretation choices "
+    "before screening can be recorded. Ask a laboratory supervisor or administrator to set up "
+    "the missing choices."
+)
+
+
+def _read(request, pk, *, editing=False):
+    reader = reading_account(request)
+    if editing:
+        require_screener(reader)
+    else:
+        require_reviewer(reader)
+    facts = case_facts(reader, pk, records=True)
+    if facts is None or not facts.gynecology_workflow:
+        raise Http404("No such gynecologic case.")
+    screening = review(reader, pk)
+    if screening is None:
+        raise Http404("No such gynecologic case.")
+    return reader, facts, screening
+
+
+def _title(action, screening):
+    return NEW if action == PrimaryAction.SCREEN and screening.head else ACTION_LABELS[action][0]
+
+
+def _options():
+    return (
+        tuple(offered(GynecologyKind.INTERPRETATION)),
+        tuple(offered(GynecologyKind.ADEQUACY)),
+    )
+
+
+def _token(screening, action, options):
+    evidence = {
+        PrimaryAction.SCREEN: screening.evidence,
+        PrimaryAction.CORRECT: screening.correction_evidence,
+        PrimaryAction.VOID: screening.void_evidence,
+    }[action]
+    if not evidence or (action != PrimaryAction.VOID and not all(options)):
+        return "", evidence
+    key = (evidence, tuple(tuple(row.pk for row in rows) for rows in options))
+    return salted_hmac("cytology.primary.form", repr(key), algorithm="sha256").hexdigest(), evidence
+
+
+def _post_matches(signed, data):
+    tokens = data.getlist("evidence")
+    return bool(
+        signed
+        and len(tokens) == 1
+        and len(tokens[0]) == 64
+        and constant_time_compare(tokens[0], signed)
+    )
+
+
+def _context(request, reader, facts, screening, action=None):
+    case_url = reverse("cases:detail", args=[facts.pk])
+    screening_url = reverse(CASE, args=[facts.pk])
+    title = TITLE if action is None else _title(action, screening)
+    crumbs = [("Cases", reverse("cases:list")), (facts.number, case_url)]
+    if action is not None:
+        crumbs.append((TITLE, screening_url))
+    return {
+        "page_title": title,
+        "crumbs": [*crumbs, (title, None)],
+        "case_id": facts.pk,
+        "case_status": facts.status_label,
+        "case_number": facts.number,
+        "case_url": case_url,
+        "screening_url": screening_url,
+        "demonstration": facts.is_demonstration,
+        "closed": is_closed(facts.status),
+        "screening": screening,
+        "part_rows": [(part, METHOD_LABELS.get(part.preparation)) for part in screening.parts],
+        **menu_reading(request, reader),
+    }
+
+
+def _render(request, facts, template, context, *, status=200):
+    access.note(request, AccessKind.RECORD, target=Case(pk=facts.pk), patient_id=facts.patient_pk)
+    return render(request, f"cytology/{template}.html", context, status=status)
+
+
+def _release(reader, facts, screening, capabilities):
+    """Offer only the release route the reader could use, or its assignment action."""
+    if not screening.current:
+        return {}
+    if screening.route == "direct":
+        return {"may_release": screening.current.recorded_by_id == reader.pk}
+    if (
+        screening.route != "confirmation"
+        or screening.current.recorded_by_id == reader.pk
+        or not {SIGN_OUT_CAPABILITY, SUPERVISE_CYTOLOGY_CAPABILITY} <= capabilities
+        or not can_take(reader)
+    ):
+        return {}
+    current = current_of(assignment_history(reader, facts.pk))
+    if current and current.pathologist_pk == reader.pk:
+        return {"may_release": True}
+    return {
+        "take_label": "Take over" if current else "Take this case",
+        "take_url": reverse("signout:take", args=[facts.pk]),
+    }
+
+
+@transaction.non_atomic_requests
+@handles_patient_information
+@require_safe
+@login_required
+def gynecology_page(request, pk):
+    with one_reading():
+        reader, facts, screening = _read(request, pk)
+        context = _context(request, reader, facts, screening)
+        history = history_for_case(reader, pk)
+        options = _options() if can_screen(reader) and not context["closed"] else ((), ())
+        actions = [
+            (_title(action, screening), reverse(ACTION, args=[pk, action]), action)
+            for action in (PrimaryAction.VOID, PrimaryAction.CORRECT, PrimaryAction.SCREEN)
+            if _token(screening, action, options)[0]
+        ]
+        context.update(
+            requisition_history=history.current if history else None,
+            earlier=tuple(entry for entry in screening.history if entry != screening.current),
+            actions=actions,
+            needs_choices=can_screen(reader) and not context["closed"] and not all(options),
+            no_choices=NO_CHOICES,
+            **_release(reader, facts, screening, context["user_capabilities"]),
+        )
+    return _render(request, facts, "gynecology_screening", context)
+
+
+def _blocked(screening, options, action):
+    if screening.reasons:
+        return " ".join(screening.reasons)
+    if action != PrimaryAction.VOID and not all(options):
+        return NO_CHOICES
+    return "This action is unavailable for the current screening."
+
+
+def _complete(form, data):
+    return set(form.fields) <= data.keys() and all(
+        len(values) == 1 and (name in form.fields or name == "csrfmiddlewaretoken")
+        for name, values in data.lists()
+    )
+
+
+def _form(data, action, screening, signed, options):
+    return PrimaryForm(
+        data,
+        action=action,
+        review=screening,
+        evidence=signed,
+        interpretations=options[0],
+        adequacies=options[1],
+    )
+
+
+def _errors(form, error):
+    for name, errors in (
+        error.error_dict.items() if hasattr(error, "error_dict") else [(None, error.error_list)]
+    ):
+        form.add_error(name if name in form.fields else None, errors)
+
+
+def _action_context(request, reader, facts, screening, action, *, blocked="", form=None):
+    return {
+        **_context(request, reader, facts, screening, action),
+        "blocked": blocked,
+        "form": form,
+        "destructive": action == PrimaryAction.VOID,
+        "recorder": name_of(reader),
+    }
+
+
+def _action(request, pk, action):
+    with one_reading():
+        reader, facts, screening = _read(request, pk, editing=True)
+        options = ((), ()) if action == PrimaryAction.VOID else _options()
+        signed, evidence = _token(screening, action, options)
+        if request.method != "POST":
+            context = _action_context(
+                request,
+                reader,
+                facts,
+                screening,
+                action,
+                blocked="" if signed else _blocked(screening, options, action),
+                form=_form(None, action, screening, signed, options) if signed else None,
+            )
+    if request.method != "POST":
+        return _render(request, facts, "gynecology_screening_action", context)
+
+    data = request.POST
+    matches = _post_matches(signed, data)
+    form = _form(data, action, screening, signed, options) if matches else None
+    complete = bool(form is not None and not request.FILES and _complete(form, data))
+    refusal = None
+    if complete and form.is_valid():
+        try:
+            record_primary(
+                actor=reader, case_id=pk, action=action, evidence=evidence, **form.selections()
+            )
+        except ValidationError as error:
+            refusal = error
+        else:
+            messages.success(request, ACTION_LABELS[action][1])
+            return redirect(CASE, pk=pk)
+
+    # Reauthorize before echoing values. A change to the patient or reviewed facts invalidates
+    # the old form, including reasons typed while the page was open.
+    with one_reading():
+        reader, facts, screening = _read(request, pk, editing=True)
+        options = ((), ()) if action == PrimaryAction.VOID else _options()
+        signed, _ = _token(screening, action, options)
+        stale = (
+            not matches
+            or not _post_matches(signed, data)
+            or (getattr(refusal, "code", None) in {"changed", "stale"})
+        )
+        blocked = ""
+        if stale:
+            blocked = STALE if signed else _blocked(screening, options, action)
+        elif not complete:
+            blocked = INCOMPLETE
+        elif refusal:
+            _errors(form, refusal)
+        context = _action_context(
+            request,
+            reader,
+            facts,
+            screening,
+            action,
+            blocked=blocked,
+            form=None if blocked else form,
+        )
+    return _render(
+        request, facts, "gynecology_screening_action", context, status=409 if blocked else 200
+    )
+
+
+@transaction.non_atomic_requests
+@handles_patient_information
+@require_http_methods(["GET", "HEAD", "POST"])
+@login_required
+def gynecology_action(request, pk, action):
+    if action not in ACTION_LABELS:
+        raise Http404("No such screening action.")
+    try:
+        return _action(request, pk, action)
+    except (PermissionDenied, Http404) as error:
+        if request.headers.get("X-VR-Form") == "1":
+            status = 403 if isinstance(error, PermissionDenied) else 404
+            return HttpResponse(status=status, headers={"HX-Redirect": request.path})
+        raise

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% include "cytology/_case_meta.html" %}{% endblock %}
+{% block content %}
+  {% if blocked %}
+    {% notice tone="warning" label="Action unavailable" blocking=True hook="vr-form-input-cleared" %}{{ blocked }}{% endnotice %}
+    {% panel title="Review current screening" %}
+      <p><a href="{{ screening_url }}">Return to Gynecologic screening</a></p>
+    {% endpanel %}
+  {% else %}
+    <div data-vr-forget-content data-vr-forget-text="Reopen the case to read gynecologic screening.">
+      {% if destructive %}
+        {% panel title="Screening to void" class="mb-3" %}
+          {% include "cytology/_primary_entry.html" with entry=screening.current only %}
+          <p>The entry stays in Screening history. The case will need new screening.</p>
+        {% endpanel %}
+      {% else %}
+        {% panel title="Parts and slides for screening" class="mb-3" flush=True %}
+          {% include "cytology/_primary_parts.html" with part_rows=part_rows only %}
+        {% endpanel %}
+      {% endif %}
+      {% form_page form=form cancel_url=screening_url submit_label=page_title destructive=destructive note=recorder_note %}{% endform_page %}
+    </div>
+  {% endif %}
+{% endblock %}
