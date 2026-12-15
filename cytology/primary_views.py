@@ -40,7 +40,7 @@ ACTION_LABELS = {
 }
 NEW = "Record new screening"
 RELEASE_STATUS = {
-    "confirmation": "Awaiting confirmation by another pathologist.",
+    "confirmation": "Awaiting confirmation by a pathologist other than the screener.",
     "direct": "Awaiting release by the screener.",
 }
 STALE = "The case, screening, or choices changed. Open the action again to review current details."

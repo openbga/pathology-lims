@@ -269,7 +269,7 @@ def test_confirmation_and_direct_release_links_require_live_eligibility(
     screen(screener, ready, *offered)
     sign_url = reverse("reports:gynecology-sign", args=[ready.pk]).encode()
     take = reverse("signout:take", args=[ready.pk]).encode()
-    confirmation_status = b"Awaiting confirmation by another pathologist"
+    confirmation_status = b"Awaiting confirmation by a pathologist other than the screener"
     direct_status = b"Awaiting release by the screener"
     client.force_login(screener)
     response = client.get(detail(ready))
