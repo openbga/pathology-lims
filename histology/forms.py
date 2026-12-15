@@ -453,7 +453,7 @@ class MicrotomyFilter(SearchFilter):
         required=False,
         choices=(
             ("", "Any step"),
-            (FIRST_SLIDES, "First slides"),
+            (FIRST_SLIDES, "New slides"),
             (CUTTING_AGAIN, "Cutting again"),
         ),
     )

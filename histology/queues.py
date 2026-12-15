@@ -28,7 +28,7 @@ from .forms import (
     QueueFilter,
     StainingFilter,
 )
-from .selectors import sent_back, slides_of_case, with_slides_to_cut_again, without_slides
+from .selectors import sent_back, slides_of_case, with_slides_to_cut_again
 from .status import (
     awaiting_grossing,
     waiting_for_check,
@@ -83,7 +83,8 @@ def _microtomy_refine(queryset, cleaned):
         queryset = queryset.filter(ahead_of_default("part__case__priority"))
     waiting = cleaned.get("waiting")
     if waiting == FIRST_SLIDES:
-        queryset = queryset.filter(without_slides())
+        # The queue already includes all blocks needing new slides or a recut.
+        queryset = queryset.exclude(with_slides_to_cut_again())
     elif waiting == CUTTING_AGAIN:
         queryset = queryset.filter(with_slides_to_cut_again())
     return queryset

@@ -312,7 +312,7 @@ def part_of_case(user, case_id, part_id):
 
 
 def without_slides():
-    """On Block: no slide has been cut from it yet."""
+    """On Block: no linked slide is recorded."""
     from .models import Slide
 
     return ~Q(Exists(Slide.objects.filter(block_id=OuterRef("pk"))))
@@ -338,8 +338,8 @@ def with_slides_to_cut_again():
 
 def microtomy_blocks(user):
     """The blocks of open cases `user` may read (cases.selectors.open_cases) that wait at
-    microtomy: not withdrawn, and with no slide yet or with a rejected slide to cut again. The
-    microtomy queue's records, as Block rows."""
+    microtomy: active blocks with no slide, received blocks without a linked slide eligible for
+    review, and blocks with a requested recut. The microtomy queue's records, as Block rows."""
     return (
         Block.objects.filter(part__case__in=open_cases(user))
         .filter(withdrawn_at__isnull=True, part__rejection__isnull=True)
@@ -348,11 +348,9 @@ def microtomy_blocks(user):
 
 
 def microtomy_queue(user):
-    """Blocks that are not withdrawn and have no slide yet, or have a rejected slide to cut again
-    (`cut_again` true), as queue rows: the case's number, priority and receipt, the block's
-    identifier and what it holds. `queue_rank` orders them by
-    the case's priority, then its receipt (oldest first), then the part's letter and block number.
-    No patient."""
+    """Show each waiting block's identifier, contents and whether a recut is due (`cut_again`),
+    with the case's number, priority and receipt. `queue_rank` orders by case priority, then
+    receipt (oldest first), then part letter and block number. No patient."""
     return (
         microtomy_blocks(user)
         .annotate(

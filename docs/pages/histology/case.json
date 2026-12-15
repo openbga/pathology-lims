@@ -128,11 +128,11 @@
         },
         {
           "label": "Site, Laterality, Procedure, Fixative, Containers, Pieces",
-          "description": "As recorded when the case was accessioned. A grouping has no Containers, Pieces or Container label. On consultations, optional part facts can be blank."
+          "description": "As recorded when the case was accessioned. Containers and Pieces appear for tissue containers. On consultations, optional part facts can be blank."
         },
         {
           "label": "Container label",
-          "description": "Not recorded, or Recorded. Holders of Can view patient information get Reveal container label, which shows the original label; each reveal is noted."
+          "description": "On ordinary cases, shows Not recorded or Recorded. Holders of Can view patient information can select Reveal container label to see the original label. Each reveal is noted. For received tissue on a consultation, use Case page and open the item under Outside consultation to review its receipt. Revealing the outside marking requires Can view patient information."
         },
         {
           "label": "Gross description, Submitted, Tissue kept, Inking, Decalcification",
@@ -197,6 +197,7 @@
   ],
   "sources": [
     "consultations/material.py",
+    "histology/tests/test_consultation_bench_review.py",
     "consultations/tests/test_material.py",
     "histology/urls.py",
     "stations/views.py",

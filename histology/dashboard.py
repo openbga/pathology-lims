@@ -189,14 +189,15 @@ def register_figures():
             area="microtomy",
             icon="layers",
             unit="block",
-            definition="Blocks not withdrawn that have no slide yet. Blocks with a slide to cut "
-            "again are counted under Cases with slides to cut again. The oldest is by when the "
-            "block was created.",
+            definition="Active blocks without slides and received blocks that still need a linked "
+            "slide for review. Blocks with a requested recut due are counted under Cases with "
+            "slides to cut again. The oldest uses creation time for local blocks and receipt "
+            "time for received blocks.",
             rows=_microtomy_rows({"waiting": FIRST_SLIDES}),
             url="histology:microtomy",
             params={"waiting": FIRST_SLIDES},
-            oldest=lambda: F("created_at"),
-            oldest_word="created",
+            oldest=lambda: Coalesce("receipt_line__received_at", "created_at"),
+            oldest_word="created or received",
             ahead="part__case__priority",
             demonstration="part__case__is_demonstration",
         )

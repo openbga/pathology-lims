@@ -11,7 +11,9 @@
       "title": "Pick the next block to cut",
       "steps": [
         "Open the first row: blocks are ordered by priority, then by when the case was received, oldest first.",
-        "Select the block's number to open the case's Slides page, then select [[Cut slides]] on that block."
+        "Select the block's number to open the case's Slides page.",
+        "Use [[Cut slides]] on the block to add a slide, including when its existing slides are rejected or set aside unstained.",
+        "For a requested recut, use [[Cut again]] beside the rejected slide."
       ]
     },
     {
@@ -23,7 +25,7 @@
     }
   ],
   "good_to_know": [
-    "A received block stays here until it has a linked slide eligible for review. A rejected slide or one set aside unstained cannot cover it.",
+    "A received block needs a linked slide eligible for review. Rejected slides and slides set aside unstained leave that work open.",
     "A block with a rejected slide to be cut again returns to this list marked Slide to cut again, until the slide is cut again on its Cut again page.",
     "Cell blocks can appear here before grossing. A withdrawn block is never listed.",
     "The list shows no patient information, only the case number, priority, receipt and what each block holds.",
@@ -47,7 +49,7 @@
         },
         {
           "label": "Waiting for",
-          "description": "First slides keeps blocks that have no slide yet. Cutting again keeps blocks with a requested replacement still due. Use Any step to also see received blocks that have slides but lack a usable slide for review."
+          "description": "New slides shows blocks without slides and received blocks that still need a linked slide for review. Cutting again shows blocks with a requested recut due, including received blocks. Any step shows both."
         }
       ]
     },
@@ -64,7 +66,7 @@
         },
         {
           "label": "Empty list",
-          "description": "No blocks to cut means no first slides or replacements are due on active blocks. A newly recorded cell block appears even without a gross description. Once it has a slide, use Staining and checking on the case to see whether the block still needs a slide for review."
+          "description": "No blocks to cut means every active block is up to date for this queue. A newly recorded cell block appears even without a gross description. Use Staining and checking on the case to follow slides after cutting."
         }
       ]
     },
@@ -98,12 +100,13 @@
         },
         {
           "label": "Cutting",
-          "description": "Histotechnologists and laboratory supervisors, from the case's Slides page."
+          "description": "Histotechnologists and laboratory supervisors, from the case's Slides page. Cut first slides takes blocks with no slides recorded. Use the individual Cut slides action on a received block that needs a new slide when a slide is already recorded."
         }
       ]
     }
   ],
   "sources": [
+    "histology/tests/test_consultation_bench_review.py",
     "consultations/tests/test_material.py",
     "histology/urls.py",
     "histology/microtomy_views.py",

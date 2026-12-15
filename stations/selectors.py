@@ -265,7 +265,10 @@ def expectation(user, target, confirmed=None, *, lock=False):
             raise Case.DoesNotExist
         slide = slides[0]
         block = blocks.get(slide.block_id)
-        origin = item_for(case, part, block) if block else source
+        if block:
+            origin = item_for(case, part, block)
+        elif slide.kind != SlideKind.RECEIVED:
+            origin = source
         source = item_for(case, part, block, slide)
     if (source.kind, source.pk) in out:
         return Expectation(case.number, source, origin, material, (source,), out=(source,))

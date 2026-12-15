@@ -142,7 +142,7 @@
         },
         {
           "label": "Blocks to cut",
-          "description": "Counts blocks not withdrawn that have no slide yet. Blocks with a slide to cut again are counted under Cases with slides to cut again. Seen by Histotechnologists. The oldest is by when the block was created. Opens Microtomy with Waiting for set to First slides."
+          "description": "Counts active blocks without slides and received blocks that still need a linked slide for review. A block with a requested recut due appears under Cases with slides to cut again. Seen by Histotechnologists. The oldest uses creation time for a local block and receipt time for a received block. Opens Microtomy with Waiting for set to New slides."
         },
         {
           "label": "Further work to cut and stain",
@@ -316,6 +316,7 @@
     }
   ],
   "sources": [
+    "histology/tests/test_consultation_bench_review.py",
     "consultations/tests/test_material.py",
     "histology/rejections.py",
     "cytology/correlation_selectors.py",

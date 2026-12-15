@@ -8,12 +8,12 @@
   },
   "title": "Staining",
   "purpose": "Verify the identity of one selected slide.",
-  "summary": "Compare the slide with its expected identifier and its source. Return to Staining and checking to record any work.",
+  "summary": "Compare the slide with its expected identifier. The header shows the source when one is recorded. Return to Staining and checking to record any work.",
   "tasks": [
     {
       "title": "Verify one slide",
       "steps": [
-        "Check the slide and its originating block or part.",
+        "Check the slide against its expected identifier and check any originating block or part shown.",
         "If you want to record where this item was checked, choose [[Verify at location]] before scanning.",
         "Scan the full slide code in [[Identifier]] and select [[Verify identifier]]."
       ]
@@ -59,7 +59,7 @@
         },
         {
           "label": "From block or From part",
-          "description": "The source of the slide. Scanning the source instead of the slide gives a mismatch. An independently received slide in a grouping has no physical block or tissue container to show as its source."
+          "description": "Shows the linked block or the tissue container of a local direct preparation. For an independently received slide, the header shows the slide identifier by itself, including when its group has a tissue container. The station matches the slide identifier. Scanning a source gives a mismatch."
         },
         {
           "label": "Match",
@@ -127,6 +127,7 @@
     }
   ],
   "sources": [
+    "histology/tests/test_consultation_bench_review.py",
     "consultations/tests/test_material.py",
     "consultations/tests/test_returned_material.py",
     "stations/urls.py",
