@@ -7,6 +7,7 @@
 {% block page_intro %}
   {% if case.consultation_workflow %}<p class="vr-page-intro">Review the referring laboratory, outside case number and received items. Check the local diagnosis and copy recipients before signing.</p>
   {% elif case.cytology_workflow %}<p class="vr-page-intro">Review the screening for each preparation, then check the report and copy recipients. The report includes the preparations and each part’s adequacy. Screening notes stay with staff.</p>
+  {% elif intraoperative_pending %}<p class="vr-page-intro">Check the report and copy recipients. Resolve the items under Cannot sign yet before signing.</p>
   {% else %}<p class="vr-page-intro">Check the report and the copy recipients, then sign it out with your password at the end of the page.</p>{% endif %}
 {% endblock %}
 {% block content %}
