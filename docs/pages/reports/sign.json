@@ -28,7 +28,7 @@
         "Read the [[Cannot sign yet]] notice above the report. It names each reason, such as a part with no diagnosis.",
         "If there is a hold, open [[Requisition deficiencies on the case page]] to see its status.",
         "If a copy is unavailable, ask accessioning staff to withdraw the selection and check who should receive the report.",
-        "Address the blockers on the case, then open [[Sign out]] again."
+        "Use [[Intraoperative consultations]] if a consultation needs review. Resolve the case blockers, then open [[Sign out]] again."
       ]
     },
     {
@@ -120,9 +120,52 @@
         {"label": "Afterwards", "description": "The case's pages list the version. A signed case leaves the open Worklist and Unassigned cases. Its diagnosis drafts and assignment stop changing. A pathologist with Can sign out cases can add information or correct a printed detail from an unreplaced version's page."},
         {"label": "Scripts the report prints", "description": "The report prints Latin with its accented letters and extensions, Greek and Cyrillic, with the digits, punctuation, symbols and accents that go with them: only characters proven to print as themselves. A letter typed in parts (a letter and a separate accent) prints when the parts form a single character that the report prints, such as é or ệ. When they form none, or one it does not print (b with a dot above forms ḃ, which is not on its list), signing is refused and the message names the field. On their own, these accents print: ^ ˘ ˙ ˛ ˍ and the Greek ΄ ΅ ͺ ᾽ ᾿ ῀ ῁ ῍ ῎ ῏ ῝ ῞ ῟ ῭ ῾; any other accent typed on its own, such as ` ´ ¨ ˆ ˇ or a combining accent, is refused. Signing is also refused, naming the field, when a field holds another script, such as Chinese, Japanese, Korean, Arabic or Hebrew, an emoji, or an invisible mark pasted from another program (a zero-width space or a soft hyphen). No-break, thin and other special spaces print as spaces. Correct the value if it is mistyped; if it is written correctly, its script or symbol is not supported yet and the case cannot be signed out until it is."}
       ]
+    },
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Intraoperative consultations",
+          "description": "The header action opens full case history when available, including pending and voided entries. The report panel shows current reviewed entries. An issue without a report-facing entry has no panel."
+        },
+        {
+          "label": "Consultation 1 · Part A",
+          "description": "The number and original part letter for each reviewed entry. Separate entries can name the same part. A void leaves a gap."
+        },
+        {
+          "label": "Type and Material",
+          "description": "Frozen section, Touch preparation or Gross only. Material lists the recorded block and slide identifiers and their status, which can be Active, Rejected, Withdrawn or Part rejected. If empty it reads None recorded."
+        },
+        {
+          "label": "Received at, Reported at and Reported by",
+          "description": "Actual receipt and communication times, shown with seconds, any saved fractions and a laboratory UTC offset. The reporting professional uses the recorded public name or Laboratory staff member."
+        },
+        {
+          "label": "Preliminary diagnosis and Preliminary deferral",
+          "description": "The exact recorded wording, including line breaks, and the separate Yes or No answer."
+        },
+        {
+          "label": "Correlation, Reviewed by and Reviewed at",
+          "description": "The recorded outcome and the original review’s recorded public attribution and laboratory time. Outcomes are Agreement, Deferred, Minor discrepancy and Major discrepancy. The document uses Laboratory staff member if the recorded public name is missing or resembles an email address."
+        },
+        {
+          "label": "Call log on this report",
+          "description": "Recipient, method, conversation wording and read-back appear only when this issue separately prints a Call log. The consultation panel also omits the receiving staff member and the case correction reason."
+        },
+        {
+          "label": "Cannot sign yet",
+          "description": "Each active consultation needs a current result with an eligible communication and a correlation by you, the assigned Pathologist with Can sign out cases. A receipt, result or call change, an updated covering diagnosis, or changes to case, part, assignment, hold, handoff or material can require a new comparison. Open Intraoperative consultations and review the current evidence before signing."
+        },
+        {
+          "label": "Sign out",
+          "description": "Signing freezes the report-facing consultation facts in this version. A changed consultation or case can invalidate your review even if the printable facts still look the same. Open Sign out again from case review, read the current report and re-enter your password."
+        }
+      ]
     }
   ],
   "sources": [
+    "reports/templates/reports/_intraoperative.html",
+    "intraoperative/reporting.py",
     "reports/gynecology_release.py",
     "reports/urls.py",
     "reports/views.py",

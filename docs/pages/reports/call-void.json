@@ -85,9 +85,27 @@
           "description": "The case, assignment, latest issue, call log, or relevant directory entries changed. Cancel and reopen the action. Nothing was saved."
         }
       ]
+    },
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Void communication",
+          "description": "Voiding a linked exchange keeps the existing result in history. The open consultation shows Result needs confirmation. In Intraoperative consultations, the assigned Pathologist uses Correct preliminary result to link an eligible current exchange and renews the correlation before signing."
+        },
+        {
+          "label": "Signed consultation",
+          "description": "The signed facts remain as issued. An authorized Pathologist can correct a signed consultation by amendment, with an eligible replacement exchange when renewing its correlation."
+        }
+      ]
     }
   ],
   "sources": [
+    "intraoperative/selectors.py",
+    "intraoperative/views.py",
+    "intraoperative/templates/intraoperative/history.html",
+    "intraoperative/reporting.py",
+    "reports/intraoperative_fields.py",
     "reports/urls.py",
     "reports/call_views.py",
     "reports/call_selectors.py",

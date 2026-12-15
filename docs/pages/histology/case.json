@@ -193,9 +193,20 @@
           "description": "Oldest first: part grossed, gross description corrected, block created, block withdrawn, photograph added or withdrawn. Each line names who and when, and a reason where one was given."
         }
       ]
+    },
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Frozen",
+          "description": "An owning block shows Frozen while linked to a current Frozen section preliminary result in the current case context. The label leaves the block and slide identifiers intact and can disappear after receipt correction, a void or a change of case context. Authorized staff can review earlier links in consultation history."
+        }
+      ]
     }
   ],
   "sources": [
+    "intraoperative/selectors.py",
+    "intraoperative/templates/intraoperative/_frozen.html",
     "consultations/material.py",
     "histology/tests/test_consultation_bench_review.py",
     "consultations/tests/test_material.py",

@@ -137,9 +137,57 @@
         {"label": "Facts only", "description": "Every other staff role that may open the case, including a person with emergency access on it: number, kind, related versions, signer, time and that a checksum is recorded."},
         {"label": "Portal accounts", "description": "Client accounts use Cases in the portal to download signed PDFs. A current grant must cover the order or an unwithdrawn Portal copy for this exact version at their organization. A destination without a site requires whole-organization access. Print and Fax give no portal access."}
       ]
+    },
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Intraoperative consultations",
+          "description": "This panel appears on a version reporting reviewed intraoperative consultation facts. It reflects that signed version. Authorized report readers and PDF recipients see the recorded report-facing facts."
+        },
+        {
+          "label": "Consultation 1 · Part A",
+          "description": "The number and original part letter for each reviewed entry. Separate entries can name the same part. A void leaves a gap."
+        },
+        {
+          "label": "Type and Material",
+          "description": "Frozen section, Touch preparation or Gross only. Material lists the recorded block and slide identifiers and their status, which can be Active, Rejected, Withdrawn or Part rejected. If empty it reads None recorded."
+        },
+        {
+          "label": "Received at, Reported at and Reported by",
+          "description": "Actual receipt and communication times, shown with seconds, any saved fractions and a laboratory UTC offset. The reporting professional uses the recorded public name or Laboratory staff member."
+        },
+        {
+          "label": "Preliminary diagnosis and Preliminary deferral",
+          "description": "The exact recorded wording, including line breaks, and the separate Yes or No answer."
+        },
+        {
+          "label": "Correlation, Reviewed by and Reviewed at",
+          "description": "The recorded outcome and the original review’s recorded public attribution and laboratory time. Outcomes are Agreement, Deferred, Minor discrepancy and Major discrepancy. The document uses Laboratory staff member if the recorded public name is missing or resembles an email address."
+        },
+        {
+          "label": "Corrected in, Corrected by and Corrected at",
+          "description": "On a corrected entry, the numbered version, public signer name or Laboratory staff member, and the correcting signature’s saved laboratory time and UTC offset attribute the current outcome."
+        },
+        {
+          "label": "Original reviewer and Original review time",
+          "description": "When an entry was corrected, these keep the earlier review’s original public attribution and recorded time."
+        },
+        {
+          "label": "Call log",
+          "description": "The consultation section omits conversation recipient, method, message and read-back. These appear only if the issue separately includes its printed Call log."
+        },
+        {
+          "label": "Amend report",
+          "description": "An authorized Pathologist can correct specified consultation fields in an amendment. The earlier version and PDF stay as issued. Addenda and unrelated amendments carry the latest shared consultation wording and attribution without refreshing it from later exchanges."
+        }
+      ]
     }
   ],
   "sources": [
+    "reports/templates/reports/_intraoperative.html",
+    "intraoperative/reporting.py",
+    "reports/intraoperative_fields.py",
     "cytology/correlation_views.py",
     "cytology/correlation_selectors.py",
     "reports/gynecology_release.py",

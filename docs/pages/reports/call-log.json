@@ -161,9 +161,32 @@
           "description": "Use the case number in the breadcrumb to return to the general case. Its History keeps case, part and file events. Call-log entries and reasons appear here. The client portal has no live log."
         }
       ]
+    },
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Record communication",
+          "description": "Record the exchange here with its actual Communication time and Read back answer. A consultation requires an eligible exchange with a clinician serving the current case, at or after its receipt. The assigned Pathologist then links this exact exchange under Communication on the preliminary result form."
+        },
+        {
+          "label": "Correct communication and Void communication",
+          "description": "The log keeps both the exchange and its changes. For an open consultation, correcting or voiding the linked exchange leaves Result needs confirmation. The assigned Pathologist confirms the result with a current exchange, then records a fresh correlation before sign-out."
+        },
+        {
+          "label": "Signed report",
+          "description": "Changing the call log leaves earlier issues as signed. To correct a signed consultation’s link or outcome, use Amend report. Correct printed call log is a separate choice for the printed conversation section."
+        }
+      ]
     }
   ],
   "sources": [
+    "intraoperative/selectors.py",
+    "intraoperative/views.py",
+    "intraoperative/templates/intraoperative/history.html",
+    "intraoperative/forms.py",
+    "intraoperative/reporting.py",
+    "reports/intraoperative_fields.py",
     "reports/urls.py",
     "reports/call_views.py",
     "reports/call_selectors.py",

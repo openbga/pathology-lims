@@ -174,9 +174,20 @@
         {"label": "Who can do what", "description": "Reading: every staff role. Recording steps, rejecting, cutting again and marking ready again: histotechnologists and supervisors. Sending back: pathologists, pathologists' assistants and supervisors. An administrator holds every role. The buttons are not shown to other roles, and the server refuses their requests."},
         {"label": "Access note", "description": "Each visit to the page is noted as an access to the case. The page shows no patient details."}
       ]
+    },
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Frozen block",
+          "description": "A slide row carries Frozen block when its owning block is linked to a current Frozen section preliminary result in the current case context. The slide retains its identifier and work status. Authorized staff can review the link from Intraoperative consultations on the case."
+        }
+      ]
     }
   ],
   "sources": [
+    "intraoperative/selectors.py",
+    "intraoperative/templates/intraoperative/_frozen.html",
     "consultations/material.py",
     "consultations/migrations/0003_material_rules.py",
     "consultations/tests/test_material.py",

@@ -1,0 +1,172 @@
+{
+  "id": "intraoperative-history",
+  "routes": [
+    "intraoperative:history"
+  ],
+  "title": "Intraoperative consultations",
+  "purpose": "Review numbered intraoperative consultations and their receipt, preliminary result and correlation history.",
+  "summary": "See the consultation records for a local surgical case. On an open case, authorized staff can record, correct or void entries and review how each preliminary result compares with the final draft.",
+  "tasks": [
+    {
+      "title": "Find a consultation",
+      "steps": [
+        "Open [[Intraoperative consultations]] from [[Specimen parts]] on the case.",
+        "Find the consultation number and part letter. Expand its revisions panel if it has earlier entries."
+      ]
+    },
+    {
+      "title": "Start or complete a consultation",
+      "steps": [
+        "Select [[Record consultation receipt]] to add a receipt for an eligible part.",
+        "For a numbered receipt, select [[Record preliminary result]] and choose its recorded exchange.",
+        "After reviewing the final draft, select [[Record correlation]] when it is available."
+      ]
+    },
+    {
+      "title": "Resolve a changed record",
+      "steps": [
+        "For [[Result needs confirmation]], open [[Correct preliminary result]] and check the receipt and current exchange.",
+        "For [[Correlation needs review]], open [[Review correlation again]] when available.",
+        "To close an entry made in error, open [[Void consultation]] and record why."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "One part can have several numbered consultations. Each keeps its own receipt, preliminary result and correlation.",
+    "Draft and call log permissions are separate. Some staff see [[Reported]] without the preliminary wording or comparison.",
+    "[[Earlier case context]] flags a receipt from a previous patient or ordering context, including a move away and back. Use the authorized void action to resolve an obsolete entry.",
+    "[[Signed out]] and [[Case cancelled]] keep history read-only. Open the case for signed versions and amendments."
+  ],
+  "sections": [
+    {
+      "title": "Navigation and access",
+      "items": [
+        {
+          "label": "Cases and case number",
+          "description": "Return to the case list or the current case. On the case and case review pages, the link appears in Specimen parts once the case has a consultation. Look for the same link in the report preview and sign-out review."
+        },
+        {
+          "label": "Call log",
+          "description": "Open the separate record of communications if your role permits it and the case is uncancelled."
+        },
+        {
+          "label": "Consultation history",
+          "description": "Entries are ordered by consultation number. The number is assigned once, the part is fixed, and repeat entries on the same part are allowed. An empty case shows No intraoperative consultations recorded."
+        },
+        {
+          "label": "Activity",
+          "description": "Opening this history or a consultation form records a case read. Showing an earlier-context entry records a separate read against its original patient. Receipt, preliminary result and correlation changes record their own activity. Preliminary wording, conversation details, outcomes and reasons stay in this consultation history."
+        },
+        {
+          "label": "Draft and call details",
+          "description": "Laboratory supervisors, Pathologists’ assistants, Pathologists and Administrators can read preliminary wording and correlation. Pathologists and staff with accession authority can open Call log. Conversation details in consultation history require both kinds of access. Readers without draft access see receipt facts and whether a result was reported. Client portal accounts use the issued report."
+        }
+      ]
+    },
+    {
+      "title": "Receipt and preliminary result",
+      "items": [
+        {
+          "label": "Consultation type",
+          "description": "Frozen section, Touch preparation or Gross only."
+        },
+        {
+          "label": "Received at, Received by and Receipt record",
+          "description": "Actual receipt time and receiving staff member. Receipt record identifies the revision, recorder and entry time independently of the actual receipt."
+        },
+        {
+          "label": "Preliminary diagnosis and Preliminary diagnosis deferred",
+          "description": "Saved preliminary wording and the recorded Yes or No answer. Deferral still requires wording and an eligible recorded exchange."
+        },
+        {
+          "label": "Reported at, Reported by and Receipt to report",
+          "description": "Actual time and reporting professional from the linked communication. Receipt to report is elapsed time from the receipt revision used by that result. Actual clock readings include the laboratory offset where displayed."
+        },
+        {
+          "label": "Communication, Clinician told, Read back and What was communicated",
+          "description": "Number, method, recipient, Yes or No read-back and exact wording from the separate call log. Superseded identifies an exchange replaced or voided after this result was saved."
+        },
+        {
+          "label": "Reported material",
+          "description": "Each saved block or slide identifier and its status, which can be Active, Rejected, Withdrawn or Part rejected. None selected appears when the result has no material links. Frozen on a bench page marks a block linked to a current Frozen section result."
+        }
+      ]
+    },
+    {
+      "title": "Correlation and earlier records",
+      "items": [
+        {
+          "label": "Correlation outcome and Correlation record",
+          "description": "The outcome and the recorded comparison revision, reviewer and time. An eligible assigned Pathologist with Can sign out cases can record or renew a comparison."
+        },
+        {
+          "label": "Result record, Revisions compared and Final draft compared",
+          "description": "Result record identifies its revision and the receipt revision it used. Revisions compared identifies the exact receipt and preliminary result revisions the reviewer used. Final draft compared identifies the exact covering draft revision and its part group."
+        },
+        {
+          "label": "Revisions of consultation 1",
+          "description": "Expand the numbered panel when there are multiple revisions. It shows the receipt, preliminary result and correlation records available to your role in recording order, with their attribution and reasons. A voided entry retains its earlier facts here."
+        },
+        {
+          "label": "Part status",
+          "description": "Rejected appears when the part was rejected. An existing result remains recorded. Without a covering draft, Deferred is the available comparison outcome when the rest of the evidence is ready."
+        }
+      ]
+    },
+    {
+      "title": "Actions and states",
+      "items": [
+        {
+          "label": "Record consultation receipt and Correct consultation receipt",
+          "description": "The assigned Pathologist or staff with accession authority can record a receipt on an open, available part, or correct the receipt in the current case context. Held or rejected parts are unavailable for recording or correction."
+        },
+        {
+          "label": "Record preliminary result and Correct preliminary result",
+          "description": "The assigned Pathologist records findings, deferral, material and the exact communication. After a receipt or call change, confirm the result against current evidence and select the current exchange again."
+        },
+        {
+          "label": "Record correlation and Review correlation again",
+          "description": "The assigned Pathologist with Can sign out cases reviews the current evidence. If unavailable, check the receipt, communication and material and open the case review page to review the draft."
+        },
+        {
+          "label": "Void consultation",
+          "description": "The assigned Pathologist can void an open entry. Laboratory supervisors, Accessioning and client services staff and Administrators can void an open entry before any result is recorded. Give a reason. A wrong part requires a void and a new entry."
+        },
+        {
+          "label": "Result pending, Reported and Result needs confirmation",
+          "description": "The result is still due, has been recorded, or refers to an older receipt or superseded exchange, respectively. Reported appears to readers without draft access."
+        },
+        {
+          "label": "Correlation pending, Correlation needs review and Correlated",
+          "description": "The comparison is due, the recorded comparison needs renewing, or the review matches current evidence. Case, part, material, communication, hold, assignment or draft changes can require a fresh review."
+        },
+        {
+          "label": "On requisition hold, Earlier case context and Voided",
+          "description": "A hold blocks ordinary work on the entry. An earlier patient or order context leaves the authorized void action available on an open case. A void retires the entry and preserves its number and earlier versions."
+        },
+        {
+          "label": "Signed out and Case cancelled",
+          "description": "Both histories are read-only. Signed report versions carry the recorded report-facing consultation facts at issue. Use a report amendment for a signed correction."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "intraoperative/urls.py",
+    "intraoperative/views.py",
+    "intraoperative/permissions.py",
+    "intraoperative/selectors.py",
+    "intraoperative/templates/intraoperative/history.html",
+    "intraoperative/templates/intraoperative/_case_actions.html",
+    "intraoperative/templates/intraoperative/_receipt.html",
+    "intraoperative/templates/intraoperative/_result.html",
+    "intraoperative/templates/intraoperative/_correlation.html",
+    "intraoperative/templates/intraoperative/_revisions.html",
+    "intraoperative/reporting.py",
+    "signout/permissions.py",
+    "reports/call_selectors.py",
+    "intraoperative/tests/test_pages.py",
+    "access_review/activity.py",
+    "access_review/tests/test_intraoperative_activity.py"
+  ]
+}
