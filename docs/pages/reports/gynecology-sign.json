@@ -49,7 +49,7 @@
         },
         {
           "label": "Gynecologic screening",
-          "description": "Shows the interpretation for the case and each part's preparation, checked slide numbers and adequacy. The screener, screening time and release route appear under Primary screening."
+          "description": "Shows only the final interpretation for the case and each part's preparation, checked slide numbers and adequacy. The screener, screening time and release route appear under Primary screening."
         },
         {"label": "Laboratory, Case and Report version", "description": "Check the laboratory name and address, case number and proposed original report number."},
         {"label": "Patient number, Identifier, Sex and Age at collection", "description": "The preview shows the laboratory patient number and recorded sex. An identifier scheme and issuer can appear when recorded. Age at collection is shown only as a range when available. The name and identifier value stay masked with no reveal action on this page."},
@@ -83,7 +83,7 @@
         },
         {
           "label": "Confirm and sign",
-          "description": "A different pathologist who directly holds the Pathologist role must be assigned to the case and hold both Can sign out cases and Can supervise cytology. Both are explicit capabilities. Assignment or Administrator access alone is insufficient."
+          "description": "The signer must be assigned to the case and be someone other than the current primary screener. They need direct Pathologist membership and both Can sign out cases and Can supervise cytology. Both are explicit capabilities. A supervisory rescreen decision requires this confirmation route even when it keeps the primary interpretation. Assignment or Administrator access alone is insufficient."
         },
         {
           "label": "Report version, Meaning and Signer",
@@ -109,7 +109,7 @@
       "items": [
         {
           "label": "Cannot sign",
-          "description": "The case no longer has a current screening or you cannot use its current release route. Use Return to Screening to review the work or assignment."
+          "description": "Release waits for current screening and any outstanding rescreening policy, draw, independent rescreen or supervisory decision. Signing fields and report content are withheld while held. Use Return to Screening and follow the current notices before reopening report review. Your account must also be eligible for the current release route."
         },
         {
           "label": "Cannot sign yet",
@@ -127,6 +127,8 @@
     }
   ],
   "sources": [
+    "reports/gynecology_release.py",
+    "reports/tests/test_rescreen_release.py",
     "reports/selectors.py",
     "clients/portal_cases.py",
     "jobs/report_notices.py",

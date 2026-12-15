@@ -20,7 +20,8 @@
       "title": "Give or remove a role or capability",
       "steps": [
         "Under [[Groups]], choose the role groups the person should hold. For patient information, move [[Can view patient information]] to Chosen under [[User permissions]].",
-        "For a pathologist who will confirm gynecologic screening, give [[Can supervise cytology]] and [[Can sign out cases]] under [[User permissions]] or through a group.",
+        "For a confirming pathologist, give [[Can supervise cytology]] and [[Can sign out cases]] directly or through a group.",
+        "Give an independent rescreener [[Can rescreen gynecologic cytology]] under [[User permissions]] or through a group.",
         "Select [[Save]] and confirm it is you if asked."
       ]
     },
@@ -125,7 +126,9 @@
           "label": "User permissions",
           "description": "On an existing account, select the explicit accounts capabilities under User permissions. You can give a capability directly or through a group. Staff or Superuser status and the Administrator role grant no capabilities. Portal accounts cannot hold them."
         },
-        {"label": "Can supervise cytology", "description": "An explicit capability. A pathologist needs it along with direct Pathologist membership and Can sign out cases to confirm gynecologic screening. Confirmation also requires current case assignment and a different screener. A pathologist needs the capability to amend the signed gynecologic interpretation or adequacy."},
+        {"label": "Can rescreen gynecologic cytology", "description": "Explicit capability for active staff who independently review selected cases. It gives access to Waiting and personal workload, while primary screening, supervision and signing retain their separate permissions."},
+        {"label": "Last day of “Can rescreen gynecologic cytology”", "description": "Optional end date for a direct grant. The grant stops at the end of that laboratory date. A grant through a group has no end date here."},
+        {"label": "Can supervise cytology", "description": "An explicit capability for workload supervision and decisions on changed rescreens. A pathologist needs it along with direct Pathologist membership and Can sign out cases to confirm gynecologic screening. Confirmation also requires current case assignment and a different screener. A pathologist needs the capability to amend the signed gynecologic interpretation or adequacy."},
         {"label": "Last day of “Can supervise cytology”", "description": "Optional end date for a direct grant. The grant stops at the end of that date in laboratory time. A grant through group membership has no end date here."},
         {"label": "Cytotechnologist release authority", "description": "A personal decision recorded in Reference data under Gynecologic choices. Direct Cytotechnologist membership makes an active account eligible for a grant. The role and User permissions alone do not grant personal release authority."},
         {
@@ -223,6 +226,7 @@
     }
   ],
   "sources": [
+    "cytology/tests/test_rescreen_storage.py",
     "catalog/gynecology_views.py",
     "reports/gynecology_release.py",
     "reports/amendments.py",

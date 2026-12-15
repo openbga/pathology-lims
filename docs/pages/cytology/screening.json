@@ -44,6 +44,7 @@
     }
   ],
   "good_to_know": [
+    "A case held for rescreening is unavailable in the two release queues. Open the case’s Gynecologic rescreening record to check what it needs.",
     "Each case appears once, including cases with several preparations, cell blocks or slides.",
     "A case stays in the queue while an active preparation needs screening, even if checks or other work are still pending. Open the case to see what is blocking it.",
     "Gynecologic cases without a current screening can appear before the first slide is recorded. Open the case to check the blocker.",
@@ -125,6 +126,8 @@
     }
   ],
   "sources": [
+    "cytology/rescreen_queues.py",
+    "cytology/tests/test_rescreen_queues.py",
     "cytology/primary.py",
     "cytology/tests/test_primary_pages.py",
     "cases/seed.py",

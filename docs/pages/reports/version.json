@@ -113,7 +113,7 @@
         {"label": "Corrected in, Corrected by and Corrected at", "description": "The report number, signer and exact UTC time of the amendment that last changed this result. Later amendments to other details keep that attribution."},
         {"label": "Diagnosis", "description": "Each diagnosis names the parts it covers. Match the letters and sources to the descriptions, preparations and any specimen conditions and dispositions below."},
         {"label": "Gynecologic screening", "description": "Shows the signed case interpretation and each retained part's preparation, checked slide numbers and adequacy. Rejected parts appear under Specimen condition and disposition. Gynecologic history answers and screening reasons stay in staff records."},
-        {"label": "Primary screening and Release route", "description": "Screened by and Screened at identify the original screener and their laboratory time. Release route shows Direct release or Pathologist confirmation."},
+        {"label": "Primary screening and Release route", "description": "Screened by and Screened at identify the original screener and their laboratory time. Release route shows Direct release or Pathologist confirmation. Where independent review applied, the issued report used the final interpretation, with the exact review and any decision retained in the staff case rescreening record."},
         {"label": "Original release", "description": "Report version and Signed at identify the original issue and its signature time. The signature identifies the cytotechnologist for direct release or the independent pathologist for confirmation. Later addenda and amendments keep this attribution."},
         {"label": "Corrected gynecologic findings", "description": "Corrected in, Corrected by and Corrected at identify the latest amendment, signer and time for that interpretation or adequacy. Amend report requires the explicit Can supervise cytology capability to change these findings, in addition to ordinary amendment permissions. A saved draft with a finding correction and its version action are hidden while the signer lacks that capability."},
         {"label": "Cytology preparations", "description": "On non-gynecologic cytology reports with a preparation review, each part shows its source, preparations and adequacy. A rejected part appears under Specimen condition and disposition. The report and PDF do not copy the Volume or Screening notes fields from Cytology. A gross description can include a volume recorded separately."},
@@ -138,6 +138,9 @@
     }
   ],
   "sources": [
+    "reports/gynecology_release.py",
+    "reports/tests/test_rescreen_release.py",
+    "cytology/rescreen_views.py",
     "reports/templates/reports/_gynecology.html",
     "reports/templates/reports/_gynecology_choice.html",
     "reports/tests/test_gynecology_document.py",

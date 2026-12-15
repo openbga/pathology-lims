@@ -23,6 +23,13 @@
       ]
     },
     {
+      "title": "Check a rescreening hold",
+      "steps": [
+        "Read the hold notice and select [[Gynecologic rescreening]] when offered.",
+        "If [[Rescreening policy]] is required and you cannot open it, ask an Administrator to set it."
+      ]
+    },
+    {
       "title": "Open the report for signing",
       "steps": [
         "If shown, select [[Take this case]] or [[Take over]] to take the assignment.",
@@ -31,7 +38,7 @@
     }
   ],
   "good_to_know": [
-    "Recording a screening saves your review. The report is issued when an eligible signer signs.",
+    "A negative screening can hold the report for selection, independent rescreening or a supervisory decision before anyone can sign.",
     "Changes to the case, history, slides or a hold can make an earlier entry stop covering the case.",
     "Only the author can correct or void a current screening. Another eligible screener records a new screening.",
     "If the laboratory has no active adequacy or interpretation choices, a Laboratory supervisor or Administrator can add them in Reference data.",
@@ -62,6 +69,15 @@
           "label": "Screening blocked and Screening setup required",
           "description": "Outstanding case or material requirements appear in the blocker notice. The setup notice tells screeners when active Gynecologic adequacy or Gynecologic interpretation choices are missing. Only Laboratory supervisors and Administrators manage them in Reference data."
         }
+      ]
+    },
+    {
+      "title": "Rescreening and release",
+      "items": [
+        {"label": "Gynecologic rescreening", "description": "Opens the selection, rescreen and decision record for a qualifying case if you can record primary screening, rescreen or supervise cytology. Staff with only the rescreening capability can open that specific record from their queue."},
+        {"label": "Rescreening policy required", "description": "A case with an earlier negative screening waits for the laboratory's first policy and required review. An Administrator can open Rescreening policy from the notice."},
+        {"label": "Awaiting selection", "description": "The notice shows the pending group's deadline. Open Gynecologic rescreening to confirm Draw now if needed. This closes the whole group early."},
+        {"label": "Awaiting independent rescreen and Awaiting supervisory decision", "description": "A selected case needs an independent rescreen against its current coverage. A change can require a supervisory decision even after a matching repeat result. A decision sends the case to confirmation."}
       ]
     },
     {
@@ -145,6 +161,9 @@
     }
   ],
   "sources": [
+    "cytology/rescreen_views.py",
+    "cytology/templates/cytology/_rescreen_hold.html",
+    "cytology/tests/test_rescreen.py",
     "cytology/workload_views.py",
     "cytology/urls.py",
     "cytology/primary_views.py",

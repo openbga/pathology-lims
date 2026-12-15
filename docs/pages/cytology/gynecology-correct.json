@@ -20,6 +20,12 @@
       ]
     },
     {
+      "title": "Include a higher-risk mark",
+      "steps": [
+        "Select [[Mark higher risk]] when offered and save the screening."
+      ]
+    },
+    {
       "title": "Check the current record again",
       "steps": [
         "Select [[Cancel]] to return to the screening without saving.",
@@ -82,6 +88,8 @@
           "label": "Workload count",
           "description": "Earlier screening stays in the count until its original recording time leaves the 24-hour window. This action uses its usual eligibility checks and does not consume screening capacity."
         },
+        {"label": "Mark higher risk", "description": "Optional when offered. Mark the case as higher risk using the laboratory's procedure. A case must have a negative primary screening in its history or in this entry. The mark stays with the case and requires independent rescreening. The current author can use Mark higher risk later on Gynecologic rescreening and give a reason."},
+        {"label": "Rescreening policy required for release", "description": "When setup is still due, you can save the screening. A prior or newly recorded negative screening holds release until the Administrator sets the policy and the required review finishes. The policy link is shown to Administrators."},
         {
           "label": "Interpretation",
           "description": "Required. Choose one active laboratory interpretation for the whole case. On Correct screening, a previously selected option is filled in if it is still offered."
@@ -110,6 +118,8 @@
     }
   ],
   "sources": [
+    "cytology/rescreen.py",
+    "cytology/tests/test_rescreen_selection.py",
     "cytology/workload_views.py",
     "cytology/tests/test_workload_services.py",
     "cytology/urls.py",

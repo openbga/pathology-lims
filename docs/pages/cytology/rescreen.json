@@ -1,0 +1,159 @@
+{
+  "id": "cytology-rescreen",
+  "routes": [
+    "cytology:rescreen"
+  ],
+  "title": "Gynecologic rescreening",
+  "purpose": "Check why this case is held, read its independent rescreen and decision history, and open the next action available to you.",
+  "summary": "Check why this case is held, read its independent rescreen and decision history, and open the next action available to you.",
+  "tasks": [
+    {
+      "title": "Check what is holding release",
+      "steps": [
+        "Read the notice and check [[Selection and release]].",
+        "If offered, select [[Draw now]] to open the confirmation for the pending group."
+      ]
+    },
+    {
+      "title": "Record an independent review",
+      "steps": [
+        "Select [[Record rescreen]] when offered.",
+        "Review [[Primary screening and checked slides]], choose the [[Interpretation]] and save the entry."
+      ]
+    },
+    {
+      "title": "Resolve a changed category",
+      "steps": [
+        "Select [[Record decision]] when offered.",
+        "Review [[Rescreen under review]], choose the [[Interpretation]], enter a [[Reason]] and save the decision."
+      ]
+    },
+    {
+      "title": "Find an earlier entry",
+      "steps": [
+        "Check [[Rescreen history]] and [[Decision history]] for the entry numbers that were current at the time."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You need Can rescreen gynecologic cytology to record the rescreen. Another eligible staff member must review if you first screened the case as negative or recorded its current screening.",
+    "A replacement primary screening needs fresh review on a selected case. History stays visible and an unresolved change still needs a decision.",
+    "A supervisory decision sends the case to confirmation even when it keeps the primary interpretation.",
+    "If a case changed while you had an action open, reopen the case and read the current entries before trying again."
+  ],
+  "sections": [
+    {
+      "title": "Selection and release",
+      "items": [
+        {
+          "label": "Rescreening policy required",
+          "description": "Release waits for the policy and any required review. Administrators can follow Rescreening policy. Other staff can ask an Administrator to set it."
+        },
+        {
+          "label": "Awaiting selection",
+          "description": "Release waits for the whole group to close. The notice shows its automatic deadline in laboratory time. The deadline is one elapsed hour from the group's first entry. The group can close sooner at ten entries, on a percentage change or through Draw now. A delayed job leaves the hold in place."
+        },
+        {
+          "label": "Awaiting independent rescreen",
+          "description": "An active, independent staff member with Can rescreen gynecologic cytology must record a result on the current covered primary."
+        },
+        {
+          "label": "Awaiting supervisory decision",
+          "description": "Staff with Can supervise cytology must decide what interpretation to use or acknowledge an earlier change after a matching rescreen."
+        },
+        {
+          "label": "Current screening required",
+          "description": "The last primary no longer covers the current case. Open Gynecologic screening when available to review what needs to be recorded. The earlier rescreens and decisions remain in history."
+        },
+        {
+          "label": "Closed",
+          "description": "The rescreening record is read-only."
+        },
+        {
+          "label": "Selected, Selection and Selection policy",
+          "description": "Selected shows when the case was selected. Selection shows Waiting for the group to close or Not selected where applicable. Selection policy shows the percentage used for this case's group."
+        },
+        {
+          "label": "Higher risk, Marked by, Marked at and Reason for higher-risk mark",
+          "description": "Shown when a higher-risk mark was recorded, with the staff member, laboratory time and any entered reason."
+        },
+        {
+          "label": "Release after a draw or rescreen",
+          "description": "An unselected case or a completed agreement with no unresolved change can proceed through the existing signing checks. A decision requires confirmation by the eligible assigned Pathologist, who must be someone other than the current primary screener. Only the final category appears in the report, with selection and review history retained here."
+        }
+      ]
+    },
+    {
+      "title": "Navigation and actions",
+      "items": [
+        {
+          "label": "Case number, status and Demonstration record",
+          "description": "Identify the case and its current status. The demonstration marker appears for synthetic cases. The case number breadcrumb opens the staff case."
+        },
+        {
+          "label": "Rescreening",
+          "description": "Opens your available rescreening worklist when you hold the reviewer or supervision capability."
+        },
+        {
+          "label": "Gynecologic screening",
+          "description": "Opens the primary screening record when you have access to it. You can reach this rescreening detail from that page, the staff case or a worklist row."
+        },
+        {
+          "label": "My workload",
+          "description": "Opens today's rolling workload for staff eligible to record primary screenings or rescreens."
+        },
+        {
+          "label": "Draw now",
+          "description": "Authorized screening staff, rescreeners and cytology supervisors can open confirmation from a case awaiting selection. It closes the whole group, with no staff choice of members."
+        },
+        {
+          "label": "Mark higher risk",
+          "description": "The current primary author can add a reasoned mark to an open, covered case with an earlier negative and no existing mark. This can add a release hold after an unselected draw outcome."
+        },
+        {
+          "label": "Record rescreen",
+          "description": "Available on open selected cases to a rescreener who recorded neither the first negative entry nor the current primary screening."
+        },
+        {
+          "label": "Correct rescreen and Void rescreen",
+          "description": "Eligible staff can correct or void their own current result, with a reason. A void needs another rescreen. Previous work stays in history and in the original reviewer's workload."
+        },
+        {
+          "label": "Record decision and Correct decision",
+          "description": "Staff with Can supervise cytology can decide an unresolved change. When the current categories differ, they can correct a current decision by choosing the other interpretation and giving a reason."
+        }
+      ]
+    },
+    {
+      "title": "Screening, rescreen and decision history",
+      "items": [
+        {
+          "label": "Current primary screening",
+          "description": "Where available, shows the entry number and action, recorder, time, interpretation and any reason, with Part, Adequacy and Checked slides at entry. Slide numbers and revisions identify the evidence covered at that entry. The general draft has its own access rules."
+        },
+        {
+          "label": "Rescreen history",
+          "description": "Shows newest first, with entry number and action, Recorded by, Recorded at and Primary screening entry. Primary interpretation at entry and Interpretation give the retained wording. Reason appears when saved. A result still covering the case is marked current. An empty history says No rescreen recorded."
+        },
+        {
+          "label": "Decision history",
+          "description": "Shows attributed decisions and corrections, newest first. Primary screening entry and Rescreen entry reviewed identify the exact evidence, with the retained result wording and Reason. An applicable decision is marked current. An empty history says No supervisory decision recorded."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/rescreen_views.py",
+    "cytology/rescreen.py",
+    "cytology/rescreen_forms.py",
+    "cytology/permissions.py",
+    "cytology/templates/cytology/rescreen.html",
+    "cytology/templates/cytology/_rescreen_entry.html",
+    "cytology/templates/cytology/_rescreen_hold.html",
+    "cytology/templates/cytology/_primary_entry.html",
+    "cytology/templates/cytology/_case_meta.html",
+    "cytology/tests/test_rescreen.py",
+    "reports/tests/test_rescreen_release.py"
+  ]
+}

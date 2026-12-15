@@ -40,7 +40,7 @@
       "items": [
         {
           "label": "Screener workload",
-          "description": "Active staff with an explicit Can supervise cytology grant can review an active screener or an internal former screener with records. The grant can come from the account or a group. Administrator and Cytotechnologist roles give screening access, while supervision requires its own grant. Signing authority and case assignment are separate."
+          "description": "Active staff with an explicit Can supervise cytology grant can review an active screener or an internal former screener with records. The grant can come from the account or a group. The list of eligible subjects includes active primary screeners and active staff with Can rescreen gynecologic cytology, including staff who only rescreen. Signing authority and case assignment are separate."
         },
         {
           "label": "Workload limits",
@@ -124,7 +124,7 @@
         },
         {
           "label": "Slides",
-          "description": "The number of slides captured in that screening entry. Rows show the newest work first, from the start of the selected laboratory date through the time the page was calculated or the end of that date. No screening recorded means this date has no counted work."
+          "description": "The number of slides captured in that screening or rescreening entry. Rows show the newest work first, from the start of the selected laboratory date through the time the page was calculated or the end of that date. No screening recorded means this date has no counted work."
         }
       ]
     },
@@ -140,7 +140,7 @@
         },
         {
           "label": "Slides screened",
-          "description": "Counts each slide in a saved new screening across both cytology workflows. A new screen of previously screened material counts again. Corrections and voids add no slides and earlier work stays counted after a correction, void or later case change."
+          "description": "Counts each slide in a saved new primary screening across both workflows and each covered slide in a new independent gynecologic rescreen. Work counts for the person who recorded the examination. Corrections, voids and supervisory decisions add zero slides. Prior work stays counted at its original recording time."
         },
         {
           "label": "Laboratory maximum, Personal limit and Hours used",
@@ -164,7 +164,7 @@
         },
         {
           "label": "Screening entries",
-          "description": "When the rolling window contains work, the rows show Case number, Recorded at and Slides for each counted screening. Other laboratories’ work is outside this count."
+          "description": "When the rolling window contains work, the rows show Case number, Recorded at and Slides for each counted screening or rescreening. Other laboratories’ work is outside this count."
         }
       ]
     },
@@ -191,6 +191,8 @@
     }
   ],
   "sources": [
+    "cytology/tests/test_rescreen_queues.py",
+    "cytology/tests/test_rescreen_storage.py",
     "cytology/urls.py",
     "cytology/workload_views.py",
     "cytology/workload_selectors.py",

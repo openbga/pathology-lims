@@ -30,6 +30,7 @@
     "At laboratory midnight, the new date needs its own entry. If you left this form open overnight, use [[My workload]] to check the date before saving."
   ],
   "sections": [
+    {"title": "Who can record hours", "paragraphs": ["Cytotechnologists, Administrators and active staff with Can rescreen gynecologic cytology record their own hours, including accounts whose only cytology work is independent rescreening. The same declaration gives the hours used in the rolling allowance for both types of examination."]},
     {
       "title": "Fields and actions",
       "items": [
@@ -39,7 +40,7 @@
         },
         {
           "label": "Screening hours",
-          "description": "Optional. Enter zero or more hours to two decimal places. The upper bound is the actual length of that laboratory date, which can change with local clock changes. Blank means hours are unentered and cannot satisfy the hours check for new screening under an active policy."
+          "description": "Optional. Enter zero or more hours to two decimal places. The upper bound is the actual length of that laboratory date, which can change with local clock changes. Blank means hours are unentered and cannot satisfy the hours check for new screening or rescreening under an active policy."
         },
         {
           "label": "Note",
@@ -78,6 +79,7 @@
     }
   ],
   "sources": [
+    "cytology/tests/test_rescreen_storage.py",
     "cytology/urls.py",
     "cytology/workload_views.py",
     "cytology/workload_selectors.py",

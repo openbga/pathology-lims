@@ -25,7 +25,7 @@
     }
   ],
   "good_to_know": [
-    "Voiding keeps the earlier entry in Screening history. The case will need new screening before it can be signed.",
+    "Voiding keeps the earlier entry in Screening history. The case needs new screening, and a selected case also needs a fresh independent rescreen. An unresolved change still needs a decision.",
     "If the case, screening or laboratory choices changed while the form was open, return to the screening page and review the current record.",
     "Reasons are visible in staff screening history. Leave out names and identifying numbers."
   ],
@@ -107,6 +107,8 @@
     }
   ],
   "sources": [
+    "cytology/rescreen.py",
+    "cytology/tests/test_rescreen.py",
     "cytology/workload_views.py",
     "cytology/tests/test_workload_services.py",
     "cytology/urls.py",

@@ -5,7 +5,7 @@
   ],
   "title": "Workload limits",
   "purpose": "Find active screeners, track reassessments and open individual workload records.",
-  "summary": "Find active screeners who need an initial limit or a reassessment. Staff with Can supervise cytology can review records and save assessments once the laboratory sets its policy.",
+  "summary": "Find active primary screeners and independent rescreeners who need an initial limit or a reassessment. Staff with Can supervise cytology can review records and save assessments once the laboratory sets its policy.",
   "tasks": [
     {
       "title": "Find reassessments coming due",
@@ -66,7 +66,7 @@
       "items": [
         {
           "label": "Screener",
-          "description": "Select a name to open today’s read-only Screener workload page for that person, including hours and histories."
+          "description": "Select a name to open today’s read-only Screener workload page for that person, including hours and histories. The active list includes staff whose only cytology capability is Can rescreen gynecologic cytology."
         },
         {
           "label": "Personal limit",
@@ -88,6 +88,7 @@
     }
   ],
   "sources": [
+    "cytology/tests/test_rescreen_storage.py",
     "cytology/urls.py",
     "cytology/workload_views.py",
     "cytology/workload_selectors.py",

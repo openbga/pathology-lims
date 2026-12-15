@@ -40,7 +40,7 @@
       "items": [
         {
           "label": "Not running",
-          "description": "A warning notice. With text that the scheduled jobs have never run on this deployment, or that none has run in the last 30 minutes (with the last start time). Email notices are still sent right after each change, but retries and the removal of kept typing need a scheduler that runs the run_scheduled_jobs command every few minutes."
+          "description": "A warning notice. With text that the scheduled jobs have never run on this deployment, or that none has run in the last 30 minutes (with the last start time). Email notices are still sent right after each change, but retries, rescreening draws and the removal of kept typing need a scheduler that runs the run_scheduled_jobs command every few minutes."
         }
       ]
     },
@@ -52,7 +52,7 @@
       "items": [
         {
           "label": "Job, What it does",
-          "description": "Send email notices: sends email notices that are waiting and retries those that could not be sent. Remove kept typing: removes what people were typing when a session limit signed them out, 24 hours after the sign-out."
+          "description": "Send email notices sends waiting notices and retries those that could not be sent. Remove kept typing removes typing kept after a session limit, 24 hours after sign-out. Draw rescreens closes selection for a pending group when it has waited one elapsed hour since the first case joined. A late run leaves cases on hold until the group closes. An eligible staff member can confirm Draw now from a pending case when early closure is needed."
         },
         {
           "label": "Last run",
@@ -64,7 +64,7 @@
         },
         {
           "label": "Last run did",
-          "description": "For a run that succeeded, the counts in words, such as 3 notices sent, notices to retry or failed, notices not sent, kept copies of typing removed, or left for the next run; Nothing to do when all counts are zero. A dash otherwise."
+          "description": "For a run that succeeded, the counts in words, such as 3 notices sent, notices to retry or failed, notices not sent, kept copies of typing removed, left for the next run, or rescreening groups drawn. Nothing to do appears when all counts are zero. A dash otherwise."
         }
       ]
     },
@@ -103,6 +103,8 @@
     }
   ],
   "sources": [
+    "jobs/tests/test_pages.py",
+    "cytology/rescreen.py",
     "jobs/urls.py",
     "jobs/views.py",
     "jobs/registry.py",

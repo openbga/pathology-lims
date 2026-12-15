@@ -12,7 +12,8 @@
       "steps": [
         "In [[Work]], select a figure, such as [[Cases to gross]], [[Non-gynecologic cases to screen]] or [[Gynecologic cases to screen]]. The list opens with the same count.",
         "Read the line under the label for the oldest wait and how many cases are ahead of the default priority.",
-        "Select the information button ([[Queue definitions]]) to read what each figure counts, or its ahead count (for example, 3 ahead of Routine) to list only those cases."
+        "Select the information button ([[Queue definitions]]) to read what each figure counts, or its ahead count (for example, 3 ahead of Routine) to list only those cases.",
+        "Select [[Negative cases to rescreen]] for independent reviews or [[Rescreens that changed the category]] for decisions, when available."
       ]
     },
     {
@@ -29,7 +30,7 @@
       "steps": [
         "In [[At risk]], select a figure. On the Histotechnologist page, [[Slides to stain again after a control]] opens [[Control not acceptable]] in Stain runs.",
         "In Accessioning and client services, select [[Amended reports without a client notice]] to find amendments with no current record of who was told.",
-        "On the Cytotechnologist page, select [[My slides in the current 24 hours]] or [[My days without hours entered]] to review your workload."
+        "If you can screen or independently rescreen, select [[My slides in the current 24 hours]] or [[My days without hours entered]] to review your workload."
       ]
     },
     {
@@ -127,6 +128,8 @@
           "description": "Counts cases with a remaining part that needs grossing. New cases on either cytology workflow are excluded. Older cytology cases that follow the original workflow can still appear. Seen by Pathologists' assistants and Pathologists. The oldest is by when the case was received. Opens the Grossing queue."
         },
         {"label": "Gynecologic cases to screen", "description": "Under Screening on the Cytotechnologist page. Counts open gynecologic cases without a current screening, including blocked cases. Each case counts once. The oldest is by receipt time. Opens the Gynecologic tab."},
+        {"label": "Negative cases to rescreen", "description": "Under Screening in Work for staff with Can rescreen gynecologic cytology. Counts selected open cases ready for independent rescreening, excluding cases you first screened as negative or currently screened. The oldest is by selection time. Opens Rescreening, Waiting."},
+        {"label": "Rescreens that changed the category", "description": "Under Cytology supervision in Work for staff with Can supervise cytology. Counts open cases whose rescreen changed the category and still needs a decision, including an earlier unresolved change after a matching repeat. The oldest is by current rescreen time. Opens Rescreening, Changed."},
         {"label": "Gynecologic cases to confirm", "description": "Under Cytology supervision on the Pathologist page. Appears for direct Pathologists with both explicit capabilities Can sign out cases and Can supervise cytology. Counts open gynecologic cases with a current screening requiring confirmation, including assignment or reassignment. Each case counts once. The oldest is by current screening time. Opens Awaiting confirmation."},
         {
           "label": "Workload limits due for reassessment",
@@ -187,11 +190,11 @@
       "items": [
         {
           "label": "My slides in the current 24 hours",
-          "description": "Counts your slides from new screenings saved in the preceding 24 elapsed hours across both cytology workflows. Appears on the Cytotechnologist page when an active policy, personal limit, today’s declared hours and matching laboratory time zone give an allowance. The displayed limit is prorated using today’s entered hours, capped at eight, and the lower of the personal and laboratory limits. Select the figure to open Slides in 24 hours on today’s My workload page."
+          "description": "Counts your slides from new screenings and rescreens saved in the preceding 24 elapsed hours across both cytology workflows. Appears on your staff role page if you can record screening or rescreening and an active policy, personal limit, today’s declared hours and matching laboratory time zone give an allowance. The displayed limit is prorated using today’s entered hours, capped at eight, and the lower of the personal and laboratory limits. Select the figure to open Slides in 24 hours on today’s My workload page."
         },
         {
           "label": "My days without hours entered",
-          "description": "Counts your dates with recorded screening and blank hours among the last 14 laboratory dates, including today. A note without hours is missing hours. A recorded zero is entered. Appears on the Cytotechnologist page even before setup and opens Days without hours in My workload."
+          "description": "Counts your dates with recorded screening or rescreening and blank hours among the last 14 laboratory dates, including today. A note without hours is missing hours. A recorded zero is entered. Appears on your staff role page if you can record screening or rescreening, even before setup and opens Days without hours in My workload."
         },
         {
           "label": "Specimens in fixative too long",
@@ -312,6 +315,8 @@
     }
   ],
   "sources": [
+    "cytology/rescreen_queues.py",
+    "cytology/tests/test_rescreen_queues.py",
     "cytology/tests/test_primary_pages.py",
     "stain_runs/selectors.py",
     "stain_runs/views.py",
