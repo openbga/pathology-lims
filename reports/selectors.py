@@ -79,7 +79,7 @@ from signout import marker_projection
 from signout.models import Assignment, DiagnosisPart, DiagnosisRevision
 from signout.permissions import GYNECOLOGY_UNAVAILABLE, can_read_drafts, own_roles
 
-from . import call_selectors, copies
+from . import call_selectors, copies, gynecology_release
 from . import content as document
 from . import seen as claims
 from .models import ReportFile, ReportVersion, VersionKind, version_number
@@ -630,4 +630,29 @@ def preview_content(user, case_id, *, reveal=False):
         blockers=blockers,
         asks_code=asks_code,
         destinations=destinations,
+    )
+
+
+@one_reading()
+@sensitive_variables()
+def preview_gynecology(user, case_id):
+    """An eligible signer's masked review. The page notes this case access."""
+    case_id = _case_id(case_id)
+    reading = gynecology_release.read(user, case_id)
+    review = gynecology_release.review(
+        reading.user,
+        reading.case,
+        reading.assignment,
+        reading.state,
+        history=draft_history(case_id),
+        work=histology_work(case_id),
+    )
+    return Preview(
+        number=version_number(reading.case.number, 1),
+        seen=claims.issue(review.claim) if review.claim else "",
+        content=document.withheld(review.body) if review.body else None,
+        revealed=False,
+        blockers=tuple(message_of(problem) for problem in review.problems),
+        asks_code=review.asks_code,
+        destinations=review.destinations,
     )

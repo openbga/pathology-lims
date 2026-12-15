@@ -158,7 +158,8 @@ from signout.models import Assignment, Diagnosis, DiagnosisPart, DiagnosisRevisi
 from signout.permissions import GYNECOLOGY_UNAVAILABLE, is_pathologist, own_roles
 
 from . import content as document
-from . import copies, cytology, marker_fields, referrals
+from . import copies, cytology, gynecology_release, marker_fields, referrals
+from . import gynecology as gynecologic_findings
 from . import seen as claims
 from .models import (
     ADDENDUM_RESULTS_MAX,
@@ -488,16 +489,27 @@ def _compare(seen, now):
 
 @contextmanager
 @sensitive_variables()
-def _held_signer(actor, verified):
-    """Hold a confirmed pathologist's account and grants through either release."""
+def _held_account(actor, verified, *, author_id=None):
+    """Hold signer and any distinct screening author in access gate order."""
     if not at_read_committed():
         raise ValidationError(ISOLATION)
-    readings = hold_actors([actor])
-    current = readings[0] if readings else None
+    accounts = [actor]
+    if author_id is not None and author_id != actor.pk:
+        accounts.append(User(pk=author_id))
+    readings = hold_actors(accounts)
+    current = next((row for row in readings if row.pk == actor.pk), None)
     if current is None or not current.is_active or current.client_id is not None:
         raise PermissionDenied(NOT_ALLOWED)
     with scope(readings):
         _check_factors(current, verified)
+        yield current
+
+
+@contextmanager
+@sensitive_variables()
+def _held_signer(actor, verified):
+    """Ordinary original issues and all later signatures require a pathologist."""
+    with _held_account(actor, verified) as current:
         if not is_pathologist(hold_group_names(current.pk, mode="key share")):
             raise PermissionDenied(NOT_ALLOWED)
         yield current
@@ -606,6 +618,7 @@ def _write(
     call_recorded_at,
     marker_recorded_at=None,
     cytology_recorded_at=None,
+    gynecology_link=None,
     report=None,
     supplements_id=None,
     completion=None,
@@ -659,8 +672,13 @@ def _write(
     pdf_sha256 = hashlib.sha256(pdf).hexdigest()
     number = body["version"]["number"]
     case_number = body["case"]["number"]
-    with _checked():
+    rules = REPORT_RULES
+    if gynecology_link is not None:
+        rules += ("reports_gynecology_release_has_report",)
+    with _checked(rules):
         if report is None:
+            if gynecology_link is not None:
+                gynecology_link.save(force_insert=True)
             report = Report.objects.create(case_id=case_pk)
         version_id = _reserve_version_id()
         # The sign-off first: the version keeps it and is never updated, and the sign-off names
@@ -758,6 +776,64 @@ def sign_out(*, actor, case_id, password, otp=None, seen):
         return _sign(actor, case_id, seen, verified)
 
 
+@sensitive_variables()
+def _sign_gynecology(actor, case_id, seen, verified, expected):
+    with _held_account(actor, verified, author_id=expected.recorded_by_id) as current:
+        gynecology_release.hold_decision(expected)
+        held = document.hold_sources(case_id)
+        if held is None:
+            raise Case.DoesNotExist
+        case, _parts = lock_case_parts(actor=current, case_id=case_id)
+        gynecology_release.hold_material(case.pk, expected.head_id)
+        work = histology_work(case.pk, lock=True)
+        assignment, _covered = _hold_tree(case)
+        report = Report.objects.select_for_update().filter(case_id=case.pk).first()
+        if report is not None or not held.same_case_rows(document.sources_of(case.pk)):
+            raise ValidationError(CHANGED, code="changed")
+        state = gynecology_release.authorize(current, case.pk, assignment)
+        if state.head_id != expected.head_id:
+            # A replacement may have a different author and different choice
+            # parents. Never expand the lock set after holding the case.
+            raise ValidationError(CHANGED, code="changed")
+        review = gynecology_release.review(
+            current, case, assignment, state, history=draft_history(case.pk), work=work
+        )
+        if review.problems:
+            raise review.problems[0]
+        _compare(seen, review.claim)
+        return _write(
+            current,
+            case.pk,
+            review.body,
+            signoffs.name_of(current),
+            review.destinations,
+            call_recorded_at=review.call_recorded_at,
+            marker_recorded_at=review.marker_recorded_at,
+            cytology_recorded_at=gynecology_release.recorded_at(state.head_id),
+            gynecology_link=gynecology_release.release_link(case.pk, state),
+        )
+
+
+@sensitive_variables("password", "otp")
+def sign_gynecology(*, actor, case_id, seen, password, otp=None):
+    """Sign the reviewed screening or confirm and sign it in one action.
+
+    Refuse an unauthorized signer before consuming a factor. Repeat the full
+    decision on the held accounts and locked case before issuing the original.
+    """
+    request = _signer(actor)
+    case_id = _pk(case_id, Case, "case")
+    expected = gynecology_release.read(actor, case_id).state
+    seen = _seen(seen)
+    if seen is None or seen.reader != actor.pk or seen.case != case_id:
+        raise ValidationError(CHANGED, code="changed")
+    password = _typed("password", password, required=True)
+    otp = _typed("otp", otp, required=False)
+    verified = _confirm_signer(request, actor.pk, password, otp)
+    with transaction.atomic(durable=True):
+        return _sign_gynecology(actor, case_id, seen, verified, expected)
+
+
 # --- Additional findings on a closed case -------------------------------------------------------
 
 
@@ -812,7 +888,7 @@ def _check_part_groups(frozen):
 
 
 @sensitive_variables()
-def _target_content(target, *, workflow):
+def _target_content(target, *, workflow, gynecologic):
     """Verify the target internally, including any row written before the release triggers.
 
     A legacy document without its own findings and attributable signature cannot
@@ -862,6 +938,7 @@ def _target_content(target, *, workflow):
         _check_part_groups(frozen)
         marker_fields.check_document(frozen)
         cytology.check_document(frozen, target, workflow=workflow)
+        gynecologic_findings.check_document(frozen, target, workflow=gynecologic)
         presentation(frozen)
         if any(not isinstance(value, str) for _, value in printed_fields(frozen)):
             raise Damaged
@@ -901,7 +978,8 @@ def _frozen_versions(report, target_id, *, changed):
     if target is None:
         raise changed()
     workflow = cytology.has_workflow(report.case_id)
-    target_content = _target_content(target, workflow=workflow)
+    gynecologic = gynecology.is_gynecologic(report.case_id)
+    target_content = _target_content(target, workflow=workflow, gynecologic=gynecologic)
     latest = report.versions.order_by("-sequence").values("pk", "sequence").first()
     source = (
         versions.filter(kind__in=[VersionKind.ORIGINAL, VersionKind.AMENDMENT])
@@ -911,7 +989,9 @@ def _frozen_versions(report, target_id, *, changed):
     if source is None:
         raise ValidationError(DAMAGED_TARGET, code="damaged")
     source_content = (
-        target_content if source.pk == target.pk else _target_content(source, workflow=workflow)
+        target_content
+        if source.pk == target.pk
+        else _target_content(source, workflow=workflow, gynecologic=gynecologic)
     )
     return _FrozenVersions(target, source, target_content, source_content, latest)
 
