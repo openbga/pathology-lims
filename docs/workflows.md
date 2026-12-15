@@ -7,7 +7,9 @@ parts, follow up on requisition problems, work cases through histology, track cu
 and record outside consultations from receipt through report and material return. They record
 gynecologic history and slides, and screen and release gynecologic cases. They also
 record non-gynecologic cytology preparations and screening. Pathologists draft diagnoses and sign out eligible cases. Staff also flag significant
-findings and record completed communications.
+findings and record completed communications. On eligible surgical cases, staff can record
+[intraoperative consultations](#record-intraoperative-consultations) from receipt through
+signed correlation.
 The [planned work](#planned-work) section covers subsequent steps. The Help drawer on each
 staff and portal page lists its fields, actions, permissions and messages. A demonstration
 installation uses synthetic accounts and records.
@@ -167,6 +169,8 @@ Use **Quality indicators** above the list to return to the table for a new calcu
 | Slides rejected | Compare slides rejected in the month with all slides checked or rejected that month. A slide checked and rejected in one month counts once in the total. If the rejection comes in a later month, it counts in that month's total too. Unstained slides are excluded. A recut needs its own check or rejection. |
 | Amended reports | For each category, count amended versions signed that month per 1,000 cases whose first report was signed that month. Each amendment counts, including repeat corrections and corrections to cases first signed earlier. Select the counts to open exact amended versions or first reports. Earlier lists show category wording as it was signed, even after a rename or retirement. |
 | Significant findings communicated | Count each unretracted flag raised that month. **Call recorded** counts flags with a current linked phone or in-person communication at the cutoff. **No call recorded** counts the rest. The median measures hours from flagging to the first recording still in effect, using the recording time. |
+| Intraoperative reporting time | Compare **All**, **Reported**, **Pending** and **Within target** by laboratory month of receipt. **Share within** divides the count within the current target by all consultations received that month, including those awaiting a report. |
+| Intraoperative correlation outcomes | Compare **Agreement**, **Deferred**, **Minor**, **Major** and **Pending** in the receipt month. Minor and major are discrepancies. Pending means there is no signed correlation yet, even if a draft comparison has been recorded. |
 
 A zero opens an empty list. If there is nothing to divide by, the rate is **Unavailable**.
 Rates round to one decimal place. The figures use recorded events. Deficiencies start when
@@ -188,6 +192,21 @@ Read-back is recorded but does not determine whether a flag counts as communicat
 With no qualifying calls, the median is **Unavailable**. The records list shows one row
 per flag and opens the related case from its case number. Earlier flags from a moved
 case can still count. Signed-out and held cases count, and cancelled cases are excluded.
+
+Both intraoperative tables use the **Calculated** instant for every month. Each active
+consultation counts once, so two receipts for the same part count twice. Cancelled cases and
+voided receipts are excluded. A consultation before first issue counts as reported when it has
+a current result and linked communication in effect at calculation time. Once issued, the
+signed reporting time and outcome apply until a signed amendment changes them. A later
+signature or correction can therefore change the figures for an earlier receipt month. The
+lists show one consultation per row and omit patient details and preliminary wording.
+
+The timing table appears when an administrator sets **Minutes for an intraoperative report**
+under **Laboratory profile > Time limits > Edit intraoperative report limit**. Enter 1 to 32767
+whole minutes, or leave the field blank to hide timing. Give a reason and save. It starts blank.
+The comparison uses exact elapsed time from receipt to reporting, including a report at the
+target, before the displayed percentage is rounded. If the target changes, open a fresh
+count. **Intraoperative correlation outcomes** is available with or without a timing target.
 
 Every visit checks access and records again. Correcting a receipt or changing the limit can
 change earlier figures. The current limit applies to every month. If an old link no longer
@@ -2331,6 +2350,93 @@ If the log or placement changes after review, review again before signing. Each 
 keeps the section it carried at signing. To correct an already printed conversation,
 correct the case history first and [amend the signed report](#amend-a-signed-report).
 
+## Record intraoperative consultations
+
+Use **Cases > Specimen parts > Record consultation receipt** for an available part on an open
+local surgical case. Accessioning and client services staff, supervisors, administrators and the
+assigned pathologist can record or correct the receipt. Cytology and outside-material
+consultations use their own workflows. An existing open surgical case can use this action for a
+new consultation, including when its surgical case type has since been retired. The case keeps
+a separate number for each receipt, even on the same part.
+
+| Consultation type | Material to record with the preliminary result |
+| --- | --- |
+| Frozen section | Eligible local blocks from the part and their selected slides. The **Frozen** marker appears beside the block in the ordinary sequence. |
+| Touch preparation | Eligible local touch slides recorded directly on the part. |
+| Gross only | Leave material blank. |
+
+Choose the part, type, actual **Received at** in laboratory time and an active staff member in
+**Received by**. History keeps the receiving staff member and time separately from the recorder
+and recording time. Without JavaScript, use the receiver list controls to move through pages of
+20 on the receipt and correction forms. Open **Intraoperative consultations** from **Specimen
+parts** to see the receipt and its status.
+
+### Record the preliminary result and communication
+
+The assigned staff member with direct **Pathologist** membership records the actual
+**Preliminary diagnosis**, explicitly answers **Was the preliminary diagnosis deferred?**
+and selects the exact numbered **Communication**. A recorded deferral can omit material.
+Use **Record communication** or **Call log** if the conversation still needs recording.
+An ordinary or finding-related communication can qualify. When selecting a new link, the
+speaker must be an active direct Pathologist and the recipient a clinician with a current
+affiliation serving the order site. It must be a current conversation on this case within the
+same patient and ordering context, with an actual reporting time at or after consultation
+receipt. The call log records the recipient, method, actual time, wording and explicit read-back
+answer. **Receipt to report** shows the elapsed interval in the consultation history.
+Selection lists reflect the current directory and roles. An inactive speaker or ended
+affiliation cannot qualify a new link. Later directory or role changes leave a selected
+conversation's recorded attribution intact. History does not establish past privileges.
+
+Staff who can read the case can see the receipt and status. Preliminary wording and comparisons
+use the same access as diagnosis drafts, and communication details require separate call-log
+access. Issued wording uses the ordinary signed-report permissions. Keep patient names and
+identifiers out of clinical text and reasons.
+
+### Compare with the final diagnosis and resolve exceptions
+
+The assigned direct **Pathologist** with **Can sign out cases** uses **Record correlation** to
+compare the preliminary result with the exact covering draft, including a diagnosis shared by
+several parts. Choose **Agreement**, **Deferred**, **Minor discrepancy** or **Major discrepancy**.
+For a rejected part with no final diagnosis draft, review its recorded condition and disposition
+and choose **Deferred**. Previously reported material remains in history with its status.
+New links use eligible local material from the selected part. Held parts and material still
+dispatched must be resolved before the affected comparison can authorize issue.
+
+| If the record changes | What to do |
+| --- | --- |
+| The receipt is corrected, or the call is corrected or voided | Use **Correct preliminary result** to confirm the result against the current receipt and select an eligible current communication. Give a reason and use **Review correlation again** once the evidence is current. |
+| A change to assignment, draft, case, part, material, hold or case work makes a comparison stale | Reopen the consultation from history, resolve the affected work and use **Review correlation again** with a reason. Check the current evidence again even if a change was reversed. |
+| A receipt is unused, mistaken or belongs to an earlier patient or order | Use **Void consultation** with a reason if authorized. An accessioning recorder can void a pending receipt. A reported entry requires the assigned direct Pathologist. A receipt from an earlier context can only be voided. Start a new receipt for any consultation in the current context. |
+
+Corrections append attributed revisions and require reasons. Open **Revisions of consultation**
+for the earlier facts. Cancelled cases and signed-out cases retain read-only consultation history.
+
+### Sign and correct the issued consultation
+
+On the case's **Pathologist** page, choose **Sign out**. Each active receipt needs a current
+result, effective communication and current comparison by the assigned signer against the
+covering diagnosis or recorded rejection. The server checks these again at signature, along
+with the ordinary case readiness, permission and reauthentication checks. A pending or stale
+consultation prevents first issue.
+
+The preview and signed document show a separate **Intraoperative consultations** section
+with the consultation number, part, type, material identifiers and dispositions, receipt and
+report times with offsets, preliminary wording and deferral, reporting professional and
+correlation with reviewer and time. The consultation section is included regardless of
+[Call log](#choose-whether-the-call-log-prints) placement. That setting controls the separate
+communication details. The consultation section omits the recipient, method, conversation text,
+read-back, receiver and internal correction reasons.
+
+After issue, an authorized direct **Pathologist** with **Can sign out cases** uses **Amend report**
+on an accessible signed version. Corrections can replace the preliminary wording, deferral,
+communication or correlation. A change to preliminary facts, the linked communication or
+the covering diagnosis or comment requires an explicit new correlation for each affected
+consultation. When reviewing again, replace a superseded or voided communication with an eligible
+current one. The amendment preserves the original receipt, material and review attribution.
+**Corrected at** shows the laboratory time and offset of the correcting signature, even if a
+subsequent report uses another time zone. Addenda and unrelated amendments carry the latest
+signed consultation facts forward. Earlier signed versions and PDFs retain the original issue.
+
 ## Review and link previous cases
 
 While drafting a diagnosis, the assigned pathologist can open **Previous cases**. It lists
@@ -2439,18 +2545,23 @@ assigned to someone else or to nobody, or the signer lacks the role or the capab
 sign out cases**, which no role implies, and the case must be assigned to the person signing:
 nobody signs for another account. A pathologist who will not sign has the case reassigned to the
 one who does. The [cytology review](#review-and-issue-the-cytology-report) also checks current
-screening for every active preparation.
+screening for every active preparation. Each active
+[intraoperative consultation](#compare-with-the-final-diagnosis-and-resolve-exceptions) needs
+a current result, effective clinician communication and correlation by the assigned signer.
+Resolve missing or stale work in the consultation history before signing.
 
 **Sign out** opens the sign page with the report laid out as it will be in the PDF and
 its version number (`S26-000123-R1`). If a [call log prints](#choose-whether-the-call-log-prints),
-check its conversations, placement and recipient warning. The patient's name, identifier
-value and age are not shown there. Holders of Can view patient information can reveal the
+check its conversations, placement and recipient warning. When the case has intraoperative
+consultations, check their separate report section at every Call log setting. The patient's
+name, identifier value and age are not shown there. Holders of Can view patient information can reveal the
 name and the clinical age one at a time. Below the report, the signer enters **Your password** again, and **Authenticator or
 recovery code** where the account has an authenticator app, and selects **Sign out**. A password or
 code that is not accepted signs nothing, stays in the account's sign-in history and counts toward
 the failed sign-in limit. If a slide, a draft, a deficiency or the assignment changed after the page
 was drawn, or a record the report names (the patient, an identifier, the client, its site, the ordering
-clinician, the laboratory's profile), the case call log or the signer's name, nothing is signed,
+clinician, the laboratory's profile), the case call log, the intraoperative consultation history
+or the signer's name, nothing is signed,
 even when the change was undone. The page is drawn again from the case as it is now, marked
 **Changed**, to read again before signing. The laboratory's profile and its address must be recorded first: the report names
 where the work was done. A character the PDF cannot print refuses the signing with a message that
@@ -3319,6 +3430,46 @@ These settings belong to the synthetic laboratory.
 
 An in-place upgrade preserves the demo's existing rights and records. The workload examples
 arrive with a fresh sealed seed or the next eligible demonstration reset.
+
+### Try intraoperative consultations in the demonstration
+
+In a fresh or reset demonstration, find **DEMO-REQ-003** in **Cases**. The local surgical case
+is ready for review, with an assigned pathologist and a covering draft. It starts with no
+consultations or calls. Use invented wording throughout.
+
+| Receipt | Part | Material for the example | Correlation |
+| --- | --- | --- | --- |
+| Frozen section | A | Block A1 and checked slide A1-2 | Agreement |
+| Gross only | A | Leave blank | Minor discrepancy |
+| Touch preparation | A | Select **Yes** for preliminary deferral and leave material blank | Deferred |
+
+1. As accessioning staff, use **Record consultation receipt** in **Specimen parts** and repeat
+   from **Intraoperative consultations**. Choose the demonstration histotechnologist as
+   receiver. Use laboratory times after the case receipt and allow time before now for the
+   example conversations.
+2. As the assigned pathologist, open **Intraoperative consultations** and **Record preliminary
+   result**. When no communication is eligible, go to **Record communication**. Record an
+   **Ordinary communication** for each receipt. Choose the demonstration pathologist as speaker
+   and Jordan Example-Moreno, PA-C (Northside office) as clinician. Choose **Phone** as the
+   method. Give each exchange a time on or after its receipt, distinct invented wording and
+   an explicit **Read back** answer.
+3. Return to **Intraoperative consultations**. Record each preliminary result using the exact
+   numbered communication, the table's material choices and distinct invented wording. Use
+   **Record correlation** on each and choose the example outcome. In **Slides**, find the
+   **Frozen** marker beside A1.
+4. In **Call log**, correct the Gross only communication and give a reason. The consultation
+   shows the superseded link and **Result needs confirmation**. Use **Correct preliminary result**
+   to choose the replacement, then **Review correlation again**. Give a reason for each change
+   and open **Revisions of consultation 2**.
+5. As the supervisor, open **Quality indicators** and verify that the three consultations
+   appear as **Pending** under **Intraoperative correlation outcomes**. As the assigned
+   pathologist, open **Pathologist > Sign out**, review the separate consultation section
+   and copy recipients, then sign. Refresh the receipt month's quality counts as the supervisor
+   to see one each under **Agreement**, **Minor** and **Deferred**.
+6. For a separate timing exercise in a writable local demonstration, an administrator can set
+   a temporary value and reason in **Edit intraoperative report limit**. Open the receipt month's
+   timing counts as the supervisor. Clear the setting with a reason afterwards. The seeded
+   demonstration starts with the target blank.
 
 ## Planned work
 

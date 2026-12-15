@@ -746,6 +746,42 @@ isolated installation or an eligible reset creates the new synthetic receipts wi
 signed reports or recorded deliveries. See
 [Try outside consultation in the demonstration](workflows.md#try-outside-consultation-in-the-demonstration).
 
+## Upgrade for intraoperative consultations
+
+1. Schedule an interruption. Pause web traffic, scheduled jobs, importers and demonstration
+   resets. Drain active writes and stop earlier application instances.
+   [Back up PostgreSQL](#take-a-backup) while writes are paused.
+2. At PostgreSQL **READ COMMITTED**, inspect `python manage.py migrate --plan` and run
+   `python manage.py migrate --noinput` from the updated release. The release registers the
+   `intraoperative` app. Apply the entire plan, including the report guards, before starting the
+   updated application and jobs or restoring traffic. Keep earlier writers stopped after cutover.
+3. Verify access and sign-out in an isolated deployment using
+   [the synthetic walkthrough](workflows.md#try-intraoperative-consultations-in-the-demonstration).
+   Review the existing staff roles, assignments, sign-out grants and clinician affiliations.
+   This release adds no role or grant. The administrator can set the optional intraoperative
+   reporting target in **Laboratory profile > Time limits**. It starts blank and is independent
+   of both the case delay limit and the Call log placement.
+
+| Migration | Change | Reversal |
+| --- | --- | --- |
+| `intraoperative.0001_initial` | Adds numbered consultations and their receipt, result, material and correlation history after the existing case, material and outside-consultation release schema. | Refused if a consultation entry or matching audit or access history exists. |
+| `intraoperative.0002_guards` | Adds the PostgreSQL history, eligibility, revision, material and audit guards. | Refused under the same history conditions. |
+| `reports.0025_intraoperative_release` | Requires current consultation evidence before first issue, protects the signed section and validates corrections. Depends on `intraoperative.0002_guards` and `reports.0024_consultation_amendment_site`. | Refused under the consultation history guards, including when entries have been voided. |
+| `core.0015_lab_intraoperative_report_limit` | Adds the initially blank reporting target and its range constraint after `core.0014_lab_call_log_placement`. | Refused if a target is set or an audited target change exists, even after clearing the setting. |
+
+Existing cases retain their workflow and history. The migrations infer no past consultations
+from calls, material or reports. Eligible open surgical cases can record new entries after
+cutover. Earlier signed content, signatures and PDFs retain their issued data.
+
+For an unused installation, stop readers and writers and inspect the reversal plans with
+`python manage.py migrate intraoperative zero --plan` and
+`python manage.py migrate core 0014_lab_call_log_placement --plan`. Review each dependent
+reversal before proceeding. Once protected consultation or target history exists, keep the
+migrations and roll forward. See [Recover production](#recover-production) for database recovery.
+
+In a fresh or reset synthetic demonstration, `DEMO-REQ-003` supplies a ready case and draft.
+The consultations, calls and timing target are set separately during the exercise.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
