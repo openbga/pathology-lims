@@ -312,9 +312,9 @@ class Command(BaseCommand):
                     user.user_permissions.add(sign_out_capability())
                 if fresh and role in SUPERVISE_CYTOLOGY_ROLES:
                     user.user_permissions.add(patient_capability(SUPERVISE_CYTOLOGY_CAPABILITY))
-                staff[role] = user
                 if role in REVIEW_ACCESS_ROLES:
                     user.user_permissions.add(patient_capability(REVIEW_ACCESS_CAPABILITY))
+                staff[role] = user
                 # Recorded as the account administration records a new account, less its email
                 # address (seed_snapshot), so the history says who gave the role and when: the
                 # demonstration's administrator, created first.
@@ -621,7 +621,9 @@ def _authority_problems(user):
     expected = seeded_authority(user.username)
     held = held_authority(user)
     problems = [
-        f"{user.username}: {fact} are {_show(held[fact])}, not {_show(expected[fact])}."
+        f"{user.username} has different {fact} privileges."
+        if fact == "gynecologic release"
+        else f"{user.username}: {fact} are {_show(held[fact])}, not {_show(expected[fact])}."
         for fact in expected
         if held[fact] != expected[fact]
     ]

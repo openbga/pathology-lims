@@ -96,7 +96,8 @@ def _gynecology_examples(ctx):
         return
     for key, (interpretation, adequacy) in choices.items():
         case = cases.get(key)
-        if case is None or case != ctx.created.get("cases", {}).get(key) or case.revision != 1:
+        receipt = ctx.created.get("cases", {}).get(key)
+        if case is None or receipt is None or case.pk != receipt.pk or case.revision != 1:
             continue
         try:
             with transaction.atomic():
