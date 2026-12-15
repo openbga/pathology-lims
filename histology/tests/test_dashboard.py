@@ -70,6 +70,7 @@ EXPECTED = {
         "jobs_needing_attention",
         "notices_needing_attention",
         "emergency_uses_awaiting_review",
+        "my_workload_missing_days",
     ],
     "supervisor": [
         "work_by_stage",
