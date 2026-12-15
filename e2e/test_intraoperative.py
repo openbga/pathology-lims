@@ -6,7 +6,9 @@ import pytest
 from django.urls import reverse
 from helpers import check_direct_form_dialog, field, native_select, pick, sign_in
 from playwright.sync_api import expect
+from test_diagnosis import thumb
 from test_report_addenda import check_layout
+from test_sign_out import sign_button
 
 from cases.days import laboratory_zone
 from cases.tests.conftest import PASSWORD
@@ -28,7 +30,7 @@ from histology.microtomy import prepare_from_part
 from histology.tests.conftest import assistant as assistant
 from histology.tests.conftest import he as he
 from intraoperative.models import Correlation, Entry, Kind
-from intraoperative.tests.factories import conversation, receipt, result
+from intraoperative.tests.factories import conversation, correlation, receipt, result
 from reports.tests.conftest import fresh_limits as fresh_limits
 from reports.tests.conftest import lab as lab
 from reports.tests.conftest import signer as signer
@@ -60,6 +62,40 @@ def _submit(dialog, title):
 def _entry(page, case, number):
     entry = Entry.objects.get(case=case, number=number)
     return page.locator(f"#consultation-{entry.pk}"), entry
+
+
+def test_ready_consultation_sign_out_action(page, view, slide_case, signer):
+    case, _ = slide_case
+    arrived = receipt(signer, case)
+    correlation(signer, result(signer, arrived))
+    sign_in(page, signer.username, PASSWORD)
+    page.goto(reverse("reports:sign", args=[case.pk]))
+
+    main = page.get_by_role("main")
+    history = main.get_by_role("region", name="Intraoperative consultations", exact=True)
+    expect(history).to_contain_text("Agreement")
+    expect(field(main, "Your password")).to_be_visible()
+    submit = sign_button(page)
+    expect(submit).to_be_enabled()
+    expect(submit).to_have_attribute("type", "submit")
+    check_layout(page, view, "Intraoperative sign-out", primary=submit)
+    expect(main.locator(".btn-primary")).to_have_count(1)
+
+    if view.phone:
+        for width in (360, 430):
+            page.set_viewport_size({"width": width, "height": view.viewport["height"]})
+            page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+            assert page.evaluate("window.scrollY") > 0
+            expect(submit).to_have_css("position", "fixed")
+            thumb(submit, page.viewport_size, "Sign out")
+            expect(submit).to_be_in_viewport()
+            submit.click(trial=True)
+    else:
+        expect(submit).to_have_css("position", "static")
+        submit.scroll_into_view_if_needed()
+        expect(submit).to_be_in_viewport()
+
+    assert page.console_errors == []
 
 
 def test_direct_consultation_dialogs(page, view, slide_case, signer, settings):

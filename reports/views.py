@@ -215,6 +215,7 @@ def _sign_context(request, pk):
         preview = preview_content(reader, pk)
     except Case.DoesNotExist as exc:
         raise Http404("No such case.") from exc
+    has_intraoperative_history = bool(facts.intraoperative_count)
     return None, {
         "page_title": f"Sign out {facts.number}",
         "crumbs": [_section(reader), (facts.number, _case_url(pk)), ("Sign out", None)],
@@ -223,12 +224,14 @@ def _sign_context(request, pk):
         "preview": preview,
         "can_manage_copies": can_accession(reader),
         "call_log_url": _call_log_url(reader, pk),
-        "has_intraoperative_history": bool(facts.intraoperative_count),
+        "has_intraoperative_history": has_intraoperative_history,
         "intraoperative_pending": operative.PENDING in preview.blockers,
         "holding": HELD in preview.blockers,
         "cytology_review": cytology_review(reader, facts),
         "consultation_review": consultation_review(request, reader, facts),
-        "reviewed_material": facts.cytology_workflow or facts.consultation_workflow,
+        "reviewed_material": (
+            facts.cytology_workflow or facts.consultation_workflow or has_intraoperative_history
+        ),
         "doc": presentation(preview.content, cytology_workflow=facts.cytology_workflow)
         if preview.content is not None
         else None,

@@ -11,12 +11,15 @@ from reports.tests.conftest import nothing_signed
 pytestmark = pytest.mark.django_db
 
 
-def test_sign_out_guidance_for_pending_and_then_voided_receipt(client, signer, slide_case):
+def test_sign_out_guidance_for_pending_and_then_voided_receipt(
+    client, signer, slide_case, assistant
+):
     case, _ = slide_case
     client.force_login(signer)
     url = reverse("reports:sign", args=[case.pk])
     ready = client.get(url)
     assert ready.status_code == 200
+    assert not ready.context["reviewed_material"]
     assert b"with your password at the end of the page" in ready.content
     assert b'name="confirm_password"' in ready.content
 
@@ -40,9 +43,16 @@ def test_sign_out_guidance_for_pending_and_then_voided_receipt(client, signer, s
     assert stale.context["changed"]
     assert stale.context["preview"].content == ready.context["preview"].content
     assert not stale.context["preview"].blockers
+    assert stale.context["reviewed_material"]
     assert b"A record the report names changed, even if it was changed back" in stale.content
     assert b"Review the history in Intraoperative consultations." in stale.content
     assert b"Read it again before you sign." in stale.content
     assert b"with your password at the end of the page" in stale.content
     assert b'name="confirm_password"' in stale.content
     assert nothing_signed()
+
+    client.force_login(assistant)
+    staff_review = client.get(url)
+    assert staff_review.status_code == 200
+    assert staff_review.context["reviewed_material"]
+    assert b'name="confirm_password"' not in staff_review.content
