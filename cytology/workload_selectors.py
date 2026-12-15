@@ -14,7 +14,13 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.debug import sensitive_variables
 
 from accounts.models import User
-from accounts.roles import ROLES, SUPERVISE_CYTOLOGY_CAPABILITY, roles_and_capabilities
+from accounts.roles import (
+    RESCREEN_CYTOLOGY_CAPABILITY,
+    ROLES,
+    SUPERVISE_CYTOLOGY_CAPABILITY,
+    direct_grants,
+    roles_and_capabilities,
+)
 from cases.days import day_start, laboratory_date
 from cases.selectors import case_references
 from core.concurrency import one_reading
@@ -23,7 +29,7 @@ from core.lab_profile import can_manage
 from custody.material import valid_id
 
 from .models import WorkloadDay, WorkloadLimit, WorkloadPolicy
-from .permissions import SCREEN_ROLES, can_screen, require_screener
+from .permissions import SCREEN_ROLES, can_record_workload, require_workload_recorder
 
 LOOKBACK_DAYS = 14
 REASSESS_SOON_DAYS = 14
@@ -209,7 +215,22 @@ def _active_screeners():
     memberships = User.groups.through.objects.filter(
         user_id=OuterRef("pk"), group__name__in=("admin", *SCREEN_ROLES)
     )
-    return User.objects.filter(Exists(memberships), is_active=True, client_id__isnull=True)
+    staff = User.groups.through.objects.filter(user_id=OuterRef("pk"), group__name__in=ROLES)
+    direct = direct_grants(
+        user_id=OuterRef("pk"),
+        permission__content_type__app_label="accounts",
+        permission__codename=RESCREEN_CYTOLOGY_CAPABILITY,
+    )
+    group = User.groups.through.objects.filter(
+        user_id=OuterRef("pk"),
+        group__permissions__content_type__app_label="accounts",
+        group__permissions__codename=RESCREEN_CYTOLOGY_CAPABILITY,
+    )
+    return User.objects.filter(
+        Exists(memberships) | (Exists(staff) & (Exists(direct) | Exists(group))),
+        is_active=True,
+        client_id__isnull=True,
+    )
 
 
 def _historical_screener(user_id, now):
@@ -230,7 +251,7 @@ def _historical_screener(user_id, now):
 
 
 def _day_subject(reader, user_id, now):
-    if user_id == reader.pk and can_screen(reader):
+    if user_id == reader.pk and can_record_workload(reader):
         return reader
     _require_supervision(reader)
     if not valid_id(user_id):
@@ -239,7 +260,7 @@ def _day_subject(reader, user_id, now):
         User.objects.filter(client_id__isnull=True).only("is_active", "client", *_NAME_FIELDS),
         pk=user_id,
     )
-    if not can_screen(person) and not _historical_screener(user_id, now):
+    if not can_record_workload(person) and not _historical_screener(user_id, now):
         raise Http404("Workload record unavailable.")
     return person
 
@@ -375,7 +396,7 @@ def day_for(reader, user_id, day, now):
 @one_reading()
 def rolling_summary(reader, now):
     """State used by the screening write guard and the number of demonstration slides."""
-    require_screener(reader)
+    require_workload_recorder(reader)
     source, params = _case_source(reader)
     with connection.cursor() as cursor:
         cursor.execute(
@@ -396,7 +417,7 @@ def rolling_summary(reader, now):
 
 
 def _missing_days(reader, now, *, aggregate):
-    require_screener(reader)
+    require_workload_recorder(reader)
     today = laboratory_date(now)
     start = date.fromordinal(max(date.min.toordinal(), today.toordinal() - LOOKBACK_DAYS + 1))
     try:

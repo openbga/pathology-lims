@@ -24,7 +24,7 @@ from custody.material import valid_id
 
 from .models import WorkloadDay, WorkloadLimit, WorkloadPolicy
 from .parts import _text
-from .permissions import can_screen, require_screener
+from .permissions import can_record_workload, require_workload_recorder
 from .workload_models import MONTHS_MAX, NOTE_MAX, REASON_MAX, SLIDE_MAX
 
 _ERRORS = {
@@ -182,7 +182,7 @@ def assess_limit(*, actor, user_id, limit, assessed_on, expected_revision, reaso
         raise ValidationError("Choose an active screener.")
     policy = _lock(actor.pk, user_id)
     require_capability(actor, SUPERVISE_CYTOLOGY_CAPABILITY)
-    if not can_screen(user):
+    if not can_record_workload(user):
         raise ValidationError("Choose an active screener.")
     if policy is None:
         raise ValidationError("Ask an administrator to set the laboratory workload limits first.")
@@ -207,7 +207,7 @@ def assess_limit(*, actor, user_id, limit, assessed_on, expected_revision, reaso
 @transaction.atomic
 def declare_day(*, actor, day, hours, expected_revision, note="", reason=""):
     actor, _ = _actors(actor)
-    require_screener(actor)
+    require_workload_recorder(actor)
     hold_workload(actor.pk)
     length = _date("day", day)
     if hours is not None and (

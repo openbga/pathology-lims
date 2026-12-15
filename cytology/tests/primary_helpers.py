@@ -63,7 +63,16 @@ def grant(supervisor, screener, granted=True):
     )
 
 
-def form(screener, case, interpretation=None, adequacy=None, *, action="screen", reason=""):
+def form(
+    screener,
+    case,
+    interpretation=None,
+    adequacy=None,
+    *,
+    action="screen",
+    reason="",
+    higher_risk=False,
+):
     reading = review(screener, case.pk)
     evidence = {
         "screen": reading.evidence,
@@ -72,6 +81,8 @@ def form(screener, case, interpretation=None, adequacy=None, *, action="screen",
     }[action]
     assert evidence
     args = dict(actor=screener, case_id=case.pk, evidence=evidence, action=action, reason=reason)
+    if higher_risk:
+        args["higher_risk"] = higher_risk
     if action != "void":
         args["interpretation_id"] = interpretation.pk
         args["adequacies"] = {

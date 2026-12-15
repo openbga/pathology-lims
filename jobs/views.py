@@ -28,6 +28,7 @@ EVENT_LABELS = {
 
 # A job's last-run counts in words: key -> (one, many). Keys not listed are left out.
 COUNT_WORDS = {
+    "draws": ("rescreening group drawn", "rescreening groups drawn"),
     "notices": ("notice recorded", "notices recorded"),
     "sent": ("notice sent", "notices sent"),
     "retrying": ("notice to retry", "notices to retry"),

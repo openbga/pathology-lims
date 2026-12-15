@@ -214,8 +214,11 @@ def _parts(case_id):
 
 
 @sensitive_variables()
-def _history(case_id):
-    records = list(GynecologyScreen.objects.filter(case_id=case_id).order_by("-number"))
+def _history(case_id, *, only_id=None):
+    rows = GynecologyScreen.objects.filter(case_id=case_id)
+    if only_id is not None:
+        rows = rows.filter(pk=only_id)
+    records = list(rows.order_by("-number"))
     if not records:
         return ()
     ids = {
@@ -231,7 +234,7 @@ def _history(case_id):
         )
     }
     rosters = defaultdict(dict)
-    links = GynecologyScreenSlide.objects.filter(screening__case_id=case_id).order_by(
+    links = GynecologyScreenSlide.objects.filter(screening__in=rows).order_by(
         "part__sequence", "number"
     )
     for row, part, letter, revision, slide, number, step in links.values_list(
@@ -270,7 +273,7 @@ def _history(case_id):
     )
 
 
-def _actions(actor, case, state):
+def _actions(actor, case, state, selection):
     if state.blockers or case.is_closed or not can_screen(actor):
         return {}
     actions = (
@@ -283,6 +286,7 @@ def _actions(actor, case, state):
         name_of(actor),
         case,
         state,
+        selection,
         Assignment.objects.filter(case_id=case.pk).count(),
         issue_sequence(case.pk),
     )
@@ -313,12 +317,15 @@ def review(user, case_id):
         return None
     state = primary_state(case.pk)
     history = _history(case.pk)
-    tokens = _actions(actor, case, state)
+    from .rescreen import rescreen_state
+
+    selection = rescreen_state(case.pk)
+    tokens = _actions(actor, case, state, selection)
     return PrimaryReview(
         _parts(case.pk),
         history,
         history[0] if state.covered else None,
-        state.route,
+        selection.route,
         tuple(BLOCKERS[reason] for reason in state.blockers),
         tokens.get("screen", ""),
         tokens.get("correct", ""),
@@ -390,7 +397,9 @@ def _locked(actor, case_id, action, evidence):
     )
     require_screener(actor)
     state = primary_state(case_id)
-    expected = _actions(actor, case, state).get(action)
+    from .rescreen import rescreen_state
+
+    expected = _actions(actor, case, state, rescreen_state(case_id)).get(action)
     if not expected or not constant_time_compare(expected, evidence):
         _stale()
     return case, state, prior
@@ -434,7 +443,15 @@ def _append(actor, case, state, prior, action, interpretation_id, adequacies, re
 @transaction.atomic
 @sensitive_variables()
 def record_primary(
-    *, actor, case_id, evidence, interpretation_id=None, adequacies=None, action="screen", reason=""
+    *,
+    actor,
+    case_id,
+    evidence,
+    interpretation_id=None,
+    adequacies=None,
+    action="screen",
+    reason="",
+    higher_risk=False,
 ):
     """Append one screening, the current author's correction, or an attributed void."""
     if not at_read_committed():
@@ -447,8 +464,13 @@ def record_primary(
         raise ValidationError("Choose a screening action.")
     if not isinstance(evidence, str) or len(evidence) != 64 or not evidence.isascii():
         _stale()
+    if type(higher_risk) is not bool or (higher_risk and action == PrimaryAction.VOID):
+        raise ValidationError("Check the higher-risk selection before saving.")
     if action == PrimaryAction.SCREEN:
         hold_workload(current.pk)
+    from . import rescreen
+
+    rescreen.hold_selection()
     selected = _selections(action, interpretation_id, adequacies)
     case, state, prior = _locked(current, case_id, action, evidence)
     if action != PrimaryAction.VOID and set(adequacies) != set(state.part_ids):
@@ -461,7 +483,10 @@ def record_primary(
     if action == PrimaryAction.CORRECT:
         interpretation_id = _corrected_interpretation(state, prior, interpretation_id, selected)
     try:
-        return _append(current, case, state, prior, action, interpretation_id, selected, reason)
+        rescreen.defer_selection()
+        row = _append(current, case, state, prior, action, interpretation_id, selected, reason)
+        rescreen.register_primary(current, row, higher_risk)
+        return row
     except IntegrityError as exc:
         constraint = getattr(getattr(exc.__cause__, "diag", None), "constraint_name", None)
         workload_error(constraint)
