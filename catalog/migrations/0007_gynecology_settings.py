@@ -6,7 +6,6 @@ import django.db.models.functions.text
 from django.conf import settings
 from django.db import migrations, models
 
-
 RULES = r"""
 -- Check direct group membership. Only the keeper check includes administrators.
 CREATE FUNCTION catalog_gynecology_member(person bigint, roles text[]) RETURNS boolean AS $$
