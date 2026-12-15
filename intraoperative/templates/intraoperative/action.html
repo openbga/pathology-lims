@@ -56,7 +56,13 @@
         <p><a href="{% url 'reports:call_record' case.pk %}">Record communication</a> · <a href="{% url 'reports:call_log' case.pk %}">Call log</a></p>
       {% endif %}
     {% endif %}
-    {% form_page form=form times=form.received_at cancel_url=cancel_url submit_label=page_title destructive=destructive no_submit=no_submit %}{% endform_page %}
+    {% form_page form=form times=form.received_at cancel_url=cancel_url submit_label=page_title destructive=destructive no_submit=no_submit %}
+      {% fill actions %}
+        {% if form.receiver_page.has_other_pages and not stale %}
+          <noscript>{% pagination page_obj=form.receiver_page noun="receivers" post_name="receiver_page" %}</noscript>
+        {% endif %}
+      {% endfill %}
+    {% endform_page %}
   {% endpanel %}
 </div>
 {% endblock %}

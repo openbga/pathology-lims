@@ -1,15 +1,18 @@
 """Inputs for consultation receipts, preliminary results and correlations."""
 
 from django import forms
+from django.core.paginator import Paginator
 
 from core.forms import StaffChoiceField
-from core.lookups import RemoteSelect, role_holders, staff_label
+from core.lookups import LOOKUPS, RemoteSelect, role_holders, staff_label
 from reports import observation_time
 from reports.call_forms import OMIT_IDENTIFIERS, call_time
 from reports.call_models import CallMethod
 from reports.delivery_forms import ReviewedForm
 
 from .models import PRELIMINARY_LIMIT, REASON_LIMIT, Kind, Outcome
+
+RECEIVER_LOOKUP = LOOKUPS["role-holders"]
 
 
 def _choice(prompt, values):
@@ -30,6 +33,25 @@ class ReasonForm(ReviewedForm):
 
     def __init__(self, *args, review, **kwargs):
         super().__init__(*args, initial={"seen": review.seen}, **kwargs)
+
+
+class ReceiverSelect(RemoteSelect):
+    """Give the native list one roster page alongside the current selection."""
+
+    receivers = ()
+
+    def optgroups(self, name, value, attrs=None):
+        groups = super().optgroups(name, value, attrs)
+        options = groups[0][1]
+        shown = {str(option["value"]) for option in options}
+        for receiver in self.receivers:
+            if str(receiver.pk) not in shown:
+                options.append(
+                    self.create_option(
+                        name, receiver.pk, staff_label(receiver), False, len(options)
+                    )
+                )
+        return groups
 
 
 class ReceiverField(StaffChoiceField):
@@ -54,9 +76,11 @@ class ReceiptForm(ReasonForm):
         label="Received by",
         queryset=role_holders(),
         empty_label="Choose the person who received it",
-        widget=RemoteSelect("role-holders"),
+        widget=ReceiverSelect(RECEIVER_LOOKUP.name),
         help_text="Choose who received the specimen. The history also names the recorder.",
+        error_messages={"invalid_choice": "Choose an active laboratory staff member."},
     )
+    receiver_choice_page = forms.CharField(required=False, widget=forms.HiddenInput)
     field_order = ("part_id", "kind", "received_at", "occurrence", "received_by_id", "reason")
 
     def __init__(self, *args, review, **kwargs):
@@ -73,6 +97,17 @@ class ReceiptForm(ReasonForm):
                 "Choose a part", ((part["pk"], part["designator"]) for part in review.parts)
             )
         observation_time.clock_choice(self, "received_at")
+        receiver_field = self.fields["received_by_id"]
+        roster = receiver_field.queryset.only("username", "first_name", "last_name")
+        pages = Paginator(roster.order_by(*RECEIVER_LOOKUP.ordering), RECEIVER_LOOKUP.page_size)
+        page = self.data.get("receiver_page", self.data.get("receiver_choice_page", 1))
+        self.receiver_page = pages.get_page(page)
+        receiver_field.widget.receivers = self.receiver_page.object_list
+        if self.is_bound:
+            self.data = self.data.copy()
+            self.data["receiver_choice_page"] = str(self.receiver_page.number)
+        else:
+            self.initial["receiver_choice_page"] = self.receiver_page.number
 
     def clean(self):
         data = super().clean()
@@ -81,6 +116,7 @@ class ReceiptForm(ReasonForm):
             data["received_by_id"] = received_by.pk
         observation_time.exact_time(data, "received_at", prior_time)
         data.pop("occurrence", None)
+        data.pop("receiver_choice_page", None)
         return data
 
 
@@ -115,13 +151,15 @@ class ResultForm(ReasonForm):
         label="Blocks",
         required=False,
         coerce=int,
-        help_text="Select the blocks that were reported.",
+        help_text="For a result that was not deferred, select the reported blocks and at least "
+        "one eligible slide from each block.",
     )
     slide_ids = forms.TypedMultipleChoiceField(
         label="Slides",
         required=False,
         coerce=int,
-        help_text="Select the slides that were reported.",
+        help_text="Select at least one eligible slide from each selected block. "
+        "If the result was deferred, you can leave Blocks and Slides blank.",
     )
     field_order = ("preliminary", "deferred", "call_id", "block_ids", "slide_ids", "reason")
 
@@ -145,6 +183,11 @@ class ResultForm(ReasonForm):
             del self.fields["block_ids"]
         if kind in (Kind.FROZEN, Kind.TOUCH):
             self._materials("slide", review.slides, prior)
+            if kind == Kind.TOUCH:
+                self.fields["slide_ids"].help_text = (
+                    "If the result was not deferred, select at least one eligible direct slide. "
+                    "If the result was deferred, you can leave this blank."
+                )
         else:
             del self.fields["slide_ids"]
 

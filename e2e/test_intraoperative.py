@@ -197,3 +197,90 @@ def test_consultation_pages(page, view, slide_case, signer, histotechnologist, h
     expect(historical).to_contain_text("Voided")
     expect(page.get_by_text("Revisions of consultation 2", exact=True)).to_be_visible()
     assert page.console_errors == []
+
+
+@pytest.mark.browser_context_args(java_script_enabled=False)
+def test_native_phone_receipt_and_review_actions(
+    page, slide_case, signer, histotechnologist, make_user, settings
+):
+    settings.TIME_ZONE = "UTC"
+    case, frozen = slide_case
+    for number in range(21):
+        make_user(f"native-receiver-{number:02}", "billing")
+    later_receiver = make_user("zz-native-receiver", "histotechnologist")
+    instant = (case.received_at + timedelta(minutes=1)).replace(second=30, microsecond=0)
+    clock = instant.astimezone(laboratory_zone()).strftime("%Y-%m-%dT%H:%M:%S")
+    call = conversation(signer, case, occurred_at=instant, read_back=False)
+
+    page.set_viewport_size({"width": 360, "height": 800})
+    sign_in(page, signer.username, PASSWORD)
+    page.goto(reverse("cases:detail", args=[case.pk]))
+    receive = "Record consultation receipt"
+    page.get_by_role("link", name=receive, exact=True).press("Enter")
+    receiver = field(page, "Received by")
+    expect(receiver).to_have_value("")
+    expect(receiver.locator("option", has_text=later_receiver.username)).to_have_count(0)
+    field(page, "Specimen part").select_option(str(frozen.part_id))
+    field(page, "Consultation type").select_option(Kind.FROZEN)
+    field(page, "Received at").fill(clock)
+    receiver.select_option(str(histotechnologist.pk))
+
+    pager = page.get_by_role("navigation", name="Receivers pages")
+    pager.get_by_role("button", name="Next page").press("Enter")
+    expect(receiver).to_be_focused()
+    expect(receiver).to_have_value(str(histotechnologist.pk))
+    receiver.select_option(str(later_receiver.pk))
+    pager.get_by_role("button", name="Previous page").press("Enter")
+    expect(receiver).to_have_value(str(later_receiver.pk))
+    expect(field(page, "Received at")).to_have_value(clock)
+    expect(field(page, "Consultation type")).to_have_value(Kind.FROZEN)
+    assert not Entry.objects.filter(case=case).exists()
+    assert page.evaluate("document.documentElement.scrollWidth === window.innerWidth")
+
+    field(page, "Specimen part").select_option("")
+    page.get_by_role("button", name=receive, exact=True).press("Enter")
+    expect(page.get_by_text("This field is required.", exact=True)).to_be_visible()
+    expect(receiver).to_have_value(str(later_receiver.pk))
+    expect(field(page, "Received at")).to_have_value(clock)
+    field(page, "Specimen part").select_option(str(frozen.part_id))
+    page.get_by_role("button", name=receive, exact=True).press("Enter")
+    panel, entry = _entry(page, case, 1)
+    initial = entry.receipts.get()
+    assert initial.received_by == later_receiver and initial.recorded_by == signer
+
+    correct = "Correct consultation receipt"
+    panel.get_by_role("link", name=f"{correct} for consultation 1").press("Enter")
+    expect(receiver).to_have_value(str(later_receiver.pk))
+    receiver.select_option(str(histotechnologist.pk))
+    field(page, "Reason").fill("The synthetic receiver was corrected.")
+    page.get_by_role("button", name=correct, exact=True).press("Enter")
+    assert entry.receipts.get(revision=2).received_by == histotechnologist
+
+    report = "Record preliminary result"
+    wording = "Synthetic preliminary result for the native form."
+    panel.get_by_role("link", name=f"{report} for consultation 1").press("Enter")
+    expect(
+        page.get_by_text("at least one eligible slide from each block", exact=False)
+    ).to_be_visible()
+    field(page, "Preliminary diagnosis").fill(wording)
+    field(page, "Was the preliminary diagnosis deferred?").select_option("no")
+    field(page, "Communication").select_option(str(call.pk))
+    field(page, "Blocks").select_option(str(frozen.block_id))
+    field(page, "Slides").select_option(str(frozen.pk))
+    page.get_by_role("button", name=report, exact=True).press("Enter")
+    expect(panel).to_contain_text(wording)
+
+    correlate = "Record correlation"
+    panel.get_by_role("link", name=f"{correlate} for consultation 1").press("Enter")
+    expect(field(page, "Correlation outcome")).to_have_value("")
+    field(page, "Correlation outcome").select_option("agreement")
+    page.get_by_role("button", name=correlate, exact=True).press("Enter")
+    expect(panel).to_contain_text("Agreement")
+
+    void = "Void consultation"
+    panel.get_by_role("link", name="Void consultation 1").press("Enter")
+    field(page, "Reason").fill("The synthetic consultation was voided.")
+    page.get_by_role("button", name=void, exact=True).press("Enter")
+    expect(panel).to_contain_text("Voided")
+    assert entry.receipts.get(revision=3).voided
+    assert len(page.console_errors) == 0

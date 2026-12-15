@@ -300,6 +300,10 @@ def _action(request, pk, action, entry_id):
     with _reading(request) as reader:
         review = selectors.review(reader, pk, action, entry_id)
         form, stale = _form(request, action, review)
+        if isinstance(form, ReceiptForm) and "receiver_page" in request.POST and not stale:
+            form.errors.clear()
+            form.fields["received_by_id"].widget.attrs["autofocus"] = True
+            return _action_page(request, review, action, form, stale)
         if not form.is_valid():
             return _action_page(request, review, action, form, stale)
     values = {"actor": reader, "case_id": pk, **form.cleaned_data}

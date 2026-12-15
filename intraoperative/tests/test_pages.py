@@ -95,6 +95,10 @@ def test_receipt_result_and_owning_material(
         signer, case, occurred_at=received.received_at, read_back=kind == Kind.TOUCH
     )
     prepared = client.get(report)
+    if kind == Kind.FROZEN:
+        assert b"at least one eligible slide from each block" in prepared.content
+    elif kind == Kind.TOUCH:
+        assert b"at least one eligible direct slide" in prepared.content
     assert reverse("reports:call_record", args=[case.pk]) in prepared.content.decode()
     assert ("Read back Yes" if call.read_back else "Read back No") in prepared.content.decode()
 
@@ -226,6 +230,12 @@ def test_grouped_comparison_rejects_lost_eligibility(client, assigned, signer, a
     history = client.get(history_url)
     assert b"This action is no longer available" in history.content
     assert b"Result needs confirmation" in history.content
+
+    native = client.post(
+        review_url, {**data, "outcome": Outcome.MAJOR, "reason": REASON}, follow=True
+    )
+    assert native.redirect_chain == [(anchor, 302)]
+    assert b"This action is no longer available" in native.content
     assert Correlation.objects.filter(entry=reported.entry).count() == 1
 
 
@@ -254,3 +264,63 @@ def test_repeated_laboratory_time_uses_explicit_occurrence(
     assert b"First (UTC-0400)" in response.content and b"Second (UTC-0500)" in response.content
     assert client.post(url, {**data, "occurrence": "second"}).status_code == 302
     assert Receipt.objects.get(entry__case=case).received_at.astimezone(zone).fold == 1
+
+
+def _receiver_options(response):
+    field = response.context["form"]["received_by_id"]
+    widget = field.field.widget
+    _, options, _ = widget.optgroups(field.html_name, widget.format_value(field.value()))[0]
+    return {str(option["value"]): option["selected"] for option in options}
+
+
+def test_native_receiver_pages_preserve_selection_and_validate_the_roster(
+    client, assigned, signer, make_user
+):
+    first = make_user("a-native-receiver", "billing")
+    for number in range(21):
+        make_user(f"native-receiver-{number:02}", "histotechnologist")
+    later = make_user("zz-native-receiver", "histotechnologist")
+    inactive = make_user("zz-inactive-receiver", "histotechnologist", is_active=False)
+    roleless = make_user("zz-not-staff")
+    client.force_login(signer)
+    url = _url("receive", assigned)
+    shown = client.get(url)
+    options = _receiver_options(shown)
+    assert len(options) == 21
+    assert options[""] and not options[str(first.pk)]
+    assert str(later.pk) not in options
+    assert b'data-vr-lookup="/lookups/role-holders/"' in shown.content
+
+    fields = _receipt_fields(assigned, assigned.parts.order_by("pk").first(), first, Kind.GROSS)
+    data = {"seen": shown.context["form"]["seen"].value(), **fields}
+    next_page = client.post(url, {**data, "receiver_page": 2})
+    options = _receiver_options(next_page)
+    assert len(options) <= 22
+    assert options[str(first.pk)] and not options[str(later.pk)]
+    assert str(inactive.pk) not in options and str(roleless.pk) not in options
+    assert not next_page.context["form"].errors
+
+    back = client.post(
+        url,
+        {**data, "receiver_page": 1, "receiver_choice_page": 2, "received_by_id": later.pk},
+    )
+    assert _receiver_options(back)[str(later.pk)]
+    assert back.context["form"]["received_at"].value() == fields["received_at"]
+    assert not Entry.objects.filter(case=assigned).exists()
+
+    retained = client.post(url, {**data, "received_by_id": later.pk, "kind": ""})
+    assert retained.context["form"].errors.keys() == {"kind"}
+    assert _receiver_options(retained)[str(later.pk)]
+    for forbidden in (inactive, roleless):
+        rejected = client.post(
+            url, {**data, "received_by_id": forbidden.pk, "receiver_choice_page": 2}
+        )
+        assert rejected.context["form"].errors.keys() == {"received_by_id"}
+        assert str(forbidden.pk) not in _receiver_options(rejected)
+        assert rejected.context["form"]["received_at"].value() == fields["received_at"]
+    assert not Entry.objects.filter(case=assigned).exists()
+
+    assert client.post(url, {**data, "received_by_id": later.pk}).status_code == 302
+    received = Receipt.objects.get(entry__case=assigned)
+    assert received.received_by == later
+    assert received.recorded_by == signer
