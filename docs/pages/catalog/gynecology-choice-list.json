@@ -1,0 +1,150 @@
+{
+  "id": "catalog-gynecology-choice-list",
+  "routes": [
+    "catalog:gynecology-choice-list"
+  ],
+  "title": "Gynecologic choices",
+  "purpose": "Find the laboratory's adequacy and interpretation choices for gynecologic screening.",
+  "summary": "Open the laboratory wording used during screening and see whether a choice is active. Laboratory supervisors and administrators maintain the choices and manage personal release authority.",
+  "tasks": [
+    {
+      "title": "Find a choice",
+      "steps": [
+        "Enter wording or a code in [[Search]] and select [[Apply]].",
+        "Select the wording to see the choice."
+      ]
+    },
+    {
+      "title": "Find choices from one list",
+      "steps": [
+        "Set [[List]] to Adequacy or Interpretation and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Find retired choices",
+      "steps": [
+        "Set [[Status]] to Retired and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Add a choice",
+      "steps": [
+        "Select [[New gynecologic choice]].",
+        "Fill in the form and select [[Create gynecologic choice]]."
+      ]
+    },
+    {
+      "title": "Manage personal release authority",
+      "steps": [
+        "Select [[Cytotechnologist release authority]] to find a person's release setting."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The laboratory starts with empty Adequacy and Interpretation lists and provides its own wording.",
+    "Retired entries stay in Reference data and stop appearing for new screening selections.",
+    "An interpretation has separate settings for Negative and Allow cytotechnologist release. Open the choice to see both."
+  ],
+  "sections": [
+    {
+      "title": "Reference data tabs",
+      "paragraphs": [
+        "Open Reference data under Setup, then select Gynecologic choices. Every staff role can read the lists. Client portal accounts cannot open them."
+      ]
+    },
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches any part of the wording or code, ignoring case. The search covers active and retired records."
+        },
+        {
+          "label": "List",
+          "description": "Either list includes both types. Select Adequacy or Interpretation to narrow the results."
+        },
+        {
+          "label": "Status",
+          "description": "All statuses and All include active and retired choices. Active and Retired show choices in the selected state."
+        },
+        {
+          "label": "Apply",
+          "description": "Applies your search and filters and returns to page 1."
+        },
+        {
+          "label": "Clear all",
+          "description": "Restores the unfiltered list. Removing a filter chip clears that criterion. Correct an invalid filter before rows can appear."
+        },
+        {
+          "label": "New gynecologic choice",
+          "description": "Opens the create form for supervisors and administrators. Also available from the unfiltered empty state."
+        },
+        {
+          "label": "Cytotechnologist release authority",
+          "description": "Opens the separate personal settings list for supervisors and administrators."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Wording",
+          "description": "The text used on screening and reports. Select it to open the record. Its list breadcrumb returns to your search, filters, sort and page."
+        },
+        {
+          "label": "List",
+          "description": "Adequacy is selected for each part. Interpretation is selected for the case."
+        },
+        {
+          "label": "Code",
+          "description": "A fixed short code assigned by the laboratory."
+        },
+        {
+          "label": "Status",
+          "description": "Active choices are available for new screening selections. Retired choices remain in the list."
+        },
+        {
+          "label": "Order",
+          "description": "The choice's display position. By default, this list sorts by ascending order, then wording and record order. A narrower screen may hide the column."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Filter and sort",
+          "description": "On a phone this opens the filters and sort controls."
+        },
+        {
+          "label": "Column headings",
+          "description": "Sort the matching rows across pages. Select again to reverse the order."
+        },
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns for your account. Wording stays visible. Reset columns restores the defaults."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100. Changing the size returns to page 1."
+        },
+        {
+          "label": "Pagination",
+          "description": "First, Previous, Next and Last keep the current search, filters and sort."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/gynecology_views.py",
+    "catalog/models.py",
+    "catalog/forms.py",
+    "catalog/permissions.py",
+    "catalog/gynecology.py",
+    "catalog/tests/test_gynecology_setup_views.py",
+    "core/templatetags/navigation.py",
+    "catalog/templates/catalog/gynecology_choice_list.html"
+  ]
+}

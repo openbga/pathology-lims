@@ -1,0 +1,102 @@
+{
+  "id": "catalog-gynecology-choice-detail",
+  "routes": [
+    "catalog:gynecology-choice-detail"
+  ],
+  "title": "Gynecologic choice",
+  "purpose": "See the current wording, status and settings of one gynecologic choice.",
+  "summary": "See the current wording and status of this choice. For an interpretation, you can also see its classification and release setting.",
+  "tasks": [
+    {
+      "title": "Read a choice",
+      "steps": [
+        "Check [[List]], [[Wording]] and the status under the heading."
+      ]
+    },
+    {
+      "title": "Check interpretation settings",
+      "steps": [
+        "For an interpretation, look at [[Negative]] and [[Allow cytotechnologist release]]."
+      ]
+    },
+    {
+      "title": "Change the choice",
+      "steps": [
+        "Select [[Edit gynecologic choice]], make the change and give a reason."
+      ]
+    },
+    {
+      "title": "Review earlier revisions",
+      "steps": [
+        "Select [[Revision history]] to see the earlier wording and settings."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The laboratory sets the classification and release flags. The application does not infer them from the wording.",
+    "A retired choice stays in the record and is unavailable for new screening selections.",
+    "Every staff role can read this page. Supervisors and administrators can edit the choice or read its revision history."
+  ],
+  "sections": [
+    {
+      "title": "Choice",
+      "items": [
+        {
+          "label": "List",
+          "description": "The fixed list that owns the choice, either Adequacy or Interpretation."
+        },
+        {
+          "label": "Code",
+          "description": "The fixed code within the list."
+        },
+        {
+          "label": "Wording",
+          "description": "The current text staff see during screening. The selected wording can appear on reports."
+        },
+        {
+          "label": "Order",
+          "description": "A lower order places a choice earlier in its list."
+        },
+        {
+          "label": "Active and Retired",
+          "description": "The status under the heading says whether the choice is offered for new work."
+        },
+        {
+          "label": "Negative",
+          "description": "Shown only for interpretations. The laboratory marks interpretations it classifies as negative."
+        },
+        {
+          "label": "Allow cytotechnologist release",
+          "description": "Shown only for interpretations. An active negative interpretation may allow direct release. The screener needs personal authority and the case must meet the release checks."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Edit gynecologic choice",
+          "description": "Opens the edit form for supervisors and administrators."
+        },
+        {
+          "label": "Revision history",
+          "description": "Opens the attributed revisions and reasons for supervisors and administrators."
+        },
+        {
+          "label": "Gynecologic choices",
+          "description": "The breadcrumb returns to the choice list with the filters, sort and page used to reach this record."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/gynecology_views.py",
+    "catalog/models.py",
+    "catalog/forms.py",
+    "catalog/permissions.py",
+    "catalog/gynecology.py",
+    "catalog/tests/test_gynecology_setup_views.py",
+    "catalog/templates/catalog/gynecology_choice_detail.html"
+  ]
+}

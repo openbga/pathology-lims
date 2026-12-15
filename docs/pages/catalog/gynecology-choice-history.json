@@ -1,0 +1,72 @@
+{
+  "id": "catalog-gynecology-choice-history",
+  "routes": [
+    "catalog:gynecology-choice-history"
+  ],
+  "title": "Revision history",
+  "purpose": "Review how this gynecologic choice changed over time.",
+  "summary": "Supervisors and administrators can see the wording, status and interpretation settings saved in each revision, along with who recorded it and when.",
+  "tasks": [
+    {
+      "title": "Find the original wording",
+      "steps": [
+        "Find the first entry under [[Saved revisions]]."
+      ]
+    },
+    {
+      "title": "Compare revisions",
+      "steps": [
+        "Read the wording, status and order in each entry.",
+        "For interpretations, compare [[Negative]] and [[Allow cytotechnologist release]] too."
+      ]
+    },
+    {
+      "title": "Return to the choice list",
+      "steps": [
+        "Select [[Gynecologic choices]] in the breadcrumb."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The oldest revision appears first. New saves add entries after it.",
+    "The list and code are fixed for the life of the choice.",
+    "The first revision is recorded when a choice is added. Later revisions require a reason."
+  ],
+  "sections": [
+    {
+      "title": "Saved revisions",
+      "paragraphs": [
+        "Saved revisions cannot be edited here. Select the choice in the breadcrumb to return to its current record."
+      ],
+      "items": [
+        {
+          "label": "Revision",
+          "description": "Numbered snapshots start at 1. Each revision shows the saved wording, Active or Retired status and Order."
+        },
+        {
+          "label": "Negative",
+          "description": "For interpretations, records the negative flag saved at that revision."
+        },
+        {
+          "label": "Allow cytotechnologist release",
+          "description": "For interpretations, records the release flag saved at that revision."
+        },
+        {
+          "label": "Attribution",
+          "description": "Each revision shows its time and editor. A reason appears when recorded."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/gynecology_views.py",
+    "catalog/models.py",
+    "catalog/forms.py",
+    "catalog/permissions.py",
+    "catalog/gynecology.py",
+    "catalog/tests/test_gynecology_setup_views.py",
+    "catalog/templates/catalog/gynecology_choice_history.html",
+    "catalog/templates/catalog/_gynecology_choice_revision.html"
+  ]
+}
