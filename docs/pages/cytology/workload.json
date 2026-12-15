@@ -75,7 +75,7 @@
       ]
     },
     {
-      "title": "Workload notices for today",
+      "title": "Workload notices",
       "items": [
         {
           "label": "Workload limits not set",
@@ -83,7 +83,7 @@
         },
         {
           "label": "Workload dates need review",
-          "description": "The laboratory time zone differs from the recorded policy zone. Ask an administrator to reconcile the workload dates before new screening."
+          "description": "The laboratory time zone differs from the policy’s time zone. Today and earlier dates can show this warning. The page still shows the selected date’s declared hours and counted work. The calculations that use the mismatched policy show Unavailable for capacity. Ask an administrator to reconcile the workload dates before new screening."
         },
         {
           "label": "New screening needs workload information",
@@ -91,7 +91,7 @@
         },
         {
           "label": "No slides remaining",
-          "description": "The current count has reached or exceeded the allowance. Review the hours and limits if a correction is needed. Work leaves the rolling count 24 hours after it was saved. The application checks the entire slide roster when you save new screening."
+          "description": "Today’s count has reached or exceeded the allowance. Review the hours and limits if a correction is needed. Work leaves the rolling count 24 hours after it was saved. The application checks the entire slide roster when you save new screening."
         }
       ]
     },
@@ -145,7 +145,7 @@
         },
         {
           "label": "Laboratory maximum, Personal limit and Hours used",
-          "description": "The policy maximum, assessed limit and declared hours for the calculation date. If a value is missing, the allowance is unavailable. The policy can be unconfigured while the count is available."
+          "description": "The policy maximum, assessed limit and declared hours for the selected date. Capacity is unavailable when a value is missing or the policy time zone differs from the laboratory time zone. The count remains available."
         },
         {
           "label": "Prorated limit",

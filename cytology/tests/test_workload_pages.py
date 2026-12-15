@@ -1,13 +1,14 @@
 """Staff workload entry points and their progressively enhanced editors."""
 
 import re
-from datetime import timedelta
+from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 
 import pytest
 from django.urls import resolve, reverse
 
 from accounts.roles import SUPERVISE_CYTOLOGY_CAPABILITY
+from cases.days import laboratory_date
 from cytology.models import WorkloadDay, WorkloadLimit, WorkloadPolicy
 from histology.tests.conftest import he as he
 
@@ -71,6 +72,51 @@ def test_native_setup_assessment_and_declaration(client, admin, reviewer, screen
     assert page.context["reading"].current.allowance == 32
     assert page.context["reading"].current.hours == Decimal("4.00")
     assert b"Example work note." in page.content
+
+
+def test_changed_zone_keeps_selected_date_hours_and_hides_capacity(
+    client, admin, reviewer, screener, settings, monkeypatch
+):
+    settings.TIME_ZONE = "UTC"
+    policy(admin)
+    assess(reviewer, screener)
+    entry = declare(screener, "4")
+    earlier = entry.day - timedelta(days=1)
+    declare(screener, "0", day=earlier, note="Example zero hours.")
+    now = datetime.combine(entry.day, time.max, tzinfo=UTC)
+    client.force_login(screener)
+    monkeypatch.setattr("cytology.workload_views.timezone.now", lambda: now)
+    assert client.get(url()).context["reading"].current.allowance == 2
+
+    settings.TIME_ZONE = "Pacific/Kiritimati"
+    response = client.get(url())
+    reading = response.context["reading"]
+    assert response.status_code == 200
+    assert reading.day == laboratory_date(now) == entry.day + timedelta(days=1)
+    assert reading.declarations == ()
+    assert reading.state == reading.current
+    assert reading.current.hours is None
+    assert reading.current.allowance is None
+    assert reading.current.remaining is None and reading.current.excess is None
+    assert b"Workload dates need review" in response.content
+    assert b"Capacity is unavailable" in response.content
+    for label in (b"Hours", b"Hours used", b"Prorated limit", b"Slides remaining"):
+        empty = b"Not entered" if label.startswith(b"Hours") else b"Unavailable"
+        assert b"<dt>" + label + b'</dt><dd><span class="vr-muted">' + empty in response.content
+
+    client.force_login(reviewer)
+    response = client.get(url("-person", screener, day=earlier))
+    historical = response.context["reading"]
+    assert response.status_code == 200
+    assert historical.declarations[0].hours == historical.current.hours == 0
+    assert historical.state.maximum is None
+    assert not historical.current.zone_matches
+    assert historical.current.allowance is None
+    assert historical.current.remaining is None and historical.current.excess is None
+    assert b"Example zero hours." in response.content
+    assert b"Recalculated with current settings and hours" in response.content
+    assert b"Workload dates need review" in response.content
+    assert b"Capacity is unavailable" in response.content
 
 
 @pytest.mark.parametrize("hours", ["4.001", "NaN", "Infinity", "-1", "26"])

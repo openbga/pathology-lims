@@ -303,7 +303,7 @@ def _recomputed_state(recorded, policies, assessments, declarations):
     policy = policies[0]
     limit = assessments[0] if assessments else None
     allowance = None
-    if limit is not None and hours is not None:
+    if policy.zone == settings.TIME_ZONE and limit is not None and hours is not None:
         quota = Decimal(min(policy.maximum, limit.limit)) * min(hours, 8) / 8
         allowance = int(quota.to_integral_value(rounding=ROUND_FLOOR))
     return WorkloadState(
@@ -342,12 +342,11 @@ def day_for(reader, user_id, day, now):
     policies = _history(
         WorkloadPolicy.objects.filter(recorded_at__lte=now), PolicyEntry, _POLICY_FIELDS
     )
-    if state.maximum is None:
-        # Before enforcement the SQL state has no policy date. The declaration
-        # still tells the reader what hours had been entered for this date.
+    if state.maximum is None or not state.zone_matches:
+        # SQL picks the declaration date in the policy zone. Use the selected
+        # laboratory date when that zone is missing or differs from the deployment.
         known = next((entry for entry in declarations if entry.recorded_at <= at), None)
-        if known is not None:
-            state = replace(state, hours=known.hours)
+        state = replace(state, hours=known.hours if known else None, allowance=None)
     is_today = day == today
     day_seconds = Decimal((end - start) // timedelta.resolution) / 1_000_000
     return WorkloadDayReading(

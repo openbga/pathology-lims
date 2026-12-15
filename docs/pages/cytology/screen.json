@@ -10,8 +10,8 @@
     {
       "title": "Record a screening",
       "steps": [
+        "Before editing, check your allowance in [[My workload]]. Open the link in a separate tab or return to the form before entering notes.",
         "Check [[Checked slides for this screening]] and fill in [[Screening notes]] if needed.",
-        "Open [[My workload]] to check your current allowance.",
         "Select [[I reviewed the checked slides listed above]], then [[Record screening]]."
       ]
     },
@@ -34,7 +34,7 @@
       "items": [
         {
           "label": "My workload",
-          "description": "Opens today’s Slides in 24 hours in My workload. Cytotechnologists and Administrators see their own declared hours and counts across both screening workflows."
+          "description": "Opens today’s Slides in 24 hours in My workload. Cytotechnologists and Administrators see their own declared hours and counts across both screening workflows. Check your allowance before editing. You can open the link in a separate tab to keep the form open."
         },
         {
           "label": "Workload limits not set",

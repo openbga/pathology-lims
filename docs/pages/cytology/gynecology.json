@@ -17,8 +17,8 @@
     {
       "title": "Record or correct a screening",
       "steps": [
+        "Check your allowance in [[My workload]] and return to [[Gynecologic screening]].",
         "Select [[Record screening]] for the first entry or [[Record new screening]] for a fresh review.",
-        "Open [[My workload]] to check your current allowance.",
         "To change your own current entry, use [[Correct screening]]. Open [[Screening history]] to review earlier entries."
       ]
     },
@@ -119,7 +119,7 @@
       "items": [
         {
           "label": "My workload",
-          "description": "Opens today’s Slides in 24 hours in My workload. Cytotechnologists and Administrators see their own declared hours and counts across both screening workflows."
+          "description": "Opens today’s Slides in 24 hours in My workload. Cytotechnologists and Administrators see their own declared hours and counts across both screening workflows. Return here or open the link in a separate tab so you can continue to the screening form."
         },
         {
           "label": "Slides and Staining and checking",

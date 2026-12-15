@@ -16,8 +16,10 @@
   {% endif %}
 {% endblock %}
 {% block content %}
-  {% if reading.is_today %}
+  {% if reading.is_today or not reading.current.zone_matches %}
     {% include "cytology/_workload_notice.html" with state=reading.current can_declare=own_page declaration_url=declaration_url only %}
+  {% elif not reading.state.zone_matches %}
+    {% include "cytology/_workload_notice.html" with state=reading.state only %}
   {% endif %}
   {% panel title="Screening hours" class="mb-3" %}
     {% with entry=reading.declarations.0 %}

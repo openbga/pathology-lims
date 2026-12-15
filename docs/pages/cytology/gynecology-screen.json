@@ -20,10 +20,15 @@
       ]
     },
     {
+      "title": "Check your allowance before editing",
+      "steps": [
+        "Open [[My workload]] in a separate tab, or return to the form after checking your allowance."
+      ]
+    },
+    {
       "title": "Check the current record again",
       "steps": [
         "Select [[Cancel]] to return to the screening without saving.",
-        "Open [[My workload]] to check your current allowance.",
         "If the action is unavailable, select [[Return to Gynecologic screening]] and reopen the action."
       ]
     }
@@ -77,7 +82,7 @@
       "items": [
         {
           "label": "My workload",
-          "description": "Opens today’s Slides in 24 hours in My workload. Cytotechnologists and Administrators see their own declared hours and counts across both screening workflows."
+          "description": "Opens today’s Slides in 24 hours in My workload. Cytotechnologists and Administrators see their own declared hours and counts across both screening workflows. Check your allowance before editing. You can open the link in a separate tab to keep the form open."
         },
         {
           "label": "Workload limits not set",
