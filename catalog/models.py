@@ -457,7 +457,7 @@ class MarkerPanel(models.Model):
         return self.name
 
 
-class _MarkerRevision(models.Model):
+class _CatalogRevision(models.Model):
     """An immutable copy of each edit, including retirement and restoration."""
 
     sequence = models.PositiveIntegerField()
@@ -480,7 +480,7 @@ class _MarkerRevision(models.Model):
         return self.name
 
 
-class MarkerChoiceRevision(_MarkerRevision):
+class MarkerChoiceRevision(_CatalogRevision):
     """The exact code and wording available when a result was recorded."""
 
     choice = models.ForeignKey(MarkerChoice, on_delete=models.PROTECT, related_name="revisions")
@@ -496,7 +496,7 @@ class MarkerChoiceRevision(_MarkerRevision):
         ]
 
 
-class MarkerPanelRevision(_MarkerRevision):
+class MarkerPanelRevision(_CatalogRevision):
     """The named panel a group of requests uses, including its complete ordered roster."""
 
     panel = models.ForeignKey(MarkerPanel, on_delete=models.PROTECT, related_name="revisions")
@@ -673,4 +673,47 @@ class GynecologyAuthority(_GynecologyChange):
         ordering = ["user_id", "-sequence"]
         constraints = [
             models.UniqueConstraint(fields=["user", "sequence"], name="gynecology_authority_once"),
+        ]
+
+
+class ReportTemplate(models.Model):
+    """A laboratory-authored template with a permanent code and numbered versions."""
+
+    code = _code_field("report template", "DEMO")
+    name = models.CharField(
+        max_length=120, help_text="The name staff see. Leave out patient details."
+    )
+    is_active = models.BooleanField("Active", default=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["name", "pk"]
+        constraints = [
+            _active_name("reporttemplate", "report template"),
+            _code_format("reporttemplate", "report template"),
+            models.CheckConstraint(condition=Q(name__regex=r"\S"), name="reporttemplate_name"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class ReportTemplateRevision(_CatalogRevision):
+    """The complete ordered definition and reviewed scope, including on retirement."""
+
+    template = models.ForeignKey(ReportTemplate, on_delete=models.PROTECT, related_name="revisions")
+    data = models.JSONField()
+    data_sha256 = models.CharField(max_length=64)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["template_id", "-sequence"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["template", "sequence"], name="reporttemplate_revision_once"
+            ),
+            models.CheckConstraint(
+                condition=Q(data_sha256__regex=r"^[0-9a-f]{64}$"), name="reporttemplate_sha256"
+            ),
         ]
