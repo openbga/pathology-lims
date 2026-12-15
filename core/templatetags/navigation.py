@@ -21,7 +21,12 @@ from django import template
 from django.core.exceptions import ImproperlyConfigured
 from django.urls import NoReverseMatch, reverse
 
-from accounts.roles import REVIEW_ACCESS_CAPABILITY, ROLES, roles_and_capabilities
+from accounts.roles import (
+    REVIEW_ACCESS_CAPABILITY,
+    ROLES,
+    SUPERVISE_CYTOLOGY_CAPABILITY,
+    roles_and_capabilities,
+)
 
 register = template.Library()
 
@@ -250,6 +255,21 @@ STAFF_NAV = (
         "cytology:screening",
         "search",
     ),
+    NavItem(
+        "my-workload",
+        "My workload",
+        "cytology:workload",
+        "calendar3",
+        ("cytology:workload-declaration",),
+    ),
+    NavItem(
+        "workload-limits",
+        "Workload limits",
+        "cytology:workload-limits",
+        "calendar3",
+        ("cytology:workload-person", "cytology:workload-assessment"),
+    ),
+    NavItem("workload-policy", "Workload policy", "cytology:workload-policy", "calendar3"),
     NavItem(
         "stain-runs",
         "Stain runs",
@@ -481,6 +501,8 @@ STAFF_SECTIONS = (
             "microtomy",
             "staining",
             "screening",
+            "my-workload",
+            "workload-limits",
             "stain-runs",
             "worklist",
             "unassigned",
@@ -492,6 +514,7 @@ STAFF_SECTIONS = (
         "Setup",
         (
             "lab-profile",
+            "workload-policy",
             "security-settings",
             "emergency-access",
             "access-review",
@@ -531,6 +554,9 @@ STAFF_MENU_ROLES = {
     "staining": ("supervisor", "histotechnologist"),
     # Screeners open the default queue. Eligible Pathologists can open confirmation.
     "screening": ("cytotechnologist",),
+    "my-workload": ("cytotechnologist",),
+    "workload-limits": ROLES,
+    "workload-policy": ("admin",),
     "stain-runs": ("supervisor", "histotechnologist"),
     # signout.permissions.LIST_ROLES: those who assign cases and those who take them.
     "worklist": ("supervisor", "pathologists_assistant", "pathologist"),
@@ -557,7 +583,10 @@ STAFF_MENU_ROLES = {
 
 # Items that also need an explicit capability (accounts.roles.CAPABILITIES): shown only to an
 # account that holds it, directly or through a group.
-CAPABILITY_ITEMS = {"access-review": REVIEW_ACCESS_CAPABILITY}
+CAPABILITY_ITEMS = {
+    "access-review": REVIEW_ACCESS_CAPABILITY,
+    "workload-limits": SUPERVISE_CYTOLOGY_CAPABILITY,
+}
 
 
 def visible_staff_items(user, roles=None, request=None, capabilities=None):

@@ -1,0 +1,27 @@
+{% load tz ui %}
+{% panel title=title count=history|length collapsible=True flush=True class="mb-3" %}
+  {% timezone laboratory_zone %}
+    {% for entry in history %}
+      {% panel_section rule=forloop.counter0 %}
+        <h3 class="h6">Entry {{ entry.sequence }}{% if forloop.first %} (latest){% endif %}</h3>
+        <dl class="vr-facts">
+          {% fact label="Recorded by" value=entry.recorded_by %}
+          {% fact label="Recorded at" %}<time datetime="{{ entry.recorded_at|date:'c' }}">{{ entry.recorded_at|date:"Y-m-d H:i:s O" }}</time>{% endfact %}
+          {% if kind == "declaration" %}
+            {% fact label="Screening hours" value=entry.hours empty="Not entered" %}
+            {% if entry.note %}{% fact label="Note" value=entry.note wide=True class="vr-verbatim" %}{% endif %}
+          {% elif kind == "assessment" %}
+            {% fact label="Personal limit" value=entry.limit %}
+            {% fact label="Assessment date" %}<time datetime="{{ entry.assessed_on|date:'Y-m-d' }}">{{ entry.assessed_on|date:"Y-m-d" }}</time>{% endfact %}
+          {% elif kind == "policy" %}
+            {% fact label="Laboratory maximum" %}{{ entry.maximum }} slides{% endfact %}
+            {% fact label="Reassessment period" %}{{ entry.review_months }} calendar month{{ entry.review_months|pluralize }}{% endfact %}
+          {% endif %}
+          {% if entry.reason %}{% fact label="Reason" value=entry.reason wide=True class="vr-verbatim" %}{% endif %}
+        </dl>
+      {% endpanel_section %}
+    {% empty %}
+      {% panel_section %}<p>No entries recorded.</p>{% endpanel_section %}
+    {% endfor %}
+  {% endtimezone %}
+{% endpanel %}

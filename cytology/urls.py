@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import gynecology_views, primary_views, views
+from . import gynecology_views, primary_views, views, workload_views
 from .queues import screening_queue
 
 app_name = "cytology"
@@ -10,6 +10,16 @@ preparation_path = case_path + "preparations/<slug:kind>/<int:material_pk>/"
 
 urlpatterns = [
     path("screening/", screening_queue, name="screening"),
+    path("workload/", workload_views.workload, name="workload"),
+    path("workload/declare/", workload_views.workload_declaration, name="workload-declaration"),
+    path("workload/people/<int:user_id>/", workload_views.workload_person, name="workload-person"),
+    path("workload/limits/", workload_views.workload_limits, name="workload-limits"),
+    path(
+        "workload/limits/<int:user_id>/",
+        workload_views.workload_assessment,
+        name="workload-assessment",
+    ),
+    path("workload/policy/", workload_views.workload_policy, name="workload-policy"),
     path("gynecology/<int:pk>/", primary_views.gynecology_page, name="gynecology"),
     path(
         "gynecology/<int:pk>/<slug:action>/",

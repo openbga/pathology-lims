@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    {% if reading.policy %}
+      <li>{{ reading.policy.maximum }} slides maximum</li>
+      <li>Reassessment every {{ reading.policy.review_months }} calendar month{{ reading.policy.review_months|pluralize }}</li>
+      {% if demonstration %}<li>Demonstration</li>{% endif %}
+    {% else %}
+      <li>{% status label="Workload limits not set" tone="warning" %}</li>
+    {% endif %}
+  {% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% if can_manage_policy %}<a class="btn {% if reading.policy %}btn-outline-secondary{% else %}btn-primary{% endif %}" href="{% url 'cytology:workload-policy' %}">Workload policy</a>{% endif %}
+{% endblock %}
+{% block content %}
+  {% include "includes/section_tabs.html" with tabs=tabs label="Workload limit filters" only %}
+  {% if not reading.policy %}
+    {% notice tone="warning" label="Assessment setup required" %}
+      A laboratory administrator must set the workload policy before you can record personal limits.
+    {% endnotice %}
+  {% endif %}
+  {% panel title="Active screeners" table=True %}
+    {% list_results items=reading.rows paginate=False empty_title="No matching screeners" %}
+      <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="active-screeners-heading">
+        <thead><tr><th scope="col">Screener</th><th scope="col">Personal limit</th><th scope="col">Assessment date</th><th scope="col">Reassessment due</th>{% if reading.policy %}<th scope="col">Assessment</th>{% endif %}</tr></thead>
+        <tbody>
+          {% for row in reading.rows %}
+          <tr>
+            <th scope="row"><a class="vr-row-link" href="{% url 'cytology:workload-person' row.user_id %}">{{ row.user_name }}</a></th>
+            <td data-vr-label="Personal limit">{{ row.limit|default_if_none:"Not assessed" }}{% if row.limit > reading.policy.maximum %}<span class="vr-sub">Laboratory maximum applies</span>{% endif %}</td>
+            <td data-vr-label="Assessment date">{% if row.assessed_on %}<time datetime="{{ row.assessed_on|date:'Y-m-d' }}">{{ row.assessed_on|date:"Y-m-d" }}</time>{% else %}—{% endif %}</td>
+            <td data-vr-label="Reassessment due">
+              {% if row.due_on %}
+                <time datetime="{{ row.due_on|date:'Y-m-d' }}">{{ row.due_on|date:"Y-m-d" }}</time>
+                {% if row.due_state == "overdue" %}{% status label=row.due_label tone="danger" plain=True %}{% elif row.due_state == "soon" %}{% status label=row.due_label tone="warning" plain=True %}{% endif %}
+              {% else %}—{% endif %}
+            </td>
+            {% if reading.policy %}
+              <td data-vr-label="Assessment"><a href="{% url 'cytology:workload-assessment' row.user_id %}">{% if row.assessed_on %}Update assessment{% else %}Record assessment{% endif %}<span class="visually-hidden"> for {{ row.user_name }}</span></a></td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}
