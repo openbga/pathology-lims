@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs section="Received item" section_url=back current=page_title %}{% endblock %}
+{% block content %}
+<div data-vr-forget-content data-vr-forget-text="Return to the received item to reveal its wording again.">
+  {% panel title=page_title %}
+    {% include "consultations/_revealed.html" with value=value only %}
+  {% endpanel %}
+</div>
+{% endblock %}

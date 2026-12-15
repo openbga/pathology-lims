@@ -777,7 +777,7 @@ class CaseCorrectionForm(GroupedForm, StyledForm, forms.Form):
     expected_revision = _revision_field()
     shown = _shown_field()
 
-    def __init__(self, *args, client_id, current, **kwargs):
+    def __init__(self, *args, client_id, current, outside=False, **kwargs):
         """`current`: the ids the case names now (site_id, ordering_clinician_id, priority_id,
         received_by_id)."""
         from accounts.models import User
@@ -802,6 +802,20 @@ class CaseCorrectionForm(GroupedForm, StyledForm, forms.Form):
             shown = self.initial.get("received_shown")
         self.fields["received_at"].stored = _instant(shown) if shown else None
 
+        if outside:
+            for name in (
+                "site",
+                "ordering_clinician",
+                "submitter_reference",
+                "received_at",
+                "received_by",
+            ):
+                self.fields[name].disabled = True
+            self.fields["ordering_clinician"].label = "Referring pathologist"
+            self.fields["ordering_clinician"].help_text = ""
+            self.fields["submitter_reference"].label = "Outside case number"
+            self.fields["submitter_reference"].help_text = ""
+
     def details(self):
         """The case details for cases.corrections.correct_case."""
         data = self.cleaned_data
@@ -814,7 +828,11 @@ class CaseCorrectionForm(GroupedForm, StyledForm, forms.Form):
             "priority": data["priority"].pk,
             "collected_on": data["collected_on"],
             "collected_time": data.get("collected_time"),
-            "received_at": data["received_at"],
+            "received_at": (
+                self.initial["received_at"]
+                if self.fields["received_at"].disabled
+                else data["received_at"]
+            ),
             "received_by": data["received_by"].pk,
             "received_via": data["received_via"],
             "clinical_history": data["clinical_history"],
@@ -856,11 +874,11 @@ class PartCorrectionForm(PartForm):
     expected_revision = _revision_field()
     shown = _shown_field()
 
-    def __init__(self, *args, holder, current, **kwargs):
+    def __init__(self, *args, holder, current, outside=False, grouping=False, **kwargs):
         """`current`: the part's procedure_id and fixative_id now (a retired one stays
         selectable)."""
         super().__init__(*args, **kwargs)
-        if not holder:
+        if not holder or outside:
             del self.fields["container_label"]
         self.fields["procedure"].queryset = offered_procedures(current["procedure_id"])
         self.fields["fixative"].queryset = offered_fixatives(current["fixative_id"])
@@ -870,6 +888,13 @@ class PartCorrectionForm(PartForm):
             else:
                 shown = self.initial.get(f"{name}_shown")
             self.fields[f"{name}_at"].stored = _instant(shown) if shown else None
+        if outside:
+            for name in ("site_text", "procedure", "fixative"):
+                self.fields[name].required = False
+            del self.fields["containers"]
+        if grouping:
+            for name in ("pieces", "removed_at", "fixed_at", "removed_shown", "fixed_shown"):
+                del self.fields[name]
 
     def row(self):
         """The part details for cases.corrections.correct_part: the container label only from a
@@ -878,15 +903,12 @@ class PartCorrectionForm(PartForm):
         row = {
             "site_text": data["site_text"],
             "laterality": data["laterality"],
-            "procedure": data["procedure"].pk,
-            "fixative": data["fixative"].pk,
-            "containers": data["containers"],
-            "pieces": data.get("pieces"),
-            "removed_at": data.get("removed_at"),
-            "fixed_at": data.get("fixed_at"),
+            "procedure": data["procedure"].pk if data.get("procedure") else None,
+            "fixative": data["fixative"].pk if data.get("fixative") else None,
         }
-        if "container_label" in self.fields:
-            row["container_label"] = data["container_label"]
+        for name in ("container_label", "containers", "pieces", "removed_at", "fixed_at"):
+            if name in self.fields:
+                row[name] = data.get(name)
         return row
 
 

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{{ case.number }}</li><li>{{ case.status_label }}</li>{% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
+{% block page_actions %}{% if may_correct %}<a class="btn btn-primary" href="{% url 'cases:consultation-correct-source' case.pk %}">Correct outside source</a>{% endif %}{% endblock %}
+{% block content %}
+<div data-vr-forget-content data-vr-forget-text="Reopen Outside source to read the transcription.">
+  {% for revision in revisions %}
+    {% if forloop.first %}
+      {% panel title="Original outside diagnosis" class="mb-3" %}
+        {% include "consultations/_source_revision.html" with revision=revision current=forloop.last only %}
+      {% endpanel %}
+    {% else %}
+      {% panel title="Corrected outside transcription" class="mb-3" %}
+        {% include "consultations/_source_revision.html" with revision=revision current=forloop.last only %}
+      {% endpanel %}
+    {% endif %}
+  {% endfor %}
+</div>
+{% endblock %}

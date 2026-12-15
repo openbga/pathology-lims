@@ -179,6 +179,51 @@
           "description": "The optional deficiency and oral request are recorded with the case and parts. If validation fails, the receipt saves none of these records."
         }
       ]
+    },
+    {
+      "title": "Outside consultation receipts",
+      "items": [
+        {
+          "label": "Case type and Show fields for case type",
+          "description": "Choose a case type of the Consultation kind and show its fields. When a different workload has material already entered, the form asks before discarding those rows. Continue using the previous case type to keep the rows."
+        },
+        {
+          "label": "Referring laboratory, Site and Referring pathologist",
+          "description": "Choose an active referring laboratory in Client organization. Select its site if named and use Show referring pathologists to list clinicians affiliated with the site or the whole organization. A case with no named site requires a whole-organization affiliation."
+        },
+        {
+          "label": "Outside case number and Outside diagnosis as supplied",
+          "description": "Both are required. Copy the outside case number without spaces at the ends. The outside diagnosis keeps spaces and line breaks. Keep patient names and identifiers out of the diagnosis, which is recorded separately from the case's Clinical diagnosis."
+        },
+        {
+          "label": "Initial location",
+          "description": "Choose one current active internal location where the items went. The case keeps the actual arrival time and receiver, and the placement records the person accessioning."
+        },
+        {
+          "label": "Add group and Remove last group",
+          "description": "Use one group for each actual tissue container and group related blocks and slides together. A group needs at least one received item. The group can have an optional site, laterality, procedure and fixative. Pieces and removal and fixation times apply only to a group with tissue."
+        },
+        {
+          "label": "Add received item and Remove this item",
+          "description": "Record each actual item once in receipt order. Choose Tissue container, Block or Slide and the item's group. Select Remove this item to skip an added row. Each group may contain one tissue container. The form accepts up to 400 groups and 400 items."
+        },
+        {
+          "label": "Received parent block and Requested local stain",
+          "description": "A linked slide names the numbered row of the actual received block in the same group. An independent slide leaves the parent blank. Choose an active stain only when local work has been requested for that slide."
+        },
+        {
+          "label": "Outside part designation, Received marking and Outside item description",
+          "description": "Transcribe supplied wording as written. Enter a marking or select No marking was present. Designation and description are optional. The finished receipt protects each value with a separate reveal."
+        },
+        {
+          "label": "Review outside receipt",
+          "description": "Compare the referring party, case number, location and ordered roster. Check the review box and select Accession case. Edits to the reviewed patient or receipt fields require a new review. If the current directory disagrees with the review, the accession waits for another review."
+        },
+        {
+          "label": "Requisition scan and Accession case",
+          "description": "Choose scans on the final step after reviewing the receipt. If validation or a duplicate-patient notice redraws the form, choose any files again when asked. The case, numbered items, original transcription, initial placements and any new patient and files save together."
+        }
+      ]
     }
   ],
   "sources": [
@@ -199,6 +244,12 @@
     "cytology/gynecology.py",
     "cytology/gynecology_forms.py",
     "cytology/templates/cytology/_gynecology_history_row.html",
-    "static/js/case-accession.js"
+    "static/js/case-accession.js",
+    "consultations/forms.py",
+    "consultations/accession.py",
+    "consultations/intake.py",
+    "consultations/selectors.py",
+    "consultations/templates/consultations/_intake_rows.html",
+    "consultations/templates/consultations/_intake_review.html"
   ]
 }
