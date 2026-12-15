@@ -49,3 +49,65 @@ def test_reversal_preserves_an_unlinked_audit(signer):
             migrate(PRIOR)
         assert CURRENT in MigrationExecutor(connection).loader.applied_migrations
         assert AuditEvent.objects.get(pk=event.pk) == event
+
+
+def test_reversal_keeps_a_recorded_review(signer, correlation_cases):
+    from cytology.correlation import record_review
+
+    from .test_correlation import form
+
+    pair = correlation_cases.flagged(), correlation_cases.surgery()
+    saved = record_review(**form(signer, pair))
+    with restore_release():
+        with pytest.raises(DatabaseError, match="Refusing to unapply cytology.0009"):
+            migrate(PRIOR)
+        assert CorrelationReview.objects.get() == saved
+
+
+def test_pre_rescreen_structured_negative_remains_eligible_after_upgrade(
+    signer, correlation_cases, screener, supervisor
+):
+    from cytology.correlation_selectors import correlation_rows
+    from reports.tests.gynecology_helpers import issue_before_rescreen
+
+    from .primary_helpers import choices, grant, screen
+
+    case = correlation_cases.examined()
+    grant(supervisor, screener)
+    screen(screener, case, *choices(supervisor, suffix="OLD"))
+    with restore_release():
+        earlier, _ = issue_before_rescreen(screener, case)
+        original = archive(ReportVersion, ReportFile, AuditEvent)
+    assert archive(*original) == original
+    current = correlation_cases.flagged()
+    row = correlation_rows(signer).get()
+    assert (row.trigger_id, row.peer_id) == (current.pk, earlier.pk)
+
+
+def test_pre_workflow_original_is_never_classified_by_the_case_type_alone(
+    signer, correlation_cases, accession_args, accessioner, supervisor
+):
+    from catalog.models import CaseKind, CaseType
+    from cytology.correlation_selectors import correlation_rows
+    from histology.tests.helpers import accession_case
+    from reports.tests.conftest import part_ids, sign
+    from signout.diagnosis import save_diagnosis
+    from signout.services import take_case
+    from signout.tests.conftest import gross_all
+
+    kind = CaseType.objects.create(
+        code="EARLY", name="Example earlier cytology", kind=CaseKind.GYN_CYTOLOGY, prefix="EG"
+    )
+    with restore_release():
+        migrate(("cytology", "0003_screening"))
+        earlier = accession_case(actor=accessioner, **accession_args(case_type=kind))
+        migrate(("reports", "0019_gynecology_gates"), ("histology", "0009_gynecology_slides"))
+        gross_all(supervisor, earlier)
+        take_case(actor=signer, case_id=earlier.pk, seen=None)
+        save_diagnosis(actor=signer, case_id=earlier.pk, parts=part_ids(earlier), text="Example.")
+        sign(signer, earlier)
+        original = archive(ReportVersion, ReportFile)
+    assert archive(*original) == original
+    current = correlation_cases.flagged()
+    assert correlation_rows(signer, "all").get().trigger_id == current.pk
+    assert not correlation_rows(signer).exists()

@@ -7,6 +7,7 @@ from django.utils.crypto import constant_time_compare
 from django.views.decorators.debug import sensitive_variables
 
 from accounts.acting import holding
+from accounts.models import User
 from cases.models import Case, Part
 from cases.selectors import readable_cases
 from catalog.models import CaseType
@@ -265,7 +266,7 @@ def record_review(
     reuse_draft=False,
 ):
     """Bind a decision to the observed head. A care-impact decision includes its draft."""
-    if not valid_id(getattr(actor, "pk", None)):
+    if not isinstance(actor, User) or not valid_id(actor.pk):
         raise PermissionDenied
     if not at_read_committed():
         raise ValidationError("Correlation changes require READ COMMITTED isolation.")

@@ -87,9 +87,9 @@ class Review:
 
 
 def _reader(user):
-    if not valid_id(getattr(user, "pk", None)):
+    if not isinstance(user, User) or not valid_id(user.pk):
         raise PermissionDenied
-    current = User.objects.filter(pk=user.pk).first()
+    current = User.objects.only("pk", "is_active", "client_id").filter(pk=user.pk).first()
     if current is None or not can_correlate(current):
         raise PermissionDenied
     return current
@@ -126,7 +126,7 @@ def correlation_rows(user, queue="open"):
     if queue == "all":
         return _rows(user, triggers=True).order_by("-signed_at", "trigger_id")
     if queue != "open":
-        return CorrelationRow.objects.none()
+        return _rows(user).none()
     return (
         _rows(user)
         .filter(current=True, review_id__isnull=True)
@@ -170,7 +170,8 @@ def _drafts(user, source_ids):
     }
 
 
-class _State(NamedTuple):
+@dataclass(frozen=True, repr=False)
+class _State:
     side: Side
     revision: int
     case_type_id: int
@@ -307,7 +308,8 @@ def _history(row, *, head_only=False):
         )
 
 
-class _Pair(NamedTuple):
+@dataclass(frozen=True, repr=False)
+class _Pair:
     trigger: _State
     peer: _State
     family: tuple[int, ...]
@@ -319,20 +321,7 @@ class _Pair(NamedTuple):
         # No context, including the two historical patient keys, leaves the server.
         return salted_hmac(
             "cytology.correlation",
-            repr(
-                (
-                    actor.pk,
-                    settings.TIME_ZONE,
-                    astuple(self.trigger.side),
-                    self.trigger[1:],
-                    astuple(self.peer.side),
-                    self.peer[1:],
-                    self.family,
-                    self.kind.value,
-                    self.head_id,
-                    self.can_amend,
-                )
-            ),
+            repr((actor.pk, settings.TIME_ZONE, astuple(self))),
             algorithm="sha256",
         ).hexdigest()
 
