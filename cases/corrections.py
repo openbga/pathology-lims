@@ -50,6 +50,7 @@ from dataclasses import dataclass
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
+from django.db.models import Q
 from django.utils.crypto import salted_hmac
 from django.views.decorators.debug import sensitive_variables
 
@@ -598,6 +599,7 @@ def correct_case(*, actor, case_id, shown, reason, **details):
             "site_id",
             "ordering_clinician_id",
             "priority_id",
+            outside=Q(consultation__isnull=False),
         )
         .first()
     )
@@ -666,7 +668,6 @@ def _correct_case(current, readings, case_id, stored, claim, reason, typed):
     )
     if not _shows(claim, shown_choices):
         raise _changed(RELABELLED)
-    expected_revision = case.revision
     before = _case_values(case)
     previous_age = (case.age_value, case.age_unit) if day_changes else (None, "")
     previous_copy = (case.sex_label, age_range(case.age_range_upper_years, case.age_estimated))
@@ -677,6 +678,11 @@ def _correct_case(current, readings, case_id, stored, claim, reason, typed):
     changed = [key for key in after if after[key] != before[key]]
     if not changed:
         raise ValidationError({"__all__": NOTHING_CHANGED})
+    if stored["outside"]:
+        if {"site", "ordering_clinician", "submitter_reference"}.intersection(changed):
+            raise ValidationError("Correct the referring details on the consultation record.")
+        if {"received_at", "received_by"}.intersection(changed):
+            raise ValidationError("A consultation keeps its original receipt time and receiver.")
     # What a correction newly chooses must be offered now; what it keeps may have been retired.
     if "site" in changed and typed["site_id"] is not None:
         site = ClientSite.objects.filter(pk=typed["site_id"]).values("client_id", "is_active")
@@ -710,7 +716,7 @@ def _correct_case(current, readings, case_id, stored, claim, reason, typed):
             Part.objects.filter(case_id=case.pk).defer("container_label").order_by("sequence")
         ):
             try:
-                _check_part(0, part, case, skip=("container_label",))
+                _check_part(0, part, case, skip=("container_label",), outside=stored["outside"])
             except ValidationError:
                 field = _date_a_part_refuses(part, case, changed, stored_receipt)
                 errors[field] = PARTS_OUTSIDE_DATES.format(letter=part.designator)
@@ -733,6 +739,13 @@ def _correct_case(current, readings, case_id, stored, claim, reason, typed):
         after.update(sex_label=now_copy[0], age_range=now_copy[1])
         fields += ["sex_label", "age_range"]
         extra = {"previous_age_value": previous_age[0], "previous_age_unit": previous_age[1]}
+    return _save_details(current, case, before, after, fields, reason, **extra)
+
+
+def _save_details(current, case, before, after, fields, reason, **extra):
+    """Record the validated change under the case lock. Consultation order
+    corrections use this same history and add the source revision before commit."""
+    expected_revision = case.revision
     kept = set(fields)
     before_shown = {key: before[key] for key in before if key in kept}
     after_shown = {key: after[key] for key in after if key in kept}
@@ -751,7 +764,7 @@ def _correct_case(current, readings, case_id, stored, claim, reason, typed):
     )
     case.revision += 1
     columns = [column for column, key in CASE_COLUMNS.items() if key in kept]
-    if day_changes:
+    if "collected_on" in kept:
         columns += [
             "sex_at_collection_id",
             "sex_label",
@@ -794,7 +807,7 @@ def _date_a_part_refuses(part, case, changed, stored_receipt):
 # --- A part's details ---------------------------------------------------------------------------
 
 
-def _part_details(details):
+def _part_details(details, *, outside=False):
     """The part details given, typed; absent ones are left as they are (a keeper without the
     patient-information permission gives no container label)."""
     from .services import PART_FIELDS
@@ -806,11 +819,11 @@ def _part_details(details):
         if name in details:
             typed[name] = _text(name, details[name])
     if "procedure" in details:
-        typed["procedure_id"] = _pk(details["procedure"], Procedure, "procedure")
+        typed["procedure_id"] = _pk(details["procedure"], Procedure, "procedure", optional=outside)
     if "fixative" in details:
-        typed["fixative_id"] = _pk(details["fixative"], Fixative, "fixative")
+        typed["fixative_id"] = _pk(details["fixative"], Fixative, "fixative", optional=outside)
     if "containers" in details:
-        typed["containers"] = _count("containers", details["containers"])
+        typed["containers"] = _count("containers", details["containers"], optional=outside)
     if "pieces" in details:
         typed["pieces"] = _count("pieces", details["pieces"], optional=True)
     for name in ("removed_at", "fixed_at"):
@@ -857,6 +870,8 @@ def correct_part(*, actor, case_id, part_id, shown, reason, **details):
     change gives one); a difference is refused (code CHANGED), so a part form opened before the
     case moved saves nothing. A container label is given only by a keeper who holds "Can view
     patient information". Returns the CaseCorrection."""
+    from consultations.intake import check_group
+    from consultations.selectors import is_consultation
     from core.patient_information import may_view
 
     require_accessioner(actor)
@@ -865,13 +880,14 @@ def correct_part(*, actor, case_id, part_id, shown, reason, **details):
     part_id = _pk(part_id, Part, "part")
     claim = _issued(shown, form="part", actor=actor, case_id=case_id, part_id=part_id)
     reason = _reason(reason)
-    typed = _part_details(details)
     # 1. The acting account.
     readings = hold_actors([actor])
     current = readings[0] if readings else None
     if current is None:
         raise PermissionDenied("Your role does not permit this action.")
     require_accessioner(current)
+    outside = is_consultation(current, case_id)
+    typed = _part_details(details, outside=outside)
     if "container_label" in typed and not may_view(current):
         raise PermissionDenied(LABEL_NEEDS_PERMISSION)
     with scope(readings):
@@ -917,20 +933,28 @@ def correct_part(*, actor, case_id, part_id, shown, reason, **details):
         after = _part_values(part)
         changed = [key for key in after if after[key] != before[key]]
         label_changed = "container_label" in typed and part.container_label != previous_label
+        if outside and ("containers" in changed or label_changed):
+            raise ValidationError("Keep the original items. Correct markings on their receipts.")
         if not changed and not label_changed:
             raise ValidationError({"__all__": NOTHING_CHANGED})
         if (
             "procedure" in changed
+            and part.procedure_id is not None
             and not Procedure.objects.filter(pk=part.procedure_id, is_active=True).exists()
         ):
             raise ValidationError({"procedure": PROCEDURE_NOT_OFFERED})
         if (
             "fixative" in changed
+            and part.fixative_id is not None
             and not Fixative.objects.filter(pk=part.fixative_id, is_active=True).exists()
         ):
             raise ValidationError({"fixative": FIXATIVE_NOT_OFFERED})
         try:
-            _check_part(0, part, case, skip=() if labelled else ("container_label",))
+            if outside:
+                check_group(after, 0)
+            _check_part(
+                0, part, case, skip=() if labelled else ("container_label",), outside=outside
+            )
         except ValidationError as exc:
             raise ValidationError(exc.error_dict if hasattr(exc, "error_dict") else exc) from None
         before_shown = {key: before[key] for key in changed}

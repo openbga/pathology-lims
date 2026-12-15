@@ -86,6 +86,8 @@ def party_evidence(user, client_id, site_id, clinician_id):
 
 def read_party(user, token):
     require_accessioner(user)
+    if not isinstance(token, str):
+        raise ValidationError({"ordering_clinician": REVIEW_PARTY})
     try:
         actor_id, party = signing.loads(token, salt=PARTY_SALT, max_age=EVIDENCE_MAX_AGE)
     except signing.BadSignature, TypeError, ValueError:
@@ -190,6 +192,8 @@ def correction_evidence(user, case_id, *, line_id=None):
 
 
 def check_correction(user, shown, case_id, line_id=None):
+    if not isinstance(shown, str):
+        raise ValidationError(REVIEW_AGAIN)
     try:
         original = signing.loads(shown, salt=CORRECTION_SALT, max_age=EVIDENCE_MAX_AGE)
     except signing.BadSignature, TypeError, ValueError:

@@ -49,8 +49,9 @@ def test_exact_site_then_whole_organization(
     }
     with pytest.raises(ValidationError):
         selectors.read_party(supervisor, evidence)
-    with pytest.raises(ValidationError):
-        selectors.read_party(accessioner, evidence + "invalid")
+    for invalid in (evidence + "invalid", None, {}):
+        with pytest.raises(ValidationError):
+            selectors.read_party(accessioner, invalid)
     ClinicianAffiliation.objects.filter(pk=specific.pk).update(is_active=False, revision=2)
     assert (
         selectors.source_party(accessioner, client, site, clinician)["affiliation_id"] == whole.pk

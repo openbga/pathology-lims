@@ -37,7 +37,6 @@ REQUIRED = "Record the referring laboratory, pathologist, outside number, diagno
 WRONG_KIND = "Review the case type before recording outside material."
 RETRY_CHANGED = "This accession form was already used for a different request."
 LOCATION_CHANGED = "Choose a current location inside the laboratory."
-SMALL_TEXT = 120
 ITEM_KEYS = {
     "key",
     "kind",
