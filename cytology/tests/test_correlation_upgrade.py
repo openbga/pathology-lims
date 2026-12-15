@@ -37,6 +37,37 @@ def test_add_review_storage_to_populated_ledger(signer, correlation_cases):
         assert set(cursor.fetchall()) == {(opinion.pk, surgery.pk), (opinion.pk, peer.pk)}
 
 
+def test_earlier_signed_cases_keep_the_kind_at_upgrade(signer, surgical, correlation_cases):
+    from django.db import IntegrityError
+
+    from catalog.models import CaseKind, CaseType
+    from core.models import SignOff
+    from cytology.correlation_selectors import correlation_rows
+
+    consult = CaseType.objects.create(
+        code="LOCAL", name="Local review", kind=CaseKind.CONSULTATION, prefix="LC"
+    )
+    with restore_release():
+        migrate(PRIOR)
+        current = correlation_cases.flagged()
+        excluded = correlation_cases.surgery()
+        included = correlation_cases.surgery(case_type=consult)
+        # Earlier releases allowed these edits even after issue. Neither
+        # report captured a kind, so the cutover cannot infer an earlier one.
+        CaseType.objects.filter(pk=surgical.pk).update(kind=CaseKind.CONSULTATION)
+        CaseType.objects.filter(pk=consult.pk).update(kind=CaseKind.SURGICAL)
+        original = archive(CaseType, ReportVersion, ReportFile, SignOff, AuditEvent)
+
+    assert archive(*original) == original
+    for kind in (surgical, consult):
+        with pytest.raises(IntegrityError, match="signed report"):
+            CaseType.objects.filter(pk=kind.pk).update(kind=kind.kind)
+    row = correlation_rows(signer).get()
+    assert (row.trigger_id, row.peer_id) == (current.pk, included.pk)
+    assert row.peer_case_id != excluded.report.case_id
+    assert archive(*original) == original
+
+
 def test_reversal_preserves_an_unlinked_audit(signer):
     event = AuditEvent.objects.create(
         actor=signer,
