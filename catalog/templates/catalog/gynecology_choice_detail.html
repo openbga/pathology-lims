@@ -26,8 +26,10 @@
         {% if interpretation %}
           {% fact label="Negative" value=choice.is_negative|yesno %}
           {% fact label="Allow cytotechnologist release" value=choice.allow_release|yesno %}
+          {% fact label="High-grade or malignant" value=choice.requires_correlation|yesno %}
         {% endif %}
       </dl>
+      {% if interpretation %}<p class="vr-muted">Correlation uses the interpretation revision signed in the report. Later edits leave earlier releases unchanged.</p>{% endif %}
     {% endpanel %}
   {% endfill %}
 {% endrecord_layout %}

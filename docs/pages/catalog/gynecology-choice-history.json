@@ -17,7 +17,7 @@
       "title": "Compare revisions",
       "steps": [
         "Read the wording, status and order in each entry.",
-        "For interpretations, compare [[Negative]] and [[Allow cytotechnologist release]] too."
+        "For interpretations, compare [[Negative]], [[Allow cytotechnologist release]] and [[High-grade or malignant]] too."
       ]
     },
     {
@@ -29,6 +29,7 @@
   ],
   "good_to_know": [
     "The oldest revision appears first. New saves add entries after it.",
+    "Only the revision signed in the report supplies the correlation setting. Later changes leave earlier releases unchanged.",
     "The list and code are fixed for the life of the choice.",
     "The first revision is recorded when a choice is added. Later revisions require a reason."
   ],
@@ -52,6 +53,10 @@
           "description": "For interpretations, records the release flag saved at that revision."
         },
         {
+          "label": "High-grade or malignant",
+          "description": "For interpretations, shows whether the laboratory marked this revision for correlation. Revisions saved before the setting was available show no. A report keeps its signed revision."
+        },
+        {
           "label": "Attribution",
           "description": "Each revision shows its time and editor. A reason appears when recorded."
         }
@@ -65,6 +70,8 @@
     "catalog/forms.py",
     "catalog/permissions.py",
     "catalog/gynecology.py",
+    "catalog/migrations/0008_gynecology_correlation.py",
+    "catalog/tests/test_gynecology_settings.py",
     "catalog/tests/test_gynecology_setup_views.py",
     "catalog/templates/catalog/gynecology_choice_history.html",
     "catalog/templates/catalog/_gynecology_choice_revision.html"

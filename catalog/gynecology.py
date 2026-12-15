@@ -80,7 +80,16 @@ def _values(data):
 
 @transaction.atomic
 def create_choice(
-    *, actor, kind, code, wording, position=0, is_negative=False, allow_release=False, reason=""
+    *,
+    actor,
+    kind,
+    code,
+    wording,
+    position=0,
+    is_negative=False,
+    allow_release=False,
+    requires_correlation=False,
+    reason="",
 ):
     actor = services._held_keeper(actor)
     values = _values(
@@ -91,6 +100,7 @@ def create_choice(
             "position": position,
             "is_negative": is_negative,
             "allow_release": allow_release,
+            "requires_correlation": requires_correlation,
         }
     )
     return services._create(GynecologyChoice, actor, values, reason)

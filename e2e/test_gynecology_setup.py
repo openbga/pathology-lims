@@ -91,6 +91,52 @@ def test_supervisor_sets_choices_and_personal_release_authority(
     assert not page.console_errors, page.console_errors
 
 
+def test_supervisor_marks_an_interpretation_for_correlation(
+    page: Page, unconfigured_lab, view: View
+):
+    label = "High-grade or malignant"
+    sign_in(page, "demo_supervisor", unconfigured_lab)
+    page.goto(CHOICES)
+    dialog = open_form(page, "New gynecologic choice")
+    check_help(page, dialog, "catalog-gynecology-choice-form", label)
+    pick(field(dialog, "List"), label="Interpretation")
+    field(dialog, "Code").fill("example-c")
+    field(dialog, "Wording").fill("Synthetic interpretation C")
+    expect(field(dialog, label)).not_to_be_checked()
+    field(dialog, "Negative").press("Space")
+    field(dialog, "Allow cytotechnologist release").press("Tab")
+    expect(field(dialog, label)).to_be_focused()
+    field(dialog, label).press("Space")
+    dialog.get_by_role("button", name="Create gynecologic choice").press("Enter")
+    expect(dialog.get_by_text("Clear Negative and Allow cytotechnologist release")).to_be_visible()
+    expect(field(dialog, label)).to_be_focused()
+    expect(field(dialog, label)).to_be_checked()
+    check_layout(page, view, "interpretation validation")
+    field(dialog, "Negative").press("Space")
+    dialog.get_by_role("button", name="Create gynecologic choice").press("Enter")
+    expect(dialog).to_be_hidden()
+    value = page.locator(".vr-facts > div").filter(has_text=label).locator("dd")
+    expect(value).to_have_text("yes")
+    check_help(page, page, "catalog-gynecology-choice-detail", label)
+    check_layout(page, view, "marked interpretation")
+
+    dialog = open_form(page, "Edit gynecologic choice")
+    expect(field(dialog, label)).to_be_checked()
+    field(dialog, label).press("Space")
+    field(dialog, "Reason for change").fill("Synthetic classification change")
+    dialog.get_by_role("button", name="Save changes").press("Enter")
+    expect(dialog).to_be_hidden()
+    expect(value).to_have_text("no")
+    page.get_by_role("link", name="Revision history", exact=True).press("Enter")
+    revisions = page.get_by_role("region", name="Saved revisions").locator(".vr-history-item")
+    expect(revisions).to_have_count(2)
+    expect(revisions.first).to_contain_text(f"{label} yes")
+    expect(revisions.last).to_contain_text(f"{label} no")
+    check_help(page, page, "catalog-gynecology-choice-history", label)
+    check_layout(page, view, "interpretation revisions")
+    assert not page.console_errors, page.console_errors
+
+
 def test_settings_forms_work_without_javascript(browser, browser_context_args, unconfigured_lab):
     person = User.objects.get(username="demo_cytotechnologist")
     context = browser.new_context(**browser_context_args, java_script_enabled=False)

@@ -43,7 +43,7 @@
   "good_to_know": [
     "The laboratory starts with empty Adequacy and Interpretation lists and provides its own wording.",
     "Retired entries stay in Reference data and stop appearing for new screening selections.",
-    "An interpretation has separate settings for Negative and Allow cytotechnologist release. Open the choice to see both."
+    "Open an interpretation to see whether the laboratory marks it negative or high-grade or malignant, and whether it allows cytotechnologist release."
   ],
   "sections": [
     {
@@ -145,6 +145,7 @@
     "catalog/gynecology.py",
     "catalog/tests/test_gynecology_setup_views.py",
     "core/templatetags/navigation.py",
-    "catalog/templates/catalog/gynecology_choice_list.html"
+    "catalog/templates/catalog/gynecology_choice_list.html",
+    "catalog/templates/catalog/gynecology_choice_detail.html"
   ]
 }

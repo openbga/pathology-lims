@@ -16,7 +16,7 @@
     {
       "title": "Check interpretation settings",
       "steps": [
-        "For an interpretation, look at [[Negative]] and [[Allow cytotechnologist release]]."
+        "For an interpretation, check [[Negative]], [[Allow cytotechnologist release]] and [[High-grade or malignant]]."
       ]
     },
     {
@@ -34,6 +34,7 @@
   ],
   "good_to_know": [
     "The laboratory sets the classification and release flags. The application does not infer them from the wording.",
+    "Correlation uses the interpretation revision signed in the report. The current setting may differ.",
     "A retired choice stays in the record and is unavailable for new screening selections.",
     "Every staff role can read this page. Supervisors and administrators can edit the choice or read its revision history."
   ],
@@ -68,6 +69,10 @@
         {
           "label": "Allow cytotechnologist release",
           "description": "Shown only for interpretations. An active negative interpretation may allow direct release. The screener needs personal authority and the case must meet the release checks."
+        },
+        {
+          "label": "High-grade or malignant",
+          "description": "Shown only for interpretations. Yes means the laboratory marks this revision for correlation. It cannot also be negative or allow cytotechnologist release. Later edits leave earlier releases unchanged."
         }
       ]
     },
@@ -96,6 +101,8 @@
     "catalog/forms.py",
     "catalog/permissions.py",
     "catalog/gynecology.py",
+    "catalog/migrations/0008_gynecology_correlation.py",
+    "catalog/tests/test_gynecology_settings.py",
     "catalog/tests/test_gynecology_setup_views.py",
     "catalog/templates/catalog/gynecology_choice_detail.html"
   ]

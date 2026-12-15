@@ -551,6 +551,9 @@ class _GynecologyChoiceFields(models.Model):
     is_active = models.BooleanField("Active", default=True)
     is_negative = models.BooleanField("Negative", default=False)
     allow_release = models.BooleanField("Allow cytotechnologist release", default=False)
+    requires_correlation = models.BooleanField(
+        "High-grade or malignant", default=False, db_default=False
+    )
 
     class Meta:
         abstract = True
@@ -597,6 +600,15 @@ class GynecologyChoice(_GynecologyChoiceFields):
                 name="gynecology_choice_release",
                 violation_error_message="Only a negative interpretation can allow release.",
             ),
+            models.CheckConstraint(
+                condition=Q(requires_correlation=False)
+                | Q(kind=GynecologyKind.INTERPRETATION, is_negative=False, allow_release=False),
+                name="gynecology_choice_correlation",
+                violation_error_message=(
+                    "Only an interpretation without Negative or Allow cytotechnologist release "
+                    "can be marked high-grade or malignant."
+                ),
+            ),
         ]
 
 
@@ -616,7 +628,7 @@ class _GynecologyChange(models.Model):
 
 
 class GynecologyChoiceRevision(_GynecologyChoiceFields, _GynecologyChange):
-    """The exact wording and release settings of one saved choice."""
+    """The exact wording, classification and release settings of one saved choice."""
 
     choice = models.ForeignKey(GynecologyChoice, on_delete=models.PROTECT, related_name="revisions")
 

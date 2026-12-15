@@ -69,7 +69,15 @@ FIELDS = {
     Priority: ("name", "position", "is_default", "is_active"),
     SexValue: ("name", "position", "means_unknown", "is_active"),
     Stain: ("name", "kind", "needs_control", "note", *MARKER_FIELDS, "is_default", "is_active"),
-    GynecologyChoice: ("kind", "wording", "position", "is_active", "is_negative", "allow_release"),
+    GynecologyChoice: (
+        "kind",
+        "wording",
+        "position",
+        "is_active",
+        "is_negative",
+        "allow_release",
+        "requires_correlation",
+    ),
     MarkerChoice: ("name", "position", "is_active"),
     MarkerPanel: ("name", "is_active"),
 }
@@ -300,6 +308,7 @@ def _record_change(actor, obj, reason, *, before=None, members=None):
                 position=obj.position,
                 is_negative=obj.is_negative,
                 allow_release=obj.allow_release,
+                requires_correlation=obj.requires_correlation,
                 **fields,
             )
         elif isinstance(obj, MarkerChoice):
@@ -457,6 +466,7 @@ def _typed(model, data):
         "needs_control",
         "is_negative",
         "allow_release",
+        "requires_correlation",
     ):
         if name in data:
             _flag(data[name], name)
