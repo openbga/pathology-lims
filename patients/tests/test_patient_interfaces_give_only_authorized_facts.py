@@ -205,6 +205,10 @@ PATIENT_LOOKUPS = {
     # referrals/tests/test_dispatch.py::test_patient_revision_and_move checks that
     # only an opaque review token uses this revision, and that a later change invalidates it.
     "referrals/dispatch_selectors.py": {"patient__revision"},
+    # In consultations/tests/test_return_pages.py,
+    # test_patient_revision_invalidates_opaque_return_evidence checks that only the review
+    # digest uses this revision and that a change invalidates it.
+    "consultations/return_selectors.py": {"patient__revision"},
 }
 
 
@@ -384,6 +388,10 @@ def test_new_patient_consumers_and_modules_require_review():
         # referrals/tests/test_dispatch.py::test_patient_revision_and_move and
         # test_read_scope_and_roles keep the patient lock limited to the authorized case key.
         ("referrals/dispatch.py", "patients.models"): {"Patient"},
+        # In consultations/tests/test_return_pages.py,
+        # test_patient_revision_invalidates_opaque_return_evidence checks the lock takes only
+        # the authorized case's patient key.
+        ("consultations/returns.py", "patients.models"): {"Patient"},
         # referrals/tests/test_source_private_inputs.py checks that receipt errors keep
         # the rule and code without the refused number, both in forms and over HTTP.
         ("referrals/source_forms.py", "patients.forms"): {"MessagesOnly"},
