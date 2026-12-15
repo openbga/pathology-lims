@@ -51,7 +51,11 @@ def seed_setup(ctx):
         actor=keeper, kind=GynecologyKind.ADEQUACY, code="DEMO-A", wording="Demo adequacy A"
     ).revisions.get()
     confirmation = create_choice(
-        actor=keeper, kind=GynecologyKind.INTERPRETATION, code="DEMO-I", wording="Demo category I"
+        actor=keeper,
+        kind=GynecologyKind.INTERPRETATION,
+        code="DEMO-I",
+        wording="Demo category I",
+        requires_correlation=True,
     ).revisions.get()
     release = create_choice(
         actor=keeper,
