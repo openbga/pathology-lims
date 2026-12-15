@@ -46,6 +46,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `requisitions` | Laboratory deficiency reasons, case and part holds, attributed contacts and decisions, specimen disposition, oral requests and written authorization, and staff follow-up queues |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
 | `cytology` | Accession-time routing for new cytology cases, gynecologic requisition history, preparation by part, primary screening and independent rescreening, correlation and look-back after issue, non-gynecologic part details and preparation rosters, and screening workload across both routes |
+| `consultations` | Accession-time route for new consultations, versioned outside source and item receipt wording, initial recorded custody, and returns of original physical receipts to the referring organization |
 | `further_work` | Orders tied to source material and frozen stain revisions, attributed output history before and after sign-out, the Further work case stage, and the scoped queues for waiting orders and completed orders awaiting an addendum |
 | `stain_runs` | Reviewed stain runs against frozen stain revisions, expected slides and scan attempts, counted slides, control results and the repeat queue shared with the histotechnologist dashboard |
 | `labels` | Label layouts by type with saved revisions, and an issuance history by item. Renders stock-sized PDFs for open cases with QR or Code 128. |
@@ -376,7 +377,15 @@ Requisition changes serialize on the case lock shared with bench work and sign-o
 can record a deficiency or oral request in the same transaction as the new case and parts.
 Subsequent actions bind the submitted decision to the case and parts the reader reviewed. A
 relabelling decision also checks that confirmation still applies to those details and the current
-ordering contact. The PostgreSQL history and report guards protect attribution, reject sign-out
+ordering contact. On a marked consultation the case lock also serializes corrections to
+received wording. `requisitions.0004_receipt_confirmation` binds new confirmations to the
+case-wide count of receipt corrections and checks that the conversation time is current.
+Both the confirmation and relabelling checks use that count, so a correction recorded
+after confirmation invalidates it even at the same time. The operator records a new
+confirmation on the same deficiency. Earlier conversations and decisions, including the
+times of attempts and reached contacts, are retained. A previously unversioned confirmation
+cannot authorize relabelling after a receipt correction. The PostgreSQL history and report
+guards protect attribution, reject sign-out
 with an open hold and prevent a rejected part from carrying an active diagnosis. A hold or
 rejection affects eligibility for work through the shared case and part checks. A hold stays
 separate from case stage. A report records the specimen condition and disposition at signing.
@@ -492,6 +501,34 @@ them) and a case's draft history by `DiagnosisRevision.case_sequence`. The servi
 deferred rules before a change returns, so a refusal is an ordinary message, not a server error.
 Draft wording is read only by `DRAFT_READERS` (`signout.selectors.case_drafts`, `draft_history`);
 other readers get `draft_coverage`, which reads no wording.
+
+### Consultation cases on outside material
+
+The accession trigger fixes the route for a newly inserted case of consultation kind. Existing
+cases are left unmarked. The accession transaction saves the exact reviewed referring
+affiliation, source transcription, physical roster and internal placements. Catalog kind
+cannot change once a marked case uses the type. The separate signed-case kind guard still
+applies to earlier surgical and consultation cases. Source and received-wording corrections
+append attributed revisions. The case's received items retain their identities and local
+numbers. Part, block and slide records remain authoritative for local work.
+
+`consultations_material_complete` checks coverage for the remaining parts and each received
+block, grossing where there is tissue, and requested local slide work. Intake supplies no
+synthetic cut, stain, check, processing or embedding records. Readiness also checks the
+ordinary hold, send-back and further-work conditions where applicable. A received block
+without a reviewable linked slide is included in the Microtomy **New slides** filter
+(`waiting=first_slides`) unless a requested recut already accounts for that block. The
+dashboard uses the same selection for **Blocks to cut**.
+
+Return batches bind an exact source revision, confirmed referring organization and current
+outside location revision to the original received items and their custody sends. Availability
+checks prevent affected work or custody movement once returned. Reasoned corrections keep
+the sends and adjust the date or carrier in a new revision. A mistaken batch is voided as
+a unit and appends corrective custody records that restore each item's internal location
+and return obligation. The original batch remains in history. Locally made descendants and
+outbound referral dispatches have their own custody and eligibility records. See
+[the workflow](workflows.md#record-a-consultation-on-outside-material) and
+[cutover instructions](operations.md#upgrade-for-outside-consultations).
 
 ### Non-gynecologic cytology
 
@@ -1108,6 +1145,21 @@ printed correction at save or issue. An unrelated amendment leaves the summary o
 version. Later replacements of this summary keep its original addition and signature and the
 last correcting issue, signer and time. Signed document reads use their own checksums and
 access checks after a receipt is replaced or withdrawn.
+
+### Signed consultation sections
+
+Original issue rechecks the current receipt and source revisions, affiliation, local work,
+diagnosis coverage and existing signature evidence under lock. A new optional
+`consultation` section of `pl.report/1` freezes the outside case reference, source revision
+and each original receipt's local identifier, kind, disposition and revision grouped by part.
+The report also freezes the reviewed referring organization, site and pathologist. The
+outside diagnosis, received markings, descriptions, correction reasons and custody facts
+stay in attributed staff history. Addenda and amendments carry the original section and
+referring party forward. Existing issued versions retain their content and PDF checksums.
+
+Order and explicit copy routes apply their ordinary organization and site checks to the same
+signed PDF. Custody returns and manual report deliveries are separately recorded facts. See
+[the consultation report workflow](workflows.md#complete-local-work-and-issue-the-consultation-report).
 
 ### Printed call logs
 

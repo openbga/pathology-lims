@@ -29,6 +29,8 @@ a diagnosis for each remaining part and resolution of all requisition holds. Sig
 cancelled cases leave open casework queues. Administrative requisition follow-up and
 authorization for an existing oral request can continue after sign-out. The
 [gynecologic workflow](#gynecologic-screening-and-release) uses its own screening and release checks.
+[Outside consultations](#consultation-cases-on-outside-material) check the received inventory
+and requested local work before review.
 
 | Area | What staff and clients can do today |
 | --- | --- |
@@ -400,6 +402,20 @@ gynecologic interpretations. See [the upgrade](operations.md#upgrade-for-annual-
 - **Patient information:** Grouped counts with screener names and category labels. No case or patient details.
 - **Leaves out:** Charts and corrective action records.
 
+### Consultation cases on outside material
+
+Staff can [accession an outside consultation](workflows.md#record-a-consultation-on-outside-material)
+for tissue containers, blocks or slides. They record the referring order and exact source wording,
+assign and label local identifiers, handle eligible local work and sign the consultation report.
+The reviewed referring party, outside case number and local inventory appear on the signed report.
+Staff track original material owed to the referring laboratory and record full or partial returns
+with the date, carrier and custody. The [upgrade](operations.md#upgrade-for-outside-consultations)
+keeps earlier cases on their original route.
+
+- **Depends on:** Labels for containers, cassettes and slides; [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) (built).
+- **Patient information:** Outside item wording follows protected reveal controls. The referring case number is the order reference and is printed on the signed report. Its diagnosis transcription stays in staff history.
+- **Separate workflows:** [Send-outs](#send-out-tests-to-another-laboratory) track material sent out for testing. [Second opinions within the laboratory](#second-review-before-sign-out) are planned.
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -414,19 +430,24 @@ Reviewed 2026-12-08.
 
 ## Next
 
-### Consultation cases on outside material
+### Intraoperative consultations
 
-Open a consultation case for slides, blocks or tissue from another laboratory. Record the
-referring laboratory and pathologist, their case number and diagnosis as written, and each item
-received. Assign and label local identifiers. Handle recuts and stains as for other cases, sign
-and deliver the report to the referring laboratory, and record the return date, carrier and
-custody.
+Record a consultation on a part during surgery, including its type (frozen section, touch
+preparation or gross only), receipt time, frozen blocks and slides, and preliminary diagnosis.
+Flag frozen blocks in the part's sequence. Record who reported the diagnosis, to whom, when and
+whether it was read back. Include the consultation in the final report.
 
-- **Depends on:** Labels for containers, cassettes and slides; [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) (built).
-- **Patient information:** as for surgical cases; the referring laboratory's case number is an
-  identifier of the case, not a patient identifier.
-- **Leaves out:** [send-outs](#send-out-tests-to-another-laboratory) and
-  [second opinions within the laboratory](#second-review-before-sign-out).
+Before sign-out, the signing pathologist records its correlation with the final diagnosis as
+agreement, deferred, minor discrepancy or major discrepancy. Add Minutes for an intraoperative
+report, unset by default, and the [Quality indicators for
+supervisors](#quality-indicators-for-supervisors) figure.
+
+- **Basis:** read the cited text again before building: accreditation checklist requirements on
+  intraoperative consultation were read only in secondary copies. 42 CFR §493.1291(g) for urgent
+  communication (United States).
+- **Depends on:** [Significant findings and the call log](#significant-findings-and-the-call-log) (built).
+- **Patient information:** as for surgical cases; the surgeon called is a clinician (rule 3).
+- **Leaves out:** operating-room screens; turnaround targets (Turnaround targets and overdue cases).
 
 ## Later
 
@@ -447,25 +468,6 @@ records](#remote-review-records), [multiple languages](#multiple-languages) and
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Intraoperative consultations
-
-Record a consultation on a part during surgery, including its type (frozen section, touch
-preparation or gross only), receipt time, frozen blocks and slides, and preliminary diagnosis.
-Flag frozen blocks in the part's sequence. Record who reported the diagnosis, to whom, when and
-whether it was read back. Include the consultation in the final report.
-
-Before sign-out, the signing pathologist records its correlation with the final diagnosis as
-agreement, deferred, minor discrepancy or major discrepancy. Add Minutes for an intraoperative
-report, unset by default, and the [Quality indicators for
-supervisors](#quality-indicators-for-supervisors) figure.
-
-- **Basis:** read the cited text again before building: accreditation checklist requirements on
-  intraoperative consultation were read only in secondary copies. 42 CFR §493.1291(g) for urgent
-  communication (United States).
-- **Depends on:** [Significant findings and the call log](#significant-findings-and-the-call-log) (built).
-- **Patient information:** as for surgical cases; the surgeon called is a clinician (rule 3).
-- **Leaves out:** operating-room screens; turnaround targets (Turnaround targets and overdue cases).
 
 ### Structured report templates
 

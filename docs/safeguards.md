@@ -100,6 +100,17 @@ entry shown is recorded against the patient on the current case at the time of t
 Link reasons stay in private history. Access review shows the activity and the recorded
 patient attribution without the reason.
 
+[Outside consultations](workflows.md#record-a-consultation-on-outside-material) keep the
+referrer's original and corrected transcriptions in staff history, with an access record for
+each version shown. Received designations, markings and descriptions are protected fields.
+Each reveal checks current case scope, **Can view patient information** and any configured
+first-reveal confirmation, and records access. Replacing received wording also requires
+the capability. The wording stays out of kept typing, email and audit payloads. Barcode
+labels use the local item identifier. The signed PDF includes the outside case number
+and local inventory, and is available through the ordering or explicit copy route within
+the recipient's current grant. The source transcription and protected item wording stay
+in staff history.
+
 [Printed specimen labels](workflows.md#print-specimen-labels) use the item's full laboratory
 identifier. The barcode contains just that identifier. The layout starts with the patient's name
 omitted. If a supervisor or administrator enables names, printing requires **Can view patient

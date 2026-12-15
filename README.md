@@ -31,6 +31,7 @@ the [roadmap](docs/roadmap.md) and the
 | Client organizations | Keep the physician and specialty practices, clinics, surgery centers, hospitals, referring laboratories and other organizations the laboratory serves, with a specialty, parent organizations such as a health system or practice group, sites, contacts and an account owner. Addresses are international free text. Search and filter the list, and read a timeline of every change to an organization. |
 | Ordering clinicians | Keep the clinicians who order work, with credentials, phone, fax, email and how to reach them first about an urgent finding; the organizations and sites each works at; and identifiers stored exactly as written under the laboratory's own schemes (a starter list is added at setup). Find a clinician by name or by an identifier's exact value. A number another clinician already holds under the same scheme is saved only once the person confirms it is a different clinician. |
 | Cases | Accession a case for a new or recorded patient. Record the sending organization, clinician, receipt details and specimen parts. Find the numbered case and its attached requisition in Cases. Correct accessioning details and parts with a reason, cancel a case (it keeps its number and leaves every work queue), and, as a supervisor, move a case to another patient; each correction keeps what it replaced. |
+| [Consultation cases on outside material](docs/workflows.md#record-a-consultation-on-outside-material) | Record the referring order and each received tissue container, block or slide. Print local labels, record local work and sign a consultation report for authorized portal accounts. Track each original item's custody and return to the referrer. |
 | Requisition follow-up | Record problems on a case or part, contact the referring practice and document a decision to accept, relabel with client confirmation or reject material. Holds prevent affected grossing and case sign-out. Record and track written authorization for oral requests, including follow-up after sign-out. [Requisition workflow](docs/workflows.md#record-requisition-deficiencies-and-oral-requests) |
 | Patients | Record patients with a number of their own (`PT-000123`), names, date of birth or an age, sex from the laboratory's list, address and phone, and identifiers stored exactly as written under the laboratory's own schemes with who issued them. Every staff role sees a patient's number, sex and age range; staff granted **Can view patient information** reveal each identifying detail on its own, each reveal recorded, and search by name. Anyone finds a patient by number or by an identifier's whole value. A number another patient already holds under the same scheme is saved only once the person confirms it is a different patient. |
 | Duplicate patients | Staff with **Can view patient information** can review possible matches, with an access record for each patient shown. Supervisors with the same grant can [merge duplicate records](docs/workflows.md#duplicate-patients-and-merging) with a reason. Both histories stay readable. Open cases move to the patient kept, and closed cases and issued reports stay with their original patient. |
@@ -93,6 +94,10 @@ at `DEMO-REQ-021` and `DEMO-REQ-022`. Try [both rescreening dashboard actions an
 after a decision](docs/workflows.md#try-rescreening-in-the-demonstration) on `DEMO-REQ-023` and
 `DEMO-REQ-024`. On a fresh demonstration, [issue the examples and review a pair](docs/workflows.md#try-correlation-and-look-back-in-the-demonstration)
 using `DEMO-REQ-022`, `DEMO-REQ-024` and the later surgical case `DEMO-REQ-015`.
+On a fresh or reset sealed demonstration, [try outside consultation](docs/workflows.md#try-outside-consultation-in-the-demonstration)
+with `DEMO-REQ-007` for mixed received material or `DEMO-REQ-020` for received tissue and
+a separate outbound send-out. The examples start unsigned. Example Reference Laboratory's
+ordering portal requires a synthetic account and explicit grant in an isolated demo.
 As `demo_cytotechnologist`, see five example screening slides in
 [My workload](docs/workflows.md#try-screening-workload-in-the-demonstration). The public
 demonstration's independent rescreener, `demo_supervisor`, starts with two.
@@ -236,8 +241,9 @@ or patient records. See [Upgrade for patient merges](docs/operations.md#upgrade-
 [Upgrade for gynecologic cytology](docs/operations.md#upgrade-for-gynecologic-cytology),
 [Upgrade for gynecologic screening and release](docs/operations.md#upgrade-for-gynecologic-screening-and-release),
 [Upgrade for screening workload](docs/operations.md#upgrade-for-screening-workload),
-[Upgrade for rescreening](docs/operations.md#upgrade-for-rescreening) and
-[Upgrade for correlation and look-back](docs/operations.md#upgrade-for-correlation-and-look-back)
+[Upgrade for rescreening](docs/operations.md#upgrade-for-rescreening),
+[Upgrade for correlation and look-back](docs/operations.md#upgrade-for-correlation-and-look-back) and
+[Upgrade for outside consultations](docs/operations.md#upgrade-for-outside-consultations)
 for migration and rollback behavior. For the separate, destructive demo reset job, see
 [Public demonstration](docs/operations.md#public-demonstration).
 

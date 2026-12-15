@@ -4,7 +4,8 @@ This guide describes what the application does today: signing in, the dashboard,
 laboratory, client organizations and their ordering clinicians, the client portal, announcements,
 account administration and the public demonstration. Staff accession cases with their specimen
 parts, follow up on requisition problems, work cases through histology, track custody and send-outs,
-record gynecologic history and slides, and screen and release gynecologic cases. They also
+and record outside consultations from receipt through report and material return. They record
+gynecologic history and slides, and screen and release gynecologic cases. They also
 record non-gynecologic cytology preparations and screening. Pathologists draft diagnoses and sign out eligible cases. Staff also flag significant
 findings and record completed communications.
 The [planned work](#planned-work) section covers subsequent steps. The Help drawer on each
@@ -259,9 +260,10 @@ it with **Edit** on its page, giving a reason that the record's history keeps wi
 - A case type's prefix is unique among all case types, retired ones included, and never changes
   once a case uses it. After a case uses a type, its kind cannot change into or out of
   **Gynecologic cytology** or **Non-gynecologic cytology**. A type can switch between
-  **Surgical pathology** and **Consultation** until its first report is signed. The type
-  can still be renamed or retired after signing. Set up a new case type with a distinct
-  prefix for future accessions when the route needs to change.
+  **Surgical pathology** and **Consultation** until the first report is signed or the
+  first case with outside material uses the type. The type can still be renamed or retired.
+  Set up a new case type with a distinct prefix for future accessions when the route needs
+  to change.
 - Marking a priority as **Default for new cases**, a sex value as **Means unknown** or a stain as
   **Default for new blocks** moves the mark from the record that had it, which records the change in its own history. The marked record
   cannot lose the mark any other way and cannot be retired, so a patient whose sex was not stated
@@ -475,6 +477,115 @@ reveal says the clinical age is unavailable, check the requisition and the patie
 may carry identifying details. Opening either requires **Can view patient information** and leaves
 an access record. Select **Add files** on the case to attach a requisition scanned after receipt.
 
+## Record a consultation on outside material
+
+A newly accessioned case with the **Consultation** kind starts the outside-material workflow.
+Cases accessioned before the [upgrade](operations.md#upgrade-for-outside-consultations) keep
+their earlier workflow, including any open work and signed reports.
+
+### Accession and identify the received items
+
+1. Open **Cases > New case**. Select an active client organization of the **Referring
+   laboratory** type, the actual **Site** if the order names one, and an active consultation
+   case type. Select **Show fields for case type**. After choosing the organization and
+   site, select **Show referring pathologists**. Choose an active clinician with a current
+   affiliation for that site or the whole organization.
+   An order without a site requires an organization-wide affiliation.
+2. Enter the exact **Outside case number** without surrounding spaces, the **Outside
+   diagnosis as supplied** and a current internal **Initial location**. Record the ordinary receipt facts and any applicable
+   case and part details. Optional part details such as procedure and fixative may be left
+   blank. Keep patient names and identifiers out of the outside transcription. It stays
+   separate from the local diagnosis.
+3. Use **Add group** and **Add received item** to record the actual containers, blocks and
+   slides. Give each tissue container its own part. A group of blocks or slides can have no
+   container. Link a slide to its actual received block when present, or record it as an
+   independent slide within the part. Enter each item's marking as supplied or select
+   **No marking was present**. Choose **Requested local stain** only for requested local work.
+4. Select **Review outside receipt** and compare the referring party, case number, location
+   and received items. Check **I reviewed the referring party, initial location and received
+   items**, add any requisition files, then select **Accession case**. The case and receipt
+   save together. The case keeps the receipt time and receiver and the linked item records
+   show the local inventory and custody. A received block takes the next number within its part
+   (such as `B1`), a linked slide takes the block's next slide number (`B1-1`), and an
+   independent slide takes the part's next direct-slide number (`B-1`).
+
+Open **Outside consultation** for the available **Print container labels**, **Print cassette
+labels** and **Print slide labels** links. Only actual eligible items have labels, and the
+barcode holds only the full local identifier. Use the local identifier for station lookup
+or open **Custody history** to review the initial placement and record authorized internal
+handling. A group without a container has a part letter for the case record and diagnosis.
+
+Open **Outside source** for the original wording and any corrected versions, with the
+reviewed directory revisions, person and time. Open a received item by its local identifier
+for its history. **Can view patient information** and any required first-reveal confirmation
+apply to each reveal of its outside designation, marking or description. Access is recorded.
+While the case is open, authorized staff can use **Correct outside source** or **Correct
+received wording** with a reason. Correcting received wording also requires the
+patient-information capability. The prior entry stays readable. The original referring
+organization, receipt time and receiver, item identity, kind, local numbering and slide
+parentage remain fixed. For relabelling after a wording correction, obtain
+[fresh client confirmation on the same deficiency](#record-requisition-deficiencies-and-oral-requests).
+
+### Complete local work and issue the consultation report
+
+Record only work done here. A received slide without a local request is already available for
+review. Each remaining group without tissue and each active received block still needs an
+eligible slide. Record ordinary grossing for received tissue and finish the necessary slides
+and checks from locally made blocks. Complete any requested stain, checks or recuts. A recut
+makes a new local slide using an available block. A standalone received slide has no block
+for a recut or further-work output. Use the usual [deficiency and hold actions](#record-requisition-deficiencies-and-oral-requests),
+[slide rejection, recut and send-back actions](#record-stained-slides-and-mark-the-case-ready)
+and [orders for further work](#order-and-complete-further-work) on eligible material. A
+rejection preserves receipt history and any return still owed.
+
+The assigned pathologist reviews **Outside diagnosis for staff review** and **Received items**,
+records a local diagnosis covering every remaining part, separately or together, and uses
+[Sign out](#sign-out-a-case-and-issue-the-report) once ready and clear of holds or open orders.
+If the reviewed source, material or referring affiliation changes, review again before signing.
+The **Consultation on outside material** section freezes the outside case number and the local
+inventory and dispositions. The report names the reviewed referring organization, site if
+recorded and pathologist. The transcribed outside diagnosis and protected received wording
+stay in staff history. Later addenda and amendments retain the original referring party and
+consultation section.
+
+The ordering portal follows the reviewed organization and site, and an explicit
+[Portal copy](#copy-to-clinicians-and-report-delivery-records) follows its own organization and
+site. An active grant for listed sites covers an active listed site. A route without a site
+requires the whole-organization grant. An unset or expired grant gives no case or report
+access. The same signed PDF, including the outside case number, becomes available at sign-out
+within existing portal grants. Signing also creates work for applicable manual copies.
+Staff send print or fax copies outside the application and record each delivery separately.
+
+### Return outside material to the referrer
+
+1. From the case, open **Outside consultation > Outside material returns**. **Still owed**
+   covers original physical receipts, including rejected material or material on a cancelled
+   case. Locally made slides and blocks have their own custody. Staff with accessioning and
+   the applicable custody handover authority can select eligible items on signed or cancelled
+   cases, or items already excluded from work on an open case. An item needs a known internal
+   location and no unresolved work that depends on it.
+2. Select **Record outside material return** and choose only the items in the shipment.
+   Choose the current active external **Outside location**, then select **Review outside
+   material return**. Compare the local identifiers, current locations and referring
+   laboratory. Confirm that the chosen destination serves that laboratory. Enter the
+   actual carrier and return date, from receipt and each item's last handling through today
+   in laboratory time, then select **Record return**.
+3. Check **Return history** for the shipment and its custody records. Return all eligible
+   items together or record successive partial shipments. Any remaining obligations stay
+   visible on the case after closure. Returned material remains in history and is unavailable
+   for new work. A recorded return documents the staff handover, with no carrier tracking,
+   delivery confirmation or receipt by the outside laboratory.
+
+Use **Correct return details** to correct the date or carrier with a reason. This preserves
+the original custody send. A supervisor or administrator can use **Void mistaken return**
+with a reason when the recorded shipment did not occur. Voiding restores all items in that
+entry to their original internal locations and makes them owed again. Those locations must be
+active. The original return and the void stay visible, with custody corrections. An
+[outbound send-out](#track-send-outs-and-returns) has its own request and custody history for
+locally tracked material sent away and received back.
+
+See [Try outside consultation in the demonstration](#try-outside-consultation-in-the-demonstration).
+
 ## Record requisition deficiencies and oral requests
 
 Accessioning and client services staff, laboratory supervisors and administrators record issues
@@ -499,7 +610,11 @@ rejected parts on the case without the private intake history.
    or **Rejected** with a **Decision note**. For relabelling, first record **Client confirmed
    relabelling** on that same issue and select it as **Client confirmation**. The history keeps
    the label as received. Record the confirmation again if case or part details or the directory
-   contact changed and the earlier confirmation is no longer eligible.
+   contact changed and the earlier confirmation is no longer eligible. On an outside
+   consultation, a correction to any received item also requires fresh confirmation on
+   that same deficiency. A confirmation already recorded on the case cannot cover the
+   corrected receipt, even when their recorded times match. Attempts and reached contacts
+   keep their original times.
 3. For failed or rejected specimens, enter **Condition for the report** and **Disposition for
    the report**. This wording appears on the report for each affected part. For administrative
    follow-up, use **Accepted** with a note to close the issue. A decision closes only its own
@@ -561,11 +676,14 @@ as written in the history.
 
 ## Cut slides and order stains on them
 
-**Microtomy** lists the blocks that have no slide yet, the highest priority first and then the
-oldest receipt, with the case and block identifiers and how long ago the case arrived; it shows no
-patient. Filter it by priority, priorities ahead of the default, and what the block waits for
-(first slides, or a slide to cut again). Open a block's case to see its **Slides** page: each part with its blocks and the slides
-cut from them.
+**Microtomy** lists blocks with work to cut, the highest priority first and then the
+oldest receipt. It shows the case and block identifiers and how long ago the case arrived,
+without patient details. Filter by priority, including priorities ahead of the laboratory
+default, or choose **New slides** or **Cutting again**. **New slides** includes blocks
+without slides and received blocks that still need a linked slide for review. A
+requested recut puts that block under **Cutting again** until resolved. **Blocks to cut** on
+the dashboard includes the **New slides** work, and existing `waiting=first_slides` links
+open that filter. Open the case's **Slides** page to see the parts, blocks and slide records.
 
 A histotechnologist or a supervisor selects **Cut slides** on a block, or **Cut first slides** for
 every block of the case without slides, and gives how many slides, their kind (initial, level,
@@ -2959,6 +3077,51 @@ Use invented wording and the displayed case number and full item labels througho
    withdraw the latest original with an invented reason. Return as `demo_pathologist` to
    sign the explanation on the current summary as `-R4`. Compare its PDF with the earlier
    issues.
+
+### Try outside consultation in the demonstration
+
+Start with a fresh or reset sealed synthetic demonstration. Both cases belong to **Example
+Reference Laboratory** (`EXREF`), site **Laboratory** (`LAB`), with **Tomas Example-Novak**
+as the referring pathologist. Both start unsigned. Find them in **Cases** by their outside
+case number.
+
+| Outside case number | Starting inventory and work |
+| --- | --- |
+| `DEMO-REQ-007` | Tissue container A waits for grossing. Group B holds received block B1, its slide B1-1 and the independent unmarked slide B-1. |
+| `DEMO-REQ-020` | Tissue containers A and B, local blocks and slides, delayed histology, a partial outbound send-out and a synthetic original send-out PDF. The outstanding outbound block and the two inbound containers have separate custody obligations. |
+
+1. As `demo_supervisor` or `demo_histotechnologist`, open 007's **Outside consultation**.
+   Open **Outside source** and use **Print container labels**, **Print cassette labels**
+   and **Print slide labels**. As `demo_supervisor`, open B-1 by its local identifier and
+   choose **Custody history > Record handling** to move it to **Demo slide cabinet**
+   (`DEMO-CABINET`). To try a new accession, `demo_client_services` can choose **Example
+   Reference Laboratory**, **Laboratory**, **Consultation**, **Tomas Example-Novak** and
+   **Demo grossing bench** (`DEMO-GROSS`) on the [intake form](#accession-and-identify-the-received-items).
+2. To sign 007, use `demo_pathologists_assistant` for part A's grossing and
+   `demo_histotechnologist` for local slide work and checks. Once ready, `demo_pathologist`
+   takes the case or receives assignment, reviews the inventory and source, and records a
+   synthetic local diagnosis for the remaining parts. Complete any holds or open work and
+   confirm identity to sign. To try further work, **Order further work** can use available
+   B1 or its linked slide B1-1. For 020, use the
+   [outbound return walkthrough](#try-a-signed-send-out-summary-in-the-demonstration) and
+   finish the local slides and checks before signing.
+3. On a signed case, `demo_supervisor` can open **Outside material returns** and choose
+   **Record outside material return** and one item to try a partial shipment. Use **Demo
+   Alder Quay receiving site** (`DEMO-REFERRAL-ALT`), review the shipment and confirm the
+   destination for EXREF. Enter the date and an invented carrier, then select **Record
+   return**. Check what is still owed. To try returning material from a cancelled
+   case, cancel 007 first in a disposable synthetic installation.
+4. To see the signed report in the ordering portal, a superuser in the isolated demo opens
+   **Example Reference Laboratory > Portal accounts > Add portal account** and creates
+   a synthetic account. As `demo_client_services` or `demo_supervisor`, use **Set access**
+   with **Listed sites only** and **Laboratory**. You can link **Synthetic Send-out
+   Coordinator** and set a last day for the grant.
+   Sign in as the new account to open **Cases** and download the issued PDF.
+   The seeded `demo_client` and `demo_client_site` belong to other organizations. A new
+   EXREF account needs a current grant before it can see this case.
+
+An older sealed demonstration keeps its cases and settings on upgrade and ordinary seed
+reruns. Use a fresh isolated seed or an eligible reset for these examples.
 
 ### Try non-gynecologic cytology in the demonstration
 

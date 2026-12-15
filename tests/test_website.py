@@ -225,7 +225,7 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
     journey = page.split('<ol class="journey"')[1].split("</ol>")[0]
     assert re.findall(r'href="roadmap/#([^"]+)"', journey) == [item.slug for item in upcoming.items]
     assert "<!-- roadmap:" not in page
-    assert [item.slug for item in upcoming.items] == ["consultation-cases-on-outside-material"]
+    assert [item.slug for item in upcoming.items] == ["intraoperative-consultations"]
     roadmap = (site / "roadmap" / "index.html").read_text()
     built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
     assert (
@@ -377,7 +377,7 @@ def test_cytology_dashboard_lists_only_shipped_figures_in_built(site):
     assert f'href="#{planned.slug}"' in built_markup
 
 
-def test_cytology_supervision_workflows_are_built_and_outside_consultation_is_next(site):
+def test_cytology_supervision_and_outside_consultations_are_built(site):
     roadmap = (site / "roadmap" / "index.html").read_text()
     overview = (site / "index.html").read_text()
     built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
@@ -443,11 +443,35 @@ def test_cytology_supervision_workflows_are_built_and_outside_consultation_is_ne
         assert f"## {heading}" in (ROOT / f"docs/{file}.md").read_text().splitlines()
 
     consultation_slug = "consultation-cases-on-outside-material"
-    consultation = next_items.split(f'<li id="{consultation_slug}">')[1].split("</li>")[0]
+    consultation = built.split(f'<li id="{consultation_slug}">')[1].split("</li>")[0]
     assert "<h3>Consultation cases on outside material</h3>" in consultation
-    assert 'class="status" href="#next">Planned next</a>' in consultation
-    assert f'id="{consultation_slug}"' not in built
+    assert f'id="{consultation_slug}"' not in next_items
     assert roadmap.count(f'id="{consultation_slug}"') == 1
+    for file, anchor, heading in (
+        (
+            "workflows",
+            "record-a-consultation-on-outside-material",
+            "Record a consultation on outside material",
+        ),
+        ("operations", "upgrade-for-outside-consultations", "Upgrade for outside consultations"),
+    ):
+        link = f"{builder.SOURCE_URL}docs/{file}.md#{anchor}"
+        assert f'href="{link}"' in consultation
+        assert f'<a href="{link}">{heading}</a>' in overview
+        assert f"## {heading}" in (ROOT / f"docs/{file}.md").read_text().splitlines()
+
+
+def test_intraoperative_consultations_are_next(site):
+    roadmap = (site / "roadmap" / "index.html").read_text()
+    built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
+    next_items = roadmap.split('id="next" aria-labelledby=')[1].split("</section>")[0]
+    slug = "intraoperative-consultations"
+    consultation = next_items.split(f'<li id="{slug}">')[1].split("</li>")[0]
+    assert "<h3>Intraoperative consultations</h3>" in consultation
+    assert 'class="status" href="#next">Planned next</a>' in consultation
+    assert 'href="#significant-findings-and-the-call-log"' in consultation
+    assert f'id="{slug}"' not in built
+    assert roadmap.count(f'id="{slug}"') == 1
 
 
 def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_roadmap():
@@ -471,6 +495,7 @@ def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_road
     assert status["Rescreening of negative gynecologic cases"] == "built"
     assert status["Correlation with histology and the five-year look-back"] == "built"
     assert status["Annual cytology statistics"] == "built"
+    assert status["Consultation cases on outside material"] == "built"
     assert status["Cytology dashboard"] == "built"
     assert status["Specimen label printing"] == "built"
     assert status["Scanning at each station"] == "built"

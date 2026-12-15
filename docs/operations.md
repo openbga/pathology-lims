@@ -697,6 +697,54 @@ guard applies. If reversal is allowed, pause readers and writers, inspect
 `python manage.py migrate catalog 0008 --plan`, and reverse at **READ COMMITTED** before
 restarting earlier application code. See [Recover production](#recover-production).
 
+## Upgrade for outside consultations
+
+1. Schedule an interruption. Pause web traffic, scheduled jobs, importers and demonstration
+   resets. Drain active writes and stop instances running the earlier release.
+   [Back up PostgreSQL](#take-a-backup) while writes are paused.
+2. From the updated release, at PostgreSQL **READ COMMITTED**, inspect
+   `python manage.py migrate --plan` and run `python manage.py migrate --noinput`.
+   Apply the full plan before starting the updated application or jobs and resuming traffic.
+   Keep earlier application instances stopped after cutover. The trigger that marks new
+   consultation cases requires the source and inventory in the same accession transaction.
+3. Review the active **Consultation** case types, their prefixes, **Referring laboratory**
+   client records, the sites they order for and the current clinician affiliations. Check
+   the authorized staff and designated internal and external custody locations. Use
+   [an isolated synthetic demonstration](workflows.md#try-outside-consultation-in-the-demonstration)
+   to verify receipt, local labels, signature, site access and material return.
+
+| Migration | Change | Reversal |
+| --- | --- | --- |
+| `consultations.0001_initial` | Adds the marker, source and item receipt history. | Refused if a marker or a consultation audit or access record exists. |
+| `cases.0006_consultation_parts`, `histology.0010_received_material` | Support groups without a physical container, and received blocks and slides with no invented local processing or cutting. | Depend on reversing the consultation rules first. |
+| `consultations.0002_intake_rules`, `consultations.0003_material_rules` | Mark new consultation cases at accession, enforce complete receipts and protect the boundaries of local work and readiness. | Refused once any case has a consultation marker. |
+| `requisitions.0004_receipt_confirmation` | Binds new relabelling confirmations to the receipt corrections recorded on that case. Existing conversations and decisions keep their data. | Refused if a client confirmation exists on a marked consultation, even when no item was corrected. |
+| `consultations.0004_returns` | Protects original received inventory, return history, custody and availability for new work. | Refused when a return batch or its audit history exists, including a voided return. |
+| `reports.0023_consultation_release` | Checks the current consultation evidence and freezes its signed section with the original referring party. | Refused if any signed version belongs to a marked consultation. |
+
+Only newly accessioned cases take the outside-material route. Earlier cases of the
+**Consultation** kind remain unmarked and continue through their previous workflow,
+whether open or closed. Their numbers, receipt and work history, signatures and PDFs are
+preserved. The upgrade creates no earlier receipts, work, shipments or portal grants.
+
+Following a received item's wording correction, use fresh client confirmation on the
+same deficiency before relabelling. An unversioned confirmation recorded before this
+migration on a corrected receipt cannot authorize relabelling. Conversations and decisions
+already recorded remain readable, including the original times of attempts and reached
+contacts. After cutover, a confirmation recorded before the correction is stale even
+if the recorded times match.
+
+For an unused installation with readers, writers and jobs stopped, inspect the dependency
+plan with `python manage.py migrate consultations zero --plan` and check that each dependent
+reversal can complete before running the plan. Resume the earlier release only after an
+authorized full reversal. Once there is consultation history, keep the migrations and
+roll forward. See [Recover production](#recover-production) for database recovery.
+
+A sealed demonstration keeps its earlier records on upgrade or reseeding. A fresh
+isolated installation or an eligible reset creates the new synthetic receipts with no
+signed reports or recorded deliveries. See
+[Try outside consultation in the demonstration](workflows.md#try-outside-consultation-in-the-demonstration).
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them

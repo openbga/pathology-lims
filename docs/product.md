@@ -40,8 +40,8 @@ acceptance and deficiencies; grossing, blocks, slides and stains, with labels, s
 at each station; stain runs and controls; further work ordered from the microscope; the
 pathologist's worklist, diagnosis and sign-out; significant findings and case communications;
 versioned reports with addenda and amendments;
-the client portal; cytology screening with its workload and rescreen records; consultation and
-intraoperative cases; structured reporting with
+the client portal; cytology screening with its workload and rescreen records; consultation
+cases on outside material; intraoperative consultations; structured reporting with
 templates the laboratory builds; storage, retention, loans and disposal of blocks and slides;
 charge capture; and the records a laboratory needs to show what was done, by whom and when.
 
@@ -181,7 +181,11 @@ Patient --< Patient identifier (scheme, issuer, value), --< Patient correction (
 Case >-- Patient, Case type, Client organization (and site), Ordering clinician
 Case --< Copy-to clinician, --< Deficiency, --< Case link
 Case --< Part --< Block --< Slide --< Stain (from the catalog)
-Part --< Slide (preparations made from the part, such as smears and touch preparations)
+Part --< Slide (direct preparations and independent received slides)
+Case --> Consultation (at most one) --< Outside source revision
+Consultation --< Received item --< Received wording revision
+Consultation --< Outside return --< Return revision
+Outside return --< Returned item >-- Received item and Custody event
 Case --< Further-work order on a block or slide --< Order event
 Case --< Diagnosis (per part, or covering several parts), --< Structured findings
 Checked slide or further-work completion --< Marker result revision
@@ -201,7 +205,7 @@ Case --< Charge line
 | --- | --- | --- |
 | Clinician | Family and given names, credentials, identifiers (scheme, value), client organizations, phone, fax, email, preferred contact for urgent findings | Names and contact details stay out of audit payloads, logs and notices; deactivated, never deleted |
 | Patient | Number `PT-000123`, family name, given names, other names, date of birth (or an estimate from an age), sex from the laboratory's list, identifiers (scheme, issuer, value), optional address and phone | Identifying fields are marked as patient information; a family name or an identifier is required; no identifier scheme is required, so no national identifier is ever compulsory; a correction keeps the details it replaced; deactivated or merged, never deleted |
-| Case type (built) | Code, name, prefix for case numbers (one to three capital letters), kind (surgical, gynecologic cytology, non-gynecologic cytology, consultation) | The code is permanent. The prefix is unique and becomes permanent at first use. A type in use cannot switch into or out of either cytology kind. Surgical pathology and Consultation can be switched until the first report of that type is signed. Renaming and retirement remain available. |
+| Case type (built) | Code, name, prefix for case numbers (one to three capital letters), kind (surgical, gynecologic cytology, non-gynecologic cytology, consultation) | The code is permanent. The prefix is unique and becomes permanent at first use. A type in use cannot switch into or out of either cytology kind. Surgical pathology and Consultation can be switched until the first report of that type is signed or its first outside consultation is accessioned. Renaming and retirement remain available. |
 | Procedure, fixative (built) | Code, name | Code never changes once saved; retired, not deleted |
 | Priority (built) | Code, name, order, default for new cases | One active priority is the default; code never changes; retired, not deleted |
 | Sex value (built) | Code, name, order, means unknown | One value means unknown and stays active, so every patient names a value; code never changes; retired, not deleted |
@@ -236,13 +240,15 @@ See the [roadmap](roadmap.md#next) for planned workflows. Signed out and
 Cancelled are closed to changes to the original casework. Signed cases can still have
 administrative follow-up, written authorization for an existing oral request, further work through
 separate orders and [send-outs and returns](workflows.md#track-send-outs-and-returns).
+Signed and cancelled outside consultations retain their
+[original material return obligations](workflows.md#return-outside-material-to-the-referrer).
 
 | Status | Meaning |
 | --- | --- |
 | Accessioned | The case is open; parts are recorded |
 | At grossing | Grossing has begun and some parts have no gross description yet |
-| In histology | The case was sent back, every remaining part on the Grossing and Slides workflow is grossed, or a remaining part has an active non-gynecologic preparation or gynecologic slide. Bench work may still be pending |
-| Ready for review | The case meets the readiness checks for [Grossing and Slides](workflows.md#record-stained-slides-and-mark-the-case-ready) or [non-gynecologic cytology](workflows.md#review-and-issue-the-cytology-report). An open send-back blocks readiness |
+| In histology | The case was sent back, every remaining part requiring grossing on the Grossing and Slides or outside consultation workflow is grossed, or a remaining part has an active non-gynecologic preparation or gynecologic slide. Bench work may still be pending |
+| Ready for review | The case meets the readiness checks for [Grossing and Slides](workflows.md#record-stained-slides-and-mark-the-case-ready), [non-gynecologic cytology](workflows.md#review-and-issue-the-cytology-report) or [outside consultation](workflows.md#complete-local-work-and-issue-the-consultation-report). An open send-back blocks readiness |
 | Further work | An order placed before first sign-out is still open. The case returns to its ordinary stage when the last open order is resolved |
 | Signed out | The case's original report version is signed. The case leaves ordinary worklists and bench queues. Its diagnosis, assignment, histology, original case files and report are frozen |
 | Cancelled | Cancelled with a reason before sign-out. The case is closed, as a signed-out one is, and its work pages answer as missing |
@@ -269,7 +275,8 @@ sign-out until resolved. Staff record each contact and the decision to accept, r
 current confirmation from the client, or reject the material. A rejected part stays in the record
 and takes no new work. Rejecting every remaining part also cancels the case. The report states
 the condition and disposition of each failed or rejected part. The internal note stays in staff
-intake history.
+intake history. Correcting any received item's wording on an outside consultation requires
+fresh client confirmation on the same deficiency before relabelling.
 
 Staff can record an oral request and track their attempts to obtain written or electronic
 authorization. They can attach authorization after sign-out for a request already recorded.
@@ -299,6 +306,28 @@ special stains, immunohistochemistry, in situ hybridization and any other stain 
 control. The frozen stain revision determines the requirement. A missing or unacceptable
 required result keeps a slide from checking until a completed repeat has an acceptable result.
 [Record stain runs and controls](workflows.md#record-stain-runs-and-controls)
+
+### Consultation cases on outside material
+
+New consultations record the active referring laboratory, its site when named and the
+clinician's current affiliation. The exact outside case number is the ordering reference.
+The original source transcription and each reasoned correction stay in staff history.
+Each physical receipt keeps its own local number, original identity, custody and protected
+wording history. A logical group organizes received blocks and slides without representing
+a physical container. A received slide can be independent or linked to its actual received
+block. Earlier cases keep their original workflow.
+
+The report gives the local diagnosis, the reviewed referring party, outside case number,
+local received inventory and recorded dispositions. Later versions keep the original
+consultation section and referring party. The outside diagnosis and received wording remain
+in staff history. Authorized portal accounts and copy recipients use the ordinary signed
+report and delivery rules.
+
+The return inventory identifies original physical receipts still owed to the referrer
+after case closure or rejection. Staff can record an authorized full or partial shipment
+and its custody evidence, correct its date or carrier, or void a mistaken entry with a
+reason. The case retains the records of both the original shipment entry and its changes.
+See [Record a consultation on outside material](workflows.md#record-a-consultation-on-outside-material).
 
 ### Non-gynecologic cytology
 
@@ -499,7 +528,8 @@ record them.
 | Patient number | `PT-000123` | The laboratory's own; the patient's other identifiers sit beside it |
 
 **Built.** Bench staff [print specimen labels](workflows.md#print-specimen-labels) for open
-cases from Grossing or Microtomy. Each label shows the full part, block or slide identifier in text.
+cases from Grossing or Microtomy, or from **Outside consultation** for eligible physical receipts.
+Each label shows the full part, block or slide identifier in text.
 The QR code or Code 128 barcode contains exactly that identifier. Slide labels add the recorded
 stain code or **Unstained**. Supervisors set the stock and can opt in to printing the patient's
 name for each label type. Named PDFs require **Can view patient information** and record an access.
@@ -665,7 +695,7 @@ requirement below is built by exactly one roadmap item.
 | 37 | Random rescreen of negative gynecologic cases before release | [Rescreening, decisions and confirmation](workflows.md#rescreen-negative-gynecologic-cases) are [built](roadmap.md#rescreening-of-negative-gynecologic-cases). |
 | 38 | Cytology-histology correlation and the five-year look-back | [Review queues, recorded decisions and amendment handoff](workflows.md#correlate-gynecologic-findings-and-review-prior-cases) are [built](roadmap.md#correlation-with-histology-and-the-five-year-look-back). |
 | 39 | Annual cytology statistics | [Annual comparison and CSV](workflows.md#review-annual-cytology-statistics) are [built](roadmap.md#annual-cytology-statistics). |
-| 40 | Consultation cases on outside material | [Consultation cases on outside material](roadmap.md#consultation-cases-on-outside-material) |
+| 40 | Consultation cases on outside material | [Accession, local work, report and return](workflows.md#record-a-consultation-on-outside-material) are [built](roadmap.md#consultation-cases-on-outside-material). |
 | 41 | Intraoperative consultations with the call record and correlation | [Intraoperative consultations](roadmap.md#intraoperative-consultations) |
 | 42 | Structured report templates the laboratory builds | [Structured report templates](roadmap.md#structured-report-templates) |
 | 43 | Structured findings on cases and in reports, with required items checked | [Structured findings on cases and reports](roadmap.md#structured-findings-on-cases-and-reports) |

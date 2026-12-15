@@ -54,6 +54,21 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Record consultations on outside material (2026-12-15, Cases)
+
+  Staff can accession and label outside material, issue a consultation report to the referrer and record full or partial returns.
+
+  <details><summary>Technical notes</summary>
+
+  Schedule an interruption and follow [Upgrade for outside consultations](https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-outside-consultations).
+  Stop earlier writers before applying the full migration plan. Existing cases keep their
+  original workflow and signed reports. New outside receipts, returns, relabelling
+  confirmations and signed reports have protected history and limit schema reversal.
+  A received wording correction requires fresh client confirmation on the same
+  deficiency before relabelling.
+
+  </details>
+
 - **Added:** Record gynecologic history and slides (2026-12-15, Cases)
 
   Record requisition history and preparation by part when accessioning a gynecologic case.
