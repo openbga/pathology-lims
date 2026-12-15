@@ -188,6 +188,7 @@ DEMO_LISTS = [
             "marker-panels",
             "gynecology-choices",
             "gynecology-authority",
+            "report-templates",
             "amendment-categories",
         )
     ),
@@ -291,7 +292,8 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
 
     from accounts.models import User
     from catalog.gynecology import create_choice
-    from catalog.selectors import offered_marker_stains
+    from catalog.report_templates import Item, Kind, Section, create_template
+    from catalog.selectors import offered_case_types, offered_marker_stains
     from catalog.services import create_marker_choice, create_marker_panel
     from custody.services import create_location
     from referrals.directory import create_laboratory
@@ -316,6 +318,17 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
         code="PHONE",
         name="Example phone panel",
         member_revision_ids=[offered_marker_stains().first().pk],
+    )
+    case_type = offered_case_types().first()
+    create_template(
+        actor=actor,
+        code="PHONE",
+        name="Example phone template",
+        protocol_name="",
+        edition="",
+        case_types={case_type.pk: case_type.revision},
+        procedures={},
+        sections=[Section("Paper", [Item("Colour", Kind.TEXT, True)])],
     )
     case, _ = amended_demo(demo.password)
     page.set_viewport_size(phone)

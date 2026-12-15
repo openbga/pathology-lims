@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load ui %}
 {% block title %}{{ page_title }} · Report templates · OpenBGA Pathology LIMS{% endblock %}
+{% block page_heading %}<span class="vr-break-anywhere">{{ page_title }}</span>{% endblock %}
 {% block breadcrumbs %}
   {% if is_version %}
     {% breadcrumbs section="Reference data" tab="Report templates" tab_url=list_url record=template_record.name record_url=detail_url child="Version history" child_url=history_url current=version_label %}
