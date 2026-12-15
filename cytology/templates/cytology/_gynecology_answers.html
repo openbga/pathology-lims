@@ -1,0 +1,20 @@
+{% comment %}One recorded entry's answers and attribution. Pass entry.{% endcomment %}
+{% load ui %}
+<dl class="vr-facts">
+  {% fact label="Recorded by" value=entry.recorder %}
+  {% fact label="Recorded at" %}<time datetime="{{ entry.recorded_at|date:'c' }}">{{ entry.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+  {% if entry.reason %}{% fact label="Reason for the correction" value=entry.reason class="vr-verbatim" wide=True %}{% endif %}
+  {% fact label="Last menstrual period" value=entry.last_menstrual_period empty="Unanswered" class="vr-verbatim" wide=True %}
+  {% fact label="Prior abnormal reports" value=entry.prior_abnormal_reports empty="Unanswered" class="vr-verbatim" wide=True %}
+  {% fact label="Prior treatment" value=entry.treatment empty="Unanswered" class="vr-verbatim" wide=True %}
+  {% fact label="Prior biopsy" value=entry.biopsy empty="Unanswered" class="vr-verbatim" wide=True %}
+  {% fact label="Requested adjunct tests" value=entry.adjunct_tests empty="Unanswered" class="vr-verbatim" wide=True %}
+</dl>
+{% if entry.other_history %}
+  <h4 class="vr-label">Other history fields</h4>
+  <dl class="vr-facts">
+    {% for answer in entry.other_history %}
+      {% fact class="vr-verbatim" wide=True %}{% fill label %}<span class="vr-verbatim">{{ answer.label }}</span>{% endfill %}{% if answer.value %}{{ answer.value }}{% else %}<span class="vr-muted">Unanswered</span>{% endif %}{% endfact %}
+    {% endfor %}
+  </dl>
+{% endif %}

@@ -10,9 +10,11 @@ class CytologyConfig(AppConfig):
         from cases.actions import register_case_action, register_case_panel
 
         from .dashboard import register_figures
+        from .gynecology_views import case_panel as gynecology_panel
 
         register_case_action("cytology:case", "Cytology", visible_to=_cytology_case)
         register_case_panel("cytology/_case_panel.html", _case_panel)
+        register_case_panel("cytology/_gynecology_case_panel.html", gynecology_panel)
         register_figures()
 
 

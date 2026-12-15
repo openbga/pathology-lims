@@ -57,6 +57,7 @@ FORM_SURFACES = {
     "cases:correct-part": "lg",
     "cases:cancel": "lg",
     "cytology:part-record": "lg",
+    "cytology:gynecology-history": "lg",
     "cytology:direct": "lg",
     "cytology:cell-block": "lg",
     "cytology:screening-action": "lg",

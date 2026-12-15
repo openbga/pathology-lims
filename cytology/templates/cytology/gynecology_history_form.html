@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% include "cytology/_case_meta.html" %}{% endblock %}
+{% block content %}
+  {% if blocked %}
+    {% notice tone="warning" label="Action unavailable" blocking=True hook="vr-form-input-cleared" %}{{ blocked }}{% endnotice %}
+    {% panel title="Review current history" %}
+      <p><a href="{{ cancel_url }}">Return to the case</a></p>
+    {% endpanel %}
+  {% else %}
+    <div data-vr-forget-content data-vr-forget-text="Reopen the case to enter gynecologic history.">
+    {% form_page form=form formset=other_history formset_label="history fields" cancel_url=cancel_url submit_label=submit_label %}
+      {{ form.evidence }}
+      <fieldset class="vr-form-section">
+        <legend>Gynecologic history</legend>
+        <p>Enter the answers as supplied. Leave unanswered fields blank.</p>
+        <p>{{ narrative_help }}</p>
+        <div class="row g-3">
+          {% for field in form.gynecology_fields %}<div class="col-md-6">{% field field=field %}</div>{% endfor %}
+        </div>
+        {{ other_history.management_form }}
+        {% for error in other_history.non_form_errors %}<p role="alert">{{ error }}</p>{% endfor %}
+        <div id="other-history-rows" class="vstack gap-3">
+          {% for row in other_history %}
+            {% include "cytology/_gynecology_history_row.html" with row=row number=forloop.counter only %}
+          {% endfor %}
+        </div>
+        {% if can_add_history %}
+          <template id="other-history-empty">
+            {% include "cytology/_gynecology_history_row.html" with row=other_history.empty_form number="__num__" only %}
+          </template>
+          <button type="button" data-formset-add="other-history" class="btn btn-outline-secondary" hidden>{% icon name="plus-lg" %}Add history field</button>
+          <noscript><button type="submit" name="add_history" value="1" class="btn btn-outline-secondary" formnovalidate>{% icon name="plus-lg" %}Add history field</button></noscript>
+        {% endif %}
+      </fieldset>
+      <fieldset class="vr-form-section">
+        <legend>Specimen sources and preparations</legend>
+        {% for part, field, method in form.part_rows %}
+          <fieldset>
+            <legend class="h6">Part {{ part.designator }}{% if part.rejected %} · Rejected{% endif %}</legend>
+            <dl class="vr-facts">
+              {% fact label="Source (part site)" value=part.site_text empty="Not recorded" class="vr-verbatim" %}
+              {% if not field %}{% fact label="Preparation" value=method empty="Not recorded" %}{% endif %}
+            </dl>
+            {% if field %}{% field field=field %}
+            {% elif part.rejected %}<p>A rejected part keeps its preparation.</p>
+            {% else %}<p>A part with slides keeps its preparation.</p>{% endif %}
+          </fieldset>
+        {% endfor %}
+      </fieldset>
+      {% if form.reason %}
+        <fieldset class="vr-form-section">
+          <legend>Correction</legend>
+          {% field field=form.reason %}
+        </fieldset>
+      {% endif %}
+    {% endform_page %}
+    </div>
+  {% endif %}
+{% endblock %}

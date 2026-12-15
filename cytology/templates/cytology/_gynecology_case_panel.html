@@ -1,0 +1,49 @@
+{% comment %}Current and earlier gynecologic history from the staff case panel registration.{% endcomment %}
+{% load ui %}
+<div data-vr-forget-content data-vr-forget-text="Reopen the case to read gynecologic history.">
+  {% panel title="Gynecologic history" heading_id="gynecologic-history-heading" class="mb-3" flush=True %}
+    {% fill actions %}
+      {% if panel.can_edit %}
+        {% if panel.blocked %}<button type="button" class="btn btn-sm btn-outline-secondary" disabled>{{ panel.edit_label }}</button>
+        {% elif panel.edit_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ panel.edit_url }}">{{ panel.edit_label }}</a>{% endif %}
+      {% endif %}
+    {% endfill %}
+    {% panel_section %}
+      {% if panel.blocked %}<p>{{ panel.blocked }}</p>{% endif %}
+      {% if panel.current %}
+        <h3>Current entry</h3>
+        {% include "cytology/_gynecology_answers.html" with entry=panel.current only %}
+      {% else %}
+        <p>No gynecologic history recorded.</p>
+      {% endif %}
+    {% endpanel_section %}
+    {% panel_section rule=True %}
+      <h3>Specimen sources and preparations</h3>
+      {% for part, method in panel.parts %}
+        <h4 class="vr-label">Part {{ part.designator }}{% if part.rejected %} · Rejected{% endif %}</h4>
+        <dl class="vr-facts">
+          {% fact label="Source (part site)" value=part.site_text empty="Not recorded" class="vr-verbatim" %}
+          {% fact label="Preparation" value=method empty="Not recorded" %}
+        </dl>
+      {% endfor %}
+    {% endpanel_section %}
+  {% endpanel %}
+  {% if panel.earlier %}
+    {% panel title="Earlier gynecologic history" collapsible=True class="mb-3" flush=True %}
+      {% for entry, methods in panel.earlier %}
+        {% panel_section rule=forloop.counter0 %}
+          <h3>{% if entry.number == 1 %}Original entry{% else %}Correction {{ entry.number|add:"-1" }}{% endif %}</h3>
+          {% include "cytology/_gynecology_answers.html" with entry=entry only %}
+          {% if methods %}
+            <h4 class="vr-label">Preparations at entry</h4>
+            <dl class="vr-facts">
+              {% for designator, method in methods %}
+                {% fact %}{% fill label %}Part {{ designator }}{% endfill %}{{ method }}{% endfact %}
+              {% endfor %}
+            </dl>
+          {% endif %}
+        {% endpanel_section %}
+      {% endfor %}
+    {% endpanel %}
+  {% endif %}
+</div>

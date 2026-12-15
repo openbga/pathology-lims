@@ -112,6 +112,7 @@ STAFF_NAV = (
             "cytology:case",
             "cytology:part",
             "cytology:part-record",
+            "cytology:gynecology-history",
             "cytology:direct",
             "cytology:cell-block",
             "cytology:preparation",
