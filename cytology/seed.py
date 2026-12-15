@@ -1,9 +1,12 @@
 """Synthetic work awaiting screening, confirmation and personal release. Nothing is signed."""
 
+from decimal import Decimal
+
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import transaction
+from django.db import connection, transaction
 
 from accounts.models import User
+from cases.days import laboratory_date
 from cases.seed import (
     DEMO_CONFIRMATION,
     DEMO_NONGYN_CASE,
@@ -23,6 +26,7 @@ from histology.seed import finish_demo_slides
 from .parts import part_records, record_part
 from .primary import record_primary, review
 from .screening import preparations, record_screening
+from .workload import assess_limit, declare_day, save_policy
 
 VOLUME = "45.00"
 ADEQUACY = "Example adequacy entry for the demonstration."
@@ -58,6 +62,34 @@ def seed_setup(ctx):
         DEMO_CONFIRMATION: (confirmation.pk, adequacy.pk),
         DEMO_RELEASE: (release.pk, adequacy.pk),
     }
+    _workload_example(staff)
+
+
+def _workload_example(staff):
+    screener = staff["cytotechnologist"]
+    reason = "Example value for the synthetic demonstration."
+    save_policy(
+        actor=staff["admin"], maximum=100, review_months=6, expected_revision=0, reason=reason
+    )
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT statement_timestamp()")
+        today = laboratory_date(cursor.fetchone()[0])
+    assess_limit(
+        actor=staff["pathologist"],
+        user_id=screener.pk,
+        limit=64,
+        assessed_on=today,
+        expected_revision=0,
+        reason=reason,
+    )
+    declare_day(
+        actor=screener,
+        day=today,
+        hours=Decimal("6.00"),
+        expected_revision=0,
+        note="Example hours for the synthetic demonstration.",
+        reason=reason,
+    )
 
 
 def seed_records(ctx):
